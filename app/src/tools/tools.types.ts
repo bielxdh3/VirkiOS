@@ -22,6 +22,8 @@ export interface Tool {
   footer?: string;
   category: string;
   externalHTMLContent?: string;
+  /** Tool served by another app on the same origin (a sub-app): opening it navigates away from the SPA. */
+  externalUrl?: string;
 }
 
 export interface ExternalTool {

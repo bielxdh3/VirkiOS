@@ -18,6 +18,13 @@ const toolsRoutes = tools.map(({ path, name, component, ...config }) => ({
   path,
   name,
   component,
+  // Sub-app tools (src/external-tools): full page load, the route belongs to another app (nginx proxy).
+  beforeEnter: config.externalUrl
+    ? () => {
+        window.location.assign(config.externalUrl as string);
+        return false;
+      }
+    : undefined,
   meta: { isTool: true, layout: layouts.toolLayout, name, ...config },
 }));
 const toolsRedirectRoutes = tools

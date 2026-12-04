@@ -1,4 +1,5 @@
 import { URL, fileURLToPath } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import wasm from 'vite-plugin-wasm';
@@ -24,6 +25,7 @@ import fg from 'fast-glob';
 import Sitemap from 'vite-plugin-sitemap';
 
 import { visualizer } from 'rollup-plugin-visualizer';
+import { subAppNavigationDenylist } from './src/external-tools/load';
 
 // Where the app will be served from. The build itself is path-agnostic -- `base` below is
 // relative, so every asset URL is resolved against the file that references it -- and this
@@ -83,6 +85,12 @@ function baseHref(base: string): Plugin {
     },
   };
 }
+
+// Prefixes of the sub-apps (src/external-tools/*.json) that nginx proxies on the same origin. The service
+// worker must not answer their navigations with the app shell.
+const subAppPrefixes: string[] = readdirSync(resolve(__dirname, 'src/external-tools'))
+  .filter((file) => file.endsWith('.json'))
+  .map((file) => JSON.parse(readFileSync(resolve(__dirname, 'src/external-tools', file), 'utf8')).prefix);
 
 // Locales are code-split: only en is bundled eagerly, the rest become lazy chunks fetched on
 // first use (see src/plugins/i18n.plugin.ts). VITE_AVAILABLE_LOCALES filters the locales
@@ -152,6 +160,7 @@ export default defineConfig({
         // Relative, like every other precache entry: workbox resolves them against the
         // service worker's own URL, so the same sw.js works under any deployment path.
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: subAppPrefixes.map(subAppNavigationDenylist),
         runtimeCaching: [
           {
             urlPattern: ({ sameOrigin, request }) =>
