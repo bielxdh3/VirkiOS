@@ -12,3 +12,11 @@ Construído a partir de projetos open source consagrados, com origem fixada e li
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp) — transcrição de áudio local
 
 Veja a [matriz de capacidades](docs/matriz-capacidades.md).
+
+## Rodar localmente
+
+```bash
+docker compose up -d
+```
+
+Abra http://localhost:8080
