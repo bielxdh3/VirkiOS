@@ -69,3 +69,12 @@ export function loadSubAppTools(
 
   return { tools, replacedPaths };
 }
+
+/**
+ * Regex do denylist de navegacao do service worker para um prefixo de sub-app: casa o prefixo com e sem a
+ * barra final (`/pdf`, `/pdf/`, `/pdf?x`, `/pdf/merge-pdf`), mas nao rotas nativas parecidas (`/pdf-concat`).
+ */
+export function subAppNavigationDenylist(prefix: string): RegExp {
+  const base = prefix.replace(/\/+$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${base}(?:/|$|\\?)`);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSubAppTools, type SubAppMenu } from './load';
+import { loadSubAppTools, subAppNavigationDenylist, type SubAppMenu } from './load';
 
 const extras = { icon: {} as never, component: async () => ({}) as never };
 
@@ -35,5 +35,21 @@ describe('loadSubAppTools', () => {
       /outside the sub-app prefix/,
     );
     expect(() => loadSubAppTools([menu, menu], extras)).toThrow(/duplicated path/);
+  });
+});
+
+describe('subAppNavigationDenylist', () => {
+  const re = subAppNavigationDenylist('/pdf/');
+
+  it('matches the sub-app home with and without the trailing slash, and its routes', () => {
+    for (const path of ['/pdf', '/pdf/', '/pdf?lang=pt', '/pdf/merge-pdf']) {
+      expect(re.test(path)).toBe(true);
+    }
+  });
+
+  it('does not match native routes that only share the beginning', () => {
+    for (const path of ['/pdf-concat', '/pdfx', '/', '/omni/pdf']) {
+      expect(re.test(path)).toBe(false);
+    }
   });
 });
