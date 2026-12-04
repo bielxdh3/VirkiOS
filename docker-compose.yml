@@ -10,6 +10,8 @@ services:
       - ./apps:/etc/nginx/apps:ro
     depends_on:
       - bentopdf
+      - cyberchef
+      - whisper
       - omnitools
     restart: unless-stopped
 
@@ -18,6 +20,18 @@ services:
     container_name: virki-bentopdf
     build:
       context: ./apps/bentopdf
+    restart: unless-stopped
+
+  cyberchef:
+    container_name: virki-cyberchef
+    build:
+      context: ./apps/cyberchef
+    restart: unless-stopped
+
+  whisper:
+    container_name: virki-whisper
+    build:
+      context: ./apps/whisper
     restart: unless-stopped
 
   omnitools:
