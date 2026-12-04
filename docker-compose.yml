@@ -10,6 +10,7 @@ services:
       - ./apps:/etc/nginx/apps:ro
     depends_on:
       - bentopdf
+      - cyberchef
     restart: unless-stopped
 
   # Sub-apps: sem porta publicada, so a rede interna; o portal faz proxy em /<prefixo>/.
@@ -17,4 +18,10 @@ services:
     container_name: virki-bentopdf
     build:
       context: ./apps/bentopdf
+    restart: unless-stopped
+
+  cyberchef:
+    container_name: virki-cyberchef
+    build:
+      context: ./apps/cyberchef
     restart: unless-stopped
