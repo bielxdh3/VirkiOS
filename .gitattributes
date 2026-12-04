@@ -1,0 +1,9 @@
+# LF em tudo que vai para containers (Dockerfile, nginx, scripts), mesmo com core.autocrlf no Windows
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.wasm binary
+*.gz binary
+*.zip binary
+*.pdf binary

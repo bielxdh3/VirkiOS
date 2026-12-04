@@ -1,0 +1,937 @@
+{
+  "prefix": "/omni/",
+  "tools": [
+    {
+      "name": "Change CSV Separator",
+      "description": "Change CSV file delimiter",
+      "path": "/omni/csv/change-csv-separator",
+      "keywords": [
+        "omnitools",
+        "csv",
+        "separator",
+        "delimiter",
+        "change"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Convert CSV Rows to Columns",
+      "description": "Convert CSV rows to columns.",
+      "path": "/omni/csv/csv-rows-to-columns",
+      "keywords": [
+        "omnitools",
+        "csv",
+        "rows",
+        "columns",
+        "transpose",
+        "convert",
+        "to"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Convert CSV to TSV",
+      "description": "Convert CSV data to TSV format.",
+      "path": "/omni/csv/csv-to-tsv",
+      "keywords": [
+        "omnitools",
+        "csv",
+        "tsv",
+        "convert",
+        "transform",
+        "parse",
+        "to"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Convert CSV to XML",
+      "description": "Convert CSV data to XML format.",
+      "path": "/omni/csv/csv-to-xml",
+      "keywords": [
+        "omnitools",
+        "convert",
+        "transform",
+        "parse",
+        "csv",
+        "to",
+        "xml"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Convert CSV to YAML",
+      "description": "Quickly convert a CSV file to a YAML file.",
+      "path": "/omni/csv/csv-to-yaml",
+      "keywords": [
+        "omnitools",
+        "comma",
+        "separated",
+        "values",
+        "transform",
+        "markup",
+        "convert",
+        "csv",
+        "to",
+        "yaml"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Find incomplete CSV records",
+      "description": "Quickly find rows and columns in CSV that are missing values.",
+      "path": "/omni/csv/find-incomplete-csv-records",
+      "keywords": [
+        "omnitools",
+        "find",
+        "incomplete",
+        "csv",
+        "records"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Insert CSV columns",
+      "description": "Quickly insert one or more new columns anywhere in a CSV file.",
+      "path": "/omni/csv/insert-csv-columns",
+      "keywords": [
+        "omnitools",
+        "insert",
+        "csv",
+        "columns",
+        "append",
+        "prepend"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Swap CSV Columns",
+      "description": "Reorder CSV columns.",
+      "path": "/omni/csv/swap-csv-columns",
+      "keywords": [
+        "omnitools",
+        "csv",
+        "swap",
+        "columns"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Transpose CSV",
+      "description": "Quickly transpose a CSV file.",
+      "path": "/omni/csv/transpose-csv",
+      "keywords": [
+        "omnitools",
+        "transpose",
+        "csv"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "TSV to JSON",
+      "description": "Convert TSV to JSON format",
+      "path": "/omni/csv/tsv-to-json",
+      "keywords": [
+        "omnitools",
+        "tsv",
+        "json",
+        "convert",
+        "tabular",
+        "to"
+      ],
+      "category": "Data"
+    },
+    {
+      "name": "Audio Converter",
+      "description": "Convert audio files to various formats.",
+      "path": "/omni/converters/audio-converter",
+      "keywords": [
+        "omnitools",
+        "audio",
+        "converter"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Video to GIF",
+      "description": "Convert video to animated GIF",
+      "path": "/omni/converters/video-to-gif",
+      "keywords": [
+        "omnitools",
+        "video",
+        "gif",
+        "convert",
+        "animated",
+        "image",
+        "to"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Change audio speed",
+      "description": "Change the speed of audio files",
+      "path": "/omni/audio/change-speed",
+      "keywords": [
+        "omnitools",
+        "audio",
+        "speed",
+        "tempo",
+        "playback",
+        "accelerate",
+        "slow down",
+        "pitch",
+        "media",
+        "change"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Extract Audio from Video",
+      "description": "Extract audio from video files (MP4, MOV, etc.) to AAC, MP3, or WAV.",
+      "path": "/omni/audio/extract-audio",
+      "keywords": [
+        "omnitools",
+        "extract",
+        "audio",
+        "video",
+        "mp3",
+        "aac",
+        "wav",
+        "audio extraction",
+        "media",
+        "convert",
+        "from"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Loop Audio",
+      "description": "Create looping audio files",
+      "path": "/omni/audio/loop",
+      "keywords": [
+        "omnitools",
+        "audio",
+        "loop",
+        "repeat",
+        "continuous"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Merge Audio",
+      "description": "Merge multiple audio files into one (MP3, AAC, WAV).",
+      "path": "/omni/audio/merge-audio",
+      "keywords": [
+        "omnitools",
+        "merge",
+        "audio",
+        "combine",
+        "concatenate",
+        "join",
+        "mp3",
+        "aac",
+        "wav",
+        "audio editing",
+        "multiple files"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Trim Audio",
+      "description": "Trim audio files to extract specific time segments with sub-second precision (MP3, AAC, WAV).",
+      "path": "/omni/audio/trim",
+      "keywords": [
+        "omnitools",
+        "trim",
+        "audio",
+        "cut",
+        "segment",
+        "extract",
+        "mp3",
+        "aac",
+        "wav",
+        "audio editing",
+        "time"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Add Audio to Video",
+      "description": "Add or replace audio track in video",
+      "path": "/omni/video/add-audio",
+      "keywords": [
+        "omnitools",
+        "add",
+        "audio",
+        "video",
+        "music",
+        "sound",
+        "track",
+        "replace",
+        "mix",
+        "mp4",
+        "mp3",
+        "background music",
+        "to"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Change Video Speed",
+      "description": "Change video playback speed",
+      "path": "/omni/video/change-speed",
+      "keywords": [
+        "omnitools",
+        "video",
+        "speed",
+        "playback",
+        "fast",
+        "slow",
+        "change"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Compress Video",
+      "description": "Compress videos by scaling to different resolutions",
+      "path": "/omni/video/compress",
+      "keywords": [
+        "omnitools",
+        "compress",
+        "video",
+        "reduce",
+        "size",
+        "optimize",
+        "mp4",
+        "mov",
+        "avi",
+        "video editing",
+        "shrink"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Crop Video",
+      "description": "Crop video to remove unwanted areas",
+      "path": "/omni/video/crop-video",
+      "keywords": [
+        "omnitools",
+        "crop",
+        "video",
+        "trim",
+        "aspect ratio",
+        "mp4",
+        "mov",
+        "avi",
+        "video editing",
+        "resize"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Flip Video",
+      "description": "Flip video horizontally or vertically",
+      "path": "/omni/video/flip",
+      "keywords": [
+        "omnitools",
+        "video",
+        "flip",
+        "mirror",
+        "horizontal",
+        "vertical"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Change GIF Speed",
+      "description": "Change GIF animation speed",
+      "path": "/omni/gif/change-speed",
+      "keywords": [
+        "omnitools",
+        "gif",
+        "speed",
+        "animation",
+        "fast",
+        "slow",
+        "change"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Images to GIF",
+      "description": "Convert multiple images into an animated GIF",
+      "path": "/omni/gif/images-to-gif",
+      "keywords": [
+        "omnitools",
+        "gif",
+        "images",
+        "animate",
+        "frames",
+        "convert",
+        "animation",
+        "to"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Loop Video",
+      "description": "Create looping video files",
+      "path": "/omni/video/loop",
+      "keywords": [
+        "omnitools",
+        "video",
+        "loop",
+        "repeat",
+        "continuous"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Merge videos",
+      "description": "Append and merge videos easily.",
+      "path": "/omni/video/merge-video",
+      "keywords": [
+        "omnitools",
+        "merge",
+        "video",
+        "append",
+        "combine",
+        "videos"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Resize Video",
+      "description": "Resize videos to different resolutions",
+      "path": "/omni/video/resize",
+      "keywords": [
+        "omnitools",
+        "resize",
+        "video",
+        "scale",
+        "resolution",
+        "dimensions",
+        "width",
+        "height"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Rotate Video",
+      "description": "Rotate video by specified degrees",
+      "path": "/omni/video/rotate",
+      "keywords": [
+        "omnitools",
+        "video",
+        "rotate",
+        "orientation",
+        "degrees"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Trim Video",
+      "description": "Trim video by removing unwanted sections",
+      "path": "/omni/video/trim",
+      "keywords": [
+        "omnitools",
+        "video",
+        "trim",
+        "cut",
+        "edit",
+        "time"
+      ],
+      "category": "Converters"
+    },
+    {
+      "name": "Arithmetic Sequence",
+      "description": "Generate arithmetic sequences",
+      "path": "/omni/number/arithmetic-sequence",
+      "keywords": [
+        "omnitools",
+        "arithmetic",
+        "sequence",
+        "math",
+        "progression"
+      ],
+      "category": "Maths"
+    },
+    {
+      "name": "Generate",
+      "description": "Generate random numbers in specified ranges",
+      "path": "/omni/number/generate",
+      "keywords": [
+        "omnitools",
+        "generate",
+        "random",
+        "numbers"
+      ],
+      "category": "Maths"
+    },
+    {
+      "name": "Number to Words",
+      "description": "Convert numbers to words",
+      "path": "/omni/number/number-to-words",
+      "keywords": [
+        "omnitools",
+        "number",
+        "words",
+        "spell",
+        "text",
+        "convert",
+        "cheque",
+        "to"
+      ],
+      "category": "Maths"
+    },
+    {
+      "name": "Sum",
+      "description": "Calculate sum of numbers",
+      "path": "/omni/number/sum",
+      "keywords": [
+        "omnitools",
+        "sum",
+        "add",
+        "calculate",
+        "total"
+      ],
+      "category": "Maths"
+    },
+    {
+      "name": "PDF to EPUB",
+      "description": "Convert PDF files to EPUB format",
+      "path": "/omni/pdf/pdf-to-epub",
+      "keywords": [
+        "omnitools",
+        "pdf",
+        "epub",
+        "convert",
+        "ebook",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Duplicate",
+      "description": "Duplicate list items with specified criteria",
+      "path": "/omni/list/duplicate",
+      "keywords": [
+        "omnitools",
+        "duplicate"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Find most popular",
+      "description": "Find most frequently occurring items",
+      "path": "/omni/list/find-most-popular",
+      "keywords": [
+        "omnitools",
+        "find",
+        "most",
+        "popular"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Chunk List",
+      "description": "Split a list into fixed-size chunks",
+      "path": "/omni/list/chunk",
+      "keywords": [
+        "omnitools",
+        "chuck",
+        "list",
+        "partition",
+        "split",
+        "chunk"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Rotate",
+      "description": "Rotate list items by specified positions",
+      "path": "/omni/list/rotate",
+      "keywords": [
+        "omnitools",
+        "rotate"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Shuffle",
+      "description": "Randomize the order of list items",
+      "path": "/omni/list/shuffle",
+      "keywords": [
+        "omnitools",
+        "shuffle"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Truncate",
+      "description": "Truncate list to specified number of items",
+      "path": "/omni/list/truncate",
+      "keywords": [
+        "omnitools",
+        "truncate"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Unwrap",
+      "description": "Unwrap list items from structured format",
+      "path": "/omni/list/unwrap",
+      "keywords": [
+        "omnitools",
+        "unwrap"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Wrap",
+      "description": "Wrap list items with specified criteria",
+      "path": "/omni/list/wrap",
+      "keywords": [
+        "omnitools",
+        "wrap"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Text Censor",
+      "description": "Quickly mask bad words or replace them with alternative words.",
+      "path": "/omni/string/censor",
+      "keywords": [
+        "omnitools",
+        "text",
+        "censor",
+        "words",
+        "characters"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Create palindrome",
+      "description": "Create text that reads the same forward and backward",
+      "path": "/omni/string/create-palindrome",
+      "keywords": [
+        "omnitools",
+        "create",
+        "palindrome"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Email Extractor",
+      "description": "Extract email addresses from text",
+      "path": "/omni/string/email-extractor",
+      "keywords": [
+        "omnitools",
+        "email",
+        "extract",
+        "address",
+        "mail",
+        "extractor"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Extract substring",
+      "description": "Extract a portion of text between specified positions",
+      "path": "/omni/string/extract-substring",
+      "keywords": [
+        "omnitools",
+        "extract",
+        "substring"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Hidden Character Detector",
+      "description": "Find hidden Unicode characters in text",
+      "path": "/omni/string/hidden-character-detector",
+      "keywords": [
+        "omnitools",
+        "unicode",
+        "rtl",
+        "override",
+        "security",
+        "invisible",
+        "hidden",
+        "character",
+        "detector"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Join Text",
+      "description": "Join text elements with a specified separator",
+      "path": "/omni/string/join",
+      "keywords": [
+        "omnitools",
+        "text",
+        "join"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Palindrome",
+      "description": "Check if text reads the same forward and backward",
+      "path": "/omni/string/palindrome",
+      "keywords": [
+        "omnitools",
+        "palindrome"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Randomize case",
+      "description": "Randomize the case of letters in text",
+      "path": "/omni/string/randomize-case",
+      "keywords": [
+        "omnitools",
+        "randomize",
+        "case"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Repeat Text",
+      "description": "Repeat text multiple times",
+      "path": "/omni/string/repeat",
+      "keywords": [
+        "omnitools",
+        "text",
+        "repeat"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Reverse",
+      "description": "Reverse any text character by character",
+      "path": "/omni/string/reverse",
+      "keywords": [
+        "omnitools",
+        "reverse"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "ROT13 Encoder/Decoder",
+      "description": "Encode or decode text using ROT13 cipher.",
+      "path": "/omni/string/rot13",
+      "keywords": [
+        "omnitools",
+        "rot13",
+        "encoder",
+        "decoder"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Rotate Text",
+      "description": "Shift characters in text by position.",
+      "path": "/omni/string/rotate",
+      "keywords": [
+        "omnitools",
+        "rotate",
+        "text"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Split",
+      "description": "Split text into multiple parts using a separator",
+      "path": "/omni/string/split",
+      "keywords": [
+        "omnitools",
+        "split"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Table Text Converter",
+      "description": "Convert tables between Markdown, CSV, HTML, MySQL, and JSON",
+      "path": "/omni/string/table-text-converter",
+      "keywords": [
+        "omnitools",
+        "table",
+        "text",
+        "converter",
+        "markdown",
+        "csv",
+        "html",
+        "mysql",
+        "json"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Truncate Text",
+      "description": "Truncate text to a specified length",
+      "path": "/omni/string/truncate",
+      "keywords": [
+        "omnitools",
+        "truncate",
+        "text"
+      ],
+      "category": "Text"
+    },
+    {
+      "name": "Change colors in image",
+      "description": "Quickly swap colors in a image",
+      "path": "/omni/image-generic/change-colors",
+      "keywords": [
+        "omnitools",
+        "png",
+        "jpg",
+        "replace",
+        "swap",
+        "change",
+        "colors",
+        "in",
+        "image"
+      ],
+      "category": "Images"
+    },
+    {
+      "name": "Change image Opacity",
+      "description": "Adjust transparency of images",
+      "path": "/omni/image-generic/change-opacity",
+      "keywords": [
+        "omnitools",
+        "opacity",
+        "transparency",
+        "png",
+        "alpha",
+        "jpg",
+        "jpeg",
+        "image",
+        "change"
+      ],
+      "category": "Images"
+    },
+    {
+      "name": "Compress Images",
+      "description": "Compress one or multiple images at once.",
+      "path": "/omni/image-generic/compress",
+      "keywords": [
+        "omnitools",
+        "image",
+        "compress",
+        "reduce",
+        "quality",
+        "images"
+      ],
+      "category": "Images"
+    },
+    {
+      "name": "Create transparent PNG",
+      "description": "Quickly make an image transparent",
+      "path": "/omni/image-generic/create-transparent",
+      "keywords": [
+        "omnitools",
+        "create",
+        "transparent",
+        "png"
+      ],
+      "category": "Images"
+    },
+    {
+      "name": "Image Editor",
+      "description": "Edit images with advanced tools and features",
+      "path": "/omni/image-generic/editor",
+      "keywords": [
+        "omnitools",
+        "image",
+        "editor",
+        "edit",
+        "crop",
+        "rotate",
+        "annotate",
+        "adjust",
+        "watermark",
+        "text",
+        "drawing",
+        "filters",
+        "brightness",
+        "contrast",
+        "saturation"
+      ],
+      "category": "Images"
+    },
+    {
+      "name": "Rotate Image",
+      "description": "Rotate an image easily.",
+      "path": "/omni/image-generic/rotate",
+      "keywords": [
+        "omnitools",
+        "rotate",
+        "image",
+        "angle",
+        "jpg",
+        "png"
+      ],
+      "category": "Images"
+    },
+    {
+      "name": "Split Image into Pages",
+      "description": "Split a large image into multiple pages (PDF).",
+      "path": "/omni/image-generic/split-to-pages",
+      "keywords": [
+        "omnitools",
+        "split",
+        "images",
+        "pages",
+        "large",
+        "map",
+        "image",
+        "into"
+      ],
+      "category": "Images"
+    },
+    {
+      "name": "Check Leap Years",
+      "description": "Check if a year is a leap year",
+      "path": "/omni/time/check-leap-years",
+      "keywords": [
+        "omnitools",
+        "leap",
+        "year",
+        "calendar",
+        "date",
+        "check",
+        "years"
+      ],
+      "category": "Datetime"
+    },
+    {
+      "name": "Discord Timestamp Generator",
+      "description": "Generate Discord timestamps from dates",
+      "path": "/omni/time/discord-timestamp",
+      "keywords": [
+        "omnitools",
+        "discord",
+        "timestamp",
+        "time",
+        "datetime",
+        "generator"
+      ],
+      "category": "Datetime"
+    },
+    {
+      "name": "Truncate Clock Time",
+      "description": "Truncate clock time to specified precision",
+      "path": "/omni/time/truncate-clock-time",
+      "keywords": [
+        "omnitools",
+        "time",
+        "truncate",
+        "clock",
+        "round",
+        "precision"
+      ],
+      "category": "Datetime"
+    }
+  ]
+}

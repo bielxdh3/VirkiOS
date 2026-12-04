@@ -12,6 +12,7 @@ services:
       - bentopdf
       - cyberchef
       - whisper
+      - omnitools
     restart: unless-stopped
 
   # Sub-apps: sem porta publicada, so a rede interna; o portal faz proxy em /<prefixo>/.
@@ -31,4 +32,10 @@ services:
     container_name: virki-whisper
     build:
       context: ./apps/whisper
+    restart: unless-stopped
+
+  omnitools:
+    container_name: virki-omnitools
+    build:
+      context: ./apps/omnitools
     restart: unless-stopped
