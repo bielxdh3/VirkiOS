@@ -1,8 +1,15 @@
 # WASM, modelos e bibliotecas pesadas: origem em runtime (CDN x local)
 
-Pesquisa somente leitura. Repos clonados (`--filter=blob:none`) e checados nos SHAs pedidos em `C:\Users\bielx\AppData\Local\Temp\claude\bf00c1166b36974f\979bc353-adb1-4aa3-b887-f3a161b51ef1\scratchpad\src\`. Nenhum build foi rodado e `node_modules` nao existe nos clones, entao tamanhos de pacotes npm sem asset local aparecem como "nao verificado".
+Pesquisa somente leitura, feita nos SHAs fixados em [matriz-capacidades.md](matriz-capacidades.md#fontes). Para reproduzir, clone cada fonte e faça checkout no SHA:
 
-Caminhos de evidencia abaixo sao relativos a pasta de cada repo dentro de `src\` (ex.: `it-tools/src/...`).
+```bash
+git clone --filter=blob:none https://github.com/<owner>/<repo> <pasta>
+git -C <pasta> checkout <sha>
+```
+
+Nenhum build foi rodado e `node_modules` não existe nos clones, então tamanhos de pacotes npm sem asset local aparecem como "nao verificado".
+
+Caminhos de evidência abaixo começam pelo nome da pasta do repo e seguem relativos à raiz dele (ex.: `it-tools/src/...`).
 
 ## Tabela
 
