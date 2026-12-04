@@ -17,21 +17,21 @@ home:
   toggleMenu: Alternar menú
   home: Inicio
   uiLib: Biblioteca de interfaz de usuario
-  support: Apoyar el desarrollo de IT-Tools
+  support: Apoyar el desarrollo de Virki OS
   buyMeACoffee: Invítame a un café
   follow:
     title: Te gustan las it-tools?
     p1: Danos una estrella en
-    githubRepository: Repositorio de IT-Tools en GitHub
+    githubRepository: Repositorio de Virki OS en GitHub
     p2: o síguenos en
-    twitterXAccount: Cuenta de X de IT-Tools
+    twitterXAccount: Cuenta de X de Virki OS
     thankYou: Muchas gracias!
   nav:
     github: Repositorio en github
     githubRepository: Repositorio de GitHub de herramientas de TI
     twitterX: Cuenta de X
-    twitterXAccount: Cuenta de X de IT Tools
-    about: Sobre  IT-Tools
+    twitterXAccount: Cuenta de X de Virki OS
+    about: Sobre  Virki OS
     aboutLabel: Sobre
     darkMode: Modo obscuro
     lightMode: Modo claro
@@ -45,7 +45,7 @@ home:
     text:
       collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
         Colección de prácticas herramientas online para desarrolladores, con una
-        excelente experiencia de usuario. IT Tools es una colección gratuita y
+        excelente experiencia de usuario. Virki OS es una colección gratuita y
         de código abierto de útiles herramientas online para desarrolladores y
         profesionales de TI.
       it-tools-handy-online-tools-for-developers: "Herramientas informáticas:
@@ -63,7 +63,7 @@ about:
   favorites-imported-successfully: ¡Favoritos importados exitosamente!
   error-importing-favorites-e: "Error al importar favoritos: {0}"
   content-fork: >-
-    # Acerca de IT-Tools
+    # Acerca de Virki OS
 
     Este maravilloso sitio web, creado con ❤ inicialmente por [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) y
@@ -71,14 +71,14 @@ about:
     profesionales de TI. Si te resulta útil, compártelo con quienes creas que
     también lo puedan encontrar y no olvides guardarlo en tus favoritos.
 
-    IT Tools es de código abierto (bajo la licencia GPL-3.0) y gratuito, y
+    Virki OS es de código abierto (bajo la licencia GPL-3.0) y gratuito, y
     siempre lo será. Si quieres apoyar mi trabajo en esta bifurcación y animarme
     a añadir más herramientas o funcionalidades, considera
     [patrocinarme](https://www.buymeacoffee.com/sharevb).
 
     ## Tecnologías
 
-    IT Tools está desarrollado en Vue.js (Vue 3) con la biblioteca de
+    Virki OS está desarrollado en Vue.js (Vue 3) con la biblioteca de
     componentes Naive UI y está alojado e implementado continuamente por Vercel.
     Algunas herramientas utilizan bibliotecas de código abierto de terceros.
     Puede encontrar la lista completa en el archivo
@@ -99,7 +99,7 @@ about:
   text:
     collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
       Colección de prácticas herramientas online para desarrolladores, con una
-      excelente experiencia de usuario. IT Tools es una colección gratuita y de
+      excelente experiencia de usuario. Virki OS es una colección gratuita y de
       código abierto de útiles herramientas online para desarrolladores y
       profesionales de TI.
     about-it-tools: Acerca de - Herramientas informáticas

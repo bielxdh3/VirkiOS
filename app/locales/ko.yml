@@ -16,21 +16,21 @@ home:
   toggleMenu: 메뉴 열기/닫기
   home: 홈
   uiLib: UI Lib
-  support: IT-Tools 개발 후원
+  support: Virki OS 개발 후원
   buyMeACoffee: 커피 한 잔 사주기
   follow:
     title: IT-tools가 마음에 드시나요?
     p1: 다음에서 별을 눌러주세요
-    githubRepository: IT-Tools GitHub 저장소
+    githubRepository: Virki OS GitHub 저장소
     p2: 또는 팔로우 해주세요
-    twitterXAccount: IT-Tools X 계정
+    twitterXAccount: Virki OS X 계정
     thankYou: 감사합니다!
   nav:
     github: GitHub
     githubRepository: GitHub 저장소
     twitterX: X 계정
     twitterXAccount: X 계정
-    about: IT-Tools 소개
+    about: Virki OS 소개
     aboutLabel: 소개
     darkMode: 다크 모드
     lightMode: 라이트 모드
@@ -43,7 +43,7 @@ home:
   page:
     text:
       collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
-        개발자를 위한 유용한 온라인 도구 모음으로, 뛰어난 사용자 경험(UX)을 제공합니다. IT Tools는 개발자 및 IT 종사자를
+        개발자를 위한 유용한 온라인 도구 모음으로, 뛰어난 사용자 경험(UX)을 제공합니다. Virki OS는 개발자 및 IT 종사자를
         위한 무료 오픈 소스 온라인 도구 모음입니다.
       it-tools-handy-online-tools-for-developers: IT 도구 - 개발자를 위한 유용한 온라인 도구
 favoriteButton:
@@ -9480,7 +9480,7 @@ tools:
     store:
       texts:
         pages: 페이지
-        learn-more-about-it-tools: IT-Tools에 대해 자세히 알아보세요.
+        learn-more-about-it-tools: Virki OS에 대해 자세히 알아보세요.
         actions-0: 행위
         report-a-bug-or-an-issue-to-help-improve-it-tools: it-tools 개선에 도움이 되도록 버그나 문제를 신고해 주세요.
         report-a-bug-or-an-issue: 버그 또는 문제를 신고하세요
@@ -9956,20 +9956,20 @@ about:
     desc: 설명
     category: 범주
   content-fork: >
-    # IT-Tools 소개
+    # Virki OS 소개
 
     [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about)이 ❤의
     마음으로 제작하고 ShareVB로 확장한 이 멋진 웹사이트는 개발자와 IT 종사자를 위한 유용한 도구들을 모아놓았습니다. 유용하다고
     생각되시면, 유용할 것 같은 다른 사람들과 공유해 주시고, 바로가기 모음에 북마크하는 것도 잊지 마세요!
 
-    IT Tools는 오픈 소스(GPL-3.0 라이선스)이며 무료이며, 앞으로도 계속 무료입니다. 이 포크에서 제 작업을 후원하고 더 많은
+    Virki OS는 오픈 소스(GPL-3.0 라이선스)이며 무료이며, 앞으로도 계속 무료입니다. 이 포크에서 제 작업을 후원하고 더 많은
     도구나 기능을 추가하도록 격려해 주시고 싶으시다면 [후원](https://www.buymeacoffee.com/sharevb)을 통해
     후원해 주세요.
 
     ## 기술
 
-    IT Tools는 Naive UI 컴포넌트 라이브러리를 사용하여 Vue.js(Vue 3)로 제작되었으며, Vercel에서 호스팅 및
+    Virki OS는 Naive UI 컴포넌트 라이브러리를 사용하여 Vue.js(Vue 3)로 제작되었으며, Vercel에서 호스팅 및
     지속적으로 배포됩니다. 일부 도구에는 타사 오픈소스 라이브러리가 사용되며, 전체 목록은 저장소의
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)
     파일에서 확인할 수 있습니다.
@@ -9989,7 +9989,7 @@ about:
   error-importing-favorites-e: "즐겨찾기 가져오기 오류: {0}"
   text:
     collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
-      개발자를 위한 유용한 온라인 도구 모음으로, 뛰어난 사용자 경험(UX)을 제공합니다. IT Tools는 개발자 및 IT 종사자를 위한
+      개발자를 위한 유용한 온라인 도구 모음으로, 뛰어난 사용자 경험(UX)을 제공합니다. Virki OS는 개발자 및 IT 종사자를 위한
       무료 오픈 소스 온라인 도구 모음입니다.
     about-it-tools: 소개 - IT 도구
 spanCopyable:

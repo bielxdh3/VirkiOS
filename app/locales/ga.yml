@@ -17,21 +17,21 @@ home:
   toggleMenu: Scoránaigh roghchlár
   home: Baile
   uiLib: Chomhéadain Lib
-  support: Tacú le forbairt IT-Tools
+  support: Tacú le forbairt Virki OS
   buyMeACoffee: Ceannaigh caife dom
   follow:
     title: Is maith leat é-uirlisí?
     p1: Tabhair dúinn réalta ar
-    githubRepository: Taisclann IT-Tools GitHub
+    githubRepository: Taisclann Virki OS GitHub
     p2: nó lean sinn ar aghaidh
-    twitterXAccount: Cuntas X IT-Tools
+    twitterXAccount: Cuntas X Virki OS
     thankYou: Go raibh maith agat!
   nav:
     github: Stóras GitHub
-    githubRepository: Taisclann IT-Tools GitHub
+    githubRepository: Taisclann Virki OS GitHub
     twitterX: Cuntas X
-    twitterXAccount: Cuntas X IT Tools
-    about: Maidir le IT-Tools
+    twitterXAccount: Cuntas X Virki OS
+    about: Maidir le Virki OS
     aboutLabel: Faoi
     darkMode: Mod dorcha
     lightMode: Modh solais
@@ -46,7 +46,7 @@ home:
       collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
         Bailiúchán d'uirlisí úsáideacha ar líne do fhorbróirí, le húsáid
         úsáideora iontach. Is bailiúchán saor in aisce agus foinse oscailte
-        d'uirlisí úsáideacha ar líne é IT Tools do fhorbróirí agus do dhaoine
+        d'uirlisí úsáideacha ar líne é Virki OS do fhorbróirí agus do dhaoine
         atá ag obair in TF.
       it-tools-handy-online-tools-for-developers: Uirlisí TF - Uirlisí úsáideacha ar líne do fhorbróirí
 about:
@@ -103,7 +103,7 @@ about:
     collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
       Bailiúchán d'uirlisí úsáideacha ar líne do fhorbróirí, le húsáid úsáideora
       iontach. Is bailiúchán saor in aisce agus foinse oscailte d'uirlisí
-      úsáideacha ar líne é IT Tools do fhorbróirí agus do dhaoine atá ag obair
+      úsáideacha ar líne é Virki OS do fhorbróirí agus do dhaoine atá ag obair
       in TF.
     about-it-tools: Maidir Linn - Uirlisí TF
 favoriteButton:

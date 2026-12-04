@@ -179,8 +179,8 @@ export default defineConfig({
       // from the app root -- so the manifest, like the rest of the build, does not need to
       // know where that root is.
       manifest: {
-        name: 'IT Tools',
-        description: 'Aggregated set of useful tools for developers.',
+        name: 'Virki OS',
+        description: 'Portal de ferramentas no navegador.',
         display: 'standalone',
         start_url: './?utm_source=pwa&utm_medium=pwa',
         scope: './',

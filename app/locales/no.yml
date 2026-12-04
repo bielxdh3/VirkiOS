@@ -17,21 +17,21 @@ home:
   toggleMenu: Vekslemenmy
   home: Hjem
   uiLib: UI Bib
-  support: Støtt utviklingen av IT-Tools
+  support: Støtt utviklingen av Virki OS
   buyMeACoffee: Kjøp en kaffe til meg
   follow:
     title: Liker du it-tools?
     p1: Gi oss en stjerne på
-    githubRepository: IT-Tools GitHub-depotet
+    githubRepository: Virki OS GitHub-depotet
     p2: eller følg oss på
-    twitterXAccount: IT-Tools sin X konto
+    twitterXAccount: Virki OS sin X konto
     thankYou: Tusen takk!
   nav:
     github: GitHub-depot
-    githubRepository: IT-Tools GitHub-depot
+    githubRepository: Virki OS GitHub-depot
     twitterX: X konto
-    twitterXAccount: IT Tools X konto
-    about: Om  IT-Tools
+    twitterXAccount: Virki OS X konto
+    about: Om  Virki OS
     aboutLabel: Om
     darkMode: Mørk modus
     lightMode: Lys modus
@@ -45,7 +45,7 @@ home:
     text:
       collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
         Samling av nyttige nettverktøy for utviklere, med flott
-        brukeropplevelse. IT Tools er en gratis og åpen kildekode-samling av
+        brukeropplevelse. Virki OS er en gratis og åpen kildekode-samling av
         nyttige nettverktøy for utviklere og folk som jobber innen IT.
       it-tools-handy-online-tools-for-developers: IT-verktøy – nyttige nettverktøy for utviklere
 about:
@@ -70,14 +70,14 @@ about:
     tror kan synes den er nyttig også, og ikke glem å bokmerke den i
     snarveilinjen din!
 
-    IT Tools er åpen kildekode (under GPL-3.0-lisensen) og gratis, og vil alltid
+    Virki OS er åpen kildekode (under GPL-3.0-lisensen) og gratis, og vil alltid
     være det. Hvis du vil støtte arbeidet mitt på denne fork, og oppmuntre meg
     til å legge til flere verktøy eller funksjoner, kan du vurdere å støtte ved
     å [sponse meg](https://www.buymeacoffee.com/sharevb).
 
     ## Teknologier
 
-    IT Tools er laget i Vue.js (Vue 3) med Naive UI-komponentbiblioteket og
+    Virki OS er laget i Vue.js (Vue 3) med Naive UI-komponentbiblioteket og
     driftes og distribueres kontinuerlig av Vercel. Tredjepartsbiblioteker med
     åpen kildekode brukes i noen verktøy. Du finner den komplette listen i filen
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json) i
@@ -99,7 +99,7 @@ about:
   text:
     collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
       Samling av nyttige nettverktøy for utviklere, med flott brukeropplevelse.
-      IT Tools er en gratis og åpen kildekode-samling av nyttige nettverktøy for
+      Virki OS er en gratis og åpen kildekode-samling av nyttige nettverktøy for
       utviklere og folk som jobber innen IT.
     about-it-tools: Om – IT-verktøy
 favoriteButton:

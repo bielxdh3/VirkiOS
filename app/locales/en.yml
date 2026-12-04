@@ -5,7 +5,7 @@
   backHome: Back home
   page:
     text:
-      page-not-found-it-tools: Page not found - IT Tools
+      page-not-found-it-tools: Page not found - Virki OS
 about:
   alltools-title: All {toolsCount} Tools
   tools:
@@ -13,7 +13,7 @@ about:
     desc: Description
     category: Category
   content-fork: >
-    # About IT-Tools
+    # About Virki OS
 
     This wonderful website, made with ❤ initialy by [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) and
@@ -22,14 +22,14 @@ about:
     you think may find it useful too and don't forget to bookmark it in your
     shortcut bar!
 
-    IT Tools is open-source (under the GPL-3.0 license) and free, and will
+    Virki OS is open-source (under the GPL-3.0 license) and free, and will
     always be. If you want to support my work on this fork, and encourage me to
     add more tools or functionalities, please consider supporting by [sponsoring
     me](https://www.buymeacoffee.com/sharevb).
 
     ## Technologies
 
-    IT Tools is made in Vue.js (Vue 3) with the the Naive UI component library
+    Virki OS is made in Vue.js (Vue 3) with the the Naive UI component library
     and is hosted and continuously deployed by Vercel. Third-party open-source
     libraries are used in some tools, you may find the complete list in the
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)
@@ -54,10 +54,10 @@ about:
   error-importing-favorites-e: "Error importing favorites: {0}"
   text:
     collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
-      Collection of handy online tools for developers, with great UX. IT Tools
+      Collection of handy online tools for developers, with great UX. Virki OS
       is a free and open-source collection of handy online tools for developers
       & people working in IT.
-    about-it-tools: About - IT Tools
+    about-it-tools: About - Virki OS
 favoriteButton:
   remove: Remove from favorites
   add: Add to favorites
@@ -94,22 +94,22 @@ home:
   toggleMenu: Toggle menu
   home: Home
   uiLib: UI Lib
-  support: Support IT-Tools development
+  support: Support Virki OS development
   buyMeACoffee: Buy me a coffee
   follow:
-    title: You like it-tools?
+    title: You like Virki OS?
     p1: Give us a star on
-    githubRepository: IT-Tools GitHub repository
+    githubRepository: Virki OS GitHub repository
     p2: or follow us on
-    twitterXAccount: IT-Tools X account
+    twitterXAccount: Virki OS X account
     thankYou: Thank you!
   loading-more-tools: Loading more tools...
   nav:
     github: GitHub repository
-    githubRepository: IT-Tools GitHub repository
+    githubRepository: Virki OS GitHub repository
     twitterX: X account
-    twitterXAccount: IT Tools X account
-    about: About  IT-Tools
+    twitterXAccount: Virki OS X account
+    about: About  Virki OS
     darkMode: Dark mode
     lightMode: Light mode
     mode: Toggle dark/light mode
@@ -121,10 +121,10 @@ home:
   page:
     text:
       collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
-        Collection of handy online tools for developers, with great UX. IT Tools
+        Collection of handy online tools for developers, with great UX. Virki OS
         is a free and open-source collection of handy online tools for
         developers & people working in IT.
-      it-tools-handy-online-tools-for-developers: IT Tools - Handy online tools for developers
+      it-tools-handy-online-tools-for-developers: Virki OS - Handy online tools for developers
 tools:
   crop-image:
     title: Crop image
@@ -9936,11 +9936,11 @@ tools:
     store:
       texts:
         pages: Pages
-        learn-more-about-it-tools: Learn more about IT-Tools.
+        learn-more-about-it-tools: Learn more about Virki OS.
         actions-0: Actions
-        report-a-bug-or-an-issue-to-help-improve-it-tools: Report a bug or an issue to help improve it-tools.
+        report-a-bug-or-an-issue-to-help-improve-it-tools: Report a bug or an issue to help improve Virki OS.
         report-a-bug-or-an-issue: Report a bug or an issue
-        view-the-source-code-of-it-tools-on-github: View the source code of it-tools on Github.
+        view-the-source-code-of-it-tools-on-github: View the source code of Virki OS on Github.
         external: External
         github-repository: Github repository
         actions: Actions

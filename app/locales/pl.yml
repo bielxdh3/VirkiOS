@@ -16,24 +16,24 @@ home:
   toggleMenu: Menu
   home: Strona główna
   uiLib: Biblioteka interfejsu użytkownika
-  buyMeACoffee: Wesprzyj IT-Tools
+  buyMeACoffee: Wesprzyj Virki OS
   follow:
     title: Podoba Ci się it-tools?
     p1: Wesprzyj nas gwiazdką na
-    githubRepository: repozytorium GitHub IT-Tools
+    githubRepository: repozytorium GitHub Virki OS
     p2: lub śledź nas na
     thankYou: Dziękujemy!
-    twitterXAccount: Konto IT-Tools X
+    twitterXAccount: Konto Virki OS X
   nav:
     github: Repozytorium GitHub
-    githubRepository: Repozytorium GitHub IT-Tools
-    about: O IT-Tools
+    githubRepository: Repozytorium GitHub Virki OS
+    about: O Virki OS
     aboutLabel: O nas
     darkMode: Tryb ciemny
     lightMode: Tryb jasny
     mode: Przełącz tryb ciemny/jasny
     twitterX: Konto X
-    twitterXAccount: Konto IT Tools X
+    twitterXAccount: Konto Virki OS X
     language: Język
     themeSystem: System
     themeLight: Światło
@@ -60,7 +60,7 @@ about:
   favorites-imported-successfully: Ulubione zaimportowano pomyślnie!
   error-importing-favorites-e: "Błąd importowania ulubionych: {0}"
   content-fork: >
-    # O IT-Tools
+    # O Virki OS
 
     Ta wspaniała strona internetowa, stworzona z pasją (❤) przez [Corentina
     Thomasseta](https://corentin.tech?utm_source=it-tools&utm_medium=about) i
@@ -69,14 +69,14 @@ about:
     innymi, którzy mogą się z nią również zapoznać, i nie zapomnij dodać jej do
     zakładek w pasku skrótów!
 
-    IT Tools jest projektem open-source (na licencji GPL-3.0) i darmowym, i
+    Virki OS jest projektem open-source (na licencji GPL-3.0) i darmowym, i
     zawsze takim pozostanie. Jeśli chcesz wesprzeć moją pracę nad tym forkiem i
     zachęcić mnie do dodawania kolejnych narzędzi lub funkcjonalności, rozważ
     wsparcie poprzez [sponsorowanie](https://www.buymeacoffee.com/sharevb).
 
     ## Technologie
 
-    IT Tools jest stworzony w Vue.js (Vue 3) z biblioteką komponentów Naive UI i
+    Virki OS jest stworzony w Vue.js (Vue 3) z biblioteką komponentów Naive UI i
     jest hostowany oraz stale wdrażany przez Vercel. W niektórych narzędziach
     wykorzystywane są biblioteki open source innych firm. Pełną listę można
     znaleźć w pliku

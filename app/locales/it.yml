@@ -14,7 +14,7 @@ about:
     desc: Descrizione
     category: Categoria
   content-fork: >
-    # Informazioni su IT-Tools
+    # Informazioni su Virki OS
 
     Questo splendido sito, realizzato con ❤️ inizialmente da [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) ed
@@ -22,14 +22,14 @@ about:
     lavorano nell'IT. Se lo trovi utile, condividilo con chi pensi possa
     apprezzarlo e non dimenticare di aggiungerlo ai preferiti del browser!
 
-    IT Tools è open-source (licenza GPL-3.0) e gratuito, e lo sarà sempre. Se
+    Virki OS è open-source (licenza GPL-3.0) e gratuito, e lo sarà sempre. Se
     vuoi sostenere il lavoro su questo fork e incoraggiarmi ad aggiungere altri
     strumenti o funzionalità, considera di supportarmi con una
     [donazione](https://www.buymeacoffee.com/sharevb).
 
     ## Tecnologie
 
-    IT Tools è realizzato in Vue.js (Vue 3) con la libreria di componenti Naive
+    Virki OS è realizzato in Vue.js (Vue 3) con la libreria di componenti Naive
     UI ed è ospitato e distribuito in continuo da Vercel. Alcuni strumenti
     utilizzano librerie open-source di terze parti; l'elenco completo è nel file
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)
@@ -55,7 +55,7 @@ about:
   text:
     collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
       Una raccolta di pratici strumenti online per sviluppatori, con un'ottima
-      esperienza utente. IT Tools è una raccolta gratuita e open-source di
+      esperienza utente. Virki OS è una raccolta gratuita e open-source di
       strumenti online utili per sviluppatori e professionisti IT.
     about-it-tools: Informazioni - Strumenti IT
 favoriteButton:
@@ -94,22 +94,22 @@ home:
   toggleMenu: Apri/chiudi menu
   home: Home
   uiLib: Libreria UI
-  support: Sostieni lo sviluppo di IT-Tools
+  support: Sostieni lo sviluppo di Virki OS
   buyMeACoffee: Offrimi un caffè
   follow:
-    title: Ti piace IT-Tools?
+    title: Ti piace Virki OS?
     p1: Lasciaci una stella su
-    githubRepository: Repository GitHub di IT-Tools
+    githubRepository: Repository GitHub di Virki OS
     p2: oppure seguici su
-    twitterXAccount: Account X di IT-Tools
+    twitterXAccount: Account X di Virki OS
     thankYou: Grazie!
   loading-more-tools: Caricamento di altri strumenti...
   nav:
     github: Repository GitHub
-    githubRepository: Repository GitHub di IT-Tools
+    githubRepository: Repository GitHub di Virki OS
     twitterX: Account X
-    twitterXAccount: Account X di IT-Tools
-    about: Informazioni su IT-Tools
+    twitterXAccount: Account X di Virki OS
+    about: Informazioni su Virki OS
     darkMode: Modalità scura
     lightMode: Modalità chiara
     mode: Commuta modalità chiara/scura
@@ -122,9 +122,9 @@ home:
     text:
       collection-of-handy-online-tools-for-developers-with-great-ux-it-tools-is-a-free-and-open-source-collection-of-handy-online-tools-for-developers-and-people-working-in-it:
         Una raccolta di pratici strumenti online per sviluppatori, con un'ottima
-        esperienza utente. IT Tools è una raccolta gratuita e open-source di
+        esperienza utente. Virki OS è una raccolta gratuita e open-source di
         strumenti online utili per sviluppatori e professionisti IT.
-      it-tools-handy-online-tools-for-developers: IT Tools - Pratici strumenti online per sviluppatori
+      it-tools-handy-online-tools-for-developers: Virki OS - Pratici strumenti online per sviluppatori
 tools:
   crop-image:
     title: Ritaglia immagine
@@ -10012,7 +10012,7 @@ tools:
     store:
       texts:
         pages: Pagine
-        learn-more-about-it-tools: Scopri di più su IT-Tools.
+        learn-more-about-it-tools: Scopri di più su Virki OS.
         actions-0: Azioni
         report-a-bug-or-an-issue-to-help-improve-it-tools: Segnala un bug o un problema per aiutare a migliorare it-tools.
         report-a-bug-or-an-issue: Segnala un bug o un problema
