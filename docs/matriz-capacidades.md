@@ -203,7 +203,7 @@ Os 24 do it-tools já vêm na base: manter desligados no portal até o estudo.
 
 ## Pontos a verificar
 
-1. **WASM e modelos por CDN:** BentoPDF baixa Ghostscript, PyMuPDF e CoherentPDF do jsDelivr por padrão (trocável em Configurações WASM). OmniTools carrega o core do ffmpeg do unpkg. Para o portal ser autossuficiente é preciso hospedar esses arquivos.
+1. **WASM e modelos por CDN:** verificado em [wasm-cdn.md](wasm-cdn.md). O it-tools já empacota Ghostscript, QPDF, Tesseract (eng/chi_sim), ONNX e FFmpeg. O BentoPDF busca PyMuPDF, Ghostscript e CoherentPDF no jsDelivr, mas aceita override por env (`VITE_WASM_*`). O OmniTools tem URLs fixas no código (ffmpeg no unpkg, gs-worker.wasm no b-cdn, worker do pdf.js no cdnjs) e precisa de edição. Modelos (Hugging Face, ggml do whisper, ONNX do imgly) são o maior custo de auto-hospedagem.
 2. **Modelos baixados em uso:** Remove Image Background, Math OCR e Text Translator do IT buscam modelos no Hugging Face (ou em `models-url`); o OCR do IT e do BP busca dados de idioma por CDN (configurável); o imgly usaria `staticimgly.com` (descartado). Whisper também precisa dos pesos ggml, em geral 75 a 150 MB nos modelos tiny e base (valor de memória, não verificado).
 3. **Indeterminado:** BentoPDF Edit PDF Text (motor não confirmado), fora da lista de importação até testar.
 4. **Classificações inferidas:** HEIC Converter do IT (libheif inferido, node_modules ausente); lista do ConvertX "alternativa no navegador" baseada em conhecimento geral, não verificada no repo.
