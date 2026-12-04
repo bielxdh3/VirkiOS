@@ -13,14 +13,40 @@ overrides:
   elliptic: ^6.6.1
   # @boxyhq/saml20 pins 0.9.10 exactly, which upstream deprecated for "critical
   # issues"; 0.9.11 is the patched release of that same line.
-  '@xmldom/xmldom@0.9.10': 0.9.11
+  '@xmldom/xmldom@0.9.10': 0.9.12
   # @it-tools/bip39 pins ^0.9.0, whose Node fallback uses eval("require('crypto')")
   # and triggers rolldown EVAL build warnings; 0.11.x dropped the eval.
   js-sha256: ^0.11.1
   xlsx: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+  # --- Segurança: transitivas presas em versões vulneráveis (Dependabot) ---
+  # Não sobrescrevidos de propósito: katex (correção só em 0.18.x, quebra o peer ^0.17 do vue3-katex)
+  # e file-type (@jimp/core 0.14/0.16 via potrace exige 9.x/16.x CJS; 21.x é ESM sem default).
+  '@xmldom/xmldom@<0.8.15': 0.8.15
+  '@xmldom/xmldom@>=0.9.0 <0.9.12': 0.9.12
+  '@intlify/shared@<11.4.14': 11.4.25
+  '@vitest/mocker@<4.1.12': 4.1.12
+  '@vue/server-renderer@<3.5.42': 3.5.42
+  dompurify@<3.5.1: 3.5.1
+  protobufjs@<7.6.5: 7.6.5
+  protocol-buffers-schema@<3.6.1: 3.6.1
+  sharp@<0.35.5: 0.35.5
+  tinypool@<2.1.2: 2.1.2
+  underscore@<1.13.8: 1.13.8
+  ws@<8.23.0: 8.23.0
+  zod@>=4.0.0 <4.6.6: 4.6.6
+  linkify-it@<5.0.2: 5.0.2
+  lodash-es@<4.18.1: 4.18.1
+  pbkdf2@<3.1.7: 3.1.7
+  mathjs@<15.2.0: 15.3.0
+  nodemailer@<10.1.4: 10.1.4
+  ip-address@<10.7.7: 10.7.7
+  minimatch@<11.0.8: 11.0.8
+  glob@<14.0.6: 14.0.6
+  deepmerge-ts@<8.0.0: 8.0.0
+  uuid@<11.1.1: 11.1.1
 
 patchedDependencies:
-  node-forge@1.4.0: patches/node-forge@1.4.0.patch
+  node-forge@1.4.4: patches/node-forge@1.4.4.patch
   esm-potrace-wasm: patches/esm-potrace-wasm.patch
   run-pace: patches/run-pace.patch
   curlconverter@4.12.0: patches/curlconverter@4.12.0.patch
