@@ -1,6 +1,6 @@
 # Matriz de capacidades - Virki OS
 
-Somando as nove fontes, o portal importa **177 itens novos que rodam 100% no navegador**: 107 do BentoPDF, 67 do OmniTools, 1 do MyIP, o CyberChef inteiro em `/cyberchef/` e o Whisper. O it-tools (486 ferramentas) continua como base e já cobre a maior parte de texto, dev, dados, rede, cripto e imagem. Todo o SnapOtter (172) e o ConvertX (22) dependem de servidor, então ficam só em estudo. O mesmo vale para 37 itens do MyIP, 24 do it-tools e 2 do BentoPDF. Os pontos novos mais fortes são PDF (BentoPDF), vídeo e áudio (OmniTools com ffmpeg.wasm) e transcrição (whisper.cpp).
+Somando as nove fontes, o portal importa **182 itens novos que rodam 100% no navegador**: 112 do BentoPDF, 67 do OmniTools, 1 do MyIP, o CyberChef inteiro em `/cyberchef/` e o Whisper. O it-tools (486 ferramentas) continua como base e já cobre a maior parte de texto, dev, dados, rede, cripto e imagem. Todo o SnapOtter (172) e o ConvertX (22) dependem de servidor, então ficam só em estudo. O mesmo vale para 37 itens do MyIP, 24 do it-tools e 2 do BentoPDF. Os pontos novos mais fortes são PDF (BentoPDF), vídeo e áudio (OmniTools com ffmpeg.wasm) e transcrição (whisper.cpp).
 
 ## Fontes
 
@@ -37,18 +37,18 @@ Legenda: IT = it-tools, BP = BentoPDF, OM = OmniTools, SO = SnapOtter.
 
 ### PDF (prioridade)
 
-Regra aplicada: o IT já tem 9 ferramentas de PDF; essas ficam como estão (já cobertas) e o BentoPDF entra com tudo o que o IT não tem. Todo o PDF do OM (11) e do SO (35) está coberto pelo BP, exceto PDF para EPUB (OM).
+Regra aplicada: as 9 ferramentas de PDF do IT foram comparadas com o BP ([pdf-it-tools-vs-bentopdf.md](pdf-it-tools-vs-bentopdf.md)); ficam no IT só as que vencem, e o BentoPDF entra com o resto. Todo o PDF do OM (11) e do SO (35) está coberto pelo BP, exceto PDF para EPUB (OM).
 
 | Capacidade | Já no IT? | Fonte escolhida | Outras (descartadas) | Onde roda | Decisão |
 |---|---|---|---|---|---|
-| Juntar (merge) PDF | Sim (Pdf Concatener, qpdf wasm) | IT | BP, OM, SO | browser+wasm | já coberto |
-| Comprimir PDF | Sim (PDF Compressor, Ghostscript wasm) | IT | BP, OM, SO | browser+wasm | já coberto |
-| Proteger / desbloquear PDF | Sim (Encrypt, Decrypt) | IT | BP, OM, SO | browser+wasm | já coberto |
-| Linearizar PDF | Sim | IT | BP, SO | browser+wasm | já coberto |
+| Juntar (merge) PDF | Sim (Pdf Concatener, qpdf wasm) | BP (modo página com miniaturas) | IT, OM, SO | browser+wasm (cpdf por CDN, espelhar) | importar |
+| Comprimir PDF | Sim (PDF Compressor, Ghostscript wasm) | BP (mais opções, wasm ~5x menor, lote) | IT, OM, SO | browser+wasm | importar |
+| Proteger / desbloquear PDF | Sim (Encrypt, Decrypt) | IT (permissões finas; trocar AES-128 por 256) | BP, OM, SO | browser+wasm | já coberto |
+| Linearizar PDF | Sim | BP (mesmo qpdf + lote; ganho marginal) | IT, SO | browser+wasm | importar |
 | Extrair páginas | Sim (Page Extractor) | IT | BP, SO | browser+wasm | já coberto |
 | PDF para texto | Sim (PDF Text Extractor) | IT | BP, SO | browser+wasm | já coberto |
-| Verificar assinatura | Sim (PDF signature checker) | IT | BP (Validate Signature) | browser | já coberto |
-| OCR de PDF | Sim (OCRize image and PDF, tesseract.js) | IT | BP (OCR PDF), SO (ocr-pdf, IA no servidor) | browser+wasm | já coberto |
+| Verificar assinatura | Sim (PDF signature checker) | BP (Validate Signature: integridade, cadeia, RFC 3161) | IT | browser | importar |
+| OCR de PDF | Sim (OCRize image and PDF, tesseract.js) | Ambos: BP (PDF pesquisável), IT (imagem para texto) | SO (ocr-pdf, IA no servidor) | browser+wasm | importar BP |
 | Dividir, girar, recortar, apagar, reordenar, marca d'água, numerar, carimbos, formulários, metadados, comparar, N-up, booklet etc. | Não | BP | OM (split, rotate, form, editor), SO (equivalentes) | browser / browser+wasm | importar |
 | Assinar PDF e assinatura digital | Não | BP | SO sign-pdf | browser | importar |
 | Converter de/para PDF (imagens, Office, ebooks, CSV, JSON, Markdown etc.) | Não | BP | OM convert-to-pdf, SO (LibreOffice/Pandoc), ConvertX | browser+wasm (LibreOffice WASM empacotado) | importar |
@@ -148,9 +148,11 @@ Fica inteiro em `/cyberchef/`, sem dedup por operação. Sobreposições no nív
 
 ## A importar (client-side novo)
 
-Total: **177** (BentoPDF 107, OmniTools 67, MyIP 1, CyberChef 1 app inteiro, whisper.cpp 1).
+Total: **182** (BentoPDF 112, OmniTools 67, MyIP 1, CyberChef 1 app inteiro, whisper.cpp 1).
 
-### BentoPDF (107)
+### BentoPDF (112)
+
+- **Trocados do IT (5):** Merge PDF, Compress PDF, Linearize PDF, Validate Signature, OCR PDF.
 
 - **Populares (9):** PDF Workflow Builder, PDF Multi Tool, Split PDF, PDF Editor, JPG to PDF, Sign PDF, Crop PDF, Duplicate & Organize, Delete Pages.
 - **Seguro (5):** Change Permissions, Digital Signature, Flatten PDF, Remove Metadata, Sanitize PDF.
@@ -206,7 +208,7 @@ Os 24 do it-tools já vêm na base: manter desligados no portal até o estudo.
 3. **Indeterminado:** BentoPDF Edit PDF Text (motor não confirmado), fora da lista de importação até testar.
 4. **Classificações inferidas:** HEIC Converter do IT (libheif inferido, node_modules ausente); lista do ConvertX "alternativa no navegador" baseada em conhecimento geral, não verificada no repo.
 5. **Cobertura presumida entre OM e IT** (não testada, pelos nomes): CSV (Csv to Data pode já converter para XML/YAML), listas (List converter pode cobrir sort, reverse, unique), conversões de hora (Duration Calculator e Many Units Converter), `number/generate` e `number/sum` (podem coincidir com Math evaluator e Random numbers generator).
-6. **PDF duplicado entre BP e IT:** merge, compress, protect/unlock, linearize, extrair páginas, texto, assinatura e OCR ficaram no IT por regra. Comparar com o BP e trocar se o BP for claramente melhor (ex.: seleção de páginas no merge, OCR com PDF pesquisável).
+6. **PDF duplicado entre BP e IT:** comparado em [pdf-it-tools-vs-bentopdf.md](pdf-it-tools-vs-bentopdf.md). Merge, compress, linearize e assinatura passam para o BP; OCR fica nos dois; protect/unlock, extrair páginas e texto ficam no IT.
 7. **Sobreposição interna do BP:** JPG to PDF, PNG to PDF, WebP to PDF, BMP, TIFF, HEIC e Images to PDF fazem quase a mesma função; unificar na interface.
 8. **Whisper:** `examples/whisper.wasm` é um exemplo; confirmar o empacotamento e se exige cross-origin isolation (threads em wasm) no servidor.
 9. **Licenças:** BP, SO, MyIP, ConvertX e imgly são AGPL-3.0 (rede obriga a oferecer o código) e o it-tools é GPL-3.0; o `packages/enterprise` do SnapOtter é comercial e não deve ser usado.
