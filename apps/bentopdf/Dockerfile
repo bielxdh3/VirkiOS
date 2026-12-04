@@ -55,7 +55,7 @@ ARG BASE_URL=/pdf/
 # Origem (esquema+host+porta) pela qual o navegador acessa o portal. O BentoPDF grava as URLs dos
 # WASM no JS em build time e exige mesma origem (Workers usam importScripts), entao
 # acessar por outro host (ex.: localhost em vez de 127.0.0.1) faz esses WASM falharem.
-ARG WASM_ORIGIN=http://127.0.0.1:8080
+ARG WASM_ORIGIN=http://127.0.0.1:8473
 ARG OCR_LANGS="eng por"
 ENV BASE_URL=${BASE_URL} \
     VITE_WASM_PYMUPDF_URL=${WASM_ORIGIN}/pdf/wasm/pymupdf/ \

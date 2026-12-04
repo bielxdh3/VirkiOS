@@ -4,7 +4,8 @@ services:
     build:
       context: ./app
     ports:
-      - "127.0.0.1:8080:8080"
+      # Porta no host: VIRKI_PORT (padrao 8473). O BentoPDF grava a origem no build, por isso o mesmo valor vai como build arg.
+      - "127.0.0.1:${VIRKI_PORT:-8473}:8080"
     volumes:
       # nginx de cada sub-app (apps/<nome>/nginx.conf), incluido pelo portal
       - ./apps:/etc/nginx/apps:ro
@@ -20,6 +21,8 @@ services:
     container_name: virki-bentopdf
     build:
       context: ./apps/bentopdf
+      args:
+        WASM_ORIGIN: http://127.0.0.1:${VIRKI_PORT:-8473}
     restart: unless-stopped
 
   cyberchef:

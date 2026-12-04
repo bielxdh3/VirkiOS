@@ -19,4 +19,4 @@ Veja a [matriz de capacidades](docs/matriz-capacidades.md).
 docker compose up -d
 ```
 
-Abra http://localhost:8080
+Abra http://127.0.0.1:8473 (para outra porta: `VIRKI_PORT=9000 docker compose up -d --build`).
