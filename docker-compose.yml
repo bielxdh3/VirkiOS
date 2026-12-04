@@ -11,6 +11,7 @@ services:
     depends_on:
       - bentopdf
       - cyberchef
+      - whisper
     restart: unless-stopped
 
   # Sub-apps: sem porta publicada, so a rede interna; o portal faz proxy em /<prefixo>/.
@@ -24,4 +25,10 @@ services:
     container_name: virki-cyberchef
     build:
       context: ./apps/cyberchef
+    restart: unless-stopped
+
+  whisper:
+    container_name: virki-whisper
+    build:
+      context: ./apps/whisper
     restart: unless-stopped
