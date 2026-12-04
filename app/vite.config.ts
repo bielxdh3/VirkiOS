@@ -25,6 +25,7 @@ import fg from 'fast-glob';
 import Sitemap from 'vite-plugin-sitemap';
 
 import { visualizer } from 'rollup-plugin-visualizer';
+import { subAppNavigationDenylist } from './src/external-tools/load';
 
 // Where the app will be served from. The build itself is path-agnostic -- `base` below is
 // relative, so every asset URL is resolved against the file that references it -- and this
@@ -159,7 +160,7 @@ export default defineConfig({
         // Relative, like every other precache entry: workbox resolves them against the
         // service worker's own URL, so the same sw.js works under any deployment path.
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: subAppPrefixes.map((prefix) => new RegExp(`^${prefix}`)),
+        navigateFallbackDenylist: subAppPrefixes.map(subAppNavigationDenylist),
         runtimeCaching: [
           {
             urlPattern: ({ sameOrigin, request }) =>
