@@ -9230,6 +9230,31 @@ tools:
       label-stream-loop: "Stream Loop:"
       title-drag-and-drop-gif-here-or-click-to-select-a-file: Drag and drop GIF here or click to select a file
       title-logs: Logs
+  youtube-thumbnail:
+    title: YouTube Thumbnail Downloader
+    description: Get the public thumbnails of a YouTube video from its URL or ID, in every available size
+    texts:
+      label-youtube-url-or-video-id: YouTube URL or video ID
+      placeholder-youtube-url-or-video-id: "https://www.youtube.com/watch?v=..."
+      tag-invalid-url: Could not find a valid YouTube video ID in this text
+      tag-video-id: "Video ID:"
+      tag-not-available: Not available for this video
+      tag-open: Open
+      tag-download: Download
+  video-frame-extractor:
+    title: Video Frame Extractor
+    description: Extract the current frame or one frame every N seconds from a local video, entirely in your browser
+    texts:
+      title-drag-and-drop-a-video-here-or-click-to-select-a-file: Drag and drop a video here or click to select a file
+      tag-extract-current-frame: Extract current frame
+      tag-extract-frames-at-interval: Extract frames at interval
+      label-every-seconds: "Every (seconds):"
+      label-max-frames: "Max frames:"
+      tag-frames: "{count} frame(s)"
+      tag-download-zip: Download ZIP
+      tag-download: Download
+      tag-clear: Clear
+      tag-remove: Remove
   html-to-pdf:
     title: HTML to PDF
     description: Generate PDF from HTML content or URL with format selection and
