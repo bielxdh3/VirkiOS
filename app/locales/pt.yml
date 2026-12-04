@@ -9292,6 +9292,31 @@ tools:
       label-stream-loop: "Fluxo contínuo:"
       title-drag-and-drop-gif-here-or-click-to-select-a-file: Arraste e solte o GIF aqui ou clique para selecionar um arquivo.
       title-logs: Registros
+  youtube-thumbnail:
+    title: Baixar Miniatura do YouTube
+    description: Obtenha as miniaturas públicas de um vídeo do YouTube a partir da URL ou do ID, em todos os tamanhos disponíveis
+    texts:
+      label-youtube-url-or-video-id: URL do YouTube ou ID do vídeo
+      placeholder-youtube-url-or-video-id: "https://www.youtube.com/watch?v=..."
+      tag-invalid-url: Não foi possível encontrar um ID de vídeo do YouTube válido neste texto
+      tag-video-id: "ID do vídeo:"
+      tag-not-available: Indisponível para este vídeo
+      tag-open: Abrir
+      tag-download: Baixar
+  video-frame-extractor:
+    title: Extrator de Quadros de Vídeo
+    description: Extraia o quadro atual ou um quadro a cada N segundos de um vídeo local, tudo no navegador
+    texts:
+      title-drag-and-drop-a-video-here-or-click-to-select-a-file: Arraste e solte um vídeo aqui ou clique para selecionar um arquivo
+      tag-extract-current-frame: Extrair quadro atual
+      tag-extract-frames-at-interval: Extrair quadros por intervalo
+      label-every-seconds: "A cada (segundos):"
+      label-max-frames: "Máx. de quadros:"
+      tag-frames: "{count} quadro(s)"
+      tag-download-zip: Baixar ZIP
+      tag-download: Baixar
+      tag-clear: Limpar
+      tag-remove: Remover
   html-to-pdf:
     title: HTML para PDF
     description: Gere PDFs a partir de conteúdo HTML ou URL com seleção de formato e
