@@ -10,6 +10,7 @@ services:
       - ./apps:/etc/nginx/apps:ro
     depends_on:
       - bentopdf
+      - whisper
     restart: unless-stopped
 
   # Sub-apps: sem porta publicada, so a rede interna; o portal faz proxy em /<prefixo>/.
@@ -17,4 +18,10 @@ services:
     container_name: virki-bentopdf
     build:
       context: ./apps/bentopdf
+    restart: unless-stopped
+
+  whisper:
+    container_name: virki-whisper
+    build:
+      context: ./apps/whisper
     restart: unless-stopped
