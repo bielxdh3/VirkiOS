@@ -19,19 +19,19 @@ about:
   favorites-imported-successfully: 收藏夹导入成功！
   error-importing-favorites-e: 导入收藏夹时出错：{0}
   content-fork: >
-    # 关于 Virki OS
+    # 关于 IT-Tools
 
     这个精彩的网站最初由 [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about)
     倾情打造，并由 ShareVB 进行扩展，汇集了开发者和 IT
     工作者所需的实用工具。如果您觉得它有用，请分享给您认为可能也会有用的人，别忘了将其添加到您的快捷方式栏中！
 
-    Virki OS 是开源的（遵循 GPL-3.0 许可证），并且永远免费。如果您想支持我在此分支上的工作，并鼓励我添加更多工具或功能，请考虑通过
+    IT Tools 是开源的（遵循 GPL-3.0 许可证），并且永远免费。如果您想支持我在此分支上的工作，并鼓励我添加更多工具或功能，请考虑通过
     [赞助我](https://www.buymeacoffee.com/sharevb) 来支持。
 
     ## 技术
 
-    Virki OS 使用 Vue.js (Vue 3) 和 Naive UI 组件库开发，并由 Vercel
+    IT Tools 使用 Vue.js (Vue 3) 和 Naive UI 组件库开发，并由 Vercel
     托管和持续部署。部分工具使用了第三方开源库，您可以在代码库的
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)
     文件中找到完整列表。
@@ -82,21 +82,21 @@ home:
   toggleMenu: 切换菜单
   home: 首页
   uiLib: UI 库
-  support: 支持 Virki OS 开发
+  support: 支持 IT-Tools 开发
   buyMeACoffee: 请我喝杯咖啡
   follow:
     title: 您喜欢 Virki OS 吗？
     p1: 在
-    githubRepository: Virki OS GitHub 仓库给我们加颗星，
+    githubRepository: IT-Tools GitHub 仓库给我们加颗星，
     p2: 或在
-    twitterXAccount: Virki OS X 账号关注我们。
+    twitterXAccount: IT-Tools X 账号关注我们。
     thankYou: 感谢！
   loading-more-tools: 正在加载更多工具……
   nav:
     github: GitHub 仓库
-    githubRepository: Virki OS GitHub 仓库
+    githubRepository: IT-Tools GitHub 仓库
     twitterX: X 账号
-    twitterXAccount: Virki OS X 账号
+    twitterXAccount: IT-Tools X 账号
     about: 关于 Virki OS
     darkMode: 深色模式
     lightMode: 浅色模式

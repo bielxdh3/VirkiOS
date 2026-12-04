@@ -16,20 +16,20 @@ home:
   toggleMenu: Chuyển đổi menu
   home: Trang chủ
   uiLib: Thư viện UI
-  support: Hỗ trợ phát triển Virki OS
+  support: Hỗ trợ phát triển IT Tools
   buyMeACoffee: Ủng hộ tác giả
   follow:
     title: Bạn thích IT-tools?
     p1: Hãy cho chúng tôi một ngôi sao trên
-    githubRepository: Kho GitHub Virki OS
+    githubRepository: Kho GitHub IT-Tools
     p2: hoặc theo dõi chúng tôi trên
-    twitterXAccount: Tài khoản X Virki OS
+    twitterXAccount: Tài khoản X IT-Tools
     thankYou: Cảm ơn bạn!
   nav:
     github: Kho GitHub
-    githubRepository: Kho GitHub Virki OS
+    githubRepository: Kho GitHub IT-Tools
     twitterX: Tài khoản X
-    twitterXAccount: Tài khoản X Virki OS
+    twitterXAccount: Tài khoản X IT Tools
     about: Về Virki OS
     aboutLabel: Giới thiệu
     darkMode: Chế độ tối
@@ -61,7 +61,7 @@ about:
   favorites-imported-successfully: Đã nhập mục ưa thích thành công!
   error-importing-favorites-e: "Lỗi khi nhập mục yêu thích: {0}"
   content-fork: >
-    # Giới thiệu về Virki OS
+    # Giới thiệu về IT-Tools
 
     Trang web tuyệt vời này, ban đầu được tạo ra với ❤ bởi [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) và
@@ -70,14 +70,14 @@ about:
     mái chia sẻ với những người mà bạn nghĩ cũng sẽ thấy hữu ích và đừng quên
     đánh dấu trang này trên thanh lối tắt của bạn!
 
-    Virki OS là mã nguồn mở (theo giấy phép GPL-3.0) và miễn phí, và sẽ luôn như
+    IT Tools là mã nguồn mở (theo giấy phép GPL-3.0) và miễn phí, và sẽ luôn như
     vậy. Nếu bạn muốn hỗ trợ công việc của tôi trên nhánh này và khuyến khích
     tôi bổ sung thêm các công cụ hoặc chức năng, vui lòng cân nhắc hỗ trợ bằng
     cách [tài trợ cho tôi](https://www.buymeacoffee.com/sharevb).
 
     ## Công nghệ
 
-    Virki OS được tạo bằng Vue.js (Vue 3) với thư viện thành phần Naive UI và
+    IT Tools được tạo bằng Vue.js (Vue 3) với thư viện thành phần Naive UI và
     được Vercel lưu trữ và triển khai liên tục. Một số công cụ sử dụng thư viện
     mã nguồn mở của bên thứ ba. Bạn có thể tìm thấy danh sách đầy đủ trong tệp
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)

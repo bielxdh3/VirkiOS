@@ -14,7 +14,7 @@ about:
     desc: Descrizione
     category: Categoria
   content-fork: >
-    # Informazioni su Virki OS
+    # Informazioni su IT-Tools
 
     Questo splendido sito, realizzato con ❤️ inizialmente da [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) ed
@@ -22,14 +22,14 @@ about:
     lavorano nell'IT. Se lo trovi utile, condividilo con chi pensi possa
     apprezzarlo e non dimenticare di aggiungerlo ai preferiti del browser!
 
-    Virki OS è open-source (licenza GPL-3.0) e gratuito, e lo sarà sempre. Se
+    IT Tools è open-source (licenza GPL-3.0) e gratuito, e lo sarà sempre. Se
     vuoi sostenere il lavoro su questo fork e incoraggiarmi ad aggiungere altri
     strumenti o funzionalità, considera di supportarmi con una
     [donazione](https://www.buymeacoffee.com/sharevb).
 
     ## Tecnologie
 
-    Virki OS è realizzato in Vue.js (Vue 3) con la libreria di componenti Naive
+    IT Tools è realizzato in Vue.js (Vue 3) con la libreria di componenti Naive
     UI ed è ospitato e distribuito in continuo da Vercel. Alcuni strumenti
     utilizzano librerie open-source di terze parti; l'elenco completo è nel file
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)
@@ -94,21 +94,21 @@ home:
   toggleMenu: Apri/chiudi menu
   home: Home
   uiLib: Libreria UI
-  support: Sostieni lo sviluppo di Virki OS
+  support: Sostieni lo sviluppo di IT-Tools
   buyMeACoffee: Offrimi un caffè
   follow:
     title: Ti piace Virki OS?
     p1: Lasciaci una stella su
-    githubRepository: Repository GitHub di Virki OS
+    githubRepository: Repository GitHub di IT-Tools
     p2: oppure seguici su
-    twitterXAccount: Account X di Virki OS
+    twitterXAccount: Account X di IT-Tools
     thankYou: Grazie!
   loading-more-tools: Caricamento di altri strumenti...
   nav:
     github: Repository GitHub
-    githubRepository: Repository GitHub di Virki OS
+    githubRepository: Repository GitHub di IT-Tools
     twitterX: Account X
-    twitterXAccount: Account X di Virki OS
+    twitterXAccount: Account X di IT-Tools
     about: Informazioni su Virki OS
     darkMode: Modalità scura
     lightMode: Modalità chiara

@@ -17,7 +17,7 @@ home:
   toggleMenu: Menüyü Aç-Kapa
   home: Ev
   uiLib: UI Kütüphanesi
-  support: Virki OS'a bağışta bulunun
+  support: IT-Tools'a bağışta bulunun
   buyMeACoffee: Bi kahveni içerim
   follow:
     title: Virki OS'u sevdin mi?
@@ -25,7 +25,7 @@ home:
     p2: yada bizi takip et
     thankYou: Teşekkür Ederiz!
     githubRepository: BT Araçları GitHub deposu
-    twitterXAccount: Virki OS X hesabı
+    twitterXAccount: IT-Tools X hesabı
   nav:
     about: Virki OS  Hakkında
     aboutLabel: Hakkında
@@ -10490,7 +10490,7 @@ about:
     desc: Tanım
     category: Kategori
   content-fork: >
-    # Virki OS Hakkında
+    # IT-Tools Hakkında
 
     Başlangıçta [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about)
@@ -10499,14 +10499,14 @@ about:
     getiriyor. Faydalı bulursanız, lütfen faydalı olabileceğini düşündüğünüz
     kişilerle paylaşmaktan çekinmeyin ve kısayol çubuğunuza eklemeyi unutmayın!
 
-    Virki OS açık kaynaklıdır (GPL-3.0 lisansı altında) ve ücretsizdir ve her
+    IT Tools açık kaynaklıdır (GPL-3.0 lisansı altında) ve ücretsizdir ve her
     zaman öyle kalacaktır. Bu çataldaki çalışmalarımı desteklemek ve daha fazla
     araç veya işlev eklemem için beni teşvik etmek isterseniz, lütfen [bana
     sponsor olarak](https://www.buymeacoffee.com/sharevb) destek olmayı düşünün.
 
     ## Teknolojiler
 
-    Virki OS, Naive UI bileşen kütüphanesi ile Vue.js (Vue 3) ile hazırlanmıştır
+    IT Tools, Naive UI bileşen kütüphanesi ile Vue.js (Vue 3) ile hazırlanmıştır
     ve Vercel tarafından barındırılmakta ve sürekli olarak dağıtılmaktadır. Bazı
     araçlarda üçüncü taraf açık kaynaklı kütüphaneler kullanılmaktadır; eksiksiz
     listeyi deponun

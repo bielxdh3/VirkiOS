@@ -17,20 +17,20 @@ home:
   toggleMenu: Menü umschalten
   home: Startseite
   uiLib: UI-Bibliothek
-  support: Unterstütze die Entwicklung von Virki OS
+  support: Unterstütze die Entwicklung von IT-Tools
   buyMeACoffee: Kauf mir einen Kaffee
   follow:
     title: Magst du Virki OS?
     p1: Gib uns einen Stern auf
-    githubRepository: Virki OS GitHub-Repository
+    githubRepository: IT-Tools GitHub-Repository
     p2: oder folge uns auf
-    twitterXAccount: Virki OS X-Konto
+    twitterXAccount: IT-Tools X-Konto
     thankYou: Vielen Dank!
   nav:
     github: GitHub-Repository
-    githubRepository: Virki OS GitHub-Repository
+    githubRepository: IT-Tools GitHub-Repository
     twitterX: X-Konto
-    twitterXAccount: Virki OS X-Konto
+    twitterXAccount: IT-Tools X-Konto
     about: Über Virki OS
     aboutLabel: Über
     darkMode: Dunkelmodus
@@ -62,7 +62,7 @@ about:
   favorites-imported-successfully: Favoriten erfolgreich importiert!
   error-importing-favorites-e: "Fehler beim Importieren der Favoriten: {0}"
   content-fork: >
-    # Über Virki OS
+    # Über IT-Tools
 
     Diese wunderbare Website, ursprünglich mit ❤ von [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about)
@@ -71,7 +71,7 @@ about:
     anderen, die sie Ihrer Meinung nach ebenfalls nützlich finden könnten, und
     vergessen Sie nicht, sie in Ihrer Shortcut-Leiste zu speichern!
 
-    Virki OS ist Open Source (unter der GPL-3.0-Lizenz) und kostenlos und wird
+    IT-Tools ist Open Source (unter der GPL-3.0-Lizenz) und kostenlos und wird
     es auch immer bleiben. Wenn Sie meine Arbeit an diesem Fork unterstützen und
     mich ermutigen möchten, weitere Tools und Funktionen hinzuzufügen,
     unterstützen Sie mich bitte durch ein
@@ -79,7 +79,7 @@ about:
 
     ## Technologien
 
-    Virki OS wird in Vue.js (Vue 3) mit der Naive UI-Komponentenbibliothek
+    IT-Tools wird in Vue.js (Vue 3) mit der Naive UI-Komponentenbibliothek
     erstellt und von Vercel gehostet und kontinuierlich bereitgestellt. Einige
     Tools verwenden Open-Source-Bibliotheken von Drittanbietern. Die
     vollständige Liste finden Sie in der Datei

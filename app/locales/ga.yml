@@ -17,20 +17,20 @@ home:
   toggleMenu: Scoránaigh roghchlár
   home: Baile
   uiLib: Chomhéadain Lib
-  support: Tacú le forbairt Virki OS
+  support: Tacú le forbairt IT-Tools
   buyMeACoffee: Ceannaigh caife dom
   follow:
     title: Is maith leat é-uirlisí?
     p1: Tabhair dúinn réalta ar
-    githubRepository: Taisclann Virki OS GitHub
+    githubRepository: Taisclann IT-Tools GitHub
     p2: nó lean sinn ar aghaidh
-    twitterXAccount: Cuntas X Virki OS
+    twitterXAccount: Cuntas X IT-Tools
     thankYou: Go raibh maith agat!
   nav:
     github: Stóras GitHub
-    githubRepository: Taisclann Virki OS GitHub
+    githubRepository: Taisclann IT-Tools GitHub
     twitterX: Cuntas X
-    twitterXAccount: Cuntas X Virki OS
+    twitterXAccount: Cuntas X IT Tools
     about: Maidir le Virki OS
     aboutLabel: Faoi
     darkMode: Mod dorcha

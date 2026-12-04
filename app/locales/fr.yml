@@ -21,15 +21,15 @@ home:
   follow:
     title: Vous aimez it-tools ?
     p1: Soutenez-nous avec une star sur
-    githubRepository: le dépôt GitHub d'Virki OS
+    githubRepository: le dépôt GitHub d'IT-Tools
     p2: ou suivez-nous sur
-    twitterXAccount: le compte X d'Virki OS
+    twitterXAccount: le compte X d'IT-Tools
     thankYou: Merci !
   nav:
     github: Dépôt GitHub
-    githubRepository: Dépôt GitHub d'Virki OS
+    githubRepository: Dépôt GitHub d'IT-Tools
     twitterX: Compte X
-    twitterXAccount: Compte X d'Virki OS
+    twitterXAccount: Compte X d'IT-Tools
     about: À propos d'Virki OS
     aboutLabel: À propos
     darkMode: Mode sombre
@@ -62,7 +62,7 @@ about:
   favorites-imported-successfully: Favoris importés avec succès !
   error-importing-favorites-e: "Erreur lors de l&#39;importation des favoris : {0}"
   content-fork: >
-    # À propos d'Virki OS
+    # À propos d'IT-Tools
 
     Ce superbe site web, initialement créé avec ❤ par [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) et
@@ -70,14 +70,14 @@ about:
     professionnels de l'informatique. Si vous le trouvez utile, n'hésitez pas à
     le partager et n'oubliez pas de l'ajouter à vos favoris !
 
-    Virki OS est open source (sous licence GPL-3.0) et gratuit, et le restera
+    IT Tools est open source (sous licence GPL-3.0) et gratuit, et le restera
     toujours. Si vous souhaitez soutenir mon travail sur ce fork et m'encourager
     à ajouter de nouveaux outils ou fonctionnalités, n'hésitez pas à me
     [sponsoriser](https://www.buymeacoffee.com/sharevb).
 
     ## Technologies
 
-    Virki OS est développé en Vue.js (Vue 3) avec la bibliothèque de composants
+    IT Tools est développé en Vue.js (Vue 3) avec la bibliothèque de composants
     Naive UI et est hébergé et déployé en continu par Vercel. Des bibliothèques
     open source tierces sont utilisées dans certains outils. Vous trouverez la
     liste complète dans le fichier

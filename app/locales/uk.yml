@@ -16,20 +16,20 @@ home:
   toggleMenu: Перемикання меню
   home: Головна
   uiLib: UI Бібліотека
-  support: Підтримка розробки Virki OS
+  support: Підтримка розробки IT Tools
   buyMeACoffee: Купи мені каву
   follow:
     title: Вам подобаються інструменти IT?
     p1: Додайте нам зірку на
-    githubRepository: GitHub-репозиторій Virki OS
+    githubRepository: GitHub-репозиторій IT-Tools
     p2: або слідкуйте за нами на
-    twitterXAccount: X-акаунт Virki OS
+    twitterXAccount: X-акаунт IT-Tools
     thankYou: Дякуємо!
   nav:
     github: GitHub-репозиторій
-    githubRepository: GitHub-репозиторій Virki OS
+    githubRepository: GitHub-репозиторій IT-Tools
     twitterX: X
-    twitterXAccount: X-акаунт Virki OS
+    twitterXAccount: X-акаунт IT-Tools
     about: Про Virki OS
     aboutLabel: Про нас
     darkMode: Темний режим

@@ -21,15 +21,15 @@ home:
   follow:
     title: Vind je IT-tools leuk?
     p1: Geef ons een ster op
-    githubRepository: Virki OS GitHub repository
+    githubRepository: IT-Tools GitHub repository
     p2: of volg ons op
-    twitterXAccount: Virki OS X account
+    twitterXAccount: IT-Tools X account
     thankYou: Bedankt!
   nav:
     github: GitHub-repository
-    githubRepository: Virki OS GitHub repository
+    githubRepository: IT-Tools GitHub repository
     twitterX: X-account
-    twitterXAccount: Virki OS X account
+    twitterXAccount: IT Tools X account
     about: Over Virki OS
     aboutLabel: Over
     darkMode: Donkere modus
@@ -10494,7 +10494,7 @@ about:
     desc: Beschrijving
     category: Categorie
   content-fork: >-
-    # Over Virki OS
+    # Over IT-Tools
 
     Deze prachtige website, oorspronkelijk met ❤ gemaakt door [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) en
@@ -10503,7 +10503,7 @@ about:
     waarvan je denkt dat ze het ook nuttig zullen vinden en vergeet niet om het
     te bookmarken in je snelkoppelingenbalk!
 
-    Virki OS is open-source (onder de GPL-3.0-licentie) en gratis, en dat zal
+    IT Tools is open-source (onder de GPL-3.0-licentie) en gratis, en dat zal
     altijd zo blijven. Als je mijn werk aan deze fork wilt ondersteunen en me
     wilt aanmoedigen om meer tools of functionaliteiten toe te voegen, overweeg
     dan om me te steunen door [mij te
@@ -10511,7 +10511,7 @@ about:
 
     ## Technologieën
 
-    Virki OS is gemaakt in Vue.js (Vue 3) met de Naive UI-componentbibliotheek
+    IT Tools is gemaakt in Vue.js (Vue 3) met de Naive UI-componentbibliotheek
     en wordt gehost en continu geïmplementeerd door Vercel. In sommige tools
     worden open-sourcebibliotheken van derden gebruikt. De volledige lijst vindt
     u in het bestand

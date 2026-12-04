@@ -13,7 +13,7 @@ about:
     desc: Description
     category: Category
   content-fork: >
-    # About Virki OS
+    # About IT-Tools
 
     This wonderful website, made with ❤ initialy by [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) and
@@ -22,14 +22,14 @@ about:
     you think may find it useful too and don't forget to bookmark it in your
     shortcut bar!
 
-    Virki OS is open-source (under the GPL-3.0 license) and free, and will
+    IT Tools is open-source (under the GPL-3.0 license) and free, and will
     always be. If you want to support my work on this fork, and encourage me to
     add more tools or functionalities, please consider supporting by [sponsoring
     me](https://www.buymeacoffee.com/sharevb).
 
     ## Technologies
 
-    Virki OS is made in Vue.js (Vue 3) with the the Naive UI component library
+    IT Tools is made in Vue.js (Vue 3) with the the Naive UI component library
     and is hosted and continuously deployed by Vercel. Third-party open-source
     libraries are used in some tools, you may find the complete list in the
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)
@@ -94,21 +94,21 @@ home:
   toggleMenu: Toggle menu
   home: Home
   uiLib: UI Lib
-  support: Support Virki OS development
+  support: Support IT-Tools development
   buyMeACoffee: Buy me a coffee
   follow:
     title: You like Virki OS?
     p1: Give us a star on
-    githubRepository: Virki OS GitHub repository
+    githubRepository: IT-Tools GitHub repository
     p2: or follow us on
-    twitterXAccount: Virki OS X account
+    twitterXAccount: IT-Tools X account
     thankYou: Thank you!
   loading-more-tools: Loading more tools...
   nav:
     github: GitHub repository
-    githubRepository: Virki OS GitHub repository
+    githubRepository: IT-Tools GitHub repository
     twitterX: X account
-    twitterXAccount: Virki OS X account
+    twitterXAccount: IT Tools X account
     about: About  Virki OS
     darkMode: Dark mode
     lightMode: Light mode

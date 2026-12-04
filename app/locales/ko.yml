@@ -16,14 +16,14 @@ home:
   toggleMenu: 메뉴 열기/닫기
   home: 홈
   uiLib: UI Lib
-  support: Virki OS 개발 후원
+  support: IT-Tools 개발 후원
   buyMeACoffee: 커피 한 잔 사주기
   follow:
     title: IT-tools가 마음에 드시나요?
     p1: 다음에서 별을 눌러주세요
-    githubRepository: Virki OS GitHub 저장소
+    githubRepository: IT-Tools GitHub 저장소
     p2: 또는 팔로우 해주세요
-    twitterXAccount: Virki OS X 계정
+    twitterXAccount: IT-Tools X 계정
     thankYou: 감사합니다!
   nav:
     github: GitHub
@@ -9956,20 +9956,20 @@ about:
     desc: 설명
     category: 범주
   content-fork: >
-    # Virki OS 소개
+    # IT-Tools 소개
 
     [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about)이 ❤의
     마음으로 제작하고 ShareVB로 확장한 이 멋진 웹사이트는 개발자와 IT 종사자를 위한 유용한 도구들을 모아놓았습니다. 유용하다고
     생각되시면, 유용할 것 같은 다른 사람들과 공유해 주시고, 바로가기 모음에 북마크하는 것도 잊지 마세요!
 
-    Virki OS는 오픈 소스(GPL-3.0 라이선스)이며 무료이며, 앞으로도 계속 무료입니다. 이 포크에서 제 작업을 후원하고 더 많은
+    IT Tools는 오픈 소스(GPL-3.0 라이선스)이며 무료이며, 앞으로도 계속 무료입니다. 이 포크에서 제 작업을 후원하고 더 많은
     도구나 기능을 추가하도록 격려해 주시고 싶으시다면 [후원](https://www.buymeacoffee.com/sharevb)을 통해
     후원해 주세요.
 
     ## 기술
 
-    Virki OS는 Naive UI 컴포넌트 라이브러리를 사용하여 Vue.js(Vue 3)로 제작되었으며, Vercel에서 호스팅 및
+    IT Tools는 Naive UI 컴포넌트 라이브러리를 사용하여 Vue.js(Vue 3)로 제작되었으며, Vercel에서 호스팅 및
     지속적으로 배포됩니다. 일부 도구에는 타사 오픈소스 라이브러리가 사용되며, 전체 목록은 저장소의
     [package.json](https://github.com/sharevb/it-tools/blob/main/package.json)
     파일에서 확인할 수 있습니다.

@@ -16,20 +16,20 @@ home:
   toggleMenu: Menu
   home: Início
   uiLib: Biblioteca de UI
-  support: Apoie o desenvolvimento do Virki OS
+  support: Apoie o desenvolvimento do IT Tools
   buyMeACoffee: Pague-me um café
   follow:
     title: Gostou do Virki OS?
     p1: Dê uma estrela no
-    githubRepository: repositório do Virki OS no GitHub
+    githubRepository: repositório do IT-Tools no GitHub
     p2: ou siga nossa
-    twitterXAccount: conta Virki OS no X
+    twitterXAccount: conta IT-Tools no X
     thankYou: Obrigado !
   nav:
     github: Repositório no GitHub
-    githubRepository: repositório do Virki OS no GitHub
+    githubRepository: repositório do IT-Tools no GitHub
     twitterX: Conta no X
-    twitterXAccount: conta do Virki OS no X
+    twitterXAccount: conta do IT Tools no X
     about: Sobre o Virki OS
     aboutLabel: Sobre
     darkMode: Modo Escuro
@@ -61,7 +61,7 @@ about:
   favorites-imported-successfully: Favoritos importados com sucesso!
   error-importing-favorites-e: "Erro ao importar favoritos: {0}"
   content-fork: >
-    # Sobre o Virki OS
+    # Sobre o IT-Tools
 
     Este site maravilhoso, criado com ❤ inicialmente por [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) e
@@ -70,14 +70,14 @@ about:
     compartilhá-lo com pessoas que você acha que também podem achar útil e não
     se esqueça de adicioná-lo aos seus favoritos na barra de atalhos!
 
-    O Virki OS é de código aberto (sob a licença GPL-3.0) e gratuito, e sempre
+    O IT Tools é de código aberto (sob a licença GPL-3.0) e gratuito, e sempre
     será. Se você quiser apoiar meu trabalho neste fork e me incentivar a
     adicionar mais ferramentas ou funcionalidades, considere me apoiar
     [patrocinando](https://www.buymeacoffee.com/sharevb).
 
     ## Tecnologias
 
-    O Virki OS é desenvolvido em Vue.js (Vue 3) com a biblioteca de componentes
+    O IT Tools é desenvolvido em Vue.js (Vue 3) com a biblioteca de componentes
     Naive UI e é hospedado e continuamente implantado pela Vercel. Bibliotecas
     de código aberto de terceiros são usadas em algumas ferramentas. Você pode
     encontrar a lista completa no arquivo

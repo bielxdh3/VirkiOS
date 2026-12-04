@@ -16,20 +16,20 @@ home:
   toggleMenu: Переключение меню
   home: Главная
   uiLib: UI Библиотека
-  support: Поддержка разработки Virki OS
+  support: Поддержка разработки IT Tools
   buyMeACoffee: Купи мне кофе
   follow:
     title: Вам нравятся инструменты IT?
     p1: Добавьте нам звезду на
-    githubRepository: GitHub-репозиторий Virki OS
+    githubRepository: GitHub-репозиторий IT-Tools
     p2: или следите за нами на
-    twitterXAccount: X-аккаунт Virki OS
+    twitterXAccount: X-аккаунт IT-Tools
     thankYou: Спасибо!
   nav:
     github: GitHub-репозиторий
-    githubRepository: GitHub-репозиторий Virki OS
+    githubRepository: GitHub-репозиторий IT-Tools
     twitterX: X
-    twitterXAccount: X-аккаунт Virki OS
+    twitterXAccount: X-аккаунт IT-Tools
     about: О Virki OS
     aboutLabel: О нас
     darkMode: Темный режим
@@ -61,7 +61,7 @@ about:
   favorites-imported-successfully: Избранное успешно импортировано!
   error-importing-favorites-e: "Ошибка импорта избранного: {0}"
   content-fork: >
-    # Об Virki OS
+    # Об IT-Tools
 
     Этот замечательный сайт, изначально созданный [Corentin
     Thomasset](https://corentin.tech?utm_source=it-tools&utm_medium=about) и
@@ -70,7 +70,7 @@ about:
     с теми, кому он тоже может быть полезен, и не забудьте добавить его в
     закладки!
 
-    Virki OS — проект с открытым исходным кодом (по лицензии GPL-3.0),
+    IT Tools — проект с открытым исходным кодом (по лицензии GPL-3.0),
     бесплатный и всегда будет таким. Если вы хотите поддержать мою работу над
     этим форком и побудить меня добавить больше инструментов или функций,
     пожалуйста, рассмотрите возможность [поддержать
@@ -78,7 +78,7 @@ about:
 
     ## Технологии
 
-    Virki OS написан на Vue.js (Vue 3) с использованием библиотеки компонентов
+    IT Tools написан на Vue.js (Vue 3) с использованием библиотеки компонентов
     Naive UI и размещается и постоянно разворачивается компанией Vercel. В
     некоторых инструментах используются сторонние библиотеки с открытым исходным
     кодом. Полный список можно найти в файле

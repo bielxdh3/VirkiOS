@@ -16,20 +16,20 @@ home:
   toggleMenu: تبديل القائمة
   home: الصفحة الرئيسية
   uiLib: مكتبة واجهة المستخدم
-  support: ادعم تطوير Virki OS
+  support: ادعم تطوير IT-Tools
   buyMeACoffee: ادعمنا بشراء قهوة
   follow:
     title: هل يعجبك it-tools؟
     p1: أعطنا نجمة على
-    githubRepository: مستودع Virki OS على GitHub
+    githubRepository: مستودع IT-Tools على GitHub
     p2: أو تابعنا على
-    twitterXAccount: حساب Virki OS على X
+    twitterXAccount: حساب IT-Tools على X
     thankYou: شكرًا لك!
   nav:
     github: مستودع GitHub
-    githubRepository: مستودع Virki OS على GitHub
+    githubRepository: مستودع IT-Tools على GitHub
     twitterX: حساب X
-    twitterXAccount: حساب Virki OS على X
+    twitterXAccount: حساب IT-Tools على X
     about: حول Virki OS
     aboutLabel: نبذة عن التطبيق
     darkMode: الوضع الليلي

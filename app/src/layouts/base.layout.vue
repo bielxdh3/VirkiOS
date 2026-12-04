@@ -66,7 +66,7 @@ const tools = computed<ToolCategory[]>(() => [
             Virki OS
 
             <c-link target="_blank" rel="noopener" :href="`https://github.com/sharevb/it-tools/tree/v${version}`">
-              v{{ version }}
+              it-tools v{{ version }}
             </c-link>
 
             <template v-if="commitSha && commitSha.length > 0">

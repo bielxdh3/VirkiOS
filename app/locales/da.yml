@@ -16,25 +16,25 @@ home:
   toggleMenu: Åben/luk menu
   home: Hjem
   uiLib: UI Bibliotek
-  support: Støt Virki OS udviklingen
+  support: Støt IT-Tools udviklingen
   buyMeACoffee: Køb mig en kaffe
   follow:
     title: Kan du lide it-tools?
     p1: Giv os en stjerne på
-    githubRepository: Virki OS GitHub repo
+    githubRepository: IT-Tools GitHub repo
     p2: eller følg os på
     thankYou: Mange tak!
-    twitterXAccount: Virki OS X-konto
+    twitterXAccount: IT-Tools X-konto
   nav:
     github: GitHub repository
-    githubRepository: Virki OS GitHub repo
+    githubRepository: IT-Tools GitHub repo
     about: Omkring Virki OS
     aboutLabel: Omkring
     darkMode: Mørk tilstand
     lightMode: Lys tilstand
     mode: Skift mellem mørk/lys tilstand
     twitterX: X-konto
-    twitterXAccount: Virki OS X-konto
+    twitterXAccount: IT Tools X-konto
     language: Sprog
     themeSystem: System
     themeLight: Lys
@@ -10395,14 +10395,14 @@ about:
     dele det med folk, du tror, kan finde det nyttigt, og glem ikke at bogmærke
     det i din genvejslinje!
 
-    Virki OS er open source (under GPL-3.0-licensen) og gratis, og vil altid
+    IT Tools er open source (under GPL-3.0-licensen) og gratis, og vil altid
     være det. Hvis du vil støtte mit arbejde på denne fork og opfordre mig til
     at tilføje flere værktøjer eller funktionaliteter, kan du overveje at støtte
     ved at [sponsorere mig](https://www.buymeacoffee.com/sharevb).
 
     ## Teknologier
 
-    Virki OS er lavet i Vue.js (Vue 3) med Naive UI-komponentbiblioteket og
+    IT Tools er lavet i Vue.js (Vue 3) med Naive UI-komponentbiblioteket og
     hostes og implementeres løbende af Vercel. Tredjeparts open
     source-biblioteker bruges i nogle værktøjer. Du kan finde den komplette
     liste i filen
