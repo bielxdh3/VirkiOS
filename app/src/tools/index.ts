@@ -1,6 +1,7 @@
 import type { ExternalTool, ToolCategory, ToolWithCategory, ToolsFilter } from './tools.types';
 import { translate as t } from '@/plugins/i18n.plugin';
 import { appBaseUrl as base } from '@/utils/base-url';
+import { replacedPaths, subAppTools } from '@/external-tools';
 
 const modules = import.meta.glob<true, string, ToolWithCategory>('./*/index.ts', { eager: true, import: 'tool' });
 
@@ -18,7 +19,7 @@ const [filterConfig, externalTools, { toolsSettings, isOfflineMode }] = await Pr
   import('@/tools-settings'),
 ]);
 
-const allModules: ToolWithCategory[] = Object.values(modules);
+const allModules: ToolWithCategory[] = [...Object.values(modules), ...(subAppTools as unknown as ToolWithCategory[])];
 
 // markdown-it (and its dependency tree) is only needed when a deployment actually
 // configures external tools, so it stays out of the startup bundle.
@@ -52,6 +53,10 @@ const requiresInternet = ({ requiresInternet }: ToolWithCategory) =>
   typeof requiresInternet === 'function' ? requiresInternet(toolsSettings) : Boolean(requiresInternet);
 
 const filteredModules = allModules.filter((tool) => {
+  // Native tool superseded by a sub-app tool (see src/external-tools/*.json `replaces`): hidden, code kept.
+  if (replacedPaths.has(tool.path)) {
+    return false;
+  }
   if (isOfflineMode && requiresInternet(tool)) {
     return false;
   }

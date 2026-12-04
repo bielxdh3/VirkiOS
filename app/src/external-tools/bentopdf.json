@@ -1,0 +1,1349 @@
+{
+  "prefix": "/pdf/",
+  "tools": [
+    {
+      "name": "PDF Workflow Builder",
+      "description": "Build custom PDF processing pipelines with a visual node editor.",
+      "path": "/pdf/pdf-workflow",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "workflow",
+        "builder"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF Multi Tool",
+      "description": "Merge, Split, Organize, Delete, Rotate, Add Blank Pages, Extract and Duplicate in a unified interface.",
+      "path": "/pdf/pdf-multi-tool",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "multi",
+        "tool"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Merge PDF",
+      "description": "Combine multiple PDFs into one file. Preserves Bookmarks.",
+      "path": "/pdf/merge-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "merge"
+      ],
+      "category": "PDF",
+      "replaces": "/pdf-concat"
+    },
+    {
+      "name": "Split PDF",
+      "description": "Extract a range of pages into a new PDF.",
+      "path": "/pdf/split-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "split"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Compress PDF",
+      "description": "Reduce the file size of your PDF.",
+      "path": "/pdf/compress-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "compress"
+      ],
+      "category": "PDF",
+      "replaces": "/pdf-compressor"
+    },
+    {
+      "name": "PDF Editor",
+      "description": "Annotate, highlight, redact, comment, add shapes/images, search, and view PDFs.",
+      "path": "/pdf/edit-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "editor"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "JPG to PDF",
+      "description": "Create a PDF from one or more JPG images.",
+      "path": "/pdf/jpg-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "jpg",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Sign PDF",
+      "description": "Draw, type, or upload your signature.",
+      "path": "/pdf/sign-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "sign"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Crop PDF",
+      "description": "Trim the margins of every page in your PDF.",
+      "path": "/pdf/crop-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "crop"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Duplicate & Organize",
+      "description": "Duplicate, reorder, and delete pages.",
+      "path": "/pdf/organize-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "duplicate",
+        "organize"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Delete Pages",
+      "description": "Remove specific pages from your document.",
+      "path": "/pdf/delete-pages",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "delete",
+        "pages"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Edit Bookmarks",
+      "description": "Add, edit, import, delete and extract PDF bookmarks.",
+      "path": "/pdf/bookmark",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "edit",
+        "bookmarks"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Table of Contents",
+      "description": "Generate a table of contents page from PDF bookmarks.",
+      "path": "/pdf/table-of-contents",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "table",
+        "of",
+        "contents"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Page Numbers",
+      "description": "Insert page numbers into your document.",
+      "path": "/pdf/page-numbers",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "page",
+        "numbers"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Add Page Labels",
+      "description": "Apply PDF page labels with Roman numerals, prefixes, and custom starts.",
+      "path": "/pdf/add-page-labels",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "add",
+        "page",
+        "labels"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Bates Numbering",
+      "description": "Add sequential Bates numbers across one or more PDF files.",
+      "path": "/pdf/bates-numbering",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "bates",
+        "numbering"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Add Watermark",
+      "description": "Stamp text or an image over your PDF pages.",
+      "path": "/pdf/add-watermark",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "add",
+        "watermark"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Header & Footer",
+      "description": "Add text to the top and bottom of pages.",
+      "path": "/pdf/header-footer",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "header",
+        "footer"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Invert Colors",
+      "description": "Create a \"dark mode\" version of your PDF.",
+      "path": "/pdf/invert-colors",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "invert",
+        "colors"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Scanner Effect",
+      "description": "Make your PDF look like a scanned document.",
+      "path": "/pdf/scanner-effect",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "scanner",
+        "effect"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Adjust Colors",
+      "description": "Fine-tune brightness, contrast, saturation and more.",
+      "path": "/pdf/adjust-colors",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "adjust",
+        "colors"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Background Color",
+      "description": "Change the background color of your PDF.",
+      "path": "/pdf/background-color",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "background",
+        "color"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Change Text Color",
+      "description": "Change the color of text in your PDF.",
+      "path": "/pdf/text-color",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "change",
+        "text",
+        "color"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Add Stamps",
+      "description": "Add image stamps to your PDF using the annotation toolbar.",
+      "path": "/pdf/add-stamps",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "add",
+        "stamps"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Remove Annotations",
+      "description": "Strip comments, highlights, and links.",
+      "path": "/pdf/remove-annotations",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "remove",
+        "annotations"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF Form Filler",
+      "description": "Fill in forms directly in the browser. Also supports XFA forms.",
+      "path": "/pdf/form-filler",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "form",
+        "filler"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Create PDF Form",
+      "description": "Create fillable PDF forms with drag-and-drop text fields.",
+      "path": "/pdf/form-creator",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "create",
+        "form"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Remove Blank Pages",
+      "description": "Automatically detect and delete blank pages.",
+      "path": "/pdf/remove-blank-pages",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "remove",
+        "blank",
+        "pages"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Images to PDF",
+      "description": "Convert JPG, PNG, BMP, GIF, TIFF, PNM, PGM, PBM, PPM, PAM, JXR, JPX, JP2, PSD, SVG, HEIC, WebP to PDF.",
+      "path": "/pdf/image-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "images",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PNG to PDF",
+      "description": "Create a PDF from one or more PNG images.",
+      "path": "/pdf/png-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "png",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "WebP to PDF",
+      "description": "Create a PDF from one or more WebP images.",
+      "path": "/pdf/webp-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "webp",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "SVG to PDF",
+      "description": "Create a PDF from one or more SVG images.",
+      "path": "/pdf/svg-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "svg",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "BMP to PDF",
+      "description": "Create a PDF from one or more BMP images.",
+      "path": "/pdf/bmp-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "bmp",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "HEIC to PDF",
+      "description": "Create a PDF from one or more HEIC images.",
+      "path": "/pdf/heic-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "heic",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "TIFF to PDF",
+      "description": "Create a PDF from one or more TIFF images.",
+      "path": "/pdf/tiff-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "tiff",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Text to PDF",
+      "description": "Convert a plain text file into a PDF.",
+      "path": "/pdf/txt-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "text",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Markdown to PDF",
+      "description": "Convert Markdown to PDF with live preview and syntax highlighting.",
+      "path": "/pdf/markdown-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "markdown",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "JSON to PDF",
+      "description": "Convert JSON files to PDF format.",
+      "path": "/pdf/json-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "json",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "ODT to PDF",
+      "description": "Convert ODT (OpenDocument Text) files to PDF.",
+      "path": "/pdf/odt-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "odt",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "CSV to PDF",
+      "description": "Convert CSV (Comma-Separated Values) spreadsheets to PDF.",
+      "path": "/pdf/csv-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "csv",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "RTF to PDF",
+      "description": "Convert RTF (Rich Text Format) documents to PDF.",
+      "path": "/pdf/rtf-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "rtf",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Word to PDF",
+      "description": "Convert Word documents (DOCX, DOC, ODT) to PDF.",
+      "path": "/pdf/word-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "word",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Excel to PDF",
+      "description": "Convert Excel spreadsheets (XLSX, XLS, ODS) to PDF.",
+      "path": "/pdf/excel-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "excel",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PowerPoint to PDF",
+      "description": "Convert PowerPoint presentations (PPTX, PPT, ODP) to PDF.",
+      "path": "/pdf/powerpoint-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "powerpoint",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "XPS to PDF",
+      "description": "Convert XPS/OXPS documents to PDF.",
+      "path": "/pdf/xps-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "xps",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "MOBI to PDF",
+      "description": "Convert MOBI e-books to PDF.",
+      "path": "/pdf/mobi-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "mobi",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "EPUB to PDF",
+      "description": "Convert EPUB e-books to PDF.",
+      "path": "/pdf/epub-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "epub",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "FB2 to PDF",
+      "description": "Convert FictionBook (FB2) e-books to PDF.",
+      "path": "/pdf/fb2-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "fb2",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "CBZ to PDF",
+      "description": "Convert comic book archives (CBZ/CBR) to PDF.",
+      "path": "/pdf/cbz-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "cbz",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "WPD to PDF",
+      "description": "Convert WordPerfect documents (WPD) to PDF.",
+      "path": "/pdf/wpd-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "wpd",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "WPS to PDF",
+      "description": "Convert WPS Office documents to PDF.",
+      "path": "/pdf/wps-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "wps",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "XML to PDF",
+      "description": "Convert XML documents to PDF.",
+      "path": "/pdf/xml-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "xml",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Pages to PDF",
+      "description": "Convert Apple Pages documents to PDF.",
+      "path": "/pdf/pages-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "pages",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "ODG to PDF",
+      "description": "Convert OpenDocument Graphics (ODG) to PDF.",
+      "path": "/pdf/odg-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "odg",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "ODS to PDF",
+      "description": "Convert OpenDocument Spreadsheet (ODS) to PDF.",
+      "path": "/pdf/ods-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "ods",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "ODP to PDF",
+      "description": "Convert OpenDocument Presentation (ODP) to PDF.",
+      "path": "/pdf/odp-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "odp",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PUB to PDF",
+      "description": "Convert Microsoft Publisher (PUB) to PDF.",
+      "path": "/pdf/pub-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "pub",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "VSD to PDF",
+      "description": "Convert Microsoft Visio (VSD, VSDX) to PDF.",
+      "path": "/pdf/vsd-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "vsd",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PSD to PDF",
+      "description": "Convert Adobe Photoshop (PSD) files to PDF. Multiple files supported.",
+      "path": "/pdf/psd-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "psd",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Email to PDF",
+      "description": "Convert email files (EML, MSG) to PDF format.",
+      "path": "/pdf/email-to-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "email",
+        "to"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to JPG",
+      "description": "Convert each PDF page into a JPG image.",
+      "path": "/pdf/pdf-to-jpg",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "jpg"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to PNG",
+      "description": "Convert each PDF page into a PNG image.",
+      "path": "/pdf/pdf-to-png",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "png"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to WebP",
+      "description": "Convert each PDF page into a WebP image.",
+      "path": "/pdf/pdf-to-webp",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "webp"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to BMP",
+      "description": "Convert each PDF page into a BMP image.",
+      "path": "/pdf/pdf-to-bmp",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "bmp"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to TIFF",
+      "description": "Convert each PDF page into a TIFF image.",
+      "path": "/pdf/pdf-to-tiff",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "tiff"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to CBZ",
+      "description": "Convert a PDF into a CBZ (Comic Book Archive) file for comic readers.",
+      "path": "/pdf/pdf-to-cbz",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "cbz"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to SVG",
+      "description": "Convert each PDF page into a scalable vector graphic.",
+      "path": "/pdf/pdf-to-svg",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "svg"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to CSV",
+      "description": "Extract tables from PDF and convert to CSV format.",
+      "path": "/pdf/pdf-to-csv",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "csv"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to Excel",
+      "description": "Extract tables from PDF and convert to Excel (XLSX).",
+      "path": "/pdf/pdf-to-excel",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "excel"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to Greyscale",
+      "description": "Convert all colors to black and white.",
+      "path": "/pdf/pdf-to-greyscale",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "greyscale"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to JSON",
+      "description": "Convert PDF files to JSON format.",
+      "path": "/pdf/pdf-to-json",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "json"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to Word",
+      "description": "Convert PDF files to editable Word documents.",
+      "path": "/pdf/pdf-to-word",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "word"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Extract Images",
+      "description": "Extract all embedded images from your PDF files.",
+      "path": "/pdf/extract-images",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "extract",
+        "images"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to Markdown",
+      "description": "Convert PDF text and tables to Markdown format.",
+      "path": "/pdf/pdf-to-markdown",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "markdown"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Prepare PDF for AI",
+      "description": "Extract PDF content as LlamaIndex JSON for RAG/LLM pipelines.",
+      "path": "/pdf/prepare-pdf-for-ai",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "prepare",
+        "for",
+        "ai"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "OCR PDF",
+      "description": "Make a PDF searchable and copyable.",
+      "path": "/pdf/ocr-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "ocr"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Alternate & Mix Pages",
+      "description": "Merge PDFs by alternating pages from each PDF. Preserves Bookmarks.",
+      "path": "/pdf/alternate-merge",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "alternate",
+        "mix",
+        "pages"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Duplex Collate",
+      "description": "Reorder front/back scan blocks into collated page order in one PDF.",
+      "path": "/pdf/duplex-collate",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "duplex",
+        "collate"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF Overlay",
+      "description": "Overlay or underlay pages from one PDF onto another.",
+      "path": "/pdf/overlay-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "overlay"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Add Attachments",
+      "description": "Embed one or more files into your PDF.",
+      "path": "/pdf/add-attachments",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "add",
+        "attachments"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Extract Attachments",
+      "description": "Extract all embedded files from PDF(s) as a ZIP.",
+      "path": "/pdf/extract-attachments",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "extract",
+        "attachments"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Edit Attachments",
+      "description": "View or remove attachments in your PDF.",
+      "path": "/pdf/edit-attachments",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "edit",
+        "attachments"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF OCG",
+      "description": "View, toggle, add, and delete OCG layers in your PDF.",
+      "path": "/pdf/pdf-layers",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "ocg"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Extract Tables",
+      "description": "Extract tables from PDFs as CSV, JSON, or Markdown.",
+      "path": "/pdf/extract-tables",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "extract",
+        "tables"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Divide Pages",
+      "description": "Divide pages horizontally or vertically.",
+      "path": "/pdf/divide-pages",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "divide",
+        "pages"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Add Blank Page",
+      "description": "Insert an empty page anywhere in your PDF.",
+      "path": "/pdf/add-blank-page",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "add",
+        "blank",
+        "page"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Reverse Pages",
+      "description": "Flip the order of all pages in your document.",
+      "path": "/pdf/reverse-pages",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "reverse",
+        "pages"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Rotate PDF",
+      "description": "Turn pages in 90-degree increments.",
+      "path": "/pdf/rotate-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "rotate"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Rotate by Custom Degrees",
+      "description": "Rotate pages by any custom angle.",
+      "path": "/pdf/rotate-custom",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "rotate",
+        "by",
+        "custom",
+        "degrees"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "N-Up PDF",
+      "description": "Arrange multiple pages onto a single sheet.",
+      "path": "/pdf/n-up-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "n",
+        "up"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF Booklet",
+      "description": "Rearrange pages for double-sided booklet printing.",
+      "path": "/pdf/pdf-booklet",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "booklet"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Combine to Single Page",
+      "description": "Stitch all pages into one continuous scroll.",
+      "path": "/pdf/combine-single-page",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "combine",
+        "to",
+        "single",
+        "page"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "View Metadata",
+      "description": "Inspect the hidden properties of your PDF.",
+      "path": "/pdf/view-metadata",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "view",
+        "metadata"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Edit Metadata",
+      "description": "Change the author, title, and other properties.",
+      "path": "/pdf/edit-metadata",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "edit",
+        "metadata"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDFs to ZIP",
+      "description": "Package multiple PDF files into a ZIP archive.",
+      "path": "/pdf/pdf-to-zip",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "pdfs",
+        "to",
+        "zip"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Compare PDFs",
+      "description": "Compare two PDFs side by side.",
+      "path": "/pdf/compare-pdfs",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "compare",
+        "pdfs"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Posterize PDF",
+      "description": "Split a large page into multiple smaller pages.",
+      "path": "/pdf/posterize-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "posterize"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "PDF to PDF/A",
+      "description": "Convert PDF to PDF/A for long-term archiving.",
+      "path": "/pdf/pdf-to-pdfa",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "to",
+        "a"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Fix Page Size",
+      "description": "Standardize all pages to a uniform size.",
+      "path": "/pdf/fix-page-size",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "fix",
+        "page",
+        "size"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Linearize PDF",
+      "description": "Optimize PDF for fast web viewing.",
+      "path": "/pdf/linearize-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "linearize"
+      ],
+      "category": "PDF",
+      "replaces": "/pdf-linearize"
+    },
+    {
+      "name": "Page Dimensions",
+      "description": "Analyze page size, orientation, and units.",
+      "path": "/pdf/page-dimensions",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "page",
+        "dimensions"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Remove Restrictions",
+      "description": "Remove password protection and security restrictions associated with digitally signed PDF files.",
+      "path": "/pdf/remove-restrictions",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "remove",
+        "restrictions"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Repair PDF",
+      "description": "Recover data from corrupted or damaged PDF files.",
+      "path": "/pdf/repair-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "repair"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Rasterize PDF",
+      "description": "Convert PDF to image-based PDF. Flatten layers and remove selectable text.",
+      "path": "/pdf/rasterize-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "rasterize"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Deskew PDF",
+      "description": "Automatically straighten tilted scanned pages using OpenCV.",
+      "path": "/pdf/deskew-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "deskew"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Font to Outline",
+      "description": "Convert all fonts to vector outlines for consistent rendering.",
+      "path": "/pdf/font-to-outline",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "font",
+        "to",
+        "outline"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Sanitize PDF",
+      "description": "Remove metadata, annotations, scripts, and more.",
+      "path": "/pdf/sanitize-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "sanitize"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Flatten PDF",
+      "description": "Make form fields and annotations non-editable.",
+      "path": "/pdf/flatten-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "flatten"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Remove Metadata",
+      "description": "Strip hidden data from your PDF.",
+      "path": "/pdf/remove-metadata",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "remove",
+        "metadata"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Change Permissions",
+      "description": "Set or change user permissions on a PDF.",
+      "path": "/pdf/change-permissions",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "change",
+        "permissions"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Digital Signature",
+      "description": "Add a cryptographic digital signature using X.509 certificates.",
+      "path": "/pdf/digital-sign-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "digital",
+        "signature"
+      ],
+      "category": "PDF"
+    },
+    {
+      "name": "Validate Signature",
+      "description": "Verify digital signatures and view certificate details.",
+      "path": "/pdf/validate-signature-pdf",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "validate",
+        "signature"
+      ],
+      "category": "PDF",
+      "replaces": "/pdf-signature-checker"
+    }
+  ]
+}
