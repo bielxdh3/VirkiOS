@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toolClosure } from './virki-download-plugin';
+import { missingStartupChunks, toolClosure } from './virki-download-plugin';
 
 type Bundle = Parameters<typeof toolClosure>[0];
 
@@ -53,3 +53,81 @@ describe('toolClosure', () => {
     expect(r.bytes).toBe(2);
   });
 });
+
+describe('toolClosure unpackable detection', () => {
+  const withAsset = (name: string) => ({
+    'a.js': chunk('aa', { viteMetadata: { importedCss: new Set(), importedAssets: new Set([name]) } }),
+    [name]: asset(new Uint8Array(4)),
+  });
+
+  it.each(['assets/pdf.worker-abc.mjs', 'assets/foo.mjs', 'assets/editor.worker-1a2b.js', 'assets/ts.worker.js'])(
+    'marks worker asset %s as not packable',
+    (name) => {
+      const r = toolClosure(withAsset(name), 'a.js');
+      expect(r.packable).toBe(false);
+      expect(r.reason).toContain('Web Worker');
+    },
+  );
+
+  it('marks a worker chunk reached through a dynamic import as not packable', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('a', { dynamicImports: ['assets/json.worker-x.js'] }),
+      'assets/json.worker-x.js': chunk('w'),
+    };
+    const r = toolClosure(bundle, 'a.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toContain('Web Worker');
+  });
+
+  it('keeps the WebAssembly reason for .wasm', () => {
+    expect(toolClosure(withAsset('x.wasm'), 'a.js').reason).toContain('WebAssembly');
+  });
+
+  it('marks .traineddata.gz as a binary file', () => {
+    const r = toolClosure(withAsset('assets/eng.traineddata.gz'), 'a.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toContain('eng.traineddata.gz');
+  });
+
+  it('marks .onnx as a binary file', () => {
+    const r = toolClosure(withAsset('m.onnx'), 'a.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toContain('m.onnx');
+  });
+});
+
+describe('toolClosure options', () => {
+  it('exclude skips and does not count shared files', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('aa', { imports: ['core.js'] }),
+      'core.js': chunk('cccccc', { imports: ['deep.js'] }),
+      'deep.js': chunk('d'),
+    };
+    const r = toolClosure(bundle, 'a.js', { exclude: new Set(['core.js']) });
+    expect(r.files).toEqual(['a.js']);
+    expect(r.bytes).toBe(2);
+  });
+
+  it('followDynamic can skip dynamic imports', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('a', { dynamicImports: ['keep.js', 'drop.js'] }),
+      'keep.js': chunk('k'),
+      'drop.js': chunk('d'),
+    };
+    const r = toolClosure(bundle, 'a.js', { followDynamic: (f) => f === 'keep.js' });
+    expect(r.files.sort()).toEqual(['a.js', 'keep.js']);
+  });
+});
+
+describe('missingStartupChunks', () => {
+  it('reports expected startup chunks that are absent', () => {
+    const bundle: Bundle = { 'assets/tools-settings-abc.js': chunk('x') };
+    expect(missingStartupChunks(bundle)).toEqual(['VueMarkdown']);
+  });
+
+  it('returns nothing when all are present', () => {
+    const bundle: Bundle = { 'assets/tools-settings-abc.js': chunk('x'), 'assets/VueMarkdown-d1.js': chunk('y') };
+    expect(missingStartupChunks(bundle)).toEqual([]);
+  });
+});
+

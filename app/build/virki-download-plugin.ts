@@ -35,7 +35,10 @@ export interface DownloadManifest {
 }
 
 // Binaries a standalone page cannot carry inline: they are fetched by URL at run time.
-const BINARY_EXT = /\.(wasm|onnx|bin|traineddata|traineddata\.gz|data|mem|pb)$/i;
+const BINARY_EXT = /\.(wasm|onnx|bin|traineddata|traineddata\.gz|gz|data|mem|pb)$/i;
+
+// Web Workers are fetched by URL (new Worker(new URL(...))), which a single-file html cannot serve.
+const WORKER_FILE = /\.mjs$|(^|\/)[^/]*\.worker[-.][^/]*$/i;
 
 function sizeOf(entry: OutputEntry): number {
   const content = entry.type === 'chunk' ? entry.code : entry.source;
@@ -45,6 +48,7 @@ function sizeOf(entry: OutputEntry): number {
 
 function unpackableReason(file: string): string | undefined {
   if (/\.wasm$/i.test(file)) return 'Usa WebAssembly (.wasm) carregado por URL, que não cabe dentro de um arquivo único.';
+  if (WORKER_FILE.test(file)) return `Usa um Web Worker (${file.split('/').pop()}) carregado por URL, que não cabe dentro de um arquivo único.`;
   if (BINARY_EXT.test(file)) return `Carrega um arquivo binário (${file.split('/').pop()}) por URL.`;
   return undefined;
 }
@@ -73,7 +77,15 @@ export function toolClosure(bundle: Bundle, entryFileName: string, options: Clos
 }
 
 // Dynamic imports the app awaits at startup (top-level await in tools/index.ts): they ship with the core.
-const STARTUP_DYNAMIC = /(^|\/)(tools-settings|VueMarkdown)-[\w-]+\.js$/;
+const STARTUP_NAMES = ['tools-settings', 'VueMarkdown'];
+const startupPattern = (names: string[]) => new RegExp(`(^|/)(${names.join('|')})-[\\w-]+\\.js$`);
+const STARTUP_DYNAMIC = startupPattern(STARTUP_NAMES);
+
+/** Expected startup chunks that no file in the bundle matches (a rename would silently shrink the core). */
+export function missingStartupChunks(bundle: Bundle): string[] {
+  const files = Object.keys(bundle);
+  return STARTUP_NAMES.filter((name) => !files.some((f) => startupPattern([name]).test(f)));
+}
 
 /** Tool route -> source path of its component, read from src/tools/<dir>/index.ts. */
 function readToolComponents(toolsDir: string): Map<string, string> {
@@ -98,6 +110,11 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       const entryFile = Object.keys(bundle).find((f) => bundle[f].type === 'chunk' && bundle[f].isEntry);
       if (!entryFile) throw new Error('virki:download-manifest: no entry chunk in the bundle');
 
+      const missing = missingStartupChunks(bundle);
+      if (missing.length) {
+        throw new Error(`virki:download-manifest: startup chunk(s) not found in the bundle: ${missing.join(', ')}. Update STARTUP_NAMES.`);
+      }
+
       const core = toolClosure(bundle, entryFile, { followDynamic: (f) => STARTUP_DYNAMIC.test(f) });
       const coreFiles = new Set(core.files);
 
@@ -110,7 +127,10 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       const tools: DownloadManifest['tools'] = {};
       for (const [path, srcPath] of readToolComponents(toolsDir)) {
         const chunkFile = facadeFor(srcPath);
-        if (!chunkFile) continue;
+        if (!chunkFile) {
+          this.warn(`virki:download-manifest: no chunk found for tool ${path} (${srcPath})`);
+          continue;
+        }
         const { files, bytes, packable, reason } = toolClosure(bundle, chunkFile, { exclude: coreFiles });
         tools[path] = packable ? { files, bytes, packable } : { files, bytes, packable, reason };
       }
