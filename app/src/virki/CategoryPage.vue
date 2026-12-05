@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ToolRow from './ToolRow.vue';
-import { CATEGORIES, classify, slugify } from './taxonomy';
+import { CATEGORIES, type CategoryId, categoryById, classifyTool, slugify } from './taxonomy';
 import { useToolStore } from '@/tools/tools.store';
 
 const route = useRoute();
@@ -8,13 +8,13 @@ const toolStore = useToolStore();
 
 const items = computed(() =>
   toolStore.tools.filter((tool) => {
-    const { category, subcategory } = classify({ path: tool.path, category: tool.rawCategory ?? tool.category });
+    const { category, subcategory } = classifyTool(tool);
     const sub = route.params.sub as string | undefined;
     return category === route.params.category && (!sub || slugify(subcategory) === sub);
   }),
 );
 const known = computed(() => CATEGORIES.some((c) => c.id === route.params.category));
-const title = computed(() => CATEGORIES.find((c) => c.id === route.params.category)?.label ?? '');
+const title = computed(() => known.value ? categoryById(route.params.category as CategoryId).label : '');
 </script>
 
 <template>

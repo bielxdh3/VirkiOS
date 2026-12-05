@@ -16,10 +16,14 @@ vi.mock('@/tools/tools.store', () => ({
 
 import VirkiSidebar from './VirkiSidebar.vue';
 
-async function render(path: string) {
+async function render(path: string, meta?: Record<string, unknown>) {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/c/:category/:sub?', component: { template: '<div />' } }, { path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    routes: [
+      { path: '/c/:category/:sub?', component: { template: '<div />' } },
+      { path: '/json-prettify', component: { template: '<div />' }, meta },
+      { path: '/:pathMatch(.*)*', component: { template: '<div />' } },
+    ],
   });
   await router.push(path);
   return mount(VirkiSidebar, { global: { plugins: [router] } });

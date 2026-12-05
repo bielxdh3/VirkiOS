@@ -57,7 +57,7 @@ const UPSTREAM_MAP: Record<string, Classified> = {
 
 const PDF_RULES: [string, RegExp][] = [
   ['Segurança', /encrypt|decrypt|protect|unlock|password|redact|sanitiz|permission|remove-restrictions|remove-metadata|metadata|flatten/],
-  ['OCR e texto', /ocr|extract-text|pdf-to-text|text-to-pdf/],
+  ['OCR e texto', /ocr|extract-text|text-extract|pdf-to-text|text-to-pdf/],
   ['Editar e assinar', /edit|sign|annotat|watermark|form|stamp|header|footer|number|text-color|bookmark|table-of-contents|invert-colors|scanner-effect|overlay|layers|attachment|add-blank-page|deskew|repair|compare|background|color/],
   ['Converter', /-to-|to-pdf|pdf-to|convert|rasterize|greyscale|grayscale|linearize/],
   ['Organizar', /merge|split|rotate|reorder|organiz|delete|remove-page|extract|crop|compress|n-up|booklet|reverse|divide|posterize|multi-tool|workflow|page/],
@@ -71,6 +71,14 @@ export function classify(tool: { path: string; category: string }): Classified {
   }
   const mapped = Object.hasOwn(UPSTREAM_MAP, tool.category) ? UPSTREAM_MAP[tool.category] : undefined;
   return mapped ? { ...mapped } : { category: 'dev', subcategory: 'Outros' };
+}
+
+export function classifyTool(tool: { path: string; category: string; rawCategory?: string }): Classified {
+  return classify({ path: tool.path, category: tool.rawCategory ?? (tool.category || 'Development') });
+}
+
+export function categoryById(id: CategoryId): VirkiCategory {
+  return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 }
 
 export function groupByTaxonomy<T extends { path: string; category: string }>(tools: T[]): Map<CategoryId, Map<string, T[]>> {

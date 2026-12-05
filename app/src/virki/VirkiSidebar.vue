@@ -3,8 +3,8 @@ import LayoutGrid from '~icons/tabler/layout-grid';
 import ShieldCheck from '~icons/tabler/shield-check';
 import { RouterLink, useRoute } from 'vue-router';
 import CategoryIcon from './CategoryIcon.vue';
-import logoUrl from './logo.svg';
-import { CATEGORIES, groupByTaxonomy, slugify } from './taxonomy';
+import logoUrl from './logo.svg?url';
+import { CATEGORIES, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
 import { useToolStore } from '@/tools/tools.store';
 
 const route = useRoute();
@@ -24,8 +24,18 @@ const entries = computed(() =>
   }),
 );
 
-const activeCategory = computed(() => (route.path.startsWith('/c/') ? (route.params.category as string) : undefined));
-const activeSub = computed(() => route.params.sub as string | undefined);
+// On a tool route, open its category and mark its subcategory (route.meta holds the untranslated tool config).
+const toolClassified = computed(() =>
+  route.meta.isTool
+    ? classifyTool({ path: route.path, category: String(route.meta.category ?? ''), rawCategory: route.meta.rawCategory as string | undefined })
+    : undefined,
+);
+const isCategoryRoute = computed(() => route.path.startsWith('/c/'));
+const activeCategory = computed(() => (isCategoryRoute.value ? (route.params.category as string) : toolClassified.value?.category));
+const activeSub = computed(() =>
+  isCategoryRoute.value ? (route.params.sub as string | undefined) : toolClassified.value ? slugify(toolClassified.value.subcategory) : undefined,
+);
+const categoryIsCurrent = (id: string) => isCategoryRoute.value && activeCategory.value === id && !activeSub.value;
 const isHome = computed(() => route.path === '/');
 </script>
 
@@ -36,7 +46,7 @@ const isHome = computed(() => route.path === '/');
     </RouterLink>
 
     <div class="items">
-      <RouterLink to="/" class="item" :class="{ active: isHome }" :aria-current="isHome ? 'page' : undefined">
+      <RouterLink to="/" class="item" active-class="" exact-active-class="" :class="{ active: isHome }" :aria-current="isHome ? 'page' : undefined">
         <span class="tile all"><LayoutGrid /></span>
         <span class="label">Tudo</span>
         <span class="count">{{ total }}</span>
@@ -46,8 +56,8 @@ const isHome = computed(() => route.path === '/');
         <RouterLink
           :to="`/c/${category.id}`"
           class="item"
-          :class="{ active: activeCategory === category.id && !activeSub }"
-          :aria-current="activeCategory === category.id && !activeSub ? 'page' : undefined"
+          :class="{ active: categoryIsCurrent(category.id) }"
+          :aria-current="categoryIsCurrent(category.id) ? 'page' : undefined"
         >
           <CategoryIcon :category="category.id" :size="26" />
           <span class="label">{{ category.label }}</span>
@@ -84,6 +94,12 @@ const isHome = computed(() => route.path === '/');
 </template>
 
 <style scoped>
+@media (max-width: 900px) {
+  .vk-sidebar {
+    --vk-sidebar-width: 100%;
+  }
+}
+
 .vk-sidebar {
   display: flex;
   flex-direction: column;

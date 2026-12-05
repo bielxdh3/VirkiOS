@@ -1,6 +1,6 @@
 import bento from '../external-tools/bentopdf.json';
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, classify, groupByTaxonomy, slugify } from './taxonomy';
+import { CATEGORIES, categoryById, classify, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
 
 describe('taxonomy', () => {
   it('classifica PDF por regra de path', () => {
@@ -52,5 +52,19 @@ describe('taxonomy', () => {
     const outros = bento.tools.filter(tl => classify(tl).subcategory === 'Outros');
     expect(outros.map(tl => tl.path)).toEqual(expect.any(Array));
     expect(outros.length).toBeLessThanOrEqual(5);
+  });
+
+  it('classifyTool prefere rawCategory e cai em Desenvolvimento sem categoria', () => {
+    expect(classifyTool({ path: '/hash', category: 'Cripto', rawCategory: 'Crypto' })).toEqual({ category: 'cripto', subcategory: 'Criptografia' });
+    expect(classifyTool({ path: '/x', category: '' })).toEqual({ category: 'dev', subcategory: 'Desenvolvimento' });
+  });
+
+  it('categoryById devolve a categoria', () => {
+    expect(categoryById('pdf').label).toBe('PDF');
+    expect(categoryById('calc').color).toBe('#9AA0AA');
+  });
+
+  it('text-extract no caminho vira OCR e texto', () => {
+    expect(classify({ path: '/pdf/text-extract', category: 'PDF' }).subcategory).toBe('OCR e texto');
   });
 });

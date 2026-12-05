@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Component } from 'vue';
 import Calculator from '~icons/tabler/calculator';
 import Code from '~icons/tabler/code';
 import AlignLeft from '~icons/tabler/align-left';
@@ -8,27 +9,27 @@ import Movie from '~icons/tabler/movie';
 import Photo from '~icons/tabler/photo';
 import Sparkles from '~icons/tabler/sparkles';
 import World from '~icons/tabler/world';
-import { CATEGORIES, type CategoryId } from './taxonomy';
+import { type CategoryId, categoryById } from './taxonomy';
 
 const props = withDefaults(defineProps<{ category: CategoryId; size?: 26 | 30 | 34; solid?: boolean }>(), {
   size: 26,
   solid: false,
 });
 
-const ICONS = {
-  pdf: FileTypePdf,
-  midia: Movie,
-  imagem: Photo,
-  texto: AlignLeft,
-  dev: Code,
-  cripto: Lock,
-  rede: World,
-  ia: Sparkles,
-  calc: Calculator,
-} as const;
+const ICONS: Record<string, Component> = {
+  'file-type-pdf': FileTypePdf,
+  movie: Movie,
+  photo: Photo,
+  'align-left': AlignLeft,
+  code: Code,
+  lock: Lock,
+  world: World,
+  sparkles: Sparkles,
+  calculator: Calculator,
+};
 
-const color = computed(() => CATEGORIES.find((c) => c.id === props.category)?.color ?? '#9AA0AA');
-const icon = computed(() => ICONS[props.category]);
+const color = computed(() => categoryById(props.category).color);
+const icon = computed(() => ICONS[categoryById(props.category).icon] ?? Code);
 const iconSize = computed(() => Math.round(props.size * 0.6));
 </script>
 

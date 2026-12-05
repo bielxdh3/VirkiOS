@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import CategoryIcon from './CategoryIcon.vue';
-import { CATEGORIES, classify } from './taxonomy';
+import { categoryById, classifyTool } from './taxonomy';
 
 const props = defineProps<{
   tool: { name: string; path: string; category: string; rawCategory?: string; description?: string }
   active?: boolean
 }>();
 
-const classified = computed(() => classify({ path: props.tool.path, category: props.tool.rawCategory ?? props.tool.category }));
+const classified = computed(() => classifyTool(props.tool));
 const meta = computed(() => {
-  const label = CATEGORIES.find((c) => c.id === classified.value.category)?.label ?? '';
+  const label = categoryById(classified.value.category).label;
   return [label, classified.value.subcategory, props.tool.description].filter(Boolean).join(' · ');
 });
 </script>
@@ -21,7 +21,7 @@ const meta = computed(() => {
       <div class="name">{{ tool.name }}</div>
       <div class="meta">{{ meta }}</div>
     </div>
-    <span v-if="active" class="enter">Enter</span>
+    <span v-if="active" class="vk-enter">Enter</span>
   </div>
 </template>
 
@@ -31,5 +31,4 @@ const meta = computed(() => {
 .text { flex: 1; min-width: 0; }
 .name { font-size: 15px; font-weight: 500; }
 .meta { font-size: 12px; color: var(--vk-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.enter { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--vk-brand); color: var(--vk-bg); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
 </style>
