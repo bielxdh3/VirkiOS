@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Placeholder: replaced by the real category page in Task 5.
+import ToolRow from './ToolRow.vue';
+import { CATEGORIES, classify, slugify } from './taxonomy';
 import { useToolStore } from '@/tools/tools.store';
-import { classify, slugify } from './taxonomy';
 
 const route = useRoute();
 const toolStore = useToolStore();
@@ -13,12 +13,20 @@ const items = computed(() =>
     return category === route.params.category && (!sub || slugify(subcategory) === sub);
   }),
 );
+const title = computed(() => CATEGORIES.find((c) => c.id === route.params.category)?.label ?? '');
 </script>
 
 <template>
-  <ul>
-    <li v-for="tool in items" :key="tool.path">
-      {{ tool.name }}
-    </li>
-  </ul>
+  <div class="category-page">
+    <h1>{{ title }}</h1>
+    <router-link v-for="tool in items" :key="tool.path" :to="tool.path" class="row-link">
+      <ToolRow :tool="tool" />
+    </router-link>
+  </div>
 </template>
+
+<style scoped>
+.category-page { max-width: 820px; margin: 0 auto; padding: 40px 24px; }
+h1 { font-size: 26px; font-weight: 700; margin: 0 0 16px; color: var(--vk-text); }
+.row-link { display: block; text-decoration: none; }
+</style>
