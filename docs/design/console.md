@@ -38,6 +38,7 @@ Cada categoria tem uma cor só, usada no ícone, no fundo do ícone (16% de opac
 | Cripto | #FF7AB6 |
 | Rede | #3DD6D0 |
 | IA local | #F5D04C |
+| Calculadoras e conversores | #9AA0AA |
 
 Azul é só da marca: nenhuma categoria usa azul. Tema claro fica para depois.
 
@@ -69,7 +70,7 @@ Telas próprias só para ferramentas que não cabem nesse modelo: editor de PDF,
 
 ## Dados do menu
 
-Cada ferramenta ganha os campos `category`, `subcategory` e `icon`, tanto nas ferramentas nativas quanto nos JSON de `app/src/external-tools/`. A barra lateral, as contagens e a busca são montadas a partir desses campos.
+A classificação fica em `app/src/virki/taxonomy.ts`, que traduz a categoria original de cada ferramenta (e o caminho, no caso dos PDFs) para a nossa categoria e subcategoria; os arquivos das ferramentas do upstream não são alterados.
 
 ## Fora deste documento
 
