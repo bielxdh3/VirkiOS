@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Virki · 7 modelos de tela</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--font:'Geist';--bg:#0E0F14;--side:#121319;--sf:#16181F;--sfa:#1D2029;--bd:#23262E;--tx:#E8EAED;--tx2:#9AA0AA;--br:#4FA8FF}
+*{box-sizing:border-box}button{font-family:inherit}body{margin:0;background:var(--bg);color:var(--tx);font:14px var(--font),system-ui,sans-serif;padding:28px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--tx2);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:22px}
+.card{background:var(--side);border:1px solid var(--bd);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--br)}
+.card h2{font-size:17px;margin:0}.card .d{color:var(--tx2);margin:0;font-size:13px}
+.ex{color:var(--tx2);font-size:12.5px;line-height:1.5}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:10px;color:var(--tx2);font-size:12px}
+.drop{border:1.5px dashed #3a3f4b;border-radius:8px;padding:16px;text-align:center;color:var(--tx2);font-size:12px;background:var(--sf)}
+.row{display:flex;gap:10px}.col{flex:1;display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:11px;color:var(--tx2);margin-bottom:3px}
+.in{background:var(--sfa);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;font-size:12px;color:var(--tx)}
+.btn{background:var(--br);color:#06121f;border:0;border-radius:6px;padding:8px 14px;font-weight:600;font-size:13px;align-self:flex-start}
+.btn2{background:var(--sfa);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font-size:12px}
+.tg{display:inline-block;width:26px;height:14px;border-radius:7px;background:var(--br);vertical-align:middle;margin-right:6px}
+.file{display:flex;align-items:center;gap:8px;background:var(--sfa);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;font-size:12px}
+.file .h{color:var(--tx2);cursor:grab}
+.thumbs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.th{aspect-ratio:3/4;background:#e9ebef;border-radius:3px;position:relative;border:2px solid transparent}
+.th.sel{border-color:var(--br)}.th span{position:absolute;bottom:2px;left:3px;font-size:9px;color:#555}
+.canvas{height:120px;border-radius:8px;background:linear-gradient(135deg,#2b3a55,#5a3f63);position:relative}
+.crop{position:absolute;left:22%;top:18%;width:48%;height:58%;border:2px dashed #fff;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.bar{height:6px;border-radius:3px;background:var(--sfa);position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;width:62%;background:var(--br);border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:12px}td{border-bottom:1px solid var(--bd);padding:5px 4px}td:first-child{color:var(--tx2);width:38%}
+.viewer{display:flex;gap:8px}.tools{display:flex;flex-direction:column;gap:6px}.tools div{width:28px;height:28px;background:var(--sfa);border:1px solid var(--bd);border-radius:6px}
+.page{flex:1;height:140px;background:#e9ebef;border-radius:4px;position:relative}.sig{position:absolute;right:16%;bottom:18%;font:italic 16px Georgia;color:#1d3d8f;border-bottom:1px solid #1d3d8f}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:-2px}
+.cb{background:transparent;color:var(--tx2);border:1px solid var(--bd);border-radius:6px;padding:5px 10px;font:500 12px var(--font),sans-serif;display:inline-flex;gap:6px;align-items:center}
+.cb:hover{color:var(--tx);border-color:#3a3f4b}
+.fonts{display:flex;gap:10px;margin:0 0 22px}.fo{background:var(--side);border:1px solid var(--bd);border-radius:10px;padding:10px 16px;cursor:pointer}.fo.on{border-color:var(--br)}.fo b{display:block;font-size:16px}.fo small{color:var(--tx2);font-size:11px}
+.tool{display:flex;flex-direction:column;gap:12px}
+.note{margin-top:26px;background:var(--side);border:1px solid var(--bd);border-radius:12px;padding:16px;color:var(--tx2);font-size:13px;line-height:1.6}
+.note b{color:var(--tx)}
+</style></head><body>
+<h1>7 modelos de tela, 173 ferramentas</h1>
+<p class="sub">Clique numa fonte pra ver tudo com ela. Cada ferramenta escolhe um modelo e só preenche: nome, descrição, opções e a função que faz o trabalho. A estrutura é sempre a mesma.</p>
+<div class="fonts">
+<div class="fo" data-choice="inter" onclick="pick(this,'Inter')"><b style="font-family:Inter">Inter</b><small>a que o portal usa hoje</small></div>
+<div class="fo on" data-choice="geist" onclick="pick(this,'Geist')"><b style="font-family:Geist">Geist</b><small>moderna, técnica</small></div>
+<div class="fo" data-choice="jakarta" onclick="pick(this,'Plus Jakarta Sans')"><b style="font-family:'Plus Jakarta Sans'">Plus Jakarta Sans</b><small>arredondada, amigável</small></div>
+<div class="fo" data-choice="manrope" onclick="pick(this,'Manrope')"><b style="font-family:Manrope">Manrope</b><small>limpa, geométrica</small></div>
+</div>
+<div class="grid">
+
+<div class="card"><div class="tag">Modelo 1 · Texto · 42 ferramentas</div><h2>Inverter texto</h2><p class="d">Texto entra, opções, texto sai.</p>
+<div class="row"><div class="col"><div class="lbl">Entrada</div><div class="box" style="height:70px">Olá mundo</div></div><div class="col"><div class="lbl">Resultado</div><div class="box" style="height:70px">odnum álO <span style="float:right">⧉ copiar</span></div></div></div>
+<div class="row"><div><span class="tg"></span><span class="ex">Por palavra</span></div><div><span class="tg" style="background:var(--sfa)"></span><span class="ex">Manter maiúsculas</span></div></div>
+<div class="ex">Exemplos: converter CSV em JSON, contar palavras, gerar números e ordenar listas.</div>
+<div class="foot"><button class="cb">&lt;/&gt; Código original</button><button class="cb">&lt;/&gt; Código do Virki</button></div></div>
+
+<div class="card"><div class="tag">Modelo 2 · Arquivos → resultado · 87 ferramentas</div><h2>Comprimir PDF</h2><p class="d">Manda um ou vários arquivos, escolhe opções, baixa o resultado (vários viram .zip).</p>
+<div class="drop">Arraste arquivos aqui ou <b style="color:var(--br)">escolha</b></div>
+<div class="file">📄 contrato.pdf <span style="margin-left:auto" class="ex">2,4 MB</span></div>
+<div class="row"><div class="col"><div class="lbl">Nível</div><div class="in">Médio ▾</div></div><div class="col"><div class="lbl">Páginas</div><div class="in">todas</div></div></div>
+<div class="bar"><i></i></div><button class="btn">Comprimir e baixar</button>
+<div class="ex">Exemplos: transformar Word em PDF, PDF em imagem, girar vídeos e converter áudios.</div>
+<div class="foot"><button class="cb">&lt;/&gt; Código original</button><button class="cb">&lt;/&gt; Código do Virki</button></div></div>
+
+<div class="card"><div class="tag">Modelo 3 · Juntar em ordem · 13 ferramentas</div><h2>Juntar PDFs</h2><p class="d">Lista de arquivos que você arrasta pra ordenar; sai um arquivo só.</p>
+<div class="file"><span class="h">⋮⋮</span>1. capa.pdf<span style="margin-left:auto">✕</span></div>
+<div class="file"><span class="h">⋮⋮</span>2. relatorio.pdf<span style="margin-left:auto">✕</span></div>
+<div class="file"><span class="h">⋮⋮</span>3. anexos.pdf<span style="margin-left:auto">✕</span></div>
+<div class="row"><span class="btn2">+ adicionar</span><button class="btn" style="margin-left:auto">Juntar e baixar</button></div>
+<div class="ex">Exemplos: juntar PDFs, transformar várias imagens em um PDF e juntar áudios.</div>
+<div class="foot"><button class="cb">&lt;/&gt; Código original</button><button class="cb">&lt;/&gt; Código do Virki</button></div></div>
+
+<div class="card"><div class="tag">Modelo 4 · Páginas · 9 ferramentas</div><h2>Organizar páginas</h2><p class="d">Miniaturas das páginas: selecionar, arrastar, girar, apagar.</p>
+<div class="thumbs"><div class="th"><span>1</span></div><div class="th sel"><span>2</span></div><div class="th sel"><span>3</span></div><div class="th"><span>4</span></div><div class="th"><span>5</span></div><div class="th"><span>6</span></div></div>
+<div class="row"><span class="btn2">⟳ girar</span><span class="btn2">🗑 apagar</span><span class="btn2">⇢ extrair</span><button class="btn" style="margin-left:auto">Salvar PDF</button></div>
+<div class="ex">Exemplos: dividir, extrair, reordenar e girar páginas.</div>
+<div class="foot"><button class="cb">&lt;/&gt; Código original</button><button class="cb">&lt;/&gt; Código do Virki</button></div></div>
+
+<div class="card"><div class="tag">Modelo 5 · Visual · 10 ferramentas</div><h2>Recortar imagem</h2><p class="d">Prévia grande com efeito ao vivo; ajustes ao lado.</p>
+<div class="row"><div style="flex:2"><div class="canvas"><div class="crop"></div></div></div><div class="col"><div class="lbl">Proporção</div><div class="in">Livre ▾</div><div class="lbl">Brilho</div><div class="bar"><i style="width:45%"></i></div></div></div>
+<button class="btn">Baixar imagem</button>
+<div class="ex">Exemplos: recortar imagens, pôr marca d'água, pegar cores e ajustar brilho.</div>
+<div class="foot"><button class="cb">&lt;/&gt; Código original</button><button class="cb">&lt;/&gt; Código do Virki</button></div></div>
+
+<div class="card"><div class="tag">Modelo 6 · Ver e editar dados · 8 ferramentas</div><h2>Metadados do PDF</h2><p class="d">Manda o arquivo, vê as informações numa tabela, edita e salva.</p>
+<div class="file">📄 contrato.pdf</div>
+<table><tr><td>Título</td><td>Contrato de serviço</td></tr><tr><td>Autor</td><td>—</td></tr><tr><td>Páginas</td><td>12</td></tr><tr><td>Criado</td><td>03/11/2026</td></tr></table>
+<button class="btn">Salvar alterações</button>
+<div class="ex">Exemplos: ver metadados, anexos e camadas, e conferir assinaturas.</div>
+<div class="foot"><button class="cb">&lt;/&gt; Código original</button><button class="cb">&lt;/&gt; Código do Virki</button></div></div>
+
+<div class="card"><div class="tag">Modelo 7 · Visualizador · 4 ferramentas</div><h2>Assinar PDF</h2><p class="d">O documento aberto com uma barra de ferramentas ao lado.</p>
+<div class="viewer"><div class="tools"><div></div><div></div><div></div><div></div></div><div class="page"><div class="sig">Assinatura</div></div></div>
+<button class="btn">Baixar assinado</button>
+<div class="ex">Exemplos: editar, assinar, carimbar e preencher formulários.</div>
+<div class="foot"><button class="cb">&lt;/&gt; Código original</button><button class="cb">&lt;/&gt; Código do Virki</button></div></div>
+
+</div>
+<div class="note"><b>Fora dos modelos (6, tela própria depois):</b> construtor de fluxo de PDF, multi-ferramenta de PDF, editor de marcadores, criador de formulário, comparar PDFs, editor de imagem.<br>
+<b>Crédito:</b> dois botões pequenos no canto inferior direito de cada ferramenta, "Código original" e "Código do Virki".</div>
+<script>function pick(el,f){document.documentElement.style.setProperty('--font',"'"+f+"'");document.querySelectorAll('.fo').forEach(e=>e.classList.toggle('on',e===el));if(window.toggleSelect)try{toggleSelect(el)}catch(e){}}</script>
+</body></html>
