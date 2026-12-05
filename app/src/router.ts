@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router';
 import { type ActiveLoader, useLoading } from 'vue-loading-overlay';
 import { layouts } from './layouts/index';
 import HomePage from './pages/Home.page.vue';
@@ -7,6 +7,7 @@ import { tools } from './tools';
 import { config } from './config';
 import { useAppTheme } from './ui/theme/themes';
 import { useRecentTools } from './virki/recent.store';
+import { isStandalone, standaloneToolPath } from './virki/download/standalone';
 
 // Conditional dynamic import: import.meta.env.DEV is statically false in production
 // builds, so the demo gallery (and everything it imports: c-markdown, markdown-it, …)
@@ -35,8 +36,14 @@ const toolsRedirectRoutes = tools
     ({ path, redirectFrom }) => redirectFrom?.map((redirectSource) => ({ path: redirectSource, redirect: path })) ?? [],
   );
 
+if (isStandalone() && !window.location.hash) {
+  // Open straight on the tool the page carries: seed the hash before the first navigation resolves it.
+  window.location.hash = `#${standaloneToolPath() ?? '/'}`;
+}
+
 const router = createRouter({
-  history: createWebHistory(config.app.baseUrl),
+  // Standalone (downloaded) pages run from file://, where only hash routing works.
+  history: isStandalone() ? createWebHashHistory() : createWebHistory(config.app.baseUrl),
   // The document is the app's scroller (see MenuLayout.vue)
   scrollBehavior(to, from, savedPosition) {
     if (savedPosition) {

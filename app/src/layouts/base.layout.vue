@@ -7,6 +7,7 @@ import NavbarButtons from '../components/NavbarButtons.vue';
 import VirkiSidebar from '@/virki/VirkiSidebar.vue';
 import { config } from '@/config';
 import { useStyleStore } from '@/stores/style.store';
+import { isStandalone } from '@/virki/download/standalone';
 
 const themeVars = useThemeVars();
 const styleStore = useStyleStore();
@@ -19,11 +20,16 @@ watchEffect(() => {
   document.documentElement.style.setProperty('--app-topbar-height', `${Math.round(navbarHeight.value)}px`);
 });
 
+const standalone = isStandalone();
 const { locale } = useI18n();
 </script>
 
 <template>
-  <MenuLayout class="menu-layout" :class="{ isNarrowLayout: styleStore.isNarrowLayout }">
+  <!-- Standalone (downloaded) page: just the tool, no sidebar and no navbar buttons. -->
+  <div v-if="standalone" class="page-content standalone-content">
+    <slot />
+  </div>
+  <MenuLayout v-else class="menu-layout" :class="{ isNarrowLayout: styleStore.isNarrowLayout }">
     <template #sider>
       <div v-if="styleStore.isNarrowLayout" mb-24px mt-16px flex justify-center>
         <NavbarButtons />
@@ -93,6 +99,10 @@ const { locale } = useI18n();
 
 .page-content {
   position: relative;
+}
+
+.standalone-content {
+  padding: 13px;
 }
 
 // Mobile: the top bar stays visible while scrolling, and the full-width menu

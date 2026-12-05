@@ -2,6 +2,7 @@ import type { ExternalTool, ToolCategory, ToolWithCategory, ToolsFilter } from '
 import { translate as t } from '@/plugins/i18n.plugin';
 import { appBaseUrl as base } from '@/utils/base-url';
 import { replacedPaths, subAppTools } from '@/external-tools';
+import { isStandalone } from '@/virki/download/standalone';
 
 const modules = import.meta.glob<true, string, ToolWithCategory>('./*/index.ts', { eager: true, import: 'tool' });
 
@@ -10,10 +11,14 @@ const modules = import.meta.glob<true, string, ToolWithCategory>('./*/index.ts',
 // imported dynamically for the same reason: a static import would evaluate (and fetch)
 // it before this module's own fetches start.
 const [filterConfig, externalTools, { toolsSettings, isOfflineMode }] = await Promise.all([
-  fetch(`${base}tools-filter.json`)
+  isStandalone()
+    ? Promise.resolve({} as ToolsFilter)
+    : fetch(`${base}tools-filter.json`)
     .then((response) => (response.ok ? (response.json() as Promise<ToolsFilter>) : ({} as ToolsFilter)))
     .catch(() => ({}) as ToolsFilter),
-  fetch(`${base}external-tools.json`)
+  isStandalone()
+    ? Promise.resolve([] as ExternalTool[])
+    : fetch(`${base}external-tools.json`)
     .then((response) => (response.ok ? (response.json() as Promise<ExternalTool[]>) : ([] as ExternalTool[])))
     .catch(() => [] as ExternalTool[]),
   import('@/tools-settings'),

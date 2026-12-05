@@ -307,6 +307,8 @@ export default defineConfig({
     },
   },
   build: {
+    // The "Baixar" standalone packager (scripts/spike-standalone.mjs) reads dist/.vite/manifest.json.
+    manifest: true,
     target: 'esnext',
     // sourcemap: !process.env.VERCEL,
     // minify: !process.env.VERCEL,
