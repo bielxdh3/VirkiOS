@@ -24,9 +24,9 @@ const { locale } = useI18n();
 </script>
 
 <template>
-  <MenuLayout class="menu-layout" :class="{ isSmallScreen: styleStore.isSmallScreen }">
+  <MenuLayout class="menu-layout" :class="{ isNarrowLayout: styleStore.isNarrowLayout }">
     <template #sider>
-      <div v-if="styleStore.isSmallScreen" mb-24px mt-16px flex justify-center>
+      <div v-if="styleStore.isNarrowLayout" mb-24px mt-16px flex justify-center>
         <NavbarButtons />
       </div>
 
@@ -67,7 +67,7 @@ const { locale } = useI18n();
         </Suspense>
 
         <div>
-          <NavbarButtons v-if="!styleStore.isSmallScreen" />
+          <NavbarButtons v-if="!styleStore.isNarrowLayout" />
         </div>
 
         <c-tooltip position="bottom" :tooltip="$t('home.support')">
@@ -79,7 +79,7 @@ const { locale } = useI18n();
             class="support-button"
             :bordered="false"
           >
-            <span v-if="!styleStore.isSmallScreen" mr-2>{{ $t('home.buyMeACoffee') }}</span>
+            <span v-if="!styleStore.isNarrowLayout" mr-2>{{ $t('home.buyMeACoffee') }}</span>
             <NIcon :component="Coffee" />
           </c-button>
         </c-tooltip>
@@ -125,7 +125,7 @@ const { locale } = useI18n();
 // Mobile: the top bar stays visible while scrolling, and the full-width menu
 // (see MenuLayout.vue) opens right under it.
 .navbar {
-  @media (max-width: 700px) {
+  @media (max-width: 900px) {
     position: sticky;
     top: 0;
     z-index: 20;

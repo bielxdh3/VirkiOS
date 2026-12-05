@@ -106,7 +106,7 @@ function onThemeSelect(key: 'auto' | 'light' | 'dark') {
 // The mobile menu closes on navigation (MenuLayout watches the route), but
 // clicking About while already on /about doesn't navigate — close explicitly.
 function closeMenuOnSmallScreen() {
-  if (styleStore.isSmallScreen) {
+  if (styleStore.isNarrowLayout) {
     styleStore.isMenuCollapsed = true;
   }
 }

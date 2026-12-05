@@ -15,9 +15,11 @@ export const useStyleStore = defineStore('style', {
       themeMode.value = isDarkTheme.value ? 'light' : 'dark';
     };
     const isSmallScreen = useMediaQuery('(max-width: 700px)');
-    const isMenuCollapsed = useITStorage('isMenuCollapsed', isSmallScreen.value) as Ref<boolean>;
+    // Drawer layout (sidebar becomes a drawer) below 900px; tools keep using isSmallScreen (700px)
+    const isNarrowLayout = useMediaQuery('(max-width: 900px)');
+    const isMenuCollapsed = useITStorage('isMenuCollapsed', isNarrowLayout.value) as Ref<boolean>;
 
-    watch(isSmallScreen, (v) => (isMenuCollapsed.value = v));
+    watch(isNarrowLayout, (v) => (isMenuCollapsed.value = v));
 
     // Keep browser UI (iOS Safari chrome, PWA title bar) matching the app background
     watch(
@@ -41,6 +43,7 @@ export const useStyleStore = defineStore('style', {
       toggleDark,
       isMenuCollapsed,
       isSmallScreen,
+      isNarrowLayout,
     };
   },
 });
