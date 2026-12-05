@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ToolRow from './ToolRow.vue';
+import DownloadButton from './download/DownloadButton.vue';
 import { CATEGORIES, type CategoryId, categoryById, classifyTool, slugify } from './taxonomy';
 import { useToolStore } from '@/tools/tools.store';
 
@@ -13,6 +14,8 @@ const items = computed(() =>
     return category === route.params.category && (!sub || slugify(subcategory) === sub);
   }),
 );
+const nativeCount = computed(() => items.value.filter((tool) => !(tool as { externalUrl?: string }).externalUrl).length);
+const zipName = computed(() => `${[route.params.category, route.params.sub].filter(Boolean).join('-')}.zip`);
 const known = computed(() => CATEGORIES.some((c) => c.id === route.params.category));
 const title = computed(() => known.value ? categoryById(route.params.category as CategoryId).label : '');
 </script>
@@ -27,6 +30,12 @@ const title = computed(() => known.value ? categoryById(route.params.category as
     <router-link v-for="tool in items" :key="tool.path" :to="tool.path" class="row-link">
       <ToolRow :tool="tool" />
     </router-link>
+    <DownloadButton
+      v-if="known && items.length"
+      :label="`Baixar ${title} (${nativeCount} ferramentas)`"
+      :tools="items"
+      :zip-name="zipName"
+    />
   </div>
 </template>
 

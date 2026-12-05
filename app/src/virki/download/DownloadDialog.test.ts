@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import DownloadButton from './DownloadButton.vue';
+import DownloadDialog from './DownloadDialog.vue';
+import { formatSize, resetDownloadManifest, summarize } from './summary';
+
+const manifest = {
+  core: { files: [], bytes: 5 * 1024 * 1024, entry: 'a.js' },
+  tools: {
+    '/a': { files: [], bytes: 1024 * 1024, packable: true },
+    '/b': { files: [], bytes: 512 * 1024, packable: true },
+    '/wasm': { files: [], bytes: 2 * 1024 * 1024, packable: false, reason: 'Usa WebAssembly (.wasm) carregado por URL.' },
+  },
+  locales: { pt: { files: [], bytes: 1024 * 1024 } },
+};
+
+const stubs = {
+  Modal: { props: ['show'], template: '<div v-if="show"><slot /></div>' },
+  Card: { props: ['title'], template: '<div><h2>{{ title }}</h2><slot /><slot name="footer" /></div>' },
+  Button: { template: '<button v-bind="$attrs"><slot /></button>' },
+  Progress: { props: ['percentage'], template: '<div data-test="bar">{{ percentage }}</div>' },
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  resetDownloadManifest();
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(manifest))));
+  vi.stubGlobal('caches', {});
+  Object.defineProperty(navigator, 'serviceWorker', { value: {}, configurable: true });
+});
+
+const mountDialog = async (tools: { path: string; externalUrl?: string }[], title = 'Baixar X') => {
+  const w = mount(DownloadDialog, { props: { show: true, title, tools, zipName: 'x.zip' }, global: { stubs } });
+  await flushPromises();
+  return w;
+};
+
+describe('summarize', () => {
+  it('counts native packable tools and sums sizes from the manifest', () => {
+    const s = summarize(manifest, [{ path: '/a' }, { path: '/b' }, { path: '/wasm' }, { path: '/sub', externalUrl: 'https://x' }]);
+    expect(s.native).toEqual(['/a', '/b', '/wasm']);
+    expect(s.packable).toEqual(['/a', '/b']);
+    expect(s.excluded).toBe(1);
+    expect(s.offlineBytes).toBe((5 + 1 + 0.5 + 2) * 1024 * 1024);
+    expect(s.fileBytes).toBe((5 + 1 + 1 + 0.5) * 1024 * 1024);
+  });
+
+  it('formats sizes in pt-BR', () => {
+    expect(formatSize(7.5 * 1024 * 1024)).toBe('7,5 MB');
+    expect(formatSize(512 * 1024)).toBe('512,0 KB');
+  });
+});
+
+describe('DownloadDialog', () => {
+  it('shows estimated sizes of both options', async () => {
+    const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
+    expect(w.get('[data-test=option-offline]').text()).toContain('6,5 MB');
+    expect(w.get('[data-test=option-file]').text()).toContain('7,5 MB');
+    expect(w.text()).toContain('Usar offline neste navegador');
+    expect(w.get('[data-test=file-button]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('disables the file option with the manifest reason for an unpackable tool', async () => {
+    const w = await mountDialog([{ path: '/wasm' }]);
+    expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
+    expect(w.get('[data-test=file-reason]').text()).toBe('Usa WebAssembly (.wasm) carregado por URL.');
+    expect(w.get('[data-test=offline-button]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('says how many tools stay out of the file', async () => {
+    const w = await mountDialog([{ path: '/a' }, { path: '/wasm' }]);
+    expect(w.get('[data-test=excluded]').text()).toBe('1 ferramenta fica de fora (precisam do portal)');
+  });
+
+  it('disables offline with a reason when the browser cannot store it', async () => {
+    vi.stubGlobal('caches', undefined);
+    const w = await mountDialog([{ path: '/a' }]);
+    expect(w.get('[data-test=offline-button]').attributes('disabled')).toBeDefined();
+    expect(w.get('[data-test=offline-reason]').text()).toBe('Seu navegador não permite guardar offline aqui.');
+  });
+
+  it('shows "Disponível offline" when every tool is saved', async () => {
+    localStorage.setItem('virkiOffline', JSON.stringify(['/a', '/b']));
+    const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
+    expect(w.get('[data-test=saved]').text()).toBe('Disponível offline');
+  });
+
+  it('loads the manifest only once across dialogs', async () => {
+    await mountDialog([{ path: '/a' }]);
+    await mountDialog([{ path: '/b' }]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DownloadButton', () => {
+  it('is disabled with the sub-app text when every tool is external', () => {
+    const w = mount(DownloadButton, { props: { label: 'Baixar Foo', tools: [{ path: '/foo', externalUrl: 'https://foo' }], zipName: 'foo.zip' }, global: { stubs } });
+    const button = w.get('[data-test=download-button]');
+    expect(button.text()).toBe('Disponível quando tiver tela própria');
+    expect(button.attributes('disabled')).toBeDefined();
+  });
+
+  it('shows the label, opens the dialog and does not fetch the manifest before that', async () => {
+    const w = mount(DownloadButton, { props: { label: 'Baixar JSON prettify', tools: [{ path: '/a' }], zipName: 'a.zip' }, global: { stubs } });
+    expect(w.get('[data-test=download-button]').text()).toBe('Baixar JSON prettify');
+    expect(fetch).not.toHaveBeenCalled();
+    await w.get('[data-test=download-button]').trigger('click');
+    await flushPromises();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(w.text()).toContain('Baixar arquivo');
+  });
+
+  it('shows "Disponível offline" when all its tools are saved', () => {
+    localStorage.setItem('virkiOffline', JSON.stringify(['/a']));
+    const w = mount(DownloadButton, { props: { label: 'Baixar A', tools: [{ path: '/a' }], zipName: 'a.zip' }, global: { stubs } });
+    expect(w.get('[data-test=offline-badge]').text()).toBe('Disponível offline');
+  });
+});

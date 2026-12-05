@@ -3,6 +3,7 @@ import IconSearch from '~icons/tabler/search';
 import { useEventListener } from '@vueuse/core';
 import CategoryIcon from './CategoryIcon.vue';
 import ToolRow from './ToolRow.vue';
+import DownloadButton from './download/DownloadButton.vue';
 import { CATEGORIES, type CategoryId, categoryById, classifyTool } from './taxonomy';
 import { useRecentTools } from './recent.store';
 import { useToolStore } from '@/tools/tools.store';
@@ -27,6 +28,7 @@ const { searchResult } = useFlexSearch({
   options: { keys: [{ name: 'name', weight: 2 }, 'description', 'keywords'] },
 });
 
+const nativeCount = computed(() => toolStore.tools.filter((tool) => !(tool as { externalUrl?: string }).externalUrl).length);
 const categoryMode = ref(false);
 const toolResults = computed(() => searchResult.value.slice(0, 6));
 const categoryResults = computed(() => {
@@ -185,6 +187,8 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         </a>
       </div>
     </template>
+
+    <DownloadButton :label="`Baixar todas as ferramentas (${nativeCount})`" :tools="toolStore.tools" zip-name="virki-os-ferramentas.zip" />
 
     <div class="shortcuts">
       <span><kbd>Ctrl K</kbd> buscar</span>

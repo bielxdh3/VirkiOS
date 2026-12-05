@@ -15,6 +15,7 @@ import { useTheme } from '../ui/c-link/c-link.theme';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import type { Tool } from '@/tools/tools.types';
 import CategoryIcon from '@/virki/CategoryIcon.vue';
+import DownloadButton from '@/virki/download/DownloadButton.vue';
 import { categoryById, classifyTool, slugify } from '@/virki/taxonomy';
 
 const route = useRoute();
@@ -83,6 +84,7 @@ const classified = computed(() =>
   classifyTool({ path: route.path, category: String(route.meta.category ?? ''), rawCategory: route.meta.rawCategory as string | undefined }),
 );
 const categoryLabel = computed(() => categoryById(classified.value.category).label);
+const downloadTools = computed(() => [{ path: route.path, externalUrl: route.meta.externalUrl as string | undefined }]);
 const themeVars = useThemeVars();
 
 const linkTheme = useTheme();
@@ -136,6 +138,8 @@ const linkTheme = useTheme();
       <slot />
     </Suspense>
   </div>
+
+  <DownloadButton :label="`Baixar ${toolTitle}`" :tools="downloadTools" :zip-name="`${slugify(toolTitle)}.zip`" />
 
   <div class="tool-footer">
     <VueMarkdown :source="toolFooter" />
