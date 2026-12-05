@@ -185,7 +185,7 @@ h2 { font-size: 16px; font-weight: 600; margin: 32px 0 12px; }
 .field { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px; background: var(--vk-surface); border: 1.5px solid var(--vk-brand); border-radius: 12px; }
 .field:focus-within { box-shadow: 0 0 0 4px rgba(79, 168, 255, 0.14); }
 .search-icon { width: 22px; height: 22px; color: var(--vk-brand); flex: none; }
-input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--vk-text); font: 18px 'JetBrains Mono', monospace; }
+input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--vk-text); font: 18px 'JetBrains Mono', monospace; }
 .chip, kbd { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--vk-text-2); background: var(--vk-surface-active); border: 1px solid var(--vk-border); border-radius: 6px; padding: 3px 8px; }
 .results { margin-top: 8px; padding: 6px; background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 12px; }
 .result-link { display: block; text-decoration: none; }
@@ -205,4 +205,5 @@ input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--vk
 .empty { color: var(--vk-text-2); }
 .shortcuts { display: flex; gap: 20px; margin-top: 32px; font-size: 12px; color: var(--vk-text-2); }
 .shortcuts kbd { margin-right: 6px; }
+@media (max-width: 600px) { .chip, .shortcuts { display: none; } input { font-size: 16px; } }
 </style>
