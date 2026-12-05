@@ -147,7 +147,7 @@
 
 **Interfaces:**
 - Texto: entrada (esconde quando a ferramenta não tem entrada), opções, saída com copiar/baixar; roda ao digitar com debounce 250 ms se `config.live`, senão botão.
-- Arquivos: `DropZone` + `FileList` + `OptionsForm` + `AdvancedPanel` + `ActionRow`; segundo arquivo nomeado quando há opção `secondFile`; tela vazia com zona maior e botão desativado "Adicione um <tipo> para começar"; `beforeunload` enquanto há tarefa ou resultado não baixado; prévia do resultado (primeira página/imagem/áudio) quando `config.preview`.
+- Arquivos: `DropZone` + `FileList` + `OptionsForm` + `AdvancedPanel` + `ActionRow`; segundo arquivo nomeado quando há opção `secondFile`; tela vazia com zona maior e botão desativado "Adicione um <tipo> para começar" (a zona só cresce depois que a última linha excluída terminou de sair, para não cobrir as partículas); `beforeunload` enquanto há tarefa ou resultado não baixado; prévia do resultado (primeira página/imagem/áudio) quando `config.preview`.
 
 - [ ] Testes com ferramentas falsas (lógica de mentira em teste): fluxo vazio → 1 arquivo → processar → baixar; 2 arquivos com um `locked` e um `error`; mudar opção depois → desatualizado; cancelar no meio. Implementar, passar, commit `feat(telas): modelos Texto e Arquivos`.
 
