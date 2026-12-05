@@ -80,7 +80,7 @@ const toolFooter = computed<string>(() => {
 });
 // route.meta spreads the untranslated tool config, so `category` is the upstream value.
 const classified = computed(() =>
-  classify({ path: route.path, category: String(route.meta.category ?? '') }),
+  classify({ path: route.path, category: String(route.meta.category || 'Development') }),
 );
 const categoryLabel = computed(() => CATEGORIES.find((c) => c.id === classified.value.category)?.label ?? '');
 const themeVars = useThemeVars();
