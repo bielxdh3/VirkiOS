@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
 import { NIcon, useThemeVars } from 'naive-ui';
+import IconBrandGithub from '~icons/tabler/brand-github';
 import IconCheck from '~icons/tabler/check';
 import IconInfoCircle from '~icons/tabler/info-circle';
 import IconLanguage from '~icons/tabler/language';
@@ -102,6 +103,19 @@ function closeMenuOnSmallScreen() {
       <n-icon size="25" :component="IconLanguage" />
     </c-button>
   </n-dropdown>
+
+  <c-tooltip tooltip="Código no GitHub" position="bottom">
+    <c-button
+      circle
+      variant="text"
+      href="https://github.com/bielxdh3/VirkiOS"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Código do Virki OS no GitHub"
+    >
+      <n-icon size="25" :component="IconBrandGithub" />
+    </c-button>
+  </c-tooltip>
 </template>
 
 <style lang="less">
