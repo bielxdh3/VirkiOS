@@ -8,14 +8,14 @@ export interface VirkiCategory {
 }
 
 export const CATEGORIES: VirkiCategory[] = [
-  { id: 'pdf', label: 'PDF', color: '#E5484D', icon: 'file-type-pdf' },
-  { id: 'midia', label: 'Vídeo e áudio', color: '#F76B15', icon: 'movie' },
-  { id: 'imagem', label: 'Imagem', color: '#30A46C', icon: 'photo' },
-  { id: 'texto', label: 'Texto', color: '#8E4EC6', icon: 'align-left' },
-  { id: 'dev', label: 'Dev e dados', color: '#12A594', icon: 'code' },
-  { id: 'cripto', label: 'Cripto', color: '#D6409F', icon: 'lock' },
-  { id: 'rede', label: 'Rede', color: '#3E63DD', icon: 'world' },
-  { id: 'ia', label: 'IA local', color: '#F5C400', icon: 'sparkles' },
+  { id: 'pdf', label: 'PDF', color: '#FF6B5E', icon: 'file-type-pdf' },
+  { id: 'midia', label: 'Vídeo e áudio', color: '#B48CFF', icon: 'movie' },
+  { id: 'imagem', label: 'Imagem', color: '#FF9F5A', icon: 'photo' },
+  { id: 'texto', label: 'Texto', color: '#FFB547', icon: 'align-left' },
+  { id: 'dev', label: 'Dev e dados', color: '#7CE38B', icon: 'code' },
+  { id: 'cripto', label: 'Cripto', color: '#FF7AB6', icon: 'lock' },
+  { id: 'rede', label: 'Rede', color: '#3DD6D0', icon: 'world' },
+  { id: 'ia', label: 'IA local', color: '#F5D04C', icon: 'sparkles' },
   { id: 'calc', label: 'Calculadoras e conversores', color: '#9AA0AA', icon: 'calculator' },
 ];
 

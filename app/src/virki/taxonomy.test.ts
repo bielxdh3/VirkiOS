@@ -20,6 +20,13 @@ describe('taxonomy', () => {
     expect(CATEGORIES.some(c => c.color.toUpperCase() === '#4FA8FF')).toBe(false);
   });
 
+  it('cores exatas por categoria', () => {
+    expect(Object.fromEntries(CATEGORIES.map(c => [c.id, c.color]))).toEqual({
+      pdf: '#FF6B5E', midia: '#B48CFF', imagem: '#FF9F5A', texto: '#FFB547', dev: '#7CE38B',
+      cripto: '#FF7AB6', rede: '#3DD6D0', ia: '#F5D04C', calc: '#9AA0AA',
+    });
+  });
+
   it('groupByTaxonomy agrupa', () => {
     const g = groupByTaxonomy([
       { path: '/pdf/merge-pdf', category: 'PDF' },
