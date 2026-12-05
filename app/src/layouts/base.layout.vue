@@ -3,21 +3,14 @@ import Coffee from '~icons/tabler/coffee';
 import Home2 from '~icons/tabler/home-2';
 import Menu2 from '~icons/tabler/menu-2';
 import { NIcon, useThemeVars } from 'naive-ui';
-import { storeToRefs } from 'pinia';
-import { RouterLink } from 'vue-router';
-import HeroGradient from '../assets/hero-gradient.svg?component';
 import MenuLayout from '../components/MenuLayout.vue';
 import NavbarButtons from '../components/NavbarButtons.vue';
-import CollapsibleToolMenu from '@/components/CollapsibleToolMenu.vue';
+import VirkiSidebar from '@/virki/VirkiSidebar.vue';
 import { config } from '@/config';
 import { useStyleStore } from '@/stores/style.store';
-import { useToolStore } from '@/tools/tools.store';
-import type { ToolCategory } from '@/tools/tools.types';
 
 const themeVars = useThemeVars();
 const styleStore = useStyleStore();
-const version = config.app.version;
-const commitSha = config.app.lastCommitSha.slice(0, 7);
 
 // Expose the navbar height so the mobile menu (MenuLayout.vue) can position
 // itself right under the always-visible top bar.
@@ -27,68 +20,17 @@ watchEffect(() => {
   document.documentElement.style.setProperty('--app-topbar-height', `${Math.round(navbarHeight.value)}px`);
 });
 
-const { t, locale } = useI18n();
-
-const toolStore = useToolStore();
-const { favoriteTools, toolsByCategory } = storeToRefs(toolStore);
-
-const tools = computed<ToolCategory[]>(() => [
-  ...(favoriteTools.value.length > 0
-    ? [{ name: t('tools.categories.favorite-tools'), components: favoriteTools.value }]
-    : []),
-  ...toolsByCategory.value,
-]);
+const { locale } = useI18n();
 </script>
 
 <template>
   <MenuLayout class="menu-layout" :class="{ isSmallScreen: styleStore.isSmallScreen }">
     <template #sider>
-      <RouterLink to="/" class="hero-wrapper">
-        <HeroGradient class="gradient" />
-        <div class="text-wrapper">
-          <div class="title">IT - TOOLS</div>
-          <div class="divider" />
-          <div class="subtitle">
-            {{ $t('home.subtitle') }}
-          </div>
-        </div>
-      </RouterLink>
-
-      <div class="sider-content">
-        <div v-if="styleStore.isSmallScreen" mb-24px flex justify-center>
-          <NavbarButtons />
-        </div>
-
-        <CollapsibleToolMenu :tools-by-category="tools" />
-
-        <div class="footer">
-          <div>
-            Virki OS
-
-            <c-link target="_blank" rel="noopener" :href="`https://github.com/sharevb/it-tools/tree/v${version}`">
-              it-tools v{{ version }}
-            </c-link>
-
-            <template v-if="commitSha && commitSha.length > 0">
-              -
-              <c-link
-                target="_blank"
-                rel="noopener"
-                type="primary"
-                :href="`https://github.com/sharevb/it-tools/tree/${commitSha}`"
-              >
-                {{ commitSha }}
-              </c-link>
-            </template>
-          </div>
-          <div>
-            © {{ new Date().getFullYear() }}
-            <c-link target="_blank" rel="noopener" href="https://corentin.tech?utm_source=it-tools&utm_medium=footer">
-              Corentin Thomasset
-            </c-link>
-          </div>
-        </div>
+      <div v-if="styleStore.isSmallScreen" mb-24px mt-16px flex justify-center>
+        <NavbarButtons />
       </div>
+
+      <VirkiSidebar />
     </template>
 
     <template #content>
@@ -176,23 +118,6 @@ const tools = computed<ToolCategory[]>(() => [
   }
 }
 
-.footer {
-  text-align: center;
-  color: #838587;
-  margin-top: 20px;
-  padding: 20px 0;
-}
-
-.sider-content {
-  padding-top: 20px;
-  padding-bottom: 50px;
-
-  @media (max-width: 700px) {
-    // The hero block above provides the symmetric 24px gap
-    padding-top: 0;
-  }
-}
-
 .page-content {
   position: relative;
 }
@@ -209,75 +134,6 @@ const tools = computed<ToolCategory[]>(() => [
     margin: -13px -13px 13px;
     padding: 13px;
     background-color: v-bind('themeVars.bodyColor');
-  }
-}
-
-.hero-wrapper {
-  position: sticky;
-  display: flex;
-  top: 0;
-  left: 0;
-  z-index: 10;
-  height: 125px;
-  overflow: hidden;
-  width: inherit;
-
-  .gradient {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  .text-wrapper {
-    position: absolute;
-    left: 0;
-    width: 100%;
-    text-align: center;
-    top: 16px;
-    color: #fff;
-
-    .title {
-      font-size: 25px;
-      font-weight: 600;
-    }
-
-    .divider {
-      width: 50px;
-      height: 2px;
-      border-radius: 4px;
-      background-color: v-bind('themeVars.primaryColor');
-      margin: 0 auto 5px;
-    }
-
-    .subtitle {
-      font-size: 16px;
-    }
-  }
-
-  // Mobile: seamless full-width menu — no green hero gradient, text follows
-  // the theme, and the header scrolls with the menu. Placed after the base
-  // rules above so these override them (same specificity, later source order).
-  @media (max-width: 700px) {
-    position: static;
-    height: auto;
-    // Symmetric spacing above and below the title block (sider-content's
-    // top padding is removed on mobile to keep the bottom gap equal)
-    padding: 24px 0;
-    // The hero is a router link; keep the plain-text look without the gradient
-    text-decoration: none;
-
-    .gradient {
-      display: none;
-    }
-
-    .text-wrapper {
-      position: static;
-      padding-top: 0;
-      color: v-bind('themeVars.textColor1');
-    }
   }
 }
 </style>

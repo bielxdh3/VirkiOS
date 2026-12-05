@@ -57,6 +57,11 @@ const router = createRouter({
       name: 'about',
       component: () => import('./pages/About.vue'),
     },
+    {
+      path: '/c/:category/:sub?',
+      name: 'category',
+      component: () => import('./virki/CategoryPage.vue'),
+    },
     ...toolsRoutes,
     ...toolsRedirectRoutes,
     ...demoRoutes,

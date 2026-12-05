@@ -25,8 +25,8 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateWindowWidth);
 });
 
-// Use 12.5% of window width, but ensure it's at least 240px
-const siderContentWidth = computed(() => Math.max(240, windowWidth.value * 0.125));
+// Fixed 248px sidebar (Virki OS design)
+const siderContentWidth = computed(() => 248);
 
 // Small screens: the menu is a full-width panel below the top bar that fades
 // in/out (see styles below) instead of naive-ui's width-collapse, which
