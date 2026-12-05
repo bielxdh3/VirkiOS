@@ -134,8 +134,13 @@ export function useFlexSearch<Data extends Record<string, any>>({
     }
   };
 
+  // Bumped when indexing finishes so results recompute for queries typed earlier.
+  const indexVersion = ref(0);
+
   // Initialize on creation
-  initializeIndices();
+  initializeIndices().then(() => {
+    indexVersion.value++;
+  });
 
   // Function to search across all indices with weight consideration
   const searchAllIndices = (query: string, searchLimit: number) => {
@@ -268,6 +273,8 @@ export function useFlexSearch<Data extends Record<string, any>>({
 
   // Computed results
   const searchResult = computed<Data[]>(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    indexVersion.value;
     const query = get(search);
     const searchLimit: number = get(limit);
 

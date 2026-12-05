@@ -1,0 +1,27 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { mount } from '@vue/test-utils';
+import { createMemoryHistory, createRouter } from 'vue-router';
+
+vi.mock('@/tools/tools.store', () => ({
+  useToolStore: () => ({
+    tools: [
+      { name: 'Merge PDF', path: '/pdf/merge-pdf', category: 'PDF' },
+      { name: 'Encrypt PDF', path: '/pdf/encrypt-pdf', category: 'PDF' },
+      { name: 'JSON prettify', path: '/json-prettify', category: 'JSON' },
+    ],
+  }),
+}));
+
+import CategoryPage from './CategoryPage.vue';
+
+describe('CategoryPage', () => {
+  it('lists only the tools of the subcategory', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/c/:category/:sub?', component: CategoryPage }, { path: '/:p(.*)*', component: { template: '<div />' } }] });
+    await router.push('/c/pdf/organizar');
+    const w = mount(CategoryPage, { global: { plugins: [router] } });
+    expect(w.text()).toContain('Merge PDF');
+    expect(w.text()).not.toContain('Encrypt PDF');
+    expect(w.text()).not.toContain('JSON prettify');
+  });
+});

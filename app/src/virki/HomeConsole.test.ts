@@ -31,8 +31,6 @@ describe('HomeConsole', () => {
   it('searches and opens the first result on Enter', async () => {
     const { w, push } = await render();
     expect(w.text()).toContain('O que você quer fazer hoje?');
-    // FlexSearch indexes asynchronously (rAF chunks); let it finish before querying.
-    await new Promise((r) => setTimeout(r, 300));
     await w.find('input').setValue('json');
     await vi.waitFor(() => expect(w.text()).toContain('JSON prettify'));
     expect(w.text()).toContain('Dev e dados');
@@ -52,5 +50,17 @@ describe('HomeConsole', () => {
   it('shows empty hint without recents', async () => {
     const { w } = await render();
     expect(w.text()).toContain('Comece pela busca acima');
+  });
+
+  it('"/" focuses the field and lists categories; Enter opens /c/<id>', async () => {
+    const { w, push } = await render();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    await flushPromises();
+    expect(document.activeElement).toBe(w.find('input').element);
+    expect((w.find('input').element as HTMLInputElement).value).toBe('');
+    expect(w.text()).toContain('Vídeo e áudio');
+    await w.find('input').trigger('keydown', { key: 'ArrowDown' });
+    await w.find('input').trigger('keydown', { key: 'Enter' });
+    expect(push).toHaveBeenCalledWith('/c/midia');
   });
 });

@@ -24,7 +24,17 @@ const { searchResult } = useFlexSearch({
   options: { keys: [{ name: 'name', weight: 2 }, 'description', 'keywords'] },
 });
 
-const results = computed(() => searchResult.value.slice(0, 6));
+const categoryMode = ref(false);
+const toolResults = computed(() => searchResult.value.slice(0, 6));
+const categoryResults = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  return CATEGORIES.filter((c) => !q || c.label.toLowerCase().includes(q));
+});
+const results = computed(() =>
+  categoryMode.value
+    ? categoryResults.value.map((c) => ({ key: c.id, to: `/c/${c.id}`, category: c }))
+    : toolResults.value.map((t) => ({ key: t.path, to: t.path, tool: t })),
+);
 watch(query, () => {
   activeIndex.value = 0;
 });
@@ -44,13 +54,27 @@ function onKeydown(e: KeyboardEvent) {
     activeIndex.value = (activeIndex.value - 1 + count) % count;
   }
   else if (e.key === 'Enter' && results.value[activeIndex.value]) {
-    open(results.value[activeIndex.value].path);
+    open(results.value[activeIndex.value].to);
+  }
+  else if (e.key === 'Escape') {
+    categoryMode.value = false;
+    query.value = '';
   }
 }
 
 useEventListener(window, 'keydown', (e: KeyboardEvent) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
+    input.value?.focus();
+  }
+  else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const el = e.target as HTMLElement | null;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+      return;
+    }
+    e.preventDefault();
+    query.value = '';
+    categoryMode.value = true;
     input.value?.focus();
   }
 });
@@ -93,15 +117,20 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
       <span class="chip">Ctrl K</span>
     </div>
 
-    <div v-if="query && results.length" class="results">
+    <div v-if="(categoryMode || query) && results.length" class="results">
       <router-link
-        v-for="(tool, i) in results"
-        :key="tool.path"
-        :to="tool.path"
+        v-for="(r, i) in results"
+        :key="r.key"
+        :to="r.to"
         class="result-link"
         @mouseenter="activeIndex = i"
       >
-        <ToolRow :tool="tool" :active="i === activeIndex" />
+        <ToolRow v-if="r.tool" :tool="r.tool" :active="i === activeIndex" />
+        <div v-else-if="r.category" class="cat-row" :class="{ active: i === activeIndex }">
+          <CategoryIcon :category="r.category.id" :size="34" :solid="i === activeIndex" />
+          <span class="cat-name">{{ r.category.label }}</span>
+          <span v-if="i === activeIndex" class="enter">Enter</span>
+        </div>
       </router-link>
     </div>
 
@@ -146,6 +175,10 @@ input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--vk
 .chip, kbd { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--vk-text-2); background: var(--vk-surface-active); border: 1px solid var(--vk-border); border-radius: 6px; padding: 3px 8px; }
 .results { margin-top: 8px; padding: 6px; background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 12px; }
 .result-link { display: block; text-decoration: none; }
+.cat-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; color: var(--vk-text); }
+.cat-row.active { background: var(--vk-surface-active); }
+.cat-name { flex: 1; font-size: 15px; font-weight: 500; }
+.enter { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--vk-brand); color: var(--vk-bg); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
 .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 900px) { .groups { grid-template-columns: 1fr; } }
 .group { padding: 12px; border: 1px solid; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; }
