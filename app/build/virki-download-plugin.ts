@@ -30,8 +30,36 @@ export interface ClosureOptions {
 }
 
 export interface DownloadManifest {
-  core: { files: string[]; bytes: number };
+  /** `entry` is the app's entry chunk: the standalone page imports it. */
+  core: { files: string[]; bytes: number; entry: string };
   tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
+  /** Extra files per locale (core excluded): a standalone page ships these so its UI is not English. */
+  locales: Record<string, { files: string[]; bytes: number }>;
+}
+
+// Locales the standalone page needs (it opens in pt, see src/plugins/i18n.plugin.ts).
+const STANDALONE_LOCALES = ['pt'];
+
+/**
+ * Chunks holding the messages of `locale`: i18n.plugin turns `import.meta.glob('.../locales/*.yml')` into
+ * `"../../locales/pt.yml":()=>...import(`./virtual_intlify-i18n-3-x.js`)`, one entry per base file and per tool.
+ * Returns bundle file names (empty when the locale has no files).
+ */
+export function localeChunks(bundle: Bundle, locale: string): string[] {
+  const quote = '["\'`]';
+  const pattern = new RegExp(
+    `${quote}[^"'\`]*/locales/${locale}\\.yml${quote}\\s*:\\s*\\(\\)\\s*=>[^,]*?import\\(\\s*${quote}\\./([^"'\`]+\\.js)${quote}`,
+    'g',
+  );
+  const found = new Set<string>();
+  for (const [file, entry] of Object.entries(bundle)) {
+    if (entry.type !== 'chunk' || !entry.code?.includes(`/locales/${locale}.yml`)) continue;
+    const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '';
+    for (const match of entry.code.matchAll(pattern)) {
+      if (bundle[dir + match[1]]) found.add(dir + match[1]);
+    }
+  }
+  return [...found];
 }
 
 // Binaries a standalone page cannot carry inline: they are fetched by URL at run time.
@@ -135,7 +163,16 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         tools[path] = packable ? { files, bytes, packable } : { files, bytes, packable, reason };
       }
 
-      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes }, tools };
+      const locales: DownloadManifest['locales'] = {};
+      for (const locale of STANDALONE_LOCALES) {
+        const chunks = localeChunks(bundle, locale);
+        if (!chunks.length) throw new Error(`virki:download-manifest: no message chunk found for locale "${locale}"`);
+        const files = new Set<string>();
+        for (const chunk of chunks) for (const f of toolClosure(bundle, chunk, { exclude: coreFiles }).files) files.add(f);
+        locales[locale] = { files: [...files], bytes: [...files].reduce((sum, f) => sum + sizeOf(bundle[f]), 0) };
+      }
+
+      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales };
       this.emitFile({ type: 'asset', fileName: 'virki-download.json', source: JSON.stringify(manifest) });
     },
   };

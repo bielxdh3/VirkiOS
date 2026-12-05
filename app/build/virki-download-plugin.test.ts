@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missingStartupChunks, toolClosure } from './virki-download-plugin';
+import { localeChunks, missingStartupChunks, toolClosure } from './virki-download-plugin';
 
 type Bundle = Parameters<typeof toolClosure>[0];
 
@@ -131,3 +131,35 @@ describe('missingStartupChunks', () => {
   });
 });
 
+
+describe('localeChunks', () => {
+  const globMap =
+    'const m={"../../locales/de.yml":()=>a(()=>import(`./virtual_intlify-i18n-1-AAA.js`).then(e=>e.default),[],import.meta.url),' +
+    '"../../locales/pt.yml":()=>a(()=>import(`./virtual_intlify-i18n-3-BBB.js`).then(e=>e.default),[],import.meta.url),' +
+    '"../tools/security-checklist/locales/pt.yml":()=>a(()=>import(`./virtual_intlify-i18n-13-CCC.js`).then(e=>e.default),[],import.meta.url),' +
+    '"../tools/x/locales/pt-BR.yml":()=>a(()=>import(`./virtual_intlify-i18n-14-DDD.js`).then(e=>e.default),[],import.meta.url)};';
+  const bundle = (): Bundle => ({
+    'assets/i18n.plugin-x.js': chunk(globMap),
+    'assets/virtual_intlify-i18n-1-AAA.js': chunk('de'),
+    'assets/virtual_intlify-i18n-3-BBB.js': chunk('pt'),
+    'assets/virtual_intlify-i18n-13-CCC.js': chunk('pt tool'),
+    'assets/virtual_intlify-i18n-14-DDD.js': chunk('pt-BR tool'),
+  });
+
+  it('finds the base and per-tool chunks of one locale only', () => {
+    expect(localeChunks(bundle(), 'pt').sort()).toEqual([
+      'assets/virtual_intlify-i18n-13-CCC.js',
+      'assets/virtual_intlify-i18n-3-BBB.js',
+    ]);
+  });
+
+  it('returns nothing for a locale without files', () => {
+    expect(localeChunks(bundle(), 'ja')).toEqual([]);
+  });
+
+  it('ignores a match whose chunk is not in the bundle', () => {
+    const b = bundle();
+    delete b['assets/virtual_intlify-i18n-3-BBB.js'];
+    expect(localeChunks(b, 'pt')).toEqual(['assets/virtual_intlify-i18n-13-CCC.js']);
+  });
+});
