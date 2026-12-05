@@ -14,6 +14,8 @@ import { useThemeVars } from 'naive-ui';
 import { useTheme } from '../ui/c-link/c-link.theme';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import type { Tool } from '@/tools/tools.types';
+import CategoryIcon from '@/virki/CategoryIcon.vue';
+import { CATEGORIES, classify, slugify } from '@/virki/taxonomy';
 
 const route = useRoute();
 
@@ -76,6 +78,11 @@ const toolFooter = computed<string>(() => {
     footer
   ).trim();
 });
+// route.meta spreads the untranslated tool config, so `category` is the upstream value.
+const classified = computed(() =>
+  classify({ path: route.path, category: String(route.meta.category ?? '') }),
+);
+const categoryLabel = computed(() => CATEGORIES.find((c) => c.id === classified.value.category)?.label ?? '');
 const themeVars = useThemeVars();
 
 const linkTheme = useTheme();
@@ -84,24 +91,32 @@ const linkTheme = useTheme();
 <template>
   <div class="tool-layout">
     <div class="tool-header">
-      <div flex flex-nowrap items-center justify-between>
-        <n-h1>
-          {{ toolTitle }}
-          <n-tooltip placement="right" trigger="click" content-class="tool-privacy-info">
-            <template #trigger>
-              <World v-if="route.meta.externAccessDescription" class="tool-privacy-icon" />
-              <DeviceDesktop v-else class="tool-privacy-icon" />
-            </template>
-            <VueMarkdown
-              v-if="route.meta.externAccessDescription"
-              :source="route.meta.externAccessDescription as string"
-              :options="{ linkify: true }"
-            />
-            <template v-else>
-              {{ $t('tools.tool.layout.text.runs-entirely-in-your-browser-no-external-requests') }}
-            </template>
-          </n-tooltip>
-        </n-h1>
+      <div class="header-row">
+        <CategoryIcon :category="classified.category" :size="34" solid />
+        <div class="header-main">
+          <n-h1>
+            {{ toolTitle }}
+            <n-tooltip placement="right" trigger="click" content-class="tool-privacy-info">
+              <template #trigger>
+                <World v-if="route.meta.externAccessDescription" class="tool-privacy-icon" />
+                <DeviceDesktop v-else class="tool-privacy-icon" />
+              </template>
+              <VueMarkdown
+                v-if="route.meta.externAccessDescription"
+                :source="route.meta.externAccessDescription as string"
+                :options="{ linkify: true }"
+              />
+              <template v-else>
+                {{ $t('tools.tool.layout.text.runs-entirely-in-your-browser-no-external-requests') }}
+              </template>
+            </n-tooltip>
+          </n-h1>
+          <div class="breadcrumb">
+            <router-link :to="`/c/${classified.category}`">{{ categoryLabel }}</router-link>
+            <span> · </span>
+            <router-link :to="`/c/${classified.category}/${slugify(classified.subcategory)}`">{{ classified.subcategory }}</router-link>
+          </div>
+        </div>
 
         <div>
           <FavoriteButton :tool="{ name: route.meta.name, path: route.path } as Tool" />
@@ -168,12 +183,39 @@ const linkTheme = useTheme();
     padding: 40px 0;
     width: 100%;
 
+    .header-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header-main {
+      flex: 1;
+      min-width: 0;
+    }
+
     .n-h1 {
-      opacity: 0.9;
-      font-size: 40px;
-      font-weight: 400;
+      color: var(--vk-text);
+      font-size: 24px;
+      font-weight: 700;
       margin: 0;
-      line-height: 1;
+      line-height: 1.2;
+    }
+
+    .breadcrumb {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--vk-text-2);
+
+      a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+          color: var(--vk-brand);
+        }
+      }
     }
 
     .separator {
