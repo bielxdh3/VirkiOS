@@ -6,6 +6,7 @@ import { NIcon, useThemeVars } from 'naive-ui';
 import { storeToRefs } from 'pinia';
 import { RouterLink } from 'vue-router';
 import HeroGradient from '../assets/hero-gradient.svg?component';
+import VirkiLogo from '../assets/virki-logo.svg?url';
 import MenuLayout from '../components/MenuLayout.vue';
 import NavbarButtons from '../components/NavbarButtons.vue';
 import CollapsibleToolMenu from '@/components/CollapsibleToolMenu.vue';
@@ -46,7 +47,7 @@ const tools = computed<ToolCategory[]>(() => [
       <RouterLink to="/" class="hero-wrapper">
         <HeroGradient class="gradient" />
         <div class="text-wrapper">
-          <div class="title">IT - TOOLS</div>
+          <div class="title"><img :src="VirkiLogo" alt="" class="brand-logo" /> <span>Virki OS</span></div>
           <div class="divider" />
           <div class="subtitle">
             {{ $t('home.subtitle') }}
@@ -240,8 +241,19 @@ const tools = computed<ToolCategory[]>(() => [
     color: #fff;
 
     .title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
       font-size: 25px;
       font-weight: 600;
+    }
+
+    .brand-logo {
+      display: block;
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
     }
 
     .divider {
