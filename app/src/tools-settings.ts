@@ -7,11 +7,19 @@ export { type ToolsSettings, getToolsSettingString } from '@/utils/tools-setting
 // Optional per-deployment settings. Lives in its own top-level-await module so the
 // fetch runs concurrently with the config fetches in src/tools/index.ts (sibling async
 // module subgraphs evaluate in parallel) instead of serially after them.
-export const toolsSettings: ToolsSettings = await (isStandalone()
-  ? Promise.resolve({} as ToolsSettings)
-  : fetch(`${base}tools-settings.json`)
-  .then((response) => (response.ok ? (response.json() as Promise<ToolsSettings>) : {}))
-  .catch(() => ({})));
+async function loadToolsSettings(): Promise<ToolsSettings> {
+  if (isStandalone()) {
+    return {};
+  }
+  try {
+    const response = await fetch(`${base}tools-settings.json`);
+    return response.ok ? ((await response.json()) as ToolsSettings) : {};
+  } catch {
+    return {};
+  }
+}
+
+export const toolsSettings: ToolsSettings = await loadToolsSettings();
 
 /**
  * `"offline": true` in tools-settings.json marks a deployment without internet access (an air-gapped intranet).

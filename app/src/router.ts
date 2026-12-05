@@ -36,9 +36,12 @@ const toolsRedirectRoutes = tools
     ({ path, redirectFrom }) => redirectFrom?.map((redirectSource) => ({ path: redirectSource, redirect: path })) ?? [],
   );
 
-if (isStandalone() && !window.location.hash) {
-  // Open straight on the tool the page carries: seed the hash before the first navigation resolves it.
-  window.location.hash = `#${standaloneToolPath() ?? '/'}`;
+if (isStandalone()) {
+  // Always open on the tool the page carries: a stale or foreign hash is replaced before the first navigation.
+  const toolPath = standaloneToolPath() ?? '/';
+  if (!window.location.hash.startsWith(`#${toolPath}`)) {
+    window.location.hash = `#${toolPath}`;
+  }
 }
 
 const router = createRouter({
