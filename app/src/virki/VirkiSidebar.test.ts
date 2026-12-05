@@ -9,6 +9,7 @@ vi.mock('@/tools/tools.store', () => ({
       { name: 'Merge PDF', path: '/pdf/merge-pdf', category: 'PDF' },
       { name: 'Encrypt PDF', path: '/pdf/encrypt-pdf', category: 'PDF' },
       { name: 'JSON prettify', path: '/json-prettify', category: 'JSON' },
+      { name: 'Hash', path: '/hash', category: 'Cripto', rawCategory: 'Crypto' },
     ],
   }),
 }));
@@ -28,10 +29,10 @@ describe('VirkiSidebar', () => {
   it('shows categories with counts and hides empty ones', async () => {
     const w = await render('/');
     const text = w.text();
-    expect(text).toMatch(/Tudo\s*3/);
+    expect(text).toMatch(/Tudo\s*4/);
     expect(text).toMatch(/PDF\s*2/);
     expect(text).toMatch(/Dev e dados\s*1/);
-    expect(text).not.toContain('Cripto');
+    expect(text).toMatch(/Cripto\s*1/);
     expect(text).not.toContain('Segurança');
   });
 
@@ -41,6 +42,12 @@ describe('VirkiSidebar', () => {
     expect(text).toMatch(/Segurança\s*1/);
     expect(text).toMatch(/Organizar\s*1/);
     expect(w.find('a[href="/c/pdf/seguranca"]').exists()).toBe(true);
+  });
+
+  it('marks active links with aria-current', async () => {
+    const w = await render('/c/pdf/organizar');
+    expect(w.find('a[href="/c/pdf/organizar"]').attributes('aria-current')).toBe('page');
+    expect(w.find('a[href="/c/pdf"]').attributes('aria-current')).toBeUndefined();
   });
 
   it('has footer and logo', async () => {

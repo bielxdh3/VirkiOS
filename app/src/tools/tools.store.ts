@@ -21,6 +21,7 @@ export const useToolStore = defineStore('tools', () => {
         path: tool.path,
         name: t(`tools.${toolI18nKey}.title`, tool.name),
         description: t(`tools.${toolI18nKey}.description`, tool.description),
+        rawCategory: category,
         category: t(`tools.categories.${category.toLowerCase()}`, category),
       };
     }),

@@ -10,7 +10,7 @@ import { useToolStore } from '@/tools/tools.store';
 const route = useRoute();
 const toolStore = useToolStore();
 
-const groups = computed(() => groupByTaxonomy(toolStore.tools));
+const groups = computed(() => groupByTaxonomy(toolStore.tools.map((tool) => ({ path: tool.path, category: tool.rawCategory ?? tool.category }))));
 const total = computed(() => toolStore.tools.length);
 
 const entries = computed(() =>
@@ -36,7 +36,7 @@ const isHome = computed(() => route.path === '/');
     </RouterLink>
 
     <div class="items">
-      <RouterLink to="/" class="item" :class="{ active: isHome }">
+      <RouterLink to="/" class="item" :class="{ active: isHome }" :aria-current="isHome ? 'page' : undefined">
         <span class="tile all"><LayoutGrid /></span>
         <span class="label">Tudo</span>
         <span class="count">{{ total }}</span>
@@ -47,6 +47,7 @@ const isHome = computed(() => route.path === '/');
           :to="`/c/${category.id}`"
           class="item"
           :class="{ active: activeCategory === category.id && !activeSub }"
+          :aria-current="activeCategory === category.id && !activeSub ? 'page' : undefined"
         >
           <CategoryIcon :category="category.id" :size="26" />
           <span class="label">{{ category.label }}</span>
@@ -64,6 +65,7 @@ const isHome = computed(() => route.path === '/');
             :to="`/c/${category.id}/${sub.slug}`"
             class="subitem"
             :class="{ active: activeSub === sub.slug }"
+            :aria-current="activeSub === sub.slug ? 'page' : undefined"
           >
             <span class="label">{{ sub.name }}</span>
             <span class="count">{{ sub.count }}</span>
