@@ -9,7 +9,7 @@ describe('tema Virki', () => {
   });
 
   it('define as fontes locais', () => {
-    expect(darkThemeOverrides.common?.fontFamily).toBe('Inter, system-ui, sans-serif');
+    expect(darkThemeOverrides.common?.fontFamily).toBe('var(--vk-font), system-ui, sans-serif');
     expect(darkThemeOverrides.common?.fontFamilyMono).toBe("'JetBrains Mono', monospace");
   });
 

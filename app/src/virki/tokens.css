@@ -8,13 +8,19 @@
   --vk-text-2: #9AA0AA;
   --vk-brand: #4FA8FF;
   --vk-sidebar-width: 248px;
-  --vk-font: Inter, system-ui, sans-serif;
+  --vk-font: 'Sora', system-ui, sans-serif;
+  --vk-fs: 14px;
+  --vk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vk-ok: #5FD38D;
+  --vk-warn: #F0A35E;
+  --vk-surface-2: #30343F;
+  --vk-radius: 10px;
   --vk-font-mono: 'JetBrains Mono', monospace;
 }
 
 body {
   font-family: var(--vk-font);
-  font-size: 14px;
+  font-size: var(--vk-fs);
 }
 
 .vk-enter {

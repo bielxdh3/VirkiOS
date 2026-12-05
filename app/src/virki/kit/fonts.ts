@@ -1,0 +1,122 @@
+import { appBaseUrl } from '@/utils/base-url';
+
+export { FONTS, loadFont, fontFamily };
+export type { FontOption };
+
+interface FontOption {
+  id: string;
+  label: string;
+  family: string;
+  note?: 'padrao' | 'leitura-facil';
+}
+
+const FONTS: readonly FontOption[] = [
+  { id: 'sora', label: 'Sora', family: "'Sora'", note: 'padrao' },
+  { id: 'satoshi', label: 'Satoshi', family: "'Satoshi'" },
+  { id: 'inter', label: 'Inter', family: "'Inter'" },
+  { id: 'arial', label: 'Arial', family: 'Arial' },
+  { id: 'sistema', label: 'Fonte do sistema', family: 'system-ui' },
+  { id: 'geist', label: 'Geist', family: "'Geist Sans'" },
+  { id: 'manrope', label: 'Manrope', family: "'Manrope'" },
+  { id: 'outfit', label: 'Outfit', family: "'Outfit'" },
+  { id: 'plus-jakarta-sans', label: 'Plus Jakarta Sans', family: "'Plus Jakarta Sans'" },
+  { id: 'dm-sans', label: 'DM Sans', family: "'DM Sans'" },
+  { id: 'poppins', label: 'Poppins', family: "'Poppins'" },
+  { id: 'nunito', label: 'Nunito', family: "'Nunito'" },
+  { id: 'lexend', label: 'Lexend', family: "'Lexend'" },
+  { id: 'space-grotesk', label: 'Space Grotesk', family: "'Space Grotesk'" },
+  { id: 'general-sans', label: 'General Sans', family: "'General Sans'" },
+  { id: 'ibm-plex-sans', label: 'IBM Plex Sans', family: "'IBM Plex Sans'" },
+  { id: 'work-sans', label: 'Work Sans', family: "'Work Sans'" },
+  { id: 'rubik', label: 'Rubik', family: "'Rubik'" },
+  { id: 'montserrat', label: 'Montserrat', family: "'Montserrat'" },
+  { id: 'raleway', label: 'Raleway', family: "'Raleway'" },
+  { id: 'figtree', label: 'Figtree', family: "'Figtree'" },
+  { id: 'onest', label: 'Onest', family: "'Onest'" },
+  { id: 'atkinson-hyperlegible', label: 'Atkinson Hyperlegible', family: "'Atkinson Hyperlegible'", note: 'leitura-facil' },
+  { id: 'comic-neue', label: 'Comic Neue', family: "'Comic Neue'" },
+  { id: 'lora', label: 'Lora', family: "'Lora'" },
+];
+
+// Each loader pulls in only that font's CSS (and, through it, its woff2 files), so nothing is
+// downloaded until the font is chosen. Literal import paths keep Vite able to code-split them.
+const fontsourceLoaders: Record<string, () => Promise<unknown>> = {
+  sora: async () => { await import('@fontsource/sora/400.css'); await import('@fontsource/sora/500.css'); await import('@fontsource/sora/600.css'); await import('@fontsource/sora/700.css'); },
+  inter: async () => { await import('@fontsource/inter/400.css'); await import('@fontsource/inter/500.css'); await import('@fontsource/inter/600.css'); await import('@fontsource/inter/700.css'); },
+  geist: async () => { await import('@fontsource/geist-sans/400.css'); await import('@fontsource/geist-sans/500.css'); await import('@fontsource/geist-sans/600.css'); await import('@fontsource/geist-sans/700.css'); },
+  manrope: async () => { await import('@fontsource/manrope/400.css'); await import('@fontsource/manrope/500.css'); await import('@fontsource/manrope/600.css'); await import('@fontsource/manrope/700.css'); },
+  outfit: async () => { await import('@fontsource/outfit/400.css'); await import('@fontsource/outfit/500.css'); await import('@fontsource/outfit/600.css'); await import('@fontsource/outfit/700.css'); },
+  'plus-jakarta-sans': async () => { await import('@fontsource/plus-jakarta-sans/400.css'); await import('@fontsource/plus-jakarta-sans/500.css'); await import('@fontsource/plus-jakarta-sans/600.css'); await import('@fontsource/plus-jakarta-sans/700.css'); },
+  'dm-sans': async () => { await import('@fontsource/dm-sans/400.css'); await import('@fontsource/dm-sans/500.css'); await import('@fontsource/dm-sans/600.css'); await import('@fontsource/dm-sans/700.css'); },
+  poppins: async () => { await import('@fontsource/poppins/400.css'); await import('@fontsource/poppins/500.css'); await import('@fontsource/poppins/600.css'); await import('@fontsource/poppins/700.css'); },
+  nunito: async () => { await import('@fontsource/nunito/400.css'); await import('@fontsource/nunito/500.css'); await import('@fontsource/nunito/600.css'); await import('@fontsource/nunito/700.css'); },
+  lexend: async () => { await import('@fontsource/lexend/400.css'); await import('@fontsource/lexend/500.css'); await import('@fontsource/lexend/600.css'); await import('@fontsource/lexend/700.css'); },
+  'space-grotesk': async () => { await import('@fontsource/space-grotesk/400.css'); await import('@fontsource/space-grotesk/500.css'); await import('@fontsource/space-grotesk/600.css'); await import('@fontsource/space-grotesk/700.css'); },
+  'ibm-plex-sans': async () => { await import('@fontsource/ibm-plex-sans/400.css'); await import('@fontsource/ibm-plex-sans/500.css'); await import('@fontsource/ibm-plex-sans/600.css'); await import('@fontsource/ibm-plex-sans/700.css'); },
+  'work-sans': async () => { await import('@fontsource/work-sans/400.css'); await import('@fontsource/work-sans/500.css'); await import('@fontsource/work-sans/600.css'); await import('@fontsource/work-sans/700.css'); },
+  rubik: async () => { await import('@fontsource/rubik/400.css'); await import('@fontsource/rubik/500.css'); await import('@fontsource/rubik/600.css'); await import('@fontsource/rubik/700.css'); },
+  montserrat: async () => { await import('@fontsource/montserrat/400.css'); await import('@fontsource/montserrat/500.css'); await import('@fontsource/montserrat/600.css'); await import('@fontsource/montserrat/700.css'); },
+  raleway: async () => { await import('@fontsource/raleway/400.css'); await import('@fontsource/raleway/500.css'); await import('@fontsource/raleway/600.css'); await import('@fontsource/raleway/700.css'); },
+  figtree: async () => { await import('@fontsource/figtree/400.css'); await import('@fontsource/figtree/500.css'); await import('@fontsource/figtree/600.css'); await import('@fontsource/figtree/700.css'); },
+  onest: async () => { await import('@fontsource/onest/400.css'); await import('@fontsource/onest/500.css'); await import('@fontsource/onest/600.css'); await import('@fontsource/onest/700.css'); },
+  'atkinson-hyperlegible': async () => { await import('@fontsource/atkinson-hyperlegible/400.css'); await import('@fontsource/atkinson-hyperlegible/700.css'); },
+  'comic-neue': async () => { await import('@fontsource/comic-neue/400.css'); await import('@fontsource/comic-neue/700.css'); },
+  lora: async () => { await import('@fontsource/lora/400.css'); await import('@fontsource/lora/500.css'); await import('@fontsource/lora/600.css'); await import('@fontsource/lora/700.css'); },
+};
+
+// Fontshare fonts live in public/ and are served as plain stylesheets (a <link>, since Vite
+// cannot import from public/).
+const fontshareFiles: Record<string, string> = {
+  satoshi: 'satoshi.css',
+  'general-sans': 'general-sans.css',
+};
+
+const noLoad = new Set(['arial', 'sistema']);
+const linked = new Map<string, Promise<void>>();
+
+function linkStylesheet(file: string): Promise<void> {
+  const existing = linked.get(file);
+  if (existing) {
+    return existing;
+  }
+  const promise = new Promise<void>((resolve, reject) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = `${appBaseUrl}fonts/fontshare/${file}`;
+    link.onload = () => resolve();
+    link.onerror = () => {
+      linked.delete(file);
+      link.remove();
+      reject(new Error(`Could not load font stylesheet ${file}`));
+    };
+    document.head.appendChild(link);
+  });
+  linked.set(file, promise);
+  return promise;
+}
+
+function findFont(id: string): FontOption | undefined {
+  return FONTS.find((font) => font.id === id);
+}
+
+function fontFamily(id: string): string {
+  const font = findFont(id);
+  if (!font) {
+    throw new Error(`Unknown font: ${id}`);
+  }
+  return font.family;
+}
+
+async function loadFont(id: string): Promise<void> {
+  if (!findFont(id)) {
+    throw new Error(`Unknown font: ${id}`);
+  }
+  if (noLoad.has(id)) {
+    return;
+  }
+  if (fontshareFiles[id]) {
+    await linkStylesheet(fontshareFiles[id]);
+    return;
+  }
+  await fontsourceLoaders[id]();
+}

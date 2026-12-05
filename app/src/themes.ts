@@ -5,7 +5,7 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     // Keep <body> the same color as the Layout background: Safari 26+ ignores
     // theme-color and derives its browser chrome tint from the body background.
     bodyColor: '#f1f5f9',
-    fontFamily: 'Inter, system-ui, sans-serif',
+    fontFamily: 'var(--vk-font), system-ui, sans-serif',
     fontFamilyMono: "'JetBrains Mono', monospace",
   },
 
@@ -30,7 +30,7 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
     primaryColorSuppl: '#6EB6FF',
     // Match the Layout background (see lightThemeOverrides.common.bodyColor)
     bodyColor: '#0E0F14',
-    fontFamily: 'Inter, system-ui, sans-serif',
+    fontFamily: 'var(--vk-font), system-ui, sans-serif',
     fontFamilyMono: "'JetBrains Mono', monospace",
   },
 
