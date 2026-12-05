@@ -25,6 +25,12 @@ describe('recent store', () => {
     expect(s.recentPaths).toEqual(['a', 'b']);
   });
 
+  it('persists synchronously', () => {
+    const s = useRecentTools();
+    s.recordVisit('/a');
+    expect(JSON.parse(localStorage.getItem('virkiRecentTools') as string)[0]).toBe('/a');
+  });
+
   it('caps at 12', () => {
     const s = useRecentTools();
     for (let i = 0; i < 13; i++) {

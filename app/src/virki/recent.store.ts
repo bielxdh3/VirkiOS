@@ -8,6 +8,7 @@ const MAX_RECENT = 12;
 
 export const useRecentTools = defineStore('virkiRecentTools', () => {
   const recentPaths = useStorage<string[]>('virkiRecentTools', [], undefined, {
+    flush: 'sync',
     serializer: {
       read: (raw) => {
         try {
