@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { CATEGORIES, classify, groupByTaxonomy, slugify } from './taxonomy';
+
+describe('taxonomy', () => {
+  it('classifica PDF por regra de path', () => {
+    expect(classify({ path: '/pdf/merge-pdf', category: 'PDF' })).toEqual({ category: 'pdf', subcategory: 'Organizar' });
+    expect(classify({ path: '/pdf/encrypt', category: 'PDF' }).subcategory).toBe('Segurança');
+    expect(classify({ path: '/pdf/pdf-to-word', category: 'PDF' }).subcategory).toBe('Converter');
+  });
+
+  it('classifica demais categorias', () => {
+    expect(classify({ path: '/json-prettify', category: 'JSON' })).toEqual({ category: 'dev', subcategory: 'JSON' });
+    expect(classify({ path: '/x', category: 'Categoria Nova' })).toEqual({ category: 'dev', subcategory: 'Outros' });
+    expect(classify({ path: '/whisper/', category: 'Audio e IA' })).toEqual({ category: 'ia', subcategory: 'Transcrição' });
+  });
+
+  it('CATEGORIES é válida', () => {
+    expect(CATEGORIES).toHaveLength(9);
+    expect(new Set(CATEGORIES.map(c => c.id)).size).toBe(9);
+    expect(CATEGORIES.some(c => c.color.toUpperCase() === '#4FA8FF')).toBe(false);
+  });
+
+  it('groupByTaxonomy agrupa', () => {
+    const g = groupByTaxonomy([
+      { path: '/pdf/merge-pdf', category: 'PDF' },
+      { path: '/pdf/split-pdf', category: 'PDF' },
+      { path: '/json-prettify', category: 'JSON' },
+    ]);
+    expect(g.get('pdf')?.get('Organizar')?.length).toBe(2);
+    expect(g.get('dev')?.get('JSON')?.length).toBe(1);
+  });
+
+  it('slugify', () => {
+    expect(slugify('Editar e assinar')).toBe('editar-e-assinar');
+    expect(slugify('Segurança')).toBe('seguranca');
+  });
+});
