@@ -15,6 +15,19 @@ const manifest = {
   locales: { pt: { files: [], bytes: 1024 * 1024 } },
 };
 
+const MB = 1024 * 1024;
+// Same tools, but with per-file sizes: /a and /b share s.js, which must be counted once.
+
+const sharedManifest = {
+  core: { files: ['core.js'], bytes: 5 * MB, entry: 'core.js' },
+  tools: {
+    '/a': { files: ['a.js', 's.js'], bytes: 3 * MB, packable: true },
+    '/b': { files: ['b.js', 's.js'], bytes: 3 * MB, packable: true },
+  },
+  locales: { pt: { files: ['pt.js'], bytes: MB } },
+  sizes: { 'core.js': 5 * MB, 'a.js': MB, 'b.js': MB, 's.js': 2 * MB, 'pt.js': MB },
+};
+
 const stubs = {
   Modal: { props: ['show'], template: '<div v-if="show"><slot /></div>' },
   Card: { props: ['title'], template: '<div><h2>{{ title }}</h2><slot /><slot name="footer" /></div>' },
@@ -46,6 +59,12 @@ describe('summarize', () => {
     expect(s.fileBytes).toBe((5 + 1 + 1 + 0.5) * 1024 * 1024);
   });
 
+  it('counts a file shared by two tools once', () => {
+    const s = summarize(sharedManifest, [{ path: '/a' }, { path: '/b' }]);
+    expect(s.offlineBytes).toBe((5 + 1 + 1 + 2) * MB);
+    expect(s.fileBytes).toBe((5 + 1 + 1 + 1 + 2) * MB);
+  });
+
   it('formats sizes in pt-BR', () => {
     expect(formatSize(7.5 * 1024 * 1024)).toBe('7,5 MB');
     expect(formatSize(512 * 1024)).toBe('512,0 KB');
@@ -55,6 +74,7 @@ describe('summarize', () => {
 describe('DownloadDialog', () => {
   it('shows estimated sizes of both options', async () => {
     const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
+    expect(w.get('[data-test=option-offline]').text()).toContain('aprox.');
     expect(w.get('[data-test=option-offline]').text()).toContain('6,5 MB');
     expect(w.get('[data-test=option-file]').text()).toContain('7,5 MB');
     expect(w.text()).toContain('Usar offline neste navegador');

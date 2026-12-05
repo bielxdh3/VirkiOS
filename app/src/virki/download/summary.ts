@@ -5,6 +5,8 @@ export interface DownloadManifest {
   core: { files: string[]; bytes: number; entry: string };
   tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
   locales?: Record<string, { files: string[]; bytes: number }>;
+  /** Size of every file, so shared files are counted once. */
+  sizes?: Record<string, number>;
 }
 
 export interface ToolRef {
@@ -49,9 +51,22 @@ export function resetDownloadManifest() {
 export function summarize(manifest: DownloadManifest, tools: ToolRef[]): DownloadSummary {
   const native = tools.filter((t) => !t.externalUrl && manifest.tools[t.path]).map((t) => t.path);
   const packable = native.filter((p) => manifest.tools[p].packable);
-  // Tool sizes are summed as they are in the manifest: a chunk shared by several tools is counted for each,
-  // so the figure is an upper bound (the zip stores shared chunks once).
-  const sum = (paths: string[]) => paths.reduce((total, p) => total + manifest.tools[p].bytes, 0);
+  // Sizes come from the UNION of files: core once, then each file of the selected tools once, however many tools use it.
+  const sizes = manifest.sizes;
+  const union = (files: string[]) => {
+    const unique = new Set(files);
+    let total = 0;
+    for (const file of unique) {
+      total += sizes?.[file] ?? 0;
+    }
+    return total;
+  };
+  const toolsBytes = (paths: string[]) =>
+    sizes ? union(paths.flatMap((p) => manifest.tools[p].files)) : paths.reduce((total, p) => total + manifest.tools[p].bytes, 0);
+  const coreBytes = sizes ? union(manifest.core.files) : manifest.core.bytes;
+  const localeBytes = sizes
+    ? union(manifest.locales?.[STANDALONE_LOCALE]?.files ?? [])
+    : (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0);
   const fileReason = packable.length
     ? undefined
     : native.length === 1
@@ -62,8 +77,8 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
     packable,
     excluded: native.length - packable.length,
     fileReason,
-    offlineBytes: manifest.core.bytes + sum(native),
-    fileBytes: manifest.core.bytes + (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0) + sum(packable),
+    offlineBytes: coreBytes + toolsBytes(native),
+    fileBytes: coreBytes + localeBytes + toolsBytes(packable),
   };
 }
 

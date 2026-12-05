@@ -36,6 +36,8 @@ export interface DownloadManifest {
   tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
   /** Extra files per locale (core excluded): a standalone page ships these so its UI is not English. */
   locales: Record<string, { files: string[]; bytes: number }>;
+  /** Size in bytes of every file listed above: lets the UI add up the UNION of files without double counting. */
+  sizes: Record<string, number>;
 }
 
 // Locales the standalone page needs (it opens in pt, see src/plugins/i18n.plugin.ts).
@@ -73,6 +75,13 @@ function sizeOf(entry: OutputEntry): number {
   const content = entry.type === 'chunk' ? entry.code : entry.source;
   if (typeof content === 'string') return Buffer.byteLength(content);
   return content?.length ?? 0;
+}
+
+/** Size of each of `files` that exists in the bundle. */
+export function fileSizes(bundle: Bundle, files: Iterable<string>): Record<string, number> {
+  const sizes: Record<string, number> = {};
+  for (const file of files) if (bundle[file]) sizes[file] = sizeOf(bundle[file]);
+  return sizes;
 }
 
 function unpackableReason(file: string): string | undefined {
@@ -173,7 +182,8 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         locales[locale] = { files: [...files], bytes: [...files].reduce((sum, f) => sum + sizeOf(bundle[f]), 0) };
       }
 
-      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales };
+      const listed = new Set<string>([...core.files, ...Object.values(tools).flatMap((t) => t.files), ...Object.values(locales).flatMap((l) => l.files)]);
+      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales, sizes: fileSizes(bundle, listed) };
       this.emitFile({ type: 'asset', fileName: 'virki-download.json', source: JSON.stringify(manifest) });
     },
   };

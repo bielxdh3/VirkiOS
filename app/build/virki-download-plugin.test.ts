@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { localeChunks, missingStartupChunks, toolClosure } from './virki-download-plugin';
+import { fileSizes, localeChunks, missingStartupChunks, toolClosure } from './virki-download-plugin';
 
 type Bundle = Parameters<typeof toolClosure>[0];
 
 const chunk = (code: string, extra: Record<string, unknown> = {}) =>
   ({ type: 'chunk', code, imports: [], dynamicImports: [], viteMetadata: undefined, ...extra }) as unknown as Bundle[string];
 const asset = (source: string | Uint8Array) => ({ type: 'asset', source }) as unknown as Bundle[string];
+
+describe('fileSizes', () => {
+  it('measures each listed file and skips unknown ones', () => {
+    const bundle: Bundle = { 'a.js': chunk('12345'), 'b.png': asset(new Uint8Array(7)) };
+    expect(fileSizes(bundle, ['a.js', 'b.png', 'gone.js'])).toEqual({ 'a.js': 5, 'b.png': 7 });
+  });
+});
 
 describe('toolClosure', () => {
   it('follows static and dynamic imports recursively and sums bytes', () => {

@@ -101,7 +101,7 @@ function close() {
         <section class="option" data-test="option-offline">
           <div class="option-text">
             <div class="option-title">Usar offline neste navegador</div>
-            <div class="muted">Guarda no navegador e abre sem internet. Tamanho estimado: {{ formatSize(summary.offlineBytes) }}.</div>
+            <div class="muted">Guarda no navegador e abre sem internet. Tamanho aprox.: {{ formatSize(summary.offlineBytes) }}.</div>
             <div v-if="!offlineSupported" class="reason" data-test="offline-reason">Seu navegador não permite guardar offline aqui.</div>
           </div>
           <span v-if="allSaved" class="saved" data-test="saved">Disponível offline</span>
@@ -115,7 +115,7 @@ function close() {
             <div class="option-title">Baixar arquivo</div>
             <div class="muted">
               {{ summary.packable.length > 1 ? 'Um .zip com uma página por ferramenta.' : 'Um único .html que abre direto do disco.' }}
-              <template v-if="summary.packable.length">Tamanho estimado: {{ formatSize(summary.fileBytes) }}.</template>
+              <template v-if="summary.packable.length">Tamanho aprox.: {{ formatSize(summary.fileBytes) }}.</template>
             </div>
             <div v-if="summary.fileReason" class="reason" data-test="file-reason">{{ summary.fileReason }}</div>
             <div v-else-if="summary.excluded" class="reason" data-test="excluded">
