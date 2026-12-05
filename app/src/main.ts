@@ -36,6 +36,10 @@ import store from './tools/pomodoro-timer/app/store';
 import { isStandalone } from './virki/download/standalone';
 
 window.addEventListener('vite:preloadError', (event: Event) => {
+  // A downloaded page has every chunk inline: reloading cannot fix anything and would loop.
+  if (isStandalone()) {
+    return;
+  }
   console.error('Vite preload error, forcing page reload:', event);
   event.preventDefault(); // Prevent the original error from being thrown again
   // Deferred: Firefox also fires this event for preloads cancelled by a user

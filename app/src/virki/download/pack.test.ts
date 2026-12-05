@@ -89,6 +89,10 @@ const code: Record<string, string> = {
   'assets/preload-helper-H.js': HELPER,
   'assets/core.css': '@font-face{font-family:F;src:url(f.woff2) format("woff2"),url(f.ttf) format("truetype")}body{color:red}',
   'assets/a.css': '.a{color:blue}',
+  'assets/s1-1.js': 'import{v}from"./vue-B.js";import("./shared-S.js");const TOOL_S1=v;',
+  'assets/s2-1.js': 'import{v}from"./vue-B.js";import("./shared-S.js");const TOOL_S2=v;',
+  'assets/shared-S.js': 'export const s=2;const SHARED_CHUNK=1;',
+  'assets/shared.css': '.shared{color:green}',
   'assets/f.woff2': 'FONTDATA',
   'assets/f.ttf': 'TTFDATA',
 };
@@ -98,6 +102,8 @@ const manifest = {
   tools: {
     '/a': { files: ['assets/a-1.js', 'assets/a.css'], bytes: 1, packable: true },
     '/b': { files: ['assets/b-1.js'], bytes: 1, packable: true },
+    '/s1': { files: ['assets/s1-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
+    '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/wasm': { files: ['assets/w.wasm'], bytes: 1, packable: false, reason: 'Usa WebAssembly (.wasm) carregado por URL.' },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
@@ -168,11 +174,11 @@ describe('packTool', () => {
     const fetchMock = installFetch();
     const progress = vi.fn<(done: number, total: number) => void>();
     await packTool('/a', progress);
-    // css 2 + font 1 (the ttf is not needed) + js 5
-    expect(progress).toHaveBeenLastCalledWith(8, 8);
+    // css 2 + font 1 (the ttf is not needed) + js 5 + the final step
+    expect(progress).toHaveBeenLastCalledWith(9, 9);
     const dones = progress.mock.calls.map(([d]) => d);
     expect(dones).toEqual([...dones].sort((x, y) => x - y));
-    expect(progress.mock.calls.every(([, total]) => total === 8)).toBe(true);
+    expect(progress.mock.calls.every(([, total]) => total === 9)).toBe(true);
     expect(fetchMock.mock.calls.map(([u]) => String(u)).some((u) => u.endsWith('f.ttf'))).toBe(false);
   });
 
@@ -197,6 +203,16 @@ describe('packTool', () => {
     installFetch();
     try {
       await expect(packTool('/a', vi.fn())).rejects.toThrow(/preload helper/);
+    } finally {
+      code['assets/preload-helper-H.js'] = HELPER;
+    }
+  });
+
+  it('fails the pack when no chunk is the preload helper', async () => {
+    code['assets/preload-helper-H.js'] = 'export const t=1;';
+    installFetch();
+    try {
+      await expect(packTool('/a', vi.fn())).rejects.toThrow(/preload helper: found 0/);
     } finally {
       code['assets/preload-helper-H.js'] = HELPER;
     }
@@ -244,7 +260,43 @@ describe('packMany', () => {
     expect(a).toContain('"entry":"vk:index-A.js"');
     expect(a).toContain('.a{color:blue}');
     expect(b).not.toContain('.a{color:blue}');
-    expect(progress).toHaveBeenLastCalledWith(9, 9); // css 2 + font 1 + js 6 (core 4 + a + b)
+    expect(progress).toHaveBeenLastCalledWith(10, 10); // css 2 + font 1 + js 6 (core 4 + a + b) + the final step
+  });
+
+  it('stores a non-core file used by two tools once, in virki-shared.js', async () => {
+    installFetch();
+    const zip = unzipSync(await bytesOf(await packMany(['/s1', '/s2'], vi.fn())));
+    expect(Object.keys(zip).sort()).toEqual(['s1.html', 's2.html', 'virki-core.js', 'virki-shared.js']);
+    const shared = strFromU8(zip['virki-shared.js']);
+    const [s1, s2] = [strFromU8(zip['s1.html']), strFromU8(zip['s2.html'])];
+    expect(shared.split('"vk:shared-S.js":')).toHaveLength(2);
+    expect(shared).toContain('.shared{color:green}');
+    for (const html of [s1, s2]) {
+      expect(html).not.toContain('"vk:shared-S.js":');
+      expect(html).not.toContain('.shared{color:green}');
+      expect(html).toContain('"shared":["vk:shared-S.js"]');
+      expect(html).toContain('"sharedCss":["assets/shared.css"]');
+      expect(html.indexOf('src="virki-shared.js"')).toBeGreaterThan(html.indexOf('src="virki-core.js"'));
+    }
+    expect(s1).toContain('"vk:s1-1.js":');
+    expect(s1).not.toContain('s2-1.js');
+    expect(strFromU8(zip['virki-core.js'])).not.toContain('shared-S');
+  });
+
+  it('does not create virki-shared.js when the tools share nothing, nor load it in their pages', async () => {
+    installFetch();
+    const zip = unzipSync(await bytesOf(await packMany(['/a', '/b'], vi.fn())));
+    expect(zip['virki-shared.js']).toBeUndefined();
+    expect(strFromU8(zip['a.html'])).not.toContain('virki-shared.js');
+  });
+
+  it('reports the last step only when the zip is ready', async () => {
+    installFetch();
+    const progress = vi.fn<(done: number, total: number) => void>();
+    await packMany(['/a', '/b'], progress);
+    const calls = progress.mock.calls;
+    expect(calls[calls.length - 2][0]).toBeLessThan(calls[calls.length - 2][1]);
+    expect(calls[calls.length - 1]).toEqual([10, 10]);
   });
 
   it('virki-core.js is a classic script that exposes virkiBoot and builds the import map before the module script', async () => {

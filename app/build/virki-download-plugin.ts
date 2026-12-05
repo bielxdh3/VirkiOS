@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import { STANDALONE_LOCALE } from '../src/virki/download/standalone';
 
 type OutputEntry = {
   type: 'chunk' | 'asset';
@@ -38,7 +39,7 @@ export interface DownloadManifest {
 }
 
 // Locales the standalone page needs (it opens in pt, see src/plugins/i18n.plugin.ts).
-const STANDALONE_LOCALES = ['pt'];
+const STANDALONE_LOCALES = [STANDALONE_LOCALE];
 
 /**
  * Chunks holding the messages of `locale`: i18n.plugin turns `import.meta.glob('.../locales/*.yml')` into

@@ -14,3 +14,7 @@ export function isStandalone(): boolean {
 export function standaloneToolPath(): string | undefined {
   return isStandalone() ? window.__VIRKI_STANDALONE__ : undefined;
 }
+
+/** Locale a standalone page opens in (messages travel with the core) and its `<html lang>`. */
+export const STANDALONE_LOCALE = 'pt';
+export const STANDALONE_HTML_LANG = 'pt-BR';

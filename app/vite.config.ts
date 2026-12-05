@@ -190,7 +190,15 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'virki-offline',
+              expiration: { maxEntries: 2000 },
               cacheableResponse: { statuses: [0, 200] },
+              plugins: [
+                {
+                  // The SPA fallback answers a missing file with index.html (200): never keep that as an asset.
+                  cacheWillUpdate: async ({ response }: { response: Response }) =>
+                    (response.headers.get('content-type') ?? '').toLowerCase().includes('text/html') ? null : response,
+                },
+              ],
             },
           },
         ],

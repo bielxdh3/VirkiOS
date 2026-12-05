@@ -1,5 +1,6 @@
-import { strToU8, zipSync } from 'fflate';
+import { strToU8, zip } from 'fflate';
 import { appBaseUrl } from '@/utils/base-url';
+import { STANDALONE_HTML_LANG, STANDALONE_LOCALE } from './standalone';
 
 // "Baixar arquivo": builds, in the browser, a `.html` (one tool) or a `.zip` (several) that opens from
 // disk with no server. The app's chunks are fetched from this same origin, their imports between chunks
@@ -15,9 +16,9 @@ interface DownloadManifest {
 
 type Progress = (done: number, total: number) => void;
 
-// The locale a standalone page opens in (src/plugins/i18n.plugin.ts): its messages travel with the core.
-const STANDALONE_LOCALE = 'pt';
 const CORE_SCRIPT = 'virki-core.js';
+// Non-core files used by two or more tools of a zip live here once instead of in every tool page.
+const SHARED_SCRIPT = 'virki-shared.js';
 
 const MIME: Record<string, string> = {
   woff2: 'font/woff2',
@@ -125,17 +126,35 @@ interface Group {
   css: string;
 }
 
+interface Shared {
+  /** `vk:` name -> data URL. */
+  imports: Record<string, string>;
+  /** css file -> inlined css. */
+  css: Record<string, string>;
+}
+
+interface ToolBuilt {
+  path: string;
+  /** Files only this tool uses. */
+  group: Group;
+  /** Names (`vk:...`) and css files of the shared storage this tool needs. */
+  sharedImports: string[];
+  sharedCss: string[];
+}
+
 interface Built {
   /** Bare name of the app's entry chunk in the import map. */
   entry: string;
   core: Group;
-  tools: { path: string; group: Group }[];
+  shared: Shared;
+  tools: ToolBuilt[];
+  /** Reports the last step; call it only once the output blob is ready. */
+  finish: () => void;
 }
 
 /** One run: fetches, transforms and caches every file once, however many tools share it. */
 class Packer {
   private readonly root = new URL(appBaseUrl, location.origin);
-  private readonly cache = new Map<string, Uint8Array>();
 
   constructor(
     private readonly signal: AbortSignal | undefined,
@@ -148,23 +167,18 @@ class Packer {
     }
   }
 
-  private async fetchBytes(url: URL, label: string, allowHtml = false): Promise<Uint8Array> {
+  // Nothing is cached: every file is processed once per run, and its raw bytes are released right away.
+  private async fetchBytes(url: URL, label: string): Promise<Uint8Array> {
     this.checkAborted();
-    const cached = this.cache.get(url.href);
-    if (cached) {
-      return cached;
-    }
     const res = await fetch(url.href, { signal: this.signal });
     if (!res.ok) {
       throw new Error(`Could not download ${label} (${res.status})`);
     }
     // A missing file behind the SPA fallback answers 200 with index.html; never pack that as code.
-    if (!allowHtml && (res.headers.get('content-type') ?? '').toLowerCase().includes('text/html')) {
+    if ((res.headers.get('content-type') ?? '').toLowerCase().includes('text/html')) {
       throw new Error(`Unexpected HTML response for ${label}`);
     }
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    this.cache.set(url.href, bytes);
-    return bytes;
+    return new Uint8Array(await res.arrayBuffer());
   }
 
   private async loadManifest(): Promise<DownloadManifest> {
@@ -192,6 +206,14 @@ class Packer {
     // Core (+ the locale messages) is shared by every page; each tool adds only what the core lacks.
     const coreFiles = new Set([...manifest.core.files, ...(manifest.locales?.[STANDALONE_LOCALE]?.files ?? [])]);
     const toolFiles = new Map(paths.map((path) => [path, manifest.tools[path].files.filter((f) => !coreFiles.has(f))]));
+    // A non-core file that two or more of these tools use is stored once, in the shared script.
+    const uses = new Map<string, number>();
+    for (const files of toolFiles.values()) {
+      for (const file of new Set(files)) {
+        uses.set(file, (uses.get(file) ?? 0) + 1);
+      }
+    }
+    const isShared = (file: string) => (uses.get(file) ?? 0) > 1;
     const everything = new Set([...coreFiles, ...[...toolFiles.values()].flat()]);
     const jsFiles = [...everything].filter(isJs);
     const cssFiles = [...everything].filter(isCss);
@@ -211,7 +233,8 @@ class Packer {
       }
     }
 
-    const total = cssFiles.length + assetUrls.size + jsFiles.length;
+    // +1: the last step is writing the output, reported by finish().
+    const total = cssFiles.length + assetUrls.size + jsFiles.length + 1;
     let done = cssFiles.length;
     this.onProgress(done, total);
     await yieldToEventLoop();
@@ -240,14 +263,25 @@ class Packer {
           .replace(/<\/style/gi, '<\\/style'),
       );
     }
+    assetData.clear();
+    cssText.clear();
 
     const modules = new Map<string, string>(); // file -> data URL
     const decoderJs = new TextDecoder();
+    let helpersPatched = 0;
     for (const file of jsFiles) {
       const bytes = await this.fetchBytes(new URL(file, this.root), file);
-      modules.set(file, dataUrl('text/javascript', strToU8(transformChunk(decoderJs.decode(bytes), file, jsFiles))));
+      const { code, helper } = transformChunk(decoderJs.decode(bytes), file, jsFiles);
+      helpersPatched += helper ? 1 : 0;
+      modules.set(file, dataUrl('text/javascript', strToU8(code)));
       this.onProgress((done += 1), total);
       await yieldToEventLoop();
+    }
+
+    // The entry is always packed, so exactly one chunk must be Vite's preload helper: a helper that was not
+    // adapted would make the page reload itself forever on vite:preloadError.
+    if (helpersPatched !== 1) {
+      throw new Error(`Could not adapt Vite's preload helper: found ${helpersPatched} helper chunks, expected 1. Update patchPreloadHelper.`);
     }
 
     const group = (files: Iterable<string>): Group => {
@@ -260,21 +294,39 @@ class Packer {
           .join('\n'),
       };
     };
+    const sharedFiles = [...uses.keys()].filter(isShared);
 
     return {
       entry: `vk:${baseName(manifest.core.entry)}`,
       core: group(coreFiles),
-      tools: paths.map((path) => ({ path, group: group(toolFiles.get(path) ?? []) })),
+      shared: {
+        imports: group(sharedFiles.filter(isJs)).imports,
+        css: Object.fromEntries(sharedFiles.filter(isCss).map((f) => [f, inlinedCss.get(f) as string])),
+      },
+      tools: paths.map((path) => {
+        const files = toolFiles.get(path) ?? [];
+        return {
+          path,
+          group: group(files.filter((f) => !isShared(f))),
+          sharedImports: files.filter((f) => isShared(f) && isJs(f)).map((f) => `vk:${baseName(f)}`),
+          sharedCss: files.filter((f) => isShared(f) && isCss(f)),
+        };
+      }),
+      finish: () => this.onProgress(total, total),
     };
   }
 }
 
 /** Rewrites one chunk so it runs from a data: URL inside the standalone page. */
-function transformChunk(code: string, file: string, files: string[]): string {
-  const rewritten = patchPreloadHelper(rewriteImports(code, files), file);
+function transformChunk(code: string, file: string, files: string[]): { code: string; helper: boolean } {
+  const imported = rewriteImports(code, files);
+  const rewritten = patchPreloadHelper(imported, file);
   // import.meta.url of a data: module is itself a data: URL, which cannot be the base of `new URL(rel, base)`.
   // A harmless fake file: base keeps that call working; anything that truly fetches through it can only fail.
-  return rewritten.replace(/import\.meta\.url/g, JSON.stringify(`file:///virki-standalone/${file}`));
+  return {
+    code: rewritten.replace(/import\.meta\.url/g, JSON.stringify(`file:///virki-standalone/${file}`)),
+    helper: rewritten !== imported,
+  };
 }
 
 // <head> of the standalone pages: the app shell's dark-mode bootstrap, minus everything network-dependent.
@@ -300,7 +352,7 @@ const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u0
 
 function toolHtml(path: string, entry: string, group: Group): string {
   return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="${STANDALONE_HTML_LANG}">
   <head>
     ${SHELL_HEAD}
     <style>${group.css}</style>
@@ -317,12 +369,14 @@ function toolHtml(path: string, entry: string, group: Group): string {
 
 // Classic script (works over file://) shared by every page of a zip. It registers the core modules and the
 // core CSS, and exposes virkiBoot(), which a page calls with its own chunks: that builds the ONE import map
-// of the page (core + tool; a document may only have one in every browser we support) and then starts the
-// app. Inserting the import map from script is allowed as long as it happens before the first module
-// script is added, which is exactly the order here.
+// of the page (core + shared files the tool needs + tool; a document may only have one in every browser we
+// support) and then starts the app. Inserting the import map from script is allowed as long as it happens
+// before the first module script is added, which is exactly the order here. virki-shared.js, when a page
+// loads it, fills window.virkiShared before virkiBoot runs.
 function coreScript(group: Group): string {
   return `(function () {
   var imports = ${JSON.stringify(group.imports)};
+  var shared = (window.virkiShared = { imports: {}, css: {} });
   var style = document.createElement('style');
   style.textContent = ${JSON.stringify(group.css)};
   document.head.appendChild(style);
@@ -330,7 +384,13 @@ function coreScript(group: Group): string {
     window.__VIRKI_STANDALONE__ = tool.path;
     var all = {};
     for (var key in imports) all[key] = imports[key];
+    (tool.shared || []).forEach(function (name) { all[name] = shared.imports[name]; });
     for (var own in tool.imports) all[own] = tool.imports[own];
+    (tool.sharedCss || []).forEach(function (file) {
+      var sheet = document.createElement('style');
+      sheet.textContent = shared.css[file];
+      document.head.appendChild(sheet);
+    });
     var map = document.createElement('script');
     map.type = 'importmap';
     map.textContent = JSON.stringify({ imports: all });
@@ -344,19 +404,32 @@ function coreScript(group: Group): string {
 `;
 }
 
-function zippedToolHtml(path: string, entry: string, group: Group): string {
+// Classic script with every non-core file that two or more tools of the zip use, loaded once per page.
+function sharedScript(shared: Shared): string {
+  return `(function () {
+  var shared = window.virkiShared;
+  var imports = ${JSON.stringify(shared.imports)};
+  var css = ${JSON.stringify(shared.css)};
+  for (var key in imports) shared.imports[key] = imports[key];
+  for (var file in css) shared.css[file] = css[file];
+})();
+`;
+}
+
+function zippedToolHtml(tool: ToolBuilt, entry: string): string {
+  const usesShared = tool.sharedImports.length > 0 || tool.sharedCss.length > 0;
   return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="${STANDALONE_HTML_LANG}">
   <head>
     ${SHELL_HEAD}
-    <script src="${CORE_SCRIPT}"></script>
-    <style>${group.css}</style>
+    <script src="${CORE_SCRIPT}"></script>${usesShared ? `\n    <script src="${SHARED_SCRIPT}"></script>` : ''}
+    <style>${tool.group.css}</style>
   </head>
   <body>
     <div id="app"></div>
     <script>
       if (window.virkiBoot) {
-        window.virkiBoot(${scriptJson({ path, entry, imports: group.imports })});
+        window.virkiBoot(${scriptJson({ path: tool.path, entry, imports: tool.group.imports, shared: tool.sharedImports, sharedCss: tool.sharedCss })});
       } else {
         document.body.textContent = 'Esta página precisa do arquivo ${CORE_SCRIPT} na mesma pasta.';
       }
@@ -374,17 +447,29 @@ export async function packTool(path: string, onProgress: Progress, signal?: Abor
     imports: { ...built.core.imports, ...tool.group.imports },
     css: [built.core.css, tool.group.css].filter(Boolean).join('\n'),
   };
-  return new Blob([toolHtml(path, built.entry, group)], { type: 'text/html;charset=utf-8' });
+  const blob = new Blob([toolHtml(path, built.entry, group)], { type: 'text/html;charset=utf-8' });
+  built.finish();
+  return blob;
 }
+
+// fflate's async zip compresses off the main thread (workers), so the page stays responsive.
+const zipAsync = (files: Record<string, Uint8Array>) =>
+  new Promise<Uint8Array>((resolve, reject) => {
+    zip(files, { level: 6 }, (error, data) => (error ? reject(error) : resolve(data)));
+  });
 
 export async function packMany(paths: string[], onProgress: Progress, signal?: AbortSignal): Promise<Blob> {
   const packer = new Packer(signal, onProgress);
   const built = await packer.build(paths);
   const used = new Set<string>();
   const files: Record<string, Uint8Array> = { [CORE_SCRIPT]: strToU8(coreScript(built.core)) };
-  for (const { path, group } of built.tools) {
-    files[`${slugFor(path, used)}.html`] = strToU8(zippedToolHtml(path, built.entry, group));
+  if (Object.keys(built.shared.imports).length > 0 || Object.keys(built.shared.css).length > 0) {
+    files[SHARED_SCRIPT] = strToU8(sharedScript(built.shared));
   }
-  await yieldToEventLoop();
-  return new Blob([zipSync(files, { level: 6 }) as BlobPart], { type: 'application/zip' });
+  for (const tool of built.tools) {
+    files[`${slugFor(tool.path, used)}.html`] = strToU8(zippedToolHtml(tool, built.entry));
+  }
+  const blob = new Blob([(await zipAsync(files)) as BlobPart], { type: 'application/zip' });
+  built.finish();
+  return blob;
 }

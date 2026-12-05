@@ -4,10 +4,10 @@ import type { Plugin } from 'vue';
 import { watch } from 'vue';
 import { createI18n } from 'vue-i18n';
 import enBaseMessages from '../../locales/en.yml';
-import { isStandalone } from '@/virki/download/standalone';
+import { STANDALONE_LOCALE, isStandalone } from '@/virki/download/standalone';
 
 // A downloaded tool page ("Baixar") ships the pt messages (see virki-download.json) and opens in them.
-const DEFAULT_LOCALE = isStandalone() ? 'pt' : String(import.meta.env.VITE_LANGUAGE || 'en');
+const DEFAULT_LOCALE = isStandalone() ? STANDALONE_LOCALE : String(import.meta.env.VITE_LANGUAGE || 'en');
 const FALLBACK_LOCALE = 'en';
 
 // The fallback locale (and its tool-level files) is bundled eagerly so the app always has
