@@ -30,7 +30,7 @@ export const useStyleStore = defineStore('style', {
           | undefined;
         document
           .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', themeColor ?? (isDark ? '#1c1c1c' : '#f1f5f9'));
+          ?.setAttribute('content', themeColor ?? (isDark ? '#0E0F14' : '#f1f5f9'));
       },
       { immediate: true },
     );
