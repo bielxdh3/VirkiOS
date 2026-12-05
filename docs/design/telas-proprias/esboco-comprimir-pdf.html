@@ -131,7 +131,7 @@ h1{font-size:24px;font-weight:600;margin:0 0 4px;letter-spacing:-.02em}
 .file.stale .s,.file.stale .dl{opacity:.45}
 .drop.over{border-color:var(--br);background:rgba(79,168,255,.06);transform:scale(1.005)}
 @media (hover:hover){.drop:hover{background:rgba(79,168,255,.06);transform:scale(1.005)}}
-.drop{transition:border-color .2s,background .2s,transform .3s cubic-bezier(.22,1.15,.36,1)}
+.drop{transition:border-color .2s,background .2s,transform .3s cubic-bezier(.22,1.15,.36,1),height .35s cubic-bezier(.22,1,.36,1)}
 .drop.big0{height:220px}
 .hint{transition:color .25s}.hint.warn{color:var(--warn)}
 .hint{display:flex;gap:6px;align-items:flex-start}.hint i{margin-top:1px}.hint .hk{display:block;animation:hintin .35s cubic-bezier(.22,1.15,.36,1)}
@@ -387,7 +387,7 @@ function renderRows(){
   order.forEach(el=>{if(el.classList.contains('ghost')){ptr=el.nextSibling}else box.insertBefore(el,ptr)});
   updateDrop()}
 function updateRow(id){const f=files.find(x=>x.id===id),old=document.querySelector(`.file[data-id="${id}"]:not(.ghost)`);if(f&&old)old.replaceWith(rowEl(f))}
-function updateDrop(){$('drop').classList.toggle('big0',!files.length)}
+function updateDrop(){$('drop').classList.toggle('big0',!files.length&&!Object.keys(ghosts).length)}
 function markStale(){document.querySelectorAll('.file:not(.ghost)').forEach(el=>{const f=files.find(x=>x.id===+el.dataset.id);el.classList.toggle('stale',!!(f&&!(f.res&&f.res.err)&&isStale(f)))});renderAct()}
 function animIn(ids){ids.forEach(id=>{const e=document.querySelector(`.file[data-id="${id}"]:not(.ghost)`);if(e){const an=e.animate([{opacity:0,transform:'translateY(6px) scale(.98)'},{opacity:1,transform:'none'}],{duration:mode()==='off'?0:380,easing:'cubic-bezier(.22,1.15,.36,1)'});setTimeout(()=>{try{an.cancel()}catch(x){}},mode()==='off'?50:600)}})}
 /* ---------- action row ---------- */
@@ -440,7 +440,7 @@ function del(btn){
   const h=el.offsetHeight;
   el.animate([{height:h+'px'},{height:'0px',marginBottom:'-8px',borderWidth:'0px',paddingTop:'0',paddingBottom:'0'}],{duration:m==='off'?0:360,delay:m==='full'?650:0,easing:'cubic-bezier(.22,1.1,.36,1)',fill:'forwards'});
   const wait=(m==='off'?0:m==='less'?180:1010)+30;
-  ghosts[id]={id,el,after,dust:dustEl,timer:setTimeout(()=>{el.remove();delete ghosts[id]},wait)};
+  ghosts[id]={id,el,after,dust:dustEl,timer:setTimeout(()=>{el.remove();delete ghosts[id];updateDrop()},wait)};
   updateDrop();renderAct();toast(f)}
 function restore(f){
   if(files.includes(f))return;
