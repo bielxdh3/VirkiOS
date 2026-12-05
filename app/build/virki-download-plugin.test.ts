@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+import { fileSizes, localeChunks, missingStartupChunks, toolClosure } from './virki-download-plugin';
+
+type Bundle = Parameters<typeof toolClosure>[0];
+
+const chunk = (code: string, extra: Record<string, unknown> = {}) =>
+  ({ type: 'chunk', code, imports: [], dynamicImports: [], viteMetadata: undefined, ...extra }) as unknown as Bundle[string];
+const asset = (source: string | Uint8Array) => ({ type: 'asset', source }) as unknown as Bundle[string];
+
+describe('fileSizes', () => {
+  it('measures each listed file and skips unknown ones', () => {
+    const bundle: Bundle = { 'a.js': chunk('12345'), 'b.png': asset(new Uint8Array(7)) };
+    expect(fileSizes(bundle, ['a.js', 'b.png', 'gone.js'])).toEqual({ 'a.js': 5, 'b.png': 7 });
+  });
+});
+
+describe('toolClosure', () => {
+  it('follows static and dynamic imports recursively and sums bytes', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('aaaa', { imports: ['b.js'] }),
+      'b.js': chunk('bb', { dynamicImports: ['c.js'] }),
+      'c.js': chunk('c'),
+      'other.js': chunk('zzzzzz'),
+    };
+    const r = toolClosure(bundle, 'a.js');
+    expect(r.files.sort()).toEqual(['a.js', 'b.js', 'c.js']);
+    expect(r.bytes).toBe(7);
+    expect(r.packable).toBe(true);
+  });
+
+  it('includes imported CSS and assets', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('aa', { viteMetadata: { importedCss: new Set(['a.css']), importedAssets: new Set(['font.woff2']) } }),
+      'a.css': asset('body{}'),
+      'font.woff2': asset(new Uint8Array(10)),
+    };
+    const r = toolClosure(bundle, 'a.js');
+    expect(r.files.sort()).toEqual(['a.css', 'a.js', 'font.woff2']);
+    expect(r.bytes).toBe(2 + 6 + 10);
+    expect(r.packable).toBe(true);
+  });
+
+  it('marks a closure with a .wasm asset as not packable', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('aa', { viteMetadata: { importedCss: new Set(), importedAssets: new Set(['x.wasm']) } }),
+      'x.wasm': asset(new Uint8Array(4)),
+    };
+    const r = toolClosure(bundle, 'a.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toContain('WebAssembly');
+  });
+
+  it('terminates on import cycles', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('a', { imports: ['b.js'] }),
+      'b.js': chunk('b', { dynamicImports: ['a.js'] }),
+    };
+    const r = toolClosure(bundle, 'a.js');
+    expect(r.files.sort()).toEqual(['a.js', 'b.js']);
+    expect(r.bytes).toBe(2);
+  });
+});
+
+describe('toolClosure unpackable detection', () => {
+  const withAsset = (name: string) => ({
+    'a.js': chunk('aa', { viteMetadata: { importedCss: new Set(), importedAssets: new Set([name]) } }),
+    [name]: asset(new Uint8Array(4)),
+  });
+
+  it.each(['assets/pdf.worker-abc.mjs', 'assets/foo.mjs', 'assets/editor.worker-1a2b.js', 'assets/ts.worker.js'])(
+    'marks worker asset %s as not packable',
+    (name) => {
+      const r = toolClosure(withAsset(name), 'a.js');
+      expect(r.packable).toBe(false);
+      expect(r.reason).toContain('Web Worker');
+    },
+  );
+
+  it('marks a worker chunk reached through a dynamic import as not packable', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('a', { dynamicImports: ['assets/json.worker-x.js'] }),
+      'assets/json.worker-x.js': chunk('w'),
+    };
+    const r = toolClosure(bundle, 'a.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toContain('Web Worker');
+  });
+
+  it('keeps the WebAssembly reason for .wasm', () => {
+    expect(toolClosure(withAsset('x.wasm'), 'a.js').reason).toContain('WebAssembly');
+  });
+
+  it('marks .traineddata.gz as a binary file', () => {
+    const r = toolClosure(withAsset('assets/eng.traineddata.gz'), 'a.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toContain('eng.traineddata.gz');
+  });
+
+  it('marks .onnx as a binary file', () => {
+    const r = toolClosure(withAsset('m.onnx'), 'a.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toContain('m.onnx');
+  });
+});
+
+describe('toolClosure options', () => {
+  it('exclude skips and does not count shared files', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('aa', { imports: ['core.js'] }),
+      'core.js': chunk('cccccc', { imports: ['deep.js'] }),
+      'deep.js': chunk('d'),
+    };
+    const r = toolClosure(bundle, 'a.js', { exclude: new Set(['core.js']) });
+    expect(r.files).toEqual(['a.js']);
+    expect(r.bytes).toBe(2);
+  });
+
+  it('followDynamic can skip dynamic imports', () => {
+    const bundle: Bundle = {
+      'a.js': chunk('a', { dynamicImports: ['keep.js', 'drop.js'] }),
+      'keep.js': chunk('k'),
+      'drop.js': chunk('d'),
+    };
+    const r = toolClosure(bundle, 'a.js', { followDynamic: (f) => f === 'keep.js' });
+    expect(r.files.sort()).toEqual(['a.js', 'keep.js']);
+  });
+});
+
+describe('missingStartupChunks', () => {
+  it('reports expected startup chunks that are absent', () => {
+    const bundle: Bundle = { 'assets/tools-settings-abc.js': chunk('x') };
+    expect(missingStartupChunks(bundle)).toEqual(['VueMarkdown']);
+  });
+
+  it('returns nothing when all are present', () => {
+    const bundle: Bundle = { 'assets/tools-settings-abc.js': chunk('x'), 'assets/VueMarkdown-d1.js': chunk('y') };
+    expect(missingStartupChunks(bundle)).toEqual([]);
+  });
+});
+
+
+describe('localeChunks', () => {
+  const globMap =
+    'const m={"../../locales/de.yml":()=>a(()=>import(`./virtual_intlify-i18n-1-AAA.js`).then(e=>e.default),[],import.meta.url),' +
+    '"../../locales/pt.yml":()=>a(()=>import(`./virtual_intlify-i18n-3-BBB.js`).then(e=>e.default),[],import.meta.url),' +
+    '"../tools/security-checklist/locales/pt.yml":()=>a(()=>import(`./virtual_intlify-i18n-13-CCC.js`).then(e=>e.default),[],import.meta.url),' +
+    '"../tools/x/locales/pt-BR.yml":()=>a(()=>import(`./virtual_intlify-i18n-14-DDD.js`).then(e=>e.default),[],import.meta.url)};';
+  const bundle = (): Bundle => ({
+    'assets/i18n.plugin-x.js': chunk(globMap),
+    'assets/virtual_intlify-i18n-1-AAA.js': chunk('de'),
+    'assets/virtual_intlify-i18n-3-BBB.js': chunk('pt'),
+    'assets/virtual_intlify-i18n-13-CCC.js': chunk('pt tool'),
+    'assets/virtual_intlify-i18n-14-DDD.js': chunk('pt-BR tool'),
+  });
+
+  it('finds the base and per-tool chunks of one locale only', () => {
+    expect(localeChunks(bundle(), 'pt').sort()).toEqual([
+      'assets/virtual_intlify-i18n-13-CCC.js',
+      'assets/virtual_intlify-i18n-3-BBB.js',
+    ]);
+  });
+
+  it('returns nothing for a locale without files', () => {
+    expect(localeChunks(bundle(), 'ja')).toEqual([]);
+  });
+
+  it('ignores a match whose chunk is not in the bundle', () => {
+    const b = bundle();
+    delete b['assets/virtual_intlify-i18n-3-BBB.js'];
+    expect(localeChunks(b, 'pt')).toEqual(['assets/virtual_intlify-i18n-13-CCC.js']);
+  });
+});

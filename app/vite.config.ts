@@ -26,6 +26,7 @@ import Sitemap from 'vite-plugin-sitemap';
 
 import { visualizer } from 'rollup-plugin-visualizer';
 import { subAppNavigationDenylist } from './src/external-tools/load';
+import { virkiDownloadManifest } from './build/virki-download-plugin';
 
 // Where the app will be served from. The build itself is path-agnostic -- `base` below is
 // relative, so every asset URL is resolved against the file that references it -- and this
@@ -181,6 +182,25 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
+          // Last on purpose: css and binaries (.onnx, .traineddata, ...) saved by "Baixar" under
+          // virki-offline. They are fetch()ed, so request.destination is '' and no rule above
+          // matches them; anything under the assets dir that reaches here is served from that cache.
+          {
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes('/assets/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'virki-offline',
+              expiration: { maxEntries: 2000 },
+              cacheableResponse: { statuses: [0, 200] },
+              plugins: [
+                {
+                  // The SPA fallback answers a missing file with index.html (200): never keep that as an asset.
+                  cacheWillUpdate: async ({ response }: { response: Response }) =>
+                    (response.headers.get('content-type') ?? '').toLowerCase().includes('text/html') ? null : response,
+                },
+              ],
+            },
+          },
         ],
       },
       strategies: 'generateSW',
@@ -234,6 +254,7 @@ export default defineConfig({
     nodePolyfills(),
     wasm(),
     visualizer(),
+    virkiDownloadManifest(),
     hostname
       ? Sitemap({
           hostname,

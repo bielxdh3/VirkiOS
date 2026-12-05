@@ -33,8 +33,13 @@ import { i18nPlugin } from './plugins/i18n.plugin';
 import { toolsSettings } from './tools-settings';
 
 import store from './tools/pomodoro-timer/app/store';
+import { isStandalone } from './virki/download/standalone';
 
 window.addEventListener('vite:preloadError', (event: Event) => {
+  // A downloaded page has every chunk inline: reloading cannot fix anything and would loop.
+  if (isStandalone()) {
+    return;
+  }
   console.error('Vite preload error, forcing page reload:', event);
   event.preventDefault(); // Prevent the original error from being thrown again
   // Deferred: Firefox also fires this event for preloads cancelled by a user
@@ -56,7 +61,7 @@ installAbortSignalPolyfill();
 //
 // What that costs us is the update handling `registerType: 'autoUpdate'` would have wired
 // up, so it is reimplemented below.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !isStandalone() && 'serviceWorker' in navigator) {
   // The worker calls skipWaiting()/clientsClaim() (see vite.config.ts), so a newly deployed
   // one takes over this page while it is still showing the previous build. Reload when that
   // happens -- otherwise the tab keeps running the old bundle until it navigates, and any

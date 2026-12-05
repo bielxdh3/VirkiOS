@@ -1,0 +1,190 @@
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Plugin } from 'vite';
+import { STANDALONE_LOCALE } from '../src/virki/download/standalone';
+
+type OutputEntry = {
+  type: 'chunk' | 'asset';
+  code?: string;
+  source?: string | Uint8Array;
+  imports?: string[];
+  dynamicImports?: string[];
+  isEntry?: boolean;
+  fileName?: string;
+  facadeModuleId?: string | null;
+  viteMetadata?: { importedCss?: Set<string>; importedAssets?: Set<string> };
+};
+type Bundle = Record<string, OutputEntry>;
+
+export interface ClosureResult {
+  files: string[];
+  bytes: number;
+  packable: boolean;
+  reason?: string;
+}
+
+export interface ClosureOptions {
+  /** Whether to follow the dynamic import of `file`. Default: always. */
+  followDynamic?: (file: string) => boolean;
+  /** Files already provided elsewhere (the shared core): not walked and not counted. */
+  exclude?: ReadonlySet<string>;
+}
+
+export interface DownloadManifest {
+  /** `entry` is the app's entry chunk: the standalone page imports it. */
+  core: { files: string[]; bytes: number; entry: string };
+  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
+  /** Extra files per locale (core excluded): a standalone page ships these so its UI is not English. */
+  locales: Record<string, { files: string[]; bytes: number }>;
+  /** Size in bytes of every file listed above: lets the UI add up the UNION of files without double counting. */
+  sizes: Record<string, number>;
+}
+
+// Locales the standalone page needs (it opens in pt, see src/plugins/i18n.plugin.ts).
+const STANDALONE_LOCALES = [STANDALONE_LOCALE];
+
+/**
+ * Chunks holding the messages of `locale`: i18n.plugin turns `import.meta.glob('.../locales/*.yml')` into
+ * `"../../locales/pt.yml":()=>...import(`./virtual_intlify-i18n-3-x.js`)`, one entry per base file and per tool.
+ * Returns bundle file names (empty when the locale has no files).
+ */
+export function localeChunks(bundle: Bundle, locale: string): string[] {
+  const quote = '["\'`]';
+  const pattern = new RegExp(
+    `${quote}[^"'\`]*/locales/${locale}\\.yml${quote}\\s*:\\s*\\(\\)\\s*=>[^,]*?import\\(\\s*${quote}\\./([^"'\`]+\\.js)${quote}`,
+    'g',
+  );
+  const found = new Set<string>();
+  for (const [file, entry] of Object.entries(bundle)) {
+    if (entry.type !== 'chunk' || !entry.code?.includes(`/locales/${locale}.yml`)) continue;
+    const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/') + 1) : '';
+    for (const match of entry.code.matchAll(pattern)) {
+      if (bundle[dir + match[1]]) found.add(dir + match[1]);
+    }
+  }
+  return [...found];
+}
+
+// Binaries a standalone page cannot carry inline: they are fetched by URL at run time.
+const BINARY_EXT = /\.(wasm|onnx|bin|traineddata|traineddata\.gz|gz|data|mem|pb)$/i;
+
+// Web Workers are fetched by URL (new Worker(new URL(...))), which a single-file html cannot serve.
+const WORKER_FILE = /\.mjs$|(^|\/)[^/]*\.worker[-.][^/]*$/i;
+
+function sizeOf(entry: OutputEntry): number {
+  const content = entry.type === 'chunk' ? entry.code : entry.source;
+  if (typeof content === 'string') return Buffer.byteLength(content);
+  return content?.length ?? 0;
+}
+
+/** Size of each of `files` that exists in the bundle. */
+export function fileSizes(bundle: Bundle, files: Iterable<string>): Record<string, number> {
+  const sizes: Record<string, number> = {};
+  for (const file of files) if (bundle[file]) sizes[file] = sizeOf(bundle[file]);
+  return sizes;
+}
+
+function unpackableReason(file: string): string | undefined {
+  if (/\.wasm$/i.test(file)) return 'Usa WebAssembly (.wasm) carregado por URL, que não cabe dentro de um arquivo único.';
+  if (WORKER_FILE.test(file)) return `Usa um Web Worker (${file.split('/').pop()}) carregado por URL, que não cabe dentro de um arquivo único.`;
+  if (BINARY_EXT.test(file)) return `Carrega um arquivo binário (${file.split('/').pop()}) por URL.`;
+  return undefined;
+}
+
+/** Every file (chunks, CSS, assets) reachable from `entryFileName` through static and dynamic imports. */
+export function toolClosure(bundle: Bundle, entryFileName: string, options: ClosureOptions = {}): ClosureResult {
+  const { followDynamic = () => true, exclude } = options;
+  const seen = new Set<string>();
+  const walk = (file: string) => {
+    if (seen.has(file) || exclude?.has(file)) return;
+    const entry = bundle[file];
+    if (!entry) return;
+    seen.add(file);
+    if (entry.type !== 'chunk') return;
+    for (const imp of entry.imports ?? []) walk(imp);
+    for (const imp of entry.dynamicImports ?? []) if (followDynamic(imp)) walk(imp);
+    for (const css of entry.viteMetadata?.importedCss ?? []) walk(css);
+    for (const asset of entry.viteMetadata?.importedAssets ?? []) walk(asset);
+  };
+  walk(entryFileName);
+
+  const files = [...seen];
+  const bytes = files.reduce((sum, f) => sum + sizeOf(bundle[f]), 0);
+  const blocker = files.map(unpackableReason).find(Boolean);
+  return blocker ? { files, bytes, packable: false, reason: blocker } : { files, bytes, packable: true };
+}
+
+// Dynamic imports the app awaits at startup (top-level await in tools/index.ts): they ship with the core.
+const STARTUP_NAMES = ['tools-settings', 'VueMarkdown'];
+const startupPattern = (names: string[]) => new RegExp(`(^|/)(${names.join('|')})-[\\w-]+\\.js$`);
+const STARTUP_DYNAMIC = startupPattern(STARTUP_NAMES);
+
+/** Expected startup chunks that no file in the bundle matches (a rename would silently shrink the core). */
+export function missingStartupChunks(bundle: Bundle): string[] {
+  const files = Object.keys(bundle);
+  return STARTUP_NAMES.filter((name) => !files.some((f) => startupPattern([name]).test(f)));
+}
+
+/** Tool route -> source path of its component, read from src/tools/<dir>/index.ts. */
+function readToolComponents(toolsDir: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const dir of readdirSync(toolsDir)) {
+    const indexFile = resolve(toolsDir, dir, 'index.ts');
+    if (!existsSync(indexFile)) continue;
+    const src = readFileSync(indexFile, 'utf8');
+    const path = src.match(/\bpath:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    const component = src.match(/component:\s*\(\)\s*=>\s*import\(\s*['"`]\.\/([^'"`]+)['"`]\s*\)/)?.[1];
+    if (path && component) map.set(path, `/src/tools/${dir}/${component}`);
+  }
+  return map;
+}
+
+export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '../src/tools')): Plugin {
+  return {
+    name: 'virki:download-manifest',
+    apply: 'build',
+    generateBundle(_options, rawBundle) {
+      const bundle = rawBundle as unknown as Bundle;
+      const entryFile = Object.keys(bundle).find((f) => bundle[f].type === 'chunk' && bundle[f].isEntry);
+      if (!entryFile) throw new Error('virki:download-manifest: no entry chunk in the bundle');
+
+      const missing = missingStartupChunks(bundle);
+      if (missing.length) {
+        throw new Error(`virki:download-manifest: startup chunk(s) not found in the bundle: ${missing.join(', ')}. Update STARTUP_NAMES.`);
+      }
+
+      const core = toolClosure(bundle, entryFile, { followDynamic: (f) => STARTUP_DYNAMIC.test(f) });
+      const coreFiles = new Set(core.files);
+
+      const byFacade = new Map<string, string>();
+      for (const [file, entry] of Object.entries(bundle)) {
+        if (entry.type === 'chunk' && entry.facadeModuleId) byFacade.set(entry.facadeModuleId.replaceAll('\\', '/'), file);
+      }
+      const facadeFor = (srcPath: string) => [...byFacade].find(([id]) => id.endsWith(srcPath))?.[1];
+
+      const tools: DownloadManifest['tools'] = {};
+      for (const [path, srcPath] of readToolComponents(toolsDir)) {
+        const chunkFile = facadeFor(srcPath);
+        if (!chunkFile) {
+          this.warn(`virki:download-manifest: no chunk found for tool ${path} (${srcPath})`);
+          continue;
+        }
+        const { files, bytes, packable, reason } = toolClosure(bundle, chunkFile, { exclude: coreFiles });
+        tools[path] = packable ? { files, bytes, packable } : { files, bytes, packable, reason };
+      }
+
+      const locales: DownloadManifest['locales'] = {};
+      for (const locale of STANDALONE_LOCALES) {
+        const chunks = localeChunks(bundle, locale);
+        if (!chunks.length) throw new Error(`virki:download-manifest: no message chunk found for locale "${locale}"`);
+        const files = new Set<string>();
+        for (const chunk of chunks) for (const f of toolClosure(bundle, chunk, { exclude: coreFiles }).files) files.add(f);
+        locales[locale] = { files: [...files], bytes: [...files].reduce((sum, f) => sum + sizeOf(bundle[f]), 0) };
+      }
+
+      const listed = new Set<string>([...core.files, ...Object.values(tools).flatMap((t) => t.files), ...Object.values(locales).flatMap((l) => l.files)]);
+      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales, sizes: fileSizes(bundle, listed) };
+      this.emitFile({ type: 'asset', fileName: 'virki-download.json', source: JSON.stringify(manifest) });
+    },
+  };
+}

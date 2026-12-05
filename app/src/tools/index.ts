@@ -2,6 +2,7 @@ import type { ExternalTool, ToolCategory, ToolWithCategory, ToolsFilter } from '
 import { translate as t } from '@/plugins/i18n.plugin';
 import { appBaseUrl as base } from '@/utils/base-url';
 import { replacedPaths, subAppTools } from '@/external-tools';
+import { isStandalone } from '@/virki/download/standalone';
 
 const modules = import.meta.glob<true, string, ToolWithCategory>('./*/index.ts', { eager: true, import: 'tool' });
 
@@ -9,13 +10,22 @@ const modules = import.meta.glob<true, string, ToolWithCategory>('./*/index.ts',
 // most one network round-trip instead of two sequential ones. tools-settings.json is
 // imported dynamically for the same reason: a static import would evaluate (and fetch)
 // it before this module's own fetches start.
+// Optional JSON config next to the app. Standalone (downloaded) pages have no server, so they skip the fetch.
+async function fetchOptionalJson<T>(file: string, fallback: T): Promise<T> {
+  if (isStandalone()) {
+    return fallback;
+  }
+  try {
+    const response = await fetch(`${base}${file}`);
+    return response.ok ? ((await response.json()) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const [filterConfig, externalTools, { toolsSettings, isOfflineMode }] = await Promise.all([
-  fetch(`${base}tools-filter.json`)
-    .then((response) => (response.ok ? (response.json() as Promise<ToolsFilter>) : ({} as ToolsFilter)))
-    .catch(() => ({}) as ToolsFilter),
-  fetch(`${base}external-tools.json`)
-    .then((response) => (response.ok ? (response.json() as Promise<ExternalTool[]>) : ([] as ExternalTool[])))
-    .catch(() => [] as ExternalTool[]),
+  fetchOptionalJson<ToolsFilter>('tools-filter.json', {}),
+  fetchOptionalJson<ExternalTool[]>('external-tools.json', []),
   import('@/tools-settings'),
 ]);
 
