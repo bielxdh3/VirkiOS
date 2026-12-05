@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="theme-color" content="#f1f5f9" />
@@ -7,24 +7,25 @@
       html { color-scheme: light; }
       html.dark { color-scheme: dark; }
       html, body { background-color: #f1f5f9; }
-      html.dark, html.dark body { background-color: #1c1c1c; }
+      html.dark, html.dark body { background-color: #0E0F14; }
     </style>
     <script>
       (function () {
         try {
-          var mode = localStorage.getItem('vueuse-color-scheme') || 'auto';
+          var mode = localStorage.getItem('vueuse-color-scheme') || 'dark';
           if (mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) {
             document.documentElement.classList.add('dark');
-            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1c1c1c');
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0E0F14');
           }
         }
         catch (e) {}
       })();
     </script>
-    <link rel="icon" href="favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" href="favicon.ico" sizes="48x48" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Virki OS</title>
-    <meta name="description" content="Virki OS - Portal de ferramentas no navegador." />
+    <title>Virki OS - Ferramentas que rodam no seu navegador</title>
+    <meta name="description" content="Virki OS - Ferramentas que rodam no seu navegador. PDF, imagem, texto, dados e mais, sem enviar nada para servidores." />
     <meta property="og:title" content="Virki OS" />
     <meta property="og:site_name" content="Virki OS" />
     <link rel="author" href="humans.txt" />

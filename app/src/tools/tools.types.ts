@@ -52,4 +52,4 @@ export interface ToolsFilter {
   includeToolsFilterRegex?: string;
 }
 
-export type ToolWithCategory = Tool & { category: string };
+export type ToolWithCategory = Tool & { category: string; rawCategory?: string };

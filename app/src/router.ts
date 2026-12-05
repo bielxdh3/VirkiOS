@@ -6,6 +6,7 @@ import NotFound from './pages/404.page.vue';
 import { tools } from './tools';
 import { config } from './config';
 import { useAppTheme } from './ui/theme/themes';
+import { useRecentTools } from './virki/recent.store';
 
 // Conditional dynamic import: import.meta.env.DEV is statically false in production
 // builds, so the demo gallery (and everything it imports: c-markdown, markdown-it, …)
@@ -21,6 +22,7 @@ const toolsRoutes = tools.map(({ path, name, component, ...config }) => ({
   // Sub-app tools (src/external-tools): full page load, the route belongs to another app (nginx proxy).
   beforeEnter: config.externalUrl
     ? () => {
+        useRecentTools().recordVisit(path);
         window.location.assign(config.externalUrl as string);
         return false;
       }
@@ -55,6 +57,11 @@ const router = createRouter({
       name: 'about',
       component: () => import('./pages/About.vue'),
     },
+    {
+      path: '/c/:category/:sub?',
+      name: 'category',
+      component: () => import('./virki/CategoryPage.vue'),
+    },
     ...toolsRoutes,
     ...toolsRedirectRoutes,
     ...demoRoutes,
@@ -86,7 +93,10 @@ router.beforeEach((to, from) => {
   }
 });
 
-router.afterEach(() => {
+router.afterEach((to) => {
+  if (to.meta.isTool && !to.meta.externalUrl) {
+    useRecentTools().recordVisit(to.path);
+  }
   if (loaderTimeoutId) {
     clearTimeout(loaderTimeoutId);
     loaderTimeoutId = null;

@@ -4,8 +4,8 @@ import { useStyleStore } from '@/stores/style.store';
 
 const themeVars = useThemeVars();
 const styleStore = useStyleStore();
-const { isMenuCollapsed, isSmallScreen } = toRefs(styleStore);
-const siderPosition = computed(() => (isSmallScreen.value ? 'absolute' : 'static'));
+const { isMenuCollapsed, isNarrowLayout } = toRefs(styleStore);
+const siderPosition = computed(() => (isNarrowLayout.value ? 'absolute' : 'static'));
 
 // Reactive window width
 const windowWidth = ref(window.innerWidth);
@@ -25,20 +25,20 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateWindowWidth);
 });
 
-// Use 12.5% of window width, but ensure it's at least 240px
-const siderContentWidth = computed(() => Math.max(240, windowWidth.value * 0.125));
+// Fixed 248px sidebar (Virki OS design)
+const siderContentWidth = ref(248);
 
 // Small screens: the menu is a full-width panel below the top bar that fades
 // in/out (see styles below) instead of naive-ui's width-collapse, which
 // re-lays-out the page on every animation frame.
 const siderWidth = computed(() => {
-  if (isSmallScreen.value) {
+  if (isNarrowLayout.value) {
     return windowWidth.value;
   }
   return isMenuCollapsed.value ? 0 : siderContentWidth.value;
 });
-const siderCollapsed = computed(() => (isSmallScreen.value ? false : isMenuCollapsed.value));
-const isDrawerOpen = computed(() => isSmallScreen.value && !isMenuCollapsed.value);
+const siderCollapsed = computed(() => (isNarrowLayout.value ? false : isMenuCollapsed.value));
+const isDrawerOpen = computed(() => isNarrowLayout.value && !isMenuCollapsed.value);
 
 // Native-drawer touch: lock the page scroll while the drawer is open
 watchEffect(() => {
@@ -51,7 +51,7 @@ const route = useRoute();
 watch(
   () => route.path,
   () => {
-    if (isSmallScreen.value) {
+    if (isNarrowLayout.value) {
       isMenuCollapsed.value = true;
     }
   },
@@ -62,7 +62,7 @@ onUnmounted(() => {
 
 // The scroll container is pinned to the expanded width so the sider width
 // transition clips the menu instead of re-wrapping every item on each frame.
-const siderContentWidthPx = computed(() => `${siderContentWidth.value}px`);
+const siderContentWidthPx = computed(() => (isNarrowLayout.value ? '100%' : `${siderContentWidth.value}px`));
 </script>
 
 <template>
@@ -107,8 +107,8 @@ const siderContentWidthPx = computed(() => `${siderContentWidth.value}px`);
   ::v-deep(.n-layout-scroll-container) {
     padding: 26px;
 
-    // Same breakpoint as styleStore.isSmallScreen
-    @media (max-width: 700px) {
+    // Same breakpoint as styleStore.isNarrowLayout
+    @media (max-width: 900px) {
       padding: 13px;
     }
   }

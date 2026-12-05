@@ -73,6 +73,6 @@ export const { themes: appThemes, useTheme: useAppTheme } = defineThemes({
       colorPressed: '#e57272',
       colorFaded: '#e8808029',
     },
-    loading_background: '#1c1c1c',
+    loading_background: '#0E0F14',
   },
 });

@@ -8,16 +8,22 @@ export const useStyleStore = defineStore('style', {
   state: () => {
     // Same storage key + values ('auto' | 'light' | 'dark') as VueUse useDark,
     // which the pre-paint script in index.html reads before Vue mounts.
-    const themeMode = useColorMode({ emitAuto: true });
+    const themeMode = useColorMode({ emitAuto: true, initialValue: 'dark' });
     const prefersDark = usePreferredDark();
     const isDarkTheme = computed(() => (themeMode.value === 'auto' ? prefersDark.value : themeMode.value === 'dark'));
     const toggleDark = () => {
       themeMode.value = isDarkTheme.value ? 'light' : 'dark';
     };
     const isSmallScreen = useMediaQuery('(max-width: 700px)');
-    const isMenuCollapsed = useITStorage('isMenuCollapsed', isSmallScreen.value) as Ref<boolean>;
+    // Drawer layout (sidebar becomes a drawer) below 900px; tools keep using isSmallScreen (700px)
+    const isNarrowLayout = useMediaQuery('(max-width: 900px)');
+    const isMenuCollapsed = useITStorage('isMenuCollapsed', isNarrowLayout.value) as Ref<boolean>;
+    // A saved "open" state must never cover the content on load in the drawer layout
+    if (isNarrowLayout.value) {
+      isMenuCollapsed.value = true;
+    }
 
-    watch(isSmallScreen, (v) => (isMenuCollapsed.value = v));
+    watch(isNarrowLayout, (v) => (isMenuCollapsed.value = v));
 
     // Keep browser UI (iOS Safari chrome, PWA title bar) matching the app background
     watch(
@@ -30,7 +36,7 @@ export const useStyleStore = defineStore('style', {
           | undefined;
         document
           .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', themeColor ?? (isDark ? '#1c1c1c' : '#f1f5f9'));
+          ?.setAttribute('content', themeColor ?? (isDark ? '#0E0F14' : '#f1f5f9'));
       },
       { immediate: true },
     );
@@ -41,6 +47,7 @@ export const useStyleStore = defineStore('style', {
       toggleDark,
       isMenuCollapsed,
       isSmallScreen,
+      isNarrowLayout,
     };
   },
 });

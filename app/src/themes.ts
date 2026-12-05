@@ -5,6 +5,8 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     // Keep <body> the same color as the Layout background: Safari 26+ ignores
     // theme-color and derives its browser chrome tint from the body background.
     bodyColor: '#f1f5f9',
+    fontFamily: 'Inter, system-ui, sans-serif',
+    fontFamilyMono: "'JetBrains Mono', monospace",
   },
 
   Menu: {
@@ -22,16 +24,18 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
 
 export const darkThemeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#1ea54cFF',
-    primaryColorHover: '#36AD6AFF',
-    primaryColorPressed: '#0C7A43FF',
-    primaryColorSuppl: '#36AD6AFF',
+    primaryColor: '#4FA8FF',
+    primaryColorHover: '#6EB6FF',
+    primaryColorPressed: '#2F8BE6',
+    primaryColorSuppl: '#6EB6FF',
     // Match the Layout background (see lightThemeOverrides.common.bodyColor)
-    bodyColor: '#1c1c1c',
+    bodyColor: '#0E0F14',
+    fontFamily: 'Inter, system-ui, sans-serif',
+    fontFamilyMono: "'JetBrains Mono', monospace",
   },
 
   Notification: {
-    color: '#333333',
+    color: '#1D2029',
   },
 
   AutoComplete: {
@@ -45,13 +49,13 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
   },
 
   Layout: {
-    color: '#1c1c1c',
-    siderColor: '#232323',
+    color: '#0E0F14',
+    siderColor: '#121319',
     siderBorderColor: 'transparent',
   },
 
   Card: {
-    color: '#232323',
+    color: '#16181F',
     borderColor: '#282828',
   },
 
