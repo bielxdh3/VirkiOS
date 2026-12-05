@@ -1,3 +1,4 @@
+import bento from '../external-tools/bentopdf.json';
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, classify, groupByTaxonomy, slugify } from './taxonomy';
 
@@ -40,5 +41,16 @@ describe('taxonomy', () => {
   it('slugify', () => {
     expect(slugify('Editar e assinar')).toBe('editar-e-assinar');
     expect(slugify('Segurança')).toBe('seguranca');
+  });
+
+  it('regras refinadas de PDF', () => {
+    expect(classify({ path: '/pdf/text-color', category: 'PDF' }).subcategory).toBe('Editar e assinar');
+    expect(classify({ path: '/pdf/remove-restrictions', category: 'PDF' }).subcategory).toBe('Segurança');
+  });
+
+  it('poucos PDFs em Outros', () => {
+    const outros = bento.tools.filter(tl => classify(tl).subcategory === 'Outros');
+    expect(outros.map(tl => tl.path)).toEqual(expect.any(Array));
+    expect(outros.length).toBeLessThanOrEqual(5);
   });
 });

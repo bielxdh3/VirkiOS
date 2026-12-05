@@ -56,16 +56,17 @@ const UPSTREAM_MAP: Record<string, Classified> = {
 };
 
 const PDF_RULES: [string, RegExp][] = [
-  ['Segurança', /encrypt|decrypt|protect|unlock|password|redact|sanitiz|permission/],
-  ['OCR e texto', /ocr|text|extract-text/],
-  ['Editar e assinar', /edit|sign|annotat|watermark|form|stamp|header|footer|number/],
-  ['Converter', /-to-|to-pdf|pdf-to|convert/],
-  ['Organizar', /merge|split|rotate|reorder|organiz|delete|remove-page|extract|crop|compress/],
+  ['Segurança', /encrypt|decrypt|protect|unlock|password|redact|sanitiz|permission|remove-restrictions|remove-metadata|metadata|flatten/],
+  ['OCR e texto', /ocr|extract-text|pdf-to-text|text-to-pdf/],
+  ['Editar e assinar', /edit|sign|annotat|watermark|form|stamp|header|footer|number|text-color|bookmark|table-of-contents|invert-colors|scanner-effect|overlay|layers|attachment|add-blank-page|deskew|repair|compare|background|color/],
+  ['Converter', /-to-|to-pdf|pdf-to|convert|rasterize|greyscale|grayscale|linearize/],
+  ['Organizar', /merge|split|rotate|reorder|organiz|delete|remove-page|extract|crop|compress|n-up|booklet|reverse|divide|posterize|multi-tool|workflow|page/],
 ];
 
 export function classify(tool: { path: string; category: string }): Classified {
   if (tool.category === 'PDF') {
-    const match = PDF_RULES.find(([, re]) => re.test(tool.path));
+    const slug = tool.path.replace(/^\/pdf\//, '');
+    const match = PDF_RULES.find(([, re]) => re.test(slug));
     return { category: 'pdf', subcategory: match ? match[0] : 'Outros' };
   }
   const mapped = Object.hasOwn(UPSTREAM_MAP, tool.category) ? UPSTREAM_MAP[tool.category] : undefined;
