@@ -7,6 +7,8 @@ import { CATEGORIES, type CategoryId, categoryById, classifyTool } from './taxon
 import { useRecentTools } from './recent.store';
 import { useToolStore } from '@/tools/tools.store';
 import { useFlexSearch } from '@/composable/flexSearch';
+import { showcaseApps } from '@/external-tools';
+import IconExternalLink from '~icons/tabler/external-link';
 
 const router = useRouter();
 const toolStore = useToolStore();
@@ -171,6 +173,19 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
     </div>
     <p v-else class="empty">Comece pela busca acima</p>
 
+    <template v-if="showcaseApps.length">
+      <h2>Outras ferramentas legais</h2>
+      <div class="showcase">
+        <a v-for="app in showcaseApps" :key="app.url" :href="app.url" class="card showcase-card">
+          <span class="showcase-icon"><IconExternalLink /></span>
+          <div class="card-text">
+            <div class="card-name">{{ app.name }}</div>
+            <div class="card-sub">{{ app.description }}</div>
+          </div>
+        </a>
+      </div>
+    </template>
+
     <div class="shortcuts">
       <span><kbd>Ctrl K</kbd> buscar</span>
       <span><kbd>/</kbd> filtrar categoria</span>
@@ -203,6 +218,10 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .card-name { font-size: 14px; font-weight: 500; }
 .card-sub { font-size: 12px; color: var(--vk-text-2); }
 .empty { color: var(--vk-text-2); }
+.showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.showcase-card { border: 1px dashed var(--vk-border); }
+.showcase-card .card-sub { white-space: normal; }
+.showcase-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--vk-brand); background: color-mix(in srgb, var(--vk-brand) 16%, transparent); }
 .shortcuts { display: flex; gap: 20px; margin-top: 32px; font-size: 12px; color: var(--vk-text-2); }
 .shortcuts kbd { margin-right: 6px; }
 @media (max-width: 600px) { .chip, .shortcuts { display: none; } input { font-size: 16px; } }

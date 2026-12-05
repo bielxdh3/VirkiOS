@@ -1,9 +1,10 @@
 {
   "prefix": "/cyberchef/",
+  "showcase": true,
   "tools": [
     {
       "name": "CyberChef",
-      "description": "The Cyber Swiss Army Knife: encode, decode, hash, cipher and analyze data with drag-and-drop recipes.",
+      "description": "Canivete suíço de dados: encadeie centenas de operações (codificar, decodificar, hash, cifras) em receitas.",
       "path": "/cyberchef/",
       "keywords": [
         "cyberchef",

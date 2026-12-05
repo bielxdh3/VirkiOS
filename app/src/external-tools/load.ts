@@ -17,6 +17,11 @@ export interface SubAppTool {
 }
 
 export interface SubAppMenu {
+  /**
+   * App inteiro (ex.: CyberChef) em vez de ferramenta solta: nao entra no menu nem na busca,
+   * aparece em "Outras ferramentas legais" na home.
+   */
+  showcase?: boolean;
   /** Prefixo do sub-app, com barras (ex.: /pdf/). Usado pelo nginx e pelo service worker. */
   prefix: string;
   tools: SubAppTool[];
@@ -34,15 +39,23 @@ export interface ExternalSubAppTool {
   component: () => Promise<Component>;
 }
 
+export interface ShowcaseApp {
+  name: string;
+  description: string;
+  /** Rota absoluta do app na mesma origem (navegacao completa). */
+  url: string;
+}
+
 export function loadSubAppTools(
   menus: SubAppMenu[],
   extras: { icon: Component; component: () => Promise<Component> },
-): { tools: ExternalSubAppTool[]; replacedPaths: Set<string> } {
+): { tools: ExternalSubAppTool[]; replacedPaths: Set<string>; showcase: ShowcaseApp[] } {
   const tools: ExternalSubAppTool[] = [];
+  const showcase: ShowcaseApp[] = [];
   const replacedPaths = new Set<string>();
   const seenPaths = new Set<string>();
 
-  for (const { prefix, tools: menuTools } of menus) {
+  for (const { prefix, tools: menuTools, showcase: isShowcase } of menus) {
     for (const tool of menuTools) {
       if (!tool.path.startsWith(prefix)) {
         throw new Error(`external tool "${tool.name}": path ${tool.path} is outside the sub-app prefix ${prefix}`);
@@ -51,6 +64,10 @@ export function loadSubAppTools(
         throw new Error(`external tool "${tool.name}": duplicated path ${tool.path}`);
       }
       seenPaths.add(tool.path);
+      if (isShowcase) {
+        showcase.push({ name: tool.name, description: tool.description ?? '', url: tool.path });
+        continue;
+      }
       if (tool.replaces) {
         replacedPaths.add(tool.replaces);
       }
@@ -67,7 +84,7 @@ export function loadSubAppTools(
     }
   }
 
-  return { tools, replacedPaths };
+  return { tools, replacedPaths, showcase };
 }
 
 /**
