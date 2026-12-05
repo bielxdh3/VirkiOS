@@ -182,6 +182,17 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
+          // Last on purpose: css and binaries (.onnx, .traineddata, ...) saved by "Baixar" under
+          // virki-offline. They are fetch()ed, so request.destination is '' and no rule above
+          // matches them; anything under the assets dir that reaches here is served from that cache.
+          {
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes('/assets/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'virki-offline',
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
         ],
       },
       strategies: 'generateSW',

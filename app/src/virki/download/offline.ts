@@ -3,7 +3,8 @@ import type { Ref } from 'vue';
 import { appBaseUrl } from '@/utils/base-url';
 
 // Cache names shared with the runtime caches in vite.config.ts: the service worker answers
-// script/worker and .wasm requests for same-origin URLs from them (CacheFirst).
+// script/worker and .wasm requests for same-origin URLs from them (CacheFirst); a last rule
+// serves everything else under the assets dir from OTHER_CACHE.
 const CHUNKS_CACHE = 'app-chunks';
 const WASM_CACHE = 'app-wasm';
 const OTHER_CACHE = 'virki-offline';
@@ -40,7 +41,7 @@ export function offlinePaths(): Ref<string[]> {
 }
 
 function cacheNameFor(file: string): string {
-  if (file.endsWith('.js')) {
+  if (file.endsWith('.js') || file.endsWith('.mjs')) {
     return CHUNKS_CACHE;
   }
   if (file.endsWith('.wasm')) {
@@ -93,8 +94,16 @@ export async function saveOffline(
     if (!res.ok) {
       throw new Error(`Could not download ${file} (${res.status})`);
     }
+    // A missing file behind the SPA fallback answers 200 with index.html; never cache that as code.
+    if (!file.endsWith('.css') && (res.headers.get('content-type') ?? '').toLowerCase().includes('text/html')) {
+      throw new Error(`Unexpected HTML response for ${file}`);
+    }
     const cache = await caches.open(cacheNameFor(file));
-    await cache.put(url, res);
+    try {
+      await cache.put(url, res);
+    } catch (error) {
+      throw new Error(`Could not save ${file} offline (storage may be full)`, { cause: error });
+    }
     done += 1;
     onProgress(done, list.length);
     await yieldToEventLoop();
