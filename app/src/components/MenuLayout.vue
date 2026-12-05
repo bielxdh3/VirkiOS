@@ -62,7 +62,7 @@ onUnmounted(() => {
 
 // The scroll container is pinned to the expanded width so the sider width
 // transition clips the menu instead of re-wrapping every item on each frame.
-const siderContentWidthPx = computed(() => `${siderContentWidth.value}px`);
+const siderContentWidthPx = computed(() => (isNarrowLayout.value ? '100%' : `${siderContentWidth.value}px`));
 </script>
 
 <template>

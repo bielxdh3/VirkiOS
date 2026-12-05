@@ -9,8 +9,9 @@ const tools = [
   { name: 'JSON prettify', path: '/json-prettify', category: 'JSON', description: 'Formatar json' },
 ];
 const recent = { value: [] as typeof tools };
+const favorites = { value: [] as typeof tools };
 
-vi.mock('@/tools/tools.store', () => ({ useToolStore: () => ({ tools }) }));
+vi.mock('@/tools/tools.store', () => ({ useToolStore: () => ({ tools, favoriteTools: favorites.value }) }));
 vi.mock('./recent.store', () => ({ useRecentTools: () => reactive({ recentTools: computed(() => recent.value) }) }));
 
 import HomeConsole from './HomeConsole.vue';

@@ -1,12 +1,13 @@
 import { useStorage } from '@vueuse/core';
 import { defineStore } from 'pinia';
 import { computed } from 'vue';
-import { tools } from '@/tools';
+import { useToolStore } from '@/tools/tools.store';
 import type { ToolWithCategory } from '@/tools/tools.types';
 
 const MAX_RECENT = 12;
 
 export const useRecentTools = defineStore('virkiRecentTools', () => {
+  const toolStore = useToolStore();
   const recentPaths = useStorage<string[]>('virkiRecentTools', [], undefined, {
     flush: 'sync',
     serializer: {
@@ -28,7 +29,7 @@ export const useRecentTools = defineStore('virkiRecentTools', () => {
 
   const recentTools = computed<ToolWithCategory[]>(() =>
     recentPaths.value
-      .map((path) => tools.find((tool) => tool.path === path))
+      .map((path) => toolStore.tools.find((tool) => tool.path === path))
       .filter((tool): tool is ToolWithCategory => Boolean(tool)),
   );
 

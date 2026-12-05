@@ -18,6 +18,10 @@ export const useStyleStore = defineStore('style', {
     // Drawer layout (sidebar becomes a drawer) below 900px; tools keep using isSmallScreen (700px)
     const isNarrowLayout = useMediaQuery('(max-width: 900px)');
     const isMenuCollapsed = useITStorage('isMenuCollapsed', isNarrowLayout.value) as Ref<boolean>;
+    // A saved "open" state must never cover the content on load in the drawer layout
+    if (isNarrowLayout.value) {
+      isMenuCollapsed.value = true;
+    }
 
     watch(isNarrowLayout, (v) => (isMenuCollapsed.value = v));
 

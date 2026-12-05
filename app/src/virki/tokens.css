@@ -16,3 +16,13 @@ body {
   font-family: var(--vk-font);
   font-size: 14px;
 }
+
+.vk-enter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: var(--vk-brand);
+  color: var(--vk-bg);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}

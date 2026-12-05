@@ -2,12 +2,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 
-vi.mock('@/tools', () => ({
-  tools: Array.from({ length: 14 }, (_, i) => ({ path: `/t${i}`, name: `T${i}`, category: 'Dev' })).concat([
-    { path: 'a', name: 'A', category: 'Dev' },
-    { path: 'b', name: 'B', category: 'Dev' },
-  ]),
-}));
+const mockTools = [
+  ...Array.from({ length: 14 }, (_, i) => ({ path: `/t${i}`, name: `T${i}`, category: 'Dev' })),
+  { path: 'a', name: 'A', category: 'Dev' },
+  { path: 'b', name: 'B', category: 'Dev' },
+  { path: '/tr', name: 'Nome traduzido', category: 'Dev' },
+];
+
+vi.mock('@/tools/tools.store', () => ({ useToolStore: () => ({ tools: mockTools }) }));
 
 import { useRecentTools } from './recent.store';
 
@@ -45,6 +47,12 @@ describe('recent store', () => {
     s.recordVisit('a');
     s.recordVisit('/nope');
     expect(s.recentTools.map((t) => t.path)).toEqual(['a']);
+  });
+
+  it('maps recents through the tool store (translated name)', () => {
+    const s = useRecentTools();
+    s.recordVisit('/tr');
+    expect(s.recentTools[0].name).toBe('Nome traduzido');
   });
 
   it('survives corrupt localStorage', () => {

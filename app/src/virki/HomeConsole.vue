@@ -3,7 +3,7 @@ import IconSearch from '~icons/tabler/search';
 import { useEventListener } from '@vueuse/core';
 import CategoryIcon from './CategoryIcon.vue';
 import ToolRow from './ToolRow.vue';
-import { CATEGORIES, classify } from './taxonomy';
+import { CATEGORIES, type CategoryId, categoryById, classifyTool } from './taxonomy';
 import { useRecentTools } from './recent.store';
 import { useToolStore } from '@/tools/tools.store';
 import { useFlexSearch } from '@/composable/flexSearch';
@@ -12,6 +12,7 @@ const router = useRouter();
 const toolStore = useToolStore();
 const recentStore = useRecentTools();
 const recentTools = computed(() => recentStore.recentTools);
+const favoriteTools = computed(() => toolStore.favoriteTools.slice(0, 6));
 
 const query = ref('');
 const activeIndex = ref(0);
@@ -83,7 +84,7 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
 const groups = computed(() => {
   const map = new Map<string, typeof recentTools.value>();
   for (const tool of recentTools.value) {
-    const { category } = classify({ path: tool.path, category: tool.rawCategory ?? tool.category });
+    const { category } = classifyTool(tool);
     const list = map.get(category) ?? [];
     if (list.length < 4) {
       list.push(tool);
@@ -91,13 +92,12 @@ const groups = computed(() => {
     map.set(category, list);
   }
   return [...map.entries()].slice(0, 3).flatMap(([id, items]) => {
-    const category = CATEGORIES.find((c) => c.id === id);
-    return category ? [{ category, items }] : [];
+    return [{ category: categoryById(id as CategoryId), items }];
   });
 });
 
 function subOf(tool: { path: string; category: string; rawCategory?: string }) {
-  return classify({ path: tool.path, category: tool.rawCategory ?? tool.category }).subcategory;
+  return classifyTool(tool).subcategory;
 }
 </script>
 
@@ -130,10 +130,23 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         <div v-else-if="r.category" class="cat-row" :class="{ active: i === activeIndex }">
           <CategoryIcon :category="r.category.id" :size="34" :solid="i === activeIndex" />
           <span class="cat-name">{{ r.category.label }}</span>
-          <span v-if="i === activeIndex" class="enter">Enter</span>
+          <span v-if="i === activeIndex" class="vk-enter">Enter</span>
         </div>
       </router-link>
     </div>
+
+    <template v-if="favoriteTools.length">
+      <h2>Favoritas</h2>
+      <div class="favorites">
+        <router-link v-for="tool in favoriteTools" :key="tool.path" :to="tool.path" class="card">
+          <CategoryIcon :category="classifyTool(tool).category" :size="30" solid />
+          <div class="card-text">
+            <div class="card-name">{{ tool.name }}</div>
+            <div class="card-sub">{{ subOf(tool) }}</div>
+          </div>
+        </router-link>
+      </div>
+    </template>
 
     <h2>Recentes</h2>
     <div v-if="groups.length" class="groups">
@@ -179,7 +192,8 @@ input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--vk
 .cat-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; color: var(--vk-text); }
 .cat-row.active { background: var(--vk-surface-active); }
 .cat-name { flex: 1; font-size: 15px; font-weight: 500; }
-.enter { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--vk-brand); color: var(--vk-bg); padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+.favorites { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .favorites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 900px) { .groups { grid-template-columns: 1fr; } }
 .group { padding: 12px; border: 1px solid; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; }

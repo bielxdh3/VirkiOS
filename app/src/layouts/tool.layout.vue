@@ -15,7 +15,7 @@ import { useTheme } from '../ui/c-link/c-link.theme';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import type { Tool } from '@/tools/tools.types';
 import CategoryIcon from '@/virki/CategoryIcon.vue';
-import { CATEGORIES, classify, slugify } from '@/virki/taxonomy';
+import { categoryById, classifyTool, slugify } from '@/virki/taxonomy';
 
 const route = useRoute();
 
@@ -80,9 +80,9 @@ const toolFooter = computed<string>(() => {
 });
 // route.meta spreads the untranslated tool config, so `category` is the upstream value.
 const classified = computed(() =>
-  classify({ path: route.path, category: String(route.meta.category || 'Development') }),
+  classifyTool({ path: route.path, category: String(route.meta.category ?? ''), rawCategory: route.meta.rawCategory as string | undefined }),
 );
-const categoryLabel = computed(() => CATEGORIES.find((c) => c.id === classified.value.category)?.label ?? '');
+const categoryLabel = computed(() => categoryById(classified.value.category).label);
 const themeVars = useThemeVars();
 
 const linkTheme = useTheme();
