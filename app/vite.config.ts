@@ -26,6 +26,7 @@ import Sitemap from 'vite-plugin-sitemap';
 
 import { visualizer } from 'rollup-plugin-visualizer';
 import { subAppNavigationDenylist } from './src/external-tools/load';
+import { virkiDownloadManifest } from './build/virki-download-plugin';
 
 // Where the app will be served from. The build itself is path-agnostic -- `base` below is
 // relative, so every asset URL is resolved against the file that references it -- and this
@@ -234,6 +235,7 @@ export default defineConfig({
     nodePolyfills(),
     wasm(),
     visualizer(),
+    virkiDownloadManifest(),
     hostname
       ? Sitemap({
           hostname,

@@ -1,0 +1,122 @@
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Plugin } from 'vite';
+
+type OutputEntry = {
+  type: 'chunk' | 'asset';
+  code?: string;
+  source?: string | Uint8Array;
+  imports?: string[];
+  dynamicImports?: string[];
+  isEntry?: boolean;
+  fileName?: string;
+  facadeModuleId?: string | null;
+  viteMetadata?: { importedCss?: Set<string>; importedAssets?: Set<string> };
+};
+type Bundle = Record<string, OutputEntry>;
+
+export interface ClosureResult {
+  files: string[];
+  bytes: number;
+  packable: boolean;
+  reason?: string;
+}
+
+export interface ClosureOptions {
+  /** Whether to follow the dynamic import of `file`. Default: always. */
+  followDynamic?: (file: string) => boolean;
+  /** Files already provided elsewhere (the shared core): not walked and not counted. */
+  exclude?: ReadonlySet<string>;
+}
+
+export interface DownloadManifest {
+  core: { files: string[]; bytes: number };
+  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
+}
+
+// Binaries a standalone page cannot carry inline: they are fetched by URL at run time.
+const BINARY_EXT = /\.(wasm|onnx|bin|traineddata|traineddata\.gz|data|mem|pb)$/i;
+
+function sizeOf(entry: OutputEntry): number {
+  const content = entry.type === 'chunk' ? entry.code : entry.source;
+  if (typeof content === 'string') return Buffer.byteLength(content);
+  return content?.length ?? 0;
+}
+
+function unpackableReason(file: string): string | undefined {
+  if (/\.wasm$/i.test(file)) return 'Usa WebAssembly (.wasm) carregado por URL, que não cabe dentro de um arquivo único.';
+  if (BINARY_EXT.test(file)) return `Carrega um arquivo binário (${file.split('/').pop()}) por URL.`;
+  return undefined;
+}
+
+/** Every file (chunks, CSS, assets) reachable from `entryFileName` through static and dynamic imports. */
+export function toolClosure(bundle: Bundle, entryFileName: string, options: ClosureOptions = {}): ClosureResult {
+  const { followDynamic = () => true, exclude } = options;
+  const seen = new Set<string>();
+  const walk = (file: string) => {
+    if (seen.has(file) || exclude?.has(file)) return;
+    const entry = bundle[file];
+    if (!entry) return;
+    seen.add(file);
+    if (entry.type !== 'chunk') return;
+    for (const imp of entry.imports ?? []) walk(imp);
+    for (const imp of entry.dynamicImports ?? []) if (followDynamic(imp)) walk(imp);
+    for (const css of entry.viteMetadata?.importedCss ?? []) walk(css);
+    for (const asset of entry.viteMetadata?.importedAssets ?? []) walk(asset);
+  };
+  walk(entryFileName);
+
+  const files = [...seen];
+  const bytes = files.reduce((sum, f) => sum + sizeOf(bundle[f]), 0);
+  const blocker = files.map(unpackableReason).find(Boolean);
+  return blocker ? { files, bytes, packable: false, reason: blocker } : { files, bytes, packable: true };
+}
+
+// Dynamic imports the app awaits at startup (top-level await in tools/index.ts): they ship with the core.
+const STARTUP_DYNAMIC = /(^|\/)(tools-settings|VueMarkdown)-[\w-]+\.js$/;
+
+/** Tool route -> source path of its component, read from src/tools/<dir>/index.ts. */
+function readToolComponents(toolsDir: string): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const dir of readdirSync(toolsDir)) {
+    const indexFile = resolve(toolsDir, dir, 'index.ts');
+    if (!existsSync(indexFile)) continue;
+    const src = readFileSync(indexFile, 'utf8');
+    const path = src.match(/\bpath:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    const component = src.match(/component:\s*\(\)\s*=>\s*import\(\s*['"`]\.\/([^'"`]+)['"`]\s*\)/)?.[1];
+    if (path && component) map.set(path, `/src/tools/${dir}/${component}`);
+  }
+  return map;
+}
+
+export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '../src/tools')): Plugin {
+  return {
+    name: 'virki:download-manifest',
+    apply: 'build',
+    generateBundle(_options, rawBundle) {
+      const bundle = rawBundle as unknown as Bundle;
+      const entryFile = Object.keys(bundle).find((f) => bundle[f].type === 'chunk' && bundle[f].isEntry);
+      if (!entryFile) throw new Error('virki:download-manifest: no entry chunk in the bundle');
+
+      const core = toolClosure(bundle, entryFile, { followDynamic: (f) => STARTUP_DYNAMIC.test(f) });
+      const coreFiles = new Set(core.files);
+
+      const byFacade = new Map<string, string>();
+      for (const [file, entry] of Object.entries(bundle)) {
+        if (entry.type === 'chunk' && entry.facadeModuleId) byFacade.set(entry.facadeModuleId.replaceAll('\\', '/'), file);
+      }
+      const facadeFor = (srcPath: string) => [...byFacade].find(([id]) => id.endsWith(srcPath))?.[1];
+
+      const tools: DownloadManifest['tools'] = {};
+      for (const [path, srcPath] of readToolComponents(toolsDir)) {
+        const chunkFile = facadeFor(srcPath);
+        if (!chunkFile) continue;
+        const { files, bytes, packable, reason } = toolClosure(bundle, chunkFile, { exclude: coreFiles });
+        tools[path] = packable ? { files, bytes, packable } : { files, bytes, packable, reason };
+      }
+
+      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes }, tools };
+      this.emitFile({ type: 'asset', fileName: 'virki-download.json', source: JSON.stringify(manifest) });
+    },
+  };
+}
