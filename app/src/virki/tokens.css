@@ -10,7 +10,7 @@
   --vk-sidebar-width: 248px;
   --vk-font: 'Sora', system-ui, sans-serif;
   --vk-fs: 14px;
-  --vk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --vk-ease: cubic-bezier(0.22, 1.15, 0.36, 1);
   --vk-ok: #5FD38D;
   --vk-warn: #F0A35E;
   --vk-surface-2: #30343F;

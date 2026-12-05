@@ -16,5 +16,6 @@ describe('tema Virki', () => {
   it('tokens.css contém as variáveis', () => {
     expect(css).toContain('--vk-brand: #4FA8FF');
     expect(css).toContain('--vk-bg: #0E0F14');
+    expect(css).toContain('--vk-ease: cubic-bezier(0.22, 1.15, 0.36, 1)');
   });
 });
