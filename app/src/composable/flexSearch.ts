@@ -138,9 +138,13 @@ export function useFlexSearch<Data extends Record<string, any>>({
   const indexVersion = ref(0);
 
   // Initialize on creation
-  initializeIndices().then(() => {
-    indexVersion.value++;
-  });
+  initializeIndices()
+    .then(() => {
+      indexVersion.value++;
+    })
+    .catch((error) => {
+      console.error('Search indexing failed', error);
+    });
 
   // Function to search across all indices with weight consideration
   const searchAllIndices = (query: string, searchLimit: number) => {

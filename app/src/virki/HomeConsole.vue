@@ -30,7 +30,8 @@ const categoryResults = computed(() => {
   const q = query.value.trim().toLowerCase();
   return CATEGORIES.filter((c) => !q || c.label.toLowerCase().includes(q));
 });
-const results = computed(() =>
+type ResultItem = { key: string; to: string; tool?: (typeof toolResults.value)[number]; category?: (typeof CATEGORIES)[number] };
+const results = computed<ResultItem[]>(() =>
   categoryMode.value
     ? categoryResults.value.map((c) => ({ key: c.id, to: `/c/${c.id}`, category: c }))
     : toolResults.value.map((t) => ({ key: t.path, to: t.path, tool: t })),

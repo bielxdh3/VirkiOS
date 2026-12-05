@@ -13,12 +13,17 @@ const items = computed(() =>
     return category === route.params.category && (!sub || slugify(subcategory) === sub);
   }),
 );
+const known = computed(() => CATEGORIES.some((c) => c.id === route.params.category));
 const title = computed(() => CATEGORIES.find((c) => c.id === route.params.category)?.label ?? '');
 </script>
 
 <template>
   <div class="category-page">
-    <h1>{{ title }}</h1>
+    <template v-if="!known">
+      <h1>Categoria não encontrada</h1>
+      <router-link to="/">Voltar ao início</router-link>
+    </template>
+    <h1 v-else>{{ title }}</h1>
     <router-link v-for="tool in items" :key="tool.path" :to="tool.path" class="row-link">
       <ToolRow :tool="tool" />
     </router-link>

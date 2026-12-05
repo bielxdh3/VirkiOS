@@ -3,11 +3,13 @@ import { storeToRefs } from 'pinia';
 import * as _ from 'es-toolkit/compat';
 import { useCommandPaletteStore } from './command-palette.store';
 import type { PaletteOption } from './command-palette.types';
+import { canOpenPalette } from './palette-guard';
 import { loadLocaleMessages } from '@/plugins/i18n.plugin';
 
 const isModalOpen = ref(false);
 const inputRef = ref();
 const router = useRouter();
+const route = useRoute();
 const isMac = computed(() => window.navigator.userAgent.toLowerCase().includes('mac'));
 
 const { locale } = useI18n();
@@ -36,6 +38,9 @@ whenever(keys.meta_k, open);
 whenever(keys.escape, close);
 
 function open() {
+  if (!canOpenPalette(route.name)) {
+    return false;
+  }
   return (isModalOpen.value = true);
 }
 

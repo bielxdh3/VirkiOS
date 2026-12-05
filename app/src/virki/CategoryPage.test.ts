@@ -25,3 +25,13 @@ describe('CategoryPage', () => {
     expect(w.text()).not.toContain('JSON prettify');
   });
 });
+
+describe('CategoryPage unknown', () => {
+  it('shows not-found message with link home', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/c/:category/:sub?', component: CategoryPage }, { path: '/:p(.*)*', component: { template: '<div />' } }] });
+    await router.push('/c/nope');
+    const w = mount(CategoryPage, { global: { plugins: [router] } });
+    expect(w.text()).toContain('Categoria não encontrada');
+    expect(w.find('a[href="/"]').exists()).toBe(true);
+  });
+});
