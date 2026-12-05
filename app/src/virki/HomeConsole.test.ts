@@ -12,6 +12,7 @@ const recent = { value: [] as typeof tools };
 const favorites = { value: [] as typeof tools };
 
 vi.mock('@/tools/tools.store', () => ({ useToolStore: () => ({ tools, favoriteTools: favorites.value }) }));
+vi.mock('@/external-tools', () => ({ showcaseApps: [{ name: 'CyberChef', description: 'Receitas de dados', url: '/cyberchef/' }] }));
 vi.mock('./recent.store', () => ({ useRecentTools: () => reactive({ recentTools: computed(() => recent.value) }) }));
 
 import HomeConsole from './HomeConsole.vue';
@@ -63,5 +64,13 @@ describe('HomeConsole', () => {
     await w.find('input').trigger('keydown', { key: 'ArrowDown' });
     await w.find('input').trigger('keydown', { key: 'Enter' });
     expect(push).toHaveBeenCalledWith('/c/midia');
+  });
+
+  it('lists whole apps under "Outras ferramentas legais" as plain links', async () => {
+    const { w } = await render();
+    expect(w.text()).toContain('Outras ferramentas legais');
+    const link = w.find('a.showcase-card');
+    expect(link.attributes('href')).toBe('/cyberchef/');
+    expect(link.text()).toContain('CyberChef');
   });
 });

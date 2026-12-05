@@ -30,6 +30,14 @@ describe('loadSubAppTools', () => {
     expect(loadSubAppTools([menu, other], extras).tools).toHaveLength(3);
   });
 
+  it('keeps showcase apps out of the tool list', () => {
+    const app: SubAppMenu = { prefix: '/cyberchef/', showcase: true, tools: [{ name: 'CyberChef', description: 'Receitas', path: '/cyberchef/', category: 'Data' }] };
+    const { tools, showcase } = loadSubAppTools([menu, app], extras);
+
+    expect(tools.map((t) => t.path)).not.toContain('/cyberchef/');
+    expect(showcase).toEqual([{ name: 'CyberChef', description: 'Receitas', url: '/cyberchef/' }]);
+  });
+
   it('rejects paths outside the sub-app prefix and duplicates', () => {
     expect(() => loadSubAppTools([{ prefix: '/pdf/', tools: [{ name: 'x', path: '/other/x', category: 'PDF' }] }], extras)).toThrow(
       /outside the sub-app prefix/,
