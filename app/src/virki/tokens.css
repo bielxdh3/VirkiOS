@@ -1,0 +1,18 @@
+:root {
+  --vk-bg: #0E0F14;
+  --vk-sidebar: #121319;
+  --vk-surface: #16181F;
+  --vk-surface-active: #1D2029;
+  --vk-border: #23262E;
+  --vk-text: #E8EAED;
+  --vk-text-2: #9AA0AA;
+  --vk-brand: #4FA8FF;
+  --vk-sidebar-width: 248px;
+  --vk-font: Inter, system-ui, sans-serif;
+  --vk-font-mono: 'JetBrains Mono', monospace;
+}
+
+body {
+  font-family: var(--vk-font);
+  font-size: 14px;
+}

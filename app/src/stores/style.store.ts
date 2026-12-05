@@ -8,7 +8,7 @@ export const useStyleStore = defineStore('style', {
   state: () => {
     // Same storage key + values ('auto' | 'light' | 'dark') as VueUse useDark,
     // which the pre-paint script in index.html reads before Vue mounts.
-    const themeMode = useColorMode({ emitAuto: true });
+    const themeMode = useColorMode({ emitAuto: true, initialValue: 'dark' });
     const prefersDark = usePreferredDark();
     const isDarkTheme = computed(() => (themeMode.value === 'auto' ? prefersDark.value : themeMode.value === 'dark'));
     const toggleDark = () => {

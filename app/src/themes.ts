@@ -22,12 +22,14 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
 
 export const darkThemeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#1ea54cFF',
-    primaryColorHover: '#36AD6AFF',
-    primaryColorPressed: '#0C7A43FF',
-    primaryColorSuppl: '#36AD6AFF',
+    primaryColor: '#4FA8FF',
+    primaryColorHover: '#6EB6FF',
+    primaryColorPressed: '#2F8BE6',
+    primaryColorSuppl: '#6EB6FF',
     // Match the Layout background (see lightThemeOverrides.common.bodyColor)
-    bodyColor: '#1c1c1c',
+    bodyColor: '#0E0F14',
+    fontFamily: 'Inter, system-ui, sans-serif',
+    fontFamilyMono: "'JetBrains Mono', monospace",
   },
 
   Notification: {
@@ -45,7 +47,7 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
   },
 
   Layout: {
-    color: '#1c1c1c',
+    color: '#0E0F14',
     siderColor: '#232323',
     siderBorderColor: 'transparent',
   },

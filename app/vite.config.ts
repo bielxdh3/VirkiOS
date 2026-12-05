@@ -298,6 +298,8 @@ export default defineConfig({
     // `// @vitest-environment jsdom` docblock. Building a jsdom for all 128
     // files cost ~2 minutes of environment setup for the 7 that need it.
     environment: 'node',
+    // Vitest blanks every CSS import by default; tokens.css is asserted on as raw text (virki/theme.test.ts)
+    css: { include: [/virki\/tokens\.css/] },
     server: {
       deps: {
         inline: ['otpauth-migration', 'proto'],
