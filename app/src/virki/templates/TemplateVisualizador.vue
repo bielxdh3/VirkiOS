@@ -3,13 +3,14 @@ import { useI18n } from 'vue-i18n';
 import Minus from '~icons/tabler/minus';
 import Plus from '~icons/tabler/plus';
 import type { VkToolConfig, VkViewerMode } from '../kit/define-vk-tool';
-import { missingCapabilities } from '../kit/engines';
 import { useToasts } from '../kit/toasts';
 import DocViewer from './parts/DocViewer.vue';
+import CapabilityNotice from './parts/CapabilityNotice.vue';
 import DropZone from './parts/DropZone.vue';
 import { openPdf } from './parts/pdf-thumbs';
 import type { OpenPdf } from './parts/pdf-thumbs';
 import ToolPanel from './parts/ToolPanel.vue';
+import { useCapabilities } from './use-capabilities';
 import WhyBox from './parts/WhyBox.vue';
 
 const props = defineProps<{ config: VkToolConfig }>();
@@ -24,7 +25,7 @@ const pageCount = ref(0);
 const zoom = ref(1);
 const loadError = ref('');
 const passwordNeeded = ref(false);
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
+const { missing } = useCapabilities(props.config);
 const modeError = ref('');
 const active = ref(new Set<string>());
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -116,7 +117,7 @@ const modes = computed(() => props.config.viewer?.modes ?? []);
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
-    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
+    <CapabilityNotice :missing="missing" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <div v-if="pageCount" class="vk-viewer">

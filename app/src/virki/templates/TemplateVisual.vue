@@ -2,10 +2,11 @@
 import { useI18n } from 'vue-i18n';
 import VkSegmented from '../kit/VkSegmented.vue';
 import type { VkToolConfig } from '../kit/define-vk-tool';
-import { missingCapabilities } from '../kit/engines';
 import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
+import { useCapabilities } from './use-capabilities';
 import ActionRow from './parts/ActionRow.vue';
+import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import CropBox from './parts/CropBox.vue';
 import DropZone from './parts/DropZone.vue';
@@ -26,7 +27,7 @@ const afterUrl = ref('');
 const showing = ref<'before' | 'after'>('before');
 const crop = ref({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
 const unreadable = ref(false);
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
+const { missing } = useCapabilities(props.config);
 
 function onFiles(files: File[]) {
   if (beforeUrl.value) {
@@ -96,7 +97,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       </aside>
     </div>
 
-    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
+    <CapabilityNotice :missing="missing" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <ActionRow

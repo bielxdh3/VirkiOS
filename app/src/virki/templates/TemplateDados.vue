@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import type { VkDataSet, VkToolConfig } from '../kit/define-vk-tool';
-import { missingCapabilities } from '../kit/engines';
 import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
+import { useCapabilities } from './use-capabilities';
 import ActionRow from './parts/ActionRow.vue';
+import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DataTable from './parts/DataTable.vue';
 import DropZone from './parts/DropZone.vue';
@@ -41,7 +42,7 @@ const job = useSingleJob({
 // Unsaved = the table differs from what was last saved (or, before any save, from what was loaded).
 const dirty = computed(() => (job.ok.value ? job.stale.value : loaded.value && rowsSignature() !== original.value));
 guard.dirty = () => dirty.value;
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
+const { missing } = useCapabilities(props.config);
 
 // A new file while there are unsaved edits is asked about first; the edited table stays until the answer.
 const pendingFile = ref<File | null>(null);
@@ -99,7 +100,7 @@ const failure = computed(() => {
         <n-button data-test="discard-yes" @click="discardAndOpen">{{ t('vkParts.data.discard') }}</n-button>
       </span>
     </div>
-    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
+    <CapabilityNotice :missing="missing" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <template v-if="loaded">

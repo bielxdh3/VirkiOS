@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import type { VkInput, VkToolConfig } from '../kit/define-vk-tool';
-import { missingCapabilities } from '../kit/engines';
 import { createJobRunner } from '../kit/job-runner';
 import type { JobItem } from '../kit/job-runner';
 import { downloadBlob, zipBlobs } from './download';
 import ActionRow from './parts/ActionRow.vue';
+import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DropZone from './parts/DropZone.vue';
 import EngineLoader from './parts/EngineLoader.vue';
@@ -13,6 +13,7 @@ import FileList from './parts/FileList.vue';
 import { formatBytes } from './parts/format';
 import { explainError } from './explain-error';
 import { optionDefaults } from './option-defaults';
+import { useCapabilities } from './use-capabilities';
 import OptionsForm from './parts/OptionsForm.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import type { VkFileItem } from './parts/types';
@@ -125,7 +126,7 @@ const busy = computed(() => active.value > 0);
 const runIds = ref<string[]>([]);
 const runTotal = computed(() => runIds.value.filter((id) => job(id)).length);
 const engineOpen = ref(false);
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
+const { missing } = useCapabilities(props.config);
 const finished = computed(() => runIds.value.filter((id) => job(id) && !['pending', 'running'].includes(job(id)!.status)).length);
 const current = computed(() => Math.max(1, Math.min(runTotal.value, finished.value + 1)));
 
@@ -259,7 +260,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
 
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
-    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
+    <CapabilityNotice :missing="missing" />
     <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
 
     <DropZone :big="big" :accept="config.accept" :limits="config.limits" :multiple="config.limits?.maxFiles !== 1" @files="onFiles" />

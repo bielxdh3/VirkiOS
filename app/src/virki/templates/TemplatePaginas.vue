@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import type { VkToolConfig } from '../kit/define-vk-tool';
-import { missingCapabilities } from '../kit/engines';
 import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
+import { useCapabilities } from './use-capabilities';
 import ActionRow from './parts/ActionRow.vue';
+import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DropZone from './parts/DropZone.vue';
 import OptionsForm from './parts/OptionsForm.vue';
@@ -72,7 +73,7 @@ function onRange(text: string) {
   selected.value = parsed.pages.filter((n) => shown.value.some((p) => p.number === n));
 }
 
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
+const { missing } = useCapabilities(props.config);
 const render = (n: number, canvas: HTMLCanvasElement) => (pdf.value ? pdf.value.renderPage(n, canvas, 240) : Promise.resolve());
 
 const signature = () => JSON.stringify([file.value?.name, file.value?.size, shown.value.map((p) => [p.number, p.rotation]), selected.value, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? v.name : v])]);
@@ -98,7 +99,7 @@ const failure = computed(() => {
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
-    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
+    <CapabilityNotice :missing="missing" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <template v-if="shown.length">

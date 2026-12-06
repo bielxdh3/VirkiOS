@@ -3,10 +3,11 @@ import { useI18n } from 'vue-i18n';
 import X from '~icons/tabler/x';
 import type { VkToolConfig } from '../kit/define-vk-tool';
 import { useToasts } from '../kit/toasts';
-import { missingCapabilities } from '../kit/engines';
 import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
+import { useCapabilities } from './use-capabilities';
 import ActionRow from './parts/ActionRow.vue';
+import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DropZone from './parts/DropZone.vue';
 import OptionsForm from './parts/OptionsForm.vue';
@@ -78,7 +79,7 @@ const job = useSingleJob({
 const explain = useExplain(props.config.id);
 const failure = computed(() => explain(job.result.value));
 const enough = computed(() => entries.value.length >= MIN_FILES);
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
+const { missing } = useCapabilities(props.config);
 </script>
 
 <template>
@@ -93,7 +94,7 @@ const missing = computed(() => missingCapabilities(props.config.capabilities ?? 
     <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
     <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
 
-    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
+    <CapabilityNotice :missing="missing" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <ActionRow
