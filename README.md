@@ -54,7 +54,6 @@ Nem todas as operações são locais. Algumas ferramentas dependem de APIs, recu
 
 ## Documentação
 
-- [Matriz de capacidades](docs/matriz-capacidades.md)
 - [Integração de aplicações](apps/README.md)
 - [Comparação de ferramentas PDF](docs/pdf-it-tools-vs-bentopdf.md)
 - [Recursos WebAssembly e CDN](docs/wasm-cdn.md)
