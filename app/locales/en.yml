@@ -10481,3 +10481,28 @@ collapsibleToolMenu:
     collapsing: Collapsing...
     collapse-all-tools: Collapse All Tools
     expand-all-tools: Expand All Tools
+prefs:
+  open: Preferences
+  title: Preferences
+  close: Close
+  font: Font
+  fontHint: Each font is shown in its own typeface. Only the one you pick is downloaded.
+  fontNotes:
+    padrao: default
+    leitura-facil: easy reading
+  textSize:
+    label: Text size
+    pequeno: Small
+    normal: Normal
+    grande: Large
+  motion:
+    label: Animations
+    completas: Full
+    reduzidas: Reduced
+    desligadas: Off
+    hint: Reduced removes entrance effects and particles. Off stops all motion.
+  advanced:
+    label: When opening "Advanced"
+    rolar: Scroll to the options
+    ficar: Stay in place
+  reset: Restore defaults

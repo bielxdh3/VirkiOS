@@ -10635,3 +10635,28 @@ analogSignalConverter:
     formula-value: valor
     formula-signal: sinal
     column-percent: Faixa
+prefs:
+  open: Preferências
+  title: Preferências
+  close: Fechar
+  font: Fonte
+  fontHint: Cada fonte aparece escrita na própria letra. Só a que você escolher é baixada.
+  fontNotes:
+    padrao: padrão
+    leitura-facil: leitura fácil
+  textSize:
+    label: Tamanho do texto
+    pequeno: Pequeno
+    normal: Normal
+    grande: Grande
+  motion:
+    label: Animações
+    completas: Completas
+    reduzidas: Reduzidas
+    desligadas: Desligadas
+    hint: Reduzidas tiram a entrada e as partículas. Desligadas param todo o movimento.
+  advanced:
+    label: Ao abrir "Avançado"
+    rolar: Rolar até as opções
+    ficar: Ficar no lugar
+  reset: Restaurar padrão

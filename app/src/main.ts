@@ -38,6 +38,7 @@ import { toolsSettings } from './tools-settings';
 
 import store from './tools/pomodoro-timer/app/store';
 import { isStandalone } from './virki/download/standalone';
+import { usePrefsStore } from './virki/kit/prefs.store';
 
 window.addEventListener('vite:preloadError', (event: Event) => {
   // A downloaded page has every chunk inline: reloading cannot fix anything and would loop.
@@ -105,6 +106,7 @@ app.config.globalProperties.$itToolsSettings = toolsSettings;
 
 app.use(LoadingPlugin);
 app.use(createPinia());
+usePrefsStore();
 app.use(createHead());
 app.use(i18nPlugin);
 app.use(router);

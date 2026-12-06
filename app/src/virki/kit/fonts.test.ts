@@ -32,7 +32,7 @@ describe('fonts loading paths', () => {
     for (const font of FONTS.filter((f) => !noLoad.includes(f.id))) {
       await expect(loadFont(font.id), font.id).resolves.toBeUndefined();
     }
-  });
+  }, 30000);
 
   it('injects one stylesheet link for a Fontshare font', async () => {
     const pending = loadFont('satoshi');

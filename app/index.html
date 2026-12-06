@@ -21,6 +21,24 @@
         catch (e) {}
       })();
     </script>
+    <script>
+      // Applies the saved preferences (see src/virki/kit/prefs.store.ts) before the first paint.
+      // The font file itself is loaded by the store after mount; only the variables are set here.
+      (function () {
+        try {
+          var p = JSON.parse(localStorage.getItem('vkPrefs') || 'null') || {};
+          var root = document.documentElement;
+          if (typeof p.family === 'string') root.style.setProperty('--vk-font', p.family);
+          if (typeof p.fs === 'string') root.style.setProperty('--vk-fs', p.fs);
+          var motion = p.motion;
+          if (motion !== 'completas' && motion !== 'reduzidas' && motion !== 'desligadas') {
+            motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduzidas' : 'completas';
+          }
+          if (motion !== 'completas') root.classList.add('vk-motion-' + motion);
+        }
+        catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
