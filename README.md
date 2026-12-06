@@ -46,7 +46,7 @@ A navegação e a busca do portal reúnem as ferramentas integradas, mesmo quand
          │                  │                  │                  │
          ▼                  ▼                  ▼                  ▼
  ┌────────────────┐ ┌────────────────┐ ┌────────────────┐ ┌────────────────┐
- │ virki-bentopdf │ │virki-omnitools │ │virki-cyberchef │ │ virki-whisper  │
+ │ virki-bentopdf │ │ virki-omnitools│ │ virki-cyberchef│ │ virki-whisper  │
  │ Docker interno │ │ Docker interno │ │ Docker interno │ │ Docker interno │
  └────────────────┘ └────────────────┘ └────────────────┘ └────────────────┘
 
