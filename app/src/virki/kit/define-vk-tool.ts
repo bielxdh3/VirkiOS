@@ -67,7 +67,13 @@ interface VkInput {
   text?: string;
 }
 
-type VkRunContext = JobContext & { loadEngine?: (id: EngineId) => Promise<Uint8Array> };
+/**
+ * What a tool's `run` gets: the abort signal and `progress(0..1)`. There is no engine loader here on purpose: a tool that
+ * needs a WASM engine imports `loadEngine` from `kit/engines` itself (the cache makes a second call cheap), and the
+ * download message, progress and retry come from `config.engine` (TemplateArquivos wires the EngineLoader today; the
+ * other templates get it with the first PDF tool that needs it).
+ */
+type VkRunContext = JobContext;
 
 interface VkToolConfig {
   /** Route slug: the tool opens at `/<id>`. */
