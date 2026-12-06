@@ -27,6 +27,7 @@ interface Internal {
   duration: number;
   last: number;
   onUndo?: () => void;
+  onClose?: () => void;
 }
 
 const DEFAULT_MS = 5000;
@@ -81,10 +82,10 @@ function ensureTicker() {
   ticker ??= setInterval(tick, TICK_MS);
 }
 
-function add(item: Omit<ToastItem, 'id' | 'leaving' | 'paused' | 'hovered' | 'focused' | 'progress'>, duration: number, onUndo?: () => void): string {
+function add(item: Omit<ToastItem, 'id' | 'leaving' | 'paused' | 'hovered' | 'focused' | 'progress'>, duration: number, onUndo?: () => void, onClose?: () => void): string {
   const id = `vk-toast-${++counter}`;
   toasts.value.unshift({ ...item, id, leaving: false, paused: false, hovered: false, focused: false, progress: 0 });
-  internal.set(id, { left: duration, duration, last: now(), onUndo });
+  internal.set(id, { left: duration, duration, last: now(), onUndo, onClose });
   ensureTicker();
   return id;
 }
@@ -99,16 +100,19 @@ function dismiss(id: string) {
     id,
     setTimeout(() => {
       exitTimers.delete(id);
+      const onClose = internal.get(id)?.onClose;
       internal.delete(id);
       toasts.value = toasts.value.filter((t) => t.id !== id);
       stopTickerIfIdle();
+      onClose?.();
     }, EXIT_MS),
   );
   stopTickerIfIdle();
 }
 
-function undoToast({ label, onUndo, durationMs = DEFAULT_MS }: { label: string; onUndo: () => void; durationMs?: number }): string {
-  return add({ kind: 'undo', label, tone: 'info', seconds: Math.max(1, Math.ceil(durationMs / 1000)) }, durationMs, onUndo);
+/** `onClose` runs once when the toast has really left (expired, dismissed or undone), never while it is paused. */
+function undoToast({ label, onUndo, durationMs = DEFAULT_MS, onClose }: { label: string; onUndo: () => void; durationMs?: number; onClose?: () => void }): string {
+  return add({ kind: 'undo', label, tone: 'info', seconds: Math.max(1, Math.ceil(durationMs / 1000)) }, durationMs, onUndo, onClose);
 }
 
 function notice({ text, tone }: { text: string; tone: ToastTone }): string {

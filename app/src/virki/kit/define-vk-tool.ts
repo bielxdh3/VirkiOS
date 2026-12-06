@@ -8,7 +8,7 @@ import type { JobContext, VkItemResult } from './job-runner';
 import { templateFor } from '../templates';
 
 export { defineVkTool, vkToolConfigs, findMissingI18n, requiredI18nKeys };
-export type { VkToolConfig, VkOption, VkResult, VkTemplate, VkInput, VkRunContext };
+export type { VkDataSet, VkViewerMode, VkViewerState, VkToolConfig, VkOption, VkResult, VkTemplate, VkInput, VkRunContext };
 
 type VkTemplate = 'texto' | 'arquivos' | 'juntar' | 'paginas' | 'visual' | 'dados' | 'visualizador';
 
@@ -28,6 +28,29 @@ type VkOption =
 
 type VkResult = VkItemResult[];
 
+/** Rows of text under named columns (what the Dados template shows and edits). */
+interface VkDataSet {
+  columns: string[];
+  rows: string[][];
+}
+
+interface VkViewerState {
+  file: File;
+  pageCount: number;
+  zoom: number;
+  /** For toggle modes: the new on/off state. */
+  active: boolean;
+  notice: (text: string) => void;
+}
+
+/** A button of the viewer's toolbar. Its label is the text `tools.<id>.modes.<id>`. */
+interface VkViewerMode {
+  id: string;
+  icon: Component;
+  toggle?: boolean;
+  run: (state: VkViewerState) => void | Promise<void>;
+}
+
 interface VkInput {
   id: string;
   /** Typed by the user for a locked file. */
@@ -37,6 +60,8 @@ interface VkInput {
   /** Paginas template: the pages in their final order (original number and clockwise rotation); `selected` are the ticked ones. */
   pages?: { number: number; rotation: number }[];
   selected?: number[];
+  /** Dados template: the table as edited. */
+  dataset?: VkDataSet;
   file?: File;
   files?: File[];
   text?: string;
@@ -72,6 +97,10 @@ interface VkToolConfig {
   live?: boolean;
   /** Texto template: the tool has no input box (e.g. a generator). */
   noInput?: boolean;
+  /** Dados template: reads the file into a table (the tool's `run` writes the edited table back). */
+  data?: { load: (file: File) => Promise<VkDataSet> };
+  /** Visualizador template: the buttons the tool adds to the viewer's toolbar. */
+  viewer?: { modes: VkViewerMode[] };
   /** Visual template: what the screen offers on the image. */
   visual?: { crop?: boolean };
   /** Arquivos template: show the first result next to the list. */
@@ -86,8 +115,14 @@ const vkToolConfigs = (): VkToolConfig[] => [...registry.values()];
 /** Every text a tool must have in pt and en. */
 function requiredI18nKeys(config: VkToolConfig): string[] {
   const p = `tools.${config.id}`;
-  const keys = [`${p}.title`, `${p}.description`, `${p}.action`];
-  if (['arquivos', 'juntar', 'paginas', 'visual'].includes(config.template)) {
+  const keys = [`${p}.title`, `${p}.description`];
+  if (config.template !== 'visualizador') {
+    keys.push(`${p}.action`);
+  }
+  for (const mode of config.viewer?.modes ?? []) {
+    keys.push(`${p}.modes.${mode.id}`);
+  }
+  if (['arquivos', 'juntar', 'paginas', 'visual', 'dados'].includes(config.template)) {
     keys.push(`${p}.running`, `${p}.kind`);
   }
   if (config.template === 'texto') {

@@ -13,6 +13,8 @@ const emit = defineEmits<{
   (e: 'unlock', payload: { id: string; password: string }): void;
   /** How many removed rows are still leaving; the drop zone grows only when it is 0 and the list is empty. */
   (e: 'ghosts', count: number): void;
+  /** The undo toast of a removed file has really gone: nothing can bring it back any more. */
+  (e: 'forgotten', id: string): void;
 }>();
 
 const { t } = useI18n();
@@ -64,6 +66,11 @@ function remove(item: VkFileItem) {
 
   undoToast({
     label: t('vkParts.file.removed', { name: item.name }),
+    onClose: () => {
+      if (!latest.some((i) => i.id === item.id)) {
+        emit('forgotten', item.id);
+      }
+    },
     onUndo: () => {
       if (latest.some((i) => i.id === item.id)) {
         return;

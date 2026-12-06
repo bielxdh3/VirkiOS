@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, toRaw } from 'vue';
 import type { Ref } from 'vue';
 
 export { createJobRunner };
@@ -130,7 +130,9 @@ function createJobRunner<I>(options: {
     const puller = async () => {
       for (let item = queue.shift(); item && !mine.signal.aborted; item = queue.shift()) {
         // Removed (or restarted) while it waited in the queue: do not start it.
-        if (find(item.id)?.status === 'pending') {
+        // (a file removed and put back meanwhile is a different object and is not run from this queue)
+        const current = find(item.id);
+        if (current && toRaw(current) === toRaw(item) && current.status === 'pending') {
           await runOne(item, mine.signal);
         }
       }

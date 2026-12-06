@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import type { VkToolConfig } from '../kit/define-vk-tool';
+import { missingCapabilities } from '../kit/engines';
 import { optionDefaults } from './option-defaults';
 import ActionRow from './parts/ActionRow.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
@@ -26,15 +27,20 @@ const pages = ref<{ number: number; rotation: number }[]>([]);
 const selected = ref<number[]>([]);
 const rangeText = ref('');
 const loadError = ref('');
+const passwordNeeded = ref(false);
 const total = ref(0);
+// A new document gets a new grid, so no thumbnail of the old one can stay on screen.
+const docKey = ref(0);
 
 async function onFiles(files: File[]) {
   pdf.value?.destroy();
   file.value = files[0];
   loadError.value = '';
+  passwordNeeded.value = false;
   try {
     const doc = await openPdf(files[0]);
     pdf.value = doc;
+    docKey.value++;
     total.value = doc.numPages;
     pages.value = Array.from({ length: doc.numPages }, (_, i) => ({ number: i + 1, rotation: 0 }));
     selected.value = [];
@@ -43,6 +49,7 @@ async function onFiles(files: File[]) {
   catch (error) {
     pdf.value = null;
     pages.value = [];
+    passwordNeeded.value = error instanceof Error && error.name === 'PasswordException';
     loadError.value = error instanceof Error ? error.message : String(error);
   }
 }
@@ -62,6 +69,7 @@ function onRange(text: string) {
   selected.value = parsed.pages.filter((n) => pages.value.some((p) => p.number === n));
 }
 
+const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 const render = (n: number, canvas: HTMLCanvasElement) => (pdf.value ? pdf.value.renderPage(n, canvas, 240) : Promise.resolve());
 
 const signature = () => JSON.stringify([file.value?.name, file.value?.size, pages.value, selected.value, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? v.name : v])]);
@@ -73,6 +81,9 @@ const job = useSingleJob({
 });
 
 const failure = computed(() => {
+  if (passwordNeeded.value) {
+    return { what: t('vkParts.locked.what'), todo: t('vkParts.pages.unlockFirst'), details: undefined };
+  }
   if (loadError.value) {
     return { what: t('vkParts.error.what'), todo: t('vkParts.error.todo'), details: loadError.value };
   }
@@ -89,6 +100,7 @@ const failure = computed(() => {
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
+    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <template v-if="pages.length">
@@ -98,7 +110,7 @@ const failure = computed(() => {
         <div v-if="invalid.length" class="vk-range-error" data-test="range-error" role="alert">{{ t('vkParts.pages.invalid', { list: invalid.join(', '), total }) }}</div>
         <div v-else class="vk-range-hint">{{ t('vkParts.pages.rangeHint', { n: selected.length, total: pages.length }) }}</div>
       </div>
-      <PageGrid v-model:pages="pages" :selected="selected" :render="render" @update:selected="onSelected" />
+      <PageGrid :key="docKey" v-model:pages="pages" :selected="selected" :render="render" @update:selected="onSelected" />
     </template>
 
     <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
@@ -113,6 +125,7 @@ const failure = computed(() => {
       :done="job.ok.value ? 1 : 0"
       :failed="job.failed.value ? 1 : 0"
       :stale="job.stale.value"
+      :blocked="missing.length > 0"
       :busy="job.busy.value"
       :current="1"
       :total="1"

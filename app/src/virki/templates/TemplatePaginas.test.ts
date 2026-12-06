@@ -110,4 +110,32 @@ describe('TemplatePaginas', () => {
     await load();
     expect(render).toHaveBeenCalledTimes(2);
   });
+
+  it('replacing the PDF draws the new thumbnails (nothing is kept from the old document)', async () => {
+    const { openPdf } = await import('./parts/pdf-thumbs');
+    const first = vi.fn<() => Promise<void>>(async () => {});
+    const second = vi.fn<() => Promise<void>>(async () => {});
+    vi.mocked(openPdf).mockResolvedValueOnce({ numPages: 2, renderPage: first, destroy: () => {} } as never).mockResolvedValueOnce({ numPages: 2, renderPage: second, destroy: () => {} } as never);
+    vi.stubGlobal('IntersectionObserver', undefined);
+    w = mountIt();
+    await load();
+    await load();
+    expect(first).toHaveBeenCalledTimes(2);
+    expect(second).toHaveBeenCalledTimes(2);
+  });
+
+  it('a page dragged in from outside does not move a page', async () => {
+    w = mountIt();
+    await load();
+    await cell(3).trigger('drop');
+    expect(w.findAll('[data-page]').map((c) => c.attributes('data-page'))).toEqual(['1', '2', '3', '4', '5', '6']);
+  });
+
+  it('a PDF that needs a password says so', async () => {
+    const { openPdf } = await import('./parts/pdf-thumbs');
+    vi.mocked(openPdf).mockRejectedValueOnce(Object.assign(new Error('No password given'), { name: 'PasswordException' }));
+    w = mountIt();
+    await load();
+    expect(w.text()).toContain('trancou');
+  });
 });

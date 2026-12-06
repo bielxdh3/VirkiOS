@@ -10774,6 +10774,7 @@ vkParts:
     list: Arquivos na ordem em que serão juntados
     needTwo: Adicione pelo menos 2 arquivos para juntar.
   pages:
+    unlockFirst: tire a senha com outra ferramenta e abra o arquivo de novo.
     grid: Páginas do documento
     range: Páginas selecionadas
     rangePlaceholder: "Ex.: 1-3,5"
@@ -10785,6 +10786,8 @@ vkParts:
     left: "Mover a página {n} para antes"
     right: "Mover a página {n} para depois"
   visual:
+    unreadableWhat: este arquivo não abriu como imagem.
+    unreadableTodo: confira se o arquivo é mesmo uma imagem e escolha outro.
     before: Antes
     after: Depois
     compare: Comparar antes e depois
@@ -10793,3 +10796,20 @@ vkParts:
     crop: Área de recorte
     cropValue: "Esquerda {x}, topo {y}, largura {w}, altura {h}"
     cropHint: "Arraste a área ou as bolinhas. Com o teclado, as setas movem a área, Shift com as setas muda o tamanho e Ctrl faz passos maiores."
+  data:
+    dirty: Alterações não salvas
+    clean: Sem alterações
+    edit: "Editar {column}, linha {row}: {value}"
+    empty: vazio
+    table: Tabela de dados
+    unreadableWhat: o Virki não conseguiu ler este arquivo como tabela.
+    unreadableTodo: confira se o arquivo é do tipo certo e não está cortado, e tente de novo.
+  viewer:
+    toolbar: Barra de ferramentas do visualizador
+    zoomIn: Aumentar
+    zoomOut: Diminuir
+    zoom: "Zoom {n}%"
+    pages: "{n} página | {n} páginas"
+    page: "Página {n}"
+    modeFailedWhat: este botão não conseguiu fazer o que devia.
+    modeFailedTodo: tente de novo. Se continuar, o arquivo pode estar com problema; o resto do visualizador segue funcionando.

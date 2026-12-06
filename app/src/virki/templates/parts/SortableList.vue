@@ -43,7 +43,10 @@ function onDrop(targetId: string) {
   const from = props.items.findIndex((i) => i.id === dragId.value);
   const to = props.items.findIndex((i) => i.id === targetId);
   dragId.value = '';
-  move(from, to);
+  // Something dragged in from outside (a file from the desktop) is not one of our rows: leave the order alone.
+  if (from >= 0) {
+    move(from, to);
+  }
 }
 </script>
 

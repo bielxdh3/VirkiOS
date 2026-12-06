@@ -104,4 +104,25 @@ describe('useToasts', () => {
     vi.advanceTimersByTime(1500);
     expect(toasts.value).toHaveLength(0);
   });
+
+  it('calls onClose only when the toast really leaves, not while it is paused by hover', () => {
+    const { undoToast, setPaused } = useToasts();
+    const onClose = vi.fn<() => void>();
+    const id = undoToast({ label: 'a', onUndo: vi.fn<() => void>(), onClose });
+    setPaused(id, true);
+    vi.advanceTimersByTime(30000);
+    expect(onClose).not.toHaveBeenCalled();
+    setPaused(id, false);
+    vi.advanceTimersByTime(6000);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onClose after an undo too', () => {
+    const { undoToast, undoLast } = useToasts();
+    const onClose = vi.fn<() => void>();
+    undoToast({ label: 'a', onUndo: vi.fn<() => void>(), onClose });
+    undoLast();
+    vi.advanceTimersByTime(400);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

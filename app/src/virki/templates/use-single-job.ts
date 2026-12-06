@@ -11,7 +11,7 @@ export { useSingleJob };
  * from the one it was made with; leaving the page is questioned while it runs or until the result is downloaded.
  * Everything is timers and promises, never animation events.
  */
-function useSingleJob(opts: { config: VkToolConfig; values: Ref<Record<string, unknown>>; input: () => VkInput | null; signature: () => string }) {
+function useSingleJob(opts: { config: VkToolConfig; values: Ref<Record<string, unknown>>; input: () => VkInput | null; signature: () => string; /** Also question leaving the page while this is true (e.g. unsaved edits). */ extraWarning?: () => boolean }) {
   const result = ref<VkItemResult | null>(null);
   const ranWith = ref('');
   const busy = ref(false);
@@ -70,7 +70,7 @@ function useSingleJob(opts: { config: VkToolConfig; values: Ref<Record<string, u
     }
   }
 
-  const needsWarning = computed(() => busy.value || (ok.value && !downloaded.value));
+  const needsWarning = computed(() => busy.value || (ok.value && !downloaded.value) || Boolean(opts.extraWarning?.()));
   const warn = (event: BeforeUnloadEvent) => {
     event.preventDefault();
     event.returnValue = '';

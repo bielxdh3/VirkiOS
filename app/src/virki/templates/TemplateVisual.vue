@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import VkSegmented from '../kit/VkSegmented.vue';
 import type { VkToolConfig } from '../kit/define-vk-tool';
+import { missingCapabilities } from '../kit/engines';
 import { optionDefaults } from './option-defaults';
 import ActionRow from './parts/ActionRow.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
@@ -23,12 +24,15 @@ const beforeUrl = ref('');
 const afterUrl = ref('');
 const showing = ref<'before' | 'after'>('before');
 const crop = ref({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
+const unreadable = ref(false);
+const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 
 function onFiles(files: File[]) {
   if (beforeUrl.value) {
     URL.revokeObjectURL(beforeUrl.value);
   }
   file.value = files[0];
+  unreadable.value = false;
   beforeUrl.value = URL.createObjectURL(files[0]);
   showing.value = 'before';
   crop.value = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
@@ -62,6 +66,9 @@ onUnmounted(() => {
 });
 
 const failure = computed(() => {
+  if (unreadable.value) {
+    return { what: t('vkParts.visual.unreadableWhat'), todo: t('vkParts.visual.unreadableTodo'), details: undefined };
+  }
   const r = job.result.value;
   if (r?.status !== 'error') {
     return null;
@@ -83,8 +90,8 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
           <VkSegmented v-model="showing" :options="compareOptions" :label="t('vkParts.visual.compare')" />
         </div>
         <div v-if="showing === 'before' || !afterUrl" class="vk-frame" data-test="before">
-          <img :src="beforeUrl" :alt="t('vkParts.visual.beforeAlt', { name: file.name })" draggable="false">
-          <CropBox v-if="config.visual?.crop" v-model="crop" />
+          <img :src="beforeUrl" :alt="t('vkParts.visual.beforeAlt', { name: file.name })" draggable="false" @error="unreadable = true">
+          <CropBox v-if="config.visual?.crop" v-model="crop" describedby="vk-crop-hint" />
         </div>
         <div v-else class="vk-frame" data-test="after" :class="{ 'vk-frame-stale': job.stale.value }">
           <img :src="afterUrl" :alt="t('vkParts.visual.afterAlt')" draggable="false">
@@ -94,10 +101,11 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       <aside class="vk-side">
         <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
         <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
-        <p v-if="config.visual?.crop" class="vk-crop-hint">{{ t('vkParts.visual.cropHint') }}</p>
+        <p v-if="config.visual?.crop" id="vk-crop-hint" class="vk-crop-hint">{{ t('vkParts.visual.cropHint') }}</p>
       </aside>
     </div>
 
+    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <ActionRow
@@ -109,6 +117,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       :done="job.ok.value ? 1 : 0"
       :failed="job.failed.value ? 1 : 0"
       :stale="job.stale.value"
+      :blocked="missing.length > 0 || unreadable"
       :busy="job.busy.value"
       :current="1"
       :total="1"

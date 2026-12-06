@@ -93,4 +93,35 @@ describe('TemplateJuntar', () => {
     window.dispatchEvent(e);
     expect(e.defaultPrevented).toBe(true);
   });
+
+  it('undoing several removals, in either order, puts every file back where it was', async () => {
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'), pdf('d.pdf'));
+    const { useToasts } = await import('../kit/toasts');
+    await w.findAll('[data-item-id]')[1].get('[data-test="remove"]').trigger('click');
+    await w.findAll('[data-item-id]')[1].get('[data-test="remove"]').trigger('click');
+    expect(names()).toEqual(['a.pdf', 'd.pdf']);
+    const t = useToasts();
+    t.undoById(t.toasts.value.find((x) => x.label.includes('b.pdf'))!.id);
+    await flushPromises();
+    t.undoById(t.toasts.value.find((x) => x.label.includes('c.pdf') && !x.leaving)!.id);
+    await flushPromises();
+    expect(names()).toEqual(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf']);
+  });
+
+  it('a file dragged in from outside does not reorder the list', async () => {
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'));
+    await w.findAll('[data-item-id]')[0].trigger('drop');
+    expect(names()).toEqual(['a.pdf', 'b.pdf', 'c.pdf']);
+  });
+
+  it('with fewer than 2 files left after a result, the run button is disabled', async () => {
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'));
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    await w.findAll('[data-item-id]')[0].get('[data-test="remove"]').trigger('click');
+    expect(w.get('[data-test="rerun"]').attributes('disabled')).toBeDefined();
+  });
 });

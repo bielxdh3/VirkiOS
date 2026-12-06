@@ -282,4 +282,22 @@ describe('TemplateArquivos', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(rows()[0].attributes('data-status')).toBe('pending');
   });
+
+  it('undo after a long hover on the toast still brings the result back (the snapshot lives as long as the toast)', async () => {
+    vi.useFakeTimers();
+    w = mountIt();
+    await add(pdf());
+    await button('run').trigger('click');
+    await vi.advanceTimersByTimeAsync(10);
+    await flushPromises();
+    await w.get('[data-test="remove"]').trigger('click');
+    const { useToasts } = await import('../kit/toasts');
+    const t = useToasts();
+    t.setPaused(t.toasts.value[0].id, true);
+    await vi.advanceTimersByTimeAsync(30000);
+    t.undoLast();
+    await flushPromises();
+    expect(rows()[0].attributes('data-status')).toBe('done');
+    expect(w.find('[data-test="download-one"]').exists()).toBe(true);
+  });
 });

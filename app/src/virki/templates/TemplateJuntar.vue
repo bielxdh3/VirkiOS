@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import X from '~icons/tabler/x';
 import type { VkToolConfig } from '../kit/define-vk-tool';
 import { useToasts } from '../kit/toasts';
+import { missingCapabilities } from '../kit/engines';
 import { optionDefaults } from './option-defaults';
 import ActionRow from './parts/ActionRow.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
@@ -21,30 +22,43 @@ const base = `tools.${props.config.id}`;
 const tool = (key: string) => t(`${base}.${key}`);
 
 const values = ref<Record<string, unknown>>(optionDefaults(props.config));
-interface Entry { id: string; file: File }
-const entries = ref<Entry[]>([]);
+// A removed file stays in `all` (hidden) until its undo toast has really gone, so it can return to its exact slot
+// whatever order several removals are undone in.
+interface Entry { id: string; file: File; hidden?: boolean }
+const all = ref<Entry[]>([]);
+const entries = computed(() => all.value.filter((e) => !e.hidden));
 let counter = 0;
 const MIN_FILES = 2;
 
 const sorted = computed(() => entries.value.map((e) => ({ id: e.id, label: e.file.name, hint: formatBytes(e.file.size, locale.value) })));
 function onSorted(next: { id: string }[]) {
-  const byId = new Map(entries.value.map((e) => [e.id, e]));
-  entries.value = next.map((i) => byId.get(i.id)!);
+  const byId = new Map(all.value.map((e) => [e.id, e]));
+  const full = next.map((i) => byId.get(i.id)!);
+  // Hidden files keep their absolute slot while the visible ones are moved around.
+  all.value.forEach((e, index) => {
+    if (e.hidden) {
+      full.splice(Math.min(index, full.length), 0, e);
+    }
+  });
+  all.value = full;
 }
 function onFiles(files: File[]) {
-  entries.value = [...entries.value, ...files.map((file) => ({ id: `j${++counter}`, file }))];
+  all.value = [...all.value, ...files.map((file) => ({ id: `j${++counter}`, file }))];
 }
 function remove(id: string) {
-  const index = entries.value.findIndex((e) => e.id === id);
-  if (index < 0) {
+  const entry = all.value.find((e) => e.id === id && !e.hidden);
+  if (!entry) {
     return;
   }
-  const [entry] = entries.value.splice(index, 1);
+  entry.hidden = true;
   undoToast({
     label: t('vkParts.file.removed', { name: entry.file.name }),
     onUndo: () => {
-      if (!entries.value.some((e) => e.id === entry.id)) {
-        entries.value.splice(Math.min(index, entries.value.length), 0, entry);
+      entry.hidden = false;
+    },
+    onClose: () => {
+      if (entry.hidden) {
+        all.value = all.value.filter((e) => e !== entry);
       }
     },
   });
@@ -68,6 +82,7 @@ const failure = computed(() => {
   return { what: known ? tool(`errors.${code}.what`) : t('vkParts.error.what'), todo: known ? tool(`errors.${code}.todo`) : t('vkParts.error.todo'), details: r.error?.details === undefined ? code : String(r.error.details) };
 });
 const enough = computed(() => entries.value.length >= MIN_FILES);
+const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 </script>
 
 <template>
@@ -82,6 +97,7 @@ const enough = computed(() => entries.value.length >= MIN_FILES);
     <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
     <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
 
+    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <ActionRow
@@ -94,6 +110,7 @@ const enough = computed(() => entries.value.length >= MIN_FILES);
       :done="job.ok.value ? 1 : 0"
       :failed="job.failed.value ? 1 : 0"
       :stale="job.stale.value"
+      :blocked="!enough || missing.length > 0"
       :busy="job.busy.value"
       :current="1"
       :total="1"

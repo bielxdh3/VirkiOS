@@ -7,6 +7,7 @@ import type { VkInput } from '../kit/define-vk-tool';
 import type { VkItemResult } from '../kit/job-runner';
 import { resetToasts } from '../kit/toasts';
 import { fakeConfig, fakeMessages } from './fake-tool';
+import cropSource from './parts/CropBox.vue?raw';
 import DropZone from './parts/DropZone.vue';
 import { setup } from './parts/test-utils';
 import TemplateVisual from './TemplateVisual.vue';
@@ -58,7 +59,7 @@ describe('TemplateVisual', () => {
     expect(val().x).toBe(0);
     await crop().trigger('keydown', { key: 'ArrowLeft', shiftKey: true });
     expect(val().w).toBeCloseTo(0.8, 1);
-    expect(crop().attributes('aria-valuetext')).toBeTruthy();
+    expect(crop().attributes('aria-label')).toContain('%');
   });
 
   it('several key presses in the same tick all count', async () => {
@@ -98,5 +99,20 @@ describe('TemplateVisual', () => {
     w = mountIt({ visual: {} });
     await load();
     expect(w.find('[data-test="crop"]').exists()).toBe(false);
+  });
+
+  it('an image that cannot be read is explained', async () => {
+    w = mountIt();
+    await load();
+    await w.get('[data-test="before"] img').trigger('error');
+    expect(w.text()).toContain('O que aconteceu');
+  });
+
+  it('the crop box has handles with a 44px hit area and the dim is clipped to the picture', async () => {
+    expect(cropSource).toContain('inset: -15px');
+    expect(cropSource).toMatch(/.vk-dim {[^}]*overflow: hidden/);
+    w = mountIt();
+    await load();
+    expect(w.find('.vk-dim').exists()).toBe(true);
   });
 });

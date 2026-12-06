@@ -83,17 +83,13 @@ function onFiles(files: File[]) {
   }
 }
 
-// Once the undo toast is gone (5 s plus the exit) a removed file is gone for good: free its result and password.
 const timers = new Set<ReturnType<typeof setTimeout>>();
-function forgetLater(id: string) {
-  const timer = setTimeout(() => {
-    timers.delete(timer);
-    if (!entries.value.some((e) => e.id === id)) {
-      removed.delete(id);
-      passwords.delete(id);
-    }
-  }, 6000);
-  timers.add(timer);
+// The undo toast is really gone (it waits while hovered): only now can a removed file's result and password be freed.
+function forget(id: string) {
+  if (!entries.value.some((e) => e.id === id)) {
+    removed.delete(id);
+    passwords.delete(id);
+  }
 }
 onUnmounted(() => {
   timers.forEach(clearTimeout);
@@ -111,7 +107,6 @@ function onItems(next: VkFileItem[]) {
         removed.set(e.id, { ...j });
       }
       runner.remove(e.id);
-      forgetLater(e.id);
     }
   }
   const known = new Map(entries.value.map((e) => [e.id, e]));
@@ -273,7 +268,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
     <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
 
     <DropZone :big="big" :accept="config.accept" :limits="config.limits" :multiple="config.limits?.maxFiles !== 1" @files="onFiles" />
-    <FileList :items="items" @update:items="onItems" @download="downloadRow" @unlock="unlock" @ghosts="ghosts = $event" />
+    <FileList :items="items" @update:items="onItems" @download="downloadRow" @unlock="unlock" @ghosts="ghosts = $event" @forgotten="forget" />
 
     <div v-if="previewUrl" class="vk-preview" :class="{ 'vk-preview-stale': stale }" data-test="preview" :data-stale="stale ? 'true' : undefined">
       <span v-if="stale" class="vk-preview-note">{{ t('vkParts.preview.stale') }}</span>

@@ -92,7 +92,7 @@ function remove(index: number) {
   }
 }
 function move(from: number, to: number) {
-  if (to < 0 || to >= latestPages.length || from === to) {
+  if (from < 0 || to < 0 || to >= latestPages.length || from === to) {
     return;
   }
   const next = [...latestPages];

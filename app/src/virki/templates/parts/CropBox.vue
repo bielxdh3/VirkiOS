@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 
 interface Rect { x: number; y: number; w: number; h: number }
-const props = defineProps<{ modelValue: Rect }>();
+const props = defineProps<{ modelValue: Rect; describedby?: string }>();
 const emit = defineEmits<{ (e: 'update:modelValue', rect: Rect): void }>();
 
 const { t } = useI18n();
@@ -75,37 +75,62 @@ function onMove(event: PointerEvent) {
 const end = () => (drag = null);
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
+const rectStyle = computed(() => ({ left: percent(props.modelValue.x), top: percent(props.modelValue.y), width: percent(props.modelValue.w), height: percent(props.modelValue.h) }));
 const valueText = computed(() => t('vkParts.visual.cropValue', { x: percent(props.modelValue.x), y: percent(props.modelValue.y), w: percent(props.modelValue.w), h: percent(props.modelValue.h) }));
 </script>
 
 <template>
-  <div
-    ref="box"
-    class="vk-crop"
-    data-test="crop"
-    role="group"
-    tabindex="0"
-    :aria-label="t('vkParts.visual.crop')"
-    :aria-valuetext="valueText"
-    :data-rect="JSON.stringify(modelValue)"
-    :style="{ left: percent(modelValue.x), top: percent(modelValue.y), width: percent(modelValue.w), height: percent(modelValue.h) }"
-    @keydown="onKey"
-    @pointerdown="start($event, 'move')"
-    @pointermove="onMove"
-    @pointerup="end"
-    @pointercancel="end"
-  >
-    <span v-for="h in ['nw', 'ne', 'sw', 'se']" :key="h" class="vk-handle" :class="`vk-handle-${h}`" aria-hidden="true" @pointerdown.stop="start($event, h as Mode)" @pointermove="onMove" @pointerup="end" />
+  <!-- The layer covers the picture: the dim is clipped to it and never paints over the page around it. -->
+  <div class="vk-crop-layer">
+    <div class="vk-dim" aria-hidden="true">
+      <div class="vk-dim-hole" :style="rectStyle" />
+    </div>
+    <div
+      ref="box"
+      class="vk-crop"
+      data-test="crop"
+      role="group"
+      tabindex="0"
+      :aria-label="`${t('vkParts.visual.crop')}: ${valueText}`"
+      :aria-describedby="describedby"
+      :data-rect="JSON.stringify(modelValue)"
+      :style="rectStyle"
+      @keydown="onKey"
+      @pointerdown="start($event, 'move')"
+      @pointermove="onMove"
+      @pointerup="end"
+      @pointercancel="end"
+    >
+      <span v-for="h in ['nw', 'ne', 'sw', 'se']" :key="h" class="vk-handle" :class="`vk-handle-${h}`" aria-hidden="true" @pointerdown.stop="start($event, h as Mode)" @pointermove="onMove" @pointerup="end" />
+    </div>
   </div>
 </template>
 
 <style scoped>
+.vk-crop-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vk-dim {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.vk-dim-hole {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 50%);
+}
+
 .vk-crop {
   position: absolute;
+  pointer-events: auto;
   cursor: move;
   touch-action: none;
   border: 2px solid var(--vk-brand);
-  box-shadow: 0 0 0 9999px rgb(0 0 0 / 50%);
 }
 
 .vk-crop:focus-visible {
@@ -123,20 +148,15 @@ const valueText = computed(() => t('vkParts.visual.cropValue', { x: percent(prop
   touch-action: none;
 }
 
+/* The dot stays small; the part you can touch is 44px. */
+.vk-handle::before {
+  position: absolute;
+  inset: -15px;
+  content: '';
+}
+
 .vk-handle-nw { top: -8px; left: -8px; cursor: nwse-resize; }
 .vk-handle-ne { top: -8px; right: -8px; cursor: nesw-resize; }
 .vk-handle-sw { bottom: -8px; left: -8px; cursor: nesw-resize; }
 .vk-handle-se { right: -8px; bottom: -8px; cursor: nwse-resize; }
-
-@media (max-width: 640px) {
-  .vk-handle {
-    width: 24px;
-    height: 24px;
-  }
-
-  .vk-handle-nw { top: -13px; left: -13px; }
-  .vk-handle-ne { top: -13px; right: -13px; }
-  .vk-handle-sw { bottom: -13px; left: -13px; }
-  .vk-handle-se { right: -13px; bottom: -13px; }
-}
 </style>
