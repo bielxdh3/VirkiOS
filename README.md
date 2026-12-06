@@ -1,105 +1,56 @@
-<div align="center">
+# VirkiOS
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/virki-os-escuro.svg" />
-  <img src="docs/readme/virki-os-claro.svg" alt="Virki OS" width="330" />
-</picture>
+Portal de ferramentas para produtividade, desenvolvimento e processamento de arquivos, reunido em uma única interface e mantido pelo próprio projeto.
 
-### Todas as suas ferramentas do dia a dia, num lugar só.
+Acesse: https://util.biel.dev.br
 
-**PDF · Imagem · Vídeo · Áudio · Texto · Dados · Rede**
+VirkiOS é o repositório responsável pelo portal de utilitários. Ele é independente do projeto Virki: o VirkiOS reúne e integra as ferramentas; o Virki permanece responsável pelo núcleo de identidade e SSO.
 
-[![Status](https://img.shields.io/badge/status-desenvolvimento%20ativo-orange)](#estado-do-projeto)
-[![Ferramentas](https://img.shields.io/badge/ferramentas-600%2B-4FA8FF)](docs/matriz-capacidades.md)
-[![Privacidade](https://img.shields.io/badge/arquivos-ficam%20no%20seu%20dispositivo-blueviolet)](#privacidade-primeiro)
-[![Vue](https://img.shields.io/badge/Vue-3-42B883)](#como-%C3%A9-feito)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](#rodar-localmente)
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-green)](app/LICENSE)
+## Visão geral
 
-Um portal de utilitários self-hosted em **util.biel.dev.br**. Comprimir um PDF, cortar um vídeo, transcrever um áudio, formatar um JSON ou descobrir seu IP: tudo na mesma casa, com a mesma cara, rodando no seu navegador sempre que possível.
+O portal utiliza como base o fork sharevb/it-tools e reúne aplicações complementares em uma experiência única.
 
-[Matriz de capacidades](docs/matriz-capacidades.md) · [Rodar localmente](#rodar-localmente) · [Origem e licenças](#origem-e-licenças)
+- **IT Tools:** utilitários para texto, dados, desenvolvimento, conversão, codificação, criptografia, datas e rede.
+- **BentoPDF:** ferramentas para juntar, dividir, comprimir, organizar, converter, editar e assinar documentos PDF.
+- **OmniTools:** utilitários para imagens, áudio, vídeo, texto, listas, dados e conversões.
+- **CyberChef:** operações de análise e transformação de dados que podem ser encadeadas em receitas.
+- **whisper.cpp:** transcrição de áudio executada no navegador com WebAssembly.
 
-</div>
+A navegação e a busca do portal reúnem as ferramentas integradas, mesmo quando cada aplicação mantém seu próprio processo de build.
 
-> [!IMPORTANT]
-> O Virki OS está em **desenvolvimento ativo**. As ferramentas novas estão ganhando telas próprias aos poucos; enquanto isso, parte delas ainda abre com a interface do projeto de origem.
+## Como funciona
 
-## Por que o Virki OS
+O portal principal fica em `app/` e utiliza Vue 3, TypeScript e Vite. As aplicações complementares ficam em `apps/` e são construídas em containers separados pelo Docker Compose.
 
-<table>
-<tr>
-<td width="50%" valign="top">
+O Nginx do portal encaminha as aplicações complementares por caminhos da mesma origem:
 
-### 🔒 Privacidade primeiro
-Sempre que dá, o trabalho acontece **no seu navegador**, com WebAssembly. O arquivo não sobe para servidor nenhum: você solta, processa e baixa.
+- `/pdf/` — BentoPDF.
+- `/omni/` — OmniTools.
+- `/cyberchef/` — CyberChef.
+- `/whisper/` — whisper.cpp.
 
-</td>
-<td width="50%" valign="top">
+Apenas o portal publica uma porta no host. As aplicações complementares permanecem na rede interna do Docker Compose e são acessadas pelo proxy do portal.
 
-### 🧰 Tudo num só lugar
-Centenas de ferramentas de PDF, mídia, texto, dados, cripto e rede, com busca única e o mesmo menu. Chega de abrir dez sites diferentes.
+As fontes externas são fixadas em commits específicos nos respectivos arquivos `UPSTREAM.md`. Isso permite identificar a origem e a versão usada em cada build.
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+## Privacidade e processamento
 
-### 🧩 Feito de projetos consagrados
-Em vez de reinventar, o portal reúne projetos open source maduros, com **versão fixada** e licença preservada em cada um.
+O projeto prioriza ferramentas que processam os arquivos diretamente no navegador, incluindo recursos baseados em WebAssembly. Essa característica não se aplica automaticamente a todas as ferramentas.
 
-</td>
-<td width="50%" valign="top">
+Algumas operações podem depender de APIs, serviços externos, recursos carregados pela rede ou processamento em servidor. Antes de usar uma ferramenta com dados sensíveis, consulte a [matriz de capacidades](docs/matriz-capacidades.md), que registra o modo de execução e as limitações conhecidas.
 
-### ✨ Uma cara só
-Telas próprias com o mesmo visual em todas as ferramentas: soltar arquivos, ver o resultado, desfazer e baixar, do mesmo jeito em qualquer lugar.
+Não considere o portal inteiramente offline nem presuma que todos os dados permanecem no dispositivo em qualquer operação.
 
-</td>
-</tr>
-</table>
+## Executar localmente
 
-## O que tem dentro
+Requisitos:
 
-| | Família | Destaques | Vem de |
-|:-:|:--|:--|:--|
-| 📄 | **PDF** | juntar, comprimir, dividir, girar, assinar, OCR, converter de e para PDF | BentoPDF · it-tools |
-| 🖼️ | **Imagem** | redimensionar, converter, recortar, comprimir | OmniTools · it-tools |
-| 🎬 | **Vídeo e áudio** | cortar, converter, extrair áudio (ffmpeg.wasm) | OmniTools |
-| 🎙️ | **Transcrição** | áudio para texto, local, sem nuvem | whisper.cpp |
-| 🔤 | **Texto e dados** | JSON, YAML, CSV, Base64, hashes, regex, diff | it-tools · CyberChef |
-| 🧪 | **Receitas de dados** | encadear centenas de operações de transformação | CyberChef |
-| 🌐 | **Rede** | IP, máscaras, conversões | MyIP · it-tools |
+- Git.
+- Docker Engine.
+- Docker Compose.
+- Conexão com a internet para baixar as fontes e dependências durante o primeiro build.
 
-A lista completa, com onde cada ferramenta roda, está na [matriz de capacidades](docs/matriz-capacidades.md).
-
-## Como é feito
-
-```text
-               ┌──────────────────────────────────────┐
-               │  Navegador                           │
-               │  o arquivo é processado aqui         │
-               │  WebAssembly · Web Workers           │
-               └──────────────────┬───────────────────┘
-                                  │  só páginas e motores,
-                                  │  nunca os seus arquivos
-               ┌──────────────────▼───────────────────┐
-               │  Portal Virki OS (nginx)             │
-               │  Vue 3 · menu · busca · telas        │
-               │  127.0.0.1:8473                      │
-               └───┬─────────┬──────────┬───────────┬─┘
-                   │         │          │           │
-            ┌──────▼───┐ ┌───▼──────┐ ┌─▼────────┐ ┌▼─────────┐
-            │/bentopdf/│ │/omnitools│ │/cyberchef│ │/whisper/ │
-            │ PDF      │ │ mídia    │ │ receitas │ │ áudio    │
-            └──────────┘ └──────────┘ └──────────┘ └──────────┘
-                  mesma origem · rede interna · sem porta própria
-```
-
-Cada projeto de origem vira um container próprio, sem porta publicada; o portal entrega tudo pela mesma origem. Os motores pesados (Ghostscript, qpdf, ffmpeg, whisper) são baixados uma vez e ficam no cache do navegador.
-
-## Rodar localmente
-
-Requisitos: Docker com Docker Compose.
+Clone o repositório e inicie os serviços:
 
 ```bash
 git clone https://github.com/bielxdh3/VirkiOS.git
@@ -107,38 +58,75 @@ cd VirkiOS
 docker compose up -d --build
 ```
 
-Abra **http://127.0.0.1:8473**. Para usar outra porta:
+Abra `http://127.0.0.1:8473` no navegador.
+
+A porta padrão pode ser alterada pela variável `VIRKI_PORT`:
 
 ```bash
 VIRKI_PORT=9000 docker compose up -d --build
 ```
 
-> [!TIP]
-> O primeiro build demora porque compila os projetos de origem a partir do código-fonte. Os seguintes usam o cache do Docker.
+No PowerShell:
+
+```powershell
+$env:VIRKI_PORT = "9000"
+docker compose up -d --build
+```
+
+Para acompanhar os serviços ou encerrá-los:
+
+```bash
+docker compose logs -f
+docker compose down
+```
+
+O primeiro build pode demorar porque as aplicações complementares são obtidas nos commits fixados e compiladas separadamente.
+
+## Desenvolvimento do portal principal
+
+O frontend em `app/` utiliza Node.js 24 e pnpm 12.6.0.
+
+```bash
+cd app
+pnpm install
+pnpm dev
+```
+
+Esse comando inicia o frontend principal em modo de desenvolvimento. Para executar o conjunto completo, incluindo as aplicações complementares, utilize o Docker Compose na raiz do repositório.
+
+Comandos disponíveis para validar o frontend:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test:unit
+pnpm test:e2e
+```
+
+## Documentação
+
+- [Matriz de capacidades](docs/matriz-capacidades.md): ferramentas integradas, modo de execução e limitações conhecidas.
+- [Comparação de ferramentas PDF](docs/pdf-it-tools-vs-bentopdf.md): decisões sobre a integração de recursos de PDF.
+- [Recursos WebAssembly e CDN](docs/wasm-cdn.md): dependências e carregamento de recursos WASM.
+- [Integração de aplicações](apps/README.md): como adicionar uma aplicação complementar ao portal.
+- [Origem do IT Tools](app/UPSTREAM.md): fork utilizado, commit de origem e licença.
+- [Origem do BentoPDF](apps/bentopdf/UPSTREAM.md).
+- [Origem do CyberChef](apps/cyberchef/UPSTREAM.md).
+- [Origem do OmniTools](apps/omnitools/UPSTREAM.md).
+- [Origem do whisper.cpp](apps/whisper/UPSTREAM.md).
+
+## Licenças e atribuições
+
+O repositório reúne componentes com licenças diferentes. Cada componente mantém seus próprios termos, avisos de autoria e atribuições.
+
+- IT Tools, baseado no fork `sharevb/it-tools`: GPL-3.0.
+- BentoPDF: AGPL-3.0.
+- CyberChef: Apache-2.0.
+- OmniTools: MIT.
+- whisper.cpp: MIT.
+
+Consulte os arquivos `LICENSE` e `UPSTREAM.md` de cada componente antes de redistribuir ou modificar suas partes. A licença de um componente não substitui a dos demais.
 
 ## Estado do projeto
 
-- [x] portal base com o catálogo do it-tools
-- [x] BentoPDF, OmniTools, CyberChef e whisper.cpp integrados na mesma origem
-- [x] menu e busca únicos para todas as fontes
-- [x] matriz de capacidades com a decisão de cada ferramenta
-- [ ] telas próprias do Virki em todas as ferramentas
-
-## Origem e licenças
-
-O Virki OS é construído sobre estes projetos, cada um fixado num commit conhecido e com a licença original preservada:
-
-| Projeto | Papel | Licença |
-|:--|:--|:--|
-| [sharevb/it-tools](https://github.com/sharevb/it-tools) | base e catálogo | ![GPL-3.0](https://img.shields.io/badge/GPL--3.0-blue) |
-| [BentoPDF](https://github.com/alam00000/bentopdf) | PDF | ![AGPL-3.0](https://img.shields.io/badge/AGPL--3.0-blue) |
-| [OmniTools](https://github.com/iib0011/omni-tools) | imagem, vídeo e áudio | ![MIT](https://img.shields.io/badge/MIT-green) |
-| [CyberChef](https://github.com/gchq/CyberChef) | receitas de transformação | ![Apache-2.0](https://img.shields.io/badge/Apache--2.0-green) |
-| [MyIP](https://github.com/jason5ng32/MyIP) | rede e IP | ![AGPL-3.0](https://img.shields.io/badge/AGPL--3.0-blue) |
-| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | transcrição local | ![MIT](https://img.shields.io/badge/MIT-green) |
-
-<div align="center">
-
-<sub>Feito com carinho por <a href="https://github.com/bielxdh3">bielxdh3</a> · util.biel.dev.br</sub>
-
-</div>
+O VirkiOS está em desenvolvimento contínuo. A matriz de capacidades documenta o que está integrado, onde cada ferramenta é executada e quais recursos ainda dependem de avaliação. Funcionalidades em estudo não devem ser consideradas disponíveis até que sejam implementadas e verificadas.
