@@ -268,6 +268,17 @@ function unlock() {
     text-align: left;
   }
 
+  /* Narrow screens: the name gets the whole line and the tag drops below it,
+     so neither one is squeezed down to a few letters. */
+  .vk-file-name {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .vk-file-label {
+    flex: 1 1 100%;
+  }
+
   .vk-file-acts {
     grid-row: 1 / 3;
     grid-column: 3;
