@@ -125,7 +125,7 @@ O repositório reúne componentes com licenças diferentes. Cada componente mant
 - OmniTools: MIT.
 - whisper.cpp: MIT.
 
-Consulte os arquivos `LICENSE` e `UPSTREAM.md` de cada componente antes de redistribuir ou modificar suas partes. A licença de um componente não substitui a dos demais.
+Consulte o arquivo `app/LICENSE` e os registros `UPSTREAM.md` de cada componente antes de redistribuir ou modificar suas partes. Eles identificam as licenças e as origens aplicáveis. A licença de um componente não substitui a dos demais.
 
 ## Estado do projeto
 
