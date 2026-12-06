@@ -1,0 +1,153 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import AlertTriangle from '~icons/tabler/alert-triangle';
+import VkSegmented from '../../kit/VkSegmented.vue';
+import type { VkOption } from '../../kit/define-vk-tool';
+
+const props = defineProps<{ toolId: string; option: VkOption; modelValue: unknown }>();
+const emit = defineEmits<{ (e: 'update:modelValue', value: unknown): void }>();
+
+const { t, te } = useI18n();
+const base = computed(() => `tools.${props.toolId}.options.${props.option.key}`);
+const uid = useId();
+const labelId = `vk-opt-${uid}`;
+const label = computed(() => t(`${base.value}.label`));
+
+const valueLabel = (value: string) => (te(`${base.value}.values.${value}`) ? t(`${base.value}.values.${value}`) : value);
+const choices = computed(() => ('values' in props.option ? props.option.values.map((v) => ({ value: v, label: valueLabel(v) })) : []));
+
+// The hint under the field: one per value (`hints.<value>`) or a single one (`hint`). Only the text swaps.
+const hint = computed(() => {
+  const byValue = `${base.value}.hints.${String(props.modelValue)}`;
+  if (te(byValue)) {
+    return t(byValue);
+  }
+  return te(`${base.value}.hint`) ? t(`${base.value}.hint`) : '';
+});
+const warn = computed(() => {
+  try {
+    return Boolean(props.option.warnWhen?.(props.modelValue as never));
+  }
+  catch (_) {
+    return false;
+  }
+});
+
+const placeholder = computed(() => (te(`${base.value}.placeholder`) ? t(`${base.value}.placeholder`) : ''));
+const set = (value: unknown) => emit('update:modelValue', value);
+const str = computed(() => (props.modelValue == null ? '' : String(props.modelValue)));
+const file = ref<HTMLInputElement>();
+const second = computed(() => (props.modelValue instanceof File ? props.modelValue.name : ''));
+const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind));
+</script>
+
+<template>
+  <div class="vk-field" :data-kind="option.kind">
+    <div v-if="!inline" :id="labelId" class="vk-field-label">{{ label }}</div>
+
+    <n-input v-if="option.kind === 'text'" :value="str" :placeholder="placeholder" :aria-labelledby="labelId" @update:value="set" />
+    <n-input v-else-if="option.kind === 'textarea'" type="textarea" :value="str" :aria-labelledby="labelId" @update:value="set" />
+    <n-input v-else-if="option.kind === 'password'" type="password" show-password-on="click" :value="str" :aria-labelledby="labelId" @update:value="set" />
+    <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" :aria-labelledby="labelId" @update:value="set" />
+    <div v-else-if="option.kind === 'number'" class="vk-field-row">
+      <n-input-number :value="(modelValue as number | null) ?? null" :min="option.min" :max="option.max" :step="option.step" :aria-labelledby="labelId" @update:value="set" />
+      <span v-if="option.unit" class="vk-unit">{{ option.unit }}</span>
+    </div>
+    <n-select v-else-if="option.kind === 'select'" :value="str" :options="choices" :aria-labelledby="labelId" @update:value="set" />
+    <VkSegmented v-else-if="option.kind === 'segmented'" :model-value="str" :options="choices" :label="label" @update:model-value="set" />
+    <n-slider v-else-if="option.kind === 'range'" :value="Number(modelValue ?? option.min)" :min="option.min" :max="option.max" :step="option.step ?? 1" @update:value="set" />
+    <n-color-picker v-else-if="option.kind === 'color'" :value="str || null" :show-alpha="false" @update:value="set" />
+    <n-date-picker v-else-if="option.kind === 'datetime'" type="datetime" :value="(modelValue as number | null) ?? null" @update:value="set" />
+    <div v-else-if="option.kind === 'secondFile'" class="vk-field-row">
+      <n-button @click="file?.click()">{{ t('vkParts.field.chooseFile') }}</n-button>
+      <span class="vk-unit">{{ second || t('vkParts.field.noFile') }}</span>
+      <input ref="file" type="file" class="vk-hidden" tabindex="-1" aria-hidden="true" @change="set(($event.target as HTMLInputElement).files?.[0] ?? null)">
+    </div>
+    <n-switch v-else-if="option.kind === 'toggle'" :value="Boolean(modelValue)" :aria-label="label" @update:value="set" />
+    <n-checkbox v-else-if="option.kind === 'checkbox'" :checked="Boolean(modelValue)" @update:checked="set">{{ label }}</n-checkbox>
+
+    <div v-if="hint" class="vk-hint" :class="{ 'vk-hint-warn': warn }" aria-live="polite">
+      <AlertTriangle v-if="warn" aria-hidden="true" />
+      <Transition name="vk-hint" mode="out-in">
+        <span :key="hint" class="vk-hint-text">{{ hint }}</span>
+      </Transition>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.vk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vk-field-label {
+  font-size: 12.5px;
+  color: var(--vk-text-2);
+}
+
+.vk-field-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.vk-unit {
+  font-size: 13px;
+  color: var(--vk-text-2);
+}
+
+.vk-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.vk-hint {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--vk-text-2);
+  transition: color 0.25s;
+}
+
+.vk-hint-warn {
+  color: var(--vk-warn);
+}
+
+.vk-hint svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.vk-hint-enter-active {
+  transition: opacity 0.2s, transform 0.3s var(--vk-ease);
+}
+
+.vk-hint-leave-active {
+  transition: opacity 0.08s;
+}
+
+.vk-hint-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.vk-hint-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 640px) {
+  .vk-field :deep(.n-input),
+  .vk-field :deep(.n-base-selection),
+  .vk-field :deep(.n-button) {
+    min-height: 44px;
+  }
+}
+</style>

@@ -10519,3 +10519,77 @@ toasts:
   region: Notices
   undo: Undo
   close: Close notice
+vkParts:
+  privacy: Processed on your device
+  why:
+    what: "What happened:"
+    todo: "What to do:"
+    copy: Copy technical details
+    copied: Copied
+    copyFailed: "Could not copy automatically. Select and copy: {text}"
+  engine:
+    needs: "This tool needs to download {name} ({size}) once. After that it stays on your device."
+    progress: Download progress
+    cancel: Cancel
+    names:
+      pymupdf: the PDF engine
+      ghostscript: Ghostscript
+      cpdf: the light PDF engine
+      qpdf: QPDF
+      libreoffice: LibreOffice
+      tesseract: the image text reader
+      ffmpeg: the video and audio converter
+  field:
+    chooseFile: Choose file
+    noFile: No file chosen
+  advanced:
+    title: Advanced
+    count: "{n} setting | {n} settings"
+    region: Advanced options
+  action:
+    cancel: Cancel
+    running: "{action} {n} of {total}…"
+    addFile: Add a file to start.
+    unlock: Unlock the file to continue.
+    needPassword: "{n} file needs a password | {n} files need a password"
+    again: "{action} again"
+    optionsChanged: Options changed
+    downloadOne: "Download {kind}"
+    downloadAll: Download all
+    downloadZip: Download as .zip
+    newOnes: "{action} the new ones"
+    failed: "{n} file could not be read | {n} files could not be read"
+  drop:
+    prompt: Drag files here or
+    choose: choose files
+    wrongOne: "\"{name}\" is not an accepted type here and was skipped."
+    wrongMany: "{n} files are not an accepted type here and were skipped."
+    bigOne: "\"{name}\" is too big for this tool and was skipped."
+    bigMany: "{n} files are too big for this tool and were skipped."
+    tooMany: "This tool takes up to {max} files at once. The others were skipped."
+  locked:
+    tag: password protected
+    wrong: wrong password
+    what: whoever made this file locked it with a password. Without it, no program can read the content.
+    todo: type the password and click Unlock. It is used only here on your device and is never sent anywhere. The other files carry on as usual.
+    wrongWhat: the password you typed does not open this file.
+    wrongTodo: check upper and lower case and spaces. If you do not know the password, ask whoever sent you the file.
+    placeholder: File password
+    label: "Password for {name}"
+    unlock: Unlock
+  same:
+    tag: kept as is
+    what: processing would make this file bigger than it already is, because it was already optimized.
+    todo: nothing. You get the original, with nothing lost.
+  error:
+    tag: could not read
+    what: this file looks damaged or incomplete, for example a download that stopped halfway.
+    todo: open the original file and download it again. If you have no other copy, try repairing the file and process it again.
+  file:
+    list: Files
+    working: Working
+    download: Download this file
+    downloadNamed: "Download {name}"
+    remove: Remove
+    removeNamed: "Remove {name}"
+    removed: "{name} removed"

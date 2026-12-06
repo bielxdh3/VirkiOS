@@ -1,0 +1,116 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { dust } from '../../kit/dust';
+import { usePrefsStore } from '../../kit/prefs.store';
+import { useToasts } from '../../kit/toasts';
+import FileRow from './FileRow.vue';
+import type { VkFileItem } from './types';
+
+const props = defineProps<{ items: VkFileItem[] }>();
+const emit = defineEmits<{
+  (e: 'update:items', items: VkFileItem[]): void;
+  (e: 'download', id: string): void;
+  (e: 'unlock', payload: { id: string; password: string }): void;
+  /** How many removed rows are still leaving; the drop zone grows only when it is 0 and the list is empty. */
+  (e: 'ghosts', count: number): void;
+}>();
+
+const { t } = useI18n();
+const prefs = usePrefsStore();
+const { undoToast } = useToasts();
+const root = ref<HTMLElement>();
+
+interface Ghost { id: string; index: number; height: number; collapsing: boolean }
+const ghosts = ref<Ghost[]>([]);
+const timers = new Map<string, ReturnType<typeof setTimeout>[]>();
+
+// Timers only: removal never waits for an animation to end.
+const LIFETIME = { completas: 1040, reduzidas: 210, desligadas: 30 } as const;
+
+function dropGhost(id: string) {
+  timers.get(id)?.forEach(clearTimeout);
+  timers.delete(id);
+  ghosts.value = ghosts.value.filter((g) => g.id !== id);
+  emit('ghosts', ghosts.value.length);
+}
+
+function remove(item: VkFileItem) {
+  if (item.status === 'running') {
+    return;
+  }
+  const index = props.items.findIndex((i) => i.id === item.id);
+  if (index < 0) {
+    return;
+  }
+  const row = [...(root.value?.querySelectorAll<HTMLElement>('[data-file-id]') ?? [])].find((el) => el.dataset.fileId === item.id);
+  const height = row?.offsetHeight ?? 0;
+  if (row) {
+    dust(row);
+  }
+  emit('update:items', props.items.filter((i) => i.id !== item.id));
+  ghosts.value.push({ id: item.id, index, height, collapsing: false });
+  emit('ghosts', ghosts.value.length);
+  const collapse = setTimeout(() => {
+    const g = ghosts.value.find((x) => x.id === item.id);
+    if (g) {
+      g.collapsing = true;
+    }
+  }, 20);
+  timers.set(item.id, [collapse, setTimeout(() => dropGhost(item.id), LIFETIME[prefs.motion])]);
+
+  undoToast({
+    label: t('vkParts.file.removed', { name: item.name }),
+    onUndo: () => {
+      if (props.items.some((i) => i.id === item.id)) {
+        return;
+      }
+      dropGhost(item.id);
+      const next = [...props.items];
+      const at = next.findIndex((i) => i.seq > item.seq);
+      next.splice(at < 0 ? next.length : at, 0, item);
+      emit('update:items', next);
+    },
+  });
+}
+
+// Removed rows keep their slot (as an empty ghost that shrinks) so the list does not jump.
+const rows = computed(() => {
+  const list: ({ kind: 'item'; item: VkFileItem } | { kind: 'ghost'; ghost: Ghost })[] = props.items.map((item) => ({ kind: 'item', item }));
+  [...ghosts.value].sort((a, b) => a.index - b.index).forEach((ghost) => list.splice(Math.min(ghost.index, list.length), 0, { kind: 'ghost', ghost }));
+  return list;
+});
+
+onUnmounted(() => timers.forEach((list) => list.forEach(clearTimeout)));
+</script>
+
+<template>
+  <div v-if="rows.length" ref="root" class="vk-files" role="list" :aria-label="t('vkParts.file.list')">
+    <template v-for="row in rows" :key="row.kind === 'item' ? row.item.id : `g-${row.ghost.id}`">
+      <div v-if="row.kind === 'ghost'" class="vk-ghost" :class="{ 'vk-ghost-collapse': row.ghost.collapsing }" :style="{ height: `${row.ghost.collapsing ? 0 : row.ghost.height}px` }" aria-hidden="true" />
+      <FileRow
+        v-else
+        role="listitem"
+        :item="row.item"
+        @remove="remove(row.item)"
+        @download="emit('download', row.item.id)"
+        @unlock="emit('unlock', { id: row.item.id, password: $event })"
+      >
+        <template #why-actions="slotProps"><slot name="why-actions" v-bind="slotProps" /></template>
+      </FileRow>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.vk-files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vk-ghost {
+  margin-bottom: -8px;
+  overflow: hidden;
+  transition: height 0.36s cubic-bezier(0.22, 1.1, 0.36, 1) 0.65s;
+}
+</style>

@@ -10673,3 +10673,77 @@ toasts:
   region: Avisos
   undo: Desfazer
   close: Fechar aviso
+vkParts:
+  privacy: Processado no seu aparelho
+  why:
+    what: "O que aconteceu:"
+    todo: "O que fazer:"
+    copy: Copiar detalhes técnicos
+    copied: Copiado
+    copyFailed: "Não deu para copiar automaticamente. Selecione e copie: {text}"
+  engine:
+    needs: "Esta ferramenta precisa baixar {name} ({size}) uma vez. Depois ele fica guardado no seu aparelho."
+    progress: Progresso do download
+    cancel: Cancelar
+    names:
+      pymupdf: o motor de PDF
+      ghostscript: o Ghostscript
+      cpdf: o motor de PDF leve
+      qpdf: o QPDF
+      libreoffice: o LibreOffice
+      tesseract: o leitor de texto em imagens
+      ffmpeg: o conversor de vídeo e áudio
+  field:
+    chooseFile: Escolher arquivo
+    noFile: Nenhum arquivo escolhido
+  advanced:
+    title: Avançado
+    count: "{n} ajuste | {n} ajustes"
+    region: Opções avançadas
+  action:
+    cancel: Cancelar
+    running: "{action} {n} de {total}…"
+    addFile: Adicione um arquivo para começar.
+    unlock: Desbloqueie o arquivo para continuar.
+    needPassword: "{n} arquivo precisa de senha | {n} arquivos precisam de senha"
+    again: "{action} de novo"
+    optionsChanged: Opções mudaram
+    downloadOne: "Baixar {kind}"
+    downloadAll: Baixar todos
+    downloadZip: Baixar em .zip
+    newOnes: "{action} os novos"
+    failed: "{n} arquivo não pôde ser lido | {n} arquivos não puderam ser lidos"
+  drop:
+    prompt: Arraste arquivos aqui ou
+    choose: escolha arquivos
+    wrongOne: "\"{name}\" não é um tipo aceito aqui e foi ignorado."
+    wrongMany: "{n} arquivos não são de um tipo aceito aqui e foram ignorados."
+    bigOne: "\"{name}\" é grande demais para esta ferramenta e foi ignorado."
+    bigMany: "{n} arquivos são grandes demais para esta ferramenta e foram ignorados."
+    tooMany: "Esta ferramenta aceita até {max} arquivos de uma vez. Os outros foram ignorados."
+  locked:
+    tag: protegido por senha
+    wrong: senha incorreta
+    what: quem criou este arquivo trancou ele com uma senha. Sem ela, nenhum programa consegue ler o conteúdo.
+    todo: digite a senha e clique em Desbloquear. Ela é usada só aqui no seu aparelho e não é enviada a lugar nenhum. Os outros arquivos continuam normalmente.
+    wrongWhat: a senha digitada não abre este arquivo.
+    wrongTodo: confira maiúsculas, minúsculas e espaços. Se não souber a senha, peça a quem te mandou o arquivo.
+    placeholder: Senha do arquivo
+    label: "Senha de {name}"
+    unlock: Desbloquear
+  same:
+    tag: mantido igual
+    what: processar deixaria este arquivo maior do que já é, porque ele já estava otimizado.
+    todo: nada. Você recebe o original, sem perder nada.
+  error:
+    tag: não deu para ler
+    what: este arquivo parece estar danificado ou incompleto, por exemplo um download que parou no meio.
+    todo: abra o arquivo original e baixe de novo. Se não tiver outro, tente consertar o arquivo e processe de novo.
+  file:
+    list: Arquivos
+    working: Trabalhando
+    download: Baixar este arquivo
+    downloadNamed: "Baixar {name}"
+    remove: Remover
+    removeNamed: "Remover {name}"
+    removed: "{name} removido"
