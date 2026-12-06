@@ -178,11 +178,4 @@ const save = () => downloadBlob(new Blob([output.value], { type: 'text/plain;cha
   min-height: 44px;
 }
 
-.vk-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 </style>

@@ -173,14 +173,6 @@ function onDrop(targetId: string) {
   cursor: grab;
 }
 
-.vk-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 @media (max-width: 640px) {
   .vk-sort-row {
     grid-template-columns: auto 1fr auto;
