@@ -37,7 +37,7 @@ It is a separate project from **Virki**, which is responsible for identity and S
 | **Data and developer tools** | JSON, YAML, CSV, Base64, hashes, regular expressions, diffs and network utilities | it-tools, CyberChef |
 | **Recipes** | Chain data transformations into reusable workflows | CyberChef |
 | **Transcription** | Run audio transcription in the browser with WebAssembly | whisper.cpp |
-| **Additional tools** | YouTube thumbnail lookup, local video-frame extraction and a browser security checklist | Virki OS tools, MyIP-derived checklist content |
+| **Additional tools** | YouTube thumbnail lookup, local video-frame extraction and a security checklist | Virki OS tools, MyIP-derived checklist content |
 
 ## Privacy and processing
 
