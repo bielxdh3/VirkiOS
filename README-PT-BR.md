@@ -37,7 +37,7 @@ O Virki OS é um portal independente de utilitários self-hosted, planejado para
 | **Dados e desenvolvimento** | JSON, YAML, CSV, Base64, hashes, expressões regulares, diffs e utilitários de rede | it-tools, CyberChef |
 | **Receitas** | Encadear transformações de dados em fluxos reutilizáveis | CyberChef |
 | **Transcrição** | Transcrever áudio no navegador com WebAssembly | whisper.cpp |
-| **Ferramentas adicionais** | Consultar miniaturas do YouTube, extrair quadros de vídeos locais e usar uma checklist de segurança do navegador | Ferramentas próprias do Virki OS e conteúdo derivado do MyIP |
+| **Ferramentas adicionais** | Consultar miniaturas do YouTube, extrair quadros de vídeos locais e usar uma checklist de segurança | Ferramentas próprias do Virki OS e conteúdo derivado do MyIP |
 
 ## Privacidade e processamento
 
