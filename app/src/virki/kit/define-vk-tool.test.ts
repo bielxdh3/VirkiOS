@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { defineComponent } from 'vue';
+import pt from '../../../locales/pt.yml';
+import en from '../../../locales/en.yml';
+import { defineVkTool, findMissingI18n, vkToolConfigs } from './define-vk-tool';
+import type { VkToolConfig } from './define-vk-tool';
+
+const Icon = defineComponent({ render: () => null });
+
+const base = (id: string, extra: Partial<VkToolConfig> = {}): VkToolConfig => ({
+  id,
+  template: 'arquivos',
+  category: 'PDF',
+  icon: Icon,
+  source: { original: 'bentopdf', license: 'AGPL-3.0' },
+  options: [{ kind: 'segmented', key: 'nivel', values: ['a', 'b'], default: 'a' }],
+  run: async (input) => ({ id: input.id, status: 'ok' }),
+  ...extra,
+});
+
+describe('defineVkTool', () => {
+  it('returns a normal Tool with route, category, source and template', () => {
+    const tool = defineVkTool(base('vk-sample-a', { keywords: ['pdf'] }));
+    expect(tool.path).toBe('/vk-sample-a');
+    expect(tool.category).toBe('PDF');
+    expect(tool.keywords).toEqual(['pdf']);
+    expect(tool.source).toEqual({ original: 'bentopdf', virki: undefined, license: 'AGPL-3.0' });
+    expect(tool.vk?.template).toBe('arquivos');
+    expect(typeof tool.component).toBe('function');
+    expect(tool.isNew).toBe(false);
+  });
+
+  it('refuses a duplicate id and keeps a registry', () => {
+    defineVkTool(base('vk-sample-b'));
+    expect(() => defineVkTool(base('vk-sample-b'))).toThrow(/already defined/);
+    expect(vkToolConfigs().some((c) => c.id === 'vk-sample-b')).toBe(true);
+  });
+});
+
+describe('i18n completeness', () => {
+  const full = (id: string) => ({
+    tools: { [id]: { title: 'T', description: 'D', options: { nivel: { label: 'Nível' } }, advanced: { g: 'Grupo' }, errors: { x: { what: 'o quê', todo: 'o que fazer' } } } },
+  });
+  const cfg = base('vk-sample-c', {
+    advanced: [{ group: 'g', icon: Icon, options: [{ kind: 'toggle', key: 'extra' }] }],
+    errors: ['x'],
+  });
+
+  it('lists every key missing from a locale', () => {
+    const messages = full('vk-sample-c');
+    expect(findMissingI18n(cfg, messages)).toEqual(['tools.vk-sample-c.options.extra.label']);
+  });
+
+  it('fails for an option without text in en even if pt has it', () => {
+    const withExtra = { tools: { 'vk-sample-c': { ...full('vk-sample-c').tools['vk-sample-c'], options: { nivel: { label: 'a' }, extra: { label: 'b' } } } } };
+    expect(findMissingI18n(cfg, withExtra)).toEqual([]);
+    expect(findMissingI18n(cfg, full('vk-sample-c'))).not.toEqual([]);
+  });
+
+  it('every real Virki tool has all texts in pt.yml and en.yml', async () => {
+    const raw = import.meta.glob('../../tools/*/index.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const files = Object.entries(raw).filter(([, text]) => text.includes('defineVkTool('));
+    const problems: string[] = [];
+    for (const [file] of files) {
+      const dir = file.split('/')[3];
+      await import(/* @vite-ignore */ `../../tools/${dir}/index.ts`);
+    }
+    for (const config of vkToolConfigs().filter((c) => !c.id.startsWith('vk-sample'))) {
+      for (const [name, messages] of [['pt', pt], ['en', en]] as const) {
+        problems.push(...findMissingI18n(config, messages).map((k) => `${name}: ${k}`));
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});

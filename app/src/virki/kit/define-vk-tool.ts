@@ -1,0 +1,116 @@
+import { defineComponent } from 'vue';
+import type { Component } from 'vue';
+import { defineTool } from '@/tools/tool';
+import type { Tool } from '@/tools/tools.types';
+import { translate as t } from '@/plugins/i18n.plugin';
+import type { EngineId, Capability } from './engines';
+import type { FileAccept, FileLimits } from './file-check';
+import type { JobContext, VkItemResult } from './job-runner';
+
+export { defineVkTool, vkToolConfigs, findMissingI18n, requiredI18nKeys };
+export type { VkToolConfig, VkOption, VkResult, VkTemplate, VkInput, VkRunContext };
+
+type VkTemplate = 'texto' | 'arquivos' | 'juntar' | 'paginas' | 'visual' | 'dados' | 'visualizador';
+
+interface VkOptionBase {
+  key: string;
+  default?: unknown;
+  /** Returns true when the value deserves the orange hint. */
+  warnWhen?: (value: never) => boolean;
+}
+
+type VkOption =
+  | (VkOptionBase & { kind: 'text' | 'textarea' | 'password' | 'color' | 'datetime' | 'pageRange' | 'secondFile' | 'timeRange' | 'rows' })
+  | (VkOptionBase & { kind: 'number'; unit?: string; min?: number; max?: number; step?: number })
+  | (VkOptionBase & { kind: 'range'; min: number; max: number; step?: number })
+  | (VkOptionBase & { kind: 'select' | 'segmented'; values: string[] })
+  | (VkOptionBase & { kind: 'toggle' | 'checkbox' });
+
+type VkResult = VkItemResult[];
+
+interface VkInput {
+  id: string;
+  file?: File;
+  files?: File[];
+  text?: string;
+}
+
+type VkRunContext = JobContext & { loadEngine?: (id: EngineId) => Promise<Uint8Array> };
+
+interface VkToolConfig {
+  /** Route slug: the tool opens at `/<id>`. */
+  id: string;
+  template: VkTemplate;
+  /** Category as the other tools write it (e.g. 'PDF'). */
+  category: string;
+  icon: Component;
+  keywords?: string[];
+  source: { original: string | null; license: 'MIT' | 'AGPL-3.0' | 'GPL-3.0'; virki?: string };
+  accept?: FileAccept;
+  limits?: FileLimits & { maxFiles?: number };
+  options: VkOption[];
+  advanced?: { group: string; icon: Component; options: VkOption[] }[];
+  engine?: EngineId;
+  /** Error codes the tool can raise; each needs `errors.<code>.what` and `.todo` texts. */
+  errors?: string[];
+  run: (input: VkInput, opts: Record<string, unknown>, ctx: VkRunContext) => Promise<VkItemResult>;
+  estimate?: (input: VkInput, opts: Record<string, unknown>) => number;
+  capabilities?: Capability[];
+  /** Replaces the template's screen (later tasks provide the templates). */
+  component?: () => Promise<Component>;
+}
+
+const registry = new Map<string, VkToolConfig>();
+const vkToolConfigs = (): VkToolConfig[] => [...registry.values()];
+
+const Placeholder = defineComponent({ name: 'VkToolPlaceholder', render: () => null });
+
+/** Every text a tool must have in pt and en. */
+function requiredI18nKeys(config: VkToolConfig): string[] {
+  const p = `tools.${config.id}`;
+  const keys = [`${p}.title`, `${p}.description`];
+  for (const o of config.options) {
+    keys.push(`${p}.options.${o.key}.label`);
+  }
+  for (const g of config.advanced ?? []) {
+    keys.push(`${p}.advanced.${g.group}`);
+    for (const o of g.options) {
+      keys.push(`${p}.options.${o.key}.label`);
+    }
+  }
+  for (const code of config.errors ?? []) {
+    keys.push(`${p}.errors.${code}.what`, `${p}.errors.${code}.todo`);
+  }
+  return keys;
+}
+
+function lookup(messages: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((node, part) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), messages);
+}
+
+/** Keys without a non-empty text in the given messages (a parsed locale file). */
+function findMissingI18n(config: VkToolConfig, messages: unknown): string[] {
+  return requiredI18nKeys(config).filter((key) => {
+    const value = lookup(messages, key);
+    return typeof value !== 'string' || value.trim() === '';
+  });
+}
+
+/** Registers a Virki-made tool as a normal tool: route, search and category work as for any other. */
+function defineVkTool(config: VkToolConfig): Tool {
+  if (registry.has(config.id)) {
+    throw new Error(`Virki tool "${config.id}" is already defined`);
+  }
+  registry.set(config.id, config);
+  return defineTool({
+    name: t(`tools.${config.id}.title`),
+    path: `/${config.id}`,
+    description: t(`tools.${config.id}.description`),
+    keywords: config.keywords ?? [config.id],
+    component: config.component ?? (async () => Placeholder),
+    icon: config.icon,
+    category: config.category,
+    source: { original: config.source.original, virki: config.source.virki, license: config.source.license },
+    vk: { template: config.template },
+  });
+}

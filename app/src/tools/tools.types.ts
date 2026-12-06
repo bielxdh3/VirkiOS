@@ -27,7 +27,9 @@ export interface Tool {
   /** Directory name under src/tools/ (filled in by tools/index.ts; it can differ from the route path). */
   folder?: string;
   /** Where the code lives. `original: null` marks a tool created in Virki (no upstream code). Defaults to the route slug. */
-  source?: { original?: string | null; virki?: string };
+  source?: { original?: string | null; virki?: string; license?: string };
+  /** Set for tools made with defineVkTool (virki/kit/define-vk-tool.ts): which screen template renders it. */
+  vk?: { template: string };
 }
 
 export interface ExternalTool {
