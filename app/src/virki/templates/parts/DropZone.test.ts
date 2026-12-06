@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetToasts, useToasts } from '../../kit/toasts';
 import DropZone from './DropZone.vue';
 import { i18nPlugin, setup } from './test-utils';
@@ -54,7 +54,8 @@ describe('DropZone', () => {
   it('keeps only one file when multiple is false', async () => {
     const w = mountIt({ multiple: false });
     await dropOn(w.get('button').element, [pdf('um.pdf'), pdf('dois.pdf')]);
-    expect((w.emitted('files')?.[0][0] as File[]).map((f) => f.name)).toEqual(['um.pdf']);
+    const sent = (w.emitted('files') ?? [[[]]])[0][0] as File[];
+    expect(sent.map((f) => f.name)).toEqual(['um.pdf']);
     w.unmount();
   });
 
@@ -79,7 +80,7 @@ describe('DropZone', () => {
   it('caps the number of files with maxFiles and says so', async () => {
     const w = mountIt({ limits: { maxFiles: 1 } });
     await dropOn(w.get('button').element, [pdf('um.pdf'), pdf('dois.pdf')]);
-    expect((w.emitted('files')?.[0][0] as File[]).length).toBe(1);
+    expect(((w.emitted('files') ?? [[[]]])[0][0] as File[]).length).toBe(1);
     expect(useToasts().toasts.value.some((t) => t.label.includes('1'))).toBe(true);
     w.unmount();
   });
