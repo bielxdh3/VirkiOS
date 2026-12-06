@@ -13,7 +13,8 @@ const uid = useId();
 const labelId = `vk-opt-${uid}`;
 const label = computed(() => t(`${base.value}.label`));
 
-const valueLabel = (value: string) => (te(`${base.value}.values.${value}`) ? t(`${base.value}.values.${value}`) : value);
+// Every value needs its own text (the i18n test of defineVkTool requires it), so there is no raw-value fallback.
+const valueLabel = (value: string) => t(`${base.value}.values.${value}`);
 const choices = computed(() => ('values' in props.option ? props.option.values.map((v) => ({ value: v, label: valueLabel(v) })) : []));
 
 // The hint under the field: one per value (`hints.<value>`) or a single one (`hint`). Only the text swaps.
@@ -68,9 +69,8 @@ const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind)
 
     <div v-if="hint" class="vk-hint" :class="{ 'vk-hint-warn': warn }" aria-live="polite">
       <AlertTriangle v-if="warn" aria-hidden="true" />
-      <Transition name="vk-hint" mode="out-in">
-        <span :key="hint" class="vk-hint-text">{{ hint }}</span>
-      </Transition>
+      <!-- The current hint is always in the DOM; only the entrance is a CSS keyframe (never a Transition that waits for frames). -->
+      <span :key="hint" class="vk-hint-text">{{ hint }}</span>
     </div>
   </div>
 </template>
@@ -126,21 +126,19 @@ const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind)
   margin-top: 1px;
 }
 
-.vk-hint-enter-active {
-  transition: opacity 0.2s, transform 0.3s var(--vk-ease);
+@keyframes vk-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.vk-hint-leave-active {
-  transition: opacity 0.08s;
-}
-
-.vk-hint-enter-from {
-  opacity: 0;
-  transform: translateY(4px);
-}
-
-.vk-hint-leave-to {
-  opacity: 0;
+.vk-hint-text {
+  animation: vk-hint-in 0.35s var(--vk-ease);
 }
 
 @media (max-width: 640px) {

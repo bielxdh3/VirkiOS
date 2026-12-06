@@ -10528,6 +10528,9 @@ vkParts:
     copied: Copied
     copyFailed: "Could not copy automatically. Select and copy: {text}"
   engine:
+    failWhat: could not download {name}. It may be your connection or the engine file is not available right now.
+    failTodo: check your connection and try again. If it keeps failing, tell whoever maintains Virki. Nothing was sent and your files were not changed.
+    retry: Try again
     needs: "This tool needs to download {name} ({size}) once. After that it stays on your device."
     progress: Download progress
     cancel: Cancel
@@ -10593,3 +10596,4 @@ vkParts:
     remove: Remove
     removeNamed: "Remove {name}"
     removed: "{name} removed"
+    stale: out of date, the options changed

@@ -19,6 +19,9 @@ const { t } = useI18n();
 const prefs = usePrefsStore();
 const { undoToast } = useToasts();
 const root = ref<HTMLElement>();
+// The newest list, kept locally: two undos in one tick must not overwrite each other before the parent re-renders.
+let latest = props.items;
+watch(() => props.items, (value) => (latest = value));
 
 interface Ghost { id: string; index: number; height: number; collapsing: boolean }
 const ghosts = ref<Ghost[]>([]);
@@ -47,7 +50,8 @@ function remove(item: VkFileItem) {
   if (row) {
     dust(row);
   }
-  emit('update:items', props.items.filter((i) => i.id !== item.id));
+  latest = latest.filter((i) => i.id !== item.id);
+  emit('update:items', latest);
   ghosts.value.push({ id: item.id, index, height, collapsing: false });
   emit('ghosts', ghosts.value.length);
   const collapse = setTimeout(() => {
@@ -61,13 +65,14 @@ function remove(item: VkFileItem) {
   undoToast({
     label: t('vkParts.file.removed', { name: item.name }),
     onUndo: () => {
-      if (props.items.some((i) => i.id === item.id)) {
+      if (latest.some((i) => i.id === item.id)) {
         return;
       }
       dropGhost(item.id);
-      const next = [...props.items];
+      const next = [...latest];
       const at = next.findIndex((i) => i.seq > item.seq);
       next.splice(at < 0 ? next.length : at, 0, item);
+      latest = next;
       emit('update:items', next);
     },
   });

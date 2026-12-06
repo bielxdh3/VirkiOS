@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import OptionsForm from './OptionsForm.vue';
 import { setup } from './test-utils';
@@ -34,9 +34,25 @@ const mountIt = (modelValue: Record<string, unknown>) =>
     global: { plugins: [createI18n({ legacy: false, locale: 'pt', messages } as never)] },
   });
 
-beforeEach(setup);
+beforeEach(() => {
+  setup();
+  vi.stubGlobal('requestAnimationFrame', () => 0);
+});
 
 describe('OptionsForm', () => {
+  it('the new hint is in the DOM right after the value changes, with a real Transition and rAF stopped', async () => {
+    const w = mount(OptionsForm, {
+      props: { toolId: 'vk-demo', options, modelValue: { nivel: 'leve' } },
+      attachTo: document.body,
+      global: { plugins: [createI18n({ legacy: false, locale: 'pt', messages } as never)], stubs: { transition: false, 'transition-group': false } },
+    });
+    await w.setProps({ modelValue: { nivel: 'forte' } });
+    await nextTick();
+    const hints = w.findAll('[data-kind="segmented"] .vk-hint-text').map((h) => h.text());
+    expect(hints).toEqual(['Perde qualidade.']);
+    w.unmount();
+  });
+
   it('shows the hint of the current value and swaps only the text when the value changes', async () => {
     const w = mountIt({ nivel: 'leve' });
     expect(w.get('[data-kind="segmented"] .vk-hint').text()).toBe('Reduz pouco.');

@@ -40,9 +40,9 @@ async function take(list: FileList | File[] | null | undefined) {
   if (big.length) {
     notice({ text: big.length === 1 ? t('vkParts.drop.bigOne', { name: big[0] }) : t('vkParts.drop.bigMany', { n: big.length }), tone: 'warn' });
   }
-  const max = props.limits?.maxFiles;
+  const max = props.multiple ? props.limits?.maxFiles : 1;
   const accepted = max ? good.slice(0, max) : good;
-  if (max && good.length > max) {
+  if (max && good.length > max && props.multiple) {
     notice({ text: t('vkParts.drop.tooMany', { max }), tone: 'warn' });
   }
   if (accepted.length) {
@@ -63,7 +63,12 @@ function onDrop(event: DragEvent) {
 }
 
 // A file dropped beside the zone must not make the browser leave the page and open it.
-const stop = (event: Event) => event.preventDefault();
+// Only file drags are stopped: text dragged into a field elsewhere on the page keeps working.
+const stop = (event: Event) => {
+  if ((event as DragEvent).dataTransfer?.types?.includes('Files')) {
+    event.preventDefault();
+  }
+};
 onMounted(() => {
   window.addEventListener('dragover', stop);
   window.addEventListener('drop', stop);

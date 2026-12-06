@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { createPinia, setActivePinia } from 'pinia';
 import pt from '../../../../locales/pt.yml';
@@ -13,4 +14,6 @@ function setup() {
   document.documentElement.className = '';
   document.body.innerHTML = '';
   setActivePinia(createPinia());
+  // Animation frames never fire: nothing may depend on them.
+  vi.stubGlobal('requestAnimationFrame', () => 0);
 }

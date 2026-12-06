@@ -32,6 +32,7 @@ onUnmounted(() => clearTimeout(copiedTimer));
       <span><b>{{ t('vkParts.why.what') }}</b> {{ what }}</span>
       <span><b>{{ t('vkParts.why.todo') }}</b> {{ todo }}</span>
     </div>
+    <span class="vk-sr" aria-live="polite">{{ copied ? t('vkParts.why.copied') : '' }}</span>
     <div v-if="details || $slots.default" class="vk-why-actions">
       <slot />
       <n-button v-if="details" size="small" data-test="copy-details" @click="copyDetails">
@@ -69,6 +70,14 @@ onUnmounted(() => clearTimeout(copiedTimer));
 .vk-why b {
   font-weight: 600;
   color: var(--vk-text);
+}
+
+.vk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .vk-why-actions {

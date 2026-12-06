@@ -31,14 +31,17 @@ function scrollToPanel() {
   window.scrollTo({ top: Math.max(0, top), behavior: prefs.motion === 'desligadas' ? 'auto' : 'smooth' });
 }
 
-// State flips at once; scrolling is an extra, delayed by timers (never by transition events).
+// State flips at once; scrolling is an extra, delayed by one timer (never by transition events).
+// The panel grows while it opens, so the target is measured when the timer fires.
+let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 function toggle() {
   open.value = !open.value;
+  clearTimeout(scrollTimer);
   if (open.value && prefs.advanced === 'rolar') {
-    setTimeout(scrollToPanel, 120);
-    setTimeout(() => window.scrollTo({ top: Math.max(0, (root.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 76) }), 560);
+    scrollTimer = setTimeout(scrollToPanel, 300);
   }
 }
+onUnmounted(() => clearTimeout(scrollTimer));
 </script>
 
 <template>

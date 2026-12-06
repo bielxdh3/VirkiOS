@@ -71,6 +71,9 @@ function requiredI18nKeys(config: VkToolConfig): string[] {
   const keys = [`${p}.title`, `${p}.description`];
   const addOption = (o: VkOption) => {
     keys.push(`${p}.options.${o.key}.label`);
+    if ('values' in o) {
+      o.values.forEach((v) => keys.push(`${p}.options.${o.key}.values.${v}`));
+    }
     if (o.warnWhen) {
       keys.push(`${p}.options.${o.key}.hint`);
     }

@@ -3,49 +3,73 @@ import { useI18n } from 'vue-i18n';
 import { engineInfo, isEngineCached, loadEngine } from '../../kit/engines';
 import type { EngineId } from '../../kit/engines';
 import { formatBytes } from './format';
+import WhyBox from './WhyBox.vue';
 
 const props = defineProps<{ engine: EngineId }>();
-const emit = defineEmits<{ (e: 'ready'): void; (e: 'cancel'): void }>();
+const emit = defineEmits<{ (e: 'ready'): void; (e: 'cancel'): void; (e: 'fail', reason: string): void }>();
 
 const { t, locale } = useI18n();
-const needsDownload = ref(false);
+const phase = ref<'idle' | 'downloading' | 'failed'>('idle');
+const reason = ref('');
 const loaded = ref(0);
 const total = ref(engineInfo(props.engine).bytes);
 let controller: AbortController | undefined;
+let unmounted = false;
 
-onMounted(async () => {
+async function start() {
   if (await isEngineCached(props.engine)) {
     emit('ready');
     return;
   }
-  needsDownload.value = true;
+  phase.value = 'downloading';
+  loaded.value = 0;
   controller = new AbortController();
+  const mine = controller;
   try {
     await loadEngine(props.engine, (p) => {
       loaded.value = p.loaded;
       total.value = p.total;
-    }, { signal: controller.signal });
-    needsDownload.value = false;
+    }, { signal: mine.signal });
+    phase.value = 'idle';
     emit('ready');
   }
-  catch (_) {
-    needsDownload.value = false;
-    emit('cancel');
+  catch (error) {
+    if (unmounted) {
+      return;
+    }
+    if (mine.signal.aborted) {
+      // The user cancelled: not an error, nothing to explain.
+      phase.value = 'idle';
+      emit('cancel');
+      return;
+    }
+    reason.value = error instanceof Error ? error.message : String(error);
+    phase.value = 'failed';
+    emit('fail', reason.value);
   }
+}
+
+onMounted(start);
+onUnmounted(() => {
+  unmounted = true;
+  controller?.abort();
 });
-onUnmounted(() => controller?.abort());
 
 const percent = computed(() => Math.min(100, Math.round((loaded.value / Math.max(1, total.value)) * 100)));
+const name = computed(() => t(`vkParts.engine.names.${props.engine}`));
 </script>
 
 <template>
-  <div v-if="needsDownload" class="vk-engine" role="status">
-    <span>{{ t('vkParts.engine.needs', { name: t(`vkParts.engine.names.${engine}`), size: formatBytes(engineInfo(engine).bytes, locale) }) }}</span>
+  <div v-if="phase === 'downloading'" class="vk-engine" role="status">
+    <span>{{ t('vkParts.engine.needs', { name, size: formatBytes(engineInfo(engine).bytes, locale) }) }}</span>
     <div class="vk-engine-bar" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100" :aria-label="t('vkParts.engine.progress')">
       <div :style="{ width: `${percent}%` }" />
     </div>
     <n-button size="small" data-test="engine-cancel" @click="controller?.abort()">{{ t('vkParts.engine.cancel') }}</n-button>
   </div>
+  <WhyBox v-else-if="phase === 'failed'" :what="t('vkParts.engine.failWhat', { name })" :todo="t('vkParts.engine.failTodo')" role="alert" :details="reason" tone="warn">
+    <n-button size="small" type="primary" data-test="engine-retry" @click="start">{{ t('vkParts.engine.retry') }}</n-button>
+  </WhyBox>
 </template>
 
 <style scoped>

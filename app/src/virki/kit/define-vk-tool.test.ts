@@ -37,6 +37,12 @@ describe('defineVkTool', () => {
     expect(findMissingI18n(cfg, msgs)).toEqual(['tools.vk-sample-d.options.perda.hint']);
   });
 
+  it('requires a label for every value of select and segmented options', () => {
+    const cfg = base('vk-sample-f', { options: [{ kind: 'segmented', key: 'nivel', values: ['a', 'b'] }] });
+    const msgs = { tools: { 'vk-sample-f': { title: 'T', description: 'D', options: { nivel: { label: 'L', values: { a: 'A' } } } } } };
+    expect(findMissingI18n(cfg, msgs)).toEqual(['tools.vk-sample-f.options.nivel.values.b']);
+  });
+
   it('lets a re-evaluated module replace its entry when hot reloading', () => {
     vi.stubGlobal('__VK_HOT__', true);
     defineVkTool(base('vk-sample-e'));
@@ -53,7 +59,7 @@ describe('defineVkTool', () => {
 
 describe('i18n completeness', () => {
   const full = (id: string) => ({
-    tools: { [id]: { title: 'T', description: 'D', options: { nivel: { label: 'Nível' } }, advanced: { g: 'Grupo' }, errors: { x: { what: 'o quê', todo: 'o que fazer' } } } },
+    tools: { [id]: { title: 'T', description: 'D', options: { nivel: { label: 'Nível', values: { a: 'A', b: 'B' } } }, advanced: { g: 'Grupo' }, errors: { x: { what: 'o quê', todo: 'o que fazer' } } } },
   });
   const cfg = base('vk-sample-c', {
     advanced: [{ group: 'g', icon: Icon, options: [{ kind: 'toggle', key: 'extra' }] }],
@@ -66,7 +72,7 @@ describe('i18n completeness', () => {
   });
 
   it('fails for an option without text in en even if pt has it', () => {
-    const withExtra = { tools: { 'vk-sample-c': { ...full('vk-sample-c').tools['vk-sample-c'], options: { nivel: { label: 'a' }, extra: { label: 'b' } } } } };
+    const withExtra = { tools: { 'vk-sample-c': { ...full('vk-sample-c').tools['vk-sample-c'], options: { nivel: { label: 'a', values: { a: 'A', b: 'B' } }, extra: { label: 'b' } } } } };
     expect(findMissingI18n(cfg, withExtra)).toEqual([]);
     expect(findMissingI18n(cfg, full('vk-sample-c'))).not.toEqual([]);
   });

@@ -59,6 +59,7 @@ function unlock() {
 
     <span class="vk-file-name" :title="item.name">
       {{ item.name }}
+      <span v-if="item.stale" class="vk-sr">{{ t('vkParts.file.stale') }}</span>
       <span v-if="item.status === 'locked'" class="vk-file-tag vk-warn">{{ item.wrongPassword ? t('vkParts.locked.wrong') : t('vkParts.locked.tag') }}</span>
     </span>
 
@@ -146,6 +147,14 @@ function unlock() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.vk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .vk-file-tag {

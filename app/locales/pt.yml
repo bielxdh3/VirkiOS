@@ -10682,6 +10682,9 @@ vkParts:
     copied: Copiado
     copyFailed: "Não deu para copiar automaticamente. Selecione e copie: {text}"
   engine:
+    failWhat: não foi possível baixar {name}. Pode ser a internet ou o arquivo do motor não estar disponível agora.
+    failTodo: confira sua conexão e tente de novo. Se continuar, avise quem mantém o Virki. Nada foi enviado nem alterado nos seus arquivos.
+    retry: Tentar de novo
     needs: "Esta ferramenta precisa baixar {name} ({size}) uma vez. Depois ele fica guardado no seu aparelho."
     progress: Progresso do download
     cancel: Cancelar
@@ -10747,3 +10750,4 @@ vkParts:
     remove: Remover
     removeNamed: "Remover {name}"
     removed: "{name} removido"
+    stale: desatualizado, as opções mudaram
