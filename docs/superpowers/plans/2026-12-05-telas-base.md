@@ -191,4 +191,4 @@
 - [ ] Suíte completa, typecheck, oxlint no container (sem novos erros em relação à linha de base: 0 erros de tipo; 53 avisos e 1 erro pré-existente no oxlint).
 - [ ] `docker compose up -d --build` (porta 8473) e, no navegador do app: `/vk-modelos` (os 7 modelos, incluindo excluir 2 + desfazer, senha, erro, opções mudaram, Avançado rolando), 375 px, teclado, preferências salvas após recarregar, 5 ferramentas antigas sem quebra.
 - [ ] Rodadas de revisão (revisor + correções) até uma rodada voltar limpa; registrar na PR o que foi verificado e o que não.
-- [ ] PR para `main` com resumo; aguardar aprovação do Owner para merge.
+- [ ] PR para `main` com problema/solução, critérios de aceite, testes e resultados, estado do CI, capturas ligadas ao HEAD atual (desktop e 375 px); comentar `@OrcAuditor` no PR; corrigir os achados confirmados (com teste de regressão), responder no PR com evidências e pedir nova revisão até voltar CLEAN; aguardar aprovação do Owner para merge.
