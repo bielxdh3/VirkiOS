@@ -2,143 +2,123 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/virki-os-escuro.svg" />
-  <img src="docs/readme/virki-os-claro.svg" alt="Virki OS" width="330" />
+  <img src="docs/readme/virki-os-claro.svg" alt="Virki OS" width="280" />
 </picture>
 
-### Todas as suas ferramentas do dia a dia, num lugar só.
+<h1>Virki OS</h1>
+<p><strong>Everyday tools, brought together in one self-hosted workspace.</strong></p>
+<p>PDF · Images · Video &amp; audio · Data · Developer tools · Transcription</p>
+<p><a href="README-PT-BR.md">Português (Brasil)</a> | <strong>English</strong></p>
+<p><a href="docs/matriz-capacidades.md">Capability map</a> · <a href="https://github.com/bielxdh3/VirkiOS/issues">Issue tracker</a> · <code>util.biel.dev.br</code></p>
 
-**PDF · Imagem · Vídeo · Áudio · Texto · Dados · Rede**
-
-[![Status](https://img.shields.io/badge/status-desenvolvimento%20ativo-orange)](#estado-do-projeto)
-[![Ferramentas](https://img.shields.io/badge/ferramentas-600%2B-4FA8FF)](docs/matriz-capacidades.md)
-[![Privacidade](https://img.shields.io/badge/arquivos-ficam%20no%20seu%20dispositivo-blueviolet)](#privacidade-primeiro)
-[![Vue](https://img.shields.io/badge/Vue-3-42B883)](#como-%C3%A9-feito)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](#rodar-localmente)
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-green)](app/LICENSE)
-
-Um portal de utilitários self-hosted em **util.biel.dev.br**. Comprimir um PDF, cortar um vídeo, transcrever um áudio, formatar um JSON ou descobrir seu IP: tudo na mesma casa, com a mesma cara, rodando no seu navegador sempre que possível.
-
-[Matriz de capacidades](docs/matriz-capacidades.md) · [Rodar localmente](#rodar-localmente) · [Origem e licenças](#origem-e-licenças)
+[![Self-hosted](https://img.shields.io/badge/deployment-self--hosted-334155)](#quick-start)
+[![Vue 3](https://img.shields.io/badge/Vue-3-42B883?logo=vue.js&logoColor=white)](#architecture)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#quick-start)
+[![Browser-first](https://img.shields.io/badge/processing-browser--first-2563EB)](#privacy-and-processing)
 
 </div>
 
-> [!IMPORTANT]
-> O Virki OS está em **desenvolvimento ativo**. As ferramentas novas estão ganhando telas próprias aos poucos; enquanto isso, parte delas ainda abre com a interface do projeto de origem.
+## Overview
 
-## Por que o Virki OS
+Virki OS is a standalone, self-hosted utilities portal designed for \`util.biel.dev.br\`. It brings open-source tools for documents, media, data and developer workflows into one place, with shared navigation and search.
 
-<table>
-<tr>
-<td width="50%" valign="top">
+It is a separate project from **Virki**, which is responsible for identity and SSO.
 
-### Privacidade primeiro
-Sempre que dá, o trabalho acontece **no seu navegador**, com WebAssembly. O arquivo não sobe para servidor nenhum: você solta, processa e baixa.
+> [!NOTE]
+> The portal provides a shared shell and navigation. Some integrations still use their upstream interface; native Virki OS screens are being introduced progressively.
 
-</td>
-<td width="50%" valign="top">
+## Tool families
 
-### Tudo num só lugar
-Centenas de ferramentas de PDF, mídia, texto, dados, cripto e rede, com busca única e o mesmo menu. Chega de abrir dez sites diferentes.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### Feito de projetos consagrados
-Em vez de reinventar, o portal reúne projetos open source maduros, com **versão fixada** e licença preservada em cada um.
-
-</td>
-<td width="50%" valign="top">
-
-### Uma cara só
-Telas próprias com o mesmo visual em todas as ferramentas: soltar arquivos, ver o resultado, desfazer e baixar, do mesmo jeito em qualquer lugar.
-
-</td>
-</tr>
-</table>
-
-## O que tem dentro
-
-| Família | Destaques | Vem de |
+| Area | What you can do | Main integrations |
 |:--|:--|:--|
-| **PDF** | juntar, comprimir, dividir, girar, assinar, OCR, converter de e para PDF | BentoPDF · it-tools |
-| **Imagem** | redimensionar, converter, recortar, comprimir | OmniTools · it-tools |
-| **Vídeo e áudio** | cortar, converter, extrair áudio (ffmpeg.wasm) | OmniTools |
-| **Transcrição** | áudio para texto, local, sem nuvem | whisper.cpp |
-| **Texto e dados** | JSON, YAML, CSV, Base64, hashes, regex, diff | it-tools · CyberChef |
-| **Receitas de dados** | encadear centenas de operações de transformação | CyberChef |
-| **Rede** | IP, máscaras, conversões | MyIP · it-tools |
+| **PDF** | Merge, split, compress, rotate, OCR, signatures, forms and format conversion | BentoPDF, it-tools |
+| **Images** | Resize, crop, convert, compress, edit and remove backgrounds | it-tools, OmniTools |
+| **Video and audio** | Trim, merge, convert, extract audio and work with GIFs | OmniTools, ffmpeg.wasm |
+| **Data and developer tools** | JSON, YAML, CSV, Base64, hashes, regular expressions, diffs and network utilities | it-tools, CyberChef |
+| **Recipes** | Chain data transformations into reusable workflows | CyberChef |
+| **Transcription** | Run audio transcription in the browser with WebAssembly | whisper.cpp |
+| **Additional tools** | YouTube thumbnail lookup, local video-frame extraction and a browser security checklist | Virki OS tools, MyIP-derived checklist content |
 
-A lista completa, com onde cada ferramenta roda, está na [matriz de capacidades](docs/matriz-capacidades.md).
+## Privacy and processing
 
-## Como é feito
+Virki OS follows a **browser-first** approach, not an unconditional offline guarantee. Client-side tools process data in the browser using native APIs, WebAssembly and/or Web Workers. Other operations may contact external services or APIs.
 
-```text
-               ┌──────────────────────────────────────┐
-               │  Navegador                           │
-               │  o arquivo é processado aqui         │
-               │  WebAssembly · Web Workers           │
-               └──────────────────┬───────────────────┘
-                                  │  só páginas e motores,
-                                  │  nunca os seus arquivos
-               ┌──────────────────▼───────────────────┐
-               │  Portal Virki OS (nginx)             │
-               │  Vue 3 · menu · busca · telas        │
-               │  127.0.0.1:8473                      │
-               └───┬─────────┬──────────┬───────────┬─┘
-                   │         │          │           │
-            ┌──────▼───┐ ┌───▼──────┐ ┌─▼────────┐ ┌▼─────────┐
-            │/bentopdf/│ │/omnitools│ │/cyberchef│ │/whisper/ │
-            │ PDF      │ │ mídia    │ │ receitas │ │ áudio    │
-            └──────────┘ └──────────┘ └──────────┘ └──────────┘
-                  mesma origem · rede interna · sem porta própria
-```
+The [capability map](docs/matriz-capacidades.md) documents where each capability runs and its dependencies. Check it before processing sensitive data.
 
-Cada projeto de origem vira um container próprio, sem porta publicada; o portal entrega tudo pela mesma origem. Os motores pesados (Ghostscript, qpdf, ffmpeg, whisper) são baixados uma vez e ficam no cache do navegador.
+## Architecture
 
-## Rodar localmente
+\`\`\`mermaid
+flowchart TD
+    browser["Browser"]
+    portal["Virki OS portal<br/>Vue 3 + Nginx"]
+    pdf["BentoPDF<br/>/pdf/"]
+    cyberchef["CyberChef<br/>/cyberchef/"]
+    omni["OmniTools<br/>/omni/"]
+    whisper["whisper.cpp<br/>/whisper/"]
+    wasm["WebAssembly / Web Workers<br/>when supported by the tool"]
 
-Requisitos: Docker com Docker Compose.
+    browser --> portal
+    portal -->|same-origin routes| pdf
+    portal -->|same-origin routes| cyberchef
+    portal -->|same-origin routes| omni
+    portal -->|same-origin routes| whisper
+    browser -.-> wasm
+\`\`\`
 
-```bash
+Companion apps run in separate containers and are served through the portal's same-origin routes. The Docker Compose setup publishes the portal only, on \`127.0.0.1:8473\` by default.
+
+## Quick start
+
+### Requirements
+
+- Docker Engine
+- Docker Compose plugin
+
+### Start the portal
+
+\`\`\`bash
 git clone https://github.com/bielxdh3/VirkiOS.git
 cd VirkiOS
 docker compose up -d --build
-```
+\`\`\`
 
-Abra **http://127.0.0.1:8473**. Para usar outra porta:
+Open **http://127.0.0.1:8473**.
 
-```bash
+To use a different port:
+
+\`\`\`bash
+# Bash
 VIRKI_PORT=9000 docker compose up -d --build
-```
 
-> [!TIP]
-> O primeiro build demora porque compila os projetos de origem a partir do código-fonte. Os seguintes usam o cache do Docker.
+# PowerShell
+$env:VIRKI_PORT = "9000"
+docker compose up -d --build
+\`\`\`
 
-## Estado do projeto
+To stop the portal:
 
-- [x] portal base com o catálogo do it-tools
-- [x] BentoPDF, OmniTools, CyberChef e whisper.cpp integrados na mesma origem
-- [x] menu e busca únicos para todas as fontes
-- [x] matriz de capacidades com a decisão de cada ferramenta
-- [ ] telas próprias do Virki em todas as ferramentas
+\`\`\`bash
+docker compose down
+\`\`\`
 
-## Origem e licenças
+## Project documentation
 
-O Virki OS é construído sobre estes projetos, cada um fixado num commit conhecido e com a licença original preservada:
+- [Capability map](docs/matriz-capacidades.md) — tool inventory, execution model and dependencies.
+- [Sub-app integration guide](apps/README.md) — conventions for maintainers adding companion apps.
 
-| Projeto | Papel | Licença |
+## Credits and licenses
+
+Virki OS integrates independently licensed upstream projects. Each component retains its own license, copyright and applicable notices; the combined portal must not be assumed to have a single license.
+
+| Project | Role | License |
 |:--|:--|:--|
-| [sharevb/it-tools](https://github.com/sharevb/it-tools) | base e catálogo | ![GPL-3.0](https://img.shields.io/badge/GPL--3.0-blue) |
-| [BentoPDF](https://github.com/alam00000/bentopdf) | PDF | ![AGPL-3.0](https://img.shields.io/badge/AGPL--3.0-blue) |
-| [OmniTools](https://github.com/iib0011/omni-tools) | imagem, vídeo e áudio | ![MIT](https://img.shields.io/badge/MIT-green) |
-| [CyberChef](https://github.com/gchq/CyberChef) | receitas de transformação | ![Apache-2.0](https://img.shields.io/badge/Apache--2.0-green) |
-| [MyIP](https://github.com/jason5ng32/MyIP) | rede e IP | ![AGPL-3.0](https://img.shields.io/badge/AGPL--3.0-blue) |
-| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | transcrição local | ![MIT](https://img.shields.io/badge/MIT-green) |
+| [sharevb/it-tools](https://github.com/sharevb/it-tools) | Base catalog | GPL-3.0 |
+| [BentoPDF](https://github.com/alam00000/bentopdf) | PDF tools | AGPL-3.0 |
+| [OmniTools](https://github.com/iib0011/omni-tools) | Image, video and audio tools | MIT |
+| [CyberChef](https://github.com/gchq/CyberChef) | Data transformation recipes | Apache-2.0 |
+| [MyIP](https://github.com/jason5ng32/MyIP) | Source of the security-checklist content | AGPL-3.0 |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Browser-based transcription | MIT |
 
 <div align="center">
-
-<sub>Feito com carinho por <a href="https://github.com/bielxdh3">bielxdh3</a> · util.biel.dev.br</sub>
-
+  <sub>Virki OS · <a href="https://github.com/bielxdh3">bielxdh3</a></sub>
 </div>
