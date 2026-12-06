@@ -18,4 +18,9 @@ describe('tema Virki', () => {
     expect(css).toContain('--vk-bg: #0E0F14');
     expect(css).toContain('--vk-ease: cubic-bezier(0.22, 1.15, 0.36, 1)');
   });
+
+  it('tokens.css cobre as preferências de animação', () => {
+    expect(css).toMatch(/html.vk-motion-reduzidas[^{]*{[^}]*0.15s/);
+    expect(css).toMatch(/html.vk-motion-desligadas[^{]*{[^}]*transition: none !important;[^}]*animation: none !important/);
+  });
 });

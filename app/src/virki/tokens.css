@@ -32,3 +32,32 @@ body {
   border-radius: 6px;
   font-weight: 600;
 }
+
+/* Motion preferences (prefs.store.ts sets one of these classes on <html>).
+   Entrance effects and particles mark themselves with data-vk-entrance / data-vk-particles. */
+html.vk-motion-reduzidas *,
+html.vk-motion-reduzidas *::before,
+html.vk-motion-reduzidas *::after {
+  transition-duration: 0.15s !important;
+  animation-duration: 0.15s !important;
+  scroll-behavior: auto !important;
+}
+
+html.vk-motion-reduzidas [data-vk-entrance],
+html.vk-motion-reduzidas [data-vk-particles] {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1;
+}
+
+html.vk-motion-reduzidas [data-vk-particles] {
+  display: none !important;
+}
+
+html.vk-motion-desligadas *,
+html.vk-motion-desligadas *::before,
+html.vk-motion-desligadas *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}

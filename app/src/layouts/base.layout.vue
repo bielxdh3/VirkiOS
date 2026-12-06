@@ -4,7 +4,10 @@ import Menu2 from '~icons/tabler/menu-2';
 import { NIcon, useThemeVars } from 'naive-ui';
 import MenuLayout from '../components/MenuLayout.vue';
 import NavbarButtons from '../components/NavbarButtons.vue';
+import { useRoute } from 'vue-router';
+import ToolRail from '@/virki/ToolRail.vue';
 import VirkiSidebar from '@/virki/VirkiSidebar.vue';
+import PrefsDrawer from '@/virki/kit/PrefsDrawer.vue';
 import { config } from '@/config';
 import { useStyleStore } from '@/stores/style.store';
 import { isStandalone } from '@/virki/download/standalone';
@@ -21,6 +24,9 @@ watchEffect(() => {
 });
 
 const standalone = isStandalone();
+const route = useRoute();
+// Tool pages have their own frame (top bar in tool.layout.vue, icon rail); home and categories keep the full sidebar.
+const isToolRoute = computed(() => Boolean(route.meta.isTool));
 const { locale } = useI18n();
 </script>
 
@@ -28,6 +34,14 @@ const { locale } = useI18n();
   <!-- Standalone (downloaded) page: just the tool, no sidebar and no navbar buttons. -->
   <div v-if="standalone" class="page-content standalone-content">
     <slot />
+  </div>
+  <div v-else-if="isToolRoute" class="vk-shell">
+    <ToolRail :phone="styleStore.isPhone" @prefs="styleStore.isPrefsOpen = true" />
+    <div class="vk-shell-main">
+      <div class="page-content">
+        <slot />
+      </div>
+    </div>
   </div>
   <MenuLayout v-else class="menu-layout" :class="{ isNarrowLayout: styleStore.isNarrowLayout }">
     <template #sider>
@@ -83,6 +97,7 @@ const { locale } = useI18n();
       </div>
     </template>
   </MenuLayout>
+  <PrefsDrawer v-if="!standalone" v-model:show="styleStore.isPrefsOpen" />
 </template>
 
 <style lang="less" scoped>
@@ -99,6 +114,17 @@ const { locale } = useI18n();
 
 .page-content {
   position: relative;
+}
+
+.vk-shell {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.vk-shell-main {
+  flex: 1;
+  min-width: 0;
 }
 
 .standalone-content {

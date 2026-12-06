@@ -24,6 +24,8 @@ export interface Tool {
   externalHTMLContent?: string;
   /** Tool served by another app on the same origin (a sub-app): opening it navigates away from the SPA. */
   externalUrl?: string;
+  /** Where the code lives. `original: null` marks a tool created in Virki (no upstream code). Defaults to the route slug. */
+  source?: { original?: string | null; virki?: string };
 }
 
 export interface ExternalTool {

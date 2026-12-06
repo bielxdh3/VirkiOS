@@ -2,7 +2,8 @@
 import DeviceDesktop from '~icons/tabler/device-desktop';
 import World from '~icons/tabler/world';
 
-import { useRoute } from 'vue-router';
+import ArrowLeft from '~icons/tabler/arrow-left';
+import { useRoute, useRouter } from 'vue-router';
 import { useHead } from '@vueuse/head';
 import type { HeadObject } from '@vueuse/head';
 
@@ -13,12 +14,18 @@ const VueMarkdown = defineAsyncComponent(() => import('vue-markdown-render'));
 import { useThemeVars } from 'naive-ui';
 import { useTheme } from '../ui/c-link/c-link.theme';
 import FavoriteButton from '@/components/FavoriteButton.vue';
+import NavbarButtons from '@/components/NavbarButtons.vue';
 import type { Tool } from '@/tools/tools.types';
 import CategoryIcon from '@/virki/CategoryIcon.vue';
 import DownloadButton from '@/virki/download/DownloadButton.vue';
+import CodeLinks from '@/virki/kit/CodeLinks.vue';
+import { isStandalone } from '@/virki/download/standalone';
 import { categoryById, classifyTool, slugify } from '@/virki/taxonomy';
 
 const route = useRoute();
+const router = useRouter();
+// A downloaded page is just the tool: no top bar, no way "back" to the portal.
+const standalone = isStandalone();
 
 const head = computed<HeadObject>(() => ({
   title: `${route.meta.name} - Virki OS`,
@@ -84,6 +91,17 @@ const classified = computed(() =>
   classifyTool({ path: route.path, category: String(route.meta.category ?? ''), rawCategory: route.meta.rawCategory as string | undefined }),
 );
 const categoryLabel = computed(() => categoryById(classified.value.category).label);
+const codeTool = computed(() => ({ path: route.path, source: route.meta.source as Tool['source'] }));
+
+// vue-router keeps the previous entry in history.state.back: when there is none (the tool was opened
+// directly), "Voltar" goes to the category page instead of leaving the site.
+function goBack() {
+  if (window.history.state?.back) {
+    router.back();
+  } else {
+    router.push(`/c/${classified.value.category}`);
+  }
+}
 const downloadTools = computed(() => [{ path: route.path, externalUrl: route.meta.externalUrl as string | undefined }]);
 const themeVars = useThemeVars();
 
@@ -91,58 +109,68 @@ const linkTheme = useTheme();
 </script>
 
 <template>
-  <div class="tool-layout">
-    <div class="tool-header">
-      <div class="header-row">
-        <CategoryIcon :category="classified.category" :size="34" solid />
-        <div class="header-main">
-          <n-h1>
-            {{ toolTitle }}
-            <n-tooltip placement="right" trigger="click" content-class="tool-privacy-info">
-              <template #trigger>
-                <World v-if="route.meta.externAccessDescription" class="tool-privacy-icon" />
-                <DeviceDesktop v-else class="tool-privacy-icon" />
-              </template>
-              <VueMarkdown
-                v-if="route.meta.externAccessDescription"
-                :source="route.meta.externAccessDescription as string"
-                :options="{ linkify: true }"
-              />
-              <template v-else>
-                {{ $t('tools.tool.layout.text.runs-entirely-in-your-browser-no-external-requests') }}
-              </template>
-            </n-tooltip>
-          </n-h1>
-          <div class="breadcrumb">
-            <router-link :to="`/c/${classified.category}`">{{ categoryLabel }}</router-link>
-            <span> · </span>
-            <router-link :to="`/c/${classified.category}/${slugify(classified.subcategory)}`">{{ classified.subcategory }}</router-link>
+  <div class="vk-tool-page">
+    <header v-if="!standalone" class="vk-topbar">
+      <button type="button" class="vk-back" data-test="back" @click="goBack"><ArrowLeft /> Voltar</button>
+      <span class="vk-crumb" data-test="crumb"><router-link :to="`/c/${classified.category}`">{{ categoryLabel }}</router-link> / <b>{{ toolTitle }}</b></span>
+      <div class="vk-topbar-end">
+        <Suspense>
+          <command-palette class="vk-palette" />
+        </Suspense>
+        <NavbarButtons />
+      </div>
+    </header>
+
+    <div class="vk-tool-body">
+      <div class="tool-layout">
+        <div class="tool-header">
+          <div class="header-row">
+            <CategoryIcon :category="classified.category" :size="34" solid />
+            <div class="header-main">
+              <n-h1>
+                {{ toolTitle }}
+                <n-tooltip placement="right" trigger="click" content-class="tool-privacy-info">
+                  <template #trigger>
+                    <World v-if="route.meta.externAccessDescription" class="tool-privacy-icon" />
+                    <DeviceDesktop v-else class="tool-privacy-icon" />
+                  </template>
+                  <VueMarkdown
+                    v-if="route.meta.externAccessDescription"
+                    :source="route.meta.externAccessDescription as string"
+                    :options="{ linkify: true }"
+                  />
+                  <template v-else>
+                    {{ $t('tools.tool.layout.text.runs-entirely-in-your-browser-no-external-requests') }}
+                  </template>
+                </n-tooltip>
+              </n-h1>
+            </div>
+
+            <div>
+              <FavoriteButton :tool="{ name: route.meta.name, path: route.path } as Tool" />
+            </div>
+          </div>
+
+          <div class="description">
+            {{ toolDescription }}
           </div>
         </div>
-
-        <div>
-          <FavoriteButton :tool="{ name: route.meta.name, path: route.path } as Tool" />
-        </div>
       </div>
 
-      <div class="separator" />
+      <div class="tool-content">
+        <Suspense>
+          <slot />
+        </Suspense>
+      </div>
 
-      <div class="description">
-        {{ toolDescription }}
+      <DownloadButton :label="`Baixar ${toolTitle}`" :tools="downloadTools" :zip-name="`${slugify(toolTitle)}.zip`" />
+
+      <div class="tool-footer">
+        <VueMarkdown :source="toolFooter" />
       </div>
     </div>
-  </div>
 
-  <div class="tool-content">
-    <Suspense>
-      <slot />
-    </Suspense>
-  </div>
-
-  <DownloadButton :label="`Baixar ${toolTitle}`" :tools="downloadTools" :zip-name="`${slugify(toolTitle)}.zip`" />
-
-  <div class="tool-footer">
-    <VueMarkdown :source="toolFooter" />
+    <CodeLinks :tool="codeTool" />
   </div>
 </template>
 
@@ -178,13 +206,79 @@ const linkTheme = useTheme();
   }
 }
 
+.vk-tool-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vk-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  height: 60px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--vk-border);
+}
+.vk-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--vk-text);
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.vk-back:hover { border-color: var(--vk-surface-2); }
+.vk-back:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: 2px; }
+.vk-crumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--vk-text-2);
+
+  a { color: inherit; text-decoration: none; &:hover { color: var(--vk-brand); } }
+  b { color: var(--vk-text); font-weight: 500; }
+}
+.vk-topbar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.vk-palette { width: 220px; }
+
+.vk-tool-body {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 32px 28px;
+}
+
+@media (max-width: 640px) {
+  .vk-topbar { padding: 0 16px; }
+  .vk-palette { display: none; }
+  .vk-tool-body { padding: 0 16px 28px; }
+  // room for the bottom bar
+  .vk-tool-page { padding-bottom: 56px; }
+}
+
 .tool-layout {
   max-width: 1200px;
   margin: 0 auto;
   box-sizing: border-box;
 
   .tool-header {
-    padding: 40px 0;
+    padding: 32px 0 24px;
     width: 100%;
 
     .header-row {
@@ -207,34 +301,9 @@ const linkTheme = useTheme();
       line-height: 1.2;
     }
 
-    .breadcrumb {
-      margin-top: 4px;
-      font-size: 13px;
-      color: var(--vk-text-2);
-
-      a {
-        color: inherit;
-        text-decoration: none;
-
-        &:hover {
-          color: var(--vk-brand);
-        }
-      }
-    }
-
-    .separator {
-      width: '100%';
-      height: 2px;
-      background: rgb(161, 161, 161);
-      opacity: 0.2;
-
-      margin: 10px 0;
-    }
-
     .description {
-      margin: 0;
-
-      opacity: 0.7;
+      margin: 10px 0 0;
+      color: var(--vk-text-2);
     }
   }
 }
