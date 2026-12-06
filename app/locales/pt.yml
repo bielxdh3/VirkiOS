@@ -208,6 +208,17 @@ tools:
         values:
           leve: "Leve"
           forte: "Forte"
+  vk-galeria-contagotas:
+    title: "Moldura colorida (demonstração)"
+    description: "Demonstração do conta-gotas e da prévia ao vivo: pegue uma cor da imagem e ela vira a moldura."
+    action: "Aplicar moldura"
+    running: "Aplicando"
+    kind: "imagem"
+    options:
+      cor:
+        label: "Cor da moldura"
+      espessura:
+        label: "Espessura"
   vk-galeria-dados:
     title: "Editar tabela (demonstração)"
     description: "Demonstração do modelo Dados: abra um CSV, edite as células e salve."
@@ -10910,6 +10921,17 @@ vkParts:
     crop: Área de recorte
     cropValue: "Esquerda {x}, topo {y}, largura {w}, altura {h}"
     cropHint: "Arraste a área ou as bolinhas. Com o teclado, as setas movem a área, Shift com as setas muda o tamanho e Ctrl faz passos maiores."
+    videoLabel: "Vídeo original {name}"
+    unreadableVideoWhat: o navegador não conseguiu abrir este vídeo.
+    unreadableVideoTodo: confira se o arquivo é mesmo um vídeo e não está cortado. Um MP4 ou WebM costuma abrir.
+    updating: Atualizando a prévia…
+    pickLabel: "Conta-gotas: clique num ponto da imagem para pegar a cor. Com o teclado, Enter pega a cor do centro."
+    pickHint: "Clique na imagem para pegar uma cor. Com o teclado, Enter pega a cor do centro."
+    picked: "Cor escolhida: {color}"
+    pickTransparentWhat: este ponto da imagem é transparente, então não tem cor para pegar.
+    pickTransparentTodo: clique numa parte pintada da imagem ou escolha a cor no campo de cor.
+    pickFailedWhat: não deu para ler a cor desta imagem.
+    pickFailedTodo: escolha a cor no campo de cor ou abra outra imagem.
   data:
     discardTitle: "Abrir {name} e perder as alterações?"
     discardText: Você tem alterações não salvas na tabela atual. Se abrir o outro arquivo agora, elas serão perdidas. Salve primeiro se quiser guardá-las.
@@ -10931,6 +10953,10 @@ vkParts:
     modeFailedWhat: este botão não conseguiu fazer o que devia.
     modeFailedTodo: tente de novo. Se continuar, o arquivo pode estar com problema; o resto do visualizador segue funcionando.
 vkGallery:
+  examples:
+    label: Exemplos
+    vk-galeria-visual: Recorte
+    vk-galeria-contagotas: Conta-gotas
   title: Galeria dos modelos
   intro: Uma demonstração de cada modelo de tela, com lógica de mentira. Só existe em desenvolvimento.
   nav: Modelos

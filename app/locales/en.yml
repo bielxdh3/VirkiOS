@@ -223,6 +223,17 @@ tools:
         values:
           leve: "Light"
           forte: "Strong"
+  vk-galeria-contagotas:
+    title: "Coloured frame (demo)"
+    description: "Demo of the eyedropper and the live preview: take a colour from the image and it becomes the frame."
+    action: "Add frame"
+    running: "Adding"
+    kind: "image"
+    options:
+      cor:
+        label: "Frame colour"
+      espessura:
+        label: "Thickness"
   vk-galeria-dados:
     title: "Edit table (demo)"
     description: "Demo of the Data template: open a CSV, edit the cells and save."
@@ -10756,6 +10767,17 @@ vkParts:
     crop: Crop area
     cropValue: "Left {x}, top {y}, width {w}, height {h}"
     cropHint: "Drag the area or the dots. With the keyboard, arrows move the area, Shift with arrows resizes it and Ctrl takes bigger steps."
+    videoLabel: "Original video {name}"
+    unreadableVideoWhat: the browser could not open this video.
+    unreadableVideoTodo: check that it really is a video and is not cut off. An MP4 or WebM usually opens.
+    updating: Updating the preview…
+    pickLabel: "Eyedropper: click a point of the image to take its colour. With the keyboard, Enter takes the colour of the centre."
+    pickHint: "Click the image to take a colour. With the keyboard, Enter takes the colour of the centre."
+    picked: "Picked colour: {color}"
+    pickTransparentWhat: this point of the image is transparent, so there is no colour to take.
+    pickTransparentTodo: click a painted part of the image or choose the colour in the colour field.
+    pickFailedWhat: the colour of this image could not be read.
+    pickFailedTodo: choose the colour in the colour field or open another image.
   data:
     discardTitle: "Open {name} and lose the changes?"
     discardText: You have unsaved changes in the current table. If you open the other file now they will be lost. Save first if you want to keep them.
@@ -10777,6 +10799,10 @@ vkParts:
     modeFailedWhat: this button could not do what it should.
     modeFailedTodo: try again. If it keeps failing the file may have a problem; the rest of the viewer keeps working.
 vkGallery:
+  examples:
+    label: Examples
+    vk-galeria-visual: Crop
+    vk-galeria-contagotas: Eyedropper
   title: Template gallery
   intro: A demo of each screen template, with made-up logic. It only exists in development.
   nav: Templates
