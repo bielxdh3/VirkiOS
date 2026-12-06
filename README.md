@@ -75,23 +75,24 @@ A lista completa, com onde cada ferramenta roda, está na [matriz de capacidades
 ## Como é feito
 
 ```text
-                 ┌──────────────────────────────────┐
-                 │  Navegador                       │
-                 │  o arquivo é processado aqui     │
-                 │  (WebAssembly · Web Workers)     │
-                 └────────────────┬─────────────────┘
+               ┌──────────────────────────────────────┐
+               │  Navegador                           │
+               │  o arquivo é processado aqui         │
+               │  WebAssembly · Web Workers           │
+               └──────────────────┬───────────────────┘
                                   │  só páginas e motores,
                                   │  nunca os seus arquivos
-                 ┌────────────────▼─────────────────┐
-                 │  Portal Virki OS (nginx)         │
-                 │  Vue 3 · menu · busca · telas    │
-                 │  127.0.0.1:8473                  │
-                 └──┬──────────┬──────────┬──────┬──┘
-                    │          │          │      │   mesma origem,
-          ┌─────────▼──┐ ┌─────▼─────┐ ┌──▼────┐ ┌▼─────────┐  rede interna
-          │ /bentopdf/ │ │/omnitools/│ │/cyber │ │ /whisper/│
-          │  PDF       │ │ mídia     │ │ chef/ │ │ áudio    │
-          └────────────┘ └───────────┘ └───────┘ └──────────┘
+               ┌──────────────────▼───────────────────┐
+               │  Portal Virki OS (nginx)             │
+               │  Vue 3 · menu · busca · telas        │
+               │  127.0.0.1:8473                      │
+               └───┬─────────┬──────────┬───────────┬─┘
+                   │         │          │           │
+            ┌──────▼───┐ ┌───▼──────┐ ┌─▼────────┐ ┌▼─────────┐
+            │/bentopdf/│ │/omnitools│ │/cyberchef│ │/whisper/ │
+            │ PDF      │ │ mídia    │ │ receitas │ │ áudio    │
+            └──────────┘ └──────────┘ └──────────┘ └──────────┘
+                  mesma origem · rede interna · sem porta própria
 ```
 
 Cada projeto de origem vira um container próprio, sem porta publicada; o portal entrega tudo pela mesma origem. Os motores pesados (Ghostscript, qpdf, ffmpeg, whisper) são baixados uma vez e ficam no cache do navegador.
