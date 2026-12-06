@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useLatest } from '../../kit/use-latest';
 import { useI18n } from 'vue-i18n';
 
 interface Rect { x: number; y: number; w: number; h: number }
 const props = defineProps<{ modelValue: Rect; describedby?: string }>();
 const emit = defineEmits<{ (e: 'update:modelValue', rect: Rect): void }>();
+const latest = useLatest(() => props.modelValue);
 
 const { t } = useI18n();
 const box = ref<HTMLElement>();
@@ -20,11 +22,9 @@ function normalize(r: Rect): Rect {
   return { x: round(clamp(r.x, 0, 1 - w)), y: round(clamp(r.y, 0, 1 - h)), w: round(w), h: round(h) };
 }
 // The newest rectangle is kept locally: key repeats or pointer moves in one tick must build on each other.
-let latest = props.modelValue;
-watch(() => props.modelValue, (v) => (latest = v));
 const set = (r: Rect) => {
-  latest = normalize(r);
-  emit('update:modelValue', latest);
+  latest.value = normalize(r);
+  emit('update:modelValue', latest.value);
 };
 
 // Arrows move the box; Shift+arrows resize it from the bottom-right; Ctrl makes the steps bigger.
@@ -35,7 +35,7 @@ function onKey(event: KeyboardEvent) {
   }
   event.preventDefault();
   const step = event.ctrlKey || event.metaKey ? BIG_STEP : STEP;
-  const r = latest;
+  const r = latest.value;
   set(event.shiftKey ? { ...r, w: r.w + dir[0] * step, h: r.h + dir[1] * step } : { ...r, x: r.x + dir[0] * step, y: r.y + dir[1] * step });
 }
 

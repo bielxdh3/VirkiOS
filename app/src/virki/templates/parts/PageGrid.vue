@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLatest } from '../../kit/use-latest';
 import { useI18n } from 'vue-i18n';
 import ChevronLeft from '~icons/tabler/chevron-left';
 import ChevronRight from '~icons/tabler/chevron-right';
@@ -18,6 +19,8 @@ const emit = defineEmits<{
   (e: 'update:pages', pages: PageState[]): void;
   (e: 'update:selected', selected: number[]): void;
 }>();
+const latestSelected = useLatest(() => props.selected);
+const latestPages = useLatest(() => props.pages);
 
 const { t } = useI18n();
 const root = ref<HTMLElement>();
@@ -69,32 +72,28 @@ onMounted(() => {
 onUnmounted(() => observer?.disconnect());
 
 // The newest values are kept locally, so several changes in one tick do not overwrite each other before the parent re-renders.
-let latestSelected = props.selected;
-let latestPages = props.pages;
-watch(() => props.selected, (v) => (latestSelected = v));
-watch(() => props.pages, (v) => (latestPages = v));
 const isSelected = (n: number) => props.selected.includes(n);
 function setSelected(next: number[]) {
-  latestSelected = next;
+  latestSelected.value = next;
   emit('update:selected', next);
 }
 function setPages(next: PageState[]) {
-  latestPages = next;
+  latestPages.value = next;
   emit('update:pages', next);
 }
 function toggle(n: number) {
-  setSelected(latestSelected.includes(n) ? latestSelected.filter((x) => x !== n) : [...latestSelected, n]);
+  setSelected(latestSelected.value.includes(n) ? latestSelected.value.filter((x) => x !== n) : [...latestSelected.value, n]);
 }
 function rotate(n: number) {
-  setPages(latestPages.map((p) => (p.number === n ? { ...p, rotation: (p.rotation + 90) % 360 } : p)));
+  setPages(latestPages.value.map((p) => (p.number === n ? { ...p, rotation: (p.rotation + 90) % 360 } : p)));
 }
 
 const generation = new Map<number, number>();
 function remove(n: number) {
-  const wasSelected = latestSelected.includes(n);
-  setPages(latestPages.map((p) => (p.number === n ? { ...p, deleted: true } : p)));
+  const wasSelected = latestSelected.value.includes(n);
+  setPages(latestPages.value.map((p) => (p.number === n ? { ...p, deleted: true } : p)));
   if (wasSelected) {
-    setSelected(latestSelected.filter((x) => x !== n));
+    setSelected(latestSelected.value.filter((x) => x !== n));
   }
   // Each deletion has its own number: the end of an older notice must not remove a page that was deleted again.
   const gen = (generation.get(n) ?? 0) + 1;
@@ -102,14 +101,14 @@ function remove(n: number) {
   undoToast({
     label: t('vkParts.pages.deleted', { n }),
     onUndo: () => {
-      setPages(latestPages.map((p) => (p.number === n ? { ...p, deleted: false } : p)));
-      if (wasSelected && !latestSelected.includes(n)) {
-        setSelected([...latestSelected, n]);
+      setPages(latestPages.value.map((p) => (p.number === n ? { ...p, deleted: false } : p)));
+      if (wasSelected && !latestSelected.value.includes(n)) {
+        setSelected([...latestSelected.value, n]);
       }
     },
     onClose: () => {
-      if (generation.get(n) === gen && latestPages.some((p) => p.number === n && p.deleted)) {
-        setPages(latestPages.filter((p) => p.number !== n));
+      if (generation.get(n) === gen && latestPages.value.some((p) => p.number === n && p.deleted)) {
+        setPages(latestPages.value.filter((p) => p.number !== n));
       }
     },
   });
@@ -117,13 +116,13 @@ function remove(n: number) {
 
 // Moves among the visible pages; deleted ones keep their absolute slot.
 function move(from: number, to: number) {
-  const shown = latestPages.filter((p) => !p.deleted);
+  const shown = latestPages.value.filter((p) => !p.deleted);
   if (from < 0 || to < 0 || to >= shown.length || from === to) {
     return;
   }
   const [p] = shown.splice(from, 1);
   shown.splice(to, 0, p);
-  latestPages.forEach((q, index) => {
+  latestPages.value.forEach((q, index) => {
     if (q.deleted) {
       shown.splice(Math.min(index, shown.length), 0, q);
     }

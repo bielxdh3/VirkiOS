@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLatest } from '../../kit/use-latest';
 import { NInput } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { h } from 'vue';
@@ -6,26 +7,25 @@ import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{ columns: string[]; rows: string[][] }>();
 const emit = defineEmits<{ (e: 'update:rows', rows: string[][]): void }>();
+const latest = useLatest(() => props.rows);
 
 const { t } = useI18n();
 const editing = ref<{ r: number; c: number } | null>(null);
 const draft = ref('');
 // The newest rows are kept locally so edits made in the same tick build on each other.
-let latest = props.rows;
-watch(() => props.rows, (v) => (latest = v));
 
 function begin(r: number, c: number) {
   editing.value = { r, c };
-  draft.value = latest[r]?.[c] ?? '';
+  draft.value = latest.value[r]?.[c] ?? '';
 }
 function commit() {
   const e = editing.value;
   editing.value = null;
-  if (!e || (latest[e.r]?.[e.c] ?? '') === draft.value) {
+  if (!e || (latest.value[e.r]?.[e.c] ?? '') === draft.value) {
     return;
   }
-  latest = latest.map((row, i) => (i === e.r ? row.map((cell, j) => (j === e.c ? draft.value : cell)) : row));
-  emit('update:rows', latest);
+  latest.value = latest.value.map((row, i) => (i === e.r ? row.map((cell, j) => (j === e.c ? draft.value : cell)) : row));
+  emit('update:rows', latest.value);
 }
 const cancel = () => (editing.value = null);
 

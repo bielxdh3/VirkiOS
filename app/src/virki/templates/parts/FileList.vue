@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLatest } from '../../kit/use-latest';
 import { useI18n } from 'vue-i18n';
 import { dust } from '../../kit/dust';
 import { usePrefsStore } from '../../kit/prefs.store';
@@ -16,14 +17,13 @@ const emit = defineEmits<{
   /** The undo toast of a removed file has really gone: nothing can bring it back any more. */
   (e: 'forgotten', id: string): void;
 }>();
+const latest = useLatest(() => props.items);
 
 const { t } = useI18n();
 const prefs = usePrefsStore();
 const { undoToast } = useToasts();
 const root = ref<HTMLElement>();
 // The newest list, kept locally: two undos in one tick must not overwrite each other before the parent re-renders.
-let latest = props.items;
-watch(() => props.items, (value) => (latest = value));
 
 interface Ghost { id: string; index: number; height: number; collapsing: boolean }
 const ghosts = ref<Ghost[]>([]);
@@ -53,8 +53,8 @@ function remove(item: VkFileItem) {
   if (row) {
     dust(row);
   }
-  latest = latest.filter((i) => i.id !== item.id);
-  emit('update:items', latest);
+  latest.value = latest.value.filter((i) => i.id !== item.id);
+  emit('update:items', latest.value);
   ghosts.value.push({ id: item.id, index, height, collapsing: false });
   emit('ghosts', ghosts.value.length);
   const collapse = setTimeout(() => {
@@ -71,19 +71,19 @@ function remove(item: VkFileItem) {
   undoToast({
     label: t('vkParts.file.removed', { name: item.name }),
     onClose: () => {
-      if (generation.get(item.id) === gen && !latest.some((i) => i.id === item.id)) {
+      if (generation.get(item.id) === gen && !latest.value.some((i) => i.id === item.id)) {
         emit('forgotten', item.id);
       }
     },
     onUndo: () => {
-      if (latest.some((i) => i.id === item.id)) {
+      if (latest.value.some((i) => i.id === item.id)) {
         return;
       }
       dropGhost(item.id);
-      const next = [...latest];
+      const next = [...latest.value];
       const at = next.findIndex((i) => i.seq > item.seq);
       next.splice(at < 0 ? next.length : at, 0, item);
-      latest = next;
+      latest.value = next;
       emit('update:items', next);
     },
   });
