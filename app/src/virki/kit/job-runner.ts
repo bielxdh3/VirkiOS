@@ -129,7 +129,10 @@ function createJobRunner<I>(options: {
     const queue = items.value.filter((i) => i.status === 'pending' && (!ids || ids.includes(i.id)));
     const puller = async () => {
       for (let item = queue.shift(); item && !mine.signal.aborted; item = queue.shift()) {
-        await runOne(item, mine.signal);
+        // Removed (or restarted) while it waited in the queue: do not start it.
+        if (find(item.id)?.status === 'pending') {
+          await runOne(item, mine.signal);
+        }
       }
     };
     try {
@@ -165,7 +168,10 @@ function createJobRunner<I>(options: {
 
   function restore(item: JobItem<I>) {
     if (!find(item.id)) {
-      items.value.push({ ...item, status: item.status === 'running' ? 'pending' : item.status });
+      const status = item.status === 'running' ? 'pending' : item.status;
+      // It may have been made with options that changed while it was away.
+      const stale = (status === 'done' || status === 'error') && item.signature !== signature;
+      items.value.push({ ...item, status, stale });
     }
   }
 

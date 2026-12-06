@@ -55,6 +55,11 @@ interface VkToolConfig {
   engine?: EngineId;
   /** Error codes the tool can raise; each needs `errors.<code>.what` and `.todo` texts. */
   errors?: string[];
+  /**
+   * Processes one input. Conventions: a file that needs a password returns status `locked`; after the user typed one
+   * (`input.password`) a wrong password returns `locked` with `error.code: 'wrong-password'`. Other failures return
+   * status `error` with a code listed in `errors`. Stop work when `ctx.signal` aborts.
+   */
   run: (input: VkInput, opts: Record<string, unknown>, ctx: VkRunContext) => Promise<VkItemResult>;
   estimate?: (input: VkInput, opts: Record<string, unknown>) => number;
   capabilities?: Capability[];

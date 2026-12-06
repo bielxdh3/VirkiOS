@@ -183,4 +183,35 @@ describe('createJobRunner', () => {
     await runner.runFrom();
     expect(runner.summary()).toEqual({ ok: 1, same: 1, locked: 1, failed: 0, total: 3 });
   });
+
+  it('an item removed and put back after the options changed comes back stale', async () => {
+    const runner = createJobRunner<number>({ run: async ({ id }) => ok(id) });
+    runner.setSignature('a');
+    runner.add(ids(1));
+    await runner.runFrom();
+    const snapshot = { ...runner.items.value[0] };
+    runner.remove('f0');
+    runner.setSignature('b');
+    runner.restore(snapshot);
+    expect(runner.items.value[0].stale).toBe(true);
+    expect(runner.items.value[0].status).toBe('done');
+  });
+
+  it('a queued item removed during a run is never started', async () => {
+    const started: string[] = [];
+    const runner = createJobRunner<number>({
+      concurrency: 1,
+      run: async ({ id }) => {
+        started.push(id);
+        await new Promise((r) => setTimeout(r, 10));
+        return ok(id);
+      },
+    });
+    runner.add(ids(3));
+    const done = runner.runFrom();
+    await new Promise((r) => setTimeout(r, 3));
+    runner.remove('f1');
+    await done;
+    expect(started).toEqual(['f0', 'f2']);
+  });
 });

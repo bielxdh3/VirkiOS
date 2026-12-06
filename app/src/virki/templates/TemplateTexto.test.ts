@@ -6,7 +6,7 @@ import pt from '../../../locales/pt.yml';
 import type { VkInput } from '../kit/define-vk-tool';
 import type { VkItemResult } from '../kit/job-runner';
 import { resetToasts } from '../kit/toasts';
-import { fakeConfig, fakeMessages } from './fake-tool';
+import { fakeConfig, fakeMessages, deferred } from './fake-tool';
 import { setup } from './parts/test-utils';
 import TemplateTexto from './TemplateTexto.vue';
 
@@ -93,5 +93,43 @@ describe('TemplateTexto', () => {
     await w.get('[data-test="copy"]').trigger('click');
     await flushPromises();
     expect(w.text()).not.toContain('Copiado');
+  });
+
+  it('button mode: after a run, editing the text or an option marks the output out of date', async () => {
+    w = mountIt();
+    await w.get('textarea').setValue('a');
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="stale"]').exists()).toBe(false);
+    expect(w.get('[data-test="run"]').text()).toBe('Processar');
+    await w.get('textarea').setValue('ab');
+    expect(w.get('[data-test="stale"]').text()).toContain('mudaram');
+    expect(w.get('[data-test="run"]').text()).toBe('Processar de novo');
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="stale"]').exists()).toBe(false);
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    expect(w.find('[data-test="stale"]').exists()).toBe(true);
+  });
+
+  it('live mode: a slow earlier run never overwrites the newer result', async () => {
+    const slow = deferred<VkItemResult>();
+    let calls = 0;
+    w = mountIt({ live: true, run: async (i: VkInput) => (++calls === 1 ? slow.promise : { id: i.id, status: 'ok', text: 'NOVO' }) });
+    await w.get('textarea').setValue('a');
+    vi.advanceTimersByTime(300);
+    await w.get('textarea').setValue('ab');
+    vi.advanceTimersByTime(300);
+    await flushPromises();
+    slow.resolve({ id: 'texto', status: 'ok', text: 'VELHO' });
+    await flushPromises();
+    expect((w.get('[data-test="output"] textarea').element as HTMLTextAreaElement).value).toBe('NOVO');
+  });
+
+  it('live without input runs once at the start', async () => {
+    w = mountIt({ live: true, noInput: true });
+    await flushPromises();
+    expect(upper).toHaveBeenCalledTimes(1);
+    expect(w.find('[data-test="output"]').exists()).toBe(true);
   });
 });

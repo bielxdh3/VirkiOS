@@ -174,4 +174,72 @@ describe('TemplateArquivos', () => {
     await flushPromises();
     expect(w.find('[data-test="preview"] img').exists()).toBe(true);
   });
+
+  it('remove, change an option, undo: the result comes back stale', async () => {
+    w = mountIt();
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="remove"]').trigger('click');
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    const { useToasts } = await import('../kit/toasts');
+    useToasts().undoLast();
+    await flushPromises();
+    expect(w.find('[data-test="rerun"]').exists()).toBe(true);
+  });
+
+  it('a removed file is left out of "Baixar todos" and an undone one is back in', async () => {
+    w = mountIt();
+    await add(pdf('um.pdf'), pdf('dois.pdf'));
+    await button('run').trigger('click');
+    await flushPromises();
+    await w.get('[data-file-id] [data-test="remove"]').trigger('click');
+    vi.useFakeTimers();
+    await button('download-one').trigger('click');
+    expect(clicked).toHaveLength(1);
+    const { useToasts } = await import('../kit/toasts');
+    useToasts().undoLast();
+    await flushPromises();
+    expect(w.find('[data-test="download-all"]').exists()).toBe(true);
+  });
+
+  it('a queued file removed during a run is not processed', async () => {
+    const seen: string[] = [];
+    const gate = deferred<VkItemResult>();
+    w = mountIt(fakeConfig({ run: async (i) => { seen.push(i.file?.name ?? ''); if (i.file?.name === 'um.pdf' || i.file?.name === 'dois.pdf') { await gate.promise; } return { id: i.id, status: 'ok', name: 'x.pdf', blob: new Blob(['x']) }; } }));
+    await add(pdf('um.pdf'), pdf('dois.pdf'), pdf('tres.pdf'));
+    await button('run').trigger('click');
+    await flushPromises();
+    await w.findAll('[data-file-id]')[2].get('[data-test="remove"]').trigger('click');
+    gate.resolve({ id: 'x', status: 'ok' });
+    await flushPromises();
+    expect(seen).toEqual(['um.pdf', 'dois.pdf']);
+  });
+
+  it('unlocking one file does not run the others again', async () => {
+    const run = vi.fn<(i: VkInput) => Promise<VkItemResult>>(async (i) => (i.file?.name === 'trancado.pdf' && !i.password ? { id: i.id, status: 'locked' } : { id: i.id, status: 'ok', name: 'x.pdf', blob: new Blob(['x']) }));
+    w = mountIt(fakeConfig({ run }));
+    await add(pdf('bom.pdf'), pdf('trancado.pdf'));
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(run).toHaveBeenCalledTimes(2);
+    await w.get('[data-status="locked"] input').setValue('1234');
+    await w.get('[data-status="locked"] [data-test="unlock"]').trigger('click');
+    await flushPromises();
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it('a re-run result that is not downloaded yet warns again before leaving', async () => {
+    w = mountIt();
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+    await button('download-one').trigger('click');
+    const leave = () => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
+    expect(leave()).toBe(false);
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    await button('rerun').trigger('click');
+    await flushPromises();
+    expect(leave()).toBe(true);
+  });
 });

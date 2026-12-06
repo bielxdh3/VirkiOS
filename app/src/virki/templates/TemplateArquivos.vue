@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { VkInput, VkOption, VkToolConfig } from '../kit/define-vk-tool';
+import type { VkInput, VkToolConfig } from '../kit/define-vk-tool';
 import { missingCapabilities } from '../kit/engines';
 import { createJobRunner } from '../kit/job-runner';
 import type { JobItem } from '../kit/job-runner';
@@ -11,6 +11,7 @@ import DropZone from './parts/DropZone.vue';
 import EngineLoader from './parts/EngineLoader.vue';
 import FileList from './parts/FileList.vue';
 import { formatBytes } from './parts/format';
+import { optionDefaults } from './option-defaults';
 import OptionsForm from './parts/OptionsForm.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import type { VkFileItem } from './parts/types';
@@ -22,23 +23,12 @@ const base = `tools.${props.config.id}`;
 const tool = (key: string) => t(`${base}.${key}`);
 
 // ---- options (main and advanced share one object) ----
-const defaultFor = (o: VkOption): unknown => {
-  if (o.default !== undefined) {
-    return o.default;
-  }
-  if ('values' in o) {
-    return o.values[0];
-  }
-  return o.kind === 'toggle' || o.kind === 'checkbox' ? false : o.kind === 'range' ? o.min : '';
-};
-const allOptions = [...props.config.options, ...(props.config.advanced ?? []).flatMap((g) => g.options)];
-const values = ref<Record<string, unknown>>(Object.fromEntries(allOptions.map((o) => [o.key, defaultFor(o)])));
+const values = ref<Record<string, unknown>>(optionDefaults(props.config));
 const signature = computed(() => JSON.stringify(Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? `${v.name}:${v.size}` : v])));
 
 // ---- files ----
 interface Entry { id: string; seq: number; name: string; size: number }
 const entries = ref<Entry[]>([]);
-const inputs = new Map<string, VkInput>();
 const passwords = new Map<string, string>();
 const removed = new Map<string, JobItem<VkInput>>();
 let counter = 0;
@@ -88,11 +78,28 @@ function onFiles(files: File[]) {
   for (const file of files) {
     const id = `f${++counter}`;
     const input: VkInput = { id, file };
-    inputs.set(id, input);
     entries.value.push({ id, seq: counter, name: file.name, size: file.size });
     runner.add([{ id, input }]);
   }
 }
+
+// Once the undo toast is gone (5 s plus the exit) a removed file is gone for good: free its result and password.
+const timers = new Set<ReturnType<typeof setTimeout>>();
+function forgetLater(id: string) {
+  const timer = setTimeout(() => {
+    timers.delete(timer);
+    if (!entries.value.some((e) => e.id === id)) {
+      removed.delete(id);
+      passwords.delete(id);
+    }
+  }, 6000);
+  timers.add(timer);
+}
+onUnmounted(() => {
+  timers.forEach(clearTimeout);
+  passwords.clear();
+  removed.clear();
+});
 
 // FileList reports every change of the list: a removal (kept aside with its result for undo) or a restore.
 function onItems(next: VkFileItem[]) {
@@ -104,6 +111,7 @@ function onItems(next: VkFileItem[]) {
         removed.set(e.id, { ...j });
       }
       runner.remove(e.id);
+      forgetLater(e.id);
     }
   }
   const known = new Map(entries.value.map((e) => [e.id, e]));
@@ -121,19 +129,22 @@ function onItems(next: VkFileItem[]) {
 }
 
 // ---- running ----
-const busy = ref(false);
-const runTotal = ref(0);
+const active = ref(0);
+const busy = computed(() => active.value > 0);
+// Only the files of the current run count for "n of N", so adding files meanwhile never skews it.
+const runIds = ref<string[]>([]);
+const runTotal = computed(() => runIds.value.filter((id) => job(id)).length);
 const engineOpen = ref(false);
-const unfinished = computed(() => runner.items.value.filter((i) => i.status === 'pending' || i.status === 'running').length);
-const current = computed(() => Math.min(runTotal.value, runTotal.value - unfinished.value + 1));
+const finished = computed(() => runIds.value.filter((id) => job(id) && !['pending', 'running'].includes(job(id)!.status)).length);
+const current = computed(() => Math.max(1, Math.min(runTotal.value, finished.value + 1)));
 
 async function execute(ids?: string[]) {
-  busy.value = true;
+  active.value++;
   try {
     await runner.runFrom(ids);
   }
   finally {
-    busy.value = false;
+    active.value--;
   }
 }
 function start() {
@@ -141,7 +152,8 @@ function start() {
     return;
   }
   runner.refreshStale();
-  runTotal.value = runner.items.value.filter((i) => i.status === 'pending').length;
+  runIds.value = runner.items.value.filter((i) => i.status === 'pending').map((i) => i.id);
+  forgetDownloads(runIds.value);
   if (props.config.engine) {
     engineOpen.value = true;
     return;
@@ -158,7 +170,8 @@ function cancel() {
 function unlock({ id, password }: { id: string; password: string }) {
   passwords.set(id, password);
   runner.reset(id);
-  runTotal.value = 1;
+  runIds.value = [id];
+  forgetDownloads([id]);
   execute([id]);
 }
 
@@ -183,6 +196,10 @@ const estimate = computed(() => {
 
 // ---- download ----
 const downloaded = ref(new Set<string>());
+// A file that is processed again has a new, not yet downloaded result.
+function forgetDownloads(ids: string[]) {
+  downloaded.value = new Set([...downloaded.value].filter((id) => !ids.includes(id)));
+}
 function blobOf(i: JobItem<VkInput>): { name: string; blob: Blob } | null {
   const r = i.result;
   const blob = r?.blob ?? (r?.status === 'same' ? i.input.file : undefined);
@@ -204,7 +221,15 @@ const downloadRow = (id: string) => {
 };
 function downloadAll() {
   // Separate downloads, one after another (browsers drop a burst of them).
-  ready.value.forEach((i, n) => setTimeout(() => save(i), n * 300));
+  ready.value.forEach((i, n) => {
+    const timer = setTimeout(() => {
+      timers.delete(timer);
+      if (job(i.id)) {
+        save(i);
+      }
+    }, n * 300);
+    timers.add(timer);
+  });
 }
 async function downloadZip() {
   const files = ready.value.map(blobOf).filter((b): b is { name: string; blob: Blob } => b !== null);

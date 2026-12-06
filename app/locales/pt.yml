@@ -10753,6 +10753,7 @@ vkParts:
     removed: "{name} removido"
     stale: desatualizado, as opções mudaram
   text:
+    changed: O texto ou as opções mudaram
     copy: Copiar
     copied: Copiado
     copyFailed: Não deu para copiar automaticamente. Selecione o resultado e copie.

@@ -10599,6 +10599,7 @@ vkParts:
     removed: "{name} removed"
     stale: out of date, the options changed
   text:
+    changed: The text or options changed
     copy: Copy
     copied: Copied
     copyFailed: Could not copy automatically. Select the result and copy it.

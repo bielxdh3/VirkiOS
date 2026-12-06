@@ -3,10 +3,11 @@ import { useI18n } from 'vue-i18n';
 import Bolt from '~icons/tabler/bolt';
 import Copy from '~icons/tabler/copy';
 import Download from '~icons/tabler/download';
-import type { VkOption, VkToolConfig } from '../kit/define-vk-tool';
+import type { VkToolConfig } from '../kit/define-vk-tool';
 import type { VkItemResult } from '../kit/job-runner';
 import { useToasts } from '../kit/toasts';
 import { downloadBlob } from './download';
+import { optionDefaults } from './option-defaults';
 import OptionsForm from './parts/OptionsForm.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
@@ -18,20 +19,16 @@ const base = `tools.${props.config.id}`;
 
 const LIVE_DELAY_MS = 250;
 
-const defaultFor = (o: VkOption): unknown => {
-  if (o.default !== undefined) {
-    return o.default;
-  }
-  if ('values' in o) {
-    return o.values[0];
-  }
-  return o.kind === 'toggle' || o.kind === 'checkbox' ? false : o.kind === 'range' ? o.min : '';
-};
-const allOptions = [...props.config.options, ...(props.config.advanced ?? []).flatMap((g) => g.options)];
-const values = ref<Record<string, unknown>>(Object.fromEntries(allOptions.map((o) => [o.key, defaultFor(o)])));
+const values = ref<Record<string, unknown>>(optionDefaults(props.config));
 
 const text = ref('');
 const result = ref<VkItemResult | null>(null);
+// What the shown result was made from; when text or options differ, the result is out of date.
+const currentSignature = computed(() => JSON.stringify([text.value, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? `${v.name}:${v.size}` : v])]));
+const ranWith = ref('');
+const stale = computed(() => result.value !== null && !props.config.live && ranWith.value !== currentSignature.value);
+// Live tools: the old output is shown as updating from the first keystroke until the new one arrives.
+const updating = ref(false);
 const busy = ref(false);
 const copied = ref(false);
 let controller: AbortController | undefined;
@@ -45,10 +42,12 @@ async function run() {
   controller = mine;
   const number = ++runNumber;
   busy.value = true;
+  const signature = currentSignature.value;
   try {
     const r = await props.config.run({ id: 'texto', text: text.value }, { ...values.value }, { signal: mine.signal, progress: () => {} });
     if (number === runNumber) {
       result.value = r;
+      ranWith.value = signature;
     }
   }
   catch (error) {
@@ -59,6 +58,7 @@ async function run() {
   finally {
     if (number === runNumber) {
       busy.value = false;
+      updating.value = false;
     }
   }
 }
@@ -66,10 +66,17 @@ async function run() {
 // Live tools run 250 ms after the last change (typing or options); a timer, never an animation frame.
 if (props.config.live) {
   watch([text, values], () => {
+    updating.value = true;
     clearTimeout(liveTimer);
     liveTimer = setTimeout(run, LIVE_DELAY_MS);
   }, { deep: true });
 }
+// A live tool with no input has nothing to wait for: it shows its result at once.
+onMounted(() => {
+  if (props.config.live && props.config.noInput) {
+    run();
+  }
+});
 onUnmounted(() => {
   clearTimeout(liveTimer);
   clearTimeout(copiedTimer);
@@ -123,13 +130,14 @@ const save = () => downloadBlob(new Blob([output.value], { type: 'text/plain;cha
     <div v-if="!config.live" class="vk-text-actions">
       <n-button type="primary" data-test="run" :loading="busy" @click="run">
         <template #icon><Bolt /></template>
-        {{ t(`${base}.action`) }}
+        {{ stale ? t('vkParts.action.again', { action: t(`${base}.action`) }) : t(`${base}.action`) }}
       </n-button>
+      <span v-if="stale" class="vk-text-stale" data-test="stale">{{ t('vkParts.text.changed') }}</span>
     </div>
 
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
-    <div v-if="result && result.status !== 'error'" data-test="output" class="vk-text-box">
+    <div v-if="result && result.status !== 'error'" data-test="output" class="vk-text-box" :class="{ 'vk-text-old': stale || updating }" :aria-busy="updating">
       <div class="vk-text-label">{{ t(`${base}.output.label`) }}</div>
       <n-input type="textarea" readonly :value="output" :autosize="{ minRows: 5, maxRows: 16 }" :input-props="{ 'aria-label': t(`${base}.output.label`) }" />
       <div class="vk-text-actions">
@@ -157,6 +165,17 @@ const save = () => downloadBlob(new Blob([output.value], { type: 'text/plain;cha
 .vk-text-label {
   font-size: 12.5px;
   color: var(--vk-text-2);
+}
+
+.vk-text-old {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.vk-text-stale {
+  align-self: center;
+  font-size: 13px;
+  color: var(--vk-warn);
 }
 
 .vk-text-actions {
