@@ -18,7 +18,41 @@ O portal utiliza como base o fork sharevb/it-tools e reúne aplicações complem
 
 A navegação e a busca do portal reúnem as ferramentas integradas, mesmo quando cada aplicação mantém seu próprio processo de build.
 
-## Como funciona
+## Arquitetura em uma visão
+
+```text
+                         ┌─────────────────────────────┐
+                         │          Navegador          │
+                         │ busca · catálogo · uso      │
+                         └──────────────┬──────────────┘
+                                        │ HTTP(S)
+                                        ▼
+                         ┌─────────────────────────────┐
+                         │        Portal VirkiOS       │
+                         │ Nginx · Vue 3 · TypeScript  │
+                         │ IT Tools · catálogo · busca │
+                         │ 127.0.0.1:8473 (padrão)     │
+                         └──────────────┬──────────────┘
+                                        │
+                               mesma origem
+                                        │
+          ┌─────────────────┬───────────┼───────────┬─────────────────┐
+          │                 │           │           │                 │
+          ▼                 ▼           ▼           ▼
+ ┌────────────────┐ ┌────────────────┐ ┌────────────────┐ ┌────────────────┐
+ │ /pdf/          │ │ /omni/         │ │ /cyberchef/    │ │ /whisper/      │
+ │ BentoPDF       │ │ OmniTools      │ │ CyberChef      │ │ whisper.cpp    │
+ └───────┬────────┘ └───────┬────────┘ └───────┬────────┘ └───────┬────────┘
+         │                  │                  │                  │
+         ▼                  ▼                  ▼                  ▼
+ ┌────────────────┐ ┌────────────────┐ ┌────────────────┐ ┌────────────────┐
+ │ virki-bentopdf │ │virki-omnitools │ │virki-cyberchef │ │ virki-whisper  │
+ │ Docker interno │ │ Docker interno │ │ Docker interno │ │ Docker interno │
+ └────────────────┘ └────────────────┘ └────────────────┘ └────────────────┘
+
+              Só o portal publica uma porta no host.
+              As sub-apps ficam na rede interna do Docker.
+```
 
 O portal principal fica em `app/` e utiliza Vue 3, TypeScript e Vite. As aplicações complementares ficam em `apps/` e são construídas em containers separados pelo Docker Compose.
 
