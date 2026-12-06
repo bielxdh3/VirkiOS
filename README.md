@@ -73,11 +73,11 @@
 ## Como funciona
 
 ```text
-   ┌────────────┐      ┌──────────────────────┐      ┌────────────┐
-   │   soltar   │ ───> │  processar           │ ───> │   baixar   │
-   │  arquivo   │      │  no seu navegador    │      │ resultado  │
-   └────────────┘      └──────────────────────┘      └────────────┘
-                          nada sobe para a nuvem
+┌────────────┐      ┌──────────────────────┐      ┌────────────┐
+│   soltar   │ ───> │  processar           │ ───> │   baixar   │
+│  arquivo   │      │  no seu navegador    │      │ resultado  │
+└────────────┘      └──────────────────────┘      └────────────┘
+                       nada sobe para a nuvem
 ```
 
 > [!NOTE]
