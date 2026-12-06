@@ -20,7 +20,7 @@
 
 ## Visão geral
 
-O Virki OS é um portal independente de utilitários self-hosted, planejado para \`util.biel.dev.br\`. Ele reúne ferramentas open source para documentos, mídia, dados e desenvolvimento em um só lugar, com navegação e busca compartilhadas.
+O Virki OS é um portal independente de utilitários self-hosted, planejado para `util.biel.dev.br`. Ele reúne ferramentas open source para documentos, mídia, dados e desenvolvimento em um só lugar, com navegação e busca compartilhadas.
 
 É um projeto separado do **Virki**, responsável por identidade e SSO.
 
@@ -47,7 +47,7 @@ O [mapa de capacidades](docs/matriz-capacidades.md) documenta onde cada recurso 
 
 ## Arquitetura
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     browser["Navegador"]
     portal["Portal Virki OS<br/>Vue 3 + Nginx"]
@@ -63,9 +63,9 @@ flowchart TD
     portal -->|rotas na mesma origem| omni
     portal -->|rotas na mesma origem| whisper
     browser -.-> wasm
-\`\`\`
+```
 
-As aplicações complementares rodam em containers separados e são servidas pelas rotas da mesma origem do portal. Por padrão, o Docker Compose publica apenas o portal em \`127.0.0.1:8473\`.
+As aplicações complementares rodam em containers separados e são servidas pelas rotas da mesma origem do portal. Por padrão, o Docker Compose publica apenas o portal em `127.0.0.1:8473`.
 
 ## Executar localmente
 
@@ -76,30 +76,30 @@ As aplicações complementares rodam em containers separados e são servidas pel
 
 ### Iniciar o portal
 
-\`\`\`bash
+```bash
 git clone https://github.com/bielxdh3/VirkiOS.git
 cd VirkiOS
 docker compose up -d --build
-\`\`\`
+```
 
 Acesse **http://127.0.0.1:8473**.
 
 Para usar outra porta:
 
-\`\`\`bash
+```bash
 # Bash
 VIRKI_PORT=9000 docker compose up -d --build
 
 # PowerShell
 $env:VIRKI_PORT = "9000"
 docker compose up -d --build
-\`\`\`
+```
 
 Para parar o portal:
 
-\`\`\`bash
+```bash
 docker compose down
-\`\`\`
+```
 
 ## Documentação do projeto
 
