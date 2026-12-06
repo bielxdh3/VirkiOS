@@ -9,18 +9,15 @@ VirkiOS é o portal de utilitários, independente do projeto Virki, que mantém 
 ## Arquitetura
 
 ```text
-                 Navegador
-                     |
-                     v
-          Portal VirkiOS (Nginx + IT Tools)
-                     |
-          +----------+----------+----------+
-          |          |          |          |
-          v          v          v          v
-        /pdf/      /omni/   /cyberchef/  /whisper/
-          |          |          |          |
-          v          v          v          v
-       BentoPDF  OmniTools  CyberChef  whisper.cpp
+Navegador
+   |
+   v
+Portal VirkiOS (Nginx + IT Tools)
+   |
+   +-- /pdf/ -------> BentoPDF
+   +-- /omni/ ------> OmniTools
+   +-- /cyberchef/ -> CyberChef
+   +-- /whisper/ ---> whisper.cpp
 ```
 
 O portal publica a porta `127.0.0.1:8473` por padrão. As aplicações complementares ficam na rede interna do Docker e são acessadas pelo proxy do portal.
@@ -61,7 +58,7 @@ Nem todas as operações são locais. Algumas ferramentas dependem de APIs, recu
 - [Integração de aplicações](apps/README.md)
 - [Comparação de ferramentas PDF](docs/pdf-it-tools-vs-bentopdf.md)
 - [Recursos WebAssembly e CDN](docs/wasm-cdn.md)
-- [Origens e versões](app/UPSTREAM.md e `apps/*/UPSTREAM.md`)
+- Origens: [IT Tools](app/UPSTREAM.md), [BentoPDF](apps/bentopdf/UPSTREAM.md), [CyberChef](apps/cyberchef/UPSTREAM.md), [OmniTools](apps/omnitools/UPSTREAM.md) e [whisper.cpp](apps/whisper/UPSTREAM.md).
 
 ## Licenças
 
