@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import X from '~icons/tabler/x';
+import AlertCircle from '~icons/tabler/alert-circle';
+import { useToasts } from './toasts';
+
+const { t } = useI18n();
+const { toasts, dismiss, undoLast, undoById, setPaused } = useToasts();
+
+const CIRCUMFERENCE = 56.5;
+
+function isTyping(target: EventTarget | null) {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
+function onKey(event: KeyboardEvent) {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || isTyping(event.target)) {
+    return;
+  }
+  if (undoLast()) {
+    event.preventDefault();
+  }
+}
+
+onMounted(() => document.addEventListener('keydown', onKey));
+onUnmounted(() => document.removeEventListener('keydown', onKey));
+</script>
+
+<template>
+  <div class="vk-toasts" role="region" :aria-label="t('toasts.region')" aria-live="polite" aria-relevant="additions">
+    <div
+      v-for="item in toasts"
+      :key="item.id"
+      class="vk-toast"
+      :class="{ 'vk-toast-leaving': item.leaving, 'vk-toast-note': item.kind === 'notice' }"
+      data-vk-entrance
+      @mouseenter="setPaused(item.id, true)"
+      @mouseleave="setPaused(item.id, false)"
+      @focusin="setPaused(item.id, true)"
+      @focusout="setPaused(item.id, false)"
+    >
+      <template v-if="item.kind === 'undo'">
+        <span class="vk-ring" aria-hidden="true">
+          <svg width="22" height="22">
+            <circle class="vk-ring-bg" cx="11" cy="11" r="9" />
+            <circle class="vk-ring-fg" cx="11" cy="11" r="9" :style="{ strokeDashoffset: (CIRCUMFERENCE * item.progress).toFixed(2) }" />
+          </svg>
+          <b>{{ item.seconds }}</b>
+        </span>
+        <span class="vk-toast-text">{{ item.label }}</span>
+        <button type="button" class="vk-toast-btn" @click="undoById(item.id)">{{ t('toasts.undo') }}</button>
+      </template>
+      <template v-else>
+        <AlertCircle class="vk-toast-icon" :class="`vk-tone-${item.tone}`" aria-hidden="true" />
+        <span class="vk-toast-text">{{ item.label }}</span>
+        <button type="button" class="vk-toast-btn vk-toast-close" :aria-label="t('toasts.close')" @click="dismiss(item.id)">
+          <X aria-hidden="true" />
+        </button>
+      </template>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.vk-toasts {
+  position: fixed;
+  left: calc(var(--vk-sidebar-width, 248px) + 20px);
+  bottom: 20px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.vk-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 340px;
+  padding: 8px 8px 8px 12px;
+  font-size: 13px;
+  color: var(--vk-text);
+  background: var(--vk-surface-active);
+  border: 1px solid var(--vk-surface-2);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+  animation: vk-toast-in 0.38s var(--vk-ease);
+}
+
+.vk-toast-leaving {
+  animation: vk-toast-out 0.28s ease-in forwards;
+  pointer-events: none;
+}
+
+.vk-toast-text {
+  flex: 1;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vk-toast-note .vk-toast-text {
+  max-width: 320px;
+  white-space: normal;
+}
+
+.vk-toast-icon {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--vk-brand);
+}
+
+.vk-toast-icon.vk-tone-warn {
+  color: var(--vk-warn);
+}
+
+.vk-toast-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--vk-brand);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--vk-surface-2);
+  border-radius: 8px;
+}
+
+.vk-toast-btn:hover {
+  background: var(--vk-surface);
+}
+
+.vk-toast-btn:focus-visible {
+  outline: 2px solid var(--vk-brand);
+  outline-offset: 2px;
+}
+
+.vk-toast-close {
+  width: 30px;
+  padding: 0;
+  color: var(--vk-text-2);
+}
+
+.vk-ring {
+  position: relative;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+}
+
+.vk-ring svg {
+  transform: rotate(-90deg);
+}
+
+.vk-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.vk-ring-bg {
+  stroke: var(--vk-surface-2);
+}
+
+.vk-ring-fg {
+  stroke: var(--vk-brand);
+  stroke-dasharray: 56.5;
+}
+
+.vk-ring b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--vk-text-2);
+}
+
+@keyframes vk-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vk-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@media (max-width: 640px) {
+  .vk-toasts {
+    right: 12px;
+    bottom: 68px;
+    left: 12px;
+  }
+
+  .vk-toast {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vk-toast-text,
+  .vk-toast-note .vk-toast-text {
+    max-width: none;
+  }
+}
+</style>

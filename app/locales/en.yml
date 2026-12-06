@@ -10515,3 +10515,7 @@ toolPage:
   menu: Menu
   home: Home
   search: Search tools
+toasts:
+  region: Notices
+  undo: Undo
+  close: Close notice

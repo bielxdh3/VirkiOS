@@ -10669,3 +10669,7 @@ toolPage:
   menu: Menu
   home: Início
   search: Buscar ferramenta
+toasts:
+  region: Avisos
+  undo: Desfazer
+  close: Fechar aviso
