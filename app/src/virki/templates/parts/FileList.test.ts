@@ -54,6 +54,26 @@ describe('FileList', () => {
     w.unmount();
   });
 
+  it('keeps the locked tag whole: only the file name is truncated, never the tag', async () => {
+    const { w } = await mountList([item(1, { status: 'locked', name: 'um-nome-de-arquivo-bem-comprido-mesmo.pdf' })]);
+    const truncated = w.get('[data-file-id="f1"] .vk-file-label');
+    expect(truncated.text()).toBe('um-nome-de-arquivo-bem-comprido-mesmo.pdf');
+    expect(truncated.attributes('title')).toBe('um-nome-de-arquivo-bem-comprido-mesmo.pdf');
+    expect(truncated.find('.vk-file-tag').exists()).toBe(false);
+    expect(w.get('[data-file-id="f1"] .vk-file-tag').text()).not.toBe('');
+    w.unmount();
+  });
+
+  it('the password field itself (not a wrapper) is named and linked to the explanation', async () => {
+    const { w } = await mountList([item(1, { status: 'locked' })]);
+    const input = w.get('[data-file-id="f1"] input[type="password"]');
+    expect(input.attributes('aria-label')).toContain('arquivo-1.pdf');
+    const why = w.get('[data-file-id="f1"] .vk-file-whybox');
+    expect(why.attributes('id')).toBeTruthy();
+    expect(input.attributes('aria-describedby')).toBe(why.attributes('id'));
+    w.unmount();
+  });
+
   it('a running item has no remove button', async () => {
     const { w } = await mountList([item(1, { status: 'running', progress: 0.3 }), item(2)]);
     expect(w.find('[data-file-id="f1"] [data-test="remove"]').exists()).toBe(false);

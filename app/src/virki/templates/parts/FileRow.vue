@@ -57,8 +57,8 @@ function unlock() {
     <FileAlert v-else-if="item.status === 'error'" class="vk-file-icon vk-warn" aria-hidden="true" />
     <FileTypePdf v-else class="vk-file-icon" aria-hidden="true" />
 
-    <span class="vk-file-name" :title="item.name">
-      {{ item.name }}
+    <span class="vk-file-name">
+      <span class="vk-file-label" :title="item.name">{{ item.name }}</span>
       <span v-if="item.stale" class="vk-sr">{{ t('vkParts.file.stale') }}</span>
       <span v-if="item.status === 'locked'" class="vk-file-tag vk-warn">{{ item.wrongPassword ? t('vkParts.locked.wrong') : t('vkParts.locked.tag') }}</span>
     </span>
@@ -69,10 +69,8 @@ function unlock() {
         type="password"
         size="small"
         :placeholder="t('vkParts.locked.placeholder')"
-        :aria-label="t('vkParts.locked.label', { name: item.name })"
-        :aria-describedby="whyId"
         :status="item.wrongPassword || empty ? 'warning' : undefined"
-        :input-props="{ 'aria-invalid': item.wrongPassword || empty ? 'true' : undefined }"
+        :input-props="{ 'aria-label': t('vkParts.locked.label', { name: item.name }), 'aria-describedby': whyId, 'aria-invalid': item.wrongPassword || empty ? 'true' : undefined }"
         @keydown.enter="unlock"
       />
       <n-button size="small" type="primary" data-test="unlock" @click="unlock">{{ t('vkParts.locked.unlock') }}</n-button>
@@ -143,6 +141,14 @@ function unlock() {
 }
 
 .vk-file-name {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+/* Only the name gives way (with an ellipsis); the tag next to it is never cut. */
+.vk-file-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -150,7 +156,8 @@ function unlock() {
 }
 
 .vk-file-tag {
-  margin-left: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 12.5px;
 }
 
