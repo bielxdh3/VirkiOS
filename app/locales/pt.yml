@@ -10763,3 +10763,33 @@ vkParts:
     todo: use uma versão recente do Chrome, Edge ou Firefox.
   preview:
     stale: Prévia desatualizada, as opções mudaram
+  sortable:
+    list: Lista ordenável
+    up: "Subir {name}"
+    down: "Descer {name}"
+    drag: Arraste para mudar a ordem
+    handle: "{name}, posição {n} de {total}. Alt com seta para cima ou para baixo muda a ordem."
+    moved: "{name} agora está na posição {n} de {total}"
+  juntar:
+    list: Arquivos na ordem em que serão juntados
+    needTwo: Adicione pelo menos 2 arquivos para juntar.
+  pages:
+    grid: Páginas do documento
+    range: Páginas selecionadas
+    rangePlaceholder: "Ex.: 1-3,5"
+    rangeHint: "{n} de {total} páginas selecionadas. Escreva intervalos como 1-3,5 ou clique nas páginas."
+    invalid: "Não entendi: {list}. Use números de 1 a {total}, como 1-3,5."
+    select: "Selecionar a página {n}"
+    rotate: "Girar a página {n}"
+    delete: "Apagar a página {n}"
+    left: "Mover a página {n} para antes"
+    right: "Mover a página {n} para depois"
+  visual:
+    before: Antes
+    after: Depois
+    compare: Comparar antes e depois
+    beforeAlt: "Imagem original {name}"
+    afterAlt: Resultado
+    crop: Área de recorte
+    cropValue: "Esquerda {x}, topo {y}, largura {w}, altura {h}"
+    cropHint: "Arraste a área ou as bolinhas. Com o teclado, as setas movem a área, Shift com as setas muda o tamanho e Ctrl faz passos maiores."

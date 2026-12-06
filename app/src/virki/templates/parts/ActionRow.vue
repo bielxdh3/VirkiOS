@@ -33,8 +33,10 @@ const props = withDefaults(
     files?: number;
     /** The tool cannot run here (e.g. a missing browser capability): the run buttons stay disabled. */
     blocked?: boolean;
+    /** What to say when files are there but nothing can run yet (default: unlock the file). */
+    idleHint?: string;
   }>(),
-  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, blocked: false, stale: false, busy: false, current: 0, total: 0, running: undefined, estimate: undefined },
+  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, blocked: false, idleHint: undefined, stale: false, busy: false, current: 0, total: 0, running: undefined, estimate: undefined },
 );
 const emit = defineEmits<{ (e: 'run'): void; (e: 'cancel'): void; (e: 'download-all'): void; (e: 'download-zip'): void; (e: 'download-one'): void }>();
 
@@ -63,7 +65,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
     <template v-else-if="usable === 0">
       <n-button type="primary" disabled data-test="run"><template #icon><Bolt /></template>{{ action }}</n-button>
       <span v-if="locked" class="vk-est vk-warn"><Lock aria-hidden="true" /> {{ t('vkParts.action.needPassword', locked) }}</span>
-      <span v-else class="vk-est vk-muted">{{ t('vkParts.action.unlock') }}</span>
+      <span v-else class="vk-est vk-muted">{{ idleHint ?? t('vkParts.action.unlock') }}</span>
     </template>
 
     <template v-else-if="stale">

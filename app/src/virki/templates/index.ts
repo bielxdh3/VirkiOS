@@ -12,6 +12,9 @@ function templateFor(config: VkToolConfig): () => Promise<Component> {
     const loaders: Partial<Record<VkToolConfig['template'], () => Promise<{ default: Component }>>> = {
       texto: () => import('./TemplateTexto.vue'),
       arquivos: () => import('./TemplateArquivos.vue'),
+      juntar: () => import('./TemplateJuntar.vue'),
+      paginas: () => import('./TemplatePaginas.vue'),
+      visual: () => import('./TemplateVisual.vue'),
     };
     const loaded = await loaders[config.template]?.();
     const Template = loaded?.default ?? Pending;

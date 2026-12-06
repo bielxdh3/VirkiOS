@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
+import pt from '../../../locales/pt.yml';
+import type { VkInput } from '../kit/define-vk-tool';
+import type { VkItemResult } from '../kit/job-runner';
+import { resetToasts } from '../kit/toasts';
+import { fakeConfig, fakeMessages } from './fake-tool';
+import DropZone from './parts/DropZone.vue';
+import { setup } from './parts/test-utils';
+import TemplateJuntar from './TemplateJuntar.vue';
+
+const i18n = () => createI18n({ legacy: false, locale: 'pt', messages: { pt: { ...pt, tools: { ...(pt as { tools: object }).tools, ...fakeMessages.tools } } } } as never);
+const pdf = (name: string) => new File([new Uint8Array(10)], name, { type: 'application/pdf' });
+let w: ReturnType<typeof mountIt>;
+let clicked: string[] = [];
+const run = vi.fn<(i: VkInput) => Promise<VkItemResult>>(async (i) => ({ id: i.id, status: 'ok', name: 'junto.pdf', blob: new Blob(['x']) }));
+
+function mountIt() {
+  return mount(TemplateJuntar, { props: { config: fakeConfig({ template: 'juntar', run }) }, attachTo: document.body, global: { plugins: [i18n()] } });
+}
+const add = async (...files: File[]) => {
+  w.findComponent(DropZone).vm.$emit('files', files);
+  await flushPromises();
+};
+const names = () => w.findAll('[data-item-id] .vk-sort-label').map((n) => n.text());
+
+beforeEach(() => {
+  setup();
+  resetToasts();
+  run.mockClear();
+  clicked = [];
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    clicked.push(this.download);
+  });
+});
+afterEach(() => {
+  w?.unmount();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('TemplateJuntar', () => {
+  it('starts empty with the run disabled; one file is not enough to merge', async () => {
+    w = mountIt();
+    expect(w.get('[data-test="run"]').attributes('disabled')).toBeDefined();
+    await add(pdf('a.pdf'));
+    expect(w.get('[data-test="run"]').attributes('disabled')).toBeDefined();
+    expect(w.text()).toContain('pelo menos 2');
+  });
+
+  it('merges in the order shown, after reordering with the keyboard buttons, into one download', async () => {
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'));
+    await w.findAll('[data-item-id]')[2].get('[data-test="up"]').trigger('click');
+    expect(names()).toEqual(['a.pdf', 'c.pdf', 'b.pdf']);
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    expect(run.mock.calls[0][0].files?.map((f) => f.name)).toEqual(['a.pdf', 'c.pdf', 'b.pdf']);
+    await w.get('[data-test="download-one"]').trigger('click');
+    expect(clicked).toEqual(['junto.pdf']);
+  });
+
+  it('reordering after the result makes it out of date', async () => {
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'));
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    await w.findAll('[data-item-id]')[0].get('[data-test="down"]').trigger('click');
+    expect(w.find('[data-test="rerun"]').exists()).toBe(true);
+    expect(w.find('[data-test="download-one"]').exists()).toBe(false);
+  });
+
+  it('removing a file can be undone and returns to the same position', async () => {
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'));
+    await w.findAll('[data-item-id]')[1].get('[data-test="remove"]').trigger('click');
+    expect(names()).toEqual(['a.pdf', 'c.pdf']);
+    const { useToasts } = await import('../kit/toasts');
+    useToasts().undoLast();
+    await flushPromises();
+    expect(names()).toEqual(['a.pdf', 'b.pdf', 'c.pdf']);
+  });
+
+  it('warns before leaving while not downloaded', async () => {
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'));
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    const e = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+  });
+});

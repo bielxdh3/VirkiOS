@@ -10609,3 +10609,33 @@ vkParts:
     todo: use a recent version of Chrome, Edge or Firefox.
   preview:
     stale: Preview out of date, the options changed
+  sortable:
+    list: Sortable list
+    up: "Move {name} up"
+    down: "Move {name} down"
+    drag: Drag to change the order
+    handle: "{name}, position {n} of {total}. Alt with the up or down arrow changes the order."
+    moved: "{name} is now at position {n} of {total}"
+  juntar:
+    list: Files in the order they will be merged
+    needTwo: Add at least 2 files to merge.
+  pages:
+    grid: Document pages
+    range: Selected pages
+    rangePlaceholder: "E.g. 1-3,5"
+    rangeHint: "{n} of {total} pages selected. Type ranges like 1-3,5 or click the pages."
+    invalid: "I did not understand: {list}. Use numbers from 1 to {total}, like 1-3,5."
+    select: "Select page {n}"
+    rotate: "Rotate page {n}"
+    delete: "Delete page {n}"
+    left: "Move page {n} earlier"
+    right: "Move page {n} later"
+  visual:
+    before: Before
+    after: After
+    compare: Compare before and after
+    beforeAlt: "Original image {name}"
+    afterAlt: Result
+    crop: Crop area
+    cropValue: "Left {x}, top {y}, width {w}, height {h}"
+    cropHint: "Drag the area or the dots. With the keyboard, arrows move the area, Shift with arrows resizes it and Ctrl takes bigger steps."

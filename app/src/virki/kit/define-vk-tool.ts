@@ -32,6 +32,11 @@ interface VkInput {
   id: string;
   /** Typed by the user for a locked file. */
   password?: string;
+  /** Visual template: where to crop, as fractions (0 to 1) of the image. */
+  crop?: { x: number; y: number; w: number; h: number };
+  /** Paginas template: the pages in their final order (original number and clockwise rotation); `selected` are the ticked ones. */
+  pages?: { number: number; rotation: number }[];
+  selected?: number[];
   file?: File;
   files?: File[];
   text?: string;
@@ -67,6 +72,8 @@ interface VkToolConfig {
   live?: boolean;
   /** Texto template: the tool has no input box (e.g. a generator). */
   noInput?: boolean;
+  /** Visual template: what the screen offers on the image. */
+  visual?: { crop?: boolean };
   /** Arquivos template: show the first result next to the list. */
   preview?: 'image' | 'audio' | 'video' | 'pdf';
   /** Replaces the template's screen. */
@@ -80,7 +87,7 @@ const vkToolConfigs = (): VkToolConfig[] => [...registry.values()];
 function requiredI18nKeys(config: VkToolConfig): string[] {
   const p = `tools.${config.id}`;
   const keys = [`${p}.title`, `${p}.description`, `${p}.action`];
-  if (config.template === 'arquivos') {
+  if (['arquivos', 'juntar', 'paginas', 'visual'].includes(config.template)) {
     keys.push(`${p}.running`, `${p}.kind`);
   }
   if (config.template === 'texto') {
