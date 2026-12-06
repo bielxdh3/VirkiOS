@@ -10507,3 +10507,11 @@ prefs:
     rolar: Scroll to the options
     ficar: Stay in place
   reset: Restore defaults
+toolPage:
+  back: Back
+  codeOriginal: Original code
+  codeVirki: Virki code
+  categories: Categories
+  menu: Menu
+  home: Home
+  search: Search tools

@@ -16,6 +16,9 @@ vi.mock('@/tools/tools.store', () => ({
   }),
 }));
 
+import { createI18n } from 'vue-i18n';
+import pt from '../../locales/pt.yml';
+
 import VirkiSidebar from './VirkiSidebar.vue';
 
 async function render(path: string, meta?: Record<string, unknown>) {
@@ -29,7 +32,7 @@ async function render(path: string, meta?: Record<string, unknown>) {
   });
   await router.push(path);
   setActivePinia(createPinia());
-  return mount(VirkiSidebar, { global: { plugins: [router] } });
+  return mount(VirkiSidebar, { global: { plugins: [router, createI18n({ legacy: false, locale: 'pt', messages: { pt } } as never)] } });
 }
 
 describe('VirkiSidebar', () => {

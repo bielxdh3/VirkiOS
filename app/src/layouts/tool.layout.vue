@@ -65,7 +65,7 @@ const head = computed<HeadObject>(() => ({
   ],
 }));
 useHead(head);
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const i18nKey = computed<string>(() => route.path.trim().replace('/', ''));
 const toolTitle = computed<string>(() => t(`tools.${i18nKey.value}.title`, String(route.meta.name)));
@@ -91,7 +91,11 @@ const classified = computed(() =>
   classifyTool({ path: route.path, category: String(route.meta.category ?? ''), rawCategory: route.meta.rawCategory as string | undefined }),
 );
 const categoryLabel = computed(() => categoryById(classified.value.category).label);
-const codeTool = computed(() => ({ path: route.path, source: route.meta.source as Tool['source'] }));
+const codeTool = computed(() => ({
+  path: route.path,
+  folder: route.meta.folder as string | undefined,
+  source: route.meta.source as Tool['source'],
+}));
 
 // vue-router keeps the previous entry in history.state.back: when there is none (the tool was opened
 // directly), "Voltar" goes to the category page instead of leaving the site.
@@ -111,11 +115,11 @@ const linkTheme = useTheme();
 <template>
   <div class="vk-tool-page">
     <header v-if="!standalone" class="vk-topbar">
-      <button type="button" class="vk-back" data-test="back" @click="goBack"><ArrowLeft /> Voltar</button>
+      <button type="button" class="vk-back" data-test="back" @click="goBack"><ArrowLeft /> {{ t('toolPage.back') }}</button>
       <span class="vk-crumb" data-test="crumb"><router-link :to="`/c/${classified.category}`">{{ categoryLabel }}</router-link> / <b>{{ toolTitle }}</b></span>
       <div class="vk-topbar-end">
         <Suspense>
-          <command-palette class="vk-palette" />
+          <command-palette :key="locale" class="vk-palette" />
         </Suspense>
         <NavbarButtons />
       </div>
@@ -266,6 +270,7 @@ const linkTheme = useTheme();
 
 @media (max-width: 640px) {
   .vk-topbar { padding: 0 16px; }
+  .vk-back { height: 44px; padding: 0 14px; }
   .vk-palette { display: none; }
   .vk-tool-body { padding: 0 16px 28px; }
   // room for the bottom bar

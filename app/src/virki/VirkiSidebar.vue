@@ -9,6 +9,7 @@ import { CATEGORIES, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
 import { useStyleStore } from '@/stores/style.store';
 import { useToolStore } from '@/tools/tools.store';
 
+const { t } = useI18n();
 const route = useRoute();
 const styleStore = useStyleStore();
 const toolStore = useToolStore();
@@ -43,7 +44,7 @@ const isHome = computed(() => route.path === '/');
 </script>
 
 <template>
-  <nav class="vk-sidebar" aria-label="Categorias">
+  <nav class="vk-sidebar" :aria-label="t('toolPage.categories')">
     <RouterLink to="/" class="logo">
       <img :src="logoUrl" alt="Virki OS" aria-label="Virki OS" width="140" height="37">
     </RouterLink>
@@ -89,7 +90,7 @@ const isHome = computed(() => route.path === '/');
 
     <button type="button" class="prefs-item" data-test="sidebar-prefs" @click="styleStore.isPrefsOpen = true">
       <span class="tile all"><Settings /></span>
-      <span class="label">Preferências</span>
+      <span class="label">{{ t('prefs.open') }}</span>
     </button>
 
     <div class="footer">

@@ -19,6 +19,14 @@ describe('tema Virki', () => {
     expect(css).toContain('--vk-ease: cubic-bezier(0.22, 1.15, 0.36, 1)');
   });
 
+  it('tem valores claros para os tokens usados pela página de ferramenta', () => {
+    const light = css.slice(css.indexOf('html:not(.dark)'));
+    for (const token of ['--vk-bg', '--vk-sidebar', '--vk-surface', '--vk-surface-active', '--vk-border', '--vk-surface-2', '--vk-text', '--vk-text-2', '--vk-brand']) {
+      expect(light, token).toContain(token + ':');
+    }
+    expect(light).toContain('--vk-text: #1E293B');
+  });
+
   it('tokens.css cobre as preferências de animação', () => {
     expect(css).toMatch(/html.vk-motion-reduzidas[^{]*{[^}]*0.15s/);
     expect(css).toMatch(/html.vk-motion-desligadas[^{]*{[^}]*transition: none !important;[^}]*animation: none !important/);

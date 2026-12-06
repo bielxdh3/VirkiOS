@@ -18,6 +18,21 @@
   --vk-font-mono: 'JetBrains Mono', monospace;
 }
 
+/* Light theme: the pre-paint script and the style store put .dark on <html> for dark mode. */
+html:not(.dark) {
+  --vk-bg: #F1F5F9;
+  --vk-sidebar: #FFFFFF;
+  --vk-surface: #F8FAFC;
+  --vk-surface-active: #E8EDF4;
+  --vk-border: #E2E8F0;
+  --vk-surface-2: #CBD5E1;
+  --vk-text: #1E293B;
+  --vk-text-2: #64748B;
+  --vk-brand: #1F7ADB;
+  --vk-ok: #1E9E57;
+  --vk-warn: #C26A12;
+}
+
 body {
   font-family: var(--vk-font);
   font-size: var(--vk-fs);

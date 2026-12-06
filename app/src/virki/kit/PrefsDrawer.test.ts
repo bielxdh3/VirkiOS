@@ -87,6 +87,25 @@ describe('PrefsDrawer', () => {
     w.unmount();
   });
 
+  it('Esc closes the font list first, and only the second Esc closes the drawer', async () => {
+    const w = mountHost();
+    await w.get('#opener').trigger('click');
+    await flushPromises();
+    toggle().click();
+    await flushPromises();
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(25);
+
+    toggle().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect((w.vm as unknown as { show: boolean }).show).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect((w.vm as unknown as { show: boolean }).show).toBe(false);
+    w.unmount();
+  });
+
   it('translates the system font label and the close button', async () => {
     const w = mountHost();
     await w.get('#opener').trigger('click');

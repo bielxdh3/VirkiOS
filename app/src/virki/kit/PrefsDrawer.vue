@@ -13,6 +13,7 @@ const { t } = useI18n();
 const prefs = usePrefsStore();
 const listRef = ref<HTMLElement>();
 const listOpen = ref(false);
+const toggleRef = ref<HTMLElement>();
 const currentFont = computed(() => FONTS.find((f) => f.id === prefs.font) ?? FONTS[0]);
 const fontLabel = (font: { id: string; label: string }) => (font.id === 'sistema' ? t('prefs.fontSystem') : font.label);
 
@@ -46,6 +47,15 @@ watch(listOpen, (open) => {
   }
 });
 
+// Esc closes the font list first; only a second Esc closes the drawer.
+function onEsc(event: KeyboardEvent) {
+  if (listOpen.value) {
+    event.stopPropagation();
+    listOpen.value = false;
+    nextTick(() => toggleRef.value?.focus());
+  }
+}
+
 function onFontKey(event: KeyboardEvent, index: number) {
   const last = FONTS.length - 1;
   const target = { ArrowDown: Math.min(index + 1, last), ArrowUp: Math.max(index - 1, 0), Home: 0, End: last }[event.key];
@@ -59,8 +69,8 @@ function onFontKey(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <n-drawer :show="show" :width="380" placement="right" close-on-esc @update:show="(v: boolean) => emit('update:show', v)">
-    <n-drawer-content :native-scrollbar="false">
+  <n-drawer :show="show" :width="380" placement="right" :close-on-esc="!listOpen" @update:show="(v: boolean) => emit('update:show', v)">
+    <n-drawer-content :native-scrollbar="false" @keydown.esc="onEsc">
       <template #header>
         <div class="vk-pref-head">
           <span>{{ t('prefs.title') }}</span>
@@ -70,7 +80,7 @@ function onFontKey(event: KeyboardEvent, index: number) {
       <section class="vk-pref">
         <h3 id="vk-pref-font">{{ t('prefs.font') }}</h3>
         <p class="vk-pref-hint">{{ t('prefs.fontHint') }}</p>
-        <button type="button" class="vk-font-toggle" aria-controls="vk-font-list" :aria-expanded="listOpen" :aria-labelledby="'vk-pref-font vk-font-current'" :style="{ fontFamily: currentFont.family }" @click="listOpen = !listOpen">
+        <button type="button" ref="toggleRef" class="vk-font-toggle" aria-controls="vk-font-list" :aria-expanded="listOpen" :aria-labelledby="'vk-pref-font vk-font-current'" :style="{ fontFamily: currentFont.family }" @click="listOpen = !listOpen">
           <span id="vk-font-current">{{ fontLabel(currentFont) }}</span>
           <ChevronDown class="vk-chev" :class="{ open: listOpen }" aria-hidden="true" />
         </button>
@@ -140,4 +150,9 @@ function onFontKey(event: KeyboardEvent, index: number) {
 .vk-fonts li:hover { background: var(--vk-surface-active); }
 .vk-fonts li.is-selected { background: var(--vk-surface-active); box-shadow: inset 3px 0 0 var(--vk-brand); }
 .vk-fonts li:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: -2px; }
+@media (max-width: 640px) {
+  .vk-pref-close { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .vk-font-toggle { min-height: 44px; }
+  .vk-fonts li { min-height: 44px; }
+}
 </style>

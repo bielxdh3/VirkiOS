@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import Home2 from '~icons/tabler/home-2';
 import Menu2 from '~icons/tabler/menu-2';
@@ -11,7 +12,10 @@ import { useToolStore } from '@/tools/tools.store';
 withDefaults(defineProps<{ phone?: boolean }>(), { phone: false });
 const emit = defineEmits<{ (e: 'prefs'): void }>();
 
+const { t } = useI18n();
 const route = useRoute();
+const navRef = ref<HTMLElement>();
+const toggleRef = ref<HTMLButtonElement>();
 const toolStore = useToolStore();
 const open = ref(false);
 
@@ -26,6 +30,18 @@ const categories = computed(() => CATEGORIES.filter((category) => groups.value.h
 const subs = computed(() => [...(groups.value.get(activeCategory.value)?.keys() ?? [])].map((name) => ({ name, slug: slugify(name) })));
 const currentCategory = computed(() => categoryById(activeCategory.value));
 
+// Opening moves focus into the overlay (the current category); closing by keyboard or scrim gives it back to the toggle.
+async function setOpen(value: boolean, returnFocus = true) {
+  open.value = value;
+  await nextTick();
+  if (value) {
+    (navRef.value?.querySelector<HTMLElement>('.it.on') ?? navRef.value?.querySelector<HTMLElement>('.it:not([data-test="rail-toggle"])'))?.focus();
+  }
+  else if (returnFocus) {
+    toggleRef.value?.focus();
+  }
+}
+
 function openSearch() {
   open.value = false;
   window.dispatchEvent(new CustomEvent('vk:open-search'));
@@ -33,7 +49,7 @@ function openSearch() {
 
 function onKey(event: KeyboardEvent) {
   if (event.key === 'Escape' && open.value) {
-    open.value = false;
+    setOpen(false);
   }
 }
 onMounted(() => document.addEventListener('keydown', onKey));
@@ -43,39 +59,60 @@ watch(() => route.path, () => (open.value = false));
 
 <template>
   <div v-if="!phone" class="rail-space" aria-hidden="true" />
-  <div v-if="open && !phone" class="rail-scrim" data-test="rail-scrim" @click="open = false" />
-  <nav class="vk-rail" :class="{ open: open && !phone, phone }" aria-label="Categorias">
-    <button v-if="!phone" type="button" class="it" data-test="rail-toggle" aria-label="Menu" :aria-expanded="open" @click="open = !open">
-      <span class="ic"><Menu2 /></span>
-      <span class="lab">Menu</span>
-    </button>
+  <div v-if="open && !phone" class="rail-scrim" data-test="rail-scrim" @click="setOpen(false)" />
+  <nav ref="navRef" class="vk-rail" :class="{ open: open && !phone, phone }" :aria-label="t('toolPage.categories')">
+    <n-tooltip v-if="!phone" placement="right" :disabled="open">
+      <template #trigger>
+        <button ref="toggleRef" type="button" class="it" data-test="rail-toggle" :aria-label="t('toolPage.menu')" :aria-expanded="open" @click="setOpen(!open, false)">
+          <span class="ic"><Menu2 /></span>
+          <span class="lab">{{ t('toolPage.menu') }}</span>
+        </button>
+      </template>
+      {{ t('toolPage.menu') }}
+    </n-tooltip>
 
-    <RouterLink to="/" class="it">
-      <span class="ic"><Home2 /></span>
-      <span class="lab">Início</span>
-    </RouterLink>
-    <button type="button" class="it" @click="openSearch">
-      <span class="ic"><Search /></span>
-      <span class="lab">Buscar ferramenta</span>
-    </button>
+    <n-tooltip placement="right" :disabled="open || phone">
+      <template #trigger>
+        <RouterLink to="/" class="it" :aria-label="t('toolPage.home')">
+          <span class="ic"><Home2 /></span>
+          <span class="lab">{{ t('toolPage.home') }}</span>
+        </RouterLink>
+      </template>
+      {{ t('toolPage.home') }}
+    </n-tooltip>
+    <n-tooltip placement="right" :disabled="open || phone">
+      <template #trigger>
+        <button type="button" class="it" :aria-label="t('toolPage.search')" @click="openSearch">
+          <span class="ic"><Search /></span>
+          <span class="lab">{{ t('toolPage.search') }}</span>
+        </button>
+      </template>
+      {{ t('toolPage.search') }}
+    </n-tooltip>
 
     <template v-if="phone">
-      <RouterLink :to="`/c/${currentCategory.id}`" class="it on" aria-current="page">
+      <RouterLink :to="`/c/${currentCategory.id}`" class="it on" :aria-label="currentCategory.label" aria-current="page">
         <span class="ic"><CategoryIcon :category="currentCategory.id" :size="26" /></span>
         <span class="lab">{{ currentCategory.label }}</span>
       </RouterLink>
     </template>
     <template v-else>
       <template v-for="category in categories" :key="category.id">
-        <RouterLink
-          :to="`/c/${category.id}`"
-          class="it"
-          :class="{ on: activeCategory === category.id }"
-          :aria-current="activeCategory === category.id ? 'page' : undefined"
-        >
-          <span class="ic"><CategoryIcon :category="category.id" :size="26" /></span>
-          <span class="lab">{{ category.label }}</span>
-        </RouterLink>
+        <n-tooltip placement="right" :disabled="open">
+          <template #trigger>
+            <RouterLink
+              :to="`/c/${category.id}`"
+              class="it"
+              :class="{ on: activeCategory === category.id }"
+              :aria-label="category.label"
+              :aria-current="activeCategory === category.id ? 'page' : undefined"
+            >
+              <span class="ic"><CategoryIcon :category="category.id" :size="26" /></span>
+              <span class="lab">{{ category.label }}</span>
+            </RouterLink>
+          </template>
+          {{ category.label }}
+        </n-tooltip>
         <template v-if="open && activeCategory === category.id">
           <RouterLink
             v-for="sub in subs"
@@ -91,10 +128,15 @@ watch(() => route.path, () => (open.value = false));
     </template>
 
     <div class="spc" />
-    <button type="button" class="it prefs" data-test="rail-prefs" @click="emit('prefs')">
-      <span class="ic"><Settings /></span>
-      <span class="lab">Preferências</span>
-    </button>
+    <n-tooltip placement="right" :disabled="open || phone">
+      <template #trigger>
+        <button type="button" class="it prefs" data-test="rail-prefs" :aria-label="t('prefs.open')" @click="emit('prefs')">
+          <span class="ic"><Settings /></span>
+          <span class="lab">{{ t('prefs.open') }}</span>
+        </button>
+      </template>
+      {{ t('prefs.open') }}
+    </n-tooltip>
   </nav>
 </template>
 
@@ -167,4 +209,5 @@ watch(() => route.path, () => (open.value = false));
 }
 .phone .it { flex: 1; width: auto; margin: 0 1px; padding: 0; justify-content: center; height: 44px; min-width: 0; }
 .phone .lab, .phone .spc { display: none; }
+.phone .prefs { position: static; height: 44px; box-shadow: none; padding-bottom: 0; }
 </style>

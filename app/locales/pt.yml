@@ -10661,3 +10661,11 @@ prefs:
     rolar: Rolar até as opções
     ficar: Ficar no lugar
   reset: Restaurar padrão
+toolPage:
+  back: Voltar
+  codeOriginal: Código original
+  codeVirki: Código do Virki
+  categories: Categorias
+  menu: Menu
+  home: Início
+  search: Buscar ferramenta

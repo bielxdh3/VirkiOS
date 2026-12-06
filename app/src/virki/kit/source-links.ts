@@ -11,9 +11,9 @@ interface SourceLinks {
   virki: string;
 }
 
-/** Where to read a tool's code. Without `source`, the folder is assumed to match the route slug. */
-function sourceLinks(tool: Pick<Tool, 'path' | 'source'>): SourceLinks {
-  const slug = tool.path.split('/').filter(Boolean).pop() ?? '';
+/** Where to read a tool's code. `folder` is the real directory under tools/ (set by tools/index.ts); it falls back to the route slug. */
+function sourceLinks(tool: Pick<Tool, 'path' | 'source' | 'folder'>): SourceLinks {
+  const slug = tool.folder ?? tool.path.split('/').filter(Boolean).pop() ?? '';
   const source = tool.source;
   return {
     original: source?.original === null ? null : (source?.original ?? `${ORIGINAL_BASE}/${slug}`),

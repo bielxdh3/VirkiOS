@@ -15,6 +15,12 @@ describe('sourceLinks', () => {
     );
   });
 
+  it('uses the real folder when the route path differs (json-viewer at /json-prettify)', () => {
+    expect(sourceLinks({ path: '/json-prettify', folder: 'json-viewer' }).virki).toBe(
+      'https://github.com/bielxdh3/VirkiOS/tree/main/app/src/tools/json-viewer',
+    );
+  });
+
   it('prefers an explicit source', () => {
     expect(
       sourceLinks({ path: '/x', source: { original: 'https://example.com/o', virki: 'https://example.com/v' } }),

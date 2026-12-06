@@ -8,10 +8,20 @@ vi.mock('naive-ui', async (orig) => ({ ...(await orig<object>()), useThemeVars: 
 vi.mock('../ui/c-link/c-link.theme', () => ({
   useTheme: () => ({ default: { textColor: '', hover: { textColor: '' }, outline: { color: '' } } }),
 }));
-vi.mock('vue-i18n', async (orig) => ({ ...(await orig<object>()), useI18n: () => ({ t: (_k: string, d: string) => d }) }));
+vi.mock('vue-i18n', async (orig) => {
+  const pt = (await import('../../locales/pt.yml')).default;
+  return { ...(await orig<object>()), useI18n: () => ({
+    locale: { value: 'pt' },
+    t: (k: string, d: string) =>
+      /^(toolPage|prefs)./.test(k) ? (k.split('.').reduce((o: any, p) => o?.[p], pt) as string) : d,
+  }) };
+});
 vi.mock('@/components/FavoriteButton.vue', () => ({ default: { template: '<button data-test="fav" />' } }));
 
 import ToolLayout from './tool.layout.vue';
+import layoutCss from './tool.layout.vue?raw';
+import codeCss from '../virki/kit/CodeLinks.vue?raw';
+import drawerCss from '../virki/kit/PrefsDrawer.vue?raw';
 
 async function render(meta: Record<string, unknown> = {}, path = '/json-prettify') {
   const router = createRouter({
@@ -34,6 +44,14 @@ async function render(meta: Record<string, unknown> = {}, path = '/json-prettify
 }
 
 afterEach(() => window.history.replaceState(null, ''));
+
+
+// Reads the declarations of one CSS rule from the component source (no regex, so it stays readable).
+const rule = (css: string, selector: string, from = 0) => {
+  const i = css.indexOf(`${selector} {`, from);
+  return i < 0 ? '' : css.slice(i, css.indexOf('}', i));
+};
+const phone = (css: string) => css.slice(css.indexOf('@media (max-width: 640px)'));
 
 describe('ToolLayout', () => {
   it('shows Voltar, the category / tool path, header and favorite button', async () => {
@@ -69,6 +87,18 @@ describe('ToolLayout', () => {
     expect(links.get('[data-test="code-virki"]').attributes('href')).toContain('bielxdh3/VirkiOS');
     // direct child of the page column (outside the centered content) so margin-top:auto pushes it down
     expect(links.element.parentElement?.classList.contains('vk-tool-page')).toBe(true);
+  });
+
+  it('uses the real tool folder when it differs from the route path', async () => {
+    const { w } = await render({ folder: 'json-viewer' });
+    expect(w.get('[data-test="code-virki"]').attributes('href')).toBe('https://github.com/bielxdh3/VirkiOS/tree/main/app/src/tools/json-viewer');
+    expect(w.get('[data-test="code-original"]').attributes('href')).toContain('/tools/json-viewer');
+  });
+
+  it('keeps phone touch targets at 44px', () => {
+    expect(rule(phone(layoutCss), '.vk-back')).toContain('height: 44px');
+    expect(rule(phone(codeCss), '.cb')).toContain('height: 44px');
+    expect(rule(phone(drawerCss), '.vk-pref-close')).toContain('min-height: 44px');
   });
 
   it('only shows the Virki button for tools created in Virki', async () => {

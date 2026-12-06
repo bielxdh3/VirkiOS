@@ -13,7 +13,11 @@ vi.mock('@/tools/tools.store', () => ({
   }),
 }));
 
+import { createI18n } from 'vue-i18n';
+import pt from '../../locales/pt.yml';
+
 import ToolRail from './ToolRail.vue';
+import css from './ToolRail.vue?raw';
 
 async function render(props: { phone?: boolean } = {}) {
   const router = createRouter({
@@ -21,9 +25,16 @@ async function render(props: { phone?: boolean } = {}) {
     routes: [{ path: '/:p(.*)*', component: { template: '<div />' }, meta: { isTool: true, category: 'JSON' } }],
   });
   await router.push('/json-prettify');
-  const w = mount(ToolRail, { props, attachTo: document.body, global: { plugins: [router] } });
+  const w = mount(ToolRail, { props, attachTo: document.body, global: { plugins: [router, createI18n({ legacy: false, locale: 'pt', messages: { pt } } as never)] } });
   return { w, router };
 }
+
+
+// Reads the declarations of one CSS rule from the component source (no regex, so it stays readable).
+const rule = (css: string, selector: string, from = 0) => {
+  const i = css.indexOf(`${selector} {`, from);
+  return i < 0 ? '' : css.slice(i, css.indexOf('}', i));
+};
 
 describe('ToolRail', () => {
   it('is a collapsed rail that opens over the content (overlay) without pushing it', async () => {
@@ -37,7 +48,28 @@ describe('ToolRail', () => {
     expect(w.get('[data-test="rail-toggle"]').attributes('aria-expanded')).toBe('true');
     // the in-flow spacer stays 60px: the overlay floats above the page
     expect(w.find('.rail-space').exists()).toBe(true);
+    // overlay: the rail is fixed and the page column keeps its place (no layout push)
+    expect(rule(css, '.vk-rail')).toContain('position: fixed');
+    expect(rule(css, '.vk-rail.open')).toContain('width: 248px');
+    expect(rule(css, '.rail-space')).toContain('width: 60px');
     w.unmount();
+  });
+
+  it('moves focus into the overlay on open and back to the toggle on Esc', async () => {
+    const { w } = await render();
+    const toggle = w.get('[data-test="rail-toggle"]').element as HTMLElement;
+    toggle.focus();
+    await w.get('[data-test="rail-toggle"]').trigger('click');
+    await new Promise((r) => setTimeout(r));
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise((r) => setTimeout(r));
+    expect(document.activeElement).toBe(toggle);
+    w.unmount();
+  });
+
+  it('labels icon-only items and keeps touch targets at 44px on phones', () => {
+    expect(rule(css, '.phone .it')).toContain('height: 44px');
   });
 
   it('closes with Esc and when clicking outside', async () => {
@@ -84,6 +116,7 @@ describe('ToolRail', () => {
     expect(w.find('[data-test="rail-toggle"]').exists()).toBe(false);
     const items = w.findAll('.it').map((i) => i.text());
     expect(items).toEqual(['Início', 'Buscar ferramenta', 'Dev e dados', 'Preferências']);
+    expect(w.findAll('.it').every((i) => i.attributes('aria-label'))).toBe(true);
     w.unmount();
   });
 });

@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import BrandGithub from '~icons/tabler/brand-github';
 import Code from '~icons/tabler/code';
+import { useI18n } from 'vue-i18n';
 import { sourceLinks } from './source-links';
 import type { Tool } from '@/tools/tools.types';
 
 const props = defineProps<{ tool: Pick<Tool, 'path' | 'source'> }>();
+const { t } = useI18n();
 const links = computed(() => sourceLinks(props.tool));
 </script>
 
 <template>
   <div class="vk-code-links">
     <a v-if="links.original" class="cb" data-test="code-original" :href="links.original" target="_blank" rel="noopener noreferrer">
-      <BrandGithub /> Código original
+      <BrandGithub /> {{ t('toolPage.codeOriginal') }}
     </a>
     <a class="cb" data-test="code-virki" :href="links.virki" target="_blank" rel="noopener noreferrer">
-      <Code /> Código do Virki
+      <Code /> {{ t('toolPage.codeVirki') }}
     </a>
   </div>
 </template>
@@ -42,4 +44,8 @@ const links = computed(() => sourceLinks(props.tool));
 }
 .cb:hover { color: var(--vk-text); border-color: var(--vk-surface-2); }
 .cb:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .vk-code-links { padding: 24px 16px 20px; }
+  .cb { height: 44px; padding: 0 16px; }
+}
 </style>
