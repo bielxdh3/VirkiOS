@@ -15,6 +15,7 @@ const fakeCtx = () => ({
   fillText() {},
   fillRect() {},
   clearRect() {},
+  scale() {},
   getImageData: (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }),
 });
 
@@ -50,6 +51,15 @@ describe('dust', () => {
     expect(document.body.contains(cv)).toBe(true);
     vi.advanceTimersByTime(200);
     expect(document.body.contains(cv)).toBe(false);
+  });
+
+  it('actually draws particles and tolerates a missing roundRect', () => {
+    const ctx = { ...fakeCtx(), fillRect: vi.fn<() => void>(), rect: vi.fn<() => void>() } as Record<string, unknown>;
+    delete ctx.roundRect;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ctx) as never);
+    expect(dust(row, { motion: 'completas' })).not.toBeNull();
+    expect(ctx.rect).toHaveBeenCalled();
+    expect(ctx.fillRect).toHaveBeenCalled();
   });
 
   it('returns null for an element with no size', () => {

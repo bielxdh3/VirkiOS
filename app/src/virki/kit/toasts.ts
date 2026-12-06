@@ -18,6 +18,8 @@ interface ToastItem {
   /** Already expired or dismissed; stays in the list only for the short exit effect. */
   leaving: boolean;
   paused: boolean;
+  hovered: boolean;
+  focused: boolean;
 }
 
 interface Internal {
@@ -79,9 +81,9 @@ function ensureTicker() {
   ticker ??= setInterval(tick, TICK_MS);
 }
 
-function add(item: Omit<ToastItem, 'id' | 'leaving' | 'paused' | 'progress'>, duration: number, onUndo?: () => void): string {
+function add(item: Omit<ToastItem, 'id' | 'leaving' | 'paused' | 'hovered' | 'focused' | 'progress'>, duration: number, onUndo?: () => void): string {
   const id = `vk-toast-${++counter}`;
-  toasts.value.unshift({ ...item, id, leaving: false, paused: false, progress: 0 });
+  toasts.value.unshift({ ...item, id, leaving: false, paused: false, hovered: false, focused: false, progress: 0 });
   internal.set(id, { left: duration, duration, last: now(), onUndo });
   ensureTicker();
   return id;
@@ -113,13 +115,20 @@ function notice({ text, tone }: { text: string; tone: ToastTone }): string {
   return add({ kind: 'notice', label: text, tone, seconds: 5 }, DEFAULT_MS);
 }
 
-function setPaused(id: string, paused: boolean) {
+/** Hover and focus pause independently: the countdown runs only when neither is active. */
+function setPaused(id: string, paused: boolean, source: 'hover' | 'focus' = 'hover') {
   const item = find(id);
   const state = internal.get(id);
   if (!item || !state || item.leaving) {
     return;
   }
-  item.paused = paused;
+  if (source === 'focus') {
+    item.focused = paused;
+  }
+  else {
+    item.hovered = paused;
+  }
+  item.paused = item.hovered || item.focused;
   state.last = now();
 }
 

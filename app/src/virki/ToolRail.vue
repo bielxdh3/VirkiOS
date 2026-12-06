@@ -9,7 +9,7 @@ import CategoryIcon from './CategoryIcon.vue';
 import { CATEGORIES, categoryById, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
 import { useToolStore } from '@/tools/tools.store';
 
-withDefaults(defineProps<{ phone?: boolean }>(), { phone: false });
+const props = withDefaults(defineProps<{ phone?: boolean }>(), { phone: false });
 const emit = defineEmits<{ (e: 'prefs'): void }>();
 
 const { t } = useI18n();
@@ -55,6 +55,21 @@ function onKey(event: KeyboardEvent) {
 onMounted(() => document.addEventListener('keydown', onKey));
 onUnmounted(() => document.removeEventListener('keydown', onKey));
 watch(() => route.path, () => (open.value = false));
+
+// Tells the toasts where the free space starts (see VkToasts.vue).
+watch(
+  [open, () => props.phone],
+  ([isOpen, isPhone]) => {
+    const root = document.documentElement.style;
+    root.setProperty('--vk-toast-left', isPhone ? '16px' : isOpen ? '264px' : '76px');
+    root.setProperty('--vk-toast-bottom', isPhone ? '68px' : '20px');
+  },
+  { immediate: true },
+);
+onUnmounted(() => {
+  document.documentElement.style.removeProperty('--vk-toast-left');
+  document.documentElement.style.removeProperty('--vk-toast-bottom');
+});
 </script>
 
 <template>

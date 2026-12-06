@@ -55,6 +55,19 @@ describe('ToolRail', () => {
     w.unmount();
   });
 
+  it('tells the toasts where the free space starts (rail closed, open, phone)', async () => {
+    const root = document.documentElement.style;
+    const { w } = await render();
+    expect(root.getPropertyValue('--vk-toast-left')).toBe('76px');
+    await w.get('[data-test="rail-toggle"]').trigger('click');
+    expect(root.getPropertyValue('--vk-toast-left')).toBe('264px');
+    await w.setProps({ phone: true });
+    expect(root.getPropertyValue('--vk-toast-left')).toBe('16px');
+    expect(root.getPropertyValue('--vk-toast-bottom')).toBe('68px');
+    w.unmount();
+    expect(root.getPropertyValue('--vk-toast-left')).toBe('');
+  });
+
   it('moves focus into the overlay on open and back to the toggle on Esc', async () => {
     const { w } = await render();
     const toggle = w.get('[data-test="rail-toggle"]').element as HTMLElement;

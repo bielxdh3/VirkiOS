@@ -10,11 +10,11 @@ const { toasts, dismiss, undoLast, undoById, setPaused } = useToasts();
 const CIRCUMFERENCE = 56.5;
 
 function isTyping(target: EventTarget | null) {
-  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+  return target instanceof HTMLElement && (target.isContentEditable || target.getAttribute('role') === 'textbox' || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 }
 
 function onKey(event: KeyboardEvent) {
-  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || isTyping(event.target)) {
+  if ((event.code !== 'KeyZ' && event.key.toLowerCase() !== 'z') || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || isTyping(event.target)) {
     return;
   }
   if (undoLast()) {
@@ -36,8 +36,8 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
       data-vk-entrance
       @mouseenter="setPaused(item.id, true)"
       @mouseleave="setPaused(item.id, false)"
-      @focusin="setPaused(item.id, true)"
-      @focusout="setPaused(item.id, false)"
+      @focusin="setPaused(item.id, true, 'focus')"
+      @focusout="setPaused(item.id, false, 'focus')"
     >
       <template v-if="item.kind === 'undo'">
         <span class="vk-ring" aria-hidden="true">
@@ -64,8 +64,9 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
 <style scoped>
 .vk-toasts {
   position: fixed;
-  left: calc(var(--vk-sidebar-width, 248px) + 20px);
-  bottom: 20px;
+  /* The layout sets these (ToolRail: 76px, 264px with the rail open); default is past the 248px home sidebar. */
+  left: var(--vk-toast-left, 264px);
+  bottom: var(--vk-toast-bottom, 20px);
   z-index: 70;
   display: flex;
   flex-direction: column;
@@ -80,6 +81,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
   align-items: center;
   gap: 12px;
   min-width: 340px;
+  max-width: calc(100vw - var(--vk-toast-left, 264px) - 16px);
   padding: 8px 8px 8px 12px;
   font-size: 13px;
   color: var(--vk-text);
@@ -97,6 +99,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
 
 .vk-toast-text {
   flex: 1;
+  min-width: 0;
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -212,6 +215,16 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
   .vk-toast {
     width: 100%;
     min-width: 0;
+    max-width: none;
+  }
+
+  .vk-toast-btn {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .vk-toast-close {
+    width: 44px;
   }
 
   .vk-toast-text,

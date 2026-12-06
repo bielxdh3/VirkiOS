@@ -4,7 +4,7 @@ import type { Motion } from './prefs.store';
 export { dust };
 
 const PAD = 60;
-const STEP = 2;
+const BIG_AREA = 250_000;
 const SAFETY_MS = 3000;
 
 /**
@@ -33,13 +33,21 @@ function dust(el: HTMLElement, opts: { motion?: Motion } = {}): HTMLCanvasElemen
     return null;
   }
 
+  // Large elements use bigger particles so the count stays bounded.
+  const STEP = w * h > BIG_AREA ? 4 : 2;
+  const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
   const cs = getComputedStyle(el);
   const rootCs = getComputedStyle(document.documentElement);
   const cy = Math.min(h / 2, 24);
   o.fillStyle = cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' ? cs.backgroundColor : '#16181F';
   o.strokeStyle = rootCs.getPropertyValue('--vk-border').trim() || '#23262E';
   o.beginPath();
-  o.roundRect(0.5, 0.5, w - 1, h - 1, 10);
+  if (typeof o.roundRect === 'function') {
+    o.roundRect(0.5, 0.5, w - 1, h - 1, 10);
+  }
+  else {
+    o.rect(0.5, 0.5, w - 1, h - 1);
+  }
   o.fill();
   o.stroke();
   o.font = `400 13.5px ${rootCs.getPropertyValue('--vk-font').trim() || 'Sora, sans-serif'}`;
@@ -70,8 +78,9 @@ function dust(el: HTMLElement, opts: { motion?: Motion } = {}): HTMLCanvasElemen
 
   const W = w + PAD * 2;
   const H = h + PAD * 2;
-  cv.width = W;
-  cv.height = H;
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  c.scale?.(dpr, dpr);
   cv.setAttribute('data-vk-particles', '');
   cv.setAttribute('aria-hidden', 'true');
   Object.assign(cv.style, {
