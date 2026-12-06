@@ -10733,6 +10733,7 @@ vkParts:
     list: Files in the order they will be merged
     needTwo: Add at least 2 files to merge.
   pages:
+    deleted: "Page {n} deleted"
     unlockFirst: remove the password with another tool and open the file again.
     grid: Document pages
     range: Selected pages

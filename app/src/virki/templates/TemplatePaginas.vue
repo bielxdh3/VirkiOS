@@ -24,7 +24,9 @@ const tool = (key: string) => t(`${base}.${key}`);
 const values = ref<Record<string, unknown>>(optionDefaults(props.config));
 const file = ref<File | null>(null);
 const pdf = shallowRef<OpenPdf | null>(null);
-const pages = ref<{ number: number; rotation: number }[]>([]);
+const pages = ref<{ number: number; rotation: number; deleted?: boolean }[]>([]);
+// Pages that are not (hidden-)deleted: what the user sees and what the tool gets.
+const shown = computed(() => pages.value.filter((p) => !p.deleted));
 const selected = ref<number[]>([]);
 const rangeText = ref('');
 const loadError = ref('');
@@ -67,17 +69,17 @@ function onRange(text: string) {
   rangeText.value = text;
   const parsed = parsePageRange(text, total.value);
   invalid.value = parsed.invalid;
-  selected.value = parsed.pages.filter((n) => pages.value.some((p) => p.number === n));
+  selected.value = parsed.pages.filter((n) => shown.value.some((p) => p.number === n));
 }
 
 const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 const render = (n: number, canvas: HTMLCanvasElement) => (pdf.value ? pdf.value.renderPage(n, canvas, 240) : Promise.resolve());
 
-const signature = () => JSON.stringify([file.value?.name, file.value?.size, pages.value, selected.value, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? v.name : v])]);
+const signature = () => JSON.stringify([file.value?.name, file.value?.size, shown.value.map((p) => [p.number, p.rotation]), selected.value, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? v.name : v])]);
 const job = useSingleJob({
   config: props.config,
   values,
-  input: () => (file.value && pages.value.length ? { id: 'paginas', file: file.value, pages: pages.value.map((p) => ({ ...p })), selected: [...selected.value] } : null),
+  input: () => (file.value && shown.value.length ? { id: 'paginas', file: file.value, pages: shown.value.map((p) => ({ number: p.number, rotation: p.rotation })), selected: [...selected.value] } : null),
   signature,
 });
 
@@ -99,12 +101,12 @@ const failure = computed(() => {
     <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
-    <template v-if="pages.length">
+    <template v-if="shown.length">
       <div class="vk-range" data-test="range">
         <div class="vk-range-label">{{ t('vkParts.pages.range') }}</div>
         <n-input :value="rangeText" :placeholder="t('vkParts.pages.rangePlaceholder')" :input-props="{ 'aria-label': t('vkParts.pages.range'), 'aria-invalid': invalid.length ? 'true' : undefined }" :status="invalid.length ? 'warning' : undefined" @update:value="onRange" />
         <div v-if="invalid.length" class="vk-range-error" data-test="range-error" role="alert">{{ t('vkParts.pages.invalid', { list: invalid.join(', '), total }) }}</div>
-        <div v-else class="vk-range-hint">{{ t('vkParts.pages.rangeHint', { n: selected.length, total: pages.length }) }}</div>
+        <div v-else class="vk-range-hint">{{ t('vkParts.pages.rangeHint', { n: selected.length, total: shown.length }) }}</div>
       </div>
       <PageGrid :key="docKey" v-model:pages="pages" :selected="selected" :render="render" @update:selected="onSelected" />
     </template>
@@ -116,8 +118,8 @@ const failure = computed(() => {
       :action="tool('action')"
       :running="tool('running')"
       :kind="tool('kind')"
-      :files="pages.length ? 1 : 0"
-      :pending="pages.length && !job.ok.value ? 1 : 0"
+      :files="shown.length ? 1 : 0"
+      :pending="shown.length && !job.ok.value ? 1 : 0"
       :done="job.ok.value ? 1 : 0"
       :failed="job.failed.value ? 1 : 0"
       :stale="job.stale.value"

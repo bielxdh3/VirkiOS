@@ -138,4 +138,62 @@ describe('TemplatePaginas', () => {
     await load();
     expect(w.text()).toContain('trancou');
   });
+
+  it('deleting a page shows an undo notice and undoing puts the page (and its selection) back in the same place', async () => {
+    w = mountIt();
+    await load();
+    await cell(3).get('[data-test="select"]').trigger('click');
+    await cell(3).get('[data-test="delete"]').trigger('click');
+    expect(w.findAll('[data-page]').map((c) => c.attributes('data-page'))).toEqual(['1', '2', '4', '5', '6']);
+    expect((rangeInput().element as HTMLInputElement).value).toBe('');
+    const { useToasts } = await import('../kit/toasts');
+    expect(useToasts().toasts.value[0].label).toContain('3');
+    useToasts().undoLast();
+    await flushPromises();
+    expect(w.findAll('[data-page]').map((c) => c.attributes('data-page'))).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect((rangeInput().element as HTMLInputElement).value).toBe('3');
+  });
+
+  it('several deleted pages come back in order whichever undo comes first', async () => {
+    w = mountIt();
+    await load();
+    await cell(2).get('[data-test="delete"]').trigger('click');
+    await cell(3).get('[data-test="delete"]').trigger('click');
+    const { useToasts } = await import('../kit/toasts');
+    const t = useToasts();
+    t.undoById(t.toasts.value.find((x) => x.label.includes('2') && !x.leaving)!.id);
+    await flushPromises();
+    t.undoById(t.toasts.value.find((x) => x.label.includes('3') && !x.leaving)!.id);
+    await flushPromises();
+    expect(w.findAll('[data-page]').map((c) => c.attributes('data-page'))).toEqual(['1', '2', '3', '4', '5', '6']);
+  });
+
+  it('a deleted page is not sent to the tool, and after the notice is gone it cannot come back', async () => {
+    vi.useFakeTimers();
+    w = mountIt();
+    await load();
+    await cell(2).get('[data-test="delete"]').trigger('click');
+    await w.get('[data-test="run"]').trigger('click');
+    await vi.advanceTimersByTimeAsync(10);
+    await flushPromises();
+    expect(run.mock.calls.at(-1)?.[0].pages?.map((p) => p.number)).toEqual([1, 3, 4, 5, 6]);
+    await vi.advanceTimersByTimeAsync(6000);
+    const { useToasts } = await import('../kit/toasts');
+    expect(useToasts().undoLast()).toBe(false);
+    expect(w.findAll('[data-page]')).toHaveLength(5);
+    vi.useRealTimers();
+  });
+
+  it('undoing a delete gives back the same pages, so a result made before is not out of date', async () => {
+    w = mountIt();
+    await load();
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    await cell(2).get('[data-test="delete"]').trigger('click');
+    expect(w.find('[data-test="rerun"]').exists()).toBe(true);
+    const { useToasts } = await import('../kit/toasts');
+    useToasts().undoLast();
+    await flushPromises();
+    expect(w.find('[data-test="rerun"]').exists()).toBe(false);
+  });
 });

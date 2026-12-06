@@ -4,8 +4,10 @@ import ChevronLeft from '~icons/tabler/chevron-left';
 import ChevronRight from '~icons/tabler/chevron-right';
 import Rotate from '~icons/tabler/rotate-clockwise-2';
 import X from '~icons/tabler/x';
+import { useToasts } from '../../kit/toasts';
 
-interface PageState { number: number; rotation: number }
+/** `deleted` pages stay in the list (hidden) until their undo notice has gone, so each can return to its exact slot. */
+interface PageState { number: number; rotation: number; deleted?: boolean }
 const props = defineProps<{
   pages: PageState[];
   selected: number[];
@@ -23,6 +25,8 @@ const canvases = new Map<number, HTMLCanvasElement>();
 const drawn = new Set<number>();
 let observer: IntersectionObserver | undefined;
 const dragFrom = ref(-1);
+const { undoToast } = useToasts();
+const visible = computed(() => props.pages.filter((p) => !p.deleted));
 
 function draw(n: number) {
   const canvas = canvases.get(n);
@@ -81,31 +85,57 @@ function setPages(next: PageState[]) {
 function toggle(n: number) {
   setSelected(latestSelected.includes(n) ? latestSelected.filter((x) => x !== n) : [...latestSelected, n]);
 }
-function rotate(index: number) {
-  setPages(latestPages.map((p, i) => (i === index ? { ...p, rotation: (p.rotation + 90) % 360 } : p)));
+function rotate(n: number) {
+  setPages(latestPages.map((p) => (p.number === n ? { ...p, rotation: (p.rotation + 90) % 360 } : p)));
 }
-function remove(index: number) {
-  const gone = latestPages[index].number;
-  setPages(latestPages.filter((_, i) => i !== index));
-  if (latestSelected.includes(gone)) {
-    setSelected(latestSelected.filter((x) => x !== gone));
+
+const generation = new Map<number, number>();
+function remove(n: number) {
+  const wasSelected = latestSelected.includes(n);
+  setPages(latestPages.map((p) => (p.number === n ? { ...p, deleted: true } : p)));
+  if (wasSelected) {
+    setSelected(latestSelected.filter((x) => x !== n));
   }
+  // Each deletion has its own number: the end of an older notice must not remove a page that was deleted again.
+  const gen = (generation.get(n) ?? 0) + 1;
+  generation.set(n, gen);
+  undoToast({
+    label: t('vkParts.pages.deleted', { n }),
+    onUndo: () => {
+      setPages(latestPages.map((p) => (p.number === n ? { ...p, deleted: false } : p)));
+      if (wasSelected && !latestSelected.includes(n)) {
+        setSelected([...latestSelected, n]);
+      }
+    },
+    onClose: () => {
+      if (generation.get(n) === gen && latestPages.some((p) => p.number === n && p.deleted)) {
+        setPages(latestPages.filter((p) => p.number !== n));
+      }
+    },
+  });
 }
+
+// Moves among the visible pages; deleted ones keep their absolute slot.
 function move(from: number, to: number) {
-  if (from < 0 || to < 0 || to >= latestPages.length || from === to) {
+  const shown = latestPages.filter((p) => !p.deleted);
+  if (from < 0 || to < 0 || to >= shown.length || from === to) {
     return;
   }
-  const next = [...latestPages];
-  const [p] = next.splice(from, 1);
-  next.splice(to, 0, p);
-  setPages(next);
+  const [p] = shown.splice(from, 1);
+  shown.splice(to, 0, p);
+  latestPages.forEach((q, index) => {
+    if (q.deleted) {
+      shown.splice(Math.min(index, shown.length), 0, q);
+    }
+  });
+  setPages(shown);
 }
 </script>
 
 <template>
   <div ref="root" class="vk-grid" role="list" :aria-label="t('vkParts.pages.grid')">
     <div
-      v-for="(page, index) in pages"
+      v-for="(page, index) in visible"
       :key="page.number"
       class="vk-cell"
       :class="{ 'vk-cell-on': isSelected(page.number), 'vk-cell-drag': dragFrom === index }"
@@ -123,9 +153,9 @@ function move(from: number, to: number) {
       </button>
       <div class="vk-cell-acts">
         <button type="button" class="vk-cell-btn" data-test="left" :disabled="index === 0" :aria-label="t('vkParts.pages.left', { n: page.number })" @click="move(index, index - 1)"><ChevronLeft aria-hidden="true" /></button>
-        <button type="button" class="vk-cell-btn" data-test="rotate" :aria-label="t('vkParts.pages.rotate', { n: page.number })" @click="rotate(index)"><Rotate aria-hidden="true" /></button>
-        <button type="button" class="vk-cell-btn" data-test="delete" :aria-label="t('vkParts.pages.delete', { n: page.number })" @click="remove(index)"><X aria-hidden="true" /></button>
-        <button type="button" class="vk-cell-btn" data-test="right" :disabled="index === pages.length - 1" :aria-label="t('vkParts.pages.right', { n: page.number })" @click="move(index, index + 1)"><ChevronRight aria-hidden="true" /></button>
+        <button type="button" class="vk-cell-btn" data-test="rotate" :aria-label="t('vkParts.pages.rotate', { n: page.number })" @click="rotate(page.number)"><Rotate aria-hidden="true" /></button>
+        <button type="button" class="vk-cell-btn" data-test="delete" :aria-label="t('vkParts.pages.delete', { n: page.number })" @click="remove(page.number)"><X aria-hidden="true" /></button>
+        <button type="button" class="vk-cell-btn" data-test="right" :disabled="index === visible.length - 1" :aria-label="t('vkParts.pages.right', { n: page.number })" @click="move(index, index + 1)"><ChevronRight aria-hidden="true" /></button>
       </div>
     </div>
   </div>

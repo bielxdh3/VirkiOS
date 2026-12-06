@@ -10887,6 +10887,7 @@ vkParts:
     list: Arquivos na ordem em que serão juntados
     needTwo: Adicione pelo menos 2 arquivos para juntar.
   pages:
+    deleted: "Página {n} apagada"
     unlockFirst: tire a senha com outra ferramenta e abra o arquivo de novo.
     grid: Páginas do documento
     range: Páginas selecionadas
