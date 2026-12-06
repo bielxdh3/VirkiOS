@@ -126,6 +126,119 @@ home:
         developers & people working in IT.
       it-tools-handy-online-tools-for-developers: Virki OS - Handy online tools for developers
 tools:
+  vk-galeria-texto:
+    title: "Uppercase text"
+    description: "Demo of the Text template: type and the result appears below, no button."
+    action: "Convert"
+    input:
+      label: "Input text"
+      placeholder: "Type something here"
+    output:
+      label: "Result"
+    options:
+      modo:
+        label: "Mode"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+    errors:
+      quebrado:
+        what: "this test file was marked as broken."
+        todo: "it is only a demo: pick another file."
+  vk-galeria-arquivos:
+    title: "Compress (demo)"
+    description: "Demo of the Files template: add PDFs; names starting with \"trancado\", \"quebrado\" or \"igual\" show the other cases."
+    action: "Compress"
+    running: "Compressing"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+      cinza:
+        label: "Convert to grayscale"
+      qualidade:
+        label: "Image quality"
+    advanced:
+      imagens: "Images"
+    errors:
+      quebrado:
+        what: "this test file was marked as broken."
+        todo: "it is only a demo: pick another file."
+  vk-galeria-juntar:
+    title: "Merge (demo)"
+    description: "Demo of the Merge template: add 2 or more PDFs and change the order."
+    action: "Merge"
+    running: "Merging"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+  vk-galeria-paginas:
+    title: "Pages (demo)"
+    description: "Demo of the Pages template: see the thumbnails, select, rotate, delete and reorder."
+    action: "Apply"
+    running: "Applying"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+  vk-galeria-visual:
+    title: "Crop (demo)"
+    description: "Demo of the Visual template: pick an image and move the crop area."
+    action: "Crop"
+    running: "Cropping"
+    kind: "image"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+  vk-galeria-dados:
+    title: "Edit table (demo)"
+    description: "Demo of the Data template: open a CSV, edit the cells and save."
+    action: "Save changes"
+    running: "Saving"
+    kind: "CSV"
+    errors:
+      quebrado:
+        what: "this test file was marked as broken."
+        todo: "it is only a demo: pick another file."
+  vk-galeria-visualizador:
+    title: "Viewer (demo)"
+    description: "Demo of the Viewer template: open a PDF and use the toolbar."
+    modes:
+      girar: "Rotate (demo)"
+      busca: "Search (demo)"
   crop-image:
     title: Crop image
     description: Crop, resize, and rotate images with custom background colors.
@@ -10663,3 +10776,16 @@ vkParts:
     page: "Page {n}"
     modeFailedWhat: this button could not do what it should.
     modeFailedTodo: try again. If it keeps failing the file may have a problem; the rest of the viewer keeps working.
+vkGallery:
+  title: Template gallery
+  intro: A demo of each screen template, with made-up logic. It only exists in development.
+  nav: Templates
+  replay: Replay entrance
+  templates:
+    texto: Text
+    arquivos: Files
+    juntar: Merge
+    paginas: Pages
+    visual: Visual
+    dados: Data
+    visualizador: Viewer

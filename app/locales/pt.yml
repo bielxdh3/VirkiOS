@@ -111,6 +111,119 @@ search:
   label: Pesquisar
   placeholder: Digite para pesquisar uma ferramenta ou um comando...
 tools:
+  vk-galeria-texto:
+    title: "Texto em maiúsculas"
+    description: "Demonstração do modelo Texto: digite e o resultado aparece ao lado, sem botão."
+    action: "Converter"
+    input:
+      label: "Texto de entrada"
+      placeholder: "Digite algo aqui"
+    output:
+      label: "Resultado"
+    options:
+      modo:
+        label: "Modo"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+    errors:
+      quebrado:
+        what: "este arquivo de teste foi marcado como quebrado."
+        todo: "é só uma demonstração: escolha outro arquivo."
+  vk-galeria-arquivos:
+    title: "Comprimir (demonstração)"
+    description: "Demonstração do modelo Arquivos: adicione PDFs; nomes que começam com \"trancado\", \"quebrado\" ou \"igual\" mostram os outros casos."
+    action: "Comprimir"
+    running: "Comprimindo"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+      cinza:
+        label: "Converter para tons de cinza"
+      qualidade:
+        label: "Qualidade das imagens"
+    advanced:
+      imagens: "Imagens"
+    errors:
+      quebrado:
+        what: "este arquivo de teste foi marcado como quebrado."
+        todo: "é só uma demonstração: escolha outro arquivo."
+  vk-galeria-juntar:
+    title: "Juntar (demonstração)"
+    description: "Demonstração do modelo Juntar: adicione 2 ou mais PDFs e mude a ordem."
+    action: "Juntar"
+    running: "Juntando"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+  vk-galeria-paginas:
+    title: "Páginas (demonstração)"
+    description: "Demonstração do modelo Páginas: veja as miniaturas, selecione, gire, apague e reordene."
+    action: "Aplicar"
+    running: "Aplicando"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+  vk-galeria-visual:
+    title: "Recortar (demonstração)"
+    description: "Demonstração do modelo Visual: escolha uma imagem e mexa na área de recorte."
+    action: "Recortar"
+    running: "Recortando"
+    kind: "imagem"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+  vk-galeria-dados:
+    title: "Editar tabela (demonstração)"
+    description: "Demonstração do modelo Dados: abra um CSV, edite as células e salve."
+    action: "Salvar alterações"
+    running: "Salvando"
+    kind: "CSV"
+    errors:
+      quebrado:
+        what: "este arquivo de teste foi marcado como quebrado."
+        todo: "é só uma demonstração: escolha outro arquivo."
+  vk-galeria-visualizador:
+    title: "Visualizador (demonstração)"
+    description: "Demonstração do modelo Visualizador: abra um PDF e use a barra de ferramentas."
+    modes:
+      girar: "Girar (demonstração)"
+      busca: "Buscar (demonstração)"
   crop-image:
     title: Recortar imagem
     description: Recortar, redimensionar e rotacionar imagens com cores de fundo
@@ -10817,3 +10930,16 @@ vkParts:
     page: "Página {n}"
     modeFailedWhat: este botão não conseguiu fazer o que devia.
     modeFailedTodo: tente de novo. Se continuar, o arquivo pode estar com problema; o resto do visualizador segue funcionando.
+vkGallery:
+  title: Galeria dos modelos
+  intro: Uma demonstração de cada modelo de tela, com lógica de mentira. Só existe em desenvolvimento.
+  nav: Modelos
+  replay: Rever entrada
+  templates:
+    texto: Texto
+    arquivos: Arquivos
+    juntar: Juntar
+    paginas: Páginas
+    visual: Visual
+    dados: Dados
+    visualizador: Visualizador

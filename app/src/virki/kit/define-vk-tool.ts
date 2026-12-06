@@ -159,7 +159,8 @@ function lookup(messages: unknown, path: string): unknown {
 function findMissingI18n(config: VkToolConfig, messages: unknown): string[] {
   return requiredI18nKeys(config).filter((key) => {
     const value = lookup(messages, key);
-    return typeof value !== 'string' || value.trim() === '';
+    // Locale files may arrive precompiled (functions or message trees), so only absence and empty text count as missing.
+    return value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
   });
 }
 

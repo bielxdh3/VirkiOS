@@ -1,20 +1,29 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
+import { useEntrance } from '../../kit/entrance';
 import PrivacyBadge from './PrivacyBadge.vue';
 
 defineProps<{ title: string; description: string; icon?: Component }>();
+
+const root = ref<HTMLElement>();
+const entrance = useEntrance(root);
+// The header, the panel and the blocks inside it come in one after the other.
+onMounted(() => {
+  root.value?.querySelectorAll('.vk-panel > *').forEach((el) => el.classList.add('vk-a'));
+  entrance.start();
+});
 </script>
 
 <template>
-  <div class="vk-tool">
-    <header class="vk-tool-head">
-      <div v-if="icon" class="vk-tool-icon" aria-hidden="true"><component :is="icon" /></div>
+  <div ref="root" class="vk-tool">
+    <header class="vk-tool-head vk-a">
+      <div v-if="icon" class="vk-tool-icon vk-nod" aria-hidden="true"><component :is="icon" /></div>
       <div>
         <h1>{{ title }}</h1>
         <p>{{ description }} <PrivacyBadge /></p>
       </div>
     </header>
-    <section class="vk-panel"><slot /></section>
+    <section class="vk-panel vk-a"><slot /></section>
   </div>
 </template>
 

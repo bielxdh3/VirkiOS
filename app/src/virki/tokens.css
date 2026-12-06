@@ -96,3 +96,52 @@ html.vk-motion-desligadas *::after {
 .n-base-select-menu {
   border: 1px solid var(--vk-surface-2);
 }
+
+/* Soft entrance (kit/entrance.ts): blocks marked .vk-a rise in one after the other. The animation is decoration only:
+   .vk-go-done (set by a timer after 2 s) switches it off and leaves everything visible. */
+.vk-go-soft .vk-a {
+  animation: vk-soft 0.55s var(--vk-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.vk-go-soft .vk-nod {
+  animation: vk-soft 0.55s var(--vk-ease) both, vk-nod 0.7s 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.vk-go-done .vk-a,
+.vk-go-done .vk-nod {
+  animation: none !important;
+  opacity: 1;
+}
+
+html.vk-motion-reduzidas .vk-a,
+html.vk-motion-desligadas .vk-a,
+html.vk-motion-reduzidas .vk-nod,
+html.vk-motion-desligadas .vk-nod {
+  animation: none !important;
+  opacity: 1;
+}
+
+@keyframes vk-soft {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vk-nod {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: rotate(-6deg) translateY(-2px);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+}
