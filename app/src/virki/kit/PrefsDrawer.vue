@@ -47,14 +47,17 @@ watch(listOpen, (open) => {
   }
 });
 
-// Esc closes the font list first; only a second Esc closes the drawer.
+// Esc closes the font list first; only a second Esc closes the drawer. Listening on the document (capture)
+// covers focus that is outside the drawer too.
 function onEsc(event: KeyboardEvent) {
-  if (listOpen.value) {
-    event.stopPropagation();
+  if (event.key === 'Escape' && listOpen.value) {
+    event.stopImmediatePropagation();
     listOpen.value = false;
     nextTick(() => toggleRef.value?.focus());
   }
 }
+onMounted(() => document.addEventListener('keydown', onEsc, true));
+onUnmounted(() => document.removeEventListener('keydown', onEsc, true));
 
 function onFontKey(event: KeyboardEvent, index: number) {
   const last = FONTS.length - 1;
@@ -70,7 +73,7 @@ function onFontKey(event: KeyboardEvent, index: number) {
 
 <template>
   <n-drawer :show="show" :width="380" placement="right" :close-on-esc="!listOpen" @update:show="(v: boolean) => emit('update:show', v)">
-    <n-drawer-content :native-scrollbar="false" @keydown.esc="onEsc">
+    <n-drawer-content :native-scrollbar="false">
       <template #header>
         <div class="vk-pref-head">
           <span>{{ t('prefs.title') }}</span>

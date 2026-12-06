@@ -37,19 +37,18 @@ const lightPalette: Palette = {
   text: '#1E293B',
   textSecondary: '#64748B',
   onBrand: '#FFFFFF',
-  rail: '#E2E8F0',
+  rail: '#E8EDF4',
   shadow: '0 12px 30px rgba(15, 23, 42, 0.14)',
 };
 
-// One motion curve for the whole site (the --vk-ease token): naive-ui menus, popovers and drawers use these.
+// The --vk-ease token (soft overshoot). naive-ui enters with EaseOut and leaves with EaseIn/InOut, so only the
+// enter gets the overshoot; exits and collapses keep a plain ease.
 const EASE = 'cubic-bezier(0.22, 1.15, 0.36, 1)';
 
 function controlOverrides(p: Palette): GlobalThemeOverrides {
   return {
     common: {
-      cubicBezierEaseInOut: EASE,
       cubicBezierEaseOut: EASE,
-      cubicBezierEaseIn: EASE,
       borderRadius: '10px',
       borderRadiusSmall: '7px',
       boxShadow2: p.shadow,
@@ -87,7 +86,9 @@ function controlOverrides(p: Palette): GlobalThemeOverrides {
       },
     },
     Checkbox: {
-      size: '18px',
+      sizeSmall: '18px',
+      sizeMedium: '18px',
+      sizeLarge: '18px',
       borderRadius: '5px',
       color: p.surface,
       colorChecked: p.brand,
@@ -109,7 +110,7 @@ function controlOverrides(p: Palette): GlobalThemeOverrides {
       handleBoxShadow: `inset 0 0 0 3px ${p.brand}`,
       handleBoxShadowHover: `inset 0 0 0 3px ${p.brand}`,
       handleBoxShadowActive: `inset 0 0 0 3px ${p.brand}`,
-      handleBoxShadowFocus: `inset 0 0 0 3px ${p.brand}, 0 0 0 3px rgba(79, 168, 255, 0.35)`,
+      handleBoxShadowFocus: `inset 0 0 0 3px ${p.brand}, 0 0 0 3px ${p.brand}59`,
     },
     Input: {
       heightMedium: '42px',
@@ -120,6 +121,11 @@ function controlOverrides(p: Palette): GlobalThemeOverrides {
       borderHover: `1px solid ${p.borderStrong}`,
       borderFocus: `1px solid ${p.brand}`,
       boxShadowFocus: 'none',
+    },
+    InputNumber: {
+      peers: {
+        Input: { heightMedium: '42px', borderRadius: '10px' },
+      },
     },
     Button: {
       heightMedium: '44px',
@@ -149,10 +155,13 @@ function controlOverrides(p: Palette): GlobalThemeOverrides {
   };
 }
 
+const lightControls = controlOverrides(lightPalette);
+const darkControls = controlOverrides(darkPalette);
+
 export const lightThemeOverrides: GlobalThemeOverrides = {
-  ...controlOverrides(lightPalette),
+  ...lightControls,
   common: {
-    ...controlOverrides(lightPalette).common,
+    ...lightControls.common,
     // Keep <body> the same color as the Layout background: Safari 26+ ignores
     // theme-color and derives its browser chrome tint from the body background.
     primaryColor: '#1F7ADB',
@@ -178,9 +187,9 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
 };
 
 export const darkThemeOverrides: GlobalThemeOverrides = {
-  ...controlOverrides(darkPalette),
+  ...darkControls,
   common: {
-    ...controlOverrides(darkPalette).common,
+    ...darkControls.common,
     primaryColor: '#4FA8FF',
     primaryColorHover: '#6EB6FF',
     primaryColorPressed: '#2F8BE6',

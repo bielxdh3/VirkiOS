@@ -106,6 +106,20 @@ describe('PrefsDrawer', () => {
     w.unmount();
   });
 
+  it('Esc closes the font list even when focus is outside the drawer', async () => {
+    const w = mountHost();
+    await w.get('#opener').trigger('click');
+    await flushPromises();
+    toggle().click();
+    await flushPromises();
+    (w.get('#opener').element as HTMLElement).focus();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await flushPromises();
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect((w.vm as unknown as { show: boolean }).show).toBe(true);
+    w.unmount();
+  });
+
   it('translates the system font label and the close button', async () => {
     const w = mountHost();
     await w.get('#opener').trigger('click');

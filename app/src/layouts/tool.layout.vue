@@ -116,7 +116,7 @@ const linkTheme = useTheme();
   <div class="vk-tool-page">
     <header v-if="!standalone" class="vk-topbar">
       <button type="button" class="vk-back" data-test="back" @click="goBack"><ArrowLeft /> {{ t('toolPage.back') }}</button>
-      <span class="vk-crumb" data-test="crumb"><router-link :to="`/c/${classified.category}`">{{ categoryLabel }}</router-link> / <b>{{ toolTitle }}</b></span>
+      <span class="vk-crumb" data-test="crumb"><span class="vk-crumb-cat"><router-link :to="`/c/${classified.category}`">{{ categoryLabel }}</router-link> / </span><b>{{ toolTitle }}</b></span>
       <div class="vk-topbar-end">
         <Suspense>
           <command-palette :key="locale" class="vk-palette" />
@@ -272,6 +272,8 @@ const linkTheme = useTheme();
   .vk-topbar { padding: 0 16px; }
   .vk-back { height: 44px; padding: 0 14px; }
   .vk-palette { display: none; }
+  // the tool name matters more than its category on a narrow bar
+  .vk-crumb-cat { display: none; }
   .vk-tool-body { padding: 0 16px 28px; }
   // room for the bottom bar
   .vk-tool-page { padding-bottom: 56px; }

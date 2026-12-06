@@ -91,3 +91,8 @@ html.vk-motion-desligadas *::after {
   color: var(--vk-text-2);
   font-size: 11.5px;
 }
+
+/* Select menus (naive-ui) get the strong border of the approved sketch; the popover is teleported, so it is global. */
+.n-base-select-menu {
+  border: 1px solid var(--vk-surface-2);
+}
