@@ -5319,6 +5319,8 @@ tools:
           RAID 0 splits data evenly across 2 or more disks without redunancy or
           fault tolerance creating one large storage space.
   categories:
+    audio: Audio
+    video: Video
     automation: Automation
     favorite-tools: Your favorite tools
     crypto: Crypto

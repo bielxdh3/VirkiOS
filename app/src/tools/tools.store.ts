@@ -5,6 +5,7 @@ import * as _ from 'es-toolkit/compat';
 import type { Tool, ToolCategory, ToolWithCategory } from './tools.types';
 import { tools as allTools } from './index';
 import { useITStorage } from '@/composable/queryParams';
+import { migratePath } from '@/virki/omni/migrated';
 
 import { translate as t } from '@/plugins/i18n.plugin';
 
@@ -36,9 +37,12 @@ export const useToolStore = defineStore('tools', () => {
   });
 
   const favoriteTools = computed(() => {
-    return favoriteToolsName.value
+    const found = favoriteToolsName.value
+      .map(migratePath)
       .map((favoriteName) => tools.value.find(({ name, path }) => name === favoriteName || path === favoriteName))
       .filter(Boolean) as ToolWithCategory[]; // cast because .filter(Boolean) does not remove undefined from type
+    // Two saved entries can resolve to one tool (old and new address, or two old ones merged into one).
+    return [...new Set(found)];
   });
 
   return {
@@ -57,15 +61,13 @@ export const useToolStore = defineStore('tools', () => {
 
     removeToolFromFavorites({ tool }: { tool: MaybeRef<Tool> }) {
       favoriteToolsName.value = favoriteToolsName.value.filter(
-        (name) => get(tool).name !== name && get(tool).path !== name,
-      );
-      favoriteToolsName.value = favoriteToolsName.value.filter(
-        (name) => get(tool).name !== name && get(tool).path !== name,
+        (name) => get(tool).name !== migratePath(name) && get(tool).path !== migratePath(name),
       );
     },
 
     isToolFavorite({ tool }: { tool: MaybeRef<Tool> }) {
-      return favoriteToolsName.value.includes(get(tool).name) || favoriteToolsName.value.includes(get(tool).path);
+      const saved = favoriteToolsName.value.map(migratePath);
+      return saved.includes(get(tool).name) || saved.includes(get(tool).path);
     },
 
     updateFavoriteTools(newOrder: ToolWithCategory[]) {

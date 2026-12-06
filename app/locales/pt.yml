@@ -294,6 +294,8 @@ tools:
     default: Padrão
     toml: TOML
     automation: Automação
+    audio: Áudio
+    video: Vídeo
   csv-to-json:
     title: CSV para JSON
     description: Converte CSV para JSON com detecção automática de cabeçalhos.
