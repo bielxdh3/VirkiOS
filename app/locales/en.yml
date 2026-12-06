@@ -10486,6 +10486,7 @@ prefs:
   title: Preferences
   close: Close
   font: Font
+  fontSystem: System font
   fontHint: Each font is shown in its own typeface. Only the one you pick is downloaded.
   fontNotes:
     padrao: default

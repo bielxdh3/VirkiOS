@@ -79,6 +79,9 @@ const usePrefsStore = defineStore('virki-prefs', () => {
   }
 
   apply();
+  if (typeof saved.family === 'string' && saved.family !== fontFamily(font.value)) {
+    save(); // the family list changed in a newer release: refresh the stored copy used for first paint
+  }
   if (font.value !== 'sora') {
     load(font.value);
   }

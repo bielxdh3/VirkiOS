@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import X from '~icons/tabler/x';
+import ChevronDown from '~icons/tabler/chevron-down';
 import { FONTS, loadFont } from './fonts';
 import { usePrefsStore } from './prefs.store';
 import type { AdvancedBehavior, Motion, TextSize } from './prefs.store';
@@ -10,6 +12,9 @@ const emit = defineEmits<{ (e: 'update:show', value: boolean): void }>();
 const { t } = useI18n();
 const prefs = usePrefsStore();
 const listRef = ref<HTMLElement>();
+const listOpen = ref(false);
+const currentFont = computed(() => FONTS.find((f) => f.id === prefs.font) ?? FONTS[0]);
+const fontLabel = (font: { id: string; label: string }) => (font.id === 'sistema' ? t('prefs.fontSystem') : font.label);
 
 const textSizes: TextSize[] = ['pequeno', 'normal', 'grande'];
 const motions: Motion[] = ['completas', 'reduzidas', 'desligadas'];
@@ -22,10 +27,9 @@ watch(
   async (open) => {
     if (open) {
       opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      // Every option is written in its own typeface, so the whole list is fetched once the panel opens.
-      await Promise.all(FONTS.map((font) => loadFont(font.id).catch(() => {})));
     }
     else {
+      listOpen.value = false;
       await nextTick();
       opener?.focus();
       opener = null;
@@ -33,6 +37,14 @@ watch(
   },
   { immediate: true },
 );
+
+// Every option is written in its own typeface, so the previews (regular weight only) are fetched
+// when the list is opened, not when the panel is.
+watch(listOpen, (open) => {
+  if (open) {
+    FONTS.forEach((font) => loadFont(font.id, { preview: true }).catch(() => {}));
+  }
+});
 
 function onFontKey(event: KeyboardEvent, index: number) {
   const last = FONTS.length - 1;
@@ -48,11 +60,21 @@ function onFontKey(event: KeyboardEvent, index: number) {
 
 <template>
   <n-drawer :show="show" :width="380" placement="right" close-on-esc @update:show="(v: boolean) => emit('update:show', v)">
-    <n-drawer-content :title="t('prefs.title')" closable :native-scrollbar="false">
+    <n-drawer-content :native-scrollbar="false">
+      <template #header>
+        <div class="vk-pref-head">
+          <span>{{ t('prefs.title') }}</span>
+          <button type="button" class="vk-pref-close" :aria-label="t('prefs.close')" @click="emit('update:show', false)"><X /></button>
+        </div>
+      </template>
       <section class="vk-pref">
         <h3 id="vk-pref-font">{{ t('prefs.font') }}</h3>
         <p class="vk-pref-hint">{{ t('prefs.fontHint') }}</p>
-        <ul ref="listRef" role="listbox" aria-labelledby="vk-pref-font" class="vk-fonts">
+        <button type="button" class="vk-font-toggle" aria-controls="vk-font-list" :aria-expanded="listOpen" :aria-labelledby="'vk-pref-font vk-font-current'" :style="{ fontFamily: currentFont.family }" @click="listOpen = !listOpen">
+          <span id="vk-font-current">{{ fontLabel(currentFont) }}</span>
+          <ChevronDown class="vk-chev" :class="{ open: listOpen }" aria-hidden="true" />
+        </button>
+        <ul v-if="listOpen" id="vk-font-list" ref="listRef" role="listbox" aria-labelledby="vk-pref-font" class="vk-fonts">
           <li
             v-for="(font, index) in FONTS"
             :key="font.id"
@@ -66,7 +88,7 @@ function onFontKey(event: KeyboardEvent, index: number) {
             @keydown.space.prevent="prefs.font = font.id"
             @keydown="onFontKey($event, index)"
           >
-            <span>{{ font.label }}</span>
+            <span>{{ fontLabel(font) }}</span>
             <small v-if="font.note">{{ t(`prefs.fontNotes.${font.note}`) }}</small>
           </li>
         </ul>
@@ -104,8 +126,15 @@ function onFontKey(event: KeyboardEvent, index: number) {
 <style scoped>
 .vk-pref { margin-bottom: 20px; }
 .vk-pref h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--vk-text-2); }
+.vk-pref-head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.vk-pref-close { background: none; border: 0; color: var(--vk-text-2); cursor: pointer; padding: 4px; border-radius: 6px; display: inline-flex; font-size: 18px; }
+.vk-pref-close:hover { color: var(--vk-text); background: var(--vk-surface-active); }
+.vk-font-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 8px; padding: 9px 12px; font-size: 15px; color: var(--vk-text); background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: var(--vk-radius); cursor: pointer; }
+.vk-font-toggle:focus-visible, .vk-pref-close:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: 2px; }
+.vk-chev { transition: transform 0.2s var(--vk-ease); }
+.vk-chev.open { transform: rotate(180deg); }
 .vk-pref-hint { margin: 6px 0 0; font-size: 12px; color: var(--vk-text-2); }
-.vk-fonts { list-style: none; margin: 8px 0 0; padding: 0; max-height: 280px; overflow: auto; border: 1px solid var(--vk-border); border-radius: var(--vk-radius); }
+.vk-fonts { list-style: none; margin: 6px 0 0; padding: 0; max-height: 280px; overflow: auto; border: 1px solid var(--vk-border); border-radius: var(--vk-radius); }
 .vk-fonts li { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; cursor: pointer; font-size: 15px; }
 .vk-fonts li small { font-family: var(--vk-font); font-size: 11px; color: var(--vk-text-2); }
 .vk-fonts li:hover { background: var(--vk-surface-active); }

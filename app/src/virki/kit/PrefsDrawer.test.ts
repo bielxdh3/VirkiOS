@@ -11,7 +11,7 @@ vi.mock('./fonts', async (importOriginal) => ({
   loadFont: vi.fn<(id: string) => Promise<void>>(async () => {}),
 }));
 
-import { loadFont } from './fonts';
+import { FONTS, loadFont } from './fonts';
 import PrefsDrawer from './PrefsDrawer.vue';
 import { usePrefsStore } from './prefs.store';
 
@@ -23,6 +23,8 @@ const Host = defineComponent({
   },
   template: '<button id="opener" @click="show = true">abrir</button><PrefsDrawer v-model:show="show" />',
 });
+
+const toggle = () => document.querySelector<HTMLElement>('.vk-font-toggle') as HTMLElement;
 
 const mountHost = () => {
   const i18n = createI18n({ legacy: false, locale: 'pt', messages: { pt } } as never);
@@ -69,20 +71,39 @@ describe('PrefsDrawer', () => {
     w.unmount();
   });
 
-  it('shows all 25 fonts in their own typeface and loads them when the list opens', async () => {
+  it('loads font previews only when the list is opened, regular weight only', async () => {
     const w = mountHost();
     await w.get('#opener').trigger('click');
+    await flushPromises();
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(0);
+    expect(loadFont).not.toHaveBeenCalled();
+
+    toggle().click();
     await flushPromises();
     const options = document.querySelectorAll<HTMLElement>('[role="option"]');
     expect(options).toHaveLength(25);
     expect(options[0].style.fontFamily).toContain('Sora');
-    expect(vi.mocked(loadFont).mock.calls.length).toBeGreaterThanOrEqual(24);
+    expect(vi.mocked(loadFont).mock.calls).toEqual(FONTS.map((f) => [f.id, { preview: true }]));
+    w.unmount();
+  });
+
+  it('translates the system font label and the close button', async () => {
+    const w = mountHost();
+    await w.get('#opener').trigger('click');
+    await flushPromises();
+    toggle().click();
+    await flushPromises();
+    expect(document.body.textContent).toContain('Fonte do sistema');
+    expect(document.body.textContent).not.toContain('System UI');
+    expect(document.querySelector('[aria-label="Fechar"]')).not.toBeNull();
     w.unmount();
   });
 
   it('choosing a font and restoring the default', async () => {
     const w = mountHost();
     await w.get('#opener').trigger('click');
+    await flushPromises();
+    toggle().click();
     await flushPromises();
     const lora = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) => o.textContent?.includes('Lora'));
     lora?.click();

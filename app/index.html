@@ -28,8 +28,8 @@
         try {
           var p = JSON.parse(localStorage.getItem('vkPrefs') || 'null') || {};
           var root = document.documentElement;
-          if (typeof p.family === 'string') root.style.setProperty('--vk-font', p.family);
-          if (typeof p.fs === 'string') root.style.setProperty('--vk-fs', p.fs);
+          if (typeof p.family === 'string' && /^[A-Za-z0-9 ',.-]+$/.test(p.family)) root.style.setProperty('--vk-font', p.family);
+          if (typeof p.fs === 'string' && /^[0-9.]+px$/.test(p.fs)) root.style.setProperty('--vk-fs', p.fs);
           var motion = p.motion;
           if (motion !== 'completas' && motion !== 'reduzidas' && motion !== 'desligadas') {
             motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduzidas' : 'completas';

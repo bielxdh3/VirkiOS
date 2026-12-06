@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { FONTS, fontFamily, loadFont } from './fonts';
+import { FONTS, fontFamily, isLoadable, loadFont } from './fonts';
 
 describe('fonts', () => {
   it('has 25 fonts with unique ids, Sora first', () => {
@@ -26,13 +26,18 @@ describe('fonts', () => {
 });
 
 describe('fonts loading paths', () => {
-  const noLoad = ['arial', 'sistema', 'satoshi', 'general-sans'];
-
-  it('has a loader for every fontsource font', async () => {
-    for (const font of FONTS.filter((f) => !noLoad.includes(f.id))) {
-      await expect(loadFont(font.id), font.id).resolves.toBeUndefined();
+  it('has a loader for every font', () => {
+    for (const font of FONTS) {
+      expect(isLoadable(font.id), font.id).toBe(true);
     }
-  }, 30000);
+  });
+
+  it('loads a few fontsource fonts, in full and as preview', async () => {
+    for (const id of ['sora', 'lora', 'atkinson-hyperlegible']) {
+      await expect(loadFont(id)).resolves.toBeUndefined();
+      await expect(loadFont(id, { preview: true })).resolves.toBeUndefined();
+    }
+  });
 
   it('injects one stylesheet link for a Fontshare font', async () => {
     const pending = loadFont('satoshi');

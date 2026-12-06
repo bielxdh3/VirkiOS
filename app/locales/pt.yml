@@ -10641,6 +10641,7 @@ prefs:
   close: Fechar
   font: Fonte
   fontHint: Cada fonte aparece escrita na própria letra. Só a que você escolher é baixada.
+  fontSystem: Fonte do sistema
   fontNotes:
     padrao: padrão
     leitura-facil: leitura fácil
