@@ -51,7 +51,7 @@ interface JobRunner<I = unknown> {
   /** Sends stale items back to pending so runFrom redoes them. */
   refreshStale: () => void;
   /** e.g. "197 de 200": finished without error, and total. */
-  summary: () => { ok: number; failed: number; total: number };
+  summary: () => { ok: number; same: number; locked: number; failed: number; total: number };
 }
 
 function createJobRunner<I>(options: {
@@ -60,10 +60,12 @@ function createJobRunner<I>(options: {
 }): JobRunner<I> {
   const concurrency = Math.max(1, options.concurrency ?? 2);
   const items = ref([]) as Ref<JobItem<I>[]>;
+  const attempts = new Map<string, number>();
+  const controllers = new Set<AbortController>();
   let signature = '';
-  let controller: AbortController | null = null;
 
   const find = (id: string) => items.value.find((i) => i.id === id);
+  const attemptOf = (id: string) => attempts.get(id) ?? 0;
 
   function add(inputs: { id: string; input: I }[]) {
     for (const { id, input } of inputs) {
@@ -74,55 +76,76 @@ function createJobRunner<I>(options: {
   }
 
   function remove(id: string) {
+    attempts.set(id, attemptOf(id) + 1);
     items.value = items.value.filter((i) => i.id !== id);
   }
 
+  // Each start gets a number; anything that comes back with an older number (cancelled, restarted) is dropped.
   async function runOne(item: JobItem<I>, signal: AbortSignal) {
+    const mine = attemptOf(item.id) + 1;
+    attempts.set(item.id, mine);
+    const current = () => attemptOf(item.id) === mine && !signal.aborted;
     item.status = 'running';
     item.progress = 0;
+    item.stale = false;
     item.signature = signature;
+    const aborted = new Promise<never>((_, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    });
+    aborted.catch(() => {});
     try {
-      const result = await options.run(
-        { id: item.id, input: item.input },
-        { signal, progress: (fraction) => (item.progress = Math.min(1, Math.max(0, fraction))) },
-      );
-      if (signal.aborted) {
-        item.status = 'pending';
-        item.progress = 0;
+      const result = await Promise.race([
+        options.run(
+          { id: item.id, input: item.input },
+          { signal, progress: (fraction) => current() && (item.progress = Math.min(1, Math.max(0, fraction))) },
+        ),
+        aborted,
+      ]);
+      if (!current()) {
         return;
       }
       item.result = result;
       item.status = result.status === 'error' ? 'error' : 'done';
-      item.progress = 1;
     }
     catch (error) {
-      if (signal.aborted) {
-        item.status = 'pending';
-        item.progress = 0;
+      if (!current()) {
         return;
       }
       item.result = { id: item.id, status: 'error', error: { code: 'falha', details: error instanceof Error ? error.message : String(error) } };
       item.status = 'error';
     }
+    item.progress = 1;
+    // The options may have changed while it ran: never present that result as current.
+    item.stale = item.signature !== signature;
   }
 
   async function runFrom(ids?: string[]) {
     const mine = new AbortController();
-    controller = mine;
+    controllers.add(mine);
     const queue = items.value.filter((i) => i.status === 'pending' && (!ids || ids.includes(i.id)));
     const puller = async () => {
       for (let item = queue.shift(); item && !mine.signal.aborted; item = queue.shift()) {
         await runOne(item, mine.signal);
       }
     };
-    await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, puller));
-    if (controller === mine) {
-      controller = null;
+    try {
+      await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, puller));
+    }
+    finally {
+      controllers.delete(mine);
     }
   }
 
   function cancel() {
-    controller?.abort();
+    controllers.forEach((c) => c.abort());
+    controllers.clear();
+    for (const item of items.value) {
+      if (item.status === 'running') {
+        attempts.set(item.id, attemptOf(item.id) + 1);
+        item.status = 'pending';
+        item.progress = 0;
+      }
+    }
   }
 
   function setSignature(next: string) {
@@ -145,9 +168,14 @@ function createJobRunner<I>(options: {
   }
 
   function summary() {
-    const failed = items.value.filter((i) => i.status === 'error').length;
-    const ok = items.value.filter((i) => i.status === 'done').length;
-    return { ok, failed, total: items.value.length };
+    const count = (fn: (i: JobItem<I>) => boolean) => items.value.filter(fn).length;
+    return {
+      ok: count((i) => i.status === 'done' && i.result?.status === 'ok'),
+      same: count((i) => i.status === 'done' && i.result?.status === 'same'),
+      locked: count((i) => i.status === 'done' && i.result?.status === 'locked'),
+      failed: count((i) => i.status === 'error'),
+      total: items.value.length,
+    };
   }
 
   return { items, add, remove, runFrom, cancel, setSignature, refreshStale, summary };

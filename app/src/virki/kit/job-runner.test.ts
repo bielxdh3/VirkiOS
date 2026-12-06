@@ -37,7 +37,7 @@ describe('createJobRunner', () => {
     });
     runner.add(ids(200));
     await runner.runFrom();
-    expect(runner.summary()).toEqual({ ok: 198, failed: 2, total: 200 });
+    expect(runner.summary()).toEqual({ ok: 198, same: 0, locked: 0, failed: 2, total: 200 });
     const bad = runner.items.value.find((i) => i.id === 'f0');
     expect(bad?.status).toBe('error');
     expect(bad?.result?.error?.code).toBe('falha');
@@ -119,5 +119,68 @@ describe('createJobRunner', () => {
     runner.add(ids(1));
     await runner.runFrom();
     expect(seen).toBe(0.4);
+  });
+
+  it('a result that finishes after the options changed comes back stale', async () => {
+    const runner = createJobRunner<number>({ run: async ({ id }) => new Promise((r) => setTimeout(() => r(ok(id)), 20)) });
+    runner.setSignature('a');
+    runner.add(ids(1));
+    const done = runner.runFrom();
+    await new Promise((r) => setTimeout(r, 5));
+    runner.setSignature('b');
+    await done;
+    expect(runner.items.value[0].status).toBe('done');
+    expect(runner.items.value[0].stale).toBe(true);
+  });
+
+  it('cancel takes effect at once: running items are pending again and a new runFrom sees them', async () => {
+    let calls = 0;
+    const runner = createJobRunner<number>({
+      run: ({ id }, ctx) => {
+        calls++;
+        return new Promise((resolve, reject) => {
+          if (calls > 1) {
+            resolve(ok(id));
+            return;
+          }
+          ctx.signal.addEventListener('abort', () => reject(new Error('x')));
+        });
+      },
+    });
+    runner.add(ids(1));
+    const first = runner.runFrom();
+    await new Promise((r) => setTimeout(r, 5));
+    runner.cancel();
+    expect(runner.items.value[0].status).toBe('pending');
+    runner.items.value[0].progress = 0;
+    await runner.runFrom();
+    await first;
+    expect(runner.items.value[0].status).toBe('done');
+  });
+
+  it('cancel does not hang on a run that ignores the signal, and late progress is ignored', async () => {
+    let progress: (n: number) => void = () => {};
+    const runner = createJobRunner<number>({
+      run: ({ id }, ctx) => {
+        progress = ctx.progress;
+        return new Promise((r) => setTimeout(() => r(ok(id)), 50));
+      },
+    });
+    runner.add(ids(1));
+    const done = runner.runFrom();
+    await new Promise((r) => setTimeout(r, 5));
+    runner.cancel();
+    await done;
+    progress(0.9);
+    expect(runner.items.value[0].progress).toBe(0);
+    expect(runner.items.value[0].status).toBe('pending');
+  });
+
+  it('counts locked and same results on their own, not as ok', async () => {
+    const statuses = ['ok', 'same', 'locked'] as const;
+    const runner = createJobRunner<number>({ run: async ({ id, input }) => ({ id, status: statuses[input] }) });
+    runner.add(ids(3));
+    await runner.runFrom();
+    expect(runner.summary()).toEqual({ ok: 1, same: 1, locked: 1, failed: 0, total: 3 });
   });
 });

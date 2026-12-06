@@ -30,6 +30,7 @@ const ENGINES: Record<EngineId, EngineInfo> = {
 
 const CACHE_NAME = 'virki-engines-v1';
 const memory = new Map<EngineId, Uint8Array>();
+const inflight = new Map<EngineId, { promise: Promise<Uint8Array>; listeners: Set<(progress: EngineProgress) => void> }>();
 
 function engineInfo(id: EngineId): EngineInfo {
   return ENGINES[id];
@@ -72,7 +73,29 @@ function clearEngineCache() {
 /**
  * Loads an engine. The first time it downloads with progress (cancel with the signal); afterwards it comes from the cache.
  */
-async function loadEngine(
+function loadEngine(
+  id: EngineId,
+  onProgress?: (progress: EngineProgress) => void,
+  opts: { signal?: AbortSignal } = {},
+): Promise<Uint8Array> {
+  // Concurrent calls for one engine share a single download (the first caller's signal governs it).
+  const running = inflight.get(id);
+  if (running) {
+    if (onProgress) {
+      running.listeners.add(onProgress);
+    }
+    return running.promise;
+  }
+  const listeners = new Set<(progress: EngineProgress) => void>();
+  if (onProgress) {
+    listeners.add(onProgress);
+  }
+  const promise = download(id, (p) => listeners.forEach((l) => l(p)), opts).finally(() => inflight.delete(id));
+  inflight.set(id, { promise, listeners });
+  return promise;
+}
+
+async function download(
   id: EngineId,
   onProgress?: (progress: EngineProgress) => void,
   opts: { signal?: AbortSignal } = {},

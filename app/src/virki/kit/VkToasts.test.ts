@@ -86,6 +86,15 @@ describe('VkToasts', () => {
     w.unmount();
   });
 
+  it('does not undo on Ctrl+Y of a QWERTZ keyboard (code KeyZ, key y)', () => {
+    const w = mountIt();
+    const fn = vi.fn<() => void>();
+    useToasts().undoToast({ label: 'x', onUndo: fn });
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'y', code: 'KeyZ', ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(fn).not.toHaveBeenCalled();
+    w.unmount();
+  });
+
   it('hover and focus pause separately: leaving the mouse does not resume while focused', async () => {
     const w = mountIt();
     const { undoToast, toasts } = useToasts();

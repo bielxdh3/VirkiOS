@@ -69,14 +69,16 @@ const Placeholder = defineComponent({ name: 'VkToolPlaceholder', render: () => n
 function requiredI18nKeys(config: VkToolConfig): string[] {
   const p = `tools.${config.id}`;
   const keys = [`${p}.title`, `${p}.description`];
-  for (const o of config.options) {
+  const addOption = (o: VkOption) => {
     keys.push(`${p}.options.${o.key}.label`);
-  }
+    if (o.warnWhen) {
+      keys.push(`${p}.options.${o.key}.hint`);
+    }
+  };
+  config.options.forEach(addOption);
   for (const g of config.advanced ?? []) {
     keys.push(`${p}.advanced.${g.group}`);
-    for (const o of g.options) {
-      keys.push(`${p}.options.${o.key}.label`);
-    }
+    g.options.forEach(addOption);
   }
   for (const code of config.errors ?? []) {
     keys.push(`${p}.errors.${code}.what`, `${p}.errors.${code}.todo`);
@@ -98,7 +100,9 @@ function findMissingI18n(config: VkToolConfig, messages: unknown): string[] {
 
 /** Registers a Virki-made tool as a normal tool: route, search and category work as for any other. */
 function defineVkTool(config: VkToolConfig): Tool {
-  if (registry.has(config.id)) {
+  // Hot reload re-evaluates a tool module: replacing its entry is right there, a real duplicate is not.
+  const hot = (Boolean(import.meta.hot) && import.meta.env.MODE !== 'test') || Boolean((globalThis as Record<string, unknown>).__VK_HOT__);
+  if (registry.has(config.id) && !hot) {
     throw new Error(`Virki tool "${config.id}" is already defined`);
   }
   registry.set(config.id, config);

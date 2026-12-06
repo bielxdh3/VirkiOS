@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import pt from '../../../locales/pt.yml';
 import en from '../../../locales/en.yml';
@@ -29,6 +29,19 @@ describe('defineVkTool', () => {
     expect(tool.vk?.template).toBe('arquivos');
     expect(typeof tool.component).toBe('function');
     expect(tool.isNew).toBe(false);
+  });
+
+  it('requires a hint text for options with warnWhen', () => {
+    const cfg = base('vk-sample-d', { options: [{ kind: 'toggle', key: 'perda', warnWhen: () => true }] });
+    const msgs = { tools: { 'vk-sample-d': { title: 'T', description: 'D', options: { perda: { label: 'L' } } } } };
+    expect(findMissingI18n(cfg, msgs)).toEqual(['tools.vk-sample-d.options.perda.hint']);
+  });
+
+  it('lets a re-evaluated module replace its entry when hot reloading', () => {
+    vi.stubGlobal('__VK_HOT__', true);
+    defineVkTool(base('vk-sample-e'));
+    expect(() => defineVkTool(base('vk-sample-e'))).not.toThrow();
+    vi.unstubAllGlobals();
   });
 
   it('refuses a duplicate id and keeps a registry', () => {

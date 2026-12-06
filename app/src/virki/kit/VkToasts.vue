@@ -14,7 +14,9 @@ function isTyping(target: EventTarget | null) {
 }
 
 function onKey(event: KeyboardEvent) {
-  if ((event.code !== 'KeyZ' && event.key.toLowerCase() !== 'z') || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || isTyping(event.target)) {
+  // A Latin letter in `key` wins (QWERTZ Ctrl+Y must not undo); `code` only helps layouts where key is not a Latin letter.
+  const isZ = /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() === 'z' : event.code === 'KeyZ';
+  if (!isZ || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || isTyping(event.target)) {
     return;
   }
   if (undoLast()) {

@@ -42,6 +42,14 @@ describe('engines', () => {
     expect(await isEngineCached('cpdf')).toBe(false);
   });
 
+  it('shares one download between concurrent calls', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(stream([[1, 2]])));
+    vi.stubGlobal('fetch', fetchMock);
+    const [a, b] = await Promise.all([loadEngine('tesseract'), loadEngine('tesseract')]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect([...a]).toEqual([...b]);
+  });
+
   it('fails clearly when the files are missing', async () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response('', { status: 404 })));
     await expect(loadEngine('ffmpeg')).rejects.toThrow('engine-ffmpeg-404');
