@@ -31,13 +31,13 @@ Um portal de utilitários self-hosted em **util.biel.dev.br**. Comprimir um PDF,
 <tr>
 <td width="50%" valign="top">
 
-### 🔒 Privacidade primeiro
+### Privacidade primeiro
 Sempre que dá, o trabalho acontece **no seu navegador**, com WebAssembly. O arquivo não sobe para servidor nenhum: você solta, processa e baixa.
 
 </td>
 <td width="50%" valign="top">
 
-### 🧰 Tudo num só lugar
+### Tudo num só lugar
 Centenas de ferramentas de PDF, mídia, texto, dados, cripto e rede, com busca única e o mesmo menu. Chega de abrir dez sites diferentes.
 
 </td>
@@ -45,13 +45,13 @@ Centenas de ferramentas de PDF, mídia, texto, dados, cripto e rede, com busca �
 <tr>
 <td width="50%" valign="top">
 
-### 🧩 Feito de projetos consagrados
+### Feito de projetos consagrados
 Em vez de reinventar, o portal reúne projetos open source maduros, com **versão fixada** e licença preservada em cada um.
 
 </td>
 <td width="50%" valign="top">
 
-### ✨ Uma cara só
+### Uma cara só
 Telas próprias com o mesmo visual em todas as ferramentas: soltar arquivos, ver o resultado, desfazer e baixar, do mesmo jeito em qualquer lugar.
 
 </td>
@@ -60,15 +60,15 @@ Telas próprias com o mesmo visual em todas as ferramentas: soltar arquivos, ver
 
 ## O que tem dentro
 
-| | Família | Destaques | Vem de |
-|:-:|:--|:--|:--|
-| 📄 | **PDF** | juntar, comprimir, dividir, girar, assinar, OCR, converter de e para PDF | BentoPDF · it-tools |
-| 🖼️ | **Imagem** | redimensionar, converter, recortar, comprimir | OmniTools · it-tools |
-| 🎬 | **Vídeo e áudio** | cortar, converter, extrair áudio (ffmpeg.wasm) | OmniTools |
-| 🎙️ | **Transcrição** | áudio para texto, local, sem nuvem | whisper.cpp |
-| 🔤 | **Texto e dados** | JSON, YAML, CSV, Base64, hashes, regex, diff | it-tools · CyberChef |
-| 🧪 | **Receitas de dados** | encadear centenas de operações de transformação | CyberChef |
-| 🌐 | **Rede** | IP, máscaras, conversões | MyIP · it-tools |
+| Família | Destaques | Vem de |
+|:--|:--|:--|
+| **PDF** | juntar, comprimir, dividir, girar, assinar, OCR, converter de e para PDF | BentoPDF · it-tools |
+| **Imagem** | redimensionar, converter, recortar, comprimir | OmniTools · it-tools |
+| **Vídeo e áudio** | cortar, converter, extrair áudio (ffmpeg.wasm) | OmniTools |
+| **Transcrição** | áudio para texto, local, sem nuvem | whisper.cpp |
+| **Texto e dados** | JSON, YAML, CSV, Base64, hashes, regex, diff | it-tools · CyberChef |
+| **Receitas de dados** | encadear centenas de operações de transformação | CyberChef |
+| **Rede** | IP, máscaras, conversões | MyIP · it-tools |
 
 A lista completa, com onde cada ferramenta roda, está na [matriz de capacidades](docs/matriz-capacidades.md).
 
