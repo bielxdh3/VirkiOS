@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import VkSegmented from '../kit/VkSegmented.vue';
 import type { VkToolConfig } from '../kit/define-vk-tool';
 import { missingCapabilities } from '../kit/engines';
+import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import ActionRow from './parts/ActionRow.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
@@ -65,18 +66,8 @@ onUnmounted(() => {
   }
 });
 
-const failure = computed(() => {
-  if (unreadable.value) {
-    return { what: t('vkParts.visual.unreadableWhat'), todo: t('vkParts.visual.unreadableTodo'), details: undefined };
-  }
-  const r = job.result.value;
-  if (r?.status !== 'error') {
-    return null;
-  }
-  const code = r.error?.code ?? 'falha';
-  const known = te(`${base}.errors.${code}.what`);
-  return { what: known ? tool(`errors.${code}.what`) : t('vkParts.error.what'), todo: known ? tool(`errors.${code}.todo`) : t('vkParts.error.todo'), details: r.error?.details === undefined ? code : String(r.error.details) };
-});
+const explain = useExplain(props.config.id);
+const failure = computed(() => (unreadable.value ? { what: t('vkParts.visual.unreadableWhat'), todo: t('vkParts.visual.unreadableTodo'), details: undefined } : explain(job.result.value)));
 const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visual.before') }, { value: 'after', label: t('vkParts.visual.after') }]);
 </script>
 

@@ -39,6 +39,7 @@ function dropGhost(id: string) {
   emit('ghosts', ghosts.value.length);
 }
 
+const generation = new Map<string, number>();
 function remove(item: VkFileItem) {
   if (item.status === 'running') {
     return;
@@ -64,10 +65,13 @@ function remove(item: VkFileItem) {
   }, 20);
   timers.set(item.id, [collapse, setTimeout(() => dropGhost(item.id), LIFETIME[prefs.motion])]);
 
+  // Each removal has its own number, so the end of an older toast cannot declare a row forgotten that was removed again.
+  const gen = (generation.get(item.id) ?? 0) + 1;
+  generation.set(item.id, gen);
   undoToast({
     label: t('vkParts.file.removed', { name: item.name }),
     onClose: () => {
-      if (!latest.some((i) => i.id === item.id)) {
+      if (generation.get(item.id) === gen && !latest.some((i) => i.id === item.id)) {
         emit('forgotten', item.id);
       }
     },

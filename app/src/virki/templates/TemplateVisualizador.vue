@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import Minus from '~icons/tabler/minus';
 import Plus from '~icons/tabler/plus';
 import type { VkToolConfig, VkViewerMode } from '../kit/define-vk-tool';
+import { missingCapabilities } from '../kit/engines';
 import { useToasts } from '../kit/toasts';
 import DocViewer from './parts/DocViewer.vue';
 import DropZone from './parts/DropZone.vue';
@@ -22,6 +23,8 @@ const pdf = shallowRef<OpenPdf | null>(null);
 const pageCount = ref(0);
 const zoom = ref(1);
 const loadError = ref('');
+const passwordNeeded = ref(false);
+const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 const modeError = ref('');
 const active = ref(new Set<string>());
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -30,6 +33,7 @@ async function onFiles(files: File[]) {
   pdf.value?.destroy();
   file.value = files[0];
   loadError.value = '';
+  passwordNeeded.value = false;
   modeError.value = '';
   active.value = new Set();
   try {
@@ -40,6 +44,7 @@ async function onFiles(files: File[]) {
   catch (error) {
     pdf.value = null;
     pageCount.value = 0;
+    passwordNeeded.value = error instanceof Error && error.name === 'PasswordException';
     loadError.value = error instanceof Error ? error.message : String(error);
   }
 }
@@ -52,10 +57,13 @@ function step(direction: 1 | -1) {
   zoom.value = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, i + direction))];
 }
 
+const running = ref(false);
 async function runMode(mode: VkViewerMode) {
-  if (!file.value) {
+  // One click at a time: a second one while the first still works is ignored.
+  if (!file.value || running.value) {
     return;
   }
+  running.value = true;
   const on = mode.toggle ? !active.value.has(mode.id) : false;
   if (mode.toggle) {
     const next = new Set(active.value);
@@ -72,11 +80,28 @@ async function runMode(mode: VkViewerMode) {
     await mode.run({ file: file.value, pageCount: pageCount.value, zoom: zoom.value, active: on, notice: (text) => notice({ text, tone: 'info' }) });
   }
   catch (error) {
+    if (mode.toggle) {
+      // The mode did not switch on (or off): the button must not pretend it did.
+      const back = new Set(active.value);
+      if (on) {
+        back.delete(mode.id);
+      }
+      else {
+        back.add(mode.id);
+      }
+      active.value = back;
+    }
     modeError.value = error instanceof Error ? error.message : String(error);
+  }
+  finally {
+    running.value = false;
   }
 }
 
 const failure = computed(() => {
+  if (passwordNeeded.value) {
+    return { what: t('vkParts.locked.what'), todo: t('vkParts.pages.unlockFirst'), details: undefined };
+  }
   if (loadError.value) {
     return { what: t('vkParts.error.what'), todo: t('vkParts.error.todo'), details: loadError.value };
   }
@@ -91,6 +116,7 @@ const modes = computed(() => props.config.viewer?.modes ?? []);
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
+    <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <div v-if="pageCount" class="vk-viewer">

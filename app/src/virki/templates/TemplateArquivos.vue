@@ -11,6 +11,7 @@ import DropZone from './parts/DropZone.vue';
 import EngineLoader from './parts/EngineLoader.vue';
 import FileList from './parts/FileList.vue';
 import { formatBytes } from './parts/format';
+import { explainError } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import OptionsForm from './parts/OptionsForm.vue';
 import ToolPanel from './parts/ToolPanel.vue';
@@ -53,13 +54,7 @@ function toItem(e: Entry): VkFileItem {
   }
   const r = j.result;
   if (j.status === 'error') {
-    const code = r?.error?.code ?? 'falha';
-    const known = te(`${base}.errors.${code}.what`);
-    return {
-      ...item,
-      status: 'error',
-      why: { what: known ? tool(`errors.${code}.what`) : t('vkParts.error.what'), todo: known ? tool(`errors.${code}.todo`) : t('vkParts.error.todo'), details: r?.error?.details === undefined ? code : String(r.error.details) },
-    };
+    return { ...item, status: 'error', why: explainError(t, te, props.config.id, r?.error) };
   }
   if (j.status === 'done' && r) {
     if (r.status === 'locked') {

@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import type { VkInput, VkToolConfig } from '../kit/define-vk-tool';
 import type { VkItemResult } from '../kit/job-runner';
@@ -56,6 +56,16 @@ function useSingleJob(opts: { config: VkToolConfig; values: Ref<Record<string, u
     }
   }
 
+  /** Forgets the result (e.g. a different file was opened). */
+  function reset() {
+    controller?.abort();
+    number++;
+    busy.value = false;
+    result.value = null;
+    ranWith.value = '';
+    downloaded.value = false;
+  }
+
   function cancel() {
     controller?.abort();
     number++;
@@ -75,11 +85,13 @@ function useSingleJob(opts: { config: VkToolConfig; values: Ref<Record<string, u
     event.preventDefault();
     event.returnValue = '';
   };
-  watch(needsWarning, (on) => (on ? window.addEventListener('beforeunload', warn) : window.removeEventListener('beforeunload', warn)), { immediate: true, flush: 'sync' });
+  watch(needsWarning, (on) => (on ? window.addEventListener('beforeunload', warn) : window.removeEventListener('beforeunload', warn)), { flush: 'sync' });
+  // Checked once everything exists (the caller's `extraWarning` may use the job being built).
+  onMounted(() => needsWarning.value && window.addEventListener('beforeunload', warn));
   onUnmounted(() => {
     window.removeEventListener('beforeunload', warn);
     controller?.abort();
   });
 
-  return { result, busy, progress, ok, failed, stale, run, cancel, save, downloaded };
+  return { result, busy, progress, ok, failed, stale, run, cancel, save, downloaded, reset };
 }

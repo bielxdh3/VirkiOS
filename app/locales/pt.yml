@@ -10797,6 +10797,10 @@ vkParts:
     cropValue: "Esquerda {x}, topo {y}, largura {w}, altura {h}"
     cropHint: "Arraste a área ou as bolinhas. Com o teclado, as setas movem a área, Shift com as setas muda o tamanho e Ctrl faz passos maiores."
   data:
+    discardTitle: "Abrir {name} e perder as alterações?"
+    discardText: Você tem alterações não salvas na tabela atual. Se abrir o outro arquivo agora, elas serão perdidas. Salve primeiro se quiser guardá-las.
+    keep: Continuar editando
+    discard: Descartar e abrir o outro
     dirty: Alterações não salvas
     clean: Sem alterações
     edit: "Editar {column}, linha {row}: {value}"

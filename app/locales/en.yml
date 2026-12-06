@@ -10643,6 +10643,10 @@ vkParts:
     cropValue: "Left {x}, top {y}, width {w}, height {h}"
     cropHint: "Drag the area or the dots. With the keyboard, arrows move the area, Shift with arrows resizes it and Ctrl takes bigger steps."
   data:
+    discardTitle: "Open {name} and lose the changes?"
+    discardText: You have unsaved changes in the current table. If you open the other file now they will be lost. Save first if you want to keep them.
+    keep: Keep editing
+    discard: Discard and open the other
     dirty: Unsaved changes
     clean: No changes
     edit: "Edit {column}, row {row}: {value}"

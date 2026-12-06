@@ -93,4 +93,29 @@ describe('TemplateVisualizador', () => {
     expect(w.text()).toContain('O que aconteceu');
     expect(w.findAll('[data-viewer-page]')).toHaveLength(3);
   });
+
+  it('at 100% the page fits the width of the stage (nothing cut on a phone)', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    w = mountIt();
+    await load();
+    expect(render.mock.calls[0][2]).toBe(300);
+    vi.restoreAllMocks();
+  });
+
+  it('a toggle that fails goes back to not pressed', async () => {
+    busca.mockRejectedValueOnce(new Error('boom'));
+    w = mountIt();
+    await load();
+    await w.get('[data-mode="busca"]').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-mode="busca"]').attributes('aria-pressed')).toBe('false');
+  });
+
+  it('a PDF that needs a password says so', async () => {
+    const { openPdf } = await import('./parts/pdf-thumbs');
+    vi.mocked(openPdf).mockRejectedValueOnce(Object.assign(new Error('No password given'), { name: 'PasswordException' }));
+    w = mountIt();
+    await load();
+    expect(w.text()).toContain('trancou');
+  });
 });

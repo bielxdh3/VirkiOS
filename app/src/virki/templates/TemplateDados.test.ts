@@ -101,4 +101,57 @@ describe('TemplateDados', () => {
     await load();
     expect(w.text()).toContain('O que aconteceu');
   });
+
+  const other = { columns: ['x'], rows: [['novo']] };
+  const loadOther = async () => {
+    w.findComponent(DropZone).vm.$emit('files', [new File(['b'], 'outro.csv', { type: 'text/csv' })]);
+    await flushPromises();
+  };
+
+  it('opening another file with unsaved edits asks first and keeps the edited table meanwhile', async () => {
+    let n = 0;
+    w = mountIt({ data: { load: async () => structuredClone(n++ === 0 ? dataset : other) } });
+    await load();
+    await edit(0, 0, 'Mudou');
+    await loadOther();
+    expect(w.get('[data-test="discard-ask"]').text()).toContain('alterações não salvas');
+    expect(cell(0, 0).text()).toBe('Mudou');
+    await w.get('[data-test="discard-keep"]').trigger('click');
+    expect(w.find('[data-test="discard-ask"]').exists()).toBe(false);
+    expect(cell(0, 0).text()).toBe('Mudou');
+  });
+
+  it('confirming discards the edits and opens the new file; the new table is not marked as changed', async () => {
+    let n = 0;
+    w = mountIt({ data: { load: async () => structuredClone(n++ === 0 ? dataset : other) } });
+    await load();
+    await edit(0, 0, 'Mudou');
+    await loadOther();
+    await w.get('[data-test="discard-yes"]').trigger('click');
+    await flushPromises();
+    expect(cell(0, 0).text()).toBe('novo');
+    expect(w.find('[data-test="dirty"]').exists()).toBe(false);
+  });
+
+  it('after saving there is nothing unsaved, so a new file opens at once', async () => {
+    let n = 0;
+    w = mountIt({ data: { load: async () => structuredClone(n++ === 0 ? dataset : other) } });
+    await load();
+    await edit(0, 0, 'Mudou');
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    await loadOther();
+    expect(w.find('[data-test="discard-ask"]').exists()).toBe(false);
+    expect(cell(0, 0).text()).toBe('novo');
+    expect(w.find('[data-test="dirty"]').exists()).toBe(false);
+  });
+
+  it('without unsaved edits a new file opens at once', async () => {
+    let n = 0;
+    w = mountIt({ data: { load: async () => structuredClone(n++ === 0 ? dataset : other) } });
+    await load();
+    await loadOther();
+    expect(w.find('[data-test="discard-ask"]').exists()).toBe(false);
+    expect(cell(0, 0).text()).toBe('novo');
+  });
 });

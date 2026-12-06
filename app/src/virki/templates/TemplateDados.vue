@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import type { VkDataSet, VkToolConfig } from '../kit/define-vk-tool';
 import { missingCapabilities } from '../kit/engines';
+import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import ActionRow from './parts/ActionRow.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
@@ -25,12 +26,47 @@ const loaded = ref(false);
 const loadError = ref('');
 const original = ref('');
 
-async function onFiles(files: File[]) {
-  file.value = files[0];
+// The leave-page guard of the job asks whether there are unsaved edits; `dirty` itself needs the job, so it is plugged in below.
+const guard = { dirty: () => false };
+const rowsSignature = () => JSON.stringify(rows.value);
+const signature = () => JSON.stringify([rowsSignature(), file.value?.name, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? v.name : v])]);
+const job = useSingleJob({
+  config: props.config,
+  values,
+  input: () => (loaded.value && file.value ? { id: 'dados', file: file.value, dataset: { columns: [...columns.value], rows: rows.value.map((r) => [...r]) } } : null),
+  signature,
+  extraWarning: () => guard.dirty(),
+});
+
+// Unsaved = the table differs from what was last saved (or, before any save, from what was loaded).
+const dirty = computed(() => (job.ok.value ? job.stale.value : loaded.value && rowsSignature() !== original.value));
+guard.dirty = () => dirty.value;
+const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
+
+// A new file while there are unsaved edits is asked about first; the edited table stays until the answer.
+const pendingFile = ref<File | null>(null);
+function onFiles(files: File[]) {
+  if (loaded.value && dirty.value) {
+    pendingFile.value = files[0];
+    return;
+  }
+  open(files[0]);
+}
+function discardAndOpen() {
+  const next = pendingFile.value;
+  pendingFile.value = null;
+  if (next) {
+    open(next);
+  }
+}
+
+async function open(next: File) {
+  job.reset();
+  file.value = next;
   loadError.value = '';
   loaded.value = false;
   try {
-    const data: VkDataSet = await props.config.data!.load(files[0]);
+    const data: VkDataSet = await props.config.data!.load(next);
     columns.value = data.columns;
     rows.value = data.rows;
     original.value = JSON.stringify(data.rows);
@@ -43,45 +79,26 @@ async function onFiles(files: File[]) {
   }
 }
 
-const rowsSignature = () => JSON.stringify(rows.value);
-// `dirty` needs the job, and the job's leave-page guard needs `dirty`: the job is handed over after it exists.
-const jobRef = shallowRef<{ ok: { value: boolean }; stale: { value: boolean } } | null>(null);
-const dirty = computed(() => {
-  const j = jobRef.value;
-  if (j?.ok.value) {
-    return j.stale.value;
-  }
-  return loaded.value && rowsSignature() !== original.value;
-});
-const signature = () => JSON.stringify([rowsSignature(), file.value?.name, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? v.name : v])]);
-const job = useSingleJob({
-  config: props.config,
-  values,
-  input: () => (loaded.value && file.value ? { id: 'dados', file: file.value, dataset: { columns: [...columns.value], rows: rows.value.map((r) => [...r]) } } : null),
-  signature,
-  extraWarning: () => dirty.value,
-});
-
-jobRef.value = job;
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
-
+const explain = useExplain(props.config.id);
 const failure = computed(() => {
   if (loadError.value) {
     return { what: t('vkParts.data.unreadableWhat'), todo: t('vkParts.data.unreadableTodo'), details: loadError.value };
   }
-  const r = job.result.value;
-  if (r?.status !== 'error') {
-    return null;
-  }
-  const code = r.error?.code ?? 'falha';
-  const known = te(`${base}.errors.${code}.what`);
-  return { what: known ? tool(`errors.${code}.what`) : t('vkParts.error.what'), todo: known ? tool(`errors.${code}.todo`) : t('vkParts.error.todo'), details: r.error?.details === undefined ? code : String(r.error.details) };
+  return explain(job.result.value);
 });
 </script>
 
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
+    <div v-if="pendingFile" class="vk-discard" data-test="discard-ask" role="alertdialog" aria-labelledby="vk-discard-title">
+      <b id="vk-discard-title">{{ t('vkParts.data.discardTitle', { name: pendingFile.name }) }}</b>
+      <span>{{ t('vkParts.data.discardText') }}</span>
+      <span class="vk-discard-acts">
+        <n-button type="primary" data-test="discard-keep" @click="pendingFile = null">{{ t('vkParts.data.keep') }}</n-button>
+        <n-button data-test="discard-yes" @click="discardAndOpen">{{ t('vkParts.data.discard') }}</n-button>
+      </span>
+    </div>
     <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
@@ -116,6 +133,27 @@ const failure = computed(() => {
 </template>
 
 <style scoped>
+.vk-discard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  background: var(--vk-surface);
+  border: 1px solid color-mix(in srgb, var(--vk-warn) 45%, transparent);
+  border-radius: var(--vk-radius);
+}
+
+.vk-discard-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vk-discard-acts :deep(.n-button) {
+  min-height: 44px;
+}
+
 .vk-dirty-row {
   min-height: 20px;
 }

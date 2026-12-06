@@ -124,4 +124,20 @@ describe('TemplateJuntar', () => {
     await w.findAll('[data-item-id]')[0].get('[data-test="remove"]').trigger('click');
     expect(w.get('[data-test="rerun"]').attributes('disabled')).toBeDefined();
   });
+
+  it('removing a file again right after undoing it keeps the second undo working', async () => {
+    vi.useFakeTimers();
+    w = mountIt();
+    await add(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'));
+    const { useToasts } = await import('../kit/toasts');
+    await w.findAll('[data-item-id]')[1].get('[data-test="remove"]').trigger('click');
+    useToasts().undoLast();
+    await flushPromises();
+    await w.findAll('[data-item-id]')[1].get('[data-test="remove"]').trigger('click');
+    await vi.advanceTimersByTimeAsync(400);
+    useToasts().undoLast();
+    await flushPromises();
+    expect(names()).toEqual(['a.pdf', 'b.pdf', 'c.pdf']);
+    vi.useRealTimers();
+  });
 });

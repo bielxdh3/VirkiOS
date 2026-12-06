@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import type { VkToolConfig } from '../kit/define-vk-tool';
 import { missingCapabilities } from '../kit/engines';
+import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import ActionRow from './parts/ActionRow.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
@@ -80,6 +81,7 @@ const job = useSingleJob({
   signature,
 });
 
+const explain = useExplain(props.config.id);
 const failure = computed(() => {
   if (passwordNeeded.value) {
     return { what: t('vkParts.locked.what'), todo: t('vkParts.pages.unlockFirst'), details: undefined };
@@ -87,13 +89,7 @@ const failure = computed(() => {
   if (loadError.value) {
     return { what: t('vkParts.error.what'), todo: t('vkParts.error.todo'), details: loadError.value };
   }
-  const r = job.result.value;
-  if (r?.status !== 'error') {
-    return null;
-  }
-  const code = r.error?.code ?? 'falha';
-  const known = te(`${base}.errors.${code}.what`);
-  return { what: known ? tool(`errors.${code}.what`) : t('vkParts.error.what'), todo: known ? tool(`errors.${code}.todo`) : t('vkParts.error.todo'), details: r.error?.details === undefined ? code : String(r.error.details) };
+  return explain(job.result.value);
 });
 </script>
 

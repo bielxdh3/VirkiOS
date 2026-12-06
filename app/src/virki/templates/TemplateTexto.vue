@@ -7,6 +7,7 @@ import type { VkToolConfig } from '../kit/define-vk-tool';
 import type { VkItemResult } from '../kit/job-runner';
 import { useToasts } from '../kit/toasts';
 import { downloadBlob } from './download';
+import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import OptionsForm from './parts/OptionsForm.vue';
 import ToolPanel from './parts/ToolPanel.vue';
@@ -84,19 +85,8 @@ onUnmounted(() => {
 });
 
 const output = computed(() => result.value?.text ?? '');
-const failure = computed(() => {
-  const r = result.value;
-  if (!r || r.status !== 'error') {
-    return null;
-  }
-  const code = r.error?.code ?? 'falha';
-  const known = te(`${base}.errors.${code}.what`);
-  return {
-    what: known ? t(`${base}.errors.${code}.what`) : t('vkParts.error.what'),
-    todo: known ? t(`${base}.errors.${code}.todo`) : t('vkParts.error.todo'),
-    details: r.error?.details === undefined ? undefined : String(r.error.details),
-  };
-});
+const explain = useExplain(props.config.id);
+const failure = computed(() => explain(result.value));
 
 async function copy() {
   try {

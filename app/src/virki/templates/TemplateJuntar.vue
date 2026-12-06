@@ -4,6 +4,7 @@ import X from '~icons/tabler/x';
 import type { VkToolConfig } from '../kit/define-vk-tool';
 import { useToasts } from '../kit/toasts';
 import { missingCapabilities } from '../kit/engines';
+import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import ActionRow from './parts/ActionRow.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
@@ -24,7 +25,7 @@ const tool = (key: string) => t(`${base}.${key}`);
 const values = ref<Record<string, unknown>>(optionDefaults(props.config));
 // A removed file stays in `all` (hidden) until its undo toast has really gone, so it can return to its exact slot
 // whatever order several removals are undone in.
-interface Entry { id: string; file: File; hidden?: boolean }
+interface Entry { id: string; file: File; hidden?: boolean; gen?: number }
 const all = ref<Entry[]>([]);
 const entries = computed(() => all.value.filter((e) => !e.hidden));
 let counter = 0;
@@ -51,13 +52,15 @@ function remove(id: string) {
     return;
   }
   entry.hidden = true;
+  // Each removal has its own number: a toast of an earlier removal must not free an entry that was removed again.
+  const gen = (entry.gen = (entry.gen ?? 0) + 1);
   undoToast({
     label: t('vkParts.file.removed', { name: entry.file.name }),
     onUndo: () => {
       entry.hidden = false;
     },
     onClose: () => {
-      if (entry.hidden) {
+      if (entry.hidden && entry.gen === gen) {
         all.value = all.value.filter((e) => e !== entry);
       }
     },
@@ -72,15 +75,8 @@ const job = useSingleJob({
   signature,
 });
 
-const failure = computed(() => {
-  const r = job.result.value;
-  if (r?.status !== 'error') {
-    return null;
-  }
-  const code = r.error?.code ?? 'falha';
-  const known = te(`${base}.errors.${code}.what`);
-  return { what: known ? tool(`errors.${code}.what`) : t('vkParts.error.what'), todo: known ? tool(`errors.${code}.todo`) : t('vkParts.error.todo'), details: r.error?.details === undefined ? code : String(r.error.details) };
-});
+const explain = useExplain(props.config.id);
+const failure = computed(() => explain(job.result.value));
 const enough = computed(() => entries.value.length >= MIN_FILES);
 const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 </script>

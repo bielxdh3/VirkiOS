@@ -107,4 +107,15 @@ describe('FileList', () => {
     expect(text).toContain('−75%');
     w.unmount();
   });
+
+  it('removing a row again right after undoing it does not report it as forgotten while its new toast is alive', async () => {
+    const { w } = await mountList([item(1), item(2)]);
+    await w.get('[data-file-id="f1"] [data-test="remove"]').trigger('click');
+    useToasts().undoLast();
+    await nextTick();
+    await w.get('[data-file-id="f1"] [data-test="remove"]').trigger('click');
+    vi.advanceTimersByTime(400);
+    expect(w.emitted('forgotten')).toBeUndefined();
+    w.unmount();
+  });
 });
