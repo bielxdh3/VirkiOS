@@ -10762,7 +10762,6 @@ vkParts:
     keep: Keep editing
     discard: Discard and open the other
     dirty: Unsaved changes
-    clean: No changes
     edit: "Edit {column}, row {row}: {value}"
     empty: empty
     table: Data table

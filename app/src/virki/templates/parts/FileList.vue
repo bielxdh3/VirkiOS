@@ -39,6 +39,9 @@ function dropGhost(id: string) {
   emit('ghosts', ghosts.value.length);
 }
 
+// Undo strategy for lists whose order is the order of adding: put the row back by its `seq`, with a ghost slot and the
+// particle effect on removal (kept in sync with the parent, which keeps the removed file's result until `forgotten`).
+// Lists the user can reorder (TemplateJuntar, PageGrid) keep the removed entry hidden in its slot instead.
 const generation = new Map<string, number>();
 function remove(item: VkFileItem) {
   if (item.status === 'running') {

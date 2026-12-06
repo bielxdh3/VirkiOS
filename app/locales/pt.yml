@@ -10916,7 +10916,6 @@ vkParts:
     keep: Continuar editando
     discard: Descartar e abrir o outro
     dirty: Alterações não salvas
-    clean: Sem alterações
     edit: "Editar {column}, linha {row}: {value}"
     empty: vazio
     table: Tabela de dados

@@ -8,7 +8,7 @@ import type { JobContext, VkItemResult } from './job-runner';
 import { templateFor } from '../templates';
 
 export { defineVkTool, vkToolConfigs, findMissingI18n, requiredI18nKeys };
-export type { VkDataSet, VkViewerMode, VkViewerState, VkToolConfig, VkOption, VkResult, VkTemplate, VkInput, VkRunContext };
+export type { VkDataSet, VkViewerMode, VkViewerState, VkToolConfig, VkOption, VkTemplate, VkInput, VkRunContext };
 
 type VkTemplate = 'texto' | 'arquivos' | 'juntar' | 'paginas' | 'visual' | 'dados' | 'visualizador';
 
@@ -25,8 +25,6 @@ type VkOption =
   | (VkOptionBase & { kind: 'range'; min: number; max: number; step?: number })
   | (VkOptionBase & { kind: 'select' | 'segmented'; values: string[] })
   | (VkOptionBase & { kind: 'toggle' | 'checkbox' });
-
-type VkResult = VkItemResult[];
 
 /** Rows of text under named columns (what the Dados template shows and edits). */
 interface VkDataSet {

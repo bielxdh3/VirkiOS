@@ -4,12 +4,10 @@ import type { VkToolConfig } from '../kit/define-vk-tool';
 
 export { templateFor };
 
-const Pending = defineComponent({ name: 'VkTemplatePending', render: () => null });
-
-/** The screen of a Virki tool: the template named in its config, filled with that config. Other templates come in later steps. */
+/** The screen of a Virki tool: the template named in its config, filled with that config. A complete Record: a new template name without a screen fails at compile time. */
 function templateFor(config: VkToolConfig): () => Promise<Component> {
   return async () => {
-    const loaders: Partial<Record<VkToolConfig['template'], () => Promise<{ default: Component }>>> = {
+    const loaders: Record<VkToolConfig['template'], () => Promise<{ default: Component }>> = {
       texto: () => import('./TemplateTexto.vue'),
       arquivos: () => import('./TemplateArquivos.vue'),
       juntar: () => import('./TemplateJuntar.vue'),
@@ -18,8 +16,7 @@ function templateFor(config: VkToolConfig): () => Promise<Component> {
       dados: () => import('./TemplateDados.vue'),
       visualizador: () => import('./TemplateVisualizador.vue'),
     };
-    const loaded = await loaders[config.template]?.();
-    const Template = loaded?.default ?? Pending;
+    const Template = (await loaders[config.template]()).default;
     return defineComponent({ name: `VkTool_${config.id}`, setup: () => () => h(Template, { config }) });
   };
 }
