@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { darkThemeOverrides } from '@/themes';
+import { darkThemeOverrides, lightThemeOverrides } from '@/themes';
 import css from './tokens.css?raw';
 
 describe('tema Virki', () => {
@@ -30,5 +30,26 @@ describe('tema Virki', () => {
   it('tokens.css cobre as preferências de animação', () => {
     expect(css).toMatch(/html.vk-motion-reduzidas[^{]*{[^}]*0.15s/);
     expect(css).toMatch(/html.vk-motion-desligadas[^{]*{[^}]*transition: none !important;[^}]*animation: none !important/);
+  });
+});
+
+describe('temas dos controles', () => {
+  for (const [name, theme] of [['escuro', darkThemeOverrides], ['claro', lightThemeOverrides]] as const) {
+    it(`define os controles no tema ${name}`, () => {
+      expect(theme.Checkbox).toMatchObject({ size: '18px', borderRadius: '5px' });
+      expect(theme.Slider).toMatchObject({ railHeight: '6px', handleSize: '18px', handleColor: '#FFFFFF' });
+      expect(theme.Input).toMatchObject({ heightMedium: '42px' });
+      expect(theme.Button).toMatchObject({ heightMedium: '44px', borderRadiusMedium: '10px' });
+      expect(theme.Select?.peers?.InternalSelectMenu).toMatchObject({ borderRadius: '10px' });
+      expect(theme.Select?.peers?.InternalSelection).toMatchObject({ heightMedium: '42px', borderRadius: '10px' });
+      expect(theme.Drawer).toBeDefined();
+      expect(theme.Tooltip).toBeDefined();
+      expect(theme.common?.cubicBezierEaseOut).toBe('cubic-bezier(0.22, 1.15, 0.36, 1)');
+    });
+  }
+
+  it('o menu usa a cor da marca de cada tema na opção marcada', () => {
+    expect(darkThemeOverrides.Select?.peers?.InternalSelectMenu).toMatchObject({ optionTextColorActive: '#4FA8FF' });
+    expect(lightThemeOverrides.Select?.peers?.InternalSelectMenu).toMatchObject({ optionTextColorActive: '#1F7ADB' });
   });
 });

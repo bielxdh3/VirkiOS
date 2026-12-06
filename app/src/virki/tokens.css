@@ -76,3 +76,18 @@ html.vk-motion-desligadas *::after {
   animation: none !important;
   scroll-behavior: auto !important;
 }
+
+/* Select option with a secondary text on the right (see virki/kit/select-label.ts) */
+.vk-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.vk-opt small {
+  color: var(--vk-text-2);
+  font-size: 11.5px;
+}
