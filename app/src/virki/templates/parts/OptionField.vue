@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import AlertTriangle from '~icons/tabler/alert-triangle';
 import VkSegmented from '../../kit/VkSegmented.vue';
+import { vLabelFocusable } from '../../kit/label-focusable';
 import type { VkOption } from '../../kit/define-vk-tool';
 
 const props = defineProps<{ toolId: string; option: VkOption; modelValue: unknown }>();
@@ -45,26 +46,28 @@ const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind)
 <template>
   <div class="vk-field" :data-kind="option.kind">
     <div v-if="!inline" :id="labelId" class="vk-field-label">{{ label }}</div>
+    <!-- A switch has no visible label of its own: this one is read, not shown. -->
+    <span v-else-if="option.kind === 'toggle'" :id="labelId" class="vk-sr">{{ label }}</span>
 
-    <n-input v-if="option.kind === 'text'" :value="str" :placeholder="placeholder" :aria-labelledby="labelId" @update:value="set" />
-    <n-input v-else-if="option.kind === 'textarea'" type="textarea" :value="str" :aria-labelledby="labelId" @update:value="set" />
-    <n-input v-else-if="option.kind === 'password'" type="password" show-password-on="click" :value="str" :aria-labelledby="labelId" @update:value="set" />
-    <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" :aria-labelledby="labelId" @update:value="set" />
+    <n-input v-if="option.kind === 'text'" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
+    <n-input v-else-if="option.kind === 'textarea'" type="textarea" :value="str" v-label-focusable="labelId" @update:value="set" />
+    <n-input v-else-if="option.kind === 'password'" type="password" show-password-on="click" :value="str" v-label-focusable="labelId" @update:value="set" />
+    <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" v-label-focusable="labelId" @update:value="set" />
     <div v-else-if="option.kind === 'number'" class="vk-field-row">
-      <n-input-number :value="(modelValue as number | null) ?? null" :min="option.min" :max="option.max" :step="option.step" :aria-labelledby="labelId" @update:value="set" />
+      <n-input-number :value="(modelValue as number | null) ?? null" :min="option.min" :max="option.max" :step="option.step" v-label-focusable="labelId" @update:value="set" />
       <span v-if="option.unit" class="vk-unit">{{ option.unit }}</span>
     </div>
-    <n-select v-else-if="option.kind === 'select'" :value="str" :options="choices" :aria-labelledby="labelId" @update:value="set" />
+    <n-select v-else-if="option.kind === 'select'" :value="str" :options="choices" v-label-focusable="labelId" @update:value="set" />
     <VkSegmented v-else-if="option.kind === 'segmented'" :model-value="str" :options="choices" :label="label" @update:model-value="set" />
-    <n-slider v-else-if="option.kind === 'range'" :value="Number(modelValue ?? option.min)" :min="option.min" :max="option.max" :step="option.step ?? 1" @update:value="set" />
-    <n-color-picker v-else-if="option.kind === 'color'" :value="str || null" :show-alpha="false" @update:value="set" />
-    <n-date-picker v-else-if="option.kind === 'datetime'" type="datetime" :value="(modelValue as number | null) ?? null" @update:value="set" />
+    <n-slider v-else-if="option.kind === 'range'" v-label-focusable="labelId" :value="Number(modelValue ?? option.min)" :min="option.min" :max="option.max" :step="option.step ?? 1" @update:value="set" />
+    <div v-else-if="option.kind === 'color'" v-label-focusable.trigger="labelId"><n-color-picker :value="str || null" :show-alpha="false" @update:value="set" /></div>
+    <n-date-picker v-else-if="option.kind === 'datetime'" v-label-focusable="labelId" type="datetime" :value="(modelValue as number | null) ?? null" @update:value="set" />
     <div v-else-if="option.kind === 'secondFile'" class="vk-field-row">
       <n-button @click="file?.click()">{{ t('vkParts.field.chooseFile') }}</n-button>
       <span class="vk-unit">{{ second || t('vkParts.field.noFile') }}</span>
       <input ref="file" type="file" class="vk-hidden" tabindex="-1" aria-hidden="true" @change="set(($event.target as HTMLInputElement).files?.[0] ?? null)">
     </div>
-    <n-switch v-else-if="option.kind === 'toggle'" :value="Boolean(modelValue)" :aria-label="label" @update:value="set" />
+    <n-switch v-else-if="option.kind === 'toggle'" :value="Boolean(modelValue)" v-label-focusable="labelId" @update:value="set" />
     <n-checkbox v-else-if="option.kind === 'checkbox'" :checked="Boolean(modelValue)" @update:checked="set">{{ label }}</n-checkbox>
 
     <div v-if="hint" class="vk-hint" :class="{ 'vk-hint-warn': warn }" aria-live="polite">
