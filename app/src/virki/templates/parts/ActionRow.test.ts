@@ -67,7 +67,7 @@ describe('ActionRow', () => {
   it('empty list and all-locked list disable the main button', () => {
     const empty = mountRow({ files: 0 });
     expect(empty.get('[data-test="run"]').attributes('disabled')).toBeDefined();
-    expect(empty.text()).toContain('Adicione um arquivo');
+    expect(empty.text()).toContain('Adicione um PDF para começar.');
     const locked = mountRow({ files: 1, locked: 1 });
     expect(locked.get('[data-test="run"]').attributes('disabled')).toBeDefined();
   });

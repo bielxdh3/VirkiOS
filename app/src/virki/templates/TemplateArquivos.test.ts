@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
+import pt from '../../../locales/pt.yml';
+import type { VkInput } from '../kit/define-vk-tool';
+import type { VkItemResult } from '../kit/job-runner';
+import { resetToasts } from '../kit/toasts';
+import { fakeConfig, fakeMessages, deferred } from './fake-tool';
+import DropZone from './parts/DropZone.vue';
+import { setup } from './parts/test-utils';
+import TemplateArquivos from './TemplateArquivos.vue';
+
+const i18n = () => createI18n({ legacy: false, locale: 'pt', messages: { pt: { ...pt, tools: { ...(pt as { tools: object }).tools, ...fakeMessages.tools } } } } as never);
+const pdf = (name = 'a.pdf', size = 10) => new File([new Uint8Array(size)], name, { type: 'application/pdf' });
+
+let clicked: string[] = [];
+let w: ReturnType<typeof mountIt>;
+
+function mountIt(config = fakeConfig()) {
+  return mount(TemplateArquivos, { props: { config }, attachTo: document.body, global: { plugins: [i18n()] } });
+}
+const add = async (...files: File[]) => {
+  w.findComponent(DropZone).vm.$emit('files', files);
+  await flushPromises();
+};
+const button = (test: string) => w.get(`[data-test="${test}"]`);
+const rows = () => w.findAll('[data-file-id]');
+
+beforeEach(() => {
+  setup();
+  resetToasts();
+  clicked = [];
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    clicked.push(this.download);
+  });
+});
+afterEach(() => {
+  w?.unmount();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('TemplateArquivos', () => {
+  it('starts empty: big drop zone and a disabled button that says what to add', () => {
+    w = mountIt();
+    expect(w.find('.vk-drop-big').exists()).toBe(true);
+    expect(button('run').attributes('disabled')).toBeDefined();
+    expect(w.text()).toContain('Adicione um PDF para começar.');
+    expect(rows()).toHaveLength(0);
+  });
+
+  it('empty -> one file -> process -> download', async () => {
+    const run = vi.fn<(i: VkInput, o: Record<string, unknown>) => Promise<VkItemResult>>(async (i) => ({ id: i.id, status: 'ok', name: 'a-menor.pdf', blob: new Blob(['x']), bytesBefore: 10, bytesAfter: 5 }));
+    w = mountIt(fakeConfig({ run }));
+    await add(pdf());
+    expect(rows()).toHaveLength(1);
+    expect(w.find('.vk-drop-big').exists()).toBe(false);
+    expect(button('run').text()).toBe('Processar');
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0][1]).toEqual({ nivel: 'leve' });
+    expect(rows()[0].attributes('data-status')).toBe('done');
+    expect(button('download-one').text()).toBe('Baixar PDF');
+    await button('download-one').trigger('click');
+    expect(clicked).toEqual(['a-menor.pdf']);
+  });
+
+  it('two files: one locked and one broken are explained, the rest still goes through', async () => {
+    const run = vi.fn<(i: VkInput) => Promise<VkItemResult>>(async (i) => {
+      if (i.file?.name === 'trancado.pdf') {
+        return { id: i.id, status: 'locked', error: { code: i.password ? 'wrong-password' : 'locked' } };
+      }
+      if (i.file?.name === 'quebrado.pdf') {
+        return { id: i.id, status: 'error', error: { code: 'quebrado', details: 'xref' } };
+      }
+      return { id: i.id, status: 'ok', name: 'bom.pdf', blob: new Blob(['x']) };
+    });
+    w = mountIt(fakeConfig({ run, errors: ['quebrado'] }));
+    await add(pdf('bom.pdf'), pdf('trancado.pdf'), pdf('quebrado.pdf'));
+    await button('run').trigger('click');
+    await flushPromises();
+    const status = Object.fromEntries(rows().map((r) => [r.attributes('data-file-id'), r.attributes('data-status')]));
+    expect((Object.values(status) as string[]).sort((a, b) => a.localeCompare(b))).toEqual(['done', 'error', 'locked']);
+    expect(w.text()).toContain('o arquivo está quebrado.');
+    expect(w.get('[data-test="locked"]').text()).toBe('1 arquivo precisa de senha');
+    expect(w.get('[data-test="failed"]').text()).toBe('1 arquivo não pôde ser lido');
+    expect(w.find('[data-test="download-one"]').exists()).toBe(true);
+    // unlock with a wrong password: the row says so
+    await w.get('[data-status="locked"] input').setValue('errada');
+    await w.get('[data-status="locked"] [data-test="unlock"]').trigger('click');
+    await flushPromises();
+    expect(run.mock.calls.at(-1)?.[0].password).toBe('errada');
+    expect(w.get('[data-status="locked"]').text()).toContain('senha incorreta');
+  });
+
+  it('changing an option after the result makes it stale: "Processar de novo", no download', async () => {
+    w = mountIt();
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    expect(button('rerun').text()).toBe('Processar de novo');
+    expect(button('stale').text()).toBe('Opções mudaram');
+    expect(w.find('[data-test="rerun"]').exists()).toBe(true);
+    expect(w.find('[data-test="download-one"]').exists()).toBe(false);
+    await button('rerun').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="download-one"]').exists()).toBe(true);
+  });
+
+  it('cancel in the middle aborts the running item and puts it back to pending', async () => {
+    const gate = deferred<VkItemResult>();
+    let signal: AbortSignal | undefined;
+    w = mountIt(fakeConfig({ run: async (_i, _o, ctx) => { signal = ctx.signal; return gate.promise; } }));
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(rows()[0].attributes('data-status')).toBe('running');
+    expect(w.find('[data-file-id] [data-test="remove"]').exists()).toBe(false);
+    expect(w.text()).toContain('Processando 1 de 1…');
+    await button('cancel').trigger('click');
+    await flushPromises();
+    expect(signal?.aborted).toBe(true);
+    expect(rows()[0].attributes('data-status')).toBe('pending');
+    expect(button('run').text()).toBe('Processar');
+  });
+
+  it('asks before leaving while a task runs or results are not downloaded, and not after', async () => {
+    const gate = deferred<VkItemResult>();
+    w = mountIt(fakeConfig({ run: async (i) => { await gate.promise; return { id: i.id, status: 'ok', name: 'a.pdf', blob: new Blob(['x']) }; } }));
+    const leave = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(leave()).toBe(false);
+    await add(pdf());
+    expect(leave()).toBe(false);
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(leave()).toBe(true);
+    gate.resolve({ id: 'x', status: 'ok' });
+    await flushPromises();
+    expect(leave()).toBe(true);
+    await button('download-one').trigger('click');
+    expect(leave()).toBe(false);
+  });
+
+  it('the drop zone grows again only after the last removed row has left', async () => {
+    vi.useFakeTimers();
+    w = mountIt();
+    await add(pdf());
+    await w.get('[data-test="remove"]').trigger('click');
+    expect(w.find('.vk-drop-big').exists()).toBe(false);
+    vi.advanceTimersByTime(1100);
+    await flushPromises();
+    expect(w.find('.vk-drop-big').exists()).toBe(true);
+  });
+
+  it('names the second file when the tool has a secondFile option', () => {
+    w = mountIt(fakeConfig({ options: [{ kind: 'secondFile', key: 'extra' }] }));
+    expect(w.text()).toContain('Outro arquivo');
+    expect(w.text()).toContain('Nenhum arquivo escolhido');
+  });
+
+  it('shows a preview of the first result when the tool asks for one', async () => {
+    w = mountIt(fakeConfig({ preview: 'image' }));
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="preview"] img').exists()).toBe(true);
+  });
+});

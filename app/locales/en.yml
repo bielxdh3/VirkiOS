@@ -10552,7 +10552,8 @@ vkParts:
   action:
     cancel: Cancel
     running: "{action} {n} of {total}…"
-    addFile: Add a file to start.
+    addFile: "Add a {kind} to start."
+    estimate: "{from} → about {to}"
     unlock: Unlock the file to continue.
     needPassword: "{n} file needs a password | {n} files need a password"
     again: "{action} again"
@@ -10597,3 +10598,11 @@ vkParts:
     removeNamed: "Remove {name}"
     removed: "{name} removed"
     stale: out of date, the options changed
+  text:
+    copy: Copy
+    copied: Copied
+    copyFailed: Could not copy automatically. Select the result and copy it.
+    save: Download .txt
+  capability:
+    what: "this browser lacks {list}, which this tool needs."
+    todo: use a recent version of Chrome, Edge or Firefox.

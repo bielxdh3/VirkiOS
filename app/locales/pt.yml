@@ -10706,7 +10706,8 @@ vkParts:
   action:
     cancel: Cancelar
     running: "{action} {n} de {total}…"
-    addFile: Adicione um arquivo para começar.
+    addFile: "Adicione um {kind} para começar."
+    estimate: "{from} → cerca de {to}"
     unlock: Desbloqueie o arquivo para continuar.
     needPassword: "{n} arquivo precisa de senha | {n} arquivos precisam de senha"
     again: "{action} de novo"
@@ -10751,3 +10752,11 @@ vkParts:
     removeNamed: "Remover {name}"
     removed: "{name} removido"
     stale: desatualizado, as opções mudaram
+  text:
+    copy: Copiar
+    copied: Copiado
+    copyFailed: Não deu para copiar automaticamente. Selecione o resultado e copie.
+    save: Baixar .txt
+  capability:
+    what: "este navegador não tem {list}, que esta ferramenta precisa."
+    todo: use uma versão recente do Chrome, Edge ou Firefox.

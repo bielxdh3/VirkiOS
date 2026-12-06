@@ -48,6 +48,10 @@ interface JobRunner<I = unknown> {
   cancel: () => void;
   /** Declares the current options; finished items made with other options become stale. */
   setSignature: (signature: string) => void;
+  /** Puts one item back to pending (e.g. after a password was typed) and forgets its result. */
+  reset: (id: string) => void;
+  /** Puts back an item that was removed, with the result it had. */
+  restore: (item: JobItem<I>) => void;
   /** Sends stale items back to pending so runFrom redoes them. */
   refreshStale: () => void;
   /** e.g. "197 de 200": finished without error, and total. */
@@ -148,6 +152,23 @@ function createJobRunner<I>(options: {
     }
   }
 
+  function reset(id: string) {
+    const item = find(id);
+    if (item && item.status !== 'running') {
+      attempts.set(id, attemptOf(id) + 1);
+      item.status = 'pending';
+      item.progress = 0;
+      item.stale = false;
+      item.result = undefined;
+    }
+  }
+
+  function restore(item: JobItem<I>) {
+    if (!find(item.id)) {
+      items.value.push({ ...item, status: item.status === 'running' ? 'pending' : item.status });
+    }
+  }
+
   function setSignature(next: string) {
     signature = next;
     for (const item of items.value) {
@@ -178,5 +199,5 @@ function createJobRunner<I>(options: {
     };
   }
 
-  return { items, add, remove, runFrom, cancel, setSignature, refreshStale, summary };
+  return { items, add, remove, runFrom, cancel, setSignature, reset, restore, refreshStale, summary };
 }

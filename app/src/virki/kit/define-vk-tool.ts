@@ -1,4 +1,3 @@
-import { defineComponent } from 'vue';
 import type { Component } from 'vue';
 import { defineTool } from '@/tools/tool';
 import type { Tool } from '@/tools/tools.types';
@@ -6,6 +5,7 @@ import { translate as t } from '@/plugins/i18n.plugin';
 import type { EngineId, Capability } from './engines';
 import type { FileAccept, FileLimits } from './file-check';
 import type { JobContext, VkItemResult } from './job-runner';
+import { templateFor } from '../templates';
 
 export { defineVkTool, vkToolConfigs, findMissingI18n, requiredI18nKeys };
 export type { VkToolConfig, VkOption, VkResult, VkTemplate, VkInput, VkRunContext };
@@ -30,6 +30,8 @@ type VkResult = VkItemResult[];
 
 interface VkInput {
   id: string;
+  /** Typed by the user for a locked file. */
+  password?: string;
   file?: File;
   files?: File[];
   text?: string;
@@ -56,19 +58,32 @@ interface VkToolConfig {
   run: (input: VkInput, opts: Record<string, unknown>, ctx: VkRunContext) => Promise<VkItemResult>;
   estimate?: (input: VkInput, opts: Record<string, unknown>) => number;
   capabilities?: Capability[];
-  /** Replaces the template's screen (later tasks provide the templates). */
+  /** Texto template: run while typing (250 ms after the last key) instead of on a button. */
+  live?: boolean;
+  /** Texto template: the tool has no input box (e.g. a generator). */
+  noInput?: boolean;
+  /** Arquivos template: show the first result next to the list. */
+  preview?: 'image' | 'audio' | 'video' | 'pdf';
+  /** Replaces the template's screen. */
   component?: () => Promise<Component>;
 }
 
 const registry = new Map<string, VkToolConfig>();
 const vkToolConfigs = (): VkToolConfig[] => [...registry.values()];
 
-const Placeholder = defineComponent({ name: 'VkToolPlaceholder', render: () => null });
-
 /** Every text a tool must have in pt and en. */
 function requiredI18nKeys(config: VkToolConfig): string[] {
   const p = `tools.${config.id}`;
-  const keys = [`${p}.title`, `${p}.description`];
+  const keys = [`${p}.title`, `${p}.description`, `${p}.action`];
+  if (config.template === 'arquivos') {
+    keys.push(`${p}.running`, `${p}.kind`);
+  }
+  if (config.template === 'texto') {
+    keys.push(`${p}.output.label`);
+    if (!config.noInput) {
+      keys.push(`${p}.input.label`);
+    }
+  }
   const addOption = (o: VkOption) => {
     keys.push(`${p}.options.${o.key}.label`);
     if ('values' in o) {
@@ -114,7 +129,7 @@ function defineVkTool(config: VkToolConfig): Tool {
     path: `/${config.id}`,
     description: t(`tools.${config.id}.description`),
     keywords: config.keywords ?? [config.id],
-    component: config.component ?? (async () => Placeholder),
+    component: config.component ?? templateFor(config),
     icon: config.icon,
     category: config.category,
     source: { original: config.source.original, virki: config.source.virki, license: config.source.license },
