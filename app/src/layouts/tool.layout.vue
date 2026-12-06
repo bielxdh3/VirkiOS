@@ -127,7 +127,8 @@ const linkTheme = useTheme();
 
     <div class="vk-tool-body">
       <div class="tool-layout">
-        <div class="tool-header">
+        <!-- A Virki-made tool (route meta vk) draws its own header in its template, like the approved sketch: one title, not two. -->
+        <div v-if="!route.meta.vk" class="tool-header">
           <div class="header-row">
             <CategoryIcon :category="classified.category" :size="34" solid />
             <div class="header-main">

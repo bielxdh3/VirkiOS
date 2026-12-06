@@ -65,6 +65,14 @@ describe('ToolLayout', () => {
     expect(w.text()).toContain('corpo');
   });
 
+  it('a Virki-made tool (route meta vk) shows one header: the layout keeps the bar but not its own title block', async () => {
+    const { w } = await render({ vk: { template: 'arquivos' } });
+    expect(w.find('[data-test="back"]').exists()).toBe(true);
+    expect(w.find('.tool-header').exists()).toBe(false);
+    expect(w.find('[data-test="fav"]').exists()).toBe(false);
+    expect(w.text()).toContain('corpo');
+  });
+
   it('Voltar goes to the category page when there is no history', async () => {
     const { w, router } = await render();
     await w.get('[data-test="back"]').trigger('click');

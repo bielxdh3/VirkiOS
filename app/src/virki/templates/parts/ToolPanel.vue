@@ -1,9 +1,17 @@
 <script setup lang="ts">
+import { inject } from 'vue';
 import type { Component } from 'vue';
+import { routeLocationKey } from 'vue-router';
+import FavoriteButton from '@/components/FavoriteButton.vue';
+import type { Tool } from '@/tools/tools.types';
 import { useEntrance } from '../../kit/entrance';
 import PrivacyBadge from './PrivacyBadge.vue';
 
 defineProps<{ title: string; description: string; icon?: Component }>();
+
+// On a real tool route the header also carries the favourite button (the layout no longer draws its own header for these).
+const route = inject(routeLocationKey, null);
+const favourite = computed(() => (route?.meta?.isTool ? ({ name: String(route.meta.name), path: route.path } as Tool) : null));
 
 const root = ref<HTMLElement>();
 const entrance = useEntrance(root);
@@ -18,10 +26,11 @@ onMounted(() => {
   <div ref="root" class="vk-tool">
     <header class="vk-tool-head vk-a">
       <div v-if="icon" class="vk-tool-icon vk-nod" aria-hidden="true"><component :is="icon" /></div>
-      <div>
+      <div class="vk-tool-title">
         <h1>{{ title }}</h1>
         <p>{{ description }} <PrivacyBadge /></p>
       </div>
+      <FavoriteButton v-if="favourite" :tool="favourite" class="vk-tool-fav" />
     </header>
     <section class="vk-panel vk-a"><slot /></section>
   </div>
@@ -40,6 +49,11 @@ onMounted(() => {
   gap: 16px;
   align-items: center;
   margin-bottom: 28px;
+}
+
+.vk-tool-title {
+  flex: 1;
+  min-width: 0;
 }
 
 .vk-tool-icon {
