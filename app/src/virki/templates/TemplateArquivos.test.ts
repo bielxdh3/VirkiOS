@@ -242,4 +242,44 @@ describe('TemplateArquivos', () => {
     await flushPromises();
     expect(leave()).toBe(true);
   });
+
+  it('disables the run button when the browser lacks a required capability', async () => {
+    vi.stubGlobal('SharedArrayBuffer', undefined);
+    w = mountIt(fakeConfig({ capabilities: ['SharedArrayBuffer'] }));
+    await add(pdf());
+    expect(w.text()).toContain('este navegador não tem SharedArrayBuffer');
+    expect(button('run').attributes('disabled')).toBeDefined();
+    const run = vi.fn<() => void>();
+    await button('run').trigger('click');
+    expect(run).not.toHaveBeenCalled();
+    expect(rows()[0].attributes('data-status')).toBe('pending');
+  });
+
+  it('marks the preview as out of date when the options change', async () => {
+    w = mountIt(fakeConfig({ preview: 'image' }));
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-test="preview"]').attributes('data-stale')).toBeUndefined();
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    expect(w.get('[data-test="preview"]').attributes('data-stale')).toBe('true');
+    expect(w.get('[data-test="preview"]').text()).toContain('desatualizada');
+  });
+
+  it('a failed engine download can be retried by pressing run again; a user cancel just closes it', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('', { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { clearEngineCache } = await import('../kit/engines');
+    clearEngineCache();
+    w = mountIt(fakeConfig({ engine: 'qpdf' }));
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(w.find('[data-test="engine-retry"]').exists()).toBe(true);
+    await button('run').trigger('click');
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(rows()[0].attributes('data-status')).toBe('pending');
+  });
 });

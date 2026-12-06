@@ -10607,3 +10607,5 @@ vkParts:
   capability:
     what: "this browser lacks {list}, which this tool needs."
     todo: use a recent version of Chrome, Edge or Firefox.
+  preview:
+    stale: Preview out of date, the options changed

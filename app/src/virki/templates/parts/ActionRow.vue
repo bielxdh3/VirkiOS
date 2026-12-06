@@ -31,8 +31,10 @@ const props = withDefaults(
     estimate?: string;
     /** Total files in the list (locked ones included). */
     files?: number;
+    /** The tool cannot run here (e.g. a missing browser capability): the run buttons stay disabled. */
+    blocked?: boolean;
   }>(),
-  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, stale: false, busy: false, current: 0, total: 0, running: undefined, estimate: undefined },
+  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, blocked: false, stale: false, busy: false, current: 0, total: 0, running: undefined, estimate: undefined },
 );
 const emit = defineEmits<{ (e: 'run'): void; (e: 'cancel'): void; (e: 'download-all'): void; (e: 'download-zip'): void; (e: 'download-one'): void }>();
 
@@ -65,7 +67,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
     </template>
 
     <template v-else-if="stale">
-      <n-button type="primary" data-test="rerun" @click="emit('run')">
+      <n-button type="primary" :disabled="blocked" data-test="rerun" @click="emit('run')">
         <template #icon><Refresh /></template>
         {{ t('vkParts.action.again', { action }) }}
       </n-button>
@@ -84,7 +86,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
         <n-button type="primary" data-test="download-zip" @click="emit('download-zip')"><template #icon><FileZip /></template>{{ t('vkParts.action.downloadZip') }}</n-button>
         <n-button data-test="download-all" @click="emit('download-all')"><template #icon><Download /></template>{{ t('vkParts.action.downloadAll') }}</n-button>
       </template>
-      <n-button v-if="pending" :type="done ? 'default' : 'primary'" data-test="run" @click="emit('run')">
+      <n-button v-if="pending" :type="done ? 'default' : 'primary'" :disabled="blocked" data-test="run" @click="emit('run')">
         <template #icon><Bolt /></template>
         {{ done ? t('vkParts.action.newOnes', { action }) : action }}
       </n-button>

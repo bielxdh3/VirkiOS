@@ -10761,3 +10761,5 @@ vkParts:
   capability:
     what: "este navegador não tem {list}, que esta ferramenta precisa."
     todo: use uma versão recente do Chrome, Edge ou Firefox.
+  preview:
+    stale: Prévia desatualizada, as opções mudaram

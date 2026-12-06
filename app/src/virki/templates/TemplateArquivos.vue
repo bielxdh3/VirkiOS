@@ -135,6 +135,7 @@ const busy = computed(() => active.value > 0);
 const runIds = ref<string[]>([]);
 const runTotal = computed(() => runIds.value.filter((id) => job(id)).length);
 const engineOpen = ref(false);
+const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 const finished = computed(() => runIds.value.filter((id) => job(id) && !['pending', 'running'].includes(job(id)!.status)).length);
 const current = computed(() => Math.max(1, Math.min(runTotal.value, finished.value + 1)));
 
@@ -147,14 +148,17 @@ async function execute(ids?: string[]) {
     active.value--;
   }
 }
+const engineKey = ref(0);
 function start() {
-  if (busy.value) {
+  if (busy.value || missing.value.length) {
     return;
   }
   runner.refreshStale();
   runIds.value = runner.items.value.filter((i) => i.status === 'pending').map((i) => i.id);
   forgetDownloads(runIds.value);
   if (props.config.engine) {
+    // A new key restarts the loader, so pressing run again retries a failed download.
+    engineKey.value++;
     engineOpen.value = true;
     return;
   }
@@ -261,18 +265,18 @@ onUnmounted(() => previewUrl.value && URL.revokeObjectURL(previewUrl.value));
 const ghosts = ref(0);
 const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
 
-const missing = computed(() => missingCapabilities(props.config.capabilities ?? []));
 </script>
 
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <WhyBox v-if="missing.length" :what="t('vkParts.capability.what', { list: missing.join(', ') })" :todo="t('vkParts.capability.todo')" role="alert" tone="warn" />
-    <EngineLoader v-if="engineOpen && config.engine" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
 
     <DropZone :big="big" :accept="config.accept" :limits="config.limits" :multiple="config.limits?.maxFiles !== 1" @files="onFiles" />
     <FileList :items="items" @update:items="onItems" @download="downloadRow" @unlock="unlock" @ghosts="ghosts = $event" />
 
-    <div v-if="previewUrl" class="vk-preview" data-test="preview">
+    <div v-if="previewUrl" class="vk-preview" :class="{ 'vk-preview-stale': stale }" data-test="preview" :data-stale="stale ? 'true' : undefined">
+      <span v-if="stale" class="vk-preview-note">{{ t('vkParts.preview.stale') }}</span>
       <img v-if="config.preview === 'image'" :src="previewUrl" :alt="tool('title')">
       <audio v-else-if="config.preview === 'audio'" :src="previewUrl" controls />
       <video v-else-if="config.preview === 'video'" :src="previewUrl" controls />
@@ -292,6 +296,7 @@ const missing = computed(() => missingCapabilities(props.config.capabilities ?? 
       :failed="failed"
       :locked="locked"
       :stale="stale"
+      :blocked="missing.length > 0"
       :busy="busy"
       :current="current"
       :total="runTotal"
@@ -313,6 +318,26 @@ const missing = computed(() => missingCapabilities(props.config.capabilities ?? 
   background: var(--vk-surface);
   border: 1px solid var(--vk-border);
   border-radius: var(--vk-radius);
+}
+
+.vk-preview {
+  position: relative;
+}
+
+.vk-preview-stale > :not(.vk-preview-note) {
+  opacity: 0.45;
+}
+
+.vk-preview-note {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 1;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--vk-warn);
+  background: var(--vk-sidebar);
+  border-radius: 6px;
 }
 
 .vk-preview img,
