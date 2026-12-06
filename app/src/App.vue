@@ -7,6 +7,7 @@ import BaseLayout from './layouts/base.layout.vue';
 import { layouts } from './layouts';
 import { useStyleStore } from './stores/style.store';
 import { useAppTheme } from './ui/theme/themes';
+import VkToasts from './virki/kit/VkToasts.vue';
 import { getITToolsSetting } from './composable/queryParams';
 
 const route = useRoute();
@@ -61,6 +62,7 @@ syncRef(locale, useStorage('locale', locale));
             </component>
           </BaseLayout>
         </div>
+        <VkToasts />
       </NNotificationProvider>
     </NMessageProvider>
   </n-config-provider>

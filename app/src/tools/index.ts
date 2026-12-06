@@ -29,7 +29,10 @@ const [filterConfig, externalTools, { toolsSettings, isOfflineMode }] = await Pr
   import('@/tools-settings'),
 ]);
 
-const allModules: ToolWithCategory[] = [...Object.values(modules), ...(subAppTools as unknown as ToolWithCategory[])];
+// The route path does not always match the folder (json-viewer lives at /json-prettify), so remember the folder.
+const folderModules = Object.entries(modules).map(([file, tool]) => ({ ...tool, folder: file.split('/')[1] }));
+
+const allModules: ToolWithCategory[] = [...folderModules, ...(subAppTools as unknown as ToolWithCategory[])];
 
 // markdown-it (and its dependency tree) is only needed when a deployment actually
 // configures external tools, so it stays out of the startup bundle.

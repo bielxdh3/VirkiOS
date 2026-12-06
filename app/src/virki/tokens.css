@@ -8,13 +8,34 @@
   --vk-text-2: #9AA0AA;
   --vk-brand: #4FA8FF;
   --vk-sidebar-width: 248px;
-  --vk-font: Inter, system-ui, sans-serif;
+  --vk-font: 'Sora', system-ui, sans-serif;
+  --vk-fs: 14px;
+  --vk-ease: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --vk-ok: #5FD38D;
+  --vk-warn: #F0A35E;
+  --vk-surface-2: #30343F;
+  --vk-radius: 10px;
   --vk-font-mono: 'JetBrains Mono', monospace;
+}
+
+/* Light theme: the pre-paint script and the style store put .dark on <html> for dark mode. */
+html:not(.dark) {
+  --vk-bg: #F1F5F9;
+  --vk-sidebar: #FFFFFF;
+  --vk-surface: #F8FAFC;
+  --vk-surface-active: #E8EDF4;
+  --vk-border: #E2E8F0;
+  --vk-surface-2: #CBD5E1;
+  --vk-text: #1E293B;
+  --vk-text-2: #64748B;
+  --vk-brand: #1F7ADB;
+  --vk-ok: #1E9E57;
+  --vk-warn: #C26A12;
 }
 
 body {
   font-family: var(--vk-font);
-  font-size: 14px;
+  font-size: var(--vk-fs);
 }
 
 .vk-enter {
@@ -25,4 +46,111 @@ body {
   padding: 3px 8px;
   border-radius: 6px;
   font-weight: 600;
+}
+
+/* Motion preferences (prefs.store.ts sets one of these classes on <html>).
+   Entrance effects and particles mark themselves with data-vk-entrance / data-vk-particles. */
+html.vk-motion-reduzidas *,
+html.vk-motion-reduzidas *::before,
+html.vk-motion-reduzidas *::after {
+  transition-duration: 0.15s !important;
+  animation-duration: 0.15s !important;
+  scroll-behavior: auto !important;
+}
+
+html.vk-motion-reduzidas [data-vk-entrance],
+html.vk-motion-reduzidas [data-vk-particles] {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1;
+}
+
+html.vk-motion-reduzidas [data-vk-particles] {
+  display: none !important;
+}
+
+html.vk-motion-desligadas *,
+html.vk-motion-desligadas *::before,
+html.vk-motion-desligadas *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Select option with a secondary text on the right (see virki/kit/select-label.ts) */
+.vk-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  white-space: nowrap;
+}
+
+.vk-opt small {
+  color: var(--vk-text-2);
+  font-size: 11.5px;
+}
+
+/* Select menus (naive-ui) get the strong border of the approved sketch; the popover is teleported, so it is global. */
+.n-base-select-menu {
+  border: 1px solid var(--vk-surface-2);
+}
+
+/* Soft entrance (kit/entrance.ts): blocks marked .vk-a rise in one after the other. The animation is decoration only:
+   .vk-go-done (set by a timer after 2 s) switches it off and leaves everything visible. */
+.vk-go-soft .vk-a {
+  animation: vk-soft 0.55s var(--vk-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.vk-go-soft .vk-nod {
+  animation: vk-soft 0.55s var(--vk-ease) both, vk-nod 0.7s 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.vk-go-done .vk-a,
+.vk-go-done .vk-nod {
+  animation: none !important;
+  opacity: 1;
+}
+
+html.vk-motion-reduzidas .vk-a,
+html.vk-motion-desligadas .vk-a,
+html.vk-motion-reduzidas .vk-nod,
+html.vk-motion-desligadas .vk-nod {
+  animation: none !important;
+  opacity: 1;
+}
+
+@keyframes vk-soft {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vk-nod {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: rotate(-6deg) translateY(-2px);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+}
+
+/* Text for screen readers only (live regions, hidden markers). */
+.vk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

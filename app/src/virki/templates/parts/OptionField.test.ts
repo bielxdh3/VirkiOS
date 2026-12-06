@@ -1,0 +1,57 @@
+// @vitest-environment jsdom
+import { mount } from '@vue/test-utils';
+import { createI18n } from 'vue-i18n';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
+import type { VkOption } from '../../kit/define-vk-tool';
+import OptionField from './OptionField.vue';
+import { setup } from './test-utils';
+
+const messages = {
+  pt: { tools: { x: { options: { k: { label: 'Rótulo do campo', values: { a: 'A', b: 'B' } } } } } },
+};
+
+const kinds: [string, VkOption, unknown][] = [
+  ['text', { kind: 'text', key: 'k' }, 'oi'],
+  ['textarea', { kind: 'textarea', key: 'k' }, 'oi'],
+  ['password', { kind: 'password', key: 'k' }, 'oi'],
+  ['pageRange', { kind: 'pageRange', key: 'k' }, '1-2'],
+  ['timeRange', { kind: 'timeRange', key: 'k' }, '0:10'],
+  ['rows', { kind: 'rows', key: 'k' }, '1'],
+  ['number', { kind: 'number', key: 'k' }, 3],
+  ['select', { kind: 'select', key: 'k', values: ['a', 'b'] }, 'a'],
+  ['range', { kind: 'range', key: 'k', min: 0, max: 10 }, 4],
+  ['color', { kind: 'color', key: 'k' }, '#ff0000'],
+  ['datetime', { kind: 'datetime', key: 'k' }, null],
+  ['toggle', { kind: 'toggle', key: 'k' }, true],
+];
+
+const mountField = (option: VkOption, modelValue: unknown) =>
+  mount(OptionField, { props: { toolId: 'x', option, modelValue }, attachTo: document.body, global: { plugins: [createI18n({ legacy: false, locale: 'pt', messages } as never)] } });
+
+// What a keyboard user can land on inside the field (the hidden file input and the segmented radios are not part of this).
+const focusables = (root: Element) =>
+  [...root.querySelectorAll<HTMLElement>('input:not([type="hidden"]):not([type="file"]), textarea, [role="slider"], [tabindex]:not([tabindex="-1"])')];
+
+const named = (el: HTMLElement, root: Element) => {
+  const by = el.getAttribute('aria-labelledby');
+  return Boolean(el.getAttribute('aria-label')) || Boolean(by && by.split(' ').every((id) => root.ownerDocument.getElementById(id)?.textContent?.trim()));
+};
+
+beforeEach(setup);
+
+describe('OptionField: every focusable control has an accessible name', () => {
+  it.each(kinds)('%s', async (_name, option, value) => {
+    const w = mountField(option, value);
+    await nextTick();
+    await nextTick();
+    const found = focusables(w.element);
+    expect(found.length).toBeGreaterThan(0);
+    for (const el of found) {
+      expect(named(el, w.element), `${el.tagName}.${el.className} has no name`).toBe(true);
+    }
+    // and the name is the label of the field
+    expect(w.text()).toContain('Rótulo do campo');
+    w.unmount();
+  });
+});

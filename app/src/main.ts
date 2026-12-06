@@ -16,6 +16,10 @@ import 'katex/dist/katex.min.css';
 
 import 'virtual:uno.css';
 
+import '@fontsource/sora/400.css';
+import '@fontsource/sora/500.css';
+import '@fontsource/sora/600.css';
+import '@fontsource/sora/700.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -34,6 +38,7 @@ import { toolsSettings } from './tools-settings';
 
 import store from './tools/pomodoro-timer/app/store';
 import { isStandalone } from './virki/download/standalone';
+import { usePrefsStore } from './virki/kit/prefs.store';
 
 window.addEventListener('vite:preloadError', (event: Event) => {
   // A downloaded page has every chunk inline: reloading cannot fix anything and would loop.
@@ -101,6 +106,7 @@ app.config.globalProperties.$itToolsSettings = toolsSettings;
 
 app.use(LoadingPlugin);
 app.use(createPinia());
+usePrefsStore();
 app.use(createHead());
 app.use(i18nPlugin);
 app.use(router);

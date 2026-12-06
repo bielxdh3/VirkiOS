@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { createPinia, setActivePinia } from 'pinia';
+import { useStyleStore } from '@/stores/style.store';
 
 vi.mock('@/tools/tools.store', () => ({
   useToolStore: () => ({
@@ -13,6 +15,9 @@ vi.mock('@/tools/tools.store', () => ({
     ],
   }),
 }));
+
+import { createI18n } from 'vue-i18n';
+import pt from '../../locales/pt.yml';
 
 import VirkiSidebar from './VirkiSidebar.vue';
 
@@ -26,7 +31,8 @@ async function render(path: string, meta?: Record<string, unknown>) {
     ],
   });
   await router.push(path);
-  return mount(VirkiSidebar, { global: { plugins: [router] } });
+  setActivePinia(createPinia());
+  return mount(VirkiSidebar, { global: { plugins: [router, createI18n({ legacy: false, locale: 'pt', messages: { pt } } as never)] } });
 }
 
 describe('VirkiSidebar', () => {
@@ -58,5 +64,11 @@ describe('VirkiSidebar', () => {
     const w = await render('/');
     expect(w.text()).toContain('Tudo roda no seu navegador');
     expect(w.find('[aria-label="Virki OS"]').exists()).toBe(true);
+  });
+
+  it('opens the preferences drawer from the foot of the sidebar', async () => {
+    const w = await render('/');
+    await w.get('[data-test="sidebar-prefs"]').trigger('click');
+    expect(useStyleStore().isPrefsOpen).toBe(true);
   });
 });

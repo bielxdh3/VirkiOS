@@ -111,6 +111,119 @@ search:
   label: Pesquisar
   placeholder: Digite para pesquisar uma ferramenta ou um comando...
 tools:
+  vk-galeria-texto:
+    title: "Texto em maiúsculas"
+    description: "Demonstração do modelo Texto: digite e o resultado aparece ao lado, sem botão."
+    action: "Converter"
+    input:
+      label: "Texto de entrada"
+      placeholder: "Digite algo aqui"
+    output:
+      label: "Resultado"
+    options:
+      modo:
+        label: "Modo"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+    errors:
+      quebrado:
+        what: "este arquivo de teste foi marcado como quebrado."
+        todo: "é só uma demonstração: escolha outro arquivo."
+  vk-galeria-arquivos:
+    title: "Comprimir (demonstração)"
+    description: "Demonstração do modelo Arquivos: adicione PDFs; nomes que começam com \"trancado\", \"quebrado\" ou \"igual\" mostram os outros casos."
+    action: "Comprimir"
+    running: "Comprimindo"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+      cinza:
+        label: "Converter para tons de cinza"
+      qualidade:
+        label: "Qualidade das imagens"
+    advanced:
+      imagens: "Imagens"
+    errors:
+      quebrado:
+        what: "este arquivo de teste foi marcado como quebrado."
+        todo: "é só uma demonstração: escolha outro arquivo."
+  vk-galeria-juntar:
+    title: "Juntar (demonstração)"
+    description: "Demonstração do modelo Juntar: adicione 2 ou mais PDFs e mude a ordem."
+    action: "Juntar"
+    running: "Juntando"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+  vk-galeria-paginas:
+    title: "Páginas (demonstração)"
+    description: "Demonstração do modelo Páginas: veja as miniaturas, selecione, gire, apague e reordene."
+    action: "Aplicar"
+    running: "Aplicando"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+  vk-galeria-visual:
+    title: "Recortar (demonstração)"
+    description: "Demonstração do modelo Visual: escolha uma imagem e mexa na área de recorte."
+    action: "Recortar"
+    running: "Recortando"
+    kind: "imagem"
+    options:
+      nivel:
+        label: "Nível"
+        hint: "O menor arquivo possível. Pode perder bastante qualidade."
+        hints:
+          leve: "Reduz pouco e mantém a qualidade."
+          forte: "O menor arquivo possível. Pode perder bastante qualidade."
+        values:
+          leve: "Leve"
+          forte: "Forte"
+  vk-galeria-dados:
+    title: "Editar tabela (demonstração)"
+    description: "Demonstração do modelo Dados: abra um CSV, edite as células e salve."
+    action: "Salvar alterações"
+    running: "Salvando"
+    kind: "CSV"
+    errors:
+      quebrado:
+        what: "este arquivo de teste foi marcado como quebrado."
+        todo: "é só uma demonstração: escolha outro arquivo."
+  vk-galeria-visualizador:
+    title: "Visualizador (demonstração)"
+    description: "Demonstração do modelo Visualizador: abra um PDF e use a barra de ferramentas."
+    modes:
+      girar: "Girar (demonstração)"
+      busca: "Buscar (demonstração)"
   crop-image:
     title: Recortar imagem
     description: Recortar, redimensionar e rotacionar imagens com cores de fundo
@@ -10635,3 +10748,198 @@ analogSignalConverter:
     formula-value: valor
     formula-signal: sinal
     column-percent: Faixa
+prefs:
+  open: Preferências
+  title: Preferências
+  close: Fechar
+  font: Fonte
+  fontHint: Cada fonte aparece escrita na própria letra. Só a que você escolher é baixada.
+  fontSystem: Fonte do sistema
+  fontNotes:
+    padrao: padrão
+    leitura-facil: leitura fácil
+  textSize:
+    label: Tamanho do texto
+    pequeno: Pequeno
+    normal: Normal
+    grande: Grande
+  motion:
+    label: Animações
+    completas: Completas
+    reduzidas: Reduzidas
+    desligadas: Desligadas
+    hint: Reduzidas tiram a entrada e as partículas. Desligadas param todo o movimento.
+  advanced:
+    label: Ao abrir "Avançado"
+    rolar: Rolar até as opções
+    ficar: Ficar no lugar
+  reset: Restaurar padrão
+toolPage:
+  back: Voltar
+  codeOriginal: Código original
+  codeVirki: Código do Virki
+  categories: Categorias
+  menu: Menu
+  home: Início
+  search: Buscar ferramenta
+toasts:
+  region: Avisos
+  undo: Desfazer
+  close: Fechar aviso
+vkParts:
+  privacy: Processado no seu aparelho
+  why:
+    what: "O que aconteceu:"
+    todo: "O que fazer:"
+    copy: Copiar detalhes técnicos
+    copied: Copiado
+    copyFailed: "Não deu para copiar automaticamente. Selecione e copie: {text}"
+  engine:
+    failWhat: não foi possível baixar {name}. Pode ser a internet ou o arquivo do motor não estar disponível agora.
+    failTodo: confira sua conexão e tente de novo. Se continuar, avise quem mantém o Virki. Nada foi enviado nem alterado nos seus arquivos.
+    retry: Tentar de novo
+    needs: "Esta ferramenta precisa baixar {name} ({size}) uma vez. Depois ele fica guardado no seu aparelho."
+    progress: Progresso do download
+    cancel: Cancelar
+    names:
+      pymupdf: o motor de PDF
+      ghostscript: o Ghostscript
+      cpdf: o motor de PDF leve
+      qpdf: o QPDF
+      libreoffice: o LibreOffice
+      tesseract: o leitor de texto em imagens
+      ffmpeg: o conversor de vídeo e áudio
+  field:
+    chooseFile: Escolher arquivo
+    noFile: Nenhum arquivo escolhido
+  advanced:
+    title: Avançado
+    count: "{n} ajuste | {n} ajustes"
+    region: Opções avançadas
+  action:
+    cancel: Cancelar
+    running: "{action} {n} de {total}…"
+    addFile: "Adicione um {kind} para começar."
+    estimate: "{from} → cerca de {to}"
+    unlock: Desbloqueie o arquivo para continuar.
+    needPassword: "{n} arquivo precisa de senha | {n} arquivos precisam de senha"
+    again: "{action} de novo"
+    optionsChanged: Opções mudaram
+    downloadOne: "Baixar {kind}"
+    downloadAll: Baixar todos
+    downloadZip: Baixar em .zip
+    newOnes: "{action} os novos"
+    failed: "{n} arquivo não pôde ser lido | {n} arquivos não puderam ser lidos"
+  drop:
+    prompt: Arraste arquivos aqui ou
+    choose: escolha arquivos
+    wrongOne: "\"{name}\" não é um tipo aceito aqui e foi ignorado."
+    wrongMany: "{n} arquivos não são de um tipo aceito aqui e foram ignorados."
+    bigOne: "\"{name}\" é grande demais para esta ferramenta e foi ignorado."
+    bigMany: "{n} arquivos são grandes demais para esta ferramenta e foram ignorados."
+    tooMany: "Esta ferramenta aceita até {max} arquivos de uma vez. Os outros foram ignorados."
+  locked:
+    tag: protegido por senha
+    wrong: senha incorreta
+    what: quem criou este arquivo trancou ele com uma senha. Sem ela, nenhum programa consegue ler o conteúdo.
+    todo: digite a senha e clique em Desbloquear. Ela é usada só aqui no seu aparelho e não é enviada a lugar nenhum. Os outros arquivos continuam normalmente.
+    wrongWhat: a senha digitada não abre este arquivo.
+    wrongTodo: confira maiúsculas, minúsculas e espaços. Se não souber a senha, peça a quem te mandou o arquivo.
+    placeholder: Senha do arquivo
+    label: "Senha de {name}"
+    unlock: Desbloquear
+  same:
+    tag: mantido igual
+    what: processar deixaria este arquivo maior do que já é, porque ele já estava otimizado.
+    todo: nada. Você recebe o original, sem perder nada.
+  error:
+    tag: não deu para ler
+    what: este arquivo parece estar danificado ou incompleto, por exemplo um download que parou no meio.
+    todo: abra o arquivo original e baixe de novo. Se não tiver outro, tente consertar o arquivo e processe de novo.
+  file:
+    list: Arquivos
+    working: Trabalhando
+    download: Baixar este arquivo
+    downloadNamed: "Baixar {name}"
+    remove: Remover
+    removeNamed: "Remover {name}"
+    removed: "{name} removido"
+    stale: desatualizado, as opções mudaram
+  text:
+    changed: O texto ou as opções mudaram
+    copy: Copiar
+    copied: Copiado
+    copyFailed: Não deu para copiar automaticamente. Selecione o resultado e copie.
+    save: Baixar .txt
+  capability:
+    what: "este navegador não tem {list}, que esta ferramenta precisa."
+    todo: use uma versão recente do Chrome, Edge ou Firefox.
+  preview:
+    stale: Prévia desatualizada, as opções mudaram
+  sortable:
+    list: Lista ordenável
+    up: "Subir {name}"
+    down: "Descer {name}"
+    drag: Arraste para mudar a ordem
+    handle: "{name}, posição {n} de {total}. Alt com seta para cima ou para baixo muda a ordem."
+    moved: "{name} agora está na posição {n} de {total}"
+  juntar:
+    list: Arquivos na ordem em que serão juntados
+    needTwo: Adicione pelo menos 2 arquivos para juntar.
+  pages:
+    deleted: "Página {n} apagada"
+    unlockFirst: tire a senha com outra ferramenta e abra o arquivo de novo.
+    grid: Páginas do documento
+    range: Páginas selecionadas
+    rangePlaceholder: "Ex.: 1-3,5"
+    rangeHint: "{n} de {total} páginas selecionadas. Escreva intervalos como 1-3,5 ou clique nas páginas."
+    invalid: "Não entendi: {list}. Use números de 1 a {total}, como 1-3,5."
+    select: "Selecionar a página {n}"
+    rotate: "Girar a página {n}"
+    delete: "Apagar a página {n}"
+    left: "Mover a página {n} para antes"
+    right: "Mover a página {n} para depois"
+  visual:
+    unreadableWhat: este arquivo não abriu como imagem.
+    unreadableTodo: confira se o arquivo é mesmo uma imagem e escolha outro.
+    before: Antes
+    after: Depois
+    compare: Comparar antes e depois
+    beforeAlt: "Imagem original {name}"
+    afterAlt: Resultado
+    crop: Área de recorte
+    cropValue: "Esquerda {x}, topo {y}, largura {w}, altura {h}"
+    cropHint: "Arraste a área ou as bolinhas. Com o teclado, as setas movem a área, Shift com as setas muda o tamanho e Ctrl faz passos maiores."
+  data:
+    discardTitle: "Abrir {name} e perder as alterações?"
+    discardText: Você tem alterações não salvas na tabela atual. Se abrir o outro arquivo agora, elas serão perdidas. Salve primeiro se quiser guardá-las.
+    keep: Continuar editando
+    discard: Descartar e abrir o outro
+    dirty: Alterações não salvas
+    edit: "Editar {column}, linha {row}: {value}"
+    empty: vazio
+    table: Tabela de dados
+    unreadableWhat: o Virki não conseguiu ler este arquivo como tabela.
+    unreadableTodo: confira se o arquivo é do tipo certo e não está cortado, e tente de novo.
+  viewer:
+    toolbar: Barra de ferramentas do visualizador
+    zoomIn: Aumentar
+    zoomOut: Diminuir
+    zoom: "Zoom {n}%"
+    pages: "{n} página | {n} páginas"
+    page: "Página {n}"
+    modeFailedWhat: este botão não conseguiu fazer o que devia.
+    modeFailedTodo: tente de novo. Se continuar, o arquivo pode estar com problema; o resto do visualizador segue funcionando.
+vkGallery:
+  title: Galeria dos modelos
+  intro: Uma demonstração de cada modelo de tela, com lógica de mentira. Só existe em desenvolvimento.
+  nav: Modelos
+  replay: Rever entrada
+  templates:
+    texto: Texto
+    arquivos: Arquivos
+    juntar: Juntar
+    paginas: Páginas
+    visual: Visual
+    dados: Dados
+    visualizador: Visualizador

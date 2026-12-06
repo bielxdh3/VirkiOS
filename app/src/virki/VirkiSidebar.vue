@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import LayoutGrid from '~icons/tabler/layout-grid';
+import Settings from '~icons/tabler/settings';
 import ShieldCheck from '~icons/tabler/shield-check';
 import { RouterLink, useRoute } from 'vue-router';
 import CategoryIcon from './CategoryIcon.vue';
 import logoUrl from './logo.svg?url';
 import { CATEGORIES, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
+import { useStyleStore } from '@/stores/style.store';
 import { useToolStore } from '@/tools/tools.store';
 
+const { t } = useI18n();
 const route = useRoute();
+const styleStore = useStyleStore();
 const toolStore = useToolStore();
 
 const groups = computed(() => groupByTaxonomy(toolStore.tools.map((tool) => ({ path: tool.path, category: tool.rawCategory ?? tool.category }))));
@@ -40,7 +44,7 @@ const isHome = computed(() => route.path === '/');
 </script>
 
 <template>
-  <nav class="vk-sidebar" aria-label="Categorias">
+  <nav class="vk-sidebar" :aria-label="t('toolPage.categories')">
     <RouterLink to="/" class="logo">
       <img :src="logoUrl" alt="Virki OS" aria-label="Virki OS" width="140" height="37">
     </RouterLink>
@@ -83,6 +87,11 @@ const isHome = computed(() => route.path === '/');
         </div>
       </template>
     </div>
+
+    <button type="button" class="prefs-item" data-test="sidebar-prefs" @click="styleStore.isPrefsOpen = true">
+      <span class="tile all"><Settings /></span>
+      <span class="label">{{ t('prefs.open') }}</span>
+    </button>
 
     <div class="footer">
       <span class="pill">
@@ -195,6 +204,31 @@ const isHome = computed(() => route.path === '/');
 .subitem.active {
   color: var(--cat);
   background: color-mix(in srgb, var(--cat) 12%, transparent);
+}
+
+.prefs-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--vk-text-2);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.prefs-item:hover {
+  background: var(--vk-surface);
+  color: var(--vk-text);
+}
+
+.prefs-item:focus-visible {
+  outline: 2px solid var(--vk-brand);
+  outline-offset: 2px;
 }
 
 .footer {

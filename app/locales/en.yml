@@ -126,6 +126,119 @@ home:
         developers & people working in IT.
       it-tools-handy-online-tools-for-developers: Virki OS - Handy online tools for developers
 tools:
+  vk-galeria-texto:
+    title: "Uppercase text"
+    description: "Demo of the Text template: type and the result appears below, no button."
+    action: "Convert"
+    input:
+      label: "Input text"
+      placeholder: "Type something here"
+    output:
+      label: "Result"
+    options:
+      modo:
+        label: "Mode"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+    errors:
+      quebrado:
+        what: "this test file was marked as broken."
+        todo: "it is only a demo: pick another file."
+  vk-galeria-arquivos:
+    title: "Compress (demo)"
+    description: "Demo of the Files template: add PDFs; names starting with \"trancado\", \"quebrado\" or \"igual\" show the other cases."
+    action: "Compress"
+    running: "Compressing"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+      cinza:
+        label: "Convert to grayscale"
+      qualidade:
+        label: "Image quality"
+    advanced:
+      imagens: "Images"
+    errors:
+      quebrado:
+        what: "this test file was marked as broken."
+        todo: "it is only a demo: pick another file."
+  vk-galeria-juntar:
+    title: "Merge (demo)"
+    description: "Demo of the Merge template: add 2 or more PDFs and change the order."
+    action: "Merge"
+    running: "Merging"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+  vk-galeria-paginas:
+    title: "Pages (demo)"
+    description: "Demo of the Pages template: see the thumbnails, select, rotate, delete and reorder."
+    action: "Apply"
+    running: "Applying"
+    kind: "PDF"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+  vk-galeria-visual:
+    title: "Crop (demo)"
+    description: "Demo of the Visual template: pick an image and move the crop area."
+    action: "Crop"
+    running: "Cropping"
+    kind: "image"
+    options:
+      nivel:
+        label: "Level"
+        hint: "The smallest file possible. It may lose a lot of quality."
+        hints:
+          leve: "Reduces little and keeps the quality."
+          forte: "The smallest file possible. It may lose a lot of quality."
+        values:
+          leve: "Light"
+          forte: "Strong"
+  vk-galeria-dados:
+    title: "Edit table (demo)"
+    description: "Demo of the Data template: open a CSV, edit the cells and save."
+    action: "Save changes"
+    running: "Saving"
+    kind: "CSV"
+    errors:
+      quebrado:
+        what: "this test file was marked as broken."
+        todo: "it is only a demo: pick another file."
+  vk-galeria-visualizador:
+    title: "Viewer (demo)"
+    description: "Demo of the Viewer template: open a PDF and use the toolbar."
+    modes:
+      girar: "Rotate (demo)"
+      busca: "Search (demo)"
   crop-image:
     title: Crop image
     description: Crop, resize, and rotate images with custom background colors.
@@ -10481,3 +10594,198 @@ collapsibleToolMenu:
     collapsing: Collapsing...
     collapse-all-tools: Collapse All Tools
     expand-all-tools: Expand All Tools
+prefs:
+  open: Preferences
+  title: Preferences
+  close: Close
+  font: Font
+  fontSystem: System font
+  fontHint: Each font is shown in its own typeface. Only the one you pick is downloaded.
+  fontNotes:
+    padrao: default
+    leitura-facil: easy reading
+  textSize:
+    label: Text size
+    pequeno: Small
+    normal: Normal
+    grande: Large
+  motion:
+    label: Animations
+    completas: Full
+    reduzidas: Reduced
+    desligadas: Off
+    hint: Reduced removes entrance effects and particles. Off stops all motion.
+  advanced:
+    label: When opening "Advanced"
+    rolar: Scroll to the options
+    ficar: Stay in place
+  reset: Restore defaults
+toolPage:
+  back: Back
+  codeOriginal: Original code
+  codeVirki: Virki code
+  categories: Categories
+  menu: Menu
+  home: Home
+  search: Search tools
+toasts:
+  region: Notices
+  undo: Undo
+  close: Close notice
+vkParts:
+  privacy: Processed on your device
+  why:
+    what: "What happened:"
+    todo: "What to do:"
+    copy: Copy technical details
+    copied: Copied
+    copyFailed: "Could not copy automatically. Select and copy: {text}"
+  engine:
+    failWhat: could not download {name}. It may be your connection or the engine file is not available right now.
+    failTodo: check your connection and try again. If it keeps failing, tell whoever maintains Virki. Nothing was sent and your files were not changed.
+    retry: Try again
+    needs: "This tool needs to download {name} ({size}) once. After that it stays on your device."
+    progress: Download progress
+    cancel: Cancel
+    names:
+      pymupdf: the PDF engine
+      ghostscript: Ghostscript
+      cpdf: the light PDF engine
+      qpdf: QPDF
+      libreoffice: LibreOffice
+      tesseract: the image text reader
+      ffmpeg: the video and audio converter
+  field:
+    chooseFile: Choose file
+    noFile: No file chosen
+  advanced:
+    title: Advanced
+    count: "{n} setting | {n} settings"
+    region: Advanced options
+  action:
+    cancel: Cancel
+    running: "{action} {n} of {total}…"
+    addFile: "Add a {kind} to start."
+    estimate: "{from} → about {to}"
+    unlock: Unlock the file to continue.
+    needPassword: "{n} file needs a password | {n} files need a password"
+    again: "{action} again"
+    optionsChanged: Options changed
+    downloadOne: "Download {kind}"
+    downloadAll: Download all
+    downloadZip: Download as .zip
+    newOnes: "{action} the new ones"
+    failed: "{n} file could not be read | {n} files could not be read"
+  drop:
+    prompt: Drag files here or
+    choose: choose files
+    wrongOne: "\"{name}\" is not an accepted type here and was skipped."
+    wrongMany: "{n} files are not an accepted type here and were skipped."
+    bigOne: "\"{name}\" is too big for this tool and was skipped."
+    bigMany: "{n} files are too big for this tool and were skipped."
+    tooMany: "This tool takes up to {max} files at once. The others were skipped."
+  locked:
+    tag: password protected
+    wrong: wrong password
+    what: whoever made this file locked it with a password. Without it, no program can read the content.
+    todo: type the password and click Unlock. It is used only here on your device and is never sent anywhere. The other files carry on as usual.
+    wrongWhat: the password you typed does not open this file.
+    wrongTodo: check upper and lower case and spaces. If you do not know the password, ask whoever sent you the file.
+    placeholder: File password
+    label: "Password for {name}"
+    unlock: Unlock
+  same:
+    tag: kept as is
+    what: processing would make this file bigger than it already is, because it was already optimized.
+    todo: nothing. You get the original, with nothing lost.
+  error:
+    tag: could not read
+    what: this file looks damaged or incomplete, for example a download that stopped halfway.
+    todo: open the original file and download it again. If you have no other copy, try repairing the file and process it again.
+  file:
+    list: Files
+    working: Working
+    download: Download this file
+    downloadNamed: "Download {name}"
+    remove: Remove
+    removeNamed: "Remove {name}"
+    removed: "{name} removed"
+    stale: out of date, the options changed
+  text:
+    changed: The text or options changed
+    copy: Copy
+    copied: Copied
+    copyFailed: Could not copy automatically. Select the result and copy it.
+    save: Download .txt
+  capability:
+    what: "this browser lacks {list}, which this tool needs."
+    todo: use a recent version of Chrome, Edge or Firefox.
+  preview:
+    stale: Preview out of date, the options changed
+  sortable:
+    list: Sortable list
+    up: "Move {name} up"
+    down: "Move {name} down"
+    drag: Drag to change the order
+    handle: "{name}, position {n} of {total}. Alt with the up or down arrow changes the order."
+    moved: "{name} is now at position {n} of {total}"
+  juntar:
+    list: Files in the order they will be merged
+    needTwo: Add at least 2 files to merge.
+  pages:
+    deleted: "Page {n} deleted"
+    unlockFirst: remove the password with another tool and open the file again.
+    grid: Document pages
+    range: Selected pages
+    rangePlaceholder: "E.g. 1-3,5"
+    rangeHint: "{n} of {total} pages selected. Type ranges like 1-3,5 or click the pages."
+    invalid: "I did not understand: {list}. Use numbers from 1 to {total}, like 1-3,5."
+    select: "Select page {n}"
+    rotate: "Rotate page {n}"
+    delete: "Delete page {n}"
+    left: "Move page {n} earlier"
+    right: "Move page {n} later"
+  visual:
+    unreadableWhat: this file did not open as an image.
+    unreadableTodo: check that it really is an image and pick another one.
+    before: Before
+    after: After
+    compare: Compare before and after
+    beforeAlt: "Original image {name}"
+    afterAlt: Result
+    crop: Crop area
+    cropValue: "Left {x}, top {y}, width {w}, height {h}"
+    cropHint: "Drag the area or the dots. With the keyboard, arrows move the area, Shift with arrows resizes it and Ctrl takes bigger steps."
+  data:
+    discardTitle: "Open {name} and lose the changes?"
+    discardText: You have unsaved changes in the current table. If you open the other file now they will be lost. Save first if you want to keep them.
+    keep: Keep editing
+    discard: Discard and open the other
+    dirty: Unsaved changes
+    edit: "Edit {column}, row {row}: {value}"
+    empty: empty
+    table: Data table
+    unreadableWhat: Virki could not read this file as a table.
+    unreadableTodo: check that the file is the right type and is not cut off, then try again.
+  viewer:
+    toolbar: Viewer toolbar
+    zoomIn: Zoom in
+    zoomOut: Zoom out
+    zoom: "Zoom {n}%"
+    pages: "{n} page | {n} pages"
+    page: "Page {n}"
+    modeFailedWhat: this button could not do what it should.
+    modeFailedTodo: try again. If it keeps failing the file may have a problem; the rest of the viewer keeps working.
+vkGallery:
+  title: Template gallery
+  intro: A demo of each screen template, with made-up logic. It only exists in development.
+  nav: Templates
+  replay: Replay entrance
+  templates:
+    texto: Text
+    arquivos: Files
+    juntar: Merge
+    paginas: Pages
+    visual: Visual
+    dados: Data
+    visualizador: Viewer

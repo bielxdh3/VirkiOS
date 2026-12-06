@@ -37,6 +37,10 @@ whenever(keys.ctrl_k, open);
 whenever(keys.meta_k, open);
 whenever(keys.escape, close);
 
+// The side rail and the phone bottom bar (virki/ToolRail.vue) ask for the search through this event.
+onMounted(() => window.addEventListener('vk:open-search', open));
+onUnmounted(() => window.removeEventListener('vk:open-search', open));
+
 function open() {
   if (!canOpenPalette(route.name)) {
     return false;

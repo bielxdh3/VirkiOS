@@ -14,7 +14,15 @@ export const demoRoutes = Object.keys(demoPages).map((demoComponentPath) => {
   } as RouteRecordRaw;
 });
 
+// The template gallery (one demo per screen template). This file is only loaded in development, so the route is too.
+const galleryRoute = {
+  path: '/vk-modelos',
+  name: 'vk-modelos',
+  component: () => import('@/virki/templates/gallery/GaleriaModelos.vue'),
+};
+
 export const routes = [
+  galleryRoute,
   {
     path: '/c-lib',
     name: 'c-lib',
