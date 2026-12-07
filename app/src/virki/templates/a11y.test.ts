@@ -81,10 +81,10 @@ async function press(test: string) {
   await wait();
 }
 
-// `VK_TRANSCRIPT=1` prints what the screen reader said, for reviews.
+// `VITE_VK_TRANSCRIPT=1` prints what the screen reader said, for reviews.
 let testName = '';
 function transcript(kind: string, log: string[]) {
-  if (process.env.VK_TRANSCRIPT) {
+  if (import.meta.env.VITE_VK_TRANSCRIPT) {
     console.log(`--- ${testName} (${kind})\n${log.join('\n')}`);
   }
 }
