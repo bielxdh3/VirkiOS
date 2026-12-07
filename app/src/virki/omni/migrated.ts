@@ -5,7 +5,9 @@ export { OMNI_MIGRATED, migratePath, withoutMigrated };
  * Each one leaves the sub-app menu, redirects in the router and in nginx (apps/omnitools/redirects.conf),
  * and is rewritten when read from favorites and recents.
  */
-const OMNI_MIGRATED: Readonly<Record<string, string>> = {};
+const OMNI_MIGRATED: Readonly<Record<string, string>> = {
+  '/omni/string/reverse': '/reverse-text',
+};
 
 function migratePath(path: string): string {
   return Object.hasOwn(OMNI_MIGRATED, path) ? OMNI_MIGRATED[path] : path;

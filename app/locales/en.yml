@@ -126,6 +126,22 @@ home:
         developers & people working in IT.
       it-tools-handy-online-tools-for-developers: Virki OS - Handy online tools for developers
 tools:
+  reverse-text:
+    title: "Reverse text"
+    description: "Flips the text back to front, letter by letter. Handy for mirrored text or to test palindromes."
+    action: "Reverse"
+    input:
+      label: "Text to reverse"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Reversed text"
+    options:
+      multiLine:
+        label: "Reverse each line separately"
+      emptyItems:
+        label: "Skip empty lines"
+      trim:
+        label: "Trim spaces from the start and end of each line"
   vk-galeria-texto:
     title: "Uppercase text"
     description: "Demo of the Text template: type and the result appears below, no button."

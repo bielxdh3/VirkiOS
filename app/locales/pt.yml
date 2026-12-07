@@ -111,6 +111,22 @@ search:
   label: Pesquisar
   placeholder: Digite para pesquisar uma ferramenta ou um comando...
 tools:
+  reverse-text:
+    title: "Inverter texto"
+    description: "Vira o texto de trás para frente, letra por letra. Bom para texto espelhado ou para testar palíndromos."
+    action: "Inverter"
+    input:
+      label: "Texto para inverter"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto invertido"
+    options:
+      multiLine:
+        label: "Inverter cada linha separadamente"
+      emptyItems:
+        label: "Pular linhas vazias"
+      trim:
+        label: "Tirar espaços do começo e do fim de cada linha"
   vk-galeria-texto:
     title: "Texto em maiúsculas"
     description: "Demonstração do modelo Texto: digite e o resultado aparece ao lado, sem botão."
