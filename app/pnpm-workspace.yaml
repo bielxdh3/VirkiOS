@@ -10,7 +10,9 @@ overrides:
   # so stub them out entirely (saves ~225 MB of node_modules).
   isolated-vm: file:./stubs/empty-stub
   onnxruntime-node: file:./stubs/empty-stub
-  elliptic: ^6.6.1
+  # Signing and ECDH of the browser `crypto` polyfill, moved to @noble/curves (see stubs/browserify-sign/README.md).
+  browserify-sign: file:./stubs/browserify-sign
+  create-ecdh: file:./stubs/create-ecdh
   # @boxyhq/saml20 pins 0.9.10 exactly, which upstream deprecated for "critical
   # issues"; 0.9.11 is the patched release of that same line.
   '@xmldom/xmldom@0.9.10': 0.9.12
@@ -51,6 +53,12 @@ overrides:
   # for loading an image by URL in Node: the browser build uses XHR and the potrace tool passes a Buffer.
   phin@<3.7.1: 3.7.1
 
+# The ecdsa.js added by the node-forge patch needs a dependency the published package does not declare.
+packageExtensions:
+  node-forge@1.4.4:
+    dependencies:
+      '@noble/curves': ^1.9.7
+
 patchedDependencies:
   node-forge@1.4.4: patches/node-forge@1.4.4.patch
   esm-potrace-wasm: patches/esm-potrace-wasm.patch
@@ -84,7 +92,6 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - phin@3.7.1
-  - elliptic@6.6.2
   - file-type@21.3.1
   - unhead@2.1.11 || 2.1.13
   - dompurify@3.3.2 || 3.3.4 || 3.4.0 || 3.4.6 || 3.4.7 || 3.4.8 || 3.4.9 || 3.4.11
