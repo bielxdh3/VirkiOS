@@ -4,10 +4,9 @@ import type { Plugin } from 'vue';
 import { watch } from 'vue';
 import { createI18n } from 'vue-i18n';
 import enBaseMessages from '../../locales/en.yml';
+import { browserSignals, detectInitialLocale, orderLocales } from './browser-locale';
 import { STANDALONE_LOCALE, isStandalone } from '@/virki/download/standalone';
 
-// A downloaded tool page ("Baixar") ships the pt messages (see virki-download.json) and opens in them.
-const DEFAULT_LOCALE = isStandalone() ? STANDALONE_LOCALE : String(import.meta.env.VITE_LANGUAGE || 'en');
 const FALLBACK_LOCALE = 'en';
 
 // The fallback locale (and its tool-level files) is bundled eagerly so the app always has
@@ -33,11 +32,18 @@ export const appLocales = (() => {
   const allLocales = [FALLBACK_LOCALE, ...Object.keys(lazyBaseMessages).map(localeOfPath)].sort();
   const available = String(import.meta.env.VITE_AVAILABLE_LOCALES || '*');
   if (available === '*' || available === 'all') {
-    return allLocales;
+    return orderLocales(allLocales);
   }
   const wantedLocales = available.split(',').map((locale) => locale.trim());
-  return allLocales.filter((locale) => wantedLocales.includes(locale) || locale === FALLBACK_LOCALE);
+  return orderLocales(allLocales.filter((locale) => wantedLocales.includes(locale) || locale === FALLBACK_LOCALE));
 })();
+
+// A downloaded tool page ("Baixar") ships the pt messages (see virki-download.json) and opens in them.
+// VITE_LANGUAGE forces a language for a build; otherwise the visitor's browser decides (see browser-locale.ts).
+// A language the visitor already chose is kept by App.vue (useStorage('locale')).
+const DEFAULT_LOCALE = isStandalone()
+  ? STANDALONE_LOCALE
+  : String(import.meta.env.VITE_LANGUAGE || detectInitialLocale({ ...browserSignals(), available: appLocales }));
 
 const i18n = createI18n({
   legacy: false,
