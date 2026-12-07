@@ -54,7 +54,7 @@ const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind)
     <n-input v-else-if="option.kind === 'password'" type="password" show-password-on="click" :value="str" v-label-focusable="labelId" @update:value="set" />
     <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" v-label-focusable="labelId" @update:value="set" />
     <div v-else-if="option.kind === 'number'" class="vk-field-row">
-      <n-input-number :value="(modelValue as number | null) ?? null" :min="option.min" :max="option.max" :step="option.step" v-label-focusable="labelId" @update:value="set" />
+      <n-input-number :value="(modelValue as number | null) ?? null" :min="option.min" :max="option.max" :step="option.step" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
       <span v-if="option.unit" class="vk-unit">{{ option.unit }}</span>
     </div>
     <n-select v-else-if="option.kind === 'select'" :value="str" :options="choices" v-label-focusable="labelId" @update:value="set" />

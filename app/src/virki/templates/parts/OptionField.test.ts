@@ -55,3 +55,12 @@ describe('OptionField: every focusable control has an accessible name', () => {
     w.unmount();
   });
 });
+
+describe('OptionField: an emptied number field', () => {
+  it('shows no English default placeholder', async () => {
+    const w = mountField({ kind: 'number', key: 'k' }, null);
+    await nextTick();
+    expect(w.get('input').attributes('placeholder')).toBe('');
+    w.unmount();
+  });
+});
