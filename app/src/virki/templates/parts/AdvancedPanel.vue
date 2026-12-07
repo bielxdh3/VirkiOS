@@ -46,7 +46,7 @@ onUnmounted(() => clearTimeout(scrollTimer));
 
 <template>
   <div ref="root" class="vk-adv" :class="{ 'vk-adv-open': open }">
-    <button type="button" class="vk-adv-head" :aria-expanded="open" :aria-controls="regionId" @click="toggle">
+    <button type="button" class="vk-adv-head" :aria-label="`${t('vkParts.advanced.title')}, ${t('vkParts.advanced.count', count)}`" :aria-expanded="open" :aria-controls="regionId" @click="toggle">
       <Adjustments aria-hidden="true" />
       {{ t('vkParts.advanced.title') }}
       <span class="vk-adv-count">{{ t('vkParts.advanced.count', count) }}</span>

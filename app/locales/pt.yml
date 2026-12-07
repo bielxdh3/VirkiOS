@@ -11847,6 +11847,8 @@ vkParts:
     wrongMany: "{n} arquivos não são de um tipo aceito aqui e foram ignorados."
     bigOne: "\"{name}\" é grande demais para esta ferramenta e foi ignorado."
     bigMany: "{n} arquivos são grandes demais para esta ferramenta e foram ignorados."
+    addedOne: "Arquivo adicionado: {name}"
+    addedMany: "{n} arquivos adicionados"
     tooMany: "Esta ferramenta aceita até {max} arquivos de uma vez. Os outros foram ignorados."
   locked:
     tag: protegido por senha

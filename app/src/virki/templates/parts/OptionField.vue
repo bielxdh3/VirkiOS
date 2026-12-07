@@ -21,12 +21,24 @@ const valueLabel = (value: string) => t(`${base.value}.values.${value}`);
 const choices = computed(() => ('values' in props.option ? props.option.values.map((v) => ({ value: v, label: valueLabel(v) })) : []));
 
 // The hint under the field: one per value (`hints.<value>`) or a single one (`hint`). Only the text swaps.
-const hint = computed(() => {
-  const byValue = `${base.value}.hints.${String(props.modelValue)}`;
+const hintFor = (value: unknown) => {
+  const byValue = `${base.value}.hints.${String(value)}`;
   if (te(byValue)) {
     return t(byValue);
   }
   return te(`${base.value}.hint`) ? t(`${base.value}.hint`) : '';
+};
+const hint = computed(() => hintFor(props.modelValue));
+const hintId = `${labelId}-hint`;
+
+// A screen reader gets the hint as the field's description. It is announced only when choosing another value changes it:
+// a live region around the visible text also spoke every hint on opening, when the language file arrived.
+const announced = ref('');
+watch(() => props.modelValue, (value, old) => {
+  const next = hintFor(value);
+  if (next !== hintFor(old)) {
+    announced.value = next;
+  }
 });
 const warn = computed(() => {
   try {
@@ -47,6 +59,26 @@ const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind)
 // ---- names Naive UI has no prop for ----
 // Its icons are decoration: without this they are read as unnamed graphics.
 const hideIcons = (root: HTMLElement) => root.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
+// Ties the hint to whatever the keyboard lands on; a description already there (the chosen second file) is kept.
+const CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, [role="combobox"], [role="radiogroup"], [role="slider"], [role="switch"], [role="checkbox"]';
+const patchField = computed(() => {
+  const id = hint.value ? hintId : '';
+  return (root: HTMLElement) => {
+    hideIcons(root);
+    root.querySelectorAll(CONTROLS).forEach((control) => {
+      const current = control.getAttribute('aria-describedby');
+      if (current && current !== hintId) {
+        return;
+      }
+      if (id) {
+        control.setAttribute('aria-describedby', id);
+      }
+      else {
+        control.removeAttribute('aria-describedby');
+      }
+    });
+  };
+});
 const patchNumber = computed(() => {
   const value = props.modelValue;
   const { min, max } = props.option as { min?: number; max?: number };
@@ -89,7 +121,7 @@ const patchDate = (root: HTMLElement) => root.querySelector('.n-input')?.setAttr
 </script>
 
 <template>
-  <div v-patch-dom="hideIcons" class="vk-field" :data-kind="option.kind">
+  <div v-patch-dom="patchField" class="vk-field" :data-kind="option.kind">
     <div v-if="!inline" :id="labelId" class="vk-field-label">{{ label }}</div>
     <!-- A switch has no visible label of its own: this one is read, not shown. -->
     <span v-else-if="option.kind === 'toggle'" :id="labelId" class="vk-sr">{{ label }}</span>
@@ -115,11 +147,12 @@ const patchDate = (root: HTMLElement) => root.querySelector('.n-input')?.setAttr
     <n-switch v-else-if="option.kind === 'toggle'" :value="Boolean(modelValue)" v-label-focusable="labelId" @update:value="set" />
     <n-checkbox v-else-if="option.kind === 'checkbox'" :checked="Boolean(modelValue)" @update:checked="set">{{ label }}</n-checkbox>
 
-    <div v-if="hint" class="vk-hint" :class="{ 'vk-hint-warn': warn }" aria-live="polite">
+    <div v-if="hint" :id="hintId" class="vk-hint" :class="{ 'vk-hint-warn': warn }">
       <AlertTriangle v-if="warn" aria-hidden="true" />
       <!-- The current hint is always in the DOM; only the entrance is a CSS keyframe (never a Transition that waits for frames). -->
       <span :key="hint" class="vk-hint-text">{{ hint }}</span>
     </div>
+    <span class="vk-sr" aria-live="polite">{{ announced }}</span>
   </div>
 </template>
 

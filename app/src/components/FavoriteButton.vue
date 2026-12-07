@@ -30,9 +30,10 @@ function toggleFavorite(event: MouseEvent) {
       circle
       :type="buttonType"
       :style="{ opacity: isFavorite ? 1 : 0.2 }"
+      :aria-label="isFavorite ? $t('favoriteButton.remove') : $t('favoriteButton.add')"
       @click="toggleFavorite"
     >
-      <icon-mdi-heart />
+      <icon-mdi-heart aria-hidden="true" />
     </c-button>
   </c-tooltip>
 </template>
