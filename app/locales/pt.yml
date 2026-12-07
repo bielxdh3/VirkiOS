@@ -10801,6 +10801,155 @@ tools:
       customFillValue:
         label: "Valor de preenchimento"
         hint: "Só vale com o preenchimento ligado. Desligado, fica vazio."
+  insert-csv-columns:
+    title: "Inserir colunas no CSV"
+    description: "Acrescenta uma ou mais colunas no começo, no fim ou no meio de um CSV."
+    action: "Inserir"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV com as novas colunas"
+    options:
+      csvToInsert:
+        label: "Colunas para inserir"
+        hint: "Obrigatório. Use o mesmo separador do CSV de entrada."
+      separator:
+        label: "Separador"
+      quoteChar:
+        label: "Aspas"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      customFill:
+        label: "Preencher o que falta com um valor"
+      customFillValue:
+        label: "Valor de preenchimento"
+        hint: "Só vale com o preenchimento ligado. Desligado, fica vazio."
+      insertingPosition:
+        label: "Onde inserir"
+        values:
+          prepend: "No começo"
+          append: "No fim"
+          custom: "Escolher"
+      customPostionOptions:
+        label: "Escolher o lugar por"
+        hint: "Só vale com \"Escolher\"."
+        values:
+          headerName: "Nome da coluna"
+          rowNumber: "Posição"
+      headerName:
+        label: "Inserir depois da coluna chamada"
+        hint: "Se não existir uma coluna com esse nome, nada é inserido."
+      rowNumber:
+        label: "Inserir depois de quantas colunas"
+        hint: "0 insere no começo."
+  swap-csv-columns:
+    title: "Trocar colunas do CSV"
+    description: "Troca duas colunas de lugar num CSV separado por vírgulas, escolhidas pela posição ou pelo nome."
+    action: "Trocar"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV reordenado"
+    options:
+      fromPositionStatus:
+        label: "Primeira coluna pela posição"
+        hint: "Desligado, vale o nome."
+      fromPosition:
+        label: "Posição da primeira coluna"
+      fromHeader:
+        label: "Nome da primeira coluna"
+      toPositionStatus:
+        label: "Segunda coluna pela posição"
+        hint: "Desligado, vale o nome."
+      toPosition:
+        label: "Posição da segunda coluna"
+      toHeader:
+        label: "Nome da segunda coluna"
+      emptyValuesFilling:
+        label: "Deixar vazios os valores que faltam"
+      customFiller:
+        label: "Preencher o que falta com"
+        hint: "Só vale com a opção de deixar vazios desligada."
+      deleteComment:
+        label: "Apagar comentários"
+      commentCharacter:
+        label: "Início de comentário"
+      emptyLines:
+        label: "Apagar linhas vazias"
+    errors:
+      unknown-column:
+        what: "uma das colunas escolhidas não foi encontrada."
+        todo: "Confira a posição (a primeira é 1) ou escreva o nome igual ao da primeira linha."
+      out-of-range:
+        what: "a posição escolhida passa do número de colunas do CSV."
+        todo: "Use uma posição que exista na primeira linha."
+  find-incomplete-csv-records:
+    title: "Achar registros incompletos no CSV"
+    description: "Aponta as linhas com colunas faltando ou campos vazios. O relatório sai em inglês."
+    action: "Verificar"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "Relatório"
+    options:
+      csvSeparator:
+        label: "Separador"
+      quoteCharacter:
+        label: "Aspas"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      emptyLines:
+        label: "Apagar linhas sem dados"
+        hint: "Desligado, cada linha vazia é apontada."
+      emptyValues:
+        label: "Procurar campos vazios"
+      messageLimit:
+        label: "Limitar o número de avisos"
+      messageNumber:
+        label: "Máximo de avisos"
+        hint: "Só vale com o limite ligado."
+    errors:
+      message-number:
+        what: "o máximo de avisos precisa ser 1 ou mais."
+        todo: "Digite um número a partir de 1 ou desligue o limite."
+  tsv-to-json:
+    title: "TSV para JSON"
+    description: "Converte dados separados por tabulação em JSON."
+    action: "Converter"
+    input:
+      label: "TSV de entrada"
+      placeholder: "Cole o TSV aqui"
+    output:
+      label: "JSON"
+    options:
+      delimiter:
+        label: "Separador de colunas"
+        hint: "\\t quer dizer tabulação."
+      quote:
+        label: "Aspas"
+      comment:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      useHeaders:
+        label: "A primeira linha é o cabeçalho"
+      skipEmptyLines:
+        label: "Ignorar linhas sem dados"
+      dynamicTypes:
+        label: "Reconhecer números e verdadeiro/falso"
+      indentationType:
+        label: "Recuo do JSON"
+        values:
+          space: "Espaços"
+          tab: "Tabulação"
+          none: "Compacto"
+      spacesCount:
+        label: "Quantos espaços"
+        hint: "Só vale com recuo por espaços."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

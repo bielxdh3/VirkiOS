@@ -10666,6 +10666,155 @@ tools:
       customFillValue:
         label: "Fill value"
         hint: "Only used when filling is on. Otherwise left empty."
+  insert-csv-columns:
+    title: "Insert CSV columns"
+    description: "Adds one or more columns at the start, the end or the middle of a CSV."
+    action: "Insert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV with the new columns"
+    options:
+      csvToInsert:
+        label: "Columns to insert"
+        hint: "Required. Use the same separator as the input CSV."
+      separator:
+        label: "Separator"
+      quoteChar:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      customFill:
+        label: "Fill missing values with a value"
+      customFillValue:
+        label: "Fill value"
+        hint: "Only used when filling is on. Otherwise left empty."
+      insertingPosition:
+        label: "Where to insert"
+        values:
+          prepend: "Start"
+          append: "End"
+          custom: "Choose"
+      customPostionOptions:
+        label: "Choose the place by"
+        hint: "Only used with \"Choose\"."
+        values:
+          headerName: "Column name"
+          rowNumber: "Position"
+      headerName:
+        label: "Insert after the column named"
+        hint: "If no column has this name, nothing is inserted."
+      rowNumber:
+        label: "Insert after this many columns"
+        hint: "0 inserts at the start."
+  swap-csv-columns:
+    title: "Swap CSV columns"
+    description: "Swaps two columns of a comma-separated CSV, picked by position or by name."
+    action: "Swap"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Reordered CSV"
+    options:
+      fromPositionStatus:
+        label: "First column by position"
+        hint: "When off, the name is used."
+      fromPosition:
+        label: "First column position"
+      fromHeader:
+        label: "First column name"
+      toPositionStatus:
+        label: "Second column by position"
+        hint: "When off, the name is used."
+      toPosition:
+        label: "Second column position"
+      toHeader:
+        label: "Second column name"
+      emptyValuesFilling:
+        label: "Leave missing values empty"
+      customFiller:
+        label: "Fill missing values with"
+        hint: "Only used when leaving them empty is off."
+      deleteComment:
+        label: "Delete comments"
+      commentCharacter:
+        label: "Comment prefix"
+      emptyLines:
+        label: "Delete empty lines"
+    errors:
+      unknown-column:
+        what: "one of the chosen columns was not found."
+        todo: "Check the position (the first is 1) or type the name exactly as in the first row."
+      out-of-range:
+        what: "the chosen position is past the number of columns in the CSV."
+        todo: "Use a position that exists in the first row."
+  find-incomplete-csv-records:
+    title: "Find incomplete CSV records"
+    description: "Points out rows with missing columns or empty fields."
+    action: "Check"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Report"
+    options:
+      csvSeparator:
+        label: "Separator"
+      quoteCharacter:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      emptyLines:
+        label: "Delete lines with no data"
+        hint: "When off, each empty line is reported."
+      emptyValues:
+        label: "Look for empty fields"
+      messageLimit:
+        label: "Limit the number of messages"
+      messageNumber:
+        label: "Maximum messages"
+        hint: "Only used when the limit is on."
+    errors:
+      message-number:
+        what: "the maximum number of messages must be 1 or more."
+        todo: "Type a number from 1 up, or turn the limit off."
+  tsv-to-json:
+    title: "TSV to JSON"
+    description: "Converts tab-separated data into JSON."
+    action: "Convert"
+    input:
+      label: "Input TSV"
+      placeholder: "Paste the TSV here"
+    output:
+      label: "JSON"
+    options:
+      delimiter:
+        label: "Column separator"
+        hint: "\\t means tab."
+      quote:
+        label: "Quote character"
+      comment:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      useHeaders:
+        label: "The first row is the header"
+      skipEmptyLines:
+        label: "Skip lines with no data"
+      dynamicTypes:
+        label: "Detect numbers and true/false"
+      indentationType:
+        label: "JSON indentation"
+        values:
+          space: "Spaces"
+          tab: "Tab"
+          none: "Minified"
+      spacesCount:
+        label: "Number of spaces"
+        hint: "Only used with space indentation."
 analogSignalConverter:
   texts:
     title-input: Input
