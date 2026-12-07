@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { usePrefsStore } from '../../kit/prefs.store';
 import { templateFor } from '../index';
-import { galleryConfigs } from './configs';
+import { galleryConfigs, galleryExamples } from './configs';
 
 const { t } = useI18n();
 const prefs = usePrefsStore();
@@ -10,7 +10,10 @@ const current = ref(galleryConfigs[0].id);
 // A new key remounts the demo, which plays its entrance again.
 const run = ref(0);
 
-const config = computed(() => galleryConfigs.find((c) => c.id === current.value) ?? galleryConfigs[0]);
+const main = computed(() => galleryConfigs.find((c) => c.id === current.value) ?? galleryConfigs[0]);
+const examples = computed(() => [main.value, ...galleryExamples.filter((c) => c.template === main.value.template)]);
+const example = ref('');
+const config = computed(() => examples.value.find((c) => c.id === example.value) ?? main.value);
 const Template = computed(() => defineAsyncComponent(templateFor(config.value)));
 const motions = ['completas', 'reduzidas', 'desligadas'] as const;
 </script>
@@ -29,18 +32,22 @@ const motions = ['completas', 'reduzidas', 'desligadas'] as const;
           :class="{ 'vk-gallery-tab-on': c.id === current }"
           :aria-current="c.id === current ? 'page' : undefined"
           :data-template="c.template"
-          @click="current = c.id; run++"
+          @click="current = c.id; example = ''; run++"
         >
           {{ t(`vkGallery.templates.${c.template}`) }}
         </button>
       </nav>
+      <div v-if="examples.length > 1" class="vk-gallery-tools" role="group" :aria-label="t('vkGallery.examples.label')">
+        <span class="vk-gallery-label">{{ t('vkGallery.examples.label') }}:</span>
+        <button v-for="c in examples" :key="c.id" type="button" class="vk-gallery-tab" :class="{ 'vk-gallery-tab-on': c.id === config.id }" :aria-pressed="c.id === config.id" :data-example="c.id" @click="example = c.id; run++">{{ t(`vkGallery.examples.${c.id}`) }}</button>
+      </div>
       <div class="vk-gallery-tools">
         <button type="button" class="vk-gallery-tab" data-test="replay" @click="run++">{{ t('vkGallery.replay') }}</button>
         <span class="vk-gallery-label">{{ t('prefs.motion.label') }}:</span>
         <button v-for="m in motions" :key="m" type="button" class="vk-gallery-tab" :class="{ 'vk-gallery-tab-on': prefs.motion === m }" :aria-pressed="prefs.motion === m" @click="prefs.motion = m; run++">{{ t(`prefs.motion.${m}`) }}</button>
       </div>
     </header>
-    <component :is="Template" :key="`${current}-${run}`" :config="config" />
+    <component :is="Template" :key="`${config.id}-${run}`" :config="config" />
   </div>
 </template>
 

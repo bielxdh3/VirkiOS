@@ -9,6 +9,7 @@ import { useToasts } from '../kit/toasts';
 import { downloadBlob } from './download';
 import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
+import { useLiveRun } from './use-live-run';
 import OptionsForm from './parts/OptionsForm.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
@@ -18,8 +19,6 @@ const { t, te } = useI18n();
 const { notice } = useToasts();
 const base = `tools.${props.config.id}`;
 
-const LIVE_DELAY_MS = 250;
-
 const values = ref<Record<string, unknown>>(optionDefaults(props.config));
 
 const text = ref('');
@@ -28,12 +27,9 @@ const result = ref<VkItemResult | null>(null);
 const currentSignature = computed(() => JSON.stringify([text.value, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? `${v.name}:${v.size}` : v])]));
 const ranWith = ref('');
 const stale = computed(() => result.value !== null && !props.config.live && ranWith.value !== currentSignature.value);
-// Live tools: the old output is shown as updating from the first keystroke until the new one arrives.
-const updating = ref(false);
 const busy = ref(false);
 const copied = ref(false);
 let controller: AbortController | undefined;
-let liveTimer: ReturnType<typeof setTimeout> | undefined;
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 let runNumber = 0;
 
@@ -59,19 +55,17 @@ async function run() {
   finally {
     if (number === runNumber) {
       busy.value = false;
-      updating.value = false;
     }
   }
 }
 
-// Live tools run 250 ms after the last change (typing or options); a timer, never an animation frame.
+// Live tools run after the last change (typing or options).
+const live = useLiveRun(run);
 if (props.config.live) {
-  watch([text, values], () => {
-    updating.value = true;
-    clearTimeout(liveTimer);
-    liveTimer = setTimeout(run, LIVE_DELAY_MS);
-  }, { deep: true });
+  watch([text, values], live.schedule, { deep: true });
 }
+// Live tools: the old output is shown as updating from the first keystroke until the new one arrives.
+const updating = computed(() => Boolean(props.config.live) && (live.waiting.value || busy.value));
 // A live tool with no input has nothing to wait for: it shows its result at once.
 onMounted(() => {
   if (props.config.live && props.config.noInput) {
@@ -79,7 +73,6 @@ onMounted(() => {
   }
 });
 onUnmounted(() => {
-  clearTimeout(liveTimer);
   clearTimeout(copiedTimer);
   controller?.abort();
 });

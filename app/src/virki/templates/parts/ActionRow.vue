@@ -24,6 +24,8 @@ const props = withDefaults(
     /** Some finished results were made with other options. */
     stale?: boolean;
     busy?: boolean;
+    /** Live tools: the result is behind the options. The download waits, and this text says why. */
+    updating?: string;
     /** Which item is being processed (1-based) and how many in this run. */
     current?: number;
     total?: number;
@@ -36,7 +38,7 @@ const props = withDefaults(
     /** What to say when files are there but nothing can run yet (default: unlock the file). */
     idleHint?: string;
   }>(),
-  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, blocked: false, idleHint: undefined, stale: false, busy: false, current: 0, total: 0, running: undefined, estimate: undefined },
+  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, blocked: false, idleHint: undefined, stale: false, busy: false, updating: undefined, current: 0, total: 0, running: undefined, estimate: undefined },
 );
 const emit = defineEmits<{ (e: 'run'): void; (e: 'cancel'): void; (e: 'download-all'): void; (e: 'download-zip'): void; (e: 'download-one'): void }>();
 
@@ -49,7 +51,17 @@ const usable = computed(() => props.pending + props.done + props.failed);
 
 <template>
   <div class="vk-act">
-    <template v-if="busy">
+    <!-- The download button stays where it was, so a quick update does not shuffle the row. -->
+    <template v-if="updating">
+      <n-button type="primary" disabled data-test="download-one"><template #icon><Download /></template>{{ t('vkParts.action.downloadOne', { kind }) }}</n-button>
+      <n-button data-test="cancel" @click="emit('cancel')">
+        <template #icon><PlayerStop /></template>
+        {{ t('vkParts.action.cancel') }}
+      </n-button>
+      <span class="vk-est vk-muted" role="status">{{ updating }}</span>
+    </template>
+
+    <template v-else-if="busy">
       <n-button data-test="cancel" @click="emit('cancel')">
         <template #icon><PlayerStop /></template>
         {{ t('vkParts.action.cancel') }}
@@ -96,7 +108,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
       <n-button v-if="!done && !pending" type="primary" disabled data-test="run"><template #icon><Bolt /></template>{{ action }}</n-button>
     </template>
 
-    <span v-if="failed && !busy && files" class="vk-est vk-warn vk-inline" data-test="failed"><FileAlert aria-hidden="true" /> {{ t('vkParts.action.failed', failed) }}</span>
+    <span v-if="failed && !busy && !updating && files" class="vk-est vk-warn vk-inline" data-test="failed"><FileAlert aria-hidden="true" /> {{ t('vkParts.action.failed', failed) }}</span>
     <span v-if="locked && !busy && usable > 0" class="vk-est vk-warn vk-inline" data-test="locked"><Lock aria-hidden="true" /> {{ t('vkParts.action.needPassword', locked) }}</span>
   </div>
 </template>

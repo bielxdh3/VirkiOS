@@ -55,6 +55,8 @@ interface VkInput {
   password?: string;
   /** Visual template: where to crop, as fractions (0 to 1) of the image. */
   crop?: { x: number; y: number; w: number; h: number };
+  /** Visual template: natural size in pixels of the picture or video, as the browser opened it. */
+  size?: { w: number; h: number };
   /** Paginas template: the pages in their final order (original number and clockwise rotation); `selected` are the ticked ones. */
   pages?: { number: number; rotation: number }[];
   selected?: number[];
@@ -97,7 +99,10 @@ interface VkToolConfig {
   run: (input: VkInput, opts: Record<string, unknown>, ctx: VkRunContext) => Promise<VkItemResult>;
   estimate?: (input: VkInput, opts: Record<string, unknown>) => number;
   capabilities?: Capability[];
-  /** Texto template: run while typing (250 ms after the last key) instead of on a button. */
+  /**
+   * Run by itself 250 ms after the last change instead of waiting for a button. Texto template: typing and options.
+   * Visual template: opening the file, options and the crop area.
+   */
   live?: boolean;
   /** Texto template: the tool has no input box (e.g. a generator). */
   noInput?: boolean;
@@ -105,8 +110,12 @@ interface VkToolConfig {
   data?: { load: (file: File) => Promise<VkDataSet> };
   /** Visualizador template: the buttons the tool adds to the viewer's toolbar. */
   viewer?: { modes: VkViewerMode[] };
-  /** Visual template: what the screen offers on the image. */
-  visual?: { crop?: boolean };
+  /**
+   * Visual template: what the screen offers on the original. `media` is what the tool opens (default 'image').
+   * `pick` is the key of a `color` option: a click on the original image writes that pixel's `#rrggbb` there
+   * (images only; do not combine with `crop`, whose box would take the clicks).
+   */
+  visual?: { crop?: boolean; pick?: string; media?: 'image' | 'video' };
   /** Arquivos template: show the first result next to the list. */
   preview?: 'image' | 'audio' | 'video' | 'pdf';
   /** Replaces the template's screen. */
