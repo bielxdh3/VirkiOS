@@ -2,7 +2,7 @@
 // Origin: src/pages/tools/list/rotate/rotate.service.test.ts
 import { describe, expect, it } from 'vitest';
 import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
-import { rotateList, SplitOperatorType } from './service';
+import { rotateList, type SplitOperatorType } from './service';
 
 describe('rotate function', () => {
   it('should rotate right side if right is set to true', () => {

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
 
-import { chunkList, SplitOperatorType } from './service';
+import { chunkList, type SplitOperatorType } from './service';
 
 describe('chunkList', () => {
   it('splits by symbol, groups, pads, and formats correctly', () => {
