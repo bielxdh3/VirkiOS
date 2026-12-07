@@ -12,6 +12,7 @@ import AdvancedPanel from './parts/AdvancedPanel.vue';
 import CropBox from './parts/CropBox.vue';
 import DropZone from './parts/DropZone.vue';
 import OptionsForm from './parts/OptionsForm.vue';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
 import { useSingleJob } from './use-single-job';
@@ -234,7 +235,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
     </div>
 
     <CapabilityNotice :missing="missing" />
-    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
+    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <ActionRow
       :action="tool('action')"
@@ -254,6 +255,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       @cancel="cancel"
       @download-one="job.save"
     />
+    <RunStatus :busy="config.live ? updating : job.busy.value" :done="job.ok.value && !job.stale.value" :error="failure" :live="config.live" />
   </ToolPanel>
 </template>
 

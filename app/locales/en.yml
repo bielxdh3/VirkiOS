@@ -11662,6 +11662,12 @@ vkParts:
   field:
     chooseFile: Choose file
     noFile: No file chosen
+    increase: "Increase {label}"
+    decrease: "Decrease {label}"
+    showPassword: Show password
+  status:
+    running: Processing started.
+    ready: Result ready.
   advanced:
     title: Advanced
     count: "{n} setting | {n} settings"

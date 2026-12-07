@@ -10,6 +10,7 @@ import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DataTable from './parts/DataTable.vue';
 import DropZone from './parts/DropZone.vue';
 import OptionsForm from './parts/OptionsForm.vue';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
 import { useSingleJob } from './use-single-job';
@@ -101,7 +102,7 @@ const failure = computed(() => {
       </span>
     </div>
     <CapabilityNotice :missing="missing" />
-    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
+    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <template v-if="loaded">
       <div class="vk-dirty-row" aria-live="polite">
@@ -130,6 +131,7 @@ const failure = computed(() => {
       @cancel="job.cancel"
       @download-one="job.save"
     />
+    <RunStatus :busy="job.busy.value" :done="job.ok.value && !job.stale.value" :error="failure" />
   </ToolPanel>
 </template>
 

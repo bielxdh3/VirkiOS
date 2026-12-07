@@ -12,6 +12,7 @@ import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DropZone from './parts/DropZone.vue';
 import OptionsForm from './parts/OptionsForm.vue';
 import SortableList from './parts/SortableList.vue';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
 import { formatBytes } from './parts/format';
@@ -95,7 +96,7 @@ const { missing } = useCapabilities(props.config);
     <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
 
     <CapabilityNotice :missing="missing" />
-    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
+    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <ActionRow
       :action="tool('action')"
@@ -115,6 +116,7 @@ const { missing } = useCapabilities(props.config);
       @cancel="job.cancel"
       @download-one="job.save"
     />
+    <RunStatus :busy="job.busy.value" :done="job.ok.value && !job.stale.value" :error="failure" />
   </ToolPanel>
 </template>
 
