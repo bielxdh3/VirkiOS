@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import en from '../../../locales/en.yml';
 import pt from '../../../locales/pt.yml';
+import omniMenu from '@/external-tools/omnitools.json';
 import router from '@/router';
 import { tools } from '@/tools';
 import { useToolStore } from '@/tools/tools.store';
@@ -46,6 +47,11 @@ describe('tool registry', () => {
   it('no longer lists the migrated sub-app entries', () => {
     expect(paths()).not.toContain(REVERSE);
     expect(Object.keys(OMNI_MIGRATED).filter((old) => paths().includes(old))).toEqual([]);
+  });
+
+  it('only migrates paths that are real OmniTools menu entries', () => {
+    const menu = omniMenu.tools.map((tool) => tool.path);
+    expect(Object.keys(OMNI_MIGRATED).filter((old) => !menu.includes(old))).toEqual([]);
   });
 
   it('keeps the image editor, which stays in /omni/', () => {

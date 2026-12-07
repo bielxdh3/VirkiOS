@@ -10713,6 +10713,132 @@ tools:
       label-input-key: Tecla de entrada
       placeholder-paste-ssh-key-here: Cole a chave SSH aqui...
       title-output-key: Chave de saída
+  # Task 7
+  arithmetic-sequence:
+    title: "Sequência aritmética"
+    description: "Cria uma progressão aritmética: começa num número e soma sempre a mesma diferença."
+    action: "Gerar sequência"
+    output:
+      label: "Sequência gerada"
+    options:
+      firstTerm:
+        label: "Primeiro termo (a₁)"
+      commonDifference:
+        label: "Diferença entre os termos (d)"
+      numberOfTerms:
+        label: "Quantos termos (de 1 a 1000)"
+      separator:
+        label: "Separador entre os termos"
+        hint: "Use \\n para um termo por linha."
+  number-generator:
+    title: "Gerar lista de números"
+    description: "Monta uma lista de números a partir de um início, de um passo e de uma quantidade."
+    action: "Gerar números"
+    output:
+      label: "Números gerados"
+    options:
+      firstValue:
+        label: "Começar em"
+      step:
+        label: "Somar a cada número"
+      numberOfNumbers:
+        label: "Quantos números"
+      separator:
+        label: "Separador"
+        hint: "\\n põe um número por linha; \\t usa tabulação."
+  number-to-words:
+    title: "Número por extenso"
+    description: "Escreve números por extenso, um por linha, no idioma da tela. Confira o resultado antes de usar: alguns números grandes saem com erro de concordância."
+    action: "Escrever por extenso"
+    input:
+      label: "Um número por linha, sem ponto de milhar (1500, não 1.500)"
+      placeholder: "1234\n3.5 (ponto só para os decimais)"
+    output:
+      label: "Por extenso"
+    options:
+      uppercase:
+        label: "Tudo em maiúsculas"
+      useAnd:
+        label: "Usar \"and\" entre as partes"
+        hint: "Só muda o resultado em inglês."
+  sum-numbers:
+    title: "Somar números"
+    description: "Soma os números de um texto ou de uma lista, com o total ou a soma passo a passo."
+    action: "Somar"
+    input:
+      label: "Texto ou lista com números"
+      placeholder: "10.50\n5.25 (decimais com ponto, não vírgula)"
+    output:
+      label: "Soma"
+    options:
+      extractionType:
+        label: "Como achar os números"
+        values:
+          smart: "Achar sozinho"
+          delimiter: "Pelo separador"
+        hints:
+          smart: "Pega todos os números do texto. Decimais só com ponto (10.50): a vírgula separa números, então 10,50 conta como 10 e 50."
+          delimiter: "Corta o texto no separador e soma só as partes que são números. Decimais com ponto: uma parte como 10,50 fica de fora."
+      separator:
+        label: "Separador"
+        hint: "Só vale em \"Pelo separador\". \\n é a quebra de linha."
+      printRunningSum:
+        label: "Mostrar a soma passo a passo"
+  check-leap-years:
+    title: "Ano bissexto"
+    description: "Diz quais anos da sua lista são bissextos. A resposta sai em inglês, como na ferramenta original."
+    action: "Verificar"
+    input:
+      label: "Anos, um por linha"
+      placeholder: "2026\n2028"
+    output:
+      label: "Resultado"
+  discord-timestamp:
+    title: "Data para o Discord"
+    description: "Transforma datas em códigos que o Discord mostra no fuso de quem lê."
+    action: "Criar códigos"
+    input:
+      label: "Datas como 2025-03-15T10:00 (ano-mês-dia), uma por linha"
+      placeholder: "2025-03-15T10:00:00"
+    output:
+      label: "Códigos para colar no Discord"
+    options:
+      enforceUTC:
+        label: "Ler as datas como UTC"
+        hint: "Desligado, valem no fuso do seu aparelho."
+      format:
+        label: "Como o Discord mostra"
+        values:
+          t: "Hora curta (t)"
+          T: "Hora com segundos (T)"
+          d: "Data curta (d)"
+          D: "Data longa (D)"
+          f: "Data longa e hora (f)"
+          F: "Dia da semana, data e hora (F)"
+          R: "Tempo relativo, como \"há 2 horas\" (R)"
+  truncate-clock-time:
+    title: "Cortar horários"
+    description: "Tira os segundos, ou os minutos e segundos, de uma lista de horários."
+    action: "Cortar"
+    input:
+      label: "Horários, um por linha"
+      placeholder: "01:28:06\n07:39:56"
+    output:
+      label: "Horários cortados"
+    options:
+      truncate:
+        label: "O que tirar"
+        values:
+          seconds: "Segundos"
+          minutes: "Minutos e segundos"
+      zeroPrint:
+        label: "Escrever zero no lugar do que saiu"
+      zeroPadding:
+        label: "Sempre com dois dígitos (07, não 7)"
+    errors:
+      invalid-time:
+        what: "Uma das linhas não é um horário válido."
+        todo: "Escreva um horário por linha, como 14:30:05, só com números e dois-pontos. Os detalhes técnicos dizem qual linha."
   # Task 6
   change-csv-separator:
     title: "Trocar separador do CSV"

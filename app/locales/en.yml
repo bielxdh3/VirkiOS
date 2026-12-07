@@ -10578,6 +10578,132 @@ tools:
       label-raw-payload: Raw payload (hex)
       test-vendor: test vendor
       none: None
+  # Task 7
+  arithmetic-sequence:
+    title: "Arithmetic sequence"
+    description: "Builds an arithmetic progression: start at a number and keep adding the same difference."
+    action: "Generate sequence"
+    output:
+      label: "Generated sequence"
+    options:
+      firstTerm:
+        label: "First term (a₁)"
+      commonDifference:
+        label: "Common difference (d)"
+      numberOfTerms:
+        label: "How many terms (1 to 1000)"
+      separator:
+        label: "Separator between terms"
+        hint: "Use \\n for one term per line."
+  number-generator:
+    title: "Number list generator"
+    description: "Builds a list of numbers from a starting value, a step and a count."
+    action: "Generate numbers"
+    output:
+      label: "Generated numbers"
+    options:
+      firstValue:
+        label: "Start at"
+      step:
+        label: "Add at each step"
+      numberOfNumbers:
+        label: "How many numbers"
+      separator:
+        label: "Separator"
+        hint: "\\n puts one number per line; \\t uses a tab."
+  number-to-words:
+    title: "Number to words"
+    description: "Spells out numbers, one per line, in the language of the screen. Check the result before using it on anything official."
+    action: "Spell out"
+    input:
+      label: "One number per line, no thousands separators (1500, not 1,500)"
+      placeholder: "1234567\n3.14"
+    output:
+      label: "In words"
+    options:
+      uppercase:
+        label: "All uppercase"
+      useAnd:
+        label: "Use \"and\" between the parts"
+        hint: "Only changes the result in English."
+  sum-numbers:
+    title: "Sum numbers"
+    description: "Adds up the numbers in a text or list, as a total or as a running sum."
+    action: "Sum"
+    input:
+      label: "Text or list with numbers"
+      placeholder: "10.50\n5.25 (decimals use a dot, not a comma)"
+    output:
+      label: "Sum"
+    options:
+      extractionType:
+        label: "How to find the numbers"
+        values:
+          smart: "Automatically"
+          delimiter: "By separator"
+        hints:
+          smart: "Takes every number in the text. Decimals need a dot (10.50): a comma splits numbers, so 10,50 counts as 10 and 50."
+          delimiter: "Splits the text at the separator and adds only the parts that are numbers. Decimals need a dot: a part like 10,50 is left out."
+      separator:
+        label: "Separator"
+        hint: "Only used with \"By separator\". \\n is the line break."
+      printRunningSum:
+        label: "Show the running sum"
+  check-leap-years:
+    title: "Leap year check"
+    description: "Tells which years in your list are leap years."
+    action: "Check"
+    input:
+      label: "Years, one per line"
+      placeholder: "2026\n2028"
+    output:
+      label: "Result"
+  discord-timestamp:
+    title: "Discord timestamp"
+    description: "Turns dates into codes that Discord shows in each reader's time zone."
+    action: "Create codes"
+    input:
+      label: "Dates like 2025-03-15T10:00 (year-month-day), one per line"
+      placeholder: "2025-03-15T10:00:00"
+    output:
+      label: "Codes to paste into Discord"
+    options:
+      enforceUTC:
+        label: "Read the dates as UTC"
+        hint: "When off, they use your device's time zone."
+      format:
+        label: "How Discord shows it"
+        values:
+          t: "Short time (t)"
+          T: "Time with seconds (T)"
+          d: "Short date (d)"
+          D: "Long date (D)"
+          f: "Long date and time (f)"
+          F: "Weekday, date and time (F)"
+          R: "Relative, like \"2 hours ago\" (R)"
+  truncate-clock-time:
+    title: "Truncate clock times"
+    description: "Drops the seconds, or the minutes and seconds, from a list of times."
+    action: "Truncate"
+    input:
+      label: "Times, one per line"
+      placeholder: "01:28:06\n07:39:56"
+    output:
+      label: "Truncated times"
+    options:
+      truncate:
+        label: "What to drop"
+        values:
+          seconds: "Seconds"
+          minutes: "Minutes and seconds"
+      zeroPrint:
+        label: "Write zeros where parts were dropped"
+      zeroPadding:
+        label: "Always two digits (07, not 7)"
+    errors:
+      invalid-time:
+        what: "One of the lines is not a valid time."
+        todo: "Write one time per line, like 14:30:05, with only numbers and colons. The technical details say which line."
   # Task 6
   change-csv-separator:
     title: "Change CSV separator"
