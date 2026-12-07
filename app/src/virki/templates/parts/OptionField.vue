@@ -65,7 +65,7 @@ const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind)
     <div v-else-if="option.kind === 'secondFile'" class="vk-field-row">
       <n-button @click="file?.click()">{{ t('vkParts.field.chooseFile') }}</n-button>
       <span class="vk-unit">{{ second || t('vkParts.field.noFile') }}</span>
-      <input ref="file" type="file" class="vk-hidden" tabindex="-1" aria-hidden="true" @change="set(($event.target as HTMLInputElement).files?.[0] ?? null)">
+      <input ref="file" type="file" :accept="option.accept" class="vk-hidden" tabindex="-1" aria-hidden="true" @change="set(($event.target as HTMLInputElement).files?.[0] ?? null)">
     </div>
     <n-switch v-else-if="option.kind === 'toggle'" :value="Boolean(modelValue)" v-label-focusable="labelId" @update:value="set" />
     <n-checkbox v-else-if="option.kind === 'checkbox'" :checked="Boolean(modelValue)" @update:checked="set">{{ label }}</n-checkbox>

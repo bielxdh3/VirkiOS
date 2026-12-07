@@ -55,3 +55,10 @@ describe('OptionField: every focusable control has an accessible name', () => {
     w.unmount();
   });
 });
+
+describe('OptionField: second file', () => {
+  it('filters the file chooser by the option\'s accept', () => {
+    const w = mountField({ kind: 'secondFile', key: 'k', accept: 'audio/*' }, '');
+    expect(w.get('input[type="file"]').attributes('accept')).toBe('audio/*');
+  });
+});
