@@ -1,7 +1,7 @@
-import { onBeforeUpdate, onUpdated } from 'vue';
+import { nextTick, onBeforeUpdate, onUpdated } from 'vue';
 import type { Ref } from 'vue';
 
-export { useKeepFocus };
+export { useKeepFocus, focusAfterRemoval };
 
 /**
  * A run swaps the buttons of a row (run → cancel → download). When the focused one disappears, the browser drops focus on
@@ -28,5 +28,22 @@ function useKeepFocus(root: Ref<HTMLElement | undefined>, preferred?: string) {
       el.setAttribute('tabindex', '-1');
     }
     (target ?? el).focus({ preventScroll: true });
+  });
+}
+
+/**
+ * Removing a row takes the focused button with it. Call this right after the list's state changes (before the page is
+ * redrawn): focus then goes to the same button of the row now in that place (the last one when the end was removed), or
+ * to the drop zone when no row is left. Focus that is somewhere else is never taken.
+ */
+function focusAfterRemoval(list: HTMLElement | null | undefined, selector: string, index: number) {
+  if (!list?.contains(document.activeElement)) {
+    return;
+  }
+  const tool = list.closest('.vk-tool');
+  nextTick(() => {
+    const buttons = list.isConnected ? list.querySelectorAll<HTMLElement>(selector) : [];
+    const target = buttons[Math.min(index, buttons.length - 1)] ?? tool?.querySelector<HTMLElement>('.vk-drop');
+    target?.focus({ preventScroll: true });
   });
 }
