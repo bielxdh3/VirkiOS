@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
-vi.mock('@vueuse/head', () => ({ useHead: () => {} }));
+vi.mock('@unhead/vue', () => ({ useHead: () => {} }));
 vi.mock('naive-ui', async (orig) => ({ ...(await orig<object>()), useThemeVars: () => ({ value: { textColor1: '#fff' } }) }));
 vi.mock('../ui/c-link/c-link.theme', () => ({
   useTheme: () => ({ default: { textColor: '', hover: { textColor: '' }, outline: { color: '' } } }),

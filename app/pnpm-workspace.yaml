@@ -19,8 +19,8 @@ overrides:
   js-sha256: ^0.11.1
   xlsx: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
   # --- Segurança: transitivas presas em versões vulneráveis (Dependabot) ---
-  # Não sobrescrevidos de propósito: katex (correção só em 0.18.x, quebra o peer ^0.17 do vue3-katex)
-  # e file-type (@jimp/core 0.14/0.16 via potrace exige 9.x/16.x CJS; 21.x é ESM sem default).
+  # Deliberately not overridden: file-type (@jimp/core 0.14/0.16 via potrace needs the 9.x/16.x CJS
+  # builds; 21.x is ESM with no default export).
   '@xmldom/xmldom@<0.8.15': 0.8.15
   '@xmldom/xmldom@>=0.9.0 <0.9.12': 0.9.12
   '@intlify/shared@<11.4.14': 11.4.25
@@ -33,23 +33,32 @@ overrides:
   tinypool@<2.1.2: 2.1.2
   underscore@<1.13.8: 1.13.8
   ws@<8.23.0: 8.23.0
-  zod@>=4.0.0 <4.6.6: 4.6.6
+  # dmarc-report-parser asks for zod ^3, which has no patched release (see patchedDependencies).
+  zod@<4.6.6: 4.6.6
   linkify-it@<5.0.2: 5.0.2
   lodash-es@<4.18.1: 4.18.1
   pbkdf2@<3.1.7: 3.1.7
   mathjs@<15.2.0: 15.3.0
   nodemailer@<10.1.4: 10.1.4
   ip-address@<10.7.7: 10.7.7
-  minimatch@<11.0.8: 11.0.8
+  minimatch@<11.0.10: 11.0.10
   glob@<14.0.6: 14.0.6
   deepmerge-ts@<8.0.0: 8.0.0
   uuid@<11.1.1: 11.1.1
+  # markdown-docx still asks for katex ^0.16.
+  katex@<0.18.2: ^0.18.2
+  # @jimp/core (via potrace) asks for phin ^2. phin 3 dropped the callback signature jimp uses, but only
+  # for loading an image by URL in Node: the browser build uses XHR and the potrace tool passes a Buffer.
+  phin@<3.7.1: 3.7.1
 
 patchedDependencies:
   node-forge@1.4.4: patches/node-forge@1.4.4.patch
   esm-potrace-wasm: patches/esm-potrace-wasm.patch
   run-pace: patches/run-pace.patch
   curlconverter@4.12.0: patches/curlconverter@4.12.0.patch
+  # zod 4 (override above) removed z.string().ip(), which the parser calls at load time, and ZodEffects,
+  # which its type declarations import (every report field would silently become `any`).
+  dmarc-report-parser@0.1.5: patches/dmarc-report-parser@0.1.5.patch
 
 # pnpm 11 requires an explicit decision for every dependency build script.
 # true  = script is needed (native binaries / functional postinstall)
