@@ -10578,6 +10578,269 @@ tools:
       label-raw-payload: Raw payload (hex)
       test-vendor: test vendor
       none: None
+  # Task 5
+  list-duplicates:
+    title: "Duplicate list items"
+    description: "Repeats the items of a list as many times as you want, even half copies."
+    action: "Duplicate"
+    input:
+      label: "List"
+      placeholder: "apple banana orange"
+    output:
+      label: "Duplicated list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      copy:
+        label: "Number of copies"
+        hint: "It can be fractional: 1.5 repeats the list one and a half times."
+      concatenate:
+        label: "Put the copies at the end (off: interleave the items)"
+      reverse:
+        label: "Reverse the order of the copies"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-copies:
+        what: "That number of copies cannot be made."
+        todo: "Use a number from 1 up. Less than 1 only works with the copies at the end and not reversed."
+      too-big:
+        what: "The result would be too big for the browser."
+        todo: "Use fewer copies or a shorter list."
+  list-most-popular:
+    title: "Most repeated items"
+    description: "Counts how many times each item shows up in a list, with percentages if you want."
+    action: "Count"
+    input:
+      label: "List"
+      placeholder: "blue,green,blue"
+    output:
+      label: "Count"
+    options:
+      splitSeparatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      trimItems:
+        label: "Remove spaces around each item"
+      ignoreItemCase:
+        label: "Treat upper and lower case as the same"
+      displayFormat:
+        label: "What to show"
+        values:
+          percentage: "Percentage"
+          count: "Count"
+          total: "Out of total"
+      sortingMethod:
+        label: "Order of the result"
+        values:
+          alphabetic: "Alphabetical"
+          count: "Most repeated first"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-chunk:
+    title: "Group a list into chunks"
+    description: "Puts the items of a list into groups of the same size, in the format you choose."
+    action: "Group"
+    input:
+      label: "List"
+      placeholder: "a,b,c,d,e"
+    output:
+      label: "Grouped list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      groupNumber:
+        label: "Items per group"
+      itemSeparator:
+        label: "Separator between the items of a group"
+      groupSeparator:
+        label: "Separator between groups"
+        hint: 'Type \n for a line break and \t for a tab.'
+      leftWrap:
+        label: "Text before each group"
+      rightWrap:
+        label: "Text after each group"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      padNonFullGroup:
+        label: "Fill up the last group"
+      paddingChar:
+        label: "What to fill it with"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-rotate:
+    title: "Rotate a list"
+    description: "Moves items from the end of a list to the start, or from the start to the end."
+    action: "Rotate"
+    input:
+      label: "List"
+      placeholder: "one,two,three"
+    output:
+      label: "Rotated list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      right:
+        label: "Rotate forward (off: backward)"
+      step:
+        label: "How many positions"
+      joinSeparator:
+        label: "Separator of the result"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-shuffle:
+    title: "Shuffle a list"
+    description: "Mixes the items of a list in random order. Also good for drawing a few of them."
+    action: "Shuffle"
+    input:
+      label: "List"
+      placeholder: 'Ann,Bob,Carl'
+    output:
+      label: "Shuffled list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      length:
+        label: "How many items to show"
+        hint: "Leave it blank to show all."
+      joinSeparator:
+        label: "Separator of the result"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items must be more than zero."
+        todo: "Type a number from 1 up, or leave it blank to show all."
+  list-truncate:
+    title: "Cut a list"
+    description: "Keeps only the first or the last items of a list."
+    action: "Cut"
+    input:
+      label: "List"
+      placeholder: 'one,two,three,four'
+    output:
+      label: "Cut list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      length:
+        label: "How many items to keep"
+      end:
+        label: "Keep the first ones (off: the last ones)"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items to keep is missing."
+        todo: "Type a number from 0 up."
+  list-unwrap:
+    title: "Remove quotes and brackets from items"
+    description: "Removes what surrounds each item of a list: quotes, brackets or other text."
+    action: "Remove"
+    input:
+      label: "List"
+      placeholder: '"apple"'
+    output:
+      label: "Clean list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+        hint: "Leave it blank to split by line."
+      joinSeparator:
+        label: "Separator of the result"
+        hint: "Leave it blank for one item per line."
+      left:
+        label: "Text to remove from the start"
+      right:
+        label: "Text to remove from the end"
+      multiLevel:
+        label: "Remove every repetition"
+      trimItems:
+        label: "Remove spaces around each item"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-wrap:
+    title: "Add text around list items"
+    description: "Puts quotes, brackets or any text before and after each item of a list."
+    action: "Wrap"
+    input:
+      label: "List"
+      placeholder: 'apple,banana,orange'
+    output:
+      label: "Wrapped list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      left:
+        label: "Text before each item"
+      right:
+        label: "Text after each item"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
   # Task 4
   censor-words:
     title: "Censor words"
