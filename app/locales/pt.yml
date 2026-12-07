@@ -11259,6 +11259,107 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+  merge-video:
+    title: "Juntar vídeos"
+    description: "Emenda vários vídeos em um só, na ordem da lista. Funciona melhor quando todos têm o mesmo tamanho."
+    action: "Juntar"
+    running: "Juntando"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-resize:
+    title: "Redimensionar vídeo"
+    description: "Muda a largura e a altura do vídeo."
+    action: "Redimensionar"
+    running: "Redimensionando"
+    kind: "vídeo"
+    options:
+      mode:
+        label: "Como escolher o tamanho"
+        values:
+          preset: "Resolução pronta"
+          custom: "Personalizado"
+      resolution:
+        label: "Resolução pronta (largura)"
+        hint: "Vale em \"Resolução pronta\". A altura acompanha a proporção."
+        values:
+          "240": "240p"
+          "360": "360p"
+          "480": "480p"
+          "720": "720p"
+          "1080": "1080p"
+      width:
+        label: "Largura"
+        hint: "Vale em \"Personalizado\"."
+      height:
+        label: "Altura"
+        hint: "Vale em \"Personalizado\" sem manter a proporção. Use números pares."
+      maintainAspectRatio:
+        label: "Manter a proporção"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-rotate:
+    title: "Girar vídeo"
+    description: "Gira o vídeo em 90, 180 ou 270 graus. Bom para vídeo gravado deitado."
+    action: "Girar"
+    running: "Girando"
+    kind: "vídeo"
+    options:
+      rotation:
+        label: "Girar para a direita"
+        values:
+          "90": "90°"
+          "180": "180°"
+          "270": "270°"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-trim:
+    title: "Cortar um trecho do vídeo"
+    description: "Guarda só o pedaço do vídeo entre o início e o fim que você escrever."
+    action: "Cortar"
+    running: "Cortando"
+    kind: "vídeo"
+    options:
+      range:
+        label: "Trecho (início - fim)"
+        hint: "Em segundos (0 - 100) ou em minutos (01:10 - 02:30)."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      time-range:
+        what: "o trecho escrito não é um intervalo de tempo."
+        todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
