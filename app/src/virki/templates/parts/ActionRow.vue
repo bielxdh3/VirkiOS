@@ -42,7 +42,12 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ (e: 'run'): void; (e: 'cancel'): void; (e: 'download-all'): void; (e: 'download-zip'): void; (e: 'download-one'): void }>();
 
-const { t } = useI18n();
+const { t, te } = useI18n();
+// One template cannot agree with every noun ("um PDF", "uma imagem"): a kind may bring its own sentence.
+const addHint = computed(() => {
+  const own = `vkParts.action.addFileKind.${props.kind}`;
+  return te(own) ? t(own) : t('vkParts.action.addFile', { kind: props.kind });
+});
 // Past this many files browsers block the separate downloads, so the .zip becomes the main button.
 const ZIP_FIRST_ABOVE = 5;
 const zipFirst = computed(() => props.done > ZIP_FIRST_ABOVE);
@@ -71,7 +76,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
 
     <template v-else-if="files === 0">
       <n-button type="primary" disabled data-test="run"><template #icon><Bolt /></template>{{ action }}</n-button>
-      <span class="vk-est vk-muted">{{ t('vkParts.action.addFile', { kind }) }}</span>
+      <span class="vk-est vk-muted">{{ addHint }}</span>
     </template>
 
     <template v-else-if="usable === 0">

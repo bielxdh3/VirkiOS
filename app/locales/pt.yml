@@ -11282,6 +11282,9 @@ vkParts:
     cancel: Cancelar
     running: "{action} {n} de {total}…"
     addFile: "Adicione um {kind} para começar."
+    # Nouns the line above does not agree with.
+    addFileKind:
+      imagem: Adicione uma imagem para começar.
     estimate: "{from} → cerca de {to}"
     unlock: Desbloqueie o arquivo para continuar.
     needPassword: "{n} arquivo precisa de senha | {n} arquivos precisam de senha"
