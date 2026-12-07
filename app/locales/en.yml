@@ -10910,6 +10910,134 @@ tools:
       indicator-too-long:
         what: "The cut mark is longer than the cut text."
         todo: "Shorten the mark or raise the maximum."
+  # Task 9
+  video-to-gif:
+    title: "Video to GIF"
+    description: "Turns part of a video into an animated GIF."
+    action: "Make GIF"
+    running: "Making GIF"
+    kind: "GIF"
+    options:
+      quality:
+        label: "Quality"
+        hint: "Higher quality makes a bigger file."
+        values:
+          low: "Low"
+          mid: "Medium"
+          high: "High"
+          ultra: "Ultra"
+      range:
+        label: "Part (start - end)"
+        hint: "In seconds (0 - 100) or minutes (01:10 - 02:30)."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      time-range:
+        what: "the part you typed is not a time range."
+        todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15."
+  video-add-audio:
+    title: "Add audio to video"
+    description: "Replaces the sound of a video or mixes a track with the sound it already has."
+    action: "Add audio"
+    running: "Adding audio"
+    kind: "video"
+    options:
+      audio:
+        label: "Audio file"
+      mode:
+        label: "What to do with the sound"
+        hint: "Mixing only works if the video already has sound."
+        values:
+          replace: "Replace"
+          mix: "Mix"
+      loop:
+        label: "Repeat the audio until the video ends"
+      volume:
+        label: "Audio volume"
+      timingMode:
+        label: "When the audio plays"
+        values:
+          default: "Through the whole video"
+          start: "From a moment on"
+          end: "Until a moment"
+          startEnd: "Between two moments"
+      startTime:
+        label: "Starts at"
+        hint: "Hours:minutes:seconds."
+      endTime:
+        label: "Ends at"
+        hint: "Hours:minutes:seconds."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      audio-missing:
+        what: "no audio file was chosen."
+        todo: "choose it in \"Audio file\" and run again."
+      time-format:
+        what: "the audio times are not right."
+        todo: "write them like 00:01:30 (hours:minutes:seconds), with the end after the start."
+  video-speed:
+    title: "Change video speed"
+    description: "Speeds a video up or slows it down, sound included."
+    action: "Change speed"
+    running: "Changing speed"
+    kind: "video"
+    options:
+      speed:
+        label: "Speed"
+        hint: "From 0.25 to 4. 2 is twice as fast; 0.5 is half."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-compress:
+    title: "Compress video"
+    description: "Makes a video smaller by lowering its resolution and quality."
+    action: "Compress"
+    running: "Compressing"
+    kind: "video"
+    options:
+      width:
+        label: "Video width"
+        values:
+          "240": "240p"
+          "360": "360p"
+          "480": "480p"
+          "720": "720p"
+          "1080": "1080p"
+      crf:
+        label: "Quality (CRF)"
+        hint: "From 0 (lossless) to 51 (worst). 23 is the default. A bigger number makes a smaller file."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 analogSignalConverter:
   texts:
     title-input: Input

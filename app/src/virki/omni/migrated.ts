@@ -22,6 +22,11 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/string/split': '/split-text',
   '/omni/string/table-text-converter': '/table-text-converter',
   '/omni/string/truncate': '/truncate-text',
+  // Task 9
+  '/omni/converters/video-to-gif': '/video-to-gif',
+  '/omni/video/add-audio': '/video-add-audio',
+  '/omni/video/change-speed': '/video-speed',
+  '/omni/video/compress': '/video-compress',
 };
 
 function migratePath(path: string): string {
