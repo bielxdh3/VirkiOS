@@ -18,6 +18,10 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/string/randomize-case': '/randomize-case',
   '/omni/string/repeat': '/repeat-text',
   '/omni/string/rot13': '/rot13',
+  '/omni/string/rotate': '/rotate-text',
+  '/omni/string/split': '/split-text',
+  '/omni/string/table-text-converter': '/table-text-converter',
+  '/omni/string/truncate': '/truncate-text',
 };
 
 function migratePath(path: string): string {

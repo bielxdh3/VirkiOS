@@ -10902,6 +10902,149 @@ tools:
       placeholder: "Digite ou cole o texto aqui"
     output:
       label: "Resultado"
+  rotate-text:
+    title: "Girar texto"
+    description: "Move as letras para a direita ou para a esquerda. As que saem de um lado voltam pelo outro."
+    action: "Girar"
+    input:
+      label: "Texto para girar"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto girado"
+    options:
+      step:
+        label: "Quantas posições"
+        hint: "Zero ou vazio contam como 1."
+      direction:
+        label: "Para qual lado"
+        values:
+          right: "Direita"
+          left: "Esquerda"
+      multiLine:
+        label: "Girar cada linha separadamente"
+  split-text:
+    title: "Dividir texto"
+    description: "Quebra o texto em pedaços por um símbolo, por expressão regular, por tamanho ou em partes iguais."
+    action: "Dividir"
+    input:
+      label: "Texto para dividir"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Pedaços"
+    options:
+      splitSeparatorType:
+        label: "Como dividir"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+          length: "Por tamanho de cada pedaço"
+          chunks: "Em um número de partes"
+      symbolValue:
+        label: "Símbolo"
+        hint: "Usado ao dividir por um símbolo. O padrão é um espaço."
+      regexValue:
+        label: "Expressão regular"
+        hint: "Usada ao dividir por expressão regular. As barras fazem parte da busca."
+      lengthValue:
+        label: "Tamanho de cada pedaço"
+        hint: "Usado ao dividir por tamanho."
+      chunksValue:
+        label: "Número de partes"
+        hint: "Usado ao dividir em partes."
+      outputSeparator:
+        label: "Separador no resultado"
+        hint: '\n pula linha.'
+      charBeforeChunk:
+        label: "Antes de cada parte"
+        hint: "Só vale ao dividir em um número de partes."
+      charAfterChunk:
+        label: "Depois de cada parte"
+        hint: "Só vale ao dividir em um número de partes."
+    errors:
+      invalid-length:
+        what: "O tamanho de cada pedaço precisa ser maior que zero."
+        todo: "Troque o número em \"Tamanho de cada pedaço\"."
+      invalid-chunks:
+        what: "O número de partes precisa ser maior que zero."
+        todo: "Troque o número em \"Número de partes\"."
+      text-too-short:
+        what: "O texto é menor que o número de partes."
+        todo: "Peça menos partes ou use um texto maior."
+      invalid-regex:
+        what: "A expressão regular tem um erro."
+        todo: "Confira se os parênteses e colchetes estão fechados, ou divida por um símbolo."
+  table-text-converter:
+    title: "Converter tabelas"
+    description: "Passa uma tabela de um formato para outro: Markdown, CSV, TSV, HTML, MySQL ou JSON."
+    action: "Converter"
+    input:
+      label: "Tabela de origem"
+      placeholder: "Cole a tabela aqui"
+    output:
+      label: "Tabela convertida"
+    options:
+      autodetect:
+        label: "Descobrir o formato de origem sozinho"
+      inputFormat:
+        label: "Formato de origem"
+        hint: "Só vale com a descoberta automática desligada."
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+      outputFormat:
+        label: "Formato de saída"
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+    errors:
+      no-table:
+        what: "Não achei uma tabela HTML no texto."
+        todo: "Cole o código com a tag table ou escolha outro formato de origem."
+      invalid-json:
+        what: "O JSON tem um erro."
+        todo: "Corrija o JSON ou escolha outro formato de origem."
+      no-data:
+        what: "Não achei dados de tabela no texto."
+        todo: "Confira se a tabela foi copiada inteira e se o formato de origem está certo."
+  truncate-text:
+    title: "Cortar texto"
+    description: "Deixa o texto com no máximo o número de caracteres que você escolher."
+    action: "Cortar"
+    input:
+      label: "Texto para cortar"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto cortado"
+    options:
+      truncationSide:
+        label: "Cortar de qual lado"
+        values:
+          right: "Do fim"
+          left: "Do começo"
+      maxLength:
+        label: "Máximo de caracteres"
+      lineByLine:
+        label: "Cortar linha por linha"
+      addIndicator:
+        label: "Marcar onde cortou"
+      indicator:
+        label: "Marca de corte"
+        hint: "Por exemplo, três pontos. Conta no máximo de caracteres."
+    errors:
+      negative-length:
+        what: "O máximo de caracteres não pode ser negativo."
+        todo: "Use 0 ou um número maior."
+      indicator-too-long:
+        what: "A marca de corte é maior que o texto cortado."
+        todo: "Encurte a marca ou aumente o máximo de caracteres."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

@@ -10767,6 +10767,149 @@ tools:
       placeholder: "Type or paste the text here"
     output:
       label: "Result"
+  rotate-text:
+    title: "Rotate text"
+    description: "Moves the letters right or left. The ones that leave one side come back on the other."
+    action: "Rotate"
+    input:
+      label: "Text to rotate"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Rotated text"
+    options:
+      step:
+        label: "How many positions"
+        hint: "Zero or empty counts as 1."
+      direction:
+        label: "Which way"
+        values:
+          right: "Right"
+          left: "Left"
+      multiLine:
+        label: "Rotate each line separately"
+  split-text:
+    title: "Split text"
+    description: "Breaks the text into pieces by a symbol, a regular expression, a size or a number of equal parts."
+    action: "Split"
+    input:
+      label: "Text to split"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Pieces"
+    options:
+      splitSeparatorType:
+        label: "How to split"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+          length: "By the size of each piece"
+          chunks: "Into a number of parts"
+      symbolValue:
+        label: "Symbol"
+        hint: "Used when splitting by a symbol. A space by default."
+      regexValue:
+        label: "Regular expression"
+        hint: "Used when splitting by regular expression. The slashes are part of the search."
+      lengthValue:
+        label: "Size of each piece"
+        hint: "Used when splitting by size."
+      chunksValue:
+        label: "Number of parts"
+        hint: "Used when splitting into parts."
+      outputSeparator:
+        label: "Separator in the result"
+        hint: '\n starts a new line.'
+      charBeforeChunk:
+        label: "Before each part"
+        hint: "Only when splitting into a number of parts."
+      charAfterChunk:
+        label: "After each part"
+        hint: "Only when splitting into a number of parts."
+    errors:
+      invalid-length:
+        what: "The size of each piece must be larger than zero."
+        todo: "Change the number in \"Size of each piece\"."
+      invalid-chunks:
+        what: "The number of parts must be larger than zero."
+        todo: "Change the number in \"Number of parts\"."
+      text-too-short:
+        what: "The text is shorter than the number of parts."
+        todo: "Ask for fewer parts or use a longer text."
+      invalid-regex:
+        what: "The regular expression has a mistake."
+        todo: "Check that brackets and parentheses are closed, or split by a symbol."
+  table-text-converter:
+    title: "Convert tables"
+    description: "Turns a table from one format into another: Markdown, CSV, TSV, HTML, MySQL or JSON."
+    action: "Convert"
+    input:
+      label: "Source table"
+      placeholder: "Paste the table here"
+    output:
+      label: "Converted table"
+    options:
+      autodetect:
+        label: "Detect the source format"
+      inputFormat:
+        label: "Source format"
+        hint: "Only when detection is off."
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+      outputFormat:
+        label: "Output format"
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+    errors:
+      no-table:
+        what: "I found no HTML table in the text."
+        todo: "Paste the code with the table tag or choose another source format."
+      invalid-json:
+        what: "The JSON has a mistake."
+        todo: "Fix the JSON or choose another source format."
+      no-data:
+        what: "I found no table data in the text."
+        todo: "Check that the whole table was copied and that the source format is right."
+  truncate-text:
+    title: "Truncate text"
+    description: "Keeps the text within the number of characters you choose."
+    action: "Truncate"
+    input:
+      label: "Text to cut"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Truncated text"
+    options:
+      truncationSide:
+        label: "Which side to cut"
+        values:
+          right: "The end"
+          left: "The start"
+      maxLength:
+        label: "Maximum characters"
+      lineByLine:
+        label: "Cut line by line"
+      addIndicator:
+        label: "Mark where it was cut"
+      indicator:
+        label: "Cut mark"
+        hint: "For example, three dots. It counts towards the maximum."
+    errors:
+      negative-length:
+        what: "The maximum cannot be negative."
+        todo: "Use 0 or a larger number."
+      indicator-too-long:
+        what: "The cut mark is longer than the cut text."
+        todo: "Shorten the mark or raise the maximum."
 analogSignalConverter:
   texts:
     title-input: Input
