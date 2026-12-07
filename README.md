@@ -17,7 +17,7 @@
 
 <br />
 
-<img src="docs/design/telas-proprias/capturas/arquivos-desktop.jpg" alt="Tela de comprimir PDF do Virki OS" width="760" />
+<img src="docs/readme/portal.jpg" alt="Tela de comprimir PDF do Virki OS" width="100%" />
 
 </div>
 
