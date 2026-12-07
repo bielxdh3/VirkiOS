@@ -11068,14 +11068,14 @@ tools:
         hint: "Marcado, a cor nova não é usada. Um JPG sai como PNG."
   image-opacity:
     title: "Mudar a opacidade da imagem"
-    description: "Deixa a imagem mais transparente, por inteiro ou em degradê."
+    description: "Deixa a imagem inteira mais transparente, ou pinta um degradê de cor por cima dela."
     action: "Aplicar opacidade"
     running: "Aplicando a opacidade"
     kind: "imagem"
     options:
       opacity:
         label: "Opacidade"
-        hint: "0 é totalmente transparente; 1 é totalmente opaco."
+        hint: "Imagem toda: 0 é totalmente transparente e 1 é totalmente opaco. Degradê: é a força da cor pintada por cima; 0 não muda nada e nenhuma parte fica transparente."
       mode:
         label: "Como aplicar"
         values:
@@ -11091,16 +11091,19 @@ tools:
         hint: "Usada quando o fundo é uma cor. No degradê, é a cor do próprio degradê."
       gradientType:
         label: "Tipo de degradê"
+        hint: "Só vale no modo Degradê."
         values:
           linear: "Linear"
           radial: "Circular"
       gradientDirection:
         label: "Direção do degradê circular"
+        hint: "Só vale no modo Degradê, com o tipo Circular."
         values:
           inside-out: "De dentro para fora"
           outside-in: "De fora para dentro"
       areaLeft:
         label: "Distância da esquerda"
+        hint: "A área só vale no modo Degradê."
       areaTop:
         label: "Distância do topo"
       areaWidth:

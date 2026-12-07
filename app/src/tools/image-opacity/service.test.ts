@@ -2,6 +2,8 @@
 // Tests written for the Virki: OmniTools (src/pages/tools/image/generic/change-opacity) has none.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
+import en from '../../../locales/en.yml';
+import pt from '../../../locales/pt.yml';
 import { fakeCanvas } from '../_omni-utils/fake-canvas';
 import { changeOpacity } from './service';
 import type { OpacityOptions } from './service';
@@ -93,5 +95,33 @@ describe('image-opacity tool', () => {
     const result = await run({ id: 'visual', file: png }, { ...base, mode: 'gradient', areaLeft: null, areaWidth: null }, ctx);
     expect(result).toMatchObject({ id: 'visual', status: 'ok', name: 'foto.png' });
     expect(canvas.log.at(-1)).toEqual(['fillRect', 'gradient', 0, 0, 40, 20]);
+  });
+});
+
+describe('image-opacity texts', () => {
+  type Texts = { description: string; options: Record<string, { hint?: unknown }> };
+  const texts = (messages: unknown) => (messages as { tools: Record<string, Texts> }).tools['image-opacity'];
+  // Locale files may arrive precompiled, so read the text back from whatever shape they have.
+  const text = (node: unknown) => JSON.stringify(node ?? '');
+
+  it.each([
+    ['pt', pt, 'Degradê', 'Imagem toda', '0 não muda nada'],
+    ['en', en, 'Gradient', 'Whole image', '0 changes nothing'],
+  ])('%s: the opacity hint tells both modes apart', (_, messages, gradient, solid, zero) => {
+    const hint = text(texts(messages).options.opacity.hint);
+    expect(hint).toContain(solid);
+    expect(hint).toContain(gradient);
+    expect(hint).toContain(zero);
+  });
+
+  it.each([['pt', pt, 'Degradê'], ['en', en, 'Gradient']])('%s: the gradient fields say they only work in gradient mode', (_, messages, gradient) => {
+    for (const key of ['gradientType', 'gradientDirection', 'areaLeft']) {
+      expect(text(texts(messages).options[key].hint)).toContain(gradient);
+    }
+  });
+
+  it('does not promise transparency in gradient mode', () => {
+    expect(text(texts(pt).description)).not.toContain('transparente, por inteiro ou em degradê');
+    expect(text(texts(en).description)).not.toContain('all of it or as a gradient');
   });
 });

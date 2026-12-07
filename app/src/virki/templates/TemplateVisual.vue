@@ -102,7 +102,8 @@ function pickAt(fx: number, fy: number) {
   }
   picked.value = `#${Array.from(pixel.slice(0, 3), (n) => n.toString(16).padStart(2, '0')).join('')}`;
   stayOnOriginal = false;
-  values.value = { ...values.value, [pickKey]: picked.value };
+  const unticks = props.config.visual?.pickUnticks;
+  values.value = { ...values.value, [pickKey]: picked.value, ...(unticks ? { [unticks]: false } : {}) };
 }
 function onPickClick(event: MouseEvent) {
   const rect = image.value?.getBoundingClientRect();
@@ -124,7 +125,9 @@ const job = useSingleJob({
 
 // A tool with an engine shows the download first and runs when it is ready.
 function start() {
-  if (props.config.engine) {
+  // A file with sound only has nothing to crop: the tool says so without the engine being downloaded first.
+  const nothingToCrop = video && props.config.visual?.crop && !size.value;
+  if (props.config.engine && !nothingToCrop) {
     // A new key restarts the loader, so pressing run again retries a failed download.
     engineKey.value++;
     engineOpen.value = true;
@@ -143,9 +146,9 @@ const live = useLiveRun(() => {
   job.run();
 });
 const ready = computed(() => Boolean(file.value) && opened.value && !unreadable.value && !missing.value.length);
+// A new file: the previous file's run, result and error go with it.
+watch(file, () => job.reset());
 if (props.config.live) {
-  // A new file: the previous file's result must not stand in as its preview.
-  watch(file, () => job.reset());
   watch([signature, ready], () => (ready.value ? live.schedule() : live.cancel()));
   // Only with a crop box: `onFiles` assigns `crop` for every tool, and the others must go on to the result.
   if (props.config.visual?.crop) {
@@ -158,6 +161,12 @@ function cancel() {
   live.cancel();
   job.cancel();
 }
+
+// Long runs (video) say how far they are, in steps of 10% so a screen reader is not told every tick.
+const running = computed(() => {
+  const step = Math.floor(Math.min(1, job.progress.value) * 10) * 10;
+  return step > 0 ? `${tool('running')} (${step}%)` : tool('running');
+});
 
 // The eyedropper's message is about one click: any later change or result replaces it.
 watch([values, () => job.result.value], () => (pickProblem.value = null));
@@ -258,7 +267,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
 
     <ActionRow
       :action="tool('action')"
-      :running="tool('running')"
+      :running="running"
       :kind="tool('kind')"
       :files="file ? 1 : 0"
       :pending="file && !job.ok.value ? 1 : 0"

@@ -51,7 +51,7 @@ describe('processImage', () => {
 describe('image-change-colors tool', () => {
   it('opens on the Visual template with the eyedropper, live, and the original defaults', async () => {
     const { template, category, visual, live, options } = await config();
-    expect([template, category, live, visual]).toEqual(['visual', 'Images', true, { pick: 'fromColor' }]);
+    expect([template, category, live, visual]).toEqual(['visual', 'Images', true, { pick: 'fromColor', pickUnticks: 'fromTransparent' }]);
     expect(options.map((o) => [o.key, o.kind, o.default])).toEqual([
       ['fromColor', 'color', '#ffffff'],
       ['fromTransparent', 'checkbox', false],

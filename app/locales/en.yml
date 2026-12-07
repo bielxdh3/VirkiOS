@@ -10933,14 +10933,14 @@ tools:
         hint: "When ticked, the new color is not used. A JPG comes out as PNG."
   image-opacity:
     title: "Change image opacity"
-    description: "Makes the image more see-through, all of it or as a gradient."
+    description: "Makes the whole image more see-through, or paints a color gradient over it."
     action: "Apply opacity"
     running: "Applying the opacity"
     kind: "image"
     options:
       opacity:
         label: "Opacity"
-        hint: "0 is fully transparent; 1 is fully opaque."
+        hint: "Whole image: 0 is fully transparent and 1 is fully opaque. Gradient: it is the strength of the color painted on top; 0 changes nothing and no part becomes transparent."
       mode:
         label: "How to apply"
         values:
@@ -10956,16 +10956,19 @@ tools:
         hint: "Used when the background is a color. In a gradient, it is the color of the gradient itself."
       gradientType:
         label: "Gradient type"
+        hint: "Only used in Gradient mode."
         values:
           linear: "Linear"
           radial: "Circular"
       gradientDirection:
         label: "Circular gradient direction"
+        hint: "Only used in Gradient mode, with the Circular type."
         values:
           inside-out: "Inside out"
           outside-in: "Outside in"
       areaLeft:
         label: "Distance from the left"
+        hint: "The area is only used in Gradient mode."
       areaTop:
         label: "Distance from the top"
       areaWidth:

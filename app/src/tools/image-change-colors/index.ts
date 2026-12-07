@@ -14,7 +14,7 @@ export const tool = defineVkTool({
   keywords: ['image', 'color', 'colour', 'replace', 'imagem', 'cor', 'cores', 'trocar'],
   source: { original: 'https://github.com/iib0011/omni-tools/tree/9244e02923d99cde143ddd5b8d761d9ed0997da4/src/pages/tools/image/generic/change-colors', license: 'MIT' },
   accept: { mime: ['image/*'], ext: [] },
-  visual: { pick: 'fromColor' },
+  visual: { pick: 'fromColor', pickUnticks: 'fromTransparent' },
   live: true,
   options: [
     { kind: 'color', key: 'fromColor', default: '#ffffff' },

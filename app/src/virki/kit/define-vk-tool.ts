@@ -113,9 +113,10 @@ interface VkToolConfig {
   /**
    * Visual template: what the screen offers on the original. `media` is what the tool opens (default 'image').
    * `pick` is the key of a `color` option: a click on the original image writes that pixel's `#rrggbb` there
-   * (images only; do not combine with `crop`, whose box would take the clicks).
+   * (images only; do not combine with `crop`, whose box would take the clicks). `pickUnticks` is the key of a
+   * `checkbox` option that makes the picked colour unused: picking a colour unticks it.
    */
-  visual?: { crop?: boolean; pick?: string; media?: 'image' | 'video' };
+  visual?: { crop?: boolean; pick?: string; pickUnticks?: string; media?: 'image' | 'video' };
   /** Arquivos template: show the first result next to the list. */
   preview?: 'image' | 'audio' | 'video' | 'pdf';
   /** Replaces the template's screen. */

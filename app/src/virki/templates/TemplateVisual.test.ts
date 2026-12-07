@@ -483,3 +483,81 @@ describe('TemplateVisual with an engine', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('TemplateVisual when another file is opened', () => {
+  it('stops the run of the previous file and never shows its late result', async () => {
+    const slow = deferred<VkItemResult>();
+    let signal: AbortSignal | undefined;
+    run.mockImplementationOnce(((_: VkInput, __: unknown, ctx: { signal: AbortSignal }) => {
+      signal = ctx.signal;
+      return slow.promise;
+    }) as never);
+    w = mountIt();
+    await load();
+    await apply();
+    await load();
+    expect(signal?.aborted).toBe(true);
+    expect(w.find('[data-test="cancel"]').exists()).toBe(false);
+    slow.resolve({ id: 'visual', status: 'ok', name: 'a.png', blob: new Blob(['x']) });
+    await flushPromises();
+    expect(w.find('[data-test="after"]').exists()).toBe(false);
+    expect(w.find('[data-test="download-one"]').exists()).toBe(false);
+  });
+
+  it('takes the error of the previous file off the screen', async () => {
+    run.mockResolvedValueOnce({ id: 'visual', status: 'error', error: { code: 'quebrado' } });
+    w = mountIt();
+    await load();
+    await apply();
+    expect(w.text()).toContain('O que aconteceu');
+    await load();
+    expect(w.text()).not.toContain('O que aconteceu');
+  });
+});
+
+describe('TemplateVisual progress', () => {
+  it('shows how far a long run is, in steps of 10%', async () => {
+    let report: (f: number) => void = () => {};
+    run.mockImplementationOnce(((_: VkInput, __: unknown, ctx: { progress: (f: number) => void }) => {
+      report = ctx.progress;
+      return deferred<VkItemResult>().promise;
+    }) as never);
+    w = mountIt();
+    await load();
+    await apply();
+    const status = () => w.get('[role="status"]').text();
+    expect(status()).not.toContain('%');
+    report(0.47);
+    await flushPromises();
+    expect(status()).toContain('40%');
+    // ffmpeg can overshoot when it guesses the length of a video wrong.
+    report(3.2);
+    await flushPromises();
+    expect(status()).toContain('100%');
+  });
+});
+
+describe('TemplateVisual eyedropper and its checkbox', () => {
+  it('picking a colour unticks the option that would ignore it', async () => {
+    mockCanvas([255, 0, 0, 255]);
+    await mountPick({ visual: { pick: 'cor', pickUnticks: 'semCor' } });
+    w.findComponent(OptionsForm).vm.$emit('update:modelValue', { cor: '#000000', nivel: 'leve', semCor: true });
+    await flushPromises();
+    await picker().trigger('keydown', { key: 'Enter' });
+    await apply();
+    expect(lastOptions()).toMatchObject({ cor: '#ff0000', semCor: false });
+  });
+});
+
+describe('TemplateVisual with an engine and a file without picture', () => {
+  it('explains it at once, without downloading the engine', async () => {
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    w = mountIt({ engine: 'ffmpeg', visual: { crop: true, media: 'video' } });
+    w.findComponent(DropZone).vm.$emit('files', [new File([new Uint8Array(10)], 'som.mp4', { type: 'video/mp4' })]);
+    await flushPromises();
+    await measure('video', 0, 0);
+    await apply();
+    expect(w.findComponent(EngineLoader).exists()).toBe(false);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+});
