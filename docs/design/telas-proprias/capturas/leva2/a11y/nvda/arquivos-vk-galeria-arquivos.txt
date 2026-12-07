@@ -1,0 +1,64 @@
+NVDA 2026.3.2 speech log, Microsoft Edge, Portuguese. Arquivos template, demo tool vk-galeria-arquivos (/vk-modelos).
+"##" is the key sent (or the action); the "Speaking" lines under it are copied from the log. Speech from outside the page was removed.
+
+# Walk the controls, add the sample file
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose a.pdf
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: a.pdf ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivos', 'lista', 'com 1 item', 'Remover a.pdf', 'botão', 'Remover']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Nível', 'grupo', 'Reduz pouco e mantém a qualidade.', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('pt_BR'), 'Leve', 'botão de opção', 'marcado', '1 de 2', CancellableSpeech (still valid)]
+
+# Change the option (radio group)
+
+## ArrowRight
+Speaking [LangChangeCommand ('pt_BR'), 'O menor arquivo possível. Pode perder bastante qualidade. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Forte', 'botão de opção', 'marcado', '2 de 2', CancellableSpeech (still valid)]
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Avançado, 2 ajustes', 'botão', 'recolhido']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'expandido']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Opções avançadas', 'região', '\xa0', 'Converter para tons de cinza', 'caixa de seleção', 'não marcado']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Qualidade das imagens', 'deslizante', '75', CancellableSpeech (still valid)]
+
+# Run, wait for the result
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Comprimir', 'botão']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'Resultado pronto. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Baixar PDF', 'botão']
+
+## wait
+
+# Error: add a broken file (focus moved back to the drop zone by script)
+
+## Enter, then choose quebrado.pdf
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: quebrado.pdf ']
+
+# Focus moved to the run button by script
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'Resultado pronto. 1 arquivo não pôde ser lido ']
+Speaking [LangChangeCommand ('pt_BR'), 'O que aconteceu: este arquivo de teste foi marcado como quebrado. O que fazer: é só uma demonstração: escolha outro arquivo. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Baixar PDF', 'botão']
+
+## wait

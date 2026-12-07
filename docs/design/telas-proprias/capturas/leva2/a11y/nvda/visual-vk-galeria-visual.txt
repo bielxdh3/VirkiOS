@@ -1,0 +1,59 @@
+NVDA 2026.3.2 speech log, Microsoft Edge, Portuguese. Visual template, demo tool vk-galeria-visual (/vk-modelos).
+"##" is the key sent (or the action); the "Speaking" lines under it are copied from the log. Speech from outside the page was removed.
+
+# Walk the controls, add the sample file
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose a.png
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: a.png ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Área de recorte: Esquerda 10%, topo 10%, largura 80%, altura 80%', 'grupo']
+
+# Move the crop area
+
+## ArrowRight
+Speaking [LangChangeCommand ('pt_BR'), 'Área de recorte: Esquerda 11%, topo 10%, largura 80%, altura 80%']
+
+## ArrowRight
+Speaking [LangChangeCommand ('pt_BR'), 'Área de recorte: Esquerda 12%, topo 10%, largura 80%, altura 80%']
+
+# Change the option (radio group)
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Nível', 'grupo', 'Reduz pouco e mantém a qualidade.', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('pt_BR'), 'Leve', 'botão de opção', 'marcado', '1 de 2', CancellableSpeech (still valid)]
+
+## ArrowRight
+Speaking [LangChangeCommand ('pt_BR'), 'O menor arquivo possível. Pode perder bastante qualidade. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Forte', 'botão de opção', 'marcado', '2 de 2', CancellableSpeech (still valid)]
+
+# Run, wait for the result
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Recortar', 'botão']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'Resultado pronto. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Baixar imagem', 'botão']
+
+## wait
+
+# Error: open a broken file (focus moved back to the drop zone by script)
+
+## Enter, then choose quebrado.png
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: quebrado.png ']
+
+# Focus moved to the run button by script
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'O que aconteceu: este arquivo parece estar danificado ou incompleto, por exemplo um download que parou no meio. O que fazer: abra o arquivo original e baixe de novo. Se não tiver outro, tente consertar o arquivo e processe de novo. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Recortar', 'botão']
+
+## wait

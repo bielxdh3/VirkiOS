@@ -10578,6 +10578,649 @@ tools:
       label-raw-payload: Raw payload (hex)
       test-vendor: test vendor
       none: None
+  # Task 7
+  arithmetic-sequence:
+    title: "Arithmetic sequence"
+    description: "Builds an arithmetic progression: start at a number and keep adding the same difference."
+    action: "Generate sequence"
+    output:
+      label: "Generated sequence"
+    options:
+      firstTerm:
+        label: "First term (a₁)"
+      commonDifference:
+        label: "Common difference (d)"
+      numberOfTerms:
+        label: "How many terms (1 to 1000)"
+      separator:
+        label: "Separator between terms"
+        hint: "Use \\n for one term per line."
+  number-generator:
+    title: "Number list generator"
+    description: "Builds a list of numbers from a starting value, a step and a count."
+    action: "Generate numbers"
+    output:
+      label: "Generated numbers"
+    options:
+      firstValue:
+        label: "Start at"
+      step:
+        label: "Add at each step"
+      numberOfNumbers:
+        label: "How many numbers"
+      separator:
+        label: "Separator"
+        hint: "\\n puts one number per line; \\t uses a tab."
+  number-to-words:
+    title: "Number to words"
+    description: "Spells out numbers, one per line, in the language of the screen. Check the result before using it on anything official."
+    action: "Spell out"
+    input:
+      label: "One number per line, no thousands separators (1500, not 1,500)"
+      placeholder: "1234567\n3.14"
+    output:
+      label: "In words"
+    options:
+      uppercase:
+        label: "All uppercase"
+      useAnd:
+        label: "Use \"and\" between the parts"
+        hint: "Only changes the result in English."
+  sum-numbers:
+    title: "Sum numbers"
+    description: "Adds up the numbers in a text or list, as a total or as a running sum."
+    action: "Sum"
+    input:
+      label: "Text or list with numbers"
+      placeholder: "10.50\n5.25 (decimals use a dot, not a comma)"
+    output:
+      label: "Sum"
+    options:
+      extractionType:
+        label: "How to find the numbers"
+        values:
+          smart: "Automatically"
+          delimiter: "By separator"
+        hints:
+          smart: "Takes every number in the text. Decimals need a dot (10.50): a comma splits numbers, so 10,50 counts as 10 and 50."
+          delimiter: "Splits the text at the separator and adds only the parts that are numbers. Decimals need a dot: a part like 10,50 is left out."
+      separator:
+        label: "Separator"
+        hint: "Only used with \"By separator\". \\n is the line break."
+      printRunningSum:
+        label: "Show the running sum"
+  check-leap-years:
+    title: "Leap year check"
+    description: "Tells which years in your list are leap years."
+    action: "Check"
+    input:
+      label: "Years, one per line"
+      placeholder: "2026\n2028"
+    output:
+      label: "Result"
+  discord-timestamp:
+    title: "Discord timestamp"
+    description: "Turns dates into codes that Discord shows in each reader's time zone."
+    action: "Create codes"
+    input:
+      label: "Dates like 2025-03-15T10:00 (year-month-day), one per line"
+      placeholder: "2025-03-15T10:00:00"
+    output:
+      label: "Codes to paste into Discord"
+    options:
+      enforceUTC:
+        label: "Read the dates as UTC"
+        hint: "When off, they use your device's time zone."
+      format:
+        label: "How Discord shows it"
+        values:
+          t: "Short time (t)"
+          T: "Time with seconds (T)"
+          d: "Short date (d)"
+          D: "Long date (D)"
+          f: "Long date and time (f)"
+          F: "Weekday, date and time (F)"
+          R: "Relative, like \"2 hours ago\" (R)"
+  truncate-clock-time:
+    title: "Truncate clock times"
+    description: "Drops the seconds, or the minutes and seconds, from a list of times."
+    action: "Truncate"
+    input:
+      label: "Times, one per line"
+      placeholder: "01:28:06\n07:39:56"
+    output:
+      label: "Truncated times"
+    options:
+      truncate:
+        label: "What to drop"
+        values:
+          seconds: "Seconds"
+          minutes: "Minutes and seconds"
+      zeroPrint:
+        label: "Write zeros where parts were dropped"
+      zeroPadding:
+        label: "Always two digits (07, not 7)"
+    errors:
+      invalid-time:
+        what: "One of the lines is not a valid time."
+        todo: "Write one time per line, like 14:30:05, with only numbers and colons. The technical details say which line."
+  # Task 6
+  change-csv-separator:
+    title: "Change CSV separator"
+    description: "Changes the character that separates the columns of a CSV: comma, semicolon, slash or anything you like."
+    action: "Change"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV with the new separator"
+    options:
+      inputSeparator:
+        label: "Current separator"
+      inputQuoteCharacter:
+        label: "Input quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+      emptyLines:
+        label: "Delete lines with no data"
+      outputSeparator:
+        label: "New separator"
+      outputQuoteAll:
+        label: "Quote every output field"
+      OutputQuoteCharacter:
+        label: "Output quote character"
+        hint: "Only used when quoting is on."
+  csv-to-tsv:
+    title: "CSV to TSV"
+    description: "Converts a CSV into TSV, with tab-separated columns."
+    action: "Convert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "TSV"
+    options:
+      delimiter:
+        label: "CSV separator"
+      quoteCharacter:
+        label: "CSV quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      header:
+        label: "Keep the first row (header)"
+      emptyLines:
+        label: "Skip lines with no data"
+  csv-rows-to-columns:
+    title: "CSV rows to columns"
+    description: "Rotates a comma-separated CSV: each row becomes a column."
+    action: "Convert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV as columns"
+    options:
+      emptyValuesFilling:
+        label: "Leave missing values empty"
+      customFiller:
+        label: "Fill missing values with"
+        hint: "Only used when leaving them empty is off."
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+  transpose-csv:
+    title: "Transpose CSV"
+    description: "Swaps rows and columns, like a matrix. Empty lines and comments are removed."
+    action: "Transpose"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Transposed CSV"
+    options:
+      separator:
+        label: "Separator"
+      quoteChar:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+      customFill:
+        label: "Fill missing values with a value"
+      customFillValue:
+        label: "Fill value"
+        hint: "Only used when filling is on. Otherwise left empty."
+  insert-csv-columns:
+    title: "Insert CSV columns"
+    description: "Adds one or more columns at the start, the end or the middle of a CSV."
+    action: "Insert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV with the new columns"
+    options:
+      csvToInsert:
+        label: "Columns to insert"
+        hint: "Required. Use the same separator as the input CSV."
+      separator:
+        label: "Separator"
+      quoteChar:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      customFill:
+        label: "Fill missing values with a value"
+      customFillValue:
+        label: "Fill value"
+        hint: "Only used when filling is on. Otherwise left empty."
+      insertingPosition:
+        label: "Where to insert"
+        values:
+          prepend: "Start"
+          append: "End"
+          custom: "Choose"
+      customPostionOptions:
+        label: "Choose the place by"
+        hint: "Only used with \"Choose\"."
+        values:
+          headerName: "Column name"
+          rowNumber: "Position"
+      headerName:
+        label: "Insert after the column named"
+        hint: "Type it as it is in the first row."
+      rowNumber:
+        label: "Insert after this many columns"
+        hint: "0 inserts at the start."
+    errors:
+      unknown-column:
+        what: "There is no column with that name in the first row."
+        todo: "Type the name exactly as in the first row, capitals included, or choose by position."
+      nothing-to-insert:
+        what: "There are no columns to insert."
+        todo: "Paste at least one column into \"Columns to insert\"."
+  swap-csv-columns:
+    title: "Swap CSV columns"
+    description: "Swaps two columns of a comma-separated CSV, picked by position or by name."
+    action: "Swap"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Reordered CSV"
+    options:
+      fromPositionStatus:
+        label: "First column by position"
+        hint: "When off, the name is used."
+      fromPosition:
+        label: "First column position"
+      fromHeader:
+        label: "First column name"
+      toPositionStatus:
+        label: "Second column by position"
+        hint: "When off, the name is used."
+      toPosition:
+        label: "Second column position"
+      toHeader:
+        label: "Second column name"
+      emptyValuesFilling:
+        label: "Leave missing values empty"
+      customFiller:
+        label: "Fill missing values with"
+        hint: "Only used when leaving them empty is off."
+      deleteComment:
+        label: "Delete comments"
+      commentCharacter:
+        label: "Comment prefix"
+      emptyLines:
+        label: "Delete empty lines"
+    errors:
+      unknown-column:
+        what: "one of the chosen columns was not found."
+        todo: "Check the position (the first is 1) or type the name exactly as in the first row."
+      out-of-range:
+        what: "the chosen position is past the number of columns in the CSV."
+        todo: "Use a position that exists in the first row."
+  find-incomplete-csv-records:
+    title: "Find incomplete CSV records"
+    description: "Points out rows with missing columns or empty fields."
+    action: "Check"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Report"
+    options:
+      csvSeparator:
+        label: "Separator"
+      quoteCharacter:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      emptyLines:
+        label: "Delete lines with no data"
+        hint: "When off, each empty line is reported."
+      emptyValues:
+        label: "Look for empty fields"
+      messageLimit:
+        label: "Limit the number of messages"
+      messageNumber:
+        label: "Maximum messages"
+        hint: "Only used when the limit is on."
+    errors:
+      message-number:
+        what: "the maximum number of messages must be 1 or more."
+        todo: "Type a number from 1 up, or turn the limit off."
+    report:
+      entry: "Title: {title}\nMessage: {message}"
+      complete: "The Csv input is complete."
+      emptyLineTitle: "Missing Line"
+      emptyLine: "Line {line} is empty."
+      columnsTitle: "Found missing column(s) on line {line}"
+      columns: "Line {line} has {count} missing column(s)."
+      valuesTitle: "Found missing values on line {line}"
+      values: "Empty values on line {line}: {columns}."
+      column: "column {column}"
+  tsv-to-json:
+    title: "TSV to JSON"
+    description: "Converts tab-separated data into JSON."
+    action: "Convert"
+    input:
+      label: "Input TSV"
+      placeholder: "Paste the TSV here"
+    output:
+      label: "JSON"
+    options:
+      delimiter:
+        label: "Column separator"
+        hint: "\\t means tab."
+      quote:
+        label: "Quote character"
+      comment:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      useHeaders:
+        label: "The first row is the header"
+      skipEmptyLines:
+        label: "Skip lines with no data"
+      dynamicTypes:
+        label: "Detect numbers and true/false"
+      indentationType:
+        label: "JSON indentation"
+        values:
+          space: "Spaces"
+          tab: "Tab"
+          none: "Minified"
+      spacesCount:
+        label: "Number of spaces"
+        hint: "Only used with space indentation."
+  # Task 5
+  list-duplicates:
+    title: "Duplicate list items"
+    description: "Repeats the items of a list as many times as you want, even half copies."
+    action: "Duplicate"
+    input:
+      label: "List"
+      placeholder: "apple banana orange"
+    output:
+      label: "Duplicated list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      copy:
+        label: "Number of copies"
+        hint: "It can be fractional: 1.5 repeats the list one and a half times."
+      concatenate:
+        label: "Put the copies at the end (off: interleave the items)"
+      reverse:
+        label: "Reverse the order of the copies"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-copies:
+        what: "That number of copies cannot be made."
+        todo: "Use a number from 1 up. Less than 1 only works with the copies at the end and not reversed."
+      too-big:
+        what: "The result would be too big for the browser."
+        todo: "Use fewer copies or a shorter list."
+  list-most-popular:
+    title: "Most repeated items"
+    description: "Counts how many times each item shows up in a list, with percentages if you want."
+    action: "Count"
+    input:
+      label: "List"
+      placeholder: "blue,green,blue"
+    output:
+      label: "Count"
+    options:
+      splitSeparatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      trimItems:
+        label: "Remove spaces around each item"
+      ignoreItemCase:
+        label: "Treat upper and lower case as the same"
+      displayFormat:
+        label: "What to show"
+        values:
+          percentage: "Percentage"
+          count: "Count"
+          total: "Out of total"
+      sortingMethod:
+        label: "Order of the result"
+        values:
+          alphabetic: "Alphabetical"
+          count: "Most repeated first"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-chunk:
+    title: "Group a list into chunks"
+    description: "Puts the items of a list into groups of the same size, in the format you choose."
+    action: "Group"
+    input:
+      label: "List"
+      placeholder: "a,b,c,d,e"
+    output:
+      label: "Grouped list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      groupNumber:
+        label: "Items per group"
+      itemSeparator:
+        label: "Separator between the items of a group"
+      groupSeparator:
+        label: "Separator between groups"
+        hint: 'Type \n for a line break and \t for a tab.'
+      leftWrap:
+        label: "Text before each group"
+      rightWrap:
+        label: "Text after each group"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      padNonFullGroup:
+        label: "Fill up the last group"
+      paddingChar:
+        label: "What to fill it with"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-rotate:
+    title: "Rotate a list"
+    description: "Moves items from the end of a list to the start, or from the start to the end."
+    action: "Rotate"
+    input:
+      label: "List"
+      placeholder: "one,two,three"
+    output:
+      label: "Rotated list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      right:
+        label: "Rotate forward (off: backward)"
+      step:
+        label: "How many positions"
+      joinSeparator:
+        label: "Separator of the result"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-shuffle:
+    title: "Shuffle a list"
+    description: "Mixes the items of a list in random order. Also good for drawing a few of them."
+    action: "Shuffle"
+    input:
+      label: "List"
+      placeholder: 'Ann,Bob,Carl'
+    output:
+      label: "Shuffled list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      length:
+        label: "How many items to show"
+        hint: "Leave it blank to show all."
+      joinSeparator:
+        label: "Separator of the result"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items must be more than zero."
+        todo: "Type a number from 1 up, or leave it blank to show all."
+  list-truncate:
+    title: "Cut a list"
+    description: "Keeps only the first or the last items of a list."
+    action: "Cut"
+    input:
+      label: "List"
+      placeholder: 'one,two,three,four'
+    output:
+      label: "Cut list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      length:
+        label: "How many items to keep"
+      end:
+        label: "Keep the first ones (off: the last ones)"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items to keep is missing."
+        todo: "Type a number from 0 up."
+  list-unwrap:
+    title: "Remove quotes and brackets from items"
+    description: "Removes what surrounds each item of a list: quotes, brackets or other text."
+    action: "Remove"
+    input:
+      label: "List"
+      placeholder: '"apple"'
+    output:
+      label: "Clean list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+        hint: "Leave it blank to split by line."
+      joinSeparator:
+        label: "Separator of the result"
+        hint: "Leave it blank for one item per line."
+      left:
+        label: "Text to remove from the start"
+      right:
+        label: "Text to remove from the end"
+      multiLevel:
+        label: "Remove every repetition"
+      trimItems:
+        label: "Remove spaces around each item"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-wrap:
+    title: "Add text around list items"
+    description: "Puts quotes, brackets or any text before and after each item of a list."
+    action: "Wrap"
+    input:
+      label: "List"
+      placeholder: 'apple,banana,orange'
+    output:
+      label: "Wrapped list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      left:
+        label: "Text before each item"
+      right:
+        label: "Text after each item"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
   # Task 4
   censor-words:
     title: "Censor words"
@@ -11337,6 +11980,12 @@ vkParts:
   field:
     chooseFile: Choose file
     noFile: No file chosen
+    increase: "Increase {label}"
+    decrease: "Decrease {label}"
+    showPassword: Show password
+  status:
+    running: Processing started.
+    ready: Result ready.
   advanced:
     title: Advanced
     count: "{n} setting | {n} settings"
@@ -11362,6 +12011,8 @@ vkParts:
     wrongMany: "{n} files are not an accepted type here and were skipped."
     bigOne: "\"{name}\" is too big for this tool and was skipped."
     bigMany: "{n} files are too big for this tool and were skipped."
+    addedOne: "File added: {name}"
+    addedMany: "{n} files added"
     tooMany: "This tool takes up to {max} files at once. The others were skipped."
   locked:
     tag: password protected

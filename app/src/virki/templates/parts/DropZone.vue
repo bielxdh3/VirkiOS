@@ -17,6 +17,7 @@ const { t } = useI18n();
 const { notice } = useToasts();
 const input = ref<HTMLInputElement>();
 const over = ref(false);
+const added = ref('');
 
 const acceptAttr = computed(() => [...(props.accept?.ext ?? []).map((e) => (e.startsWith('.') ? e : `.${e}`)), ...(props.accept?.mime ?? [])].join(','));
 
@@ -47,6 +48,11 @@ async function take(list: FileList | File[] | null | undefined) {
   }
   if (accepted.length) {
     emit('files', accepted);
+    // The list changes away from the focused button: say what arrived.
+    const said = accepted.length === 1 ? t('vkParts.drop.addedOne', { name: accepted[0].name }) : t('vkParts.drop.addedMany', { n: accepted.length });
+    // The browser reports only what really changed, so clearing and refilling at once says nothing the second time:
+    // a repeated message gets a no-break space, which is heard the same and counts as a change.
+    added.value = added.value === said ? `${said} ` : said;
   }
 }
 
@@ -96,6 +102,7 @@ onUnmounted(() => {
       <span>{{ t('vkParts.drop.prompt') }} <b>{{ t('vkParts.drop.choose') }}</b></span>
     </button>
     <input ref="input" type="file" class="vk-hidden" :multiple="multiple" :accept="acceptAttr" tabindex="-1" aria-hidden="true" data-test="file-input" @change="onChange">
+    <span class="vk-sr" aria-live="polite">{{ added }}</span>
   </div>
 </template>
 

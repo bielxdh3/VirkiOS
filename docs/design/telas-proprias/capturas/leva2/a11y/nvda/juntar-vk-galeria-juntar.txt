@@ -1,0 +1,79 @@
+NVDA 2026.3.2 speech log, Microsoft Edge, Portuguese. Juntar template, demo tool vk-galeria-juntar (/vk-modelos).
+"##" is the key sent (or the action); the "Speaking" lines under it are copied from the log. Speech from outside the page was removed.
+
+# Walk the controls, add the sample file
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose a.pdf + b.pdf
+Speaking [LangChangeCommand ('pt_BR'), '2 arquivos adicionados ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'a.pdf, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Descer a.pdf', 'botão']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Remover a.pdf', 'botão', 'Remover']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'b.pdf, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Subir b.pdf', 'botão']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Remover b.pdf', 'botão', 'Remover']
+
+# Change the option (radio group)
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Nível', 'grupo', 'Reduz pouco e mantém a qualidade.', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('pt_BR'), 'Leve', 'botão de opção', 'marcado', '1 de 2', CancellableSpeech (still valid)]
+
+## ArrowRight
+Speaking [LangChangeCommand ('pt_BR'), 'O menor arquivo possível. Pode perder bastante qualidade. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Forte', 'botão de opção', 'marcado', '2 de 2', CancellableSpeech (still valid)]
+
+# Run, wait for the result
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Juntar', 'botão']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'Resultado pronto. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Baixar PDF', 'botão']
+
+## wait
+
+# Error: remove both files, add a broken one first (focus moved by script)
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'a.pdf removido\xa0Desfazer  ']
+Speaking [LangChangeCommand ('pt_BR'), 'Remover b.pdf', 'botão', 'Remover']
+Speaking [LangChangeCommand ('pt_BR'), 'Avisos']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'b.pdf removido\xa0Desfazer  ']
+Speaking [LangChangeCommand ('pt_BR'), 'Arraste arquivos aqui ou escolha arquivos', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'Avisos']
+
+# Focus is now on the drop zone
+
+## Enter, then choose quebrado.pdf + b.pdf
+Speaking [LangChangeCommand ('pt_BR'), '2 arquivos adicionados\xa0 ']
+Speaking [LangChangeCommand ('pt_BR'), 'Desfazer  ']
+
+# Focus moved to the run button by script
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'O que aconteceu: este arquivo parece estar danificado ou incompleto, por exemplo um download que parou no meio. O que fazer: abra o arquivo original e baixe de novo. Se não tiver outro, tente consertar o arquivo e processe de novo. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Juntar', 'botão']
+
+## wait

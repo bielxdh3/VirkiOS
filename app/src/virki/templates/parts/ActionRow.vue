@@ -8,6 +8,7 @@ import PlayerStop from '~icons/tabler/player-stop';
 import AlertCircle from '~icons/tabler/alert-circle';
 import FileAlert from '~icons/tabler/file-alert';
 import Lock from '~icons/tabler/lock';
+import { useKeepFocus } from '../../kit/keep-focus';
 
 const props = withDefaults(
   defineProps<{
@@ -45,6 +46,8 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: 'run'): void; (e: 'cancel'): void; (e: 'download-all'): void; (e: 'download-zip'): void; (e: 'download-one'): void }>();
 
 const { t } = useI18n();
+const root = ref<HTMLElement>();
+useKeepFocus(root, '[data-test^="download"]:not(:disabled)');
 // Past this many files browsers block the separate downloads, so the .zip becomes the main button.
 const ZIP_FIRST_ABOVE = 5;
 const zipFirst = computed(() => props.done > ZIP_FIRST_ABOVE);
@@ -52,39 +55,39 @@ const usable = computed(() => props.pending + props.done + props.failed);
 </script>
 
 <template>
-  <div class="vk-act">
+  <div ref="root" class="vk-act">
     <!-- The download button stays where it was, so a quick update does not shuffle the row. -->
     <template v-if="updating">
-      <n-button type="primary" disabled data-test="download-one"><template #icon><Download /></template>{{ t('vkParts.action.downloadOne', { kind }) }}</n-button>
+      <n-button type="primary" disabled data-test="download-one"><template #icon><Download aria-hidden="true" /></template>{{ t('vkParts.action.downloadOne', { kind }) }}</n-button>
       <n-button data-test="cancel" @click="emit('cancel')">
-        <template #icon><PlayerStop /></template>
+        <template #icon><PlayerStop aria-hidden="true" /></template>
         {{ t('vkParts.action.cancel') }}
       </n-button>
-      <span class="vk-est vk-muted" role="status">{{ updating }}</span>
+      <span class="vk-est vk-muted">{{ updating }}</span>
     </template>
 
     <template v-else-if="busy">
       <n-button data-test="cancel" @click="emit('cancel')">
-        <template #icon><PlayerStop /></template>
+        <template #icon><PlayerStop aria-hidden="true" /></template>
         {{ t('vkParts.action.cancel') }}
       </n-button>
-      <span class="vk-est vk-muted" role="status">{{ t('vkParts.action.running', { action: running ?? action, n: Math.min(current, total), total }) }}</span>
+      <span class="vk-est vk-muted">{{ t('vkParts.action.running', { action: running ?? action, n: Math.min(current, total), total }) }}</span>
     </template>
 
     <template v-else-if="files === 0">
-      <n-button type="primary" disabled data-test="run"><template #icon><Bolt /></template>{{ action }}</n-button>
+      <n-button type="primary" disabled data-test="run"><template #icon><Bolt aria-hidden="true" /></template>{{ action }}</n-button>
       <span class="vk-est vk-muted">{{ addHint ?? t('vkParts.action.addFile', { kind }) }}</span>
     </template>
 
     <template v-else-if="usable === 0">
-      <n-button type="primary" disabled data-test="run"><template #icon><Bolt /></template>{{ action }}</n-button>
+      <n-button type="primary" disabled data-test="run"><template #icon><Bolt aria-hidden="true" /></template>{{ action }}</n-button>
       <span v-if="locked" class="vk-est vk-warn"><Lock aria-hidden="true" /> {{ t('vkParts.action.needPassword', locked) }}</span>
       <span v-else class="vk-est vk-muted">{{ idleHint ?? t('vkParts.action.unlock') }}</span>
     </template>
 
     <template v-else-if="stale">
       <n-button type="primary" :disabled="blocked" data-test="rerun" @click="emit('run')">
-        <template #icon><Refresh /></template>
+        <template #icon><Refresh aria-hidden="true" /></template>
         {{ t('vkParts.action.again', { action }) }}
       </n-button>
       <span class="vk-est vk-warn" data-test="stale"><AlertCircle aria-hidden="true" /> {{ t('vkParts.action.optionsChanged') }}</span>
@@ -92,22 +95,22 @@ const usable = computed(() => props.pending + props.done + props.failed);
 
     <template v-else>
       <template v-if="done === 1">
-        <n-button type="primary" data-test="download-one" @click="emit('download-one')"><template #icon><Download /></template>{{ t('vkParts.action.downloadOne', { kind }) }}</n-button>
+        <n-button type="primary" data-test="download-one" @click="emit('download-one')"><template #icon><Download aria-hidden="true" /></template>{{ t('vkParts.action.downloadOne', { kind }) }}</n-button>
       </template>
       <template v-else-if="done > 1 && !zipFirst">
-        <n-button type="primary" data-test="download-all" @click="emit('download-all')"><template #icon><Download /></template>{{ t('vkParts.action.downloadAll') }}</n-button>
-        <n-button data-test="download-zip" @click="emit('download-zip')"><template #icon><FileZip /></template>{{ t('vkParts.action.downloadZip') }}</n-button>
+        <n-button type="primary" data-test="download-all" @click="emit('download-all')"><template #icon><Download aria-hidden="true" /></template>{{ t('vkParts.action.downloadAll') }}</n-button>
+        <n-button data-test="download-zip" @click="emit('download-zip')"><template #icon><FileZip aria-hidden="true" /></template>{{ t('vkParts.action.downloadZip') }}</n-button>
       </template>
       <template v-else-if="zipFirst">
-        <n-button type="primary" data-test="download-zip" @click="emit('download-zip')"><template #icon><FileZip /></template>{{ t('vkParts.action.downloadZip') }}</n-button>
-        <n-button data-test="download-all" @click="emit('download-all')"><template #icon><Download /></template>{{ t('vkParts.action.downloadAll') }}</n-button>
+        <n-button type="primary" data-test="download-zip" @click="emit('download-zip')"><template #icon><FileZip aria-hidden="true" /></template>{{ t('vkParts.action.downloadZip') }}</n-button>
+        <n-button data-test="download-all" @click="emit('download-all')"><template #icon><Download aria-hidden="true" /></template>{{ t('vkParts.action.downloadAll') }}</n-button>
       </template>
       <n-button v-if="pending" :type="done ? 'default' : 'primary'" :disabled="blocked" data-test="run" @click="emit('run')">
-        <template #icon><Bolt /></template>
+        <template #icon><Bolt aria-hidden="true" /></template>
         {{ done ? t('vkParts.action.newOnes', { action }) : action }}
       </n-button>
       <span v-if="pending && estimate" class="vk-est" data-test="estimate">{{ estimate }}</span>
-      <n-button v-if="!done && !pending" type="primary" disabled data-test="run"><template #icon><Bolt /></template>{{ action }}</n-button>
+      <n-button v-if="!done && !pending" type="primary" disabled data-test="run"><template #icon><Bolt aria-hidden="true" /></template>{{ action }}</n-button>
     </template>
 
     <span v-if="failed && !busy && !updating && files" class="vk-est vk-warn vk-inline" data-test="failed"><FileAlert aria-hidden="true" /> {{ t('vkParts.action.failed', failed) }}</span>

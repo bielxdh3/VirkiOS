@@ -1,0 +1,48 @@
+NVDA 2026.3.2 speech log, Microsoft Edge, Portuguese. Visualizador template, demo tool vk-galeria-visualizador (/vk-modelos).
+"##" is the key sent (or the action); the "Speaking" lines under it are copied from the log. Speech from outside the page was removed.
+
+# Walk the controls, add the sample file
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose a.pdf
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: a.pdf ']
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Resultado pronto. ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Barra de ferramentas do visualizador', 'barra de ferramentas', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('pt_BR'), 'Diminuir', 'botão', CancellableSpeech (still valid)]
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Aumentar', 'botão', CancellableSpeech (still valid)]
+
+# Zoom, then run a mode (this demo has no options and no run button)
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), '125% ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Girar (demonstração)', 'botão', CancellableSpeech (still valid)]
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'girar (2)\xa0Fechar aviso  ']
+Speaking [LangChangeCommand ('pt_BR'), 'Avisos']
+
+## wait
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Buscar (demonstração)', 'botão de alternância', 'não pressionado', CancellableSpeech (still valid)]
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'pressionado']
+
+# Error: open a file that is not a real PDF (focus moved back to the drop zone by script)
+
+## Enter, then choose ruim.pdf
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: ruim.pdf ']
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'O que aconteceu: este arquivo parece estar danificado ou incompleto, por exemplo um download que parou no meio. O que fazer: abra o arquivo original e baixe de novo. Se não tiver outro, tente consertar o arquivo e processe de novo. ']
+
+## wait

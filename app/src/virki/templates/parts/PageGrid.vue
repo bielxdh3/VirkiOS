@@ -6,6 +6,7 @@ import ChevronRight from '~icons/tabler/chevron-right';
 import Rotate from '~icons/tabler/rotate-clockwise-2';
 import X from '~icons/tabler/x';
 import { useToasts } from '../../kit/toasts';
+import { focusAfterRemoval } from '../../kit/keep-focus';
 
 /** `deleted` pages stay in the list (hidden) until their undo notice has gone, so each can return to its exact slot. */
 interface PageState { number: number; rotation: number; deleted?: boolean }
@@ -91,7 +92,9 @@ function rotate(n: number) {
 const generation = new Map<number, number>();
 function remove(n: number) {
   const wasSelected = latestSelected.value.includes(n);
+  const index = visible.value.findIndex((p) => p.number === n);
   setPages(latestPages.value.map((p) => (p.number === n ? { ...p, deleted: true } : p)));
+  focusAfterRemoval(root.value, '[data-test="delete"]', index);
   if (wasSelected) {
     setSelected(latestSelected.value.filter((x) => x !== n));
   }
