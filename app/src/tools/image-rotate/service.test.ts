@@ -153,3 +153,29 @@ describe('image-rotate tool', () => {
     expect(errors).toContain('rotate-failed');
   });
 });
+
+describe('image-rotate tool: review fixes', () => {
+  const config = async () => {
+    await import('./index');
+    return vkToolConfigs().find((c) => c.id === 'image-rotate')!;
+  };
+  const ctx = { signal: new AbortController().signal, progress: () => {} };
+
+  it.each([null, ''])('run asks for the angle when the free field is empty (%j)', async (customAngle) => {
+    stubCanvas(2, 1, [RED, CLEAR]);
+    const { run, errors } = await config();
+
+    const result = await run({ id: 'f1', file: png() }, { rotateMethod: 'Custom', presetAngle: '90', customAngle }, ctx);
+
+    expect(result).toMatchObject({ status: 'error', error: { code: 'no-angle' } });
+    expect(errors).toContain('no-angle');
+  });
+
+  it('adds .png to an image whose name has no extension', async () => {
+    stubCanvas(2, 1, [RED, CLEAR]);
+
+    const file = await processImage(new File(['x'], 'photo', { type: 'image/jpeg' }), 90);
+
+    expect(file.name).toBe('rotated_photo.png');
+  });
+});

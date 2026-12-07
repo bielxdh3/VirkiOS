@@ -116,3 +116,23 @@ describe('Task 10 addresses', () => {
     });
   });
 });
+
+describe('image-compress tool: formats it cannot keep', () => {
+  it.each([
+    ['anim.gif', 'image/gif'],
+    ['logo.svg', 'image/svg+xml'],
+  ])('refuses %s instead of writing other data under the same name', async (name, type) => {
+    await import('./index');
+    const { run, errors } = vkToolConfigs().find((c) => c.id === 'image-compress')!;
+
+    const result = await run(
+      { id: 'f1', file: new File(['x'], name, { type }) },
+      { maxFileSizeInMB: 1, quality: 80 },
+      { signal: new AbortController().signal, progress: () => {} },
+    );
+
+    expect(result).toMatchObject({ status: 'error', error: { code: 'unsupported-format' } });
+    expect(errors).toContain('unsupported-format');
+    expect(compression).not.toHaveBeenCalled();
+  });
+});

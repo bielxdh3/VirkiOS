@@ -17,11 +17,18 @@ export interface InitialValuesType {
 export class BadImageError extends Error {}
 /** The numbers leave no piece of the image to put on a page. */
 export class BadScaleError extends Error {}
+export class TooManyPagesError extends Error {}
+
+// The pieces are all drawn in one go, so a huge count freezes the tab before Cancel can act.
+const MAX_PAGES = 500;
 
 async function splitImage(initImg: HTMLImageElement, widthOfEachPart: number, heightOfEachPart: number): Promise<Blob[]> {
   const { width, height } = initImg;
   const horParts = Math.ceil(width / widthOfEachPart);
   const verParts = Math.ceil(height / heightOfEachPart);
+  if (horParts * verParts > MAX_PAGES) {
+    throw new TooManyPagesError(`${horParts * verParts} pages`);
+  }
 
   const promises: Promise<Blob>[] = [];
 
@@ -89,7 +96,7 @@ export async function splitImagesToPDF(
 
   const pdfBytes = await pdfDoc.save();
 
-  return new File([pdfBytes as BlobPart], input.name.replace(/\.([^.]+)?$/i, `-${Date.now()}.pdf`), {
+  return new File([pdfBytes as BlobPart], input.name.replace(/(\.[^.]*)?$/, `-${Date.now()}.pdf`), {
     type: 'application/pdf',
   });
 }

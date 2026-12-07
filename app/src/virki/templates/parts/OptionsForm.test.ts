@@ -102,3 +102,20 @@ describe('OptionsForm: an option that resets others', () => {
     expect(w.emitted('update:modelValue')).toEqual([[{ cinza: true, limite: '10' }]]);
   });
 });
+
+describe('OptionsForm: choosing the value already chosen', () => {
+  it('does not rewrite the other options (a click on the checked segment)', async () => {
+    const linked: VkOption[] = [
+      { kind: 'segmented', key: 'nivel', values: ['leve', 'forte'], sets: () => ({ limite: '10' }) },
+      { kind: 'text', key: 'limite' },
+    ];
+    const w = mount(OptionsForm, {
+      props: { toolId: 'vk-demo', options: linked, modelValue: { nivel: 'leve', limite: '5' } },
+      global: { plugins: [createI18n({ legacy: false, locale: 'pt', messages } as never)] },
+    });
+
+    await w.findAll('[role="radio"]')[0].trigger('click');
+
+    expect(w.emitted('update:modelValue')).toEqual([[{ nivel: 'leve', limite: '5' }]]);
+  });
+});

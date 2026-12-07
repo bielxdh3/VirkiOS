@@ -51,7 +51,7 @@ export async function processImage(file: File, angle: number): Promise<File> {
     if (!blob) {
       throw new Error('Failed to create blob');
     }
-    return new File([blob], `rotated_${file.name.replace(/\.[^/.]+$/, '.png')}`, { type: 'image/png' });
+    return new File([blob], `rotated_${file.name.replace(/(\.[^/.]+)?$/, '.png')}`, { type: 'image/png' });
   }
   finally {
     bitmap.close();

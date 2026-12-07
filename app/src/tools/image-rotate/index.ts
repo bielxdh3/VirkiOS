@@ -18,11 +18,16 @@ export const tool = defineVkTool({
     { kind: 'select', key: 'presetAngle', default: '90', values: ['90', '180', '270'] },
     { kind: 'number', key: 'customAngle', default: 90, min: -360, max: 360 },
   ],
-  errors: ['rotate-failed'],
+  errors: ['no-angle', 'rotate-failed'],
   preview: 'image',
   run: async ({ id, file }, opts) => {
     try {
-      const angle = Number(opts.rotateMethod === 'Custom' ? opts.customAngle : opts.presetAngle);
+      const chosen = opts.rotateMethod === 'Custom' ? opts.customAngle : opts.presetAngle;
+      // An emptied number field gives null, which Number() reads as 0: an "ok" picture that was never turned.
+      if (chosen === null || chosen === undefined || chosen === '') {
+        return { id, status: 'error', error: { code: 'no-angle' } };
+      }
+      const angle = Number(chosen);
       const out = await processImage(file!, angle);
       return { id, status: 'ok', blob: out, name: out.name };
     }

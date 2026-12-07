@@ -10924,6 +10924,9 @@ tools:
         label: "Quality (%)"
         hint: "The lower it is, the smaller the file."
     errors:
+      unsupported-format:
+        what: "Virki does not compress GIF or SVG: a GIF would lose its animation and an SVG would turn into a photo."
+        todo: "choose a JPG, PNG or WebP image."
       compress-failed:
         what: "Virki could not compress this image. It may be damaged or in a format the browser cannot open."
         todo: "open the image on your device to check it, or save it as JPG or PNG and try again."
@@ -10950,6 +10953,9 @@ tools:
         label: "Custom angle (degrees)"
         hint: "Used when the choice above is Custom. From -360 to 360, clockwise."
     errors:
+      no-angle:
+        what: "the custom angle field is empty."
+        todo: "type an angle from -360 to 360, or choose a preset angle."
       rotate-failed:
         what: "Virki could not rotate this image. It may be damaged, in a format the browser cannot open, or too large."
         todo: "save the image as JPG or PNG, or make it smaller, and try again."
@@ -11039,6 +11045,9 @@ tools:
       bad-scale:
         what: "with these numbers there is no piece of the image left to put on a page."
         todo: "check the pixels, the number and the size of the squares (all above zero) and use a smaller margin."
+      too-many-pages:
+        what: "with these numbers the PDF would have more than 500 pages."
+        todo: "raise the pixels, lower the number or the size of the squares, or use a smaller image."
       split-failed:
         what: "Virki could not build the PDF for this image. It may turn into too many pages for the browser memory."
         todo: "raise the pixels, lower the square size or use a smaller image."
@@ -11048,7 +11057,11 @@ tools:
     action: "Convert"
     running: "Converting"
     kind: "file"
+    pageTitle: "Page {n}"
     errors:
+      no-text:
+        what: "this PDF has no text to put in the book. It is probably made of pictures, like a scanned document."
+        todo: "use a PDF whose text you can select, or run this one through text recognition (OCR) first."
       bad-pdf:
         what: "Virki could not read this PDF. It may be damaged or incomplete."
         todo: "open the file to check it, download it again or choose another one."

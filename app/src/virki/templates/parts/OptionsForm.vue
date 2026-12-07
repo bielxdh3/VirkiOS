@@ -6,7 +6,9 @@ const props = defineProps<{ toolId: string; options: VkOption[]; modelValue: Rec
 const emit = defineEmits<{ (e: 'update:modelValue', value: Record<string, unknown>): void }>();
 
 function update(option: VkOption, value: unknown) {
-  emit('update:modelValue', { ...props.modelValue, [option.key]: value, ...option.sets?.(value as never) });
+  // A click on the value already chosen also lands here: it must not undo what was typed in the other options.
+  const linked = value === props.modelValue[option.key] ? undefined : option.sets?.(value as never);
+  emit('update:modelValue', { ...props.modelValue, [option.key]: value, ...linked });
 }
 </script>
 

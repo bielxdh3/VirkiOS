@@ -1,10 +1,11 @@
 // Adapted from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/pdf/pdf-to-epub/service.ts
 // Changes: text and title are XML-escaped (the original wrote them raw, which breaks the book), the two ids match,
-// and there is a password, cancel and progress.
+// there is a password, cancel and progress, the language and page headings are no longer fixed in English,
+// and a PDF without text is an error instead of an empty book.
 
 // Characters XML 1.0 does not allow at all, not even escaped.
-const NOT_XML = /[^\t\n\r -퟿-�\u{10000}-\u{10FFFF}]/gu;
+const NOT_XML = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
 const escapeXml = (text: string) => text.replace(NOT_XML, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function formatTextToParagraphs(raw: string): string {
@@ -16,13 +17,18 @@ function formatTextToParagraphs(raw: string): string {
     .join('\n');
 }
 
+export class NoTextError extends Error {}
+
 interface ConvertOptions {
+  /** Used when the PDF does not declare its own language. */
+  language?: string;
+  pageTitle?: (page: number) => string;
   password?: string;
   signal?: AbortSignal;
   progress?: (fraction: number) => void;
 }
 
-async function extractPages(pdfFile: File, { password, signal, progress }: ConvertOptions): Promise<string[]> {
+async function extractPages(pdfFile: File, { password, signal, progress }: ConvertOptions) {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker?url')).default;
 
@@ -37,7 +43,8 @@ async function extractPages(pdfFile: File, { password, signal, progress }: Conve
       pages.push(textContent.items.map((item) => ('str' in item ? item.str : '')).join('\n'));
       progress?.(i / pdfDoc.numPages);
     }
-    return pages;
+    const { info } = await pdfDoc.getMetadata();
+    return { pages, declaredLanguage: (info as { Language?: string }).Language };
   }
   finally {
     await loadingTask.destroy();
@@ -45,7 +52,13 @@ async function extractPages(pdfFile: File, { password, signal, progress }: Conve
 }
 
 export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = {}): Promise<File> {
-  const pages = await extractPages(pdfFile, options);
+  const { pages, declaredLanguage } = await extractPages(pdfFile, options);
+  // A scanned PDF is only pictures of text.
+  if (!pages.some((page) => page.trim())) {
+    throw new NoTextError('No text in this PDF');
+  }
+  const language = escapeXml(declaredLanguage || options.language || 'en');
+  const pageTitle = (page: number) => escapeXml(options.pageTitle?.(page) ?? `Page ${page}`);
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
 
@@ -73,7 +86,7 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
     <dc:title>${bookTitle}</dc:title>
     <dc:creator>Converted by Virki</dc:creator>
     <dc:identifier id="bookid">${bookId}</dc:identifier>
-    <dc:language>en</dc:language>
+    <dc:language>${language}</dc:language>
   </metadata>
   <manifest>
     <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
@@ -103,7 +116,7 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
     .map(
       (_, i) => `<navPoint id="navpoint-${i + 1}" playOrder="${i + 1}">
         <navLabel>
-          <text>Page ${i + 1}</text>
+          <text>${pageTitle(i + 1)}</text>
         </navLabel>
         <content src="chapter${i + 1}.xhtml"/>
       </navPoint>`,
@@ -120,7 +133,7 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
-  <title>Page ${i + 1}</title>
+  <title>${pageTitle(i + 1)}</title>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <style>
     body {
@@ -135,7 +148,7 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
   </style>
 </head>
 <body>
-  <h1>Page ${i + 1}</h1>
+  <h1>${pageTitle(i + 1)}</h1>
   ${formatTextToParagraphs(pageText)}
 </body>
 </html>`,
@@ -144,5 +157,5 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
 
   const epub = await zip.generateAsync({ type: 'arraybuffer' });
 
-  return new File([epub], pdfFile.name.replace(/\.pdf$/i, '.epub'), { type: 'application/epub+zip' });
+  return new File([epub], pdfFile.name.replace(/(\.pdf)?$/i, '.epub'), { type: 'application/epub+zip' });
 }

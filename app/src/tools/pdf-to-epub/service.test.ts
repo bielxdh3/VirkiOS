@@ -1,12 +1,15 @@
 // The original (src/pages/tools/pdf/pdf-to-epub) has no test.
+// @vitest-environment jsdom
 import JSZip from 'jszip';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from 'vue';
 import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
 import { convertPdfToEpub } from './service';
 
 const pdf = vi.hoisted(() => ({
   pages: [] as string[][],
   failure: null as Error | null,
+  language: undefined as string | undefined,
   workerSrc: '',
   destroyed: 0,
   passwords: [] as (string | undefined)[],
@@ -24,6 +27,7 @@ vi.mock('pdfjs-dist', () => ({
       ? Promise.reject(pdf.failure)
       : Promise.resolve({
         numPages: pdf.pages.length,
+        getMetadata: async () => ({ info: { Language: pdf.language } }),
         getPage: async (n: number) => ({ getTextContent: async () => ({ items: pdf.pages[n - 1].map((str) => ({ str })) }) }),
       });
     return {
@@ -36,7 +40,7 @@ vi.mock('pdfjs-dist', () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], failure: null, destroyed: 0, passwords: [] });
+  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], failure: null, language: undefined, destroyed: 0, passwords: [] });
 });
 
 const input = () => new File(['%PDF-1.7'], 'My Book.pdf', { type: 'application/pdf' });
@@ -141,5 +145,73 @@ describe('pdf-to-epub tool', () => {
 
     expect(result).toMatchObject({ status: 'error', error: { code: 'bad-pdf' } });
     expect(errors).toContain('bad-pdf');
+  });
+});
+
+describe('convertPdfToEpub: review fixes', () => {
+  const ctx = { signal: new AbortController().signal, progress: () => {} };
+
+  it('writes well-formed XML that keeps accents, CJK and emoji', async () => {
+    pdf.pages = [['Ação é útil & <rápida> 漢字 😀\u0000\uFFFE']];
+
+    const zip = await open(await convertPdfToEpub(new File(['%PDF-1.7'], 'Coração & cia.pdf')));
+
+    for (const path of ['META-INF/container.xml', 'OEBPS/content.opf', 'OEBPS/toc.ncx', 'OEBPS/chapter1.xhtml']) {
+      const doc = new DOMParser().parseFromString(await text(zip, path), 'application/xml');
+      expect([path, doc.querySelector('parsererror')?.textContent]).toEqual([path, undefined]);
+    }
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>Ação é útil &amp; &lt;rápida&gt; 漢字 😀</p>');
+  });
+
+  it('writes the language and page headings it is given', async () => {
+    const zip = await open(await convertPdfToEpub(input(), { language: 'pt', pageTitle: (n) => `Página ${n}` }));
+
+    expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:language>pt</dc:language>');
+    expect(await text(zip, 'OEBPS/toc.ncx')).toContain('<text>Página 2</text>');
+    expect(await text(zip, 'OEBPS/chapter2.xhtml')).toContain('<title>Página 2</title>');
+    expect(await text(zip, 'OEBPS/chapter2.xhtml')).toContain('<h1>Página 2</h1>');
+  });
+
+  it('prefers the language the PDF itself declares', async () => {
+    pdf.language = 'fr-FR';
+
+    const zip = await open(await convertPdfToEpub(input(), { language: 'pt' }));
+
+    expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:language>fr-FR</dc:language>');
+  });
+
+  it('run writes the book in the language of the app', async () => {
+    await import('./index');
+    // The real plugin and the real pt.yml.
+    const { i18nPlugin, loadLocaleMessages } = await import('@/plugins/i18n.plugin');
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    const { run } = vkToolConfigs().find((c) => c.id === 'pdf-to-epub')!;
+
+    const result = await run({ id: 'f1', file: input() }, {}, ctx);
+    i18n.locale = 'en';
+
+    const zip = await open(result.blob!);
+    expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:language>pt</dc:language>');
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Página 1</h1>');
+  });
+
+  it('adds .epub to a PDF whose name has no extension', async () => {
+    const epub = await convertPdfToEpub(new File(['%PDF-1.7'], 'livro', { type: 'application/pdf' }));
+
+    expect(epub.name).toBe('livro.epub');
+  });
+
+  it('run says a scanned PDF has no text, instead of handing over an empty book', async () => {
+    pdf.pages = [['', ' '], []];
+    await import('./index');
+    const { run, errors } = vkToolConfigs().find((c) => c.id === 'pdf-to-epub')!;
+
+    const result = await run({ id: 'f1', file: input() }, {}, ctx);
+
+    expect(result).toMatchObject({ status: 'error', error: { code: 'no-text' } });
+    expect(errors).toContain('no-text');
   });
 });

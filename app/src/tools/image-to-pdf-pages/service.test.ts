@@ -206,3 +206,31 @@ describe('image-to-pdf-pages tool', () => {
     expect(errors).toContain('bad-image');
   });
 });
+
+describe('image-to-pdf-pages tool: review fixes', () => {
+  const config = async () => {
+    await import('./index');
+    return vkToolConfigs().find((c) => c.id === 'image-to-pdf-pages')!;
+  };
+  const ctx = { signal: new AbortController().signal, progress: () => {} };
+
+  it('adds .pdf to an image whose name has no extension', async () => {
+    stubBrowser(100, 100);
+
+    const result = await splitImagesToPDF(new File([], 'map'), values);
+
+    expect(result.name).toMatch(/^map-\d+\.pdf$/);
+  });
+
+  it('run refuses a scale that makes too many pages, before drawing any of them', async () => {
+    const { width, height } = tile();
+    stubBrowser(width * 501, height);
+    const { run, errors } = await config();
+
+    const result = await run({ id: 'f1', file: new File([], 'map.png') }, { ...values }, ctx);
+
+    expect(result).toMatchObject({ status: 'error', error: { code: 'too-many-pages' } });
+    expect(errors).toContain('too-many-pages');
+    expect(document.createElement).not.toHaveBeenCalledWith('canvas');
+  });
+});

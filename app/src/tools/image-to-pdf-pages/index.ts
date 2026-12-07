@@ -1,6 +1,6 @@
 import LayoutGrid from '~icons/tabler/layout-grid';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
-import { BadImageError, BadScaleError, fromPts, splitImagesToPDF, toPts } from './service';
+import { BadImageError, BadScaleError, TooManyPagesError, fromPts, splitImagesToPDF, toPts } from './service';
 import type { InitialValuesType, units } from './service';
 
 // The keys of pdf-lib's PageSizes, written out so the menu does not load pdf-lib (the test compares them).
@@ -41,7 +41,7 @@ export const tool = defineVkTool({
       }),
     },
   ],
-  errors: ['bad-image', 'bad-scale', 'split-failed'],
+  errors: ['bad-image', 'bad-scale', 'too-many-pages', 'split-failed'],
   preview: 'pdf',
   run: async ({ id, file }, opts, ctx) => {
     try {
@@ -49,7 +49,9 @@ export const tool = defineVkTool({
       return { id, status: 'ok', blob: out, name: out.name };
     }
     catch (error) {
-      const code = error instanceof BadImageError ? 'bad-image' : error instanceof BadScaleError ? 'bad-scale' : 'split-failed';
+      const code = error instanceof BadImageError
+        ? 'bad-image'
+        : error instanceof BadScaleError ? 'bad-scale' : error instanceof TooManyPagesError ? 'too-many-pages' : 'split-failed';
       return { id, status: 'error', error: { code, details: String(error) } };
     }
   },

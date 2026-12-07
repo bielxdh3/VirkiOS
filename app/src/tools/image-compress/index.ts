@@ -17,9 +17,13 @@ export const tool = defineVkTool({
     { kind: 'number', key: 'maxFileSizeInMB', default: 1, min: 0.1, step: 0.1 },
     { kind: 'number', key: 'quality', default: 80, min: 10, max: 100, step: 1 },
   ],
-  errors: ['compress-failed'],
+  errors: ['unsupported-format', 'compress-failed'],
   preview: 'image',
   run: async ({ id, file }, opts, ctx) => {
+    // The library redraws these as a still picture and keeps the old name: no animation, no vectors, wrong extension.
+    if (['image/gif', 'image/svg+xml'].includes(file!.type)) {
+      return { id, status: 'error', error: { code: 'unsupported-format' } };
+    }
     try {
       const out = await compressImage(
         file!,
