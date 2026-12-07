@@ -56,7 +56,8 @@ const parseValue = (value: string, dynamicTypes: boolean): any => {
 };
 
 function containsOnlyCustomCharAndSpaces(str: string, customChar: string) {
-  const regex = new RegExp(`^[${customChar}\\s]*$`);
+  // Virki: escaped, so that \ ] ^ or - as the separator stay a plain character inside the class.
+  const regex = new RegExp(`^[${customChar.replace(/[\\\]^-]/g, '\\$&')}\\s]*$`);
   return regex.test(str);
 }
 
@@ -98,7 +99,8 @@ export function convertTsvToJson(
 
     if (options.useHeaders) {
       const obj: Record<string, any> = {};
-      headers.forEach((header, i) => {
+      // Virki: a row shorter than the header leaves the missing keys out (the original crashed here).
+      headers.slice(0, values.length).forEach((header, i) => {
         obj[header] = parseValue(values[i], options.dynamicTypes);
       });
       result.push(obj);

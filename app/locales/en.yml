@@ -10705,10 +10705,17 @@ tools:
           rowNumber: "Position"
       headerName:
         label: "Insert after the column named"
-        hint: "If no column has this name, nothing is inserted."
+        hint: "Type it as it is in the first row."
       rowNumber:
         label: "Insert after this many columns"
         hint: "0 inserts at the start."
+    errors:
+      unknown-column:
+        what: "There is no column with that name in the first row."
+        todo: "Type the name exactly as in the first row, capitals included, or choose by position."
+      nothing-to-insert:
+        what: "There are no columns to insert."
+        todo: "Paste at least one column into \"Columns to insert\"."
   swap-csv-columns:
     title: "Swap CSV columns"
     description: "Swaps two columns of a comma-separated CSV, picked by position or by name."
@@ -10782,6 +10789,16 @@ tools:
       message-number:
         what: "the maximum number of messages must be 1 or more."
         todo: "Type a number from 1 up, or turn the limit off."
+    report:
+      entry: "Title: {title}\nMessage: {message}"
+      complete: "The Csv input is complete."
+      emptyLineTitle: "Missing Line"
+      emptyLine: "Line {line} is empty."
+      columnsTitle: "Found missing column(s) on line {line}"
+      columns: "Line {line} has {count} missing column(s)."
+      valuesTitle: "Found missing values on line {line}"
+      values: "Empty values on line {line}: {columns}."
+      column: "column {column}"
   tsv-to-json:
     title: "TSV to JSON"
     description: "Converts tab-separated data into JSON."

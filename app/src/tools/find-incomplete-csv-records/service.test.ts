@@ -1,6 +1,8 @@
 // Adapted from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: exampleCards of src/pages/tools/csv/find-incomplete-csv-records/index.tsx (the original has no test)
 import { describe, expect, it } from 'vitest';
+import { createApp } from 'vue';
+import { i18nPlugin, loadLocaleMessages } from '@/plugins/i18n.plugin';
 import { type InitialValuesType, findIncompleteCsvRecords } from './service';
 import './index';
 import { registeredTool } from '../_omni-utils/csv-test-tool';
@@ -70,4 +72,32 @@ describe('find-incomplete-csv-records tool', () => {
   it('a limit below 1 is explained', async () => {
     expect(await tool().run('a,b', { messageLimit: true, messageNumber: null })).toMatchObject({ status: 'error', error: { code: 'message-number' } });
   });
+});
+
+describe('find-incomplete-csv-records report language', () => {
+  const input = 'a,b\n\n1\n,2';
+  const run = () => registeredTool('find-incomplete-csv-records').run(input, { emptyLines: false });
+
+  it('points out empty lines when they are not deleted', async () => {
+    expect(await run()).toMatchObject({
+      text: 'Title: Missing Line\nMessage: Line 2 is empty.\n\nTitle: Found missing column(s) on line 3\nMessage: Line 3 has 1 missing column(s).\n\nTitle: Found missing values on line 4\nMessage: Empty values on line 4: column 1.',
+    });
+  });
+
+  it('writes the whole report in Portuguese on the pt screen', async () => {
+    const app = createApp({});
+    app.use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as unknown as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    try {
+      expect(await run()).toMatchObject({
+        text: 'Título: Linha vazia\nMensagem: A linha 2 está vazia.\n\nTítulo: Colunas faltando na linha 3\nMensagem: Faltam colunas na linha 3: 1.\n\nTítulo: Campos vazios na linha 4\nMensagem: Campos vazios na linha 4: coluna 1.',
+      });
+      expect(await registeredTool('find-incomplete-csv-records').run('a,b\n1,2')).toMatchObject({ text: 'O CSV está completo.' });
+    }
+    finally {
+      i18n.locale = 'en';
+    }
+  }, 60_000);
 });

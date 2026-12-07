@@ -70,3 +70,14 @@ describe('tsv-to-json tool', () => {
     expect(await tool().run('a;b\n1;2', { delimiter: ';', indentationType: 'none' })).toEqual(ok('[{"a":1,"b":2}]'));
   });
 });
+
+describe('tsv-to-json with rows and separators the original did not handle', () => {
+  it('a row with fewer columns than the header leaves out the missing keys', () => {
+    expect(JSON.parse(convertTsvToJson('name\tage\nJohn\nAlice\t25', defaults))).toEqual([{ name: 'John' }, { name: 'Alice', age: 25 }]);
+  });
+
+  it.each(['^', '\\', ']', '-'])('keeps the rows when the separator is %s', (delimiter) => {
+    const input = `a${delimiter}b\n1${delimiter}2\n${delimiter}`;
+    expect(convertTsvToJson(input, { ...defaults, delimiter, indentationType: 'none' })).toBe('[{"a":1,"b":2}]');
+  });
+});

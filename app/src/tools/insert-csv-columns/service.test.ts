@@ -123,3 +123,23 @@ describe('insert-csv-columns tool', () => {
     expect(await tool().run('a\n1', { csvToInsert: '# nothing' })).toEqual(ok('a\n1'));
   });
 });
+
+describe('insert-csv-columns when there is nothing it can insert', () => {
+  const tool = () => registeredTool('insert-csv-columns');
+  const byName = { csvToInsert: 'Year\n1990', insertingPosition: 'custom', customPostionOptions: 'headerName' };
+
+  it.each(['model', ''])('a column name that is not in the first row ("%s") is explained', async (headerName) => {
+    expect(await tool().run('Brand,Model\nFiat,Uno', { ...byName, headerName })).toMatchObject({ status: 'error', error: { code: 'unknown-column' } });
+    expect(tool().config.errors).toContain('unknown-column');
+  });
+
+  it('finds the name below a comment line, and ignores it when inserting by position', async () => {
+    expect(await tool().run('# cars\nBrand,Model\nFiat,Uno', { ...byName, headerName: 'Model' })).toMatchObject({ status: 'ok', text: 'Brand,Model,Year\nFiat,Uno,1990' });
+    expect(await tool().run('Brand\nFiat', { ...byName, customPostionOptions: 'rowNumber', headerName: 'zzz' })).toMatchObject({ status: 'ok' });
+  });
+
+  it('no columns typed to insert is explained', async () => {
+    expect(await tool().run('a\n1', { csvToInsert: '  ' })).toMatchObject({ status: 'error', error: { code: 'nothing-to-insert' } });
+    expect(tool().config.errors).toContain('nothing-to-insert');
+  });
+});

@@ -10840,10 +10840,17 @@ tools:
           rowNumber: "Posição"
       headerName:
         label: "Inserir depois da coluna chamada"
-        hint: "Se não existir uma coluna com esse nome, nada é inserido."
+        hint: "Escreva igual ao nome na primeira linha."
       rowNumber:
         label: "Inserir depois de quantas colunas"
         hint: "0 insere no começo."
+    errors:
+      unknown-column:
+        what: "não existe uma coluna com esse nome na primeira linha."
+        todo: "Escreva o nome igual ao da primeira linha, com as mesmas maiúsculas, ou escolha pela posição."
+      nothing-to-insert:
+        what: "não há colunas para inserir."
+        todo: "Cole pelo menos uma coluna em \"Colunas para inserir\"."
   swap-csv-columns:
     title: "Trocar colunas do CSV"
     description: "Troca duas colunas de lugar num CSV separado por vírgulas, escolhidas pela posição ou pelo nome."
@@ -10888,7 +10895,7 @@ tools:
         todo: "Use uma posição que exista na primeira linha."
   find-incomplete-csv-records:
     title: "Achar registros incompletos no CSV"
-    description: "Aponta as linhas com colunas faltando ou campos vazios. O relatório sai em inglês."
+    description: "Aponta as linhas com colunas faltando ou campos vazios."
     action: "Verificar"
     input:
       label: "CSV de entrada"
@@ -10917,6 +10924,16 @@ tools:
       message-number:
         what: "o máximo de avisos precisa ser 1 ou mais."
         todo: "Digite um número a partir de 1 ou desligue o limite."
+    report:
+      entry: "Título: {title}\nMensagem: {message}"
+      complete: "O CSV está completo."
+      emptyLineTitle: "Linha vazia"
+      emptyLine: "A linha {line} está vazia."
+      columnsTitle: "Colunas faltando na linha {line}"
+      columns: "Faltam colunas na linha {line}: {count}."
+      valuesTitle: "Campos vazios na linha {line}"
+      values: "Campos vazios na linha {line}: {columns}."
+      column: "coluna {column}"
   tsv-to-json:
     title: "TSV para JSON"
     description: "Converte dados separados por tabulação em JSON."

@@ -29,7 +29,8 @@ function retrieveFromAndTo(
     ? Number(options.toPosition)
     : headerRow.findIndex((header) => header === options.toHeader) + 1;
 
-  if (from <= 0 || to <= 0) {
+  // Virki: a position like 1.5 would erase a column, so only whole numbers pass.
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from <= 0 || to <= 0) {
     throw new Error('Invalid column positions. Check headers or positions.');
   }
 

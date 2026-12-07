@@ -179,3 +179,9 @@ describe('swap-csv-columns tool', () => {
     expect(await tool().run('# nothing')).toEqual(ok(''));
   });
 });
+
+describe('swap-csv-columns positions', () => {
+  it.each([{ fromPosition: 1.5 }, { toPosition: 1.5 }])('a decimal position is refused instead of erasing a column (%o)', async (opts) => {
+    expect(await registeredTool('swap-csv-columns').run('a,b', opts)).toMatchObject({ status: 'error', error: { code: 'unknown-column' } });
+  });
+});
