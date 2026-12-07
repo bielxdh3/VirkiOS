@@ -168,7 +168,9 @@ describe('number-to-words tool', () => {
 });
 
 describe('number-to-words texts', () => {
-  const { t } = createI18n({ legacy: false, locale: 'en', messages: { en, pt } }).global;
+  const { t, setLocaleMessage } = createI18n({ legacy: false, locale: 'en' }).global;
+  setLocaleMessage('en', en);
+  setLocaleMessage('pt', pt);
   const text = (locale: string, key: string) => t(`tools.number-to-words.${key}`, 1, { locale });
 
   it('the numbers in the pt placeholder come out in correct Portuguese', () => {

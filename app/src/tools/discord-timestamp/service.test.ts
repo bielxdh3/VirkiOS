@@ -66,7 +66,9 @@ describe('discord-timestamp tool', () => {
 
 describe('discord-timestamp input label', () => {
   it.each(['pt', 'en'])('%s: shows the only date format that works', (locale) => {
-    const { t } = createI18n({ legacy: false, locale: 'en', messages: { en, pt } }).global;
+    const { t, setLocaleMessage } = createI18n({ legacy: false, locale: 'en' }).global;
+    setLocaleMessage('en', en);
+    setLocaleMessage('pt', pt);
     const label = t('tools.discord-timestamp.input.label', 1, { locale });
     expect(label).toContain('2025-03-15T10:00');
     expect(DiscordTimestampGenerator('2025-03-15T10:00', { format: 'F', enforceUTC: true })).toBe('<t:1742032800:F>');

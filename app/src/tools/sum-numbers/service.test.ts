@@ -119,7 +119,9 @@ describe('sum-numbers tool', () => {
 });
 
 describe('sum-numbers texts warn about the comma', () => {
-  const { t } = createI18n({ legacy: false, locale: 'en', messages: { en, pt } }).global;
+  const { t, setLocaleMessage } = createI18n({ legacy: false, locale: 'en' }).global;
+  setLocaleMessage('en', en);
+  setLocaleMessage('pt', pt);
   const text = (locale: string, key: string) => t(`tools.sum-numbers.${key}`, 1, { locale });
 
   it('a comma decimal is not read as a decimal in either mode (kept from the original)', () => {
