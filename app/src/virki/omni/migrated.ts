@@ -7,6 +7,17 @@ export { OMNI_MIGRATED, migratePath, withoutMigrated };
  */
 const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/string/reverse': '/reverse-text',
+  // Task 6
+  '/omni/csv/change-csv-separator': '/change-csv-separator',
+  '/omni/csv/csv-to-tsv': '/csv-to-tsv',
+  '/omni/csv/csv-rows-to-columns': '/csv-rows-to-columns',
+  '/omni/csv/transpose-csv': '/transpose-csv',
+  '/omni/csv/insert-csv-columns': '/insert-csv-columns',
+  '/omni/csv/swap-csv-columns': '/swap-csv-columns',
+  '/omni/csv/find-incomplete-csv-records': '/find-incomplete-csv-records',
+  '/omni/csv/tsv-to-json': '/tsv-to-json',
+  '/omni/csv/csv-to-xml': '/csv-to-data',
+  '/omni/csv/csv-to-yaml': '/csv-to-data',
   // Task 5
   '/omni/list/duplicate': '/list-duplicates',
   '/omni/list/find-most-popular': '/list-most-popular',
