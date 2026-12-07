@@ -110,6 +110,17 @@ describe('TemplateVisual', () => {
     expect(w.text()).toContain('O que aconteceu');
   });
 
+  it('an image that cannot be read leaves no broken picture or options on screen, until another file is given', async () => {
+    w = mountIt();
+    await load();
+    await w.get('[data-test="before"] img').trigger('error');
+    expect(w.find('img').exists()).toBe(false);
+    expect(w.find('[data-test="crop"]').exists()).toBe(false);
+    expect(w.find('.vk-visual').exists()).toBe(false);
+    await load();
+    expect(w.find('[data-test="before"] img').exists()).toBe(true);
+  });
+
   it('the crop box has handles with a 44px hit area and the dim is clipped to the picture', async () => {
     expect(cropSource).toContain('inset: -15px');
     expect(cropSource).toMatch(/.vk-dim {[^}]*overflow: hidden/);
@@ -292,6 +303,14 @@ describe('TemplateVisual with video', () => {
     await w.get('[data-test="rerun"]').trigger('click');
     await flushPromises();
     expect(w.text()).not.toContain('O que aconteceu');
+  });
+
+  it('a file with sound only keeps its player, with no crop box or crop hint', async () => {
+    await mountVideo();
+    await measure('video', 0, 0);
+    expect(w.find('[data-test="before"] video').exists()).toBe(true);
+    expect(w.find('[data-test="crop"]').exists()).toBe(false);
+    expect(w.find('#vk-crop-hint').exists()).toBe(false);
   });
 
   it('a video that cannot be opened is explained as a video', async () => {

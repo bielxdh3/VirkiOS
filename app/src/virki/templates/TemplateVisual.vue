@@ -192,6 +192,8 @@ const afterIsVideo = computed(() => {
   const type = job.result.value?.blob?.type ?? '';
   return video ? !type.startsWith('image/') : type.startsWith('video/');
 });
+// A file that opened with sound only has no picture: no box to crop it with.
+const croppable = computed(() => Boolean(props.config.visual?.crop) && !(opened.value && !size.value));
 const aspect = computed(() => (size.value ? size.value.w / size.value.h : 16 / 9));
 onUnmounted(() => {
   if (beforeUrl.value) {
@@ -214,7 +216,8 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
 
-    <div v-if="file" class="vk-visual">
+    <!-- A file the browser cannot open leaves only the explanation, never a broken picture or a dead player. -->
+    <div v-if="file && !unreadable" class="vk-visual">
       <div class="vk-stage">
         <!-- Live tools keep the room from the start: the first result must not push the picture from under the pointer. -->
         <div v-if="afterUrl || config.live" ref="compare" class="vk-compare" :class="{ 'vk-compare-waiting': !afterUrl }" data-test="compare">
@@ -225,7 +228,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
           <div v-if="video && config.visual?.crop" class="vk-video-crop">
             <video :src="beforeUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.videoLabel', { name: file.name })" @loadedmetadata="onOpened" @error="unreadable = true" />
             <div class="vk-video-picture">
-              <CropBox v-model="crop" describedby="vk-crop-hint" />
+              <CropBox v-if="croppable" v-model="crop" describedby="vk-crop-hint" />
             </div>
           </div>
           <video v-else-if="video" :src="beforeUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.videoLabel', { name: file.name })" @loadedmetadata="onOpened" @error="unreadable = true" />
@@ -246,7 +249,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       <aside class="vk-side">
         <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
         <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
-        <p v-if="config.visual?.crop" id="vk-crop-hint" class="vk-side-hint">{{ t('vkParts.visual.cropHint') }}</p>
+        <p v-if="croppable" id="vk-crop-hint" class="vk-side-hint">{{ t('vkParts.visual.cropHint') }}</p>
         <template v-if="pickKey">
           <p class="vk-side-hint">{{ t('vkParts.visual.pickHint') }}</p>
           <!-- The live region is always there, so the first colour picked is announced too. -->
