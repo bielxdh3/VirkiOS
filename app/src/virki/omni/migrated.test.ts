@@ -60,7 +60,9 @@ describe('old links', () => {
   }, 60_000); // landing on the tool lazy-loads its screen, slow on a cold Vite cache
 
   it('redirects.conf has exactly one location per migrated path', () => {
-    const lines = omniFile('redirects.conf').split('\n').filter((line) => line.startsWith('location ='));
+    const lines = omniFile('redirects.conf')
+      .split('\n')
+      .filter((line) => line.trim() !== '' && !line.trimStart().startsWith('#'));
     const expected = Object.entries(OMNI_MIGRATED).map(([from, to]) => `location = ${from} { return 301 ${to}; }`);
     expect(new Set(lines)).toEqual(new Set(expected));
     expect(lines).toHaveLength(expected.length);
@@ -123,7 +125,7 @@ describe('categories', () => {
 
 describe('texts of the tools that came from OmniTools', () => {
   it('has every text in pt and en', () => {
-    const configs = vkToolConfigs().filter((config) => config.source.original?.includes('omni-tools'));
+    const configs = vkToolConfigs();
     expect(configs.map((config) => config.id)).toContain('reverse-text');
     const missing = configs.flatMap((config) => [
       ...findMissingI18n(config, pt).map((key) => `pt: ${key}`),
