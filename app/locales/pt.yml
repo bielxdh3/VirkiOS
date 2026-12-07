@@ -10760,6 +10760,7 @@ tools:
           wav: "WAV"
     errors:
       invalid-speed:
+        tag: "confira a velocidade"
         what: "a velocidade está vazia ou não é maior que zero."
         todo: "preencha o campo Nova velocidade, por exemplo 2 para o dobro."
       media-engine:
@@ -10858,6 +10859,7 @@ tools:
           wav: "WAV"
     errors:
       invalid-time:
+        tag: "confira os tempos"
         what: "o começo ou o fim do trecho não é um horário válido, ou o fim não vem depois do começo."
         todo: "escreva os dois como 00:01:30 e deixe o fim maior que o começo."
       media-engine:
@@ -11346,6 +11348,7 @@ vkParts:
     downloadAll: Baixar todos
     downloadZip: Baixar em .zip
     newOnes: "{action} os novos"
+    checkOptions: "Corrija a opção e rode de novo."
     failed: "{n} arquivo não pôde ser lido | {n} arquivos não puderam ser lidos"
   drop:
     prompt: Arraste arquivos aqui ou

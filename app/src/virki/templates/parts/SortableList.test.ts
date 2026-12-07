@@ -2,6 +2,7 @@
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import SortableList from './SortableList.vue';
+import source from './SortableList.vue?raw';
 import { i18nPlugin, setup } from './test-utils';
 
 const items = [{ id: 'a', label: 'a.pdf' }, { id: 'b', label: 'b.pdf' }, { id: 'c', label: 'c.pdf' }];
@@ -62,5 +63,13 @@ describe('SortableList', () => {
     const w = mount(SortableList, { props: { items }, slots: { actions: '<button data-test="slot">x</button>' }, global: { plugins: [i18nPlugin()] } });
     expect(w.findAll('[data-test="slot"]')).toHaveLength(3);
     w.unmount();
+  });
+});
+
+describe('SortableList on a phone', () => {
+  it('puts the buttons under the name, so the name is not squeezed to a few letters', () => {
+    const phone = source.split('@media (max-width: 640px)')[1] ?? '';
+    expect(phone).toMatch(/\.vk-sort-acts\s*\{[^}]*grid-column:\s*2/);
+    expect(phone).toMatch(/\.vk-sort-row\s*\{[^}]*grid-template-columns:\s*auto minmax\(0, 1fr\);/);
   });
 });

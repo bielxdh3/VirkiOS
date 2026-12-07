@@ -18,5 +18,5 @@ interface VkFileItem {
   /** A password was tried and did not open the file (status `locked`). */
   wrongPassword?: boolean;
   /** Plain-language explanation for status `error` (and optionally `same`). */
-  why?: { what: string; todo: string; details?: string };
+  why?: { what: string; todo: string; details?: string; tag?: string };
 }

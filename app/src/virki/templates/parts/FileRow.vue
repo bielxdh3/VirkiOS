@@ -85,7 +85,7 @@ function unlock() {
       />
       <n-button size="small" type="primary" data-test="unlock" @click="unlock">{{ t('vkParts.locked.unlock') }}</n-button>
     </span>
-    <span v-else-if="item.status === 'error'" class="vk-file-size vk-warn">{{ t('vkParts.error.tag') }}</span>
+    <span v-else-if="item.status === 'error'" class="vk-file-size vk-warn">{{ item.why?.tag ?? t('vkParts.error.tag') }}</span>
     <span v-else-if="item.status === 'same'" class="vk-file-size">{{ f(item.size) }} · {{ t('vkParts.same.tag') }}</span>
     <span v-else-if="item.status === 'done' && item.sizeAfter !== undefined" class="vk-file-size">
       {{ f(item.size) }} → <span class="vk-new">{{ f(item.sizeAfter) }}</span><span v-if="change" class="vk-pct">{{ change }}</span>

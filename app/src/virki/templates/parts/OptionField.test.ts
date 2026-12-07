@@ -55,3 +55,15 @@ describe('OptionField: every focusable control has an accessible name', () => {
     w.unmount();
   });
 });
+
+describe('OptionField: an emptied control shows no English placeholder', () => {
+  it.each(kinds.filter(([name]) => ['text', 'textarea', 'password', 'pageRange', 'timeRange', 'rows', 'number', 'datetime'].includes(name)))('%s', async (_name, option) => {
+    const w = mountField(option, null);
+    await nextTick();
+    expect(w.text()).not.toMatch(/please|select/i);
+    for (const el of w.element.querySelectorAll('input, textarea')) {
+      expect(el.getAttribute('placeholder') ?? '').not.toMatch(/please|select/i);
+    }
+    w.unmount();
+  });
+});

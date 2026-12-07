@@ -180,7 +180,13 @@ const pending = computed(() => list.value.filter((i) => i.status === 'pending').
 const ready = computed(() => list.value.filter((i) => i.status === 'done' && (resultOf(i) === 'ok' || resultOf(i) === 'same')));
 const failed = computed(() => list.value.filter((i) => i.status === 'error').length);
 const locked = computed(() => list.value.filter((i) => i.status === 'done' && resultOf(i) === 'locked').length);
-const stale = computed(() => ready.value.some((i) => i.stale));
+// With nothing ready, a failed file made with other options counts too: fixing the option must enable a new run.
+const stale = computed(() => (ready.value.length ? ready.value : list.value.filter((i) => i.status === 'error')).some((i) => i.stale));
+// A tool's error with its own `tag` is a mistake in an option, so the summary must not blame the files.
+const optionMistake = computed(() => {
+  const errors = items.value.filter((i) => i.status === 'error');
+  return errors.length && errors.every((i) => i.why?.tag) ? t('vkParts.action.checkOptions') : undefined;
+});
 const estimate = computed(() => {
   const pend = list.value.filter((i) => i.status === 'pending');
   if (!props.config.estimate || pend.length === 0) {
@@ -274,6 +280,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       :pending="pending"
       :done="ready.length"
       :failed="failed"
+      :failed-text="optionMistake"
       :locked="locked"
       :stale="stale"
       :blocked="missing.length > 0"
