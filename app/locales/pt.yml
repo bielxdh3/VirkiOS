@@ -10967,6 +10967,269 @@ tools:
       spacesCount:
         label: "Quantos espaços"
         hint: "Só vale com recuo por espaços."
+  # Task 5
+  list-duplicates:
+    title: "Duplicar itens de uma lista"
+    description: "Repete os itens de uma lista quantas vezes você quiser, até com cópias pela metade."
+    action: "Duplicar"
+    input:
+      label: "Lista"
+      placeholder: "maçã banana laranja"
+    output:
+      label: "Lista duplicada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      copy:
+        label: "Número de cópias"
+        hint: "Pode ser quebrado: 1.5 repete a lista uma vez e meia."
+      concatenate:
+        label: "Colocar as cópias no fim (desligado: intercalar os itens)"
+      reverse:
+        label: "Inverter a ordem das cópias"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-copies:
+        what: "Não dá para fazer esse número de cópias."
+        todo: "Use um número a partir de 1. Menos que 1 só funciona com as cópias no fim e sem inverter."
+      too-big:
+        what: "O resultado ficaria grande demais para o navegador."
+        todo: "Use menos cópias ou uma lista menor."
+  list-most-popular:
+    title: "Itens que mais se repetem"
+    description: "Conta quantas vezes cada item aparece numa lista, com porcentagem se você quiser."
+    action: "Contar"
+    input:
+      label: "Lista"
+      placeholder: "azul,verde,azul"
+    output:
+      label: "Contagem"
+    options:
+      splitSeparatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      trimItems:
+        label: "Tirar espaços do começo e do fim de cada item"
+      ignoreItemCase:
+        label: "Tratar maiúsculas e minúsculas como iguais"
+      displayFormat:
+        label: "O que mostrar"
+        values:
+          percentage: "Porcentagem"
+          count: "Quantidade"
+          total: "Sobre o total"
+      sortingMethod:
+        label: "Ordem do resultado"
+        values:
+          alphabetic: "Alfabética"
+          count: "Mais repetidos primeiro"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-chunk:
+    title: "Agrupar uma lista em blocos"
+    description: "Junta os itens de uma lista em grupos do mesmo tamanho, com o formato que você escolher."
+    action: "Agrupar"
+    input:
+      label: "Lista"
+      placeholder: "a,b,c,d,e"
+    output:
+      label: "Lista agrupada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      groupNumber:
+        label: "Itens por grupo"
+      itemSeparator:
+        label: "Separador entre os itens do grupo"
+      groupSeparator:
+        label: "Separador entre os grupos"
+        hint: 'Escreva \n para quebrar a linha e \t para tabulação.'
+      leftWrap:
+        label: "Texto antes de cada grupo"
+      rightWrap:
+        label: "Texto depois de cada grupo"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      padNonFullGroup:
+        label: "Completar o último grupo"
+      paddingChar:
+        label: "Com o que completar"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-rotate:
+    title: "Girar uma lista"
+    description: "Passa itens do fim para o começo de uma lista, ou do começo para o fim."
+    action: "Girar"
+    input:
+      label: "Lista"
+      placeholder: "um,dois,três"
+    output:
+      label: "Lista girada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      right:
+        label: "Girar para a frente (desligado: para trás)"
+      step:
+        label: "Quantas posições"
+      joinSeparator:
+        label: "Separador do resultado"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-shuffle:
+    title: "Embaralhar uma lista"
+    description: "Mistura os itens de uma lista em ordem aleatória. Também serve para sortear alguns."
+    action: "Embaralhar"
+    input:
+      label: "Lista"
+      placeholder: 'Ana,Bia,Caio'
+    output:
+      label: "Lista embaralhada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      length:
+        label: "Quantos itens mostrar"
+        hint: "Em branco mostra todos."
+      joinSeparator:
+        label: "Separador do resultado"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-length:
+        what: "A quantidade de itens precisa ser maior que zero."
+        todo: "Escreva um número a partir de 1 ou deixe em branco para mostrar todos."
+  list-truncate:
+    title: "Cortar uma lista"
+    description: "Fica só com os primeiros ou os últimos itens de uma lista."
+    action: "Cortar"
+    input:
+      label: "Lista"
+      placeholder: 'um,dois,três,quatro'
+    output:
+      label: "Lista cortada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      length:
+        label: "Quantos itens manter"
+      end:
+        label: "Manter os primeiros (desligado: os últimos)"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-length:
+        what: "Falta dizer quantos itens manter."
+        todo: "Escreva um número a partir de 0."
+  list-unwrap:
+    title: "Tirar aspas e colchetes dos itens"
+    description: "Remove o que está em volta de cada item de uma lista: aspas, colchetes ou outro texto."
+    action: "Remover"
+    input:
+      label: "Lista"
+      placeholder: '"maçã"'
+    output:
+      label: "Lista limpa"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+        hint: "Em branco separa por linha."
+      joinSeparator:
+        label: "Separador do resultado"
+        hint: "Em branco coloca um item por linha."
+      left:
+        label: "Texto a tirar do começo"
+      right:
+        label: "Texto a tirar do fim"
+      multiLevel:
+        label: "Tirar todas as repetições"
+      trimItems:
+        label: "Tirar espaços do começo e do fim de cada item"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-wrap:
+    title: "Colocar texto em volta dos itens"
+    description: "Põe aspas, colchetes ou qualquer texto antes e depois de cada item de uma lista."
+    action: "Envolver"
+    input:
+      label: "Lista"
+      placeholder: 'maçã,banana,laranja'
+    output:
+      label: "Lista pronta"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      left:
+        label: "Texto antes de cada item"
+      right:
+        label: "Texto depois de cada item"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
   # Task 4
   censor-words:
     title: "Censurar palavras"

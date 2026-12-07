@@ -18,6 +18,15 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/csv/tsv-to-json': '/tsv-to-json',
   '/omni/csv/csv-to-xml': '/csv-to-data',
   '/omni/csv/csv-to-yaml': '/csv-to-data',
+  // Task 5
+  '/omni/list/duplicate': '/list-duplicates',
+  '/omni/list/find-most-popular': '/list-most-popular',
+  '/omni/list/chunk': '/list-chunk',
+  '/omni/list/rotate': '/list-rotate',
+  '/omni/list/shuffle': '/list-shuffle',
+  '/omni/list/truncate': '/list-truncate',
+  '/omni/list/unwrap': '/list-unwrap',
+  '/omni/list/wrap': '/list-wrap',
   // Task 4
   '/omni/string/censor': '/censor-words',
   '/omni/string/create-palindrome': '/create-palindrome',
