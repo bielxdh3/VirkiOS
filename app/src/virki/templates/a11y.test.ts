@@ -171,6 +171,17 @@ describe('every option control', () => {
     expect(await seriousViolations()).toEqual([]);
   });
 
+  it('password: the show button works from the keyboard and says whether it is on', async () => {
+    open(TemplateTexto, { template: 'texto', options: zooOptions.filter((o) => o.kind === 'password'), run: ok });
+    await wait();
+    const eye = document.querySelector<HTMLElement>('[aria-label="Mostrar senha"]')!;
+    expect(eye.getAttribute('aria-pressed')).toBe('false');
+    eye.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await wait();
+    const shown = document.querySelector<HTMLElement>('[aria-label="Mostrar senha"]')!;
+    expect(shown.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('select: opens with the keyboard, exposes its options and follows the active one', async () => {
     open(TemplateTexto, { template: 'texto', options: [zooOptions[0]], run: ok });
     await wait();

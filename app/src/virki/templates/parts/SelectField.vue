@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { SelectGroupOption, SelectOption } from 'naive-ui';
 import { vPatchDom } from '../../kit/patch-dom';
 
 // n-select ships without ARIA: this gives it the combobox / listbox / option pattern, without changing how it looks.
@@ -10,7 +11,10 @@ const optionId = (value: unknown) => `${props.labelId}-opt-${props.options.findI
 const open = ref(false);
 const active = ref('');
 
-const nodeProps = (option: { value?: unknown }) => ({ id: optionId(option.value), role: 'option', 'aria-selected': option.value === props.value ? 'true' : 'false' });
+const nodeProps = (option: SelectOption | SelectGroupOption) => {
+  const { value } = option as SelectOption;
+  return { id: optionId(value), role: 'option', 'aria-selected': value === props.value };
+};
 
 // The menu is drawn elsewhere in the page and marks the option under the keyboard with a class only.
 let observer: MutationObserver | undefined;
