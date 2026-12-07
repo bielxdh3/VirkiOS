@@ -10931,6 +10931,9 @@ vkParts:
     modeFailedWhat: este botão não conseguiu fazer o que devia.
     modeFailedTodo: tente de novo. Se continuar, o arquivo pode estar com problema; o resto do visualizador segue funcionando.
   media:
+    engine:
+      what: o Virki não conseguiu abrir o conversor de vídeo e áudio. O problema não é o seu arquivo.
+      todo: confira a sua internet e tente de novo. Se continuar, recarregue a página.
     unreadable:
       what: o Virki não conseguiu ler este arquivo como vídeo ou áudio. Ele pode estar danificado, incompleto ou ser de outro tipo.
       todo: abra o arquivo no seu aparelho para conferir se ele toca. Se não tocar, baixe de novo ou escolha outro.

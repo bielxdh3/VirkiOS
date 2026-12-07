@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Runner from './ffmpeg';
+import en from '../../../locales/en.yml';
+import pt from '../../../locales/pt.yml';
 
 const fake = vi.hoisted(() => {
   type Listener = (event: any) => void;
@@ -32,6 +34,11 @@ const fake = vi.hoisted(() => {
 
     load = vi.fn<(config: unknown) => Promise<unknown>>((config: unknown) => {
       this.loadConfig = config;
+      // Like the library: the worker is created synchronously, inside load().
+      if (typeof Worker !== 'undefined') {
+        // eslint-disable-next-line no-new
+        new Worker((config as { classWorkerURL: string }).classWorkerURL, { type: 'module' });
+      }
       return this.send(behaviour.load().then(() => (this.loaded = true)));
     });
 
@@ -150,6 +157,75 @@ describe('ffmpeg runner: loading', () => {
     fake.behaviour.exec = async () => 0;
     await expect(convert()).resolves.toBe('done');
     expect(fake.instances).toHaveLength(2);
+  });
+});
+
+describe('ffmpeg runner: the engine does not load', () => {
+  const workers: FakeWorker[] = [];
+  class FakeWorker extends EventTarget {
+    constructor(readonly url: string) {
+      super();
+      workers.push(this);
+    }
+  }
+
+  beforeEach(() => {
+    workers.length = 0;
+    vi.stubGlobal('Worker', FakeWorker);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says it was the engine, not the file', async () => {
+    fake.behaviour.load = async () => {
+      // The worker rejects with plain strings.
+      throw 'TypeError: Failed to fetch';
+    };
+
+    const error = await caught(convert());
+
+    expect(kit.mediaError(error)).toEqual({ code: 'media-engine', details: 'TypeError: Failed to fetch' });
+  });
+
+  it('ends in that error when the worker script itself does not load, and tries again next time', async () => {
+    // The library never settles load() in this case: it only listens to the worker's messages.
+    fake.behaviour.load = never;
+    const run = caught(convert());
+    await vi.waitFor(() => expect(workers).toHaveLength(1));
+
+    workers[0].dispatchEvent(new Event('error'));
+
+    expect(kit.mediaError(await run)).toEqual({ code: 'media-engine', details: expect.stringContaining('/assets/worker.js') });
+    expect(fake.instances[0].terminate).toHaveBeenCalled();
+
+    fake.behaviour.load = async () => true;
+    await expect(convert()).resolves.toBe('done');
+    expect(fake.instances).toHaveLength(2);
+  });
+
+  it('ends in that error when the browser refuses to create the worker', async () => {
+    vi.stubGlobal('Worker', class {
+      constructor() {
+        throw new Error('SecurityError: worker blocked');
+      }
+    });
+
+    expect(kit.mediaError(await caught(convert()))).toEqual({ code: 'media-engine', details: 'SecurityError: worker blocked' });
+    expect(globalThis.Worker).not.toBe(FakeWorker);
+
+    vi.stubGlobal('Worker', FakeWorker);
+    await expect(convert()).resolves.toBe('done');
+  });
+
+  it('puts the browser Worker back right after starting the load', async () => {
+    await convert();
+
+    expect(globalThis.Worker).toBe(FakeWorker);
+    expect(workers[0]).toBeInstanceOf(FakeWorker);
+  });
+
+  it.each([['pt', pt], ['en', en]])('has the engine texts in %s', (_, messages: any) => {
+    expect(messages.vkParts.media.engine?.what).toBeTruthy();
+    expect(messages.vkParts.media.engine?.todo).toBeTruthy();
   });
 });
 

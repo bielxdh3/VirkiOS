@@ -15,7 +15,12 @@ interface FFmpegTaskContext {
   tempFile: (extension: string) => string;
 }
 
-type MediaErrorCode = 'media-unreadable' | 'media-failed';
+type MediaErrorCode = 'media-engine' | 'media-unreadable' | 'media-failed';
+
+/** The engine itself did not start (offline, a missing file, a blocked Worker): the user's file was never read. */
+class MediaEngineError extends Error {
+  name = 'MediaEngineError';
+}
 
 /** ffmpeg could not make sense of the input: broken, incomplete, or not the type its name says. */
 class MediaUnreadableError extends Error {
@@ -29,11 +34,19 @@ class MediaFailedError extends Error {
 
 /** The code a tool lists in `errors`, plus the technical text for "Copiar detalhes técnicos". */
 function mediaError(e: unknown): { code: MediaErrorCode; details: string } {
-  return {
-    code: e instanceof MediaUnreadableError ? 'media-unreadable' : 'media-failed',
-    // The worker rejects with plain strings, not Error objects.
-    details: e instanceof Error ? e.message : String(e),
-  };
+  let code: MediaErrorCode = 'media-failed';
+  if (e instanceof MediaEngineError) {
+    code = 'media-engine';
+  }
+  else if (e instanceof MediaUnreadableError) {
+    code = 'media-unreadable';
+  }
+  return { code, details: errorText(e) };
+}
+
+// The worker rejects with plain strings, not Error objects.
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
 }
 
 async function fetchFile(file: Blob): Promise<Uint8Array> {
@@ -56,6 +69,37 @@ function discard(engine: Engine) {
   if (current === engine) {
     current = null;
   }
+}
+
+/**
+ * `ffmpeg.load()`, plus the failure the library misses: it only listens to the Worker's messages, so a Worker script
+ * that does not load leaves the promise pending forever. The library keeps its Worker private but creates it inside
+ * `load()` before returning, so the global is swapped for that one synchronous call to listen for its `error`.
+ */
+function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const fail = (error: unknown) => reject(new MediaEngineError(errorText(error)));
+    const NativeWorker = globalThis.Worker;
+    if (NativeWorker) {
+      globalThis.Worker = class extends NativeWorker {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          super(url, options);
+          this.addEventListener('error', () => fail(`the ffmpeg worker did not load: ${url}`));
+        }
+      };
+    }
+    try {
+      ffmpeg.load({ coreURL, wasmURL, classWorkerURL }).then(resolve, fail);
+    }
+    catch (error) {
+      fail(error);
+    }
+    finally {
+      if (NativeWorker) {
+        globalThis.Worker = NativeWorker;
+      }
+    }
+  });
 }
 
 function createEngine(): Engine {
@@ -93,7 +137,7 @@ function createEngine(): Engine {
     return code;
   };
 
-  engine.ready = ffmpeg.load({ coreURL, wasmURL, classWorkerURL });
+  engine.ready = loadCore(ffmpeg);
   return engine;
 }
 
