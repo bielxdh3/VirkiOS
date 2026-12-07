@@ -10973,6 +10973,338 @@ tools:
       bad-regex:
         what: "A expressão regular do separador está escrita errado."
         todo: "Corrija a expressão ou troque para separar por um símbolo."
+  # Task 4
+  censor-words:
+    title: "Censurar palavras"
+    description: "Esconde as palavras que você escolher, com um símbolo ou outra palavra. Maiúsculas e minúsculas contam como iguais."
+    action: "Censurar"
+    input:
+      label: "Texto para censurar"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto censurado"
+    options:
+      wordsToCensor:
+        label: "Palavras para esconder"
+        hint: "Uma por linha."
+      censoredBySymbol:
+        label: "Censurar com um símbolo"
+        hint: "Desligado, cada palavra vira a palavra substituta."
+      censorSymbol:
+        label: "Símbolo"
+        hint: "Usado quando a censura é com símbolo. Não pode ser letra nem número."
+      eachLetter:
+        label: "Um símbolo para cada letra"
+      censorWord:
+        label: "Palavra substituta"
+        hint: "Usada quando a censura com símbolo está desligada."
+    errors:
+      invalid-symbol:
+        what: "Esse símbolo não serve para censurar."
+        todo: "Use um sinal ou um emoji, como █ ou *, sem letras nem números."
+  create-palindrome:
+    title: "Criar palíndromo"
+    description: "Junta o texto com ele mesmo de trás para frente, para que se leia igual dos dois lados."
+    action: "Criar palíndromo"
+    input:
+      label: "Texto de partida"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Palíndromo"
+    options:
+      lastChar:
+        label: "Repetir a última letra"
+        hint: "Desligado, a última letra aparece uma vez só, bem no meio."
+      multiLine:
+        label: "Um palíndromo para cada linha"
+  email-extractor:
+    title: "Extrair e-mails"
+    description: "Acha todos os endereços de e-mail no meio de um texto e lista um por linha."
+    action: "Extrair e-mails"
+    input:
+      label: "Texto com e-mails"
+      placeholder: "Cole o texto aqui"
+    output:
+      label: "E-mails encontrados"
+    options:
+      unique:
+        label: "Sem repetidos"
+  extract-substring:
+    title: "Extrair um trecho"
+    description: "Pega um pedaço do texto a partir de uma posição, com o tamanho que você escolher."
+    action: "Extrair"
+    input:
+      label: "Texto completo"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Trecho extraído"
+    options:
+      start:
+        label: "Começar na posição"
+        hint: "A primeira letra é a posição 1."
+      length:
+        label: "Quantos caracteres"
+      multiLine:
+        label: "Extrair de cada linha"
+      reverse:
+        label: "Inverter o trecho"
+    errors:
+      invalid-start:
+        what: "A posição inicial precisa ser 1 ou mais."
+        todo: "Troque o número em \"Começar na posição\"."
+      invalid-length:
+        what: "A quantidade de caracteres não pode ser negativa."
+        todo: "Use 0 ou um número maior em \"Quantos caracteres\"."
+  hidden-character-detector:
+    title: "Achar caracteres escondidos"
+    description: "Mostra caracteres invisíveis e os que invertem a direção do texto, usados em golpes com nomes de arquivo e links."
+    action: "Procurar"
+    input:
+      label: "Texto para examinar"
+      placeholder: "Cole o texto suspeito aqui"
+    output:
+      label: "O que foi encontrado"
+    options:
+      showUnicodeCodes:
+        label: "Mostrar os códigos Unicode"
+      highlightRTL:
+        label: "Procurar inversão de direção (RTL)"
+      showInvisibleChars:
+        label: "Procurar caracteres invisíveis"
+      includeZeroWidthChars:
+        label: "Procurar caracteres de largura zero"
+    report:
+      noHiddenChars: "Nenhum caractere escondido no texto."
+      foundChars: "Caracteres escondidos encontrados: {count}"
+      position: "Posição"
+      unicode: "Unicode"
+      category: "Categoria"
+      rtlOverride: "Inverte a direção do texto"
+      invisibleChar: "Caractere invisível"
+      zeroWidthChar: "Caractere de largura zero"
+      rtlWarning: "ATENÇÃO: há caracteres que invertem a direção do texto. Eles podem ser usados em golpes."
+  join-text:
+    title: "Juntar linhas"
+    description: "Une várias linhas em uma só, com o separador que você quiser entre elas."
+    action: "Juntar"
+    input:
+      label: "Linhas para juntar"
+      placeholder: "Um item por linha"
+    output:
+      label: "Texto unido"
+    options:
+      joinCharacter:
+        label: "Separador"
+        hint: "O que vai entre as linhas. Vazio, elas ficam coladas."
+      deleteBlank:
+        label: "Apagar linhas vazias"
+      deleteTrailing:
+        label: "Tirar espaços do fim de cada linha"
+  palindrome-checker:
+    title: "Conferir palíndromos"
+    description: "Diz, para cada pedaço do texto, se ele se lê igual de trás para frente. A resposta é true (sim) ou false (não)."
+    action: "Conferir"
+    input:
+      label: "Palavras para conferir"
+      placeholder: "radar level casa"
+    output:
+      label: "Resultado de cada pedaço"
+    options:
+      splitOperatorType:
+        label: "Como separar o texto"
+        values:
+          symbol: "Símbolo"
+          regex: "Expressão regular"
+      symbolValue:
+        label: "Símbolo separador"
+        hint: "O padrão é um espaço."
+      regexValue:
+        label: "Expressão regular separadora"
+        hint: "Usada quando a separação é por expressão regular."
+    errors:
+      invalid-regex:
+        what: "A expressão regular tem um erro."
+        todo: "Confira se os parênteses e colchetes estão fechados, ou separe por símbolo."
+  randomize-case:
+    title: "Maiúsculas aleatórias"
+    description: "Sorteia, letra por letra, se ela fica maiúscula ou minúscula."
+    action: "Sortear"
+    input:
+      label: "Texto original"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto sorteado"
+  repeat-text:
+    title: "Repetir texto"
+    description: "Copia o texto quantas vezes você pedir."
+    action: "Repetir"
+    input:
+      label: "Texto para repetir"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto repetido"
+    options:
+      repeatAmount:
+        label: "Quantas vezes"
+      delimiter:
+        label: "Separador"
+        hint: 'O que vai entre as repetições. Digite \n para pular linha.'
+    errors:
+      too-big:
+        what: "O resultado ficaria grande demais."
+        todo: "Peça menos repetições ou use um texto menor."
+  rot13:
+    title: "ROT13"
+    description: "Troca cada letra pela que está 13 posições à frente no alfabeto. Aplicar de novo desfaz."
+    action: "Aplicar ROT13"
+    input:
+      label: "Texto original ou codificado"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Resultado"
+  rotate-text:
+    title: "Girar texto"
+    description: "Move as letras para a direita ou para a esquerda. As que saem de um lado voltam pelo outro."
+    action: "Girar"
+    input:
+      label: "Texto para girar"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto girado"
+    options:
+      step:
+        label: "Quantas posições"
+        hint: "Zero ou vazio contam como 1."
+      direction:
+        label: "Para qual lado"
+        values:
+          right: "Direita"
+          left: "Esquerda"
+      multiLine:
+        label: "Girar cada linha separadamente"
+  split-text:
+    title: "Dividir texto"
+    description: "Quebra o texto em pedaços por um símbolo, por expressão regular, por tamanho ou em partes iguais."
+    action: "Dividir"
+    input:
+      label: "Texto para dividir"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Pedaços"
+    options:
+      splitSeparatorType:
+        label: "Como dividir"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+          length: "Por tamanho de cada pedaço"
+          chunks: "Em um número de partes"
+      symbolValue:
+        label: "Símbolo"
+        hint: "Usado ao dividir por um símbolo. O padrão é um espaço."
+      regexValue:
+        label: "Expressão regular"
+        hint: "Usada ao dividir por expressão regular. As barras fazem parte da busca."
+      lengthValue:
+        label: "Tamanho de cada pedaço"
+        hint: "Usado ao dividir por tamanho."
+      chunksValue:
+        label: "Número de partes"
+        hint: "Usado ao dividir em partes."
+      outputSeparator:
+        label: "Separador no resultado"
+        hint: '\n pula linha.'
+      charBeforeChunk:
+        label: "Antes de cada parte"
+        hint: "Só vale ao dividir em um número de partes."
+      charAfterChunk:
+        label: "Depois de cada parte"
+        hint: "Só vale ao dividir em um número de partes."
+    errors:
+      invalid-length:
+        what: "O tamanho de cada pedaço precisa ser maior que zero."
+        todo: "Troque o número em \"Tamanho de cada pedaço\"."
+      invalid-chunks:
+        what: "O número de partes precisa ser maior que zero."
+        todo: "Troque o número em \"Número de partes\"."
+      text-too-short:
+        what: "O texto é menor que o número de partes."
+        todo: "Peça menos partes ou use um texto maior."
+      invalid-regex:
+        what: "A expressão regular tem um erro."
+        todo: "Confira se os parênteses e colchetes estão fechados, ou divida por um símbolo."
+  table-text-converter:
+    title: "Converter tabelas"
+    description: "Passa uma tabela de um formato para outro: Markdown, CSV, TSV, HTML, MySQL ou JSON."
+    action: "Converter"
+    input:
+      label: "Tabela de origem"
+      placeholder: "Cole a tabela aqui"
+    output:
+      label: "Tabela convertida"
+    options:
+      autodetect:
+        label: "Descobrir o formato de origem sozinho"
+      inputFormat:
+        label: "Formato de origem"
+        hint: "Só vale com a descoberta automática desligada."
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+      outputFormat:
+        label: "Formato de saída"
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+    errors:
+      no-table:
+        what: "Não achei uma tabela HTML no texto."
+        todo: "Cole o código com a tag table ou escolha outro formato de origem."
+      invalid-json:
+        what: "O JSON tem um erro."
+        todo: "Corrija o JSON ou escolha outro formato de origem."
+      no-data:
+        what: "Não achei dados de tabela no texto."
+        todo: "Confira se a tabela foi copiada inteira e se o formato de origem está certo."
+  truncate-text:
+    title: "Cortar texto"
+    description: "Deixa o texto com no máximo o número de caracteres que você escolher."
+    action: "Cortar"
+    input:
+      label: "Texto para cortar"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto cortado"
+    options:
+      truncationSide:
+        label: "Cortar de qual lado"
+        values:
+          right: "Do fim"
+          left: "Do começo"
+      maxLength:
+        label: "Máximo de caracteres"
+      lineByLine:
+        label: "Cortar linha por linha"
+      addIndicator:
+        label: "Marcar onde cortou"
+      indicator:
+        label: "Marca de corte"
+        hint: "Por exemplo, três pontos. Conta no máximo de caracteres."
+    errors:
+      negative-length:
+        what: "O máximo de caracteres não pode ser negativo."
+        todo: "Use 0 ou um número maior."
+      indicator-too-long:
+        what: "A marca de corte é maior que o texto cortado."
+        todo: "Encurte a marca ou aumente o máximo de caracteres."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
