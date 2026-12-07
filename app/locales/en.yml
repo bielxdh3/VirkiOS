@@ -10654,6 +10654,77 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+  audio-loop:
+    title: "Loop audio"
+    description: "Make one file with the same audio repeated back to back."
+    action: "Loop"
+    running: "Looping"
+    kind: "file"
+    options:
+      loops:
+        label: "How many times the audio plays"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  merge-audio:
+    title: "Merge audio"
+    description: "Join several audio files into one, in the order of the list."
+    action: "Merge"
+    running: "Merging"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-trim:
+    title: "Trim audio"
+    description: "Keep only the part between the start and end you choose."
+    action: "Trim"
+    running: "Trimming"
+    kind: "file"
+    options:
+      startTime:
+        label: "Start of the part"
+        hint: "Hours, minutes and seconds. Example: 00:00:30"
+      endTime:
+        label: "End of the part"
+        hint: "Hours, minutes and seconds. Example: 00:01:30"
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 analogSignalConverter:
   texts:
     title-input: Input
