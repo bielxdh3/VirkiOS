@@ -5,100 +5,102 @@
   <img src="docs/readme/virki-os-claro.svg" alt="Virki OS" width="330" />
 </picture>
 
-### Suas ferramentas do dia a dia, num lugar só.
+### Your everyday tools, all in one place.
 
-[![Ferramentas](https://img.shields.io/badge/ferramentas-600%2B-4FA8FF)](docs/matriz-capacidades.md)
-[![Privacidade](https://img.shields.io/badge/arquivos-ficam%20no%20seu%20dispositivo-7C5CFF)](#como-funciona)
-[![Vue](https://img.shields.io/badge/Vue-3-42B883)](#por-dentro)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](#rodar)
-[![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-green)](app/LICENSE)
+[![Português (Brasil)](https://img.shields.io/badge/Idioma-Portugu%C3%AAs%20(BR)-2563EB?style=flat)](./README-PT-BR.md)
 
-[Ferramentas](#o-que-tem-dentro) · [Como funciona](#como-funciona) · [Rodar](#rodar) · [Origem](#origem)
+[![Tools](https://img.shields.io/badge/tools-600%2B-4FA8FF)](docs/matriz-capacidades.md)
+[![Privacy](https://img.shields.io/badge/files-stay%20on%20your%20device-7C5CFF)](#how-it-works)
+[![Vue](https://img.shields.io/badge/Vue-3-42B883)](#under-the-hood)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED)](#run-it)
+[![License](https://img.shields.io/badge/license-GPL--3.0-green)](app/LICENSE)
+
+[Tools](#whats-inside) · [How it works](#how-it-works) · [Run it](#run-it) · [Credits](#credits)
 
 <br />
 
-<img src="docs/readme/portal.jpg" alt="Tela de comprimir PDF do Virki OS" width="100%" />
+<img src="docs/readme/portal.jpg" alt="Virki OS PDF compression screen" width="100%" />
 
 </div>
 
 <br />
 
-## O que tem dentro
+## What's inside
 
 <table>
 <tr>
 <td width="33%" valign="top">
 
 **PDF**<br />
-<sub>juntar · comprimir · dividir · assinar · OCR</sub>
+<sub>merge · compress · split · sign · OCR</sub>
 
 </td>
 <td width="33%" valign="top">
 
-**Imagem**<br />
-<sub>redimensionar · converter · recortar</sub>
+**Image**<br />
+<sub>resize · convert · crop</sub>
 
 </td>
 <td width="33%" valign="top">
 
-**Vídeo e áudio**<br />
-<sub>cortar · converter · extrair áudio</sub>
+**Video and audio**<br />
+<sub>trim · convert · extract audio</sub>
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-**Texto e dados**<br />
+**Text and data**<br />
 <sub>JSON · YAML · CSV · Base64 · regex · diff</sub>
 
 </td>
 <td valign="top">
 
-**Cripto e rede**<br />
-<sub>hashes · tokens · IP · máscaras</sub>
+**Crypto and network**<br />
+<sub>hashes · tokens · IP · subnets</sub>
 
 </td>
 <td valign="top">
 
-**IA local**<br />
-<sub>transcrição de áudio, sem nuvem</sub>
+**Local AI**<br />
+<sub>audio transcription, no cloud</sub>
 
 </td>
 </tr>
 </table>
 
-<sub>Lista completa na [matriz de capacidades](docs/matriz-capacidades.md).</sub>
+<sub>Full list in the [capability matrix](docs/matriz-capacidades.md) (Portuguese).</sub>
 
-## Como funciona
+## How it works
 
 ```text
 ┌────────────┐      ┌──────────────────────┐      ┌────────────┐
-│   soltar   │ ───> │  processar           │ ───> │   baixar   │
-│  arquivo   │      │  no seu navegador    │      │ resultado  │
+│    drop    │ ───> │  process             │ ───> │  download  │
+│  your file │      │  in your browser     │      │ the result │
 └────────────┘      └──────────────────────┘      └────────────┘
-                       nada sobe para a nuvem
+                     nothing goes to the cloud
 ```
 
 > [!NOTE]
-> Os motores pesados (Ghostscript, ffmpeg, whisper) baixam uma vez e ficam no cache do navegador.
+> Heavy engines (Ghostscript, ffmpeg, whisper) download once and stay in the browser cache.
 
-## Por dentro
+## Under the hood
 
 ```text
            ┌─────────────────────────────────────────────────┐
-           │  Portal Virki OS                                │
-           │  menu · busca · telas próprias                  │
+           │  Virki OS portal                                │
+           │  menu · search · native screens                 │
            └────┬────────────┬────────────┬────────────┬─────┘
                 │            │            │            │
            ┌────▼─────┐ ┌────▼─────┐ ┌────▼─────┐ ┌────▼─────┐
            │ BentoPDF │ │OmniTools │ │CyberChef │ │ whisper  │
-           │   PDF    │ │  mídia   │ │ receitas │ │  áudio   │
+           │   PDF    │ │  media   │ │ recipes  │ │  audio   │
            └──────────┘ └──────────┘ └──────────┘ └──────────┘
-                       mesma origem · uma porta só
+                      same origin · a single port
 ```
 
-## Rodar
+## Run it
 
 ```bash
 git clone https://github.com/bielxdh3/VirkiOS.git
@@ -106,23 +108,23 @@ cd VirkiOS
 docker compose up -d --build
 ```
 
-Abra **http://127.0.0.1:8473**.
+Open **http://127.0.0.1:8473**.
 
 > [!TIP]
-> Outra porta: `VIRKI_PORT=9000 docker compose up -d --build`
+> Another port: `VIRKI_PORT=9000 docker compose up -d --build`
 
-## Origem
+## Credits
 
-Feito sobre projetos open source consagrados, cada um com a licença preservada.
+Built on well-established open source projects, each with its license preserved.
 
-| Projeto | Papel | Licença |
+| Project | Role | License |
 |:--|:--|:--|
-| [it-tools](https://github.com/sharevb/it-tools) | base e catálogo | ![GPL-3.0](https://img.shields.io/badge/GPL--3.0-blue) |
+| [it-tools](https://github.com/sharevb/it-tools) | base and catalog | ![GPL-3.0](https://img.shields.io/badge/GPL--3.0-blue) |
 | [BentoPDF](https://github.com/alam00000/bentopdf) | PDF | ![AGPL-3.0](https://img.shields.io/badge/AGPL--3.0-blue) |
-| [OmniTools](https://github.com/iib0011/omni-tools) | imagem, vídeo e áudio | ![MIT](https://img.shields.io/badge/MIT-green) |
-| [CyberChef](https://github.com/gchq/CyberChef) | receitas de dados | ![Apache-2.0](https://img.shields.io/badge/Apache--2.0-green) |
-| [MyIP](https://github.com/jason5ng32/MyIP) | rede e IP | ![AGPL-3.0](https://img.shields.io/badge/AGPL--3.0-blue) |
-| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | transcrição local | ![MIT](https://img.shields.io/badge/MIT-green) |
+| [OmniTools](https://github.com/iib0011/omni-tools) | image, video and audio | ![MIT](https://img.shields.io/badge/MIT-green) |
+| [CyberChef](https://github.com/gchq/CyberChef) | data recipes | ![Apache-2.0](https://img.shields.io/badge/Apache--2.0-green) |
+| [MyIP](https://github.com/jason5ng32/MyIP) | network and IP | ![AGPL-3.0](https://img.shields.io/badge/AGPL--3.0-blue) |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | local transcription | ![MIT](https://img.shields.io/badge/MIT-green) |
 
 <br />
 
