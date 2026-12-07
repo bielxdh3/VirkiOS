@@ -25,8 +25,16 @@ Pull request: https://github.com/bielxdh3/VirkiOS/pull/41 (base `feat/leva-omnit
 
 ## Not covered
 
-- No real screen reader (NVDA, JAWS, VoiceOver). The virtual one reads the DOM, not a browser's accessibility tree.
+- JAWS and VoiceOver, and NVDA's browse mode commands. NVDA itself was run afterwards (see below).
 - Data table pagination (more than 50 rows) is Naive UI `div`s: no role, name or keyboard access. Needs its own fix.
 - Data table header and body are separate tables, so the browser does not tie a cell to its column header.
 - Naive UI's English placeholders ("Please Input", "Select Date and Time") show and are read in every language.
 - The password and date option kinds are only exercised by tests; no tool uses them yet.
+
+## NVDA check
+
+NVDA 2026.3.2 with Edge on Windows, one tool per template, keyboard only. Method, per-tool results and transcripts: [`nvda/README.md`](nvda/README.md).
+
+- All seven templates announce their controls, the option's role and value, "result ready" and the plain-language error.
+- It found gaps the virtual screen reader had not: repeated or removed files not announced, focus lost after removing or after editing a cell, and, in the Data template, saving broken after any cell edit. All are fixed test first in this pull request.
+

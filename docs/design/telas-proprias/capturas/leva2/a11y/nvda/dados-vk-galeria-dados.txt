@@ -1,0 +1,65 @@
+NVDA 2026.3.2 speech log, Microsoft Edge, Portuguese. Dados template, demo tool vk-galeria-dados (/vk-modelos).
+"##" is the key sent (or the action); the "Speaking" lines under it are copied from the log. Speech from outside the page was removed.
+
+# Walk the controls, add the sample file
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose a.csv
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: a.csv ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'tabela', 'com 2 linhas e 2 colunas', 'linha 1', 'coluna 1', 'Editar nome, linha 1: ana', 'botão']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'coluna 2', 'Editar idade, linha 1: 30', 'botão']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'linha 2', 'coluna 1', 'Editar nome, linha 2: bia', 'botão']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'coluna 2', 'Editar idade, linha 2: 25', 'botão']
+
+# Edit a cell (this demo has no options)
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Editar idade, linha 2: 25', 'edição', CancellableSpeech (still valid), '25']
+
+## Ctrl+A
+Speaking [LangChangeCommand ('pt_BR'), '25 selecionado']
+
+## type "26"
+Speaking [LangChangeCommand ('pt_BR'), '26 desselecionado']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Alterações não salvas ']
+Speaking [LangChangeCommand ('pt_BR'), 'Editar idade, linha 2: 26', 'botão']
+
+# Run, wait for the result
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Salvar alterações', 'botão']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'Resultado pronto. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Baixar CSV', 'botão']
+
+## wait
+
+# Error: open a broken file (focus moved back to the drop zone by script)
+
+## Enter, then choose quebrado.csv
+Speaking [LangChangeCommand ('pt_BR'), 'Arquivo adicionado: quebrado.csv ']
+
+# Focus moved to the run button by script
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Processamento iniciado. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Cancelar', 'botão']
+Speaking [LangChangeCommand ('pt_BR'), 'O que aconteceu: este arquivo de teste foi marcado como quebrado. O que fazer: é só uma demonstração: escolha outro arquivo. ']
+Speaking [LangChangeCommand ('pt_BR'), 'Salvar alterações', 'botão']
+
+## wait
