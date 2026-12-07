@@ -10839,6 +10839,523 @@ tools:
       invalid-time:
         what: "Uma das linhas não é um horário válido."
         todo: "Escreva um horário por linha, como 14:30:05, só com números e dois-pontos. Os detalhes técnicos dizem qual linha."
+  # Task 6
+  change-csv-separator:
+    title: "Trocar separador do CSV"
+    description: "Troca o caractere que separa as colunas de um CSV: vírgula, ponto e vírgula, barra ou o que você quiser."
+    action: "Trocar"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV com o novo separador"
+    options:
+      inputSeparator:
+        label: "Separador atual"
+      inputQuoteCharacter:
+        label: "Aspas usadas na entrada"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são apagadas."
+      emptyLines:
+        label: "Apagar linhas sem dados"
+      outputSeparator:
+        label: "Novo separador"
+      outputQuoteAll:
+        label: "Colocar aspas em todos os campos"
+      OutputQuoteCharacter:
+        label: "Aspas da saída"
+        hint: "Só vale com a opção de aspas ligada."
+  csv-to-tsv:
+    title: "CSV para TSV"
+    description: "Converte um CSV em TSV, com as colunas separadas por tabulação."
+    action: "Converter"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "TSV"
+    options:
+      delimiter:
+        label: "Separador do CSV"
+      quoteCharacter:
+        label: "Aspas do CSV"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      header:
+        label: "Manter a primeira linha (cabeçalho)"
+      emptyLines:
+        label: "Ignorar linhas sem dados"
+  csv-rows-to-columns:
+    title: "Linhas do CSV em colunas"
+    description: "Gira um CSV separado por vírgulas: cada linha vira uma coluna."
+    action: "Converter"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV com as colunas"
+    options:
+      emptyValuesFilling:
+        label: "Deixar vazios os valores que faltam"
+      customFiller:
+        label: "Preencher o que falta com"
+        hint: "Só vale com a opção de deixar vazios desligada."
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são apagadas."
+  transpose-csv:
+    title: "Transpor CSV"
+    description: "Troca linhas por colunas, como numa matriz. Linhas vazias e comentários saem."
+    action: "Transpor"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV transposto"
+    options:
+      separator:
+        label: "Separador"
+      quoteChar:
+        label: "Aspas"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são apagadas."
+      customFill:
+        label: "Preencher o que falta com um valor"
+      customFillValue:
+        label: "Valor de preenchimento"
+        hint: "Só vale com o preenchimento ligado. Desligado, fica vazio."
+  insert-csv-columns:
+    title: "Inserir colunas no CSV"
+    description: "Acrescenta uma ou mais colunas no começo, no fim ou no meio de um CSV."
+    action: "Inserir"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV com as novas colunas"
+    options:
+      csvToInsert:
+        label: "Colunas para inserir"
+        hint: "Obrigatório. Use o mesmo separador do CSV de entrada."
+      separator:
+        label: "Separador"
+      quoteChar:
+        label: "Aspas"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      customFill:
+        label: "Preencher o que falta com um valor"
+      customFillValue:
+        label: "Valor de preenchimento"
+        hint: "Só vale com o preenchimento ligado. Desligado, fica vazio."
+      insertingPosition:
+        label: "Onde inserir"
+        values:
+          prepend: "No começo"
+          append: "No fim"
+          custom: "Escolher"
+      customPostionOptions:
+        label: "Escolher o lugar por"
+        hint: "Só vale com \"Escolher\"."
+        values:
+          headerName: "Nome da coluna"
+          rowNumber: "Posição"
+      headerName:
+        label: "Inserir depois da coluna chamada"
+        hint: "Escreva igual ao nome na primeira linha."
+      rowNumber:
+        label: "Inserir depois de quantas colunas"
+        hint: "0 insere no começo."
+    errors:
+      unknown-column:
+        what: "não existe uma coluna com esse nome na primeira linha."
+        todo: "Escreva o nome igual ao da primeira linha, com as mesmas maiúsculas, ou escolha pela posição."
+      nothing-to-insert:
+        what: "não há colunas para inserir."
+        todo: "Cole pelo menos uma coluna em \"Colunas para inserir\"."
+  swap-csv-columns:
+    title: "Trocar colunas do CSV"
+    description: "Troca duas colunas de lugar num CSV separado por vírgulas, escolhidas pela posição ou pelo nome."
+    action: "Trocar"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV reordenado"
+    options:
+      fromPositionStatus:
+        label: "Primeira coluna pela posição"
+        hint: "Desligado, vale o nome."
+      fromPosition:
+        label: "Posição da primeira coluna"
+      fromHeader:
+        label: "Nome da primeira coluna"
+      toPositionStatus:
+        label: "Segunda coluna pela posição"
+        hint: "Desligado, vale o nome."
+      toPosition:
+        label: "Posição da segunda coluna"
+      toHeader:
+        label: "Nome da segunda coluna"
+      emptyValuesFilling:
+        label: "Deixar vazios os valores que faltam"
+      customFiller:
+        label: "Preencher o que falta com"
+        hint: "Só vale com a opção de deixar vazios desligada."
+      deleteComment:
+        label: "Apagar comentários"
+      commentCharacter:
+        label: "Início de comentário"
+      emptyLines:
+        label: "Apagar linhas vazias"
+    errors:
+      unknown-column:
+        what: "uma das colunas escolhidas não foi encontrada."
+        todo: "Confira a posição (a primeira é 1) ou escreva o nome igual ao da primeira linha."
+      out-of-range:
+        what: "a posição escolhida passa do número de colunas do CSV."
+        todo: "Use uma posição que exista na primeira linha."
+  find-incomplete-csv-records:
+    title: "Achar registros incompletos no CSV"
+    description: "Aponta as linhas com colunas faltando ou campos vazios."
+    action: "Verificar"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "Relatório"
+    options:
+      csvSeparator:
+        label: "Separador"
+      quoteCharacter:
+        label: "Aspas"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      emptyLines:
+        label: "Apagar linhas sem dados"
+        hint: "Desligado, cada linha vazia é apontada."
+      emptyValues:
+        label: "Procurar campos vazios"
+      messageLimit:
+        label: "Limitar o número de avisos"
+      messageNumber:
+        label: "Máximo de avisos"
+        hint: "Só vale com o limite ligado."
+    errors:
+      message-number:
+        what: "o máximo de avisos precisa ser 1 ou mais."
+        todo: "Digite um número a partir de 1 ou desligue o limite."
+    report:
+      entry: "Título: {title}\nMensagem: {message}"
+      complete: "O CSV está completo."
+      emptyLineTitle: "Linha vazia"
+      emptyLine: "A linha {line} está vazia."
+      columnsTitle: "Colunas faltando na linha {line}"
+      columns: "Faltam colunas na linha {line}: {count}."
+      valuesTitle: "Campos vazios na linha {line}"
+      values: "Campos vazios na linha {line}: {columns}."
+      column: "coluna {column}"
+  tsv-to-json:
+    title: "TSV para JSON"
+    description: "Converte dados separados por tabulação em JSON."
+    action: "Converter"
+    input:
+      label: "TSV de entrada"
+      placeholder: "Cole o TSV aqui"
+    output:
+      label: "JSON"
+    options:
+      delimiter:
+        label: "Separador de colunas"
+        hint: "\\t quer dizer tabulação."
+      quote:
+        label: "Aspas"
+      comment:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      useHeaders:
+        label: "A primeira linha é o cabeçalho"
+      skipEmptyLines:
+        label: "Ignorar linhas sem dados"
+      dynamicTypes:
+        label: "Reconhecer números e verdadeiro/falso"
+      indentationType:
+        label: "Recuo do JSON"
+        values:
+          space: "Espaços"
+          tab: "Tabulação"
+          none: "Compacto"
+      spacesCount:
+        label: "Quantos espaços"
+        hint: "Só vale com recuo por espaços."
+  # Task 5
+  list-duplicates:
+    title: "Duplicar itens de uma lista"
+    description: "Repete os itens de uma lista quantas vezes você quiser, até com cópias pela metade."
+    action: "Duplicar"
+    input:
+      label: "Lista"
+      placeholder: "maçã banana laranja"
+    output:
+      label: "Lista duplicada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      copy:
+        label: "Número de cópias"
+        hint: "Pode ser quebrado: 1.5 repete a lista uma vez e meia."
+      concatenate:
+        label: "Colocar as cópias no fim (desligado: intercalar os itens)"
+      reverse:
+        label: "Inverter a ordem das cópias"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-copies:
+        what: "Não dá para fazer esse número de cópias."
+        todo: "Use um número a partir de 1. Menos que 1 só funciona com as cópias no fim e sem inverter."
+      too-big:
+        what: "O resultado ficaria grande demais para o navegador."
+        todo: "Use menos cópias ou uma lista menor."
+  list-most-popular:
+    title: "Itens que mais se repetem"
+    description: "Conta quantas vezes cada item aparece numa lista, com porcentagem se você quiser."
+    action: "Contar"
+    input:
+      label: "Lista"
+      placeholder: "azul,verde,azul"
+    output:
+      label: "Contagem"
+    options:
+      splitSeparatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      trimItems:
+        label: "Tirar espaços do começo e do fim de cada item"
+      ignoreItemCase:
+        label: "Tratar maiúsculas e minúsculas como iguais"
+      displayFormat:
+        label: "O que mostrar"
+        values:
+          percentage: "Porcentagem"
+          count: "Quantidade"
+          total: "Sobre o total"
+      sortingMethod:
+        label: "Ordem do resultado"
+        values:
+          alphabetic: "Alfabética"
+          count: "Mais repetidos primeiro"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-chunk:
+    title: "Agrupar uma lista em blocos"
+    description: "Junta os itens de uma lista em grupos do mesmo tamanho, com o formato que você escolher."
+    action: "Agrupar"
+    input:
+      label: "Lista"
+      placeholder: "a,b,c,d,e"
+    output:
+      label: "Lista agrupada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      groupNumber:
+        label: "Itens por grupo"
+      itemSeparator:
+        label: "Separador entre os itens do grupo"
+      groupSeparator:
+        label: "Separador entre os grupos"
+        hint: 'Escreva \n para quebrar a linha e \t para tabulação.'
+      leftWrap:
+        label: "Texto antes de cada grupo"
+      rightWrap:
+        label: "Texto depois de cada grupo"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      padNonFullGroup:
+        label: "Completar o último grupo"
+      paddingChar:
+        label: "Com o que completar"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-rotate:
+    title: "Girar uma lista"
+    description: "Passa itens do fim para o começo de uma lista, ou do começo para o fim."
+    action: "Girar"
+    input:
+      label: "Lista"
+      placeholder: "um,dois,três"
+    output:
+      label: "Lista girada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      right:
+        label: "Girar para a frente (desligado: para trás)"
+      step:
+        label: "Quantas posições"
+      joinSeparator:
+        label: "Separador do resultado"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-shuffle:
+    title: "Embaralhar uma lista"
+    description: "Mistura os itens de uma lista em ordem aleatória. Também serve para sortear alguns."
+    action: "Embaralhar"
+    input:
+      label: "Lista"
+      placeholder: 'Ana,Bia,Caio'
+    output:
+      label: "Lista embaralhada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      length:
+        label: "Quantos itens mostrar"
+        hint: "Em branco mostra todos."
+      joinSeparator:
+        label: "Separador do resultado"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-length:
+        what: "A quantidade de itens precisa ser maior que zero."
+        todo: "Escreva um número a partir de 1 ou deixe em branco para mostrar todos."
+  list-truncate:
+    title: "Cortar uma lista"
+    description: "Fica só com os primeiros ou os últimos itens de uma lista."
+    action: "Cortar"
+    input:
+      label: "Lista"
+      placeholder: 'um,dois,três,quatro'
+    output:
+      label: "Lista cortada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      length:
+        label: "Quantos itens manter"
+      end:
+        label: "Manter os primeiros (desligado: os últimos)"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-length:
+        what: "Falta dizer quantos itens manter."
+        todo: "Escreva um número a partir de 0."
+  list-unwrap:
+    title: "Tirar aspas e colchetes dos itens"
+    description: "Remove o que está em volta de cada item de uma lista: aspas, colchetes ou outro texto."
+    action: "Remover"
+    input:
+      label: "Lista"
+      placeholder: '"maçã"'
+    output:
+      label: "Lista limpa"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+        hint: "Em branco separa por linha."
+      joinSeparator:
+        label: "Separador do resultado"
+        hint: "Em branco coloca um item por linha."
+      left:
+        label: "Texto a tirar do começo"
+      right:
+        label: "Texto a tirar do fim"
+      multiLevel:
+        label: "Tirar todas as repetições"
+      trimItems:
+        label: "Tirar espaços do começo e do fim de cada item"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-wrap:
+    title: "Colocar texto em volta dos itens"
+    description: "Põe aspas, colchetes ou qualquer texto antes e depois de cada item de uma lista."
+    action: "Envolver"
+    input:
+      label: "Lista"
+      placeholder: 'maçã,banana,laranja'
+    output:
+      label: "Lista pronta"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      left:
+        label: "Texto antes de cada item"
+      right:
+        label: "Texto depois de cada item"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
   # Task 4
   censor-words:
     title: "Censurar palavras"
