@@ -22,6 +22,8 @@ function fakeRunFFmpegTask<T>(task: (context: FFmpegTaskContext) => Promise<T>, 
   fake.opts = opts;
   let n = 0;
   const ffmpeg = {
+    on: () => {},
+    off: () => {},
     writeFile: async (name: string, data: unknown) => {
       fake.written.set(name, data);
     },

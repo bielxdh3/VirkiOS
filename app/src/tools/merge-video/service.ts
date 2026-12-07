@@ -1,6 +1,7 @@
-// Copied from OmniTools (https://github.com/iib0011/omni-tools), src/pages/tools/video/merge-video/service.ts.
+// Adapted from OmniTools (https://github.com/iib0011/omni-tools), src/pages/tools/video/merge-video/service.ts.
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { fetchFile, runFFmpegTask } from '@/virki/kit/ffmpeg';
+import { execEveryInput } from '../_omni-utils/video-checks';
 import { baseName, mediaFile } from '../_omni-utils/video-run';
 import type { FFmpegOptions } from '../_omni-utils/video-run';
 
@@ -19,7 +20,7 @@ export function mergeVideos(input: File[], run?: FFmpegOptions): Promise<File> {
     const concatList = fileNames.map((name) => `file '${name}'`).join('\n');
     await ffmpeg.writeFile(concatListName, new TextEncoder().encode(concatList));
 
-    await ffmpeg.exec([
+    await execEveryInput(ffmpeg, [
       '-f',
       'concat',
       '-safe',

@@ -1,6 +1,7 @@
-// Copied from OmniTools (https://github.com/iib0011/omni-tools), src/pages/tools/video/gif/change-speed/service.ts.
+// Adapted from OmniTools (https://github.com/iib0011/omni-tools), src/pages/tools/video/gif/change-speed/service.ts.
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { fetchFile, runFFmpegTask } from '@/virki/kit/ffmpeg';
+import { assertWhole, execEveryInput } from '../_omni-utils/video-checks';
 import { mediaFile } from '../_omni-utils/video-run';
 import type { FFmpegOptions } from '../_omni-utils/video-run';
 
@@ -9,9 +10,11 @@ export function changeGifSpeed(input: File, { speed }: { speed: number }, run?: 
     const inputName = tempFile('.gif');
     const outputName = tempFile('.gif');
 
-    await ffmpeg.writeFile(inputName, await fetchFile(input));
+    const data = await fetchFile(input);
+    assertWhole(input.name, data);
+    await ffmpeg.writeFile(inputName, data);
 
-    await ffmpeg.exec([
+    await execEveryInput(ffmpeg, [
       '-i',
       inputName,
       '-filter_complex',
