@@ -24,7 +24,7 @@ export const tool = defineVkTool({
     { kind: 'select', key: 'resolution', values: ['240', '360', '480', '720', '1080'], default: '480' },
     { kind: 'number', key: 'width', default: 480, min: 1, max: 7680, step: 1, unit: 'px' },
     { kind: 'number', key: 'height', default: 480, min: 1, max: 4320, step: 1, unit: 'px' },
-    { kind: 'toggle', key: 'maintainAspectRatio', default: true },
+    { kind: 'checkbox', key: 'maintainAspectRatio', default: true },
   ],
   run: async (input, opts, ctx) => {
     const mode = opts.mode === 'custom' ? 'custom' : 'preset';

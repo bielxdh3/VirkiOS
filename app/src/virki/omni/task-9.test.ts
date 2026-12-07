@@ -13,6 +13,7 @@ import { optionDefaults } from '../templates/option-defaults';
 import { classify } from '../taxonomy';
 import TemplateArquivos from '../templates/TemplateArquivos.vue';
 import DropZone from '../templates/parts/DropZone.vue';
+import OptionsForm from '../templates/parts/OptionsForm.vue';
 import { setup } from '../templates/parts/test-utils';
 import { OMNI_MIGRATED } from './migrated';
 
@@ -84,6 +85,24 @@ describe('Task 9 batch', () => {
         }
       }
     }
+  });
+});
+
+// A bare switch says nothing: the kit's toggle keeps its label for screen readers only.
+describe('on/off options', () => {
+  beforeEach(() => setup());
+
+  it.each([
+    ['video-add-audio', 'Repetir o áudio até o fim do vídeo'],
+    ['video-resize', 'Manter a proporção'],
+  ])('%s shows "%s" next to its box', (id, label) => {
+    const config = configOf(id);
+    const i18n = createI18n({ legacy: false, locale: 'pt', messages: { pt } } as never);
+    const w = mount(OptionsForm, { props: { toolId: id, options: config.options, modelValue: optionDefaults(config) }, global: { plugins: [i18n] } });
+    const seen = w.element.cloneNode(true) as HTMLElement;
+    seen.querySelectorAll('.vk-sr').forEach((node) => node.remove());
+    expect(seen.textContent).toContain(label);
+    w.unmount();
   });
 });
 

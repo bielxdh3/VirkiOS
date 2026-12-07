@@ -20,7 +20,7 @@ export const tool = defineVkTool({
   options: [
     { kind: 'secondFile', key: 'audio', accept: 'audio/*' },
     { kind: 'segmented', key: 'mode', values: ['replace', 'mix'], default: 'replace' },
-    { kind: 'toggle', key: 'loop', default: true },
+    { kind: 'checkbox', key: 'loop', default: true },
     { kind: 'number', key: 'volume', default: 100, min: 0, max: 200, step: 1, unit: '%' },
     { kind: 'select', key: 'timingMode', values: ['default', 'start', 'end', 'startEnd'], default: 'default' },
     { kind: 'text', key: 'startTime', default: ZERO },
