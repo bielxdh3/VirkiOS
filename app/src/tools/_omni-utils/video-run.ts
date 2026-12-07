@@ -55,13 +55,19 @@ function parseTime(text: string): number | null {
   return value.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 }
 
-/** The `timeRange` field: "start - end". Null unless both are times and the end comes later. */
-function parseTimeRange(value: unknown): { start: number; end: number } | null {
-  const parts = String(value ?? '').split('-');
+/** The `timeRange` field: "start - end", or "start -" for the rest of the video (`end` is then absent). */
+function parseTimeRange(value: unknown): { start: number; end?: number } | null {
+  const parts = (typeof value === 'string' ? value : '').split('-');
   if (parts.length !== 2) {
     return null;
   }
   const start = parseTime(parts[0]);
+  if (start === null) {
+    return null;
+  }
+  if (!parts[1].trim()) {
+    return { start };
+  }
   const end = parseTime(parts[1]);
-  return start === null || end === null || end <= start ? null : { start, end };
+  return end === null || end <= start ? null : { start, end };
 }

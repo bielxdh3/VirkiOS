@@ -8,6 +8,8 @@ import pt from '../../../locales/pt.yml';
 import { subAppTools } from '@/external-tools';
 import { tools } from '@/tools';
 import { vkToolConfigs } from '../kit/define-vk-tool';
+import * as ffmpegKit from '../kit/ffmpeg';
+import { optionDefaults } from '../templates/option-defaults';
 import { classify } from '../taxonomy';
 import TemplateArquivos from '../templates/TemplateArquivos.vue';
 import DropZone from '../templates/parts/DropZone.vue';
@@ -82,6 +84,19 @@ describe('Task 9 batch', () => {
         }
       }
     }
+  });
+});
+
+describe('cancel and progress', () => {
+  it.each(IDS)('%s hands the template context to the ffmpeg runner', async (id) => {
+    const spy = vi.spyOn(ffmpegKit, 'runFFmpegTask').mockResolvedValue(new File(['x'], 'out'));
+    const ctx = { signal: new AbortController().signal, progress: () => {} };
+    const file = new File(['x'], 'a.mp4', { type: 'video/mp4' });
+    const config = configOf(id);
+    await config.run({ id: 'x', file, files: [file, file] }, { ...optionDefaults(config), audio: file }, ctx);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0][1]).toBe(ctx);
+    spy.mockRestore();
   });
 });
 

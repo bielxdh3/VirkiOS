@@ -14,7 +14,7 @@ export const tool = defineVkTool({
   preview: 'video',
   engine: 'ffmpeg',
   errors: [...MEDIA_ERRORS, 'time-range'],
-  options: [{ kind: 'timeRange', key: 'range', default: '0 - 100' }],
+  options: [{ kind: 'timeRange', key: 'range', default: '0 -' }],
   run: async (input, opts, ctx) => {
     const range = parseTimeRange(opts.range);
     return range ? runMedia(input.id, () => trimVideo(input.file!, range, ctx)) : failure(input.id, 'time-range');

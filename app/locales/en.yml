@@ -10928,7 +10928,7 @@ tools:
           ultra: "Ultra"
       range:
         label: "Part (start - end)"
-        hint: "In seconds (0 - 100) or minutes (01:10 - 02:30)."
+        hint: "In seconds (5 - 20) or minutes (01:10 - 02:30). Without an end (0 -), it goes to the end of the video."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -10941,7 +10941,7 @@ tools:
         todo: "@:vkParts.media.failed.todo"
       time-range:
         what: "the part you typed is not a time range."
-        todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15."
+        todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15. To go to the end, leave the end empty: 0 -"
   video-add-audio:
     title: "Add audio to video"
     description: "Replaces the sound of a video or mixes a track with the sound it already has."
@@ -10951,6 +10951,7 @@ tools:
     options:
       audio:
         label: "Audio file"
+        hint: "If you get a read error, check that the audio also plays on your device."
       mode:
         label: "What to do with the sound"
         hint: "Mixing only works if the video already has sound."
@@ -11094,7 +11095,7 @@ tools:
           delay: "Time per picture"
       frameRateValue:
         label: "Value"
-        hint: "Pictures per second: 1 to 60. Time per picture: 50 to 10000 milliseconds."
+        hint: "Pictures per second: 1 to 60. Time per picture: 50 to 10000 milliseconds (change the value when you switch, for example 500). Outside that, the nearest limit is used."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -11163,10 +11164,10 @@ tools:
           "1080": "1080p"
       width:
         label: "Width"
-        hint: "Used with \"Custom\"."
+        hint: "Used with \"Custom\". An odd number becomes the next even one."
       height:
         label: "Height"
-        hint: "Used with \"Custom\" when the proportion is not kept. Use even numbers."
+        hint: "Used with \"Custom\" when the proportion is not kept. An odd number becomes the next even one."
       maintainAspectRatio:
         label: "Keep the proportion"
     errors:
@@ -11211,7 +11212,7 @@ tools:
     options:
       range:
         label: "Part (start - end)"
-        hint: "In seconds (0 - 100) or minutes (01:10 - 02:30)."
+        hint: "In seconds (5 - 20) or minutes (01:10 - 02:30). Without an end (0 -), it goes to the end of the video."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -11224,7 +11225,7 @@ tools:
         todo: "@:vkParts.media.failed.todo"
       time-range:
         what: "the part you typed is not a time range."
-        todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15."
+        todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15. To go to the end, leave the end empty: 0 -"
 analogSignalConverter:
   texts:
     title-input: Input

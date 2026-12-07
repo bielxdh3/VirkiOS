@@ -11,9 +11,9 @@ vi.mock('@/virki/kit/ffmpeg', async (original) => ({
 beforeEach(() => fake.reset());
 
 describe('video-trim', () => {
-  it('runs the original arguments for the defaults', async () => {
+  it('keeps the whole video by default (no -to, like the original once the video loads)', async () => {
     const r = await runTool('video-trim', { file: media('clip.mp4') }).result;
-    expect(fake.exec).toEqual([['-i', 't1.mp4', '-ss', '0', '-to', '100', '-c', 'copy', 't2.mp4']]);
+    expect(fake.exec).toEqual([['-i', 't1.mp4', '-ss', '0', '-c', 'copy', 't2.mp4']]);
     expect(r).toMatchObject({ status: 'ok', name: 'clip_trimmed.mp4' });
     expect(r.blob!.type).toBe('video/mp4');
   });
@@ -26,5 +26,10 @@ describe('video-trim', () => {
   it('refuses a period that ends before it starts', async () => {
     expect(await runTool('video-trim', { file: media('a.mp4') }, { range: '9 - 3' }).result).toMatchObject({ status: 'error', error: { code: 'time-range' } });
     expect(fake.exec).toEqual([]);
+  });
+
+  it('goes to the end of the video when the end is left empty', async () => {
+    await runTool('video-trim', { file: media('a.mp4') }, { range: '1:30 -' }).result;
+    expect(fake.exec).toEqual([['-i', 't1.mp4', '-ss', '90', '-c', 'copy', 't2.mp4']]);
   });
 });

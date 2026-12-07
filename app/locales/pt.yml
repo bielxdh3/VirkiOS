@@ -11063,7 +11063,7 @@ tools:
           ultra: "Máxima"
       range:
         label: "Trecho (início - fim)"
-        hint: "Em segundos (0 - 100) ou em minutos (01:10 - 02:30)."
+        hint: "Em segundos (5 - 20) ou em minutos (01:10 - 02:30). Sem o fim (0 -), vai até o final do vídeo."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -11076,7 +11076,7 @@ tools:
         todo: "@:vkParts.media.failed.todo"
       time-range:
         what: "o trecho escrito não é um intervalo de tempo."
-        todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15."
+        todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15. Para ir até o final, deixe o fim vazio: 0 -"
   video-add-audio:
     title: "Colocar áudio no vídeo"
     description: "Troca o som do vídeo ou mistura uma música com o som que ele já tem."
@@ -11086,6 +11086,7 @@ tools:
     options:
       audio:
         label: "Arquivo de áudio"
+        hint: "Se der erro de leitura, confira se o áudio também toca no seu aparelho."
       mode:
         label: "O que fazer com o som"
         hint: "Misturar só funciona se o vídeo já tiver som."
@@ -11229,7 +11230,7 @@ tools:
           delay: "Tempo por imagem"
       frameRateValue:
         label: "Valor"
-        hint: "Imagens por segundo: de 1 a 60. Tempo por imagem: de 50 a 10000 milissegundos."
+        hint: "Imagens por segundo: de 1 a 60. Tempo por imagem: de 50 a 10000 milissegundos (troque o valor ao mudar, por exemplo 500). Fora disso, vale o limite mais próximo."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -11298,10 +11299,10 @@ tools:
           "1080": "1080p"
       width:
         label: "Largura"
-        hint: "Vale em \"Personalizado\"."
+        hint: "Vale em \"Personalizado\". Número ímpar vira o par seguinte."
       height:
         label: "Altura"
-        hint: "Vale em \"Personalizado\" sem manter a proporção. Use números pares."
+        hint: "Vale em \"Personalizado\" sem manter a proporção. Número ímpar vira o par seguinte."
       maintainAspectRatio:
         label: "Manter a proporção"
     errors:
@@ -11346,7 +11347,7 @@ tools:
     options:
       range:
         label: "Trecho (início - fim)"
-        hint: "Em segundos (0 - 100) ou em minutos (01:10 - 02:30)."
+        hint: "Em segundos (5 - 20) ou em minutos (01:10 - 02:30). Sem o fim (0 -), vai até o final do vídeo."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -11359,7 +11360,7 @@ tools:
         todo: "@:vkParts.media.failed.todo"
       time-range:
         what: "o trecho escrito não é um intervalo de tempo."
-        todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15."
+        todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15. Para ir até o final, deixe o fim vazio: 0 -"
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

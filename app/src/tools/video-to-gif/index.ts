@@ -17,7 +17,7 @@ export const tool = defineVkTool({
   errors: [...MEDIA_ERRORS, 'time-range'],
   options: [
     { kind: 'select', key: 'quality', values: ['low', 'mid', 'high', 'ultra'], default: 'mid' },
-    { kind: 'timeRange', key: 'range', default: '0 - 100' },
+    { kind: 'timeRange', key: 'range', default: '0 -' },
   ],
   run: async (input, opts, ctx) => {
     const range = parseTimeRange(opts.range);

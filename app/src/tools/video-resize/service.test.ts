@@ -30,4 +30,10 @@ describe('video-resize', () => {
     expect(await run({ mode: 'custom', width: 640, height: 200 })).toMatchObject({ name: 'clip_640xauto.mp4' });
     expect(fake.exec.map((a) => a[3])).toEqual(['scale=640:200', 'scale=640:-2']);
   });
+
+  it('rounds an odd custom size to even, which libx264 needs', async () => {
+    expect(await run({ mode: 'custom', width: 641, height: 201, maintainAspectRatio: false })).toMatchObject({ name: 'clip_642x202.mp4' });
+    expect(await run({ mode: 'custom', width: 1, height: 1, maintainAspectRatio: false })).toMatchObject({ name: 'clip_2x2.mp4' });
+    expect(fake.exec.map((a) => a[3])).toEqual(['scale=642:202', 'scale=2:2']);
+  });
 });
