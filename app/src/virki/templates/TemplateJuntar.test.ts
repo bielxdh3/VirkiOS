@@ -141,3 +141,29 @@ describe('TemplateJuntar', () => {
     vi.useRealTimers();
   });
 });
+
+describe('TemplateJuntar with an engine (Task 8: merge-audio)', () => {
+  const addTwo = () => add(pdf('a.pdf'), pdf('b.pdf'));
+  const press = async () => {
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+  };
+  const withEngine = async () => {
+    (await import('../kit/engines')).clearEngineCache();
+    w = mount(TemplateJuntar, { props: { config: fakeConfig({ template: 'juntar', run, engine: 'qpdf' }) }, attachTo: document.body, global: { plugins: [i18n()] } });
+    await addTwo();
+  };
+
+  it('downloads the engine before running, and pressing run again retries a failed download', async () => {
+    const fetch = vi.fn<() => Promise<Response>>(async () => new Response(null, { status: 500 }));
+    vi.stubGlobal('fetch', fetch);
+    await withEngine();
+    await press();
+    await vi.waitFor(() => expect(w.find('[data-test="engine-retry"]').exists()).toBe(true));
+    expect(run).not.toHaveBeenCalled();
+    fetch.mockImplementation(async () => new Response(new Uint8Array([1])));
+    await press();
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    expect(w.find('[data-test="engine-retry"]').exists()).toBe(false);
+  });
+});

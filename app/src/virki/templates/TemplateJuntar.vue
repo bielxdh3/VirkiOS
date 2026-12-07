@@ -10,6 +10,7 @@ import ActionRow from './parts/ActionRow.vue';
 import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DropZone from './parts/DropZone.vue';
+import EngineLoader from './parts/EngineLoader.vue';
 import OptionsForm from './parts/OptionsForm.vue';
 import SortableList from './parts/SortableList.vue';
 import ToolPanel from './parts/ToolPanel.vue';
@@ -80,10 +81,27 @@ const explain = useExplain(props.config.id);
 const failure = computed(() => explain(job.result.value));
 const enough = computed(() => entries.value.length >= MIN_FILES);
 const { missing } = useCapabilities(props.config);
+
+const engineOpen = ref(false);
+const engineKey = ref(0);
+function start() {
+  if (props.config.engine) {
+    // A new key restarts the loader, so pressing run again retries a failed download.
+    engineKey.value++;
+    engineOpen.value = true;
+    return;
+  }
+  job.run();
+}
+function onEngineReady() {
+  engineOpen.value = false;
+  job.run();
+}
 </script>
 
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
     <DropZone :big="entries.length === 0" :accept="config.accept" :limits="config.limits" @files="onFiles" />
     <SortableList v-if="entries.length" :items="sorted" :label="t('vkParts.juntar.list')" @update:items="onSorted">
       <template #actions="{ item }">
@@ -111,7 +129,7 @@ const { missing } = useCapabilities(props.config);
       :busy="job.busy.value"
       :current="1"
       :total="1"
-      @run="job.run"
+      @run="start"
       @cancel="job.cancel"
       @download-one="job.save"
     />
