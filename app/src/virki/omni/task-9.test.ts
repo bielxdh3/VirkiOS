@@ -127,15 +127,10 @@ describe('the empty screen asks for the right file', () => {
 describe('two-way switches fit a phone', () => {
   it.each(['pt', 'en'] as const)('every label is short (%s)', (locale) => {
     const { t } = translator(locale);
-    for (const id of IDS) {
-      for (const option of configOf(id).options) {
-        if (option.kind === 'segmented') {
-          for (const value of option.values) {
-            expect(t(`tools.${id}.options.${option.key}.values.${value}`).length).toBeLessThanOrEqual(16);
-          }
-        }
-      }
-    }
+    const labels = IDS.flatMap((id) => configOf(id).options.flatMap((option) =>
+      option.kind === 'segmented' ? option.values.map((value) => t(`tools.${id}.options.${option.key}.values.${value}`)) : []));
+    expect(labels.length).toBeGreaterThan(8);
+    expect(labels.filter((label) => label.length > 16)).toEqual([]);
   });
 });
 
