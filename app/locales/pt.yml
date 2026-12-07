@@ -10713,6 +10713,82 @@ tools:
       label-input-key: Tecla de entrada
       placeholder-paste-ssh-key-here: Cole a chave SSH aqui...
       title-output-key: Chave de saída
+  # Task 8
+  audio-converter:
+    title: "Converter áudio"
+    description: "Troca o formato de um áudio: MP3, AAC, OGG, WAV ou FLAC."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "áudio"
+    options:
+      outputFormat:
+        label: "Formato de saída"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          ogg: "OGG"
+          wav: "WAV"
+          flac: "FLAC"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-speed:
+    title: "Mudar a velocidade do áudio"
+    description: "Deixa o áudio mais rápido ou mais lento, sem mudar o tom da voz."
+    action: "Mudar velocidade"
+    running: "Mudando a velocidade"
+    kind: "áudio"
+    options:
+      speed:
+        label: "Nova velocidade"
+        hint: "2 deixa duas vezes mais rápido; 0,5 deixa na metade da velocidade."
+      outputFormat:
+        label: "Formato de saída"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  extract-audio:
+    title: "Extrair áudio de vídeo"
+    description: "Tira só o som de um vídeo e salva em AAC, MP3 ou WAV."
+    action: "Extrair áudio"
+    running: "Extraindo o áudio"
+    kind: "arquivo"
+    options:
+      outputFormat:
+        label: "Formato de saída"
+        hint: "AAC copia o som sem converter. Se der erro, escolha MP3."
+        values:
+          aac: "AAC"
+          mp3: "MP3"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
