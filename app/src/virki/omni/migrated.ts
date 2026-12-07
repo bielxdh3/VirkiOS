@@ -12,6 +12,9 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/number/generate': '/number-generator',
   '/omni/number/number-to-words': '/number-to-words',
   '/omni/number/sum': '/sum-numbers',
+  '/omni/time/check-leap-years': '/check-leap-years',
+  '/omni/time/discord-timestamp': '/discord-timestamp',
+  '/omni/time/truncate-clock-time': '/truncate-clock-time',
 };
 
 function migratePath(path: string): string {

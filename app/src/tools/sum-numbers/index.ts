@@ -24,7 +24,7 @@ export const tool = defineVkTool({
       id: input.id,
       status: 'ok',
       // Nothing typed gives nothing, not "0".
-      text: text.trim() ? compute(text, opts.extractionType as NumberExtractionType, Boolean(opts.printRunningSum), String(opts.separator ?? '')) : '',
+      text: text.trim() ? compute(text, opts.extractionType as NumberExtractionType, Boolean(opts.printRunningSum), (opts.separator as string | null) ?? '') : '',
     };
   },
 });

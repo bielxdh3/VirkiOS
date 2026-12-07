@@ -27,7 +27,7 @@ export const tool = defineVkTool({
       Number(opts.firstTerm),
       Number(opts.commonDifference),
       Number(opts.numberOfTerms),
-      String(opts.separator ?? ''),
+      (opts.separator as string | null) ?? '',
     )),
   }),
 });

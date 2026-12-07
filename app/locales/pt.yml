@@ -10784,6 +10784,61 @@ tools:
         hint: "Só vale em \"Pelo separador\". \\n é a quebra de linha."
       printRunningSum:
         label: "Mostrar a soma passo a passo"
+  check-leap-years:
+    title: "Ano bissexto"
+    description: "Diz quais anos da sua lista são bissextos. A resposta sai em inglês, como na ferramenta original."
+    action: "Verificar"
+    input:
+      label: "Anos, um por linha"
+      placeholder: "2026\n2028"
+    output:
+      label: "Resultado"
+  discord-timestamp:
+    title: "Data para o Discord"
+    description: "Transforma datas em códigos que o Discord mostra no fuso de quem lê."
+    action: "Criar códigos"
+    input:
+      label: "Datas, uma por linha"
+      placeholder: "2025-03-15T10:00:00"
+    output:
+      label: "Códigos para colar no Discord"
+    options:
+      enforceUTC:
+        label: "Ler as datas como UTC"
+        hint: "Desligado, valem no fuso do seu aparelho."
+      format:
+        label: "Como o Discord mostra"
+        values:
+          t: "Hora curta (t)"
+          T: "Hora com segundos (T)"
+          d: "Data curta (d)"
+          D: "Data longa (D)"
+          f: "Data longa e hora (f)"
+          F: "Dia da semana, data e hora (F)"
+          R: "Tempo relativo, como \"há 2 horas\" (R)"
+  truncate-clock-time:
+    title: "Cortar horários"
+    description: "Tira os segundos, ou os minutos e segundos, de uma lista de horários."
+    action: "Cortar"
+    input:
+      label: "Horários, um por linha"
+      placeholder: "01:28:06\n07:39:56"
+    output:
+      label: "Horários cortados"
+    options:
+      truncate:
+        label: "O que tirar"
+        values:
+          seconds: "Segundos"
+          minutes: "Minutos e segundos"
+      zeroPrint:
+        label: "Escrever zero no lugar do que saiu"
+      zeroPadding:
+        label: "Sempre com dois dígitos (07, não 7)"
+    errors:
+      invalid-time:
+        what: "Uma das linhas não é um horário válido."
+        todo: "Escreva um horário por linha, como 14:30:05, só com números e dois-pontos. Os detalhes técnicos dizem qual linha."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

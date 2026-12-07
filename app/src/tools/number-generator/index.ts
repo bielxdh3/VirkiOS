@@ -27,7 +27,7 @@ export const tool = defineVkTool({
       Number(opts.firstValue),
       Number(opts.numberOfNumbers),
       Number(opts.step),
-      String(opts.separator ?? ''),
+      (opts.separator as string | null) ?? '',
     )),
   }),
 });
