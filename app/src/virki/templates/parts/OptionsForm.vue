@@ -2,8 +2,12 @@
 import type { VkOption } from '../../kit/define-vk-tool';
 import OptionField from './OptionField.vue';
 
-defineProps<{ toolId: string; options: VkOption[]; modelValue: Record<string, unknown> }>();
+const props = defineProps<{ toolId: string; options: VkOption[]; modelValue: Record<string, unknown> }>();
 const emit = defineEmits<{ (e: 'update:modelValue', value: Record<string, unknown>): void }>();
+
+function update(option: VkOption, value: unknown) {
+  emit('update:modelValue', { ...props.modelValue, [option.key]: value, ...option.sets?.(value as never) });
+}
 </script>
 
 <template>
@@ -14,7 +18,7 @@ const emit = defineEmits<{ (e: 'update:modelValue', value: Record<string, unknow
       :tool-id="toolId"
       :option="option"
       :model-value="modelValue[option.key]"
-      @update:model-value="emit('update:modelValue', { ...modelValue, [option.key]: $event })"
+      @update:model-value="update(option, $event)"
     />
   </div>
 </template>

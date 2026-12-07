@@ -17,6 +17,8 @@ interface VkOptionBase {
   default?: unknown;
   /** Returns true when the value deserves the orange hint. */
   warnWhen?: (value: never) => boolean;
+  /** Other options this one rewrites when it changes (main options only, not `advanced`). */
+  sets?: (value: never) => Record<string, unknown>;
 }
 
 type VkOption =
