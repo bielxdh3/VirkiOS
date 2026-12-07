@@ -283,6 +283,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       :action="tool('action')"
       :running="tool('running')"
       :kind="tool('kind')"
+      :add-hint="te(`${base}.addFile`) ? tool('addFile') : undefined"
       :files="entries.length"
       :pending="pending"
       :done="ready.length"

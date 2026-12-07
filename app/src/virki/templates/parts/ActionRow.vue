@@ -17,6 +17,8 @@ const props = withDefaults(
     running?: string;
     /** What gets downloaded, e.g. "PDF" gives "Baixar PDF". */
     kind: string;
+    /** Replaces "add a {kind}" when the tool takes something else than what it gives back. */
+    addHint?: string;
     pending?: number;
     done?: number;
     failed?: number;
@@ -71,7 +73,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
 
     <template v-else-if="files === 0">
       <n-button type="primary" disabled data-test="run"><template #icon><Bolt /></template>{{ action }}</n-button>
-      <span class="vk-est vk-muted">{{ t('vkParts.action.addFile', { kind }) }}</span>
+      <span class="vk-est vk-muted">{{ addHint ?? t('vkParts.action.addFile', { kind }) }}</span>
     </template>
 
     <template v-else-if="usable === 0">

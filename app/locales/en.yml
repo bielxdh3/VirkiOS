@@ -10917,6 +10917,7 @@ tools:
     action: "Make GIF"
     running: "Making GIF"
     kind: "GIF"
+    addFile: "Add a video to start."
     options:
       quality:
         label: "Quality"
@@ -11087,15 +11088,16 @@ tools:
     action: "Make GIF"
     running: "Making GIF"
     kind: "GIF"
+    addFile: "Add your pictures to start."
     options:
       frameRateMode:
         label: "Set the timing as"
         values:
-          fps: "Pictures per second"
-          delay: "Time per picture"
+          fps: "Per second"
+          delay: "Per picture"
       frameRateValue:
         label: "Value"
-        hint: "Pictures per second: 1 to 60. Time per picture: 50 to 10000 milliseconds (change the value when you switch, for example 500). Outside that, the nearest limit is used."
+        hint: "Per second: 1 to 60 pictures. Per picture: 50 to 10000 milliseconds (change the value when you switch, for example 500). Outside that, the nearest limit is used."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"

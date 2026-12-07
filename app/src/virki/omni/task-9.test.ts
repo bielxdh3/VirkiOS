@@ -12,6 +12,7 @@ import * as ffmpegKit from '../kit/ffmpeg';
 import { optionDefaults } from '../templates/option-defaults';
 import { classify } from '../taxonomy';
 import TemplateArquivos from '../templates/TemplateArquivos.vue';
+import TemplateJuntar from '../templates/TemplateJuntar.vue';
 import DropZone from '../templates/parts/DropZone.vue';
 import OptionsForm from '../templates/parts/OptionsForm.vue';
 import { setup } from '../templates/parts/test-utils';
@@ -103,6 +104,38 @@ describe('on/off options', () => {
     seen.querySelectorAll('.vk-sr').forEach((node) => node.remove());
     expect(seen.textContent).toContain(label);
     w.unmount();
+  });
+});
+
+// The two GIF makers take something else than what they give back, and the kit's hint named the result.
+describe('the empty screen asks for the right file', () => {
+  beforeEach(() => setup());
+
+  it.each([
+    ['video-to-gif', TemplateArquivos, 'Adicione um vídeo para começar.'],
+    ['images-to-gif', TemplateJuntar, 'Adicione as imagens para começar.'],
+    ['gif-speed', TemplateArquivos, 'Adicione um GIF para começar.'],
+  ])('%s', (id, template, hint) => {
+    const i18n = createI18n({ legacy: false, locale: 'pt', messages: { pt } } as never);
+    const w = mount(template, { props: { config: configOf(id) }, global: { plugins: [i18n] } });
+    expect(w.text()).toContain(hint);
+    w.unmount();
+  });
+});
+
+// At 375 px each half of a two-way switch holds about this many letters before the text runs over.
+describe('two-way switches fit a phone', () => {
+  it.each(['pt', 'en'] as const)('every label is short (%s)', (locale) => {
+    const { t } = translator(locale);
+    for (const id of IDS) {
+      for (const option of configOf(id).options) {
+        if (option.kind === 'segmented') {
+          for (const value of option.values) {
+            expect(t(`tools.${id}.options.${option.key}.values.${value}`).length).toBeLessThanOrEqual(16);
+          }
+        }
+      }
+    }
   });
 });
 

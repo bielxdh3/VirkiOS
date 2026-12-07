@@ -119,6 +119,7 @@ function onEngineReady() {
       :action="tool('action')"
       :running="tool('running')"
       :kind="tool('kind')"
+      :add-hint="te(`${base}.addFile`) ? tool('addFile') : undefined"
       :files="entries.length"
       :idle-hint="t('vkParts.juntar.needTwo')"
       :pending="enough && (!job.ok.value) ? 1 : 0"
