@@ -12,6 +12,10 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/list/find-most-popular': '/list-most-popular',
   '/omni/list/chunk': '/list-chunk',
   '/omni/list/rotate': '/list-rotate',
+  '/omni/list/shuffle': '/list-shuffle',
+  '/omni/list/truncate': '/list-truncate',
+  '/omni/list/unwrap': '/list-unwrap',
+  '/omni/list/wrap': '/list-wrap',
 };
 
 function migratePath(path: string): string {

@@ -10850,6 +10850,129 @@ tools:
       bad-regex:
         what: "A expressão regular do separador está escrita errado."
         todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-shuffle:
+    title: "Embaralhar uma lista"
+    description: "Mistura os itens de uma lista em ordem aleatória. Também serve para sortear alguns."
+    action: "Embaralhar"
+    input:
+      label: "Lista"
+      placeholder: 'Ana,Bia,Caio'
+    output:
+      label: "Lista embaralhada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      length:
+        label: "Quantos itens mostrar"
+        hint: "Em branco mostra todos."
+      joinSeparator:
+        label: "Separador do resultado"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-length:
+        what: "A quantidade de itens precisa ser maior que zero."
+        todo: "Escreva um número a partir de 1 ou deixe em branco para mostrar todos."
+  list-truncate:
+    title: "Cortar uma lista"
+    description: "Fica só com os primeiros ou os últimos itens de uma lista."
+    action: "Cortar"
+    input:
+      label: "Lista"
+      placeholder: 'um,dois,três,quatro'
+    output:
+      label: "Lista cortada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      length:
+        label: "Quantos itens manter"
+      end:
+        label: "Manter os primeiros (desligado: os últimos)"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-length:
+        what: "Falta dizer quantos itens manter."
+        todo: "Escreva um número a partir de 0."
+  list-unwrap:
+    title: "Tirar aspas e colchetes dos itens"
+    description: "Remove o que está em volta de cada item de uma lista: aspas, colchetes ou outro texto."
+    action: "Remover"
+    input:
+      label: "Lista"
+      placeholder: '"maçã"'
+    output:
+      label: "Lista limpa"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+        hint: "Em branco separa por linha."
+      joinSeparator:
+        label: "Separador do resultado"
+        hint: "Em branco coloca um item por linha."
+      left:
+        label: "Texto a tirar do começo"
+      right:
+        label: "Texto a tirar do fim"
+      multiLevel:
+        label: "Tirar todas as repetições"
+      trimItems:
+        label: "Tirar espaços do começo e do fim de cada item"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-wrap:
+    title: "Colocar texto em volta dos itens"
+    description: "Põe aspas, colchetes ou qualquer texto antes e depois de cada item de uma lista."
+    action: "Envolver"
+    input:
+      label: "Lista"
+      placeholder: 'maçã,banana,laranja'
+    output:
+      label: "Lista pronta"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      left:
+        label: "Texto antes de cada item"
+      right:
+        label: "Texto depois de cada item"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

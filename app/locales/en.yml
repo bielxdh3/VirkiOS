@@ -10715,6 +10715,129 @@ tools:
       bad-regex:
         what: "The regular expression of the separator is not valid."
         todo: "Fix the expression or switch to splitting by a symbol."
+  list-shuffle:
+    title: "Shuffle a list"
+    description: "Mixes the items of a list in random order. Also good for drawing a few of them."
+    action: "Shuffle"
+    input:
+      label: "List"
+      placeholder: 'Ann,Bob,Carl'
+    output:
+      label: "Shuffled list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      length:
+        label: "How many items to show"
+        hint: "Leave it blank to show all."
+      joinSeparator:
+        label: "Separator of the result"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items must be more than zero."
+        todo: "Type a number from 1 up, or leave it blank to show all."
+  list-truncate:
+    title: "Cut a list"
+    description: "Keeps only the first or the last items of a list."
+    action: "Cut"
+    input:
+      label: "List"
+      placeholder: 'one,two,three,four'
+    output:
+      label: "Cut list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      length:
+        label: "How many items to keep"
+      end:
+        label: "Keep the first ones (off: the last ones)"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items to keep is missing."
+        todo: "Type a number from 0 up."
+  list-unwrap:
+    title: "Remove quotes and brackets from items"
+    description: "Removes what surrounds each item of a list: quotes, brackets or other text."
+    action: "Remove"
+    input:
+      label: "List"
+      placeholder: '"apple"'
+    output:
+      label: "Clean list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+        hint: "Leave it blank to split by line."
+      joinSeparator:
+        label: "Separator of the result"
+        hint: "Leave it blank for one item per line."
+      left:
+        label: "Text to remove from the start"
+      right:
+        label: "Text to remove from the end"
+      multiLevel:
+        label: "Remove every repetition"
+      trimItems:
+        label: "Remove spaces around each item"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-wrap:
+    title: "Add text around list items"
+    description: "Puts quotes, brackets or any text before and after each item of a list."
+    action: "Wrap"
+    input:
+      label: "List"
+      placeholder: 'apple,banana,orange'
+    output:
+      label: "Wrapped list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      left:
+        label: "Text before each item"
+      right:
+        label: "Text after each item"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
 analogSignalConverter:
   texts:
     title-input: Input
