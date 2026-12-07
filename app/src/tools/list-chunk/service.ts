@@ -57,7 +57,9 @@ export function chunkList(
   padNonFullChunk: boolean,
   paddingChar: string = ''
 ): string {
-  if (!splitSeparator) return '';
+  if (!splitSeparator) {
+    return '';
+  }
 
   let array: string[];
 

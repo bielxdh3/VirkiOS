@@ -97,7 +97,9 @@ export function TopItemsList(
   ignoreItemCase: boolean,
   trimItems: boolean
 ): string {
-  if (!input) return '';
+  if (!input) {
+    return '';
+  }
 
   let array: string[];
   if (typeof input === 'string') {
