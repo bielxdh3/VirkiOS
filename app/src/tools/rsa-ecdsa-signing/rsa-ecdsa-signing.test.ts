@@ -10,12 +10,16 @@ import RsaEcdsaSigning from './rsa-ecdsa-signing.vue';
 const nodeProcess: typeof process = Reflect.get(globalThis, 'process');
 const { createSign, generateKeyPairSync } = nodeProcess.getBuiltinModule('node:crypto');
 
-const encodings = {
+const rsa = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
   publicKeyEncoding: { type: 'spki', format: 'pem' },
   privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-} as const;
-const rsa = generateKeyPairSync('rsa', { modulusLength: 2048, ...encodings });
-const ecdsa = generateKeyPairSync('ec', { namedCurve: 'prime256v1', ...encodings });
+});
+const ecdsa = generateKeyPairSync('ec', {
+  namedCurve: 'prime256v1',
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
 
 const TEXT = 'pay 10 to Alice';
 const sign = (hash: string, privateKey: string) => createSign(hash).update(TEXT).sign(privateKey, 'base64');
