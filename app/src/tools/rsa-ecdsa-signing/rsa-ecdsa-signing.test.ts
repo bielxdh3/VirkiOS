@@ -36,7 +36,8 @@ async function verify(text: string, signature: string, publicKey: string) {
       stubs: {
         'c-card': { template: '<div><slot /></div>' },
         'c-alert': alert,
-        'n-alert': alert,
+        // naive-ui's `n-alert` registers itself as `Alert`.
+        'Alert': alert,
         'c-input-text': true,
         'c-select': true,
         'n-form-item': true,
