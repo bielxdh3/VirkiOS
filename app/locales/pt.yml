@@ -10932,6 +10932,8 @@ vkParts:
     pickTransparentTodo: clique numa parte pintada da imagem ou escolha a cor no campo de cor.
     pickFailedWhat: não deu para ler a cor desta imagem.
     pickFailedTodo: escolha a cor no campo de cor ou abra outra imagem.
+    resultUnplayableWhat: o navegador não consegue tocar o resultado aqui.
+    resultUnplayableTodo: baixe o arquivo e abra num programa de vídeo, como o VLC. Para ver aqui, escolha MP4 ou WebM, se a ferramenta deixar.
   data:
     discardTitle: "Abrir {name} e perder as alterações?"
     discardText: Você tem alterações não salvas na tabela atual. Se abrir o outro arquivo agora, elas serão perdidas. Salve primeiro se quiser guardá-las.

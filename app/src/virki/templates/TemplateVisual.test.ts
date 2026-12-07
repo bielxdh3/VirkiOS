@@ -9,6 +9,7 @@ import { resetToasts } from '../kit/toasts';
 import { deferred, fakeConfig, fakeMessages } from './fake-tool';
 import cropSource from './parts/CropBox.vue?raw';
 import DropZone from './parts/DropZone.vue';
+import OptionsForm from './parts/OptionsForm.vue';
 import { setup } from './parts/test-utils';
 import TemplateVisual from './TemplateVisual.vue';
 
@@ -136,9 +137,9 @@ function mockCanvas(pixel: number[]) {
 }
 const lastOptions = () => (run.mock.calls.at(-1) as unknown as [VkInput, Record<string, unknown>])[1];
 const picker = () => w.get('[data-test="pick"]');
-async function mountPick() {
+async function mountPick(extra = {}) {
   w = mount(TemplateVisual, {
-    props: { config: fakeConfig({ template: 'visual', run, visual: { pick: 'cor' }, options: colorOptions }) },
+    props: { config: fakeConfig({ template: 'visual', run, visual: { pick: 'cor' }, options: colorOptions, ...extra }) },
     attachTo: document.body,
     global: { plugins: [createI18n({ legacy: false, locale: 'pt', messages: { pt: { ...pt, tools: { ...(pt as { tools: object }).tools, ...colorMessages.tools } } } } as never)] },
   });
@@ -202,6 +203,23 @@ describe('TemplateVisual eyedropper', () => {
     expect(w.text()).toContain('O que aconteceu');
   });
 
+  it('screen readers hear the instruction once', async () => {
+    await mountPick();
+    expect(picker().attributes('aria-label')).toContain('Enter pega a cor do centro');
+    expect(picker().attributes('aria-describedby')).toBeUndefined();
+  });
+
+  it('a colour chosen in the field replaces the "picked colour" note', async () => {
+    mockCanvas([255, 0, 0, 255]);
+    await mountPick();
+    await picker().trigger('keydown', { key: 'Enter' });
+    expect(w.find('.vk-swatch').exists()).toBe(true);
+    w.findComponent(OptionsForm).vm.$emit('update:modelValue', { cor: '#0000ff', nivel: 'leve' });
+    await flushPromises();
+    expect(w.find('.vk-swatch').exists()).toBe(false);
+    expect(w.text()).not.toContain('Cor escolhida');
+  });
+
   it('a tool without pick has no eyedropper', async () => {
     w = mountIt({ visual: {} });
     await load();
@@ -248,6 +266,31 @@ describe('TemplateVisual with video', () => {
     run.mockResolvedValueOnce({ id: 'visual', status: 'ok', name: 'corte.mp4', blob: new Blob(['x'], { type: 'video/mp4' }) });
     await apply();
     expect(w.find('[data-test="after"] video').exists()).toBe(true);
+    run.mockResolvedValueOnce({ id: 'visual', status: 'ok', name: 'quadro.gif', blob: new Blob(['x'], { type: 'image/gif' }) });
+    await w.findAll('[data-test="compare"] [role="radio"]')[0].trigger('click');
+    await crop().trigger('keydown', { key: 'ArrowRight' });
+    await w.get('[data-test="rerun"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="after"] img').exists()).toBe(true);
+    expect(w.find('[data-test="after"] video').exists()).toBe(false);
+  });
+
+  it('a result the browser cannot play is explained, until another result replaces it', async () => {
+    await mountVideo();
+    await measure('video', 1280, 720);
+    run.mockResolvedValueOnce({ id: 'visual', status: 'ok', name: 'corte.avi', blob: new Blob(['x'], { type: 'video/x-msvideo' }) });
+    await apply();
+    expect(w.text()).not.toContain('O que aconteceu');
+    await w.get('[data-test="after"] video').trigger('error');
+    expect(w.text()).toContain('O que aconteceu');
+    expect(w.text()).toContain('não consegue tocar o resultado');
+    expect(w.get('[data-test="download-one"]').attributes('disabled')).toBeUndefined();
+    run.mockResolvedValueOnce({ id: 'visual', status: 'ok', name: 'corte.mp4', blob: new Blob(['x'], { type: 'video/mp4' }) });
+    await w.findAll('[data-test="compare"] [role="radio"]')[0].trigger('click');
+    await crop().trigger('keydown', { key: 'ArrowRight' });
+    await w.get('[data-test="rerun"]').trigger('click');
+    await flushPromises();
+    expect(w.text()).not.toContain('O que aconteceu');
   });
 
   it('a video that cannot be opened is explained as a video', async () => {
@@ -336,6 +379,44 @@ describe('TemplateVisual live preview', () => {
     await choose(1);
     await tick(250);
     expect(w.find('[data-test="after"]').exists()).toBe(true);
+  });
+
+  it('a tool with neither crop nor eyedropper shows its first result', async () => {
+    await mountLive({ visual: {} });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(w.find('[data-test="after"]').exists()).toBe(true);
+  });
+
+  it('after a keyboard pick the focus follows the view to "Depois"', async () => {
+    mockCanvas([255, 0, 0, 255]);
+    vi.useFakeTimers();
+    await mountPick({ live: true });
+    await tick(300);
+    (picker().element as HTMLElement).focus();
+    await picker().trigger('keydown', { key: 'Enter' });
+    await tick(250);
+    expect(w.find('[data-test="after"]').exists()).toBe(true);
+    expect(document.activeElement).toBe(w.findAll('[data-test="compare"] [role="radio"]')[1].element);
+  });
+
+  it('a result does not take the focus from outside the original', async () => {
+    await mountLive({ visual: {} });
+    const option = w.findAll('[role="radiogroup"][aria-label="Nível"] [role="radio"]')[1].element as HTMLElement;
+    option.focus();
+    await choose(1);
+    await tick(250);
+    expect(document.activeElement).toBe(option);
+  });
+
+  it('keeps room for before/after from the start, so the first result does not push the picture down', async () => {
+    vi.useFakeTimers();
+    w = mountIt({ live: true });
+    await load();
+    const row = () => w.get('[data-test="compare"]');
+    expect(row().classes()).toContain('vk-compare-waiting');
+    await measure('img', 200, 100);
+    await tick(300);
+    expect(row().classes()).not.toContain('vk-compare-waiting');
   });
 
   it('without live nothing runs by itself', async () => {

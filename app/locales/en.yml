@@ -10778,6 +10778,8 @@ vkParts:
     pickTransparentTodo: click a painted part of the image or choose the colour in the colour field.
     pickFailedWhat: the colour of this image could not be read.
     pickFailedTodo: choose the colour in the colour field or open another image.
+    resultUnplayableWhat: the browser cannot play the result here.
+    resultUnplayableTodo: download the file and open it in a video player such as VLC. To watch it here, choose MP4 or WebM, if the tool lets you.
   data:
     discardTitle: "Open {name} and lose the changes?"
     discardText: You have unsaved changes in the current table. If you open the other file now they will be lost. Save first if you want to keep them.

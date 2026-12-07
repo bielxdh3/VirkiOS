@@ -37,6 +37,10 @@ const size = ref<{ w: number; h: number }>();
 const picked = ref('');
 const pickProblem = ref<'transparent' | 'failed' | null>(null);
 const image = ref<HTMLImageElement>();
+const original = ref<HTMLElement>();
+const compare = ref<HTMLElement>();
+// The browser could not play the video the tool gave back.
+const unplayable = ref(false);
 // Live tools: the user is working on the original (just opened it to crop or pick, or is moving the crop), so a new
 // result must not take it off the screen.
 let stayOnOriginal = false;
@@ -124,7 +128,10 @@ if (props.config.live) {
   // A new file: the previous file's result must not stand in as its preview.
   watch(file, () => job.reset());
   watch([signature, ready], () => (ready.value ? live.schedule() : live.cancel()));
-  watch(crop, () => (stayOnOriginal = true));
+  // Only with a crop box: `onFiles` assigns `crop` for every tool, and the others must go on to the result.
+  if (props.config.visual?.crop) {
+    watch(crop, () => (stayOnOriginal = true));
+  }
   watch(values, () => (stayOnOriginal = false));
 }
 const updating = computed(() => Boolean(props.config.live) && (live.waiting.value || job.busy.value));
@@ -142,8 +149,14 @@ watch(() => job.result.value, (r) => {
     URL.revokeObjectURL(afterUrl.value);
   }
   afterUrl.value = r?.blob ? URL.createObjectURL(r.blob) : '';
+  unplayable.value = false;
   if (afterUrl.value && !(props.config.live && stayOnOriginal)) {
+    // The original leaves the screen: a focus inside it (the eyedropper) would fall to <body>.
+    const hadFocus = original.value?.contains(document.activeElement);
     showing.value = 'after';
+    if (hadFocus) {
+      nextTick(() => compare.value?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true }));
+    }
   }
 });
 // A video tool gives back a video or a picture (a frame, a GIF); the result's own type says which.
@@ -163,7 +176,7 @@ onUnmounted(() => {
 
 const explain = useExplain(props.config.id);
 const failure = computed(() => {
-  const own = unreadable.value ? (video ? 'unreadableVideo' : 'unreadable') : pickProblem.value === 'transparent' ? 'pickTransparent' : pickProblem.value ? 'pickFailed' : null;
+  const own = unreadable.value ? (video ? 'unreadableVideo' : 'unreadable') : pickProblem.value === 'transparent' ? 'pickTransparent' : pickProblem.value ? 'pickFailed' : unplayable.value ? 'resultUnplayable' : null;
   return own ? { what: t(`vkParts.visual.${own}What`), todo: t(`vkParts.visual.${own}Todo`), details: undefined } : explain(job.result.value);
 });
 const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visual.before') }, { value: 'after', label: t('vkParts.visual.after') }]);
@@ -175,10 +188,11 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
 
     <div v-if="file" class="vk-visual">
       <div class="vk-stage">
-        <div v-if="afterUrl" class="vk-compare" data-test="compare">
+        <!-- Live tools keep the room from the start: the first result must not push the picture from under the pointer. -->
+        <div v-if="afterUrl || config.live" ref="compare" class="vk-compare" :class="{ 'vk-compare-waiting': !afterUrl }" data-test="compare">
           <VkSegmented v-model="showing" :options="compareOptions" :label="t('vkParts.visual.compare')" />
         </div>
-        <div v-if="showing === 'before' || !afterUrl" class="vk-frame" data-test="before" :class="{ 'vk-frame-video-crop': video && config.visual?.crop }" :style="{ '--vk-ar': aspect }">
+        <div v-if="showing === 'before' || !afterUrl" ref="original" class="vk-frame" data-test="before" :class="{ 'vk-frame-video-crop': video && config.visual?.crop }" :style="{ '--vk-ar': aspect }">
           <!-- With a crop box, the video gets a strip under the picture for its controls, so the box never covers them. -->
           <div v-if="video && config.visual?.crop" class="vk-video-crop">
             <video :src="beforeUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.videoLabel', { name: file.name })" @loadedmetadata="onOpened" @error="unreadable = true" />
@@ -189,14 +203,14 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
           <video v-else-if="video" :src="beforeUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.videoLabel', { name: file.name })" @loadedmetadata="onOpened" @error="unreadable = true" />
           <template v-else>
             <img ref="image" :src="beforeUrl" :alt="t('vkParts.visual.beforeAlt', { name: file.name })" draggable="false" @load="onOpened" @error="unreadable = true">
-            <button v-if="pickKey" type="button" class="vk-pick" data-test="pick" :aria-label="t('vkParts.visual.pickLabel')" aria-describedby="vk-pick-hint" @click="onPickClick" @keydown.enter.prevent="pickAt(0.5, 0.5)">
+            <button v-if="pickKey" type="button" class="vk-pick" data-test="pick" :aria-label="t('vkParts.visual.pickLabel')" @click="onPickClick" @keydown.enter.prevent="pickAt(0.5, 0.5)">
               <span class="vk-pick-aim" aria-hidden="true" />
             </button>
             <CropBox v-if="config.visual?.crop" v-model="crop" describedby="vk-crop-hint" />
           </template>
         </div>
         <div v-else class="vk-frame" data-test="after" :class="{ 'vk-frame-stale': job.stale.value && !updating, 'vk-frame-updating': updating }" :aria-busy="updating">
-          <video v-if="afterIsVideo" :src="afterUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.afterAlt')" />
+          <video v-if="afterIsVideo" :src="afterUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.afterAlt')" @error="unplayable = true" />
           <img v-else :src="afterUrl" :alt="t('vkParts.visual.afterAlt')" draggable="false">
           <span v-if="job.stale.value && !updating" class="vk-stale-note">{{ t('vkParts.preview.stale') }}</span>
         </div>
@@ -206,10 +220,11 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
         <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
         <p v-if="config.visual?.crop" id="vk-crop-hint" class="vk-side-hint">{{ t('vkParts.visual.cropHint') }}</p>
         <template v-if="pickKey">
-          <p id="vk-pick-hint" class="vk-side-hint">{{ t('vkParts.visual.pickHint') }}</p>
+          <p class="vk-side-hint">{{ t('vkParts.visual.pickHint') }}</p>
           <!-- The live region is always there, so the first colour picked is announced too. -->
           <div class="vk-picked" aria-live="polite">
-            <template v-if="picked">
+            <!-- Gone once the field holds another colour. -->
+            <template v-if="picked && values[pickKey] === picked">
               <span :key="picked" class="vk-swatch" :style="{ background: picked }" aria-hidden="true" />
               {{ t('vkParts.visual.picked', { color: picked }) }}
             </template>
@@ -393,6 +408,10 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
 
 .vk-compare {
   max-width: 280px;
+}
+
+.vk-compare-waiting {
+  visibility: hidden;
 }
 
 .vk-side {
