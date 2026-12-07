@@ -12,6 +12,7 @@ import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DropZone from './parts/DropZone.vue';
 import EngineLoader from './parts/EngineLoader.vue';
 import OptionsForm from './parts/OptionsForm.vue';
+import ResultPreview from './parts/ResultPreview.vue';
 import SortableList from './parts/SortableList.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
@@ -108,6 +109,7 @@ function onEngineReady() {
         <button type="button" class="vk-remove" data-test="remove" :aria-label="t('vkParts.file.removeNamed', { name: item.label })" :title="t('vkParts.file.remove')" @click="remove(item.id)"><X aria-hidden="true" /></button>
       </template>
     </SortableList>
+    <ResultPreview v-if="config.preview" :kind="config.preview" :blob="job.result.value?.blob" :stale="job.stale.value" :title="tool('title')" />
 
     <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
     <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />

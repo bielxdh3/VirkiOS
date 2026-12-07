@@ -142,6 +142,20 @@ describe('TemplateJuntar', () => {
   });
 });
 
+describe('TemplateJuntar preview (Task 8: merge-audio)', () => {
+  it('plays the result when the tool asks for a preview, and marks it out of date after reordering', async () => {
+    w = mount(TemplateJuntar, { props: { config: fakeConfig({ template: 'juntar', run, preview: 'audio' }) }, attachTo: document.body, global: { plugins: [i18n()] } });
+    await add(pdf('a.pdf'), pdf('b.pdf'));
+    expect(w.find('[data-test="preview"]').exists()).toBe(false);
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-test="preview"] audio').attributes('src')).toBe('blob:x');
+    expect(w.get('[data-test="preview"]').attributes('data-stale')).toBeUndefined();
+    await w.findAll('[data-item-id]')[0].get('[data-test="down"]').trigger('click');
+    expect(w.get('[data-test="preview"]').attributes('data-stale')).toBe('true');
+  });
+});
+
 describe('TemplateJuntar with an engine (Task 8: merge-audio)', () => {
   const addTwo = () => add(pdf('a.pdf'), pdf('b.pdf'));
   const press = async () => {
