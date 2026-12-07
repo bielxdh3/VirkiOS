@@ -107,6 +107,8 @@ describe('list-duplicates tool', () => {
   it('run explains a bad number of copies', async () => {
     expect(await run('a b', { copy: null })).toEqual(failed('bad-copies'));
     expect(await run('a b', { copy: 0.5, concatenate: false })).toEqual(failed('bad-copies'));
+    expect(await run('a b', { copy: 0.5, reverse: true })).toEqual(failed('bad-copies'));
+    expect(await run('a b', { copy: 0.5 })).toEqual(ok('a'));
   });
 
   it('run explains a broken regular expression', async () => {

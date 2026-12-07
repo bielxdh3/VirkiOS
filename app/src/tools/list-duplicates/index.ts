@@ -28,6 +28,10 @@ export const tool = defineVkTool({
   errors: ['bad-regex', 'bad-copies', 'too-big'],
   run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text, splitSeparator) => {
     const copies = Number.parseFloat(String(opts.copy));
+    // The copied service builds `copies - 1` extra lists here and throws a RangeError, which would read as `too-big`.
+    if (copies < 1 && (opts.reverse || !opts.concatenate)) {
+      throw new Error('Less than 1 copy only works with the copies at the end and not reversed');
+    }
     if (text.length * copies > MAX_RESULT) {
       throw new RangeError('Result too big');
     }
