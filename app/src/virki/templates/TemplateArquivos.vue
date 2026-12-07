@@ -177,7 +177,9 @@ const pending = computed(() => list.value.filter((i) => i.status === 'pending').
 const ready = computed(() => list.value.filter((i) => i.status === 'done' && (resultOf(i) === 'ok' || resultOf(i) === 'same')));
 const failed = computed(() => list.value.filter((i) => i.status === 'error').length);
 const locked = computed(() => list.value.filter((i) => i.status === 'done' && resultOf(i) === 'locked').length);
-const stale = computed(() => ready.value.some((i) => i.stale));
+const staleResults = computed(() => ready.value.some((i) => i.stale));
+// A failed file counts too: many errors are fixed in the options, and the run button has to come back.
+const stale = computed(() => staleResults.value || list.value.some((i) => i.status === 'error' && i.stale));
 const estimate = computed(() => {
   const pend = list.value.filter((i) => i.status === 'pending');
   if (!props.config.estimate || pend.length === 0) {
@@ -266,8 +268,8 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
     <DropZone :big="big" :accept="config.accept" :limits="config.limits" :multiple="config.limits?.maxFiles !== 1" @files="onFiles" />
     <FileList :items="items" @update:items="onItems" @download="downloadRow" @unlock="unlock" @ghosts="ghosts = $event" @forgotten="forget" />
 
-    <div v-if="previewUrl" class="vk-preview" :class="{ 'vk-preview-stale': stale }" data-test="preview" :data-stale="stale ? 'true' : undefined">
-      <span v-if="stale" class="vk-preview-note">{{ t('vkParts.preview.stale') }}</span>
+    <div v-if="previewUrl" class="vk-preview" :class="{ 'vk-preview-stale': staleResults }" data-test="preview" :data-stale="staleResults ? 'true' : undefined">
+      <span v-if="staleResults" class="vk-preview-note">{{ t('vkParts.preview.stale') }}</span>
       <img v-if="config.preview === 'image'" :src="previewUrl" :alt="tool('title')">
       <audio v-else-if="config.preview === 'audio'" :src="previewUrl" controls />
       <video v-else-if="config.preview === 'video'" :src="previewUrl" controls />
