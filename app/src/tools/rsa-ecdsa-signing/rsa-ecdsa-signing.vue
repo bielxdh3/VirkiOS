@@ -11,16 +11,32 @@ const hashTypes = ['sha1', 'sha256', 'sha384', 'sha512', 'md5'];
 const verifyText = ref('');
 const verifySignature = ref('');
 const verifyPublicKey = ref('');
-const [verifyOutput, verifyError] = computedCatch(
-  () => {
-    const publicKey = sshpk.parseKey(verifyPublicKey.value, 'auto');
+// Verifying has no hash selector, so a signature is valid if it matches under any hash this page can sign with.
+// It throws only when no hash could be tried at all, as with a signature that cannot be decoded.
+function matchesSignature(publicKey: sshpk.Key, text: string, signature: string) {
+  const errors: unknown[] = [];
+  for (const hashType of hashTypes) {
+    try {
+      const verifier = publicKey.createVerify(hashType as sshpk.AlgorithmHashType);
+      verifier.update(text);
+      // Without the encoding, the base64 text itself would be taken as the signature bytes.
+      if ((verifier as unknown as { verify(data: string, encoding: 'base64'): boolean }).verify(signature, 'base64')) {
+        return true;
+      }
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length === hashTypes.length) {
+    throw errors[0];
+  }
+  return false;
+}
 
-    const v = publicKey.createVerify();
-    v.update(verifyText.value);
-    return v.verify(verifySignature.value);
-  },
+const [verifyOutput, verifyError] = computedCatch(
+  () => matchesSignature(sshpk.parseKey(verifyPublicKey.value, 'auto'), verifyText.value, verifySignature.value),
   {
-    defaultValue: '',
+    defaultValue: undefined,
     defaultErrorMessage: 'Unable to verify your text',
   },
 );
@@ -178,7 +194,7 @@ const [signOutput, signError] = computedCatch(
         {{ verifyError }}
       </c-alert>
       <c-alert
-        v-if="verifyOutput && verifyPublicKey !== ''"
+        v-if="verifyOutput === false && verifyPublicKey !== ''"
         type="error"
         mt-12
         :title="t('tools.rsa-ecdsa-signing.texts.title-signature-failed')"
@@ -186,7 +202,7 @@ const [signOutput, signError] = computedCatch(
         {{ t('tools.rsa-ecdsa-signing.texts.tag-signature-is-not-valid-for-the-given-text') }}
       </c-alert>
       <n-alert
-        v-if="!verifyOutput && verifyPublicKey !== ''"
+        v-if="verifyOutput === true && verifyPublicKey !== ''"
         type="success"
         mt-12
         :title="t('tools.rsa-ecdsa-signing.texts.title-signature-verified')"
