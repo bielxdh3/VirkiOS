@@ -10713,6 +10713,143 @@ tools:
       label-input-key: Tecla de entrada
       placeholder-paste-ssh-key-here: Cole a chave SSH aqui...
       title-output-key: Chave de saída
+  # Task 5
+  list-duplicates:
+    title: "Duplicar itens de uma lista"
+    description: "Repete os itens de uma lista quantas vezes você quiser, até com cópias pela metade."
+    action: "Duplicar"
+    input:
+      label: "Lista"
+      placeholder: "maçã banana laranja"
+    output:
+      label: "Lista duplicada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      joinSeparator:
+        label: "Separador do resultado"
+      copy:
+        label: "Número de cópias"
+        hint: "Pode ser quebrado: 1.5 repete a lista uma vez e meia."
+      concatenate:
+        label: "Colocar as cópias no fim (desligado: intercalar os itens)"
+      reverse:
+        label: "Inverter a ordem das cópias"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+      bad-copies:
+        what: "Não dá para fazer esse número de cópias."
+        todo: "Use um número a partir de 1. Menos que 1 só funciona com as cópias no fim e sem inverter."
+  list-most-popular:
+    title: "Itens que mais se repetem"
+    description: "Conta quantas vezes cada item aparece numa lista, com porcentagem se você quiser."
+    action: "Contar"
+    input:
+      label: "Lista"
+      placeholder: "azul,verde,azul"
+    output:
+      label: "Contagem"
+    options:
+      splitSeparatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      trimItems:
+        label: "Tirar espaços do começo e do fim de cada item"
+      ignoreItemCase:
+        label: "Tratar maiúsculas e minúsculas como iguais"
+      displayFormat:
+        label: "O que mostrar"
+        values:
+          percentage: "Porcentagem"
+          count: "Quantidade"
+          total: "Sobre o total"
+      sortingMethod:
+        label: "Ordem do resultado"
+        values:
+          alphabetic: "Alfabética"
+          count: "Mais repetidos primeiro"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-chunk:
+    title: "Agrupar uma lista em blocos"
+    description: "Junta os itens de uma lista em grupos do mesmo tamanho, com o formato que você escolher."
+    action: "Agrupar"
+    input:
+      label: "Lista"
+      placeholder: "a,b,c,d,e"
+    output:
+      label: "Lista agrupada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      groupNumber:
+        label: "Itens por grupo"
+      itemSeparator:
+        label: "Separador entre os itens do grupo"
+      groupSeparator:
+        label: "Separador entre os grupos"
+        hint: 'Escreva \n para quebrar a linha e \t para tabulação.'
+      leftWrap:
+        label: "Texto antes de cada grupo"
+      rightWrap:
+        label: "Texto depois de cada grupo"
+      deleteEmptyItems:
+        label: "Ignorar itens vazios"
+      padNonFullGroup:
+        label: "Completar o último grupo"
+      paddingChar:
+        label: "Com o que completar"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
+  list-rotate:
+    title: "Girar uma lista"
+    description: "Passa itens do fim para o começo de uma lista, ou do começo para o fim."
+    action: "Girar"
+    input:
+      label: "Lista"
+      placeholder: "um,dois,três"
+    output:
+      label: "Lista girada"
+    options:
+      splitOperatorType:
+        label: "Como separar os itens"
+        values:
+          symbol: "Por um símbolo"
+          regex: "Por expressão regular"
+      splitSeparator:
+        label: "Separador da lista de entrada"
+      right:
+        label: "Girar para a frente (desligado: para trás)"
+      step:
+        label: "Quantas posições"
+      joinSeparator:
+        label: "Separador do resultado"
+    errors:
+      bad-regex:
+        what: "A expressão regular do separador está escrita errado."
+        todo: "Corrija a expressão ou troque para separar por um símbolo."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
