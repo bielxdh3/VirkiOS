@@ -10748,11 +10748,11 @@ tools:
         hint: "\\n põe um número por linha; \\t usa tabulação."
   number-to-words:
     title: "Número por extenso"
-    description: "Escreve números por extenso, um por linha, no idioma da tela. Útil para cheques e contratos."
+    description: "Escreve números por extenso, um por linha, no idioma da tela. Confira o resultado antes de usar: alguns números grandes saem com erro de concordância."
     action: "Escrever por extenso"
     input:
-      label: "Números, um por linha"
-      placeholder: "1234567\n3.14 (use ponto para os decimais)"
+      label: "Um número por linha, sem ponto de milhar (1500, não 1.500)"
+      placeholder: "1234\n3.5 (ponto só para os decimais)"
     output:
       label: "Por extenso"
     options:
@@ -10767,7 +10767,7 @@ tools:
     action: "Somar"
     input:
       label: "Texto ou lista com números"
-      placeholder: "Cole o texto aqui"
+      placeholder: "10.50\n5.25 (decimais com ponto, não vírgula)"
     output:
       label: "Soma"
     options:
@@ -10777,8 +10777,8 @@ tools:
           smart: "Achar sozinho"
           delimiter: "Pelo separador"
         hints:
-          smart: "Pega todos os números do texto, mesmo no meio de frases."
-          delimiter: "Corta o texto no separador e soma só as partes que são números."
+          smart: "Pega todos os números do texto. Decimais só com ponto (10.50): a vírgula separa números, então 10,50 conta como 10 e 50."
+          delimiter: "Corta o texto no separador e soma só as partes que são números. Decimais com ponto: uma parte como 10,50 fica de fora."
       separator:
         label: "Separador"
         hint: "Só vale em \"Pelo separador\". \\n é a quebra de linha."
@@ -10798,7 +10798,7 @@ tools:
     description: "Transforma datas em códigos que o Discord mostra no fuso de quem lê."
     action: "Criar códigos"
     input:
-      label: "Datas, uma por linha"
+      label: "Datas como 2025-03-15T10:00 (ano-mês-dia), uma por linha"
       placeholder: "2025-03-15T10:00:00"
     output:
       label: "Códigos para colar no Discord"

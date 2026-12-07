@@ -10613,10 +10613,10 @@ tools:
         hint: "\\n puts one number per line; \\t uses a tab."
   number-to-words:
     title: "Number to words"
-    description: "Spells out numbers, one per line, in the language of the screen. Handy for cheques and contracts."
+    description: "Spells out numbers, one per line, in the language of the screen. Check the result before using it on anything official."
     action: "Spell out"
     input:
-      label: "Numbers, one per line"
+      label: "One number per line, no thousands separators (1500, not 1,500)"
       placeholder: "1234567\n3.14"
     output:
       label: "In words"
@@ -10632,7 +10632,7 @@ tools:
     action: "Sum"
     input:
       label: "Text or list with numbers"
-      placeholder: "Paste the text here"
+      placeholder: "10.50\n5.25 (decimals use a dot, not a comma)"
     output:
       label: "Sum"
     options:
@@ -10642,8 +10642,8 @@ tools:
           smart: "Automatically"
           delimiter: "By separator"
         hints:
-          smart: "Takes every number in the text, even in the middle of sentences."
-          delimiter: "Splits the text at the separator and adds only the parts that are numbers."
+          smart: "Takes every number in the text. Decimals need a dot (10.50): a comma splits numbers, so 10,50 counts as 10 and 50."
+          delimiter: "Splits the text at the separator and adds only the parts that are numbers. Decimals need a dot: a part like 10,50 is left out."
       separator:
         label: "Separator"
         hint: "Only used with \"By separator\". \\n is the line break."
@@ -10663,7 +10663,7 @@ tools:
     description: "Turns dates into codes that Discord shows in each reader's time zone."
     action: "Create codes"
     input:
-      label: "Dates, one per line"
+      label: "Dates like 2025-03-15T10:00 (year-month-day), one per line"
       placeholder: "2025-03-15T10:00:00"
     output:
       label: "Codes to paste into Discord"

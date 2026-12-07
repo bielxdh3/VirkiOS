@@ -1,9 +1,12 @@
 // Adapted from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/number/number-to-words/number-to-words.service.test.ts
 import { describe, expect, it, vi } from 'vitest';
+import { createI18n } from 'vue-i18n';
 import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
 import { migratePath } from '@/virki/omni/migrated';
 import { numberToWords } from './service';
+import en from '../../../locales/en.yml';
+import pt from '../../../locales/pt.yml';
 
 const locale = vi.hoisted(() => ({ current: 'en' }));
 vi.mock('@/plugins/i18n.plugin', async (importOriginal) => ({
@@ -161,5 +164,29 @@ describe('number-to-words tool', () => {
     locale.current = 'pt';
     expect((await run({ id: 'texto', text: '7' }, opts, ctx)).text).toBe('Sete');
     locale.current = 'en';
+  });
+});
+
+describe('number-to-words texts', () => {
+  const { t } = createI18n({ legacy: false, locale: 'en', messages: { en, pt } }).global;
+  const text = (locale: string, key: string) => t(`tools.number-to-words.${key}`, 1, { locale });
+
+  it('the numbers in the pt placeholder come out in correct Portuguese', () => {
+    const examples = text('pt', 'input.placeholder').split('\n').map((line: string) => line.split(' ')[0]).join('\n');
+    expect(numberToWords(examples, { uppercase: false, useAnd: true }, 'pt')).toBe(
+      'Mil Duzentos E Trinta E Quatro\nTrês Vírgula Cinco'
+    );
+  });
+
+  it('the input label says not to type thousands separators', () => {
+    expect(text('pt', 'input.label')).toContain('1500, não 1.500');
+    expect(text('en', 'input.label')).toContain('1500, not 1,500');
+  });
+
+  it('does not offer the result for cheques without checking it', () => {
+    expect(text('pt', 'description')).not.toMatch(/cheque/i);
+    expect(text('pt', 'description')).toContain('Confira');
+    expect(text('en', 'description')).not.toMatch(/cheque/i);
+    expect(text('en', 'description')).toContain('Check the result');
   });
 });

@@ -1,9 +1,12 @@
 // Adapted from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: exampleCards of src/pages/tools/time/discord-timestamp/index.tsx
 import { describe, expect, it } from 'vitest';
+import { createI18n } from 'vue-i18n';
 import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
 import { migratePath } from '@/virki/omni/migrated';
 import { DiscordTimestampGenerator } from './service';
+import en from '../../../locales/en.yml';
+import pt from '../../../locales/pt.yml';
 
 describe('DiscordTimestampGenerator', () => {
   it('converts a single datetime', () => {
@@ -58,5 +61,14 @@ describe('discord-timestamp tool', () => {
     for (const text of ['', '   ']) {
       expect(await run({ id: 'texto', text }, { format: 'F', enforceUTC: true }, ctx)).toEqual({ id: 'texto', status: 'ok', text: '' });
     }
+  });
+});
+
+describe('discord-timestamp input label', () => {
+  it.each(['pt', 'en'])('%s: shows the only date format that works', (locale) => {
+    const { t } = createI18n({ legacy: false, locale: 'en', messages: { en, pt } }).global;
+    const label = t('tools.discord-timestamp.input.label', 1, { locale });
+    expect(label).toContain('2025-03-15T10:00');
+    expect(DiscordTimestampGenerator('2025-03-15T10:00', { format: 'F', enforceUTC: true })).toBe('<t:1742032800:F>');
   });
 });

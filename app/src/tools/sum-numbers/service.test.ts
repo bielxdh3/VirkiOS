@@ -1,9 +1,12 @@
 // Adapted from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/number/sum/sum.service.test.ts
 import { describe, expect, it } from 'vitest';
+import { createI18n } from 'vue-i18n';
 import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
 import { migratePath } from '@/virki/omni/migrated';
 import { compute } from './service';
+import en from '../../../locales/en.yml';
+import pt from '../../../locales/pt.yml';
 
 describe('compute function', () => {
   it('should correctly sum numbers in smart extraction mode', () => {
@@ -112,5 +115,22 @@ describe('sum-numbers tool', () => {
       expect(await run({ id: 'texto', text }, { extractionType: 'smart', separator: '\\n', printRunningSum: false }, ctx))
         .toEqual({ id: 'texto', status: 'ok', text: '' });
     }
+  });
+});
+
+describe('sum-numbers texts warn about the comma', () => {
+  const { t } = createI18n({ legacy: false, locale: 'en', messages: { en, pt } }).global;
+  const text = (locale: string, key: string) => t(`tools.sum-numbers.${key}`, 1, { locale });
+
+  it('a comma decimal is not read as a decimal in either mode (kept from the original)', () => {
+    expect(compute('10,50\n5,25', 'smart', false, '\n')).toBe('90');
+    expect(compute('10,50\n5,25', 'delimiter', false, '\n')).toBe('0');
+  });
+
+  it.each(['pt', 'en'])('%s: both modes and the placeholder say so', (locale) => {
+    expect(text(locale, 'options.extractionType.hints.smart')).toContain('10.50');
+    expect(text(locale, 'options.extractionType.hints.smart')).toContain('10,50');
+    expect(text(locale, 'options.extractionType.hints.delimiter')).toContain('10,50');
+    expect(text(locale, 'input.placeholder')).toContain('10.50');
   });
 });
