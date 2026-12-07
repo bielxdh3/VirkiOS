@@ -73,18 +73,16 @@ function captureCurrent(video: HTMLVideoElement): Promise<Frame> {
 
 function seekTo(video: HTMLVideoElement, time: number): Promise<void> {
   return new Promise((resolve, reject) => {
-    const done = () => {
-      video.removeEventListener('seeked', done);
-      video.removeEventListener('error', fail);
+    // One controller removes both listeners, whichever event fires first.
+    const listeners = new AbortController();
+    video.addEventListener('seeked', () => {
+      listeners.abort();
       resolve();
-    };
-    const fail = () => {
-      video.removeEventListener('seeked', done);
-      video.removeEventListener('error', fail);
+    }, { signal: listeners.signal });
+    video.addEventListener('error', () => {
+      listeners.abort();
       reject(new Error('Seek failed'));
-    };
-    video.addEventListener('seeked', done);
-    video.addEventListener('error', fail);
+    }, { signal: listeners.signal });
     video.currentTime = time;
   });
 }
