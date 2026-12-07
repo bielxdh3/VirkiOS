@@ -10729,6 +10729,9 @@ tools:
           ogg: "OGG"
           wav: "WAV"
           flac: "FLAC"
+    same:
+      what: "este arquivo já está no formato escolhido, então não há o que converter."
+      todo: "escolha outro formato de saída. Se era esse mesmo, o download entrega o original."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -10756,6 +10759,9 @@ tools:
           aac: "AAC"
           wav: "WAV"
     errors:
+      invalid-speed:
+        what: "a velocidade está vazia ou não é maior que zero."
+        todo: "preencha o campo Nova velocidade, por exemplo 2 para o dobro."
       media-engine:
         what: "@:vkParts.media.engine.what"
         todo: "@:vkParts.media.engine.todo"
@@ -10851,6 +10857,9 @@ tools:
           aac: "AAC"
           wav: "WAV"
     errors:
+      invalid-time:
+        what: "o começo ou o fim do trecho não é um horário válido, ou o fim não vem depois do começo."
+        todo: "escreva os dois como 00:01:30 e deixe o fim maior que o começo."
       media-engine:
         what: "@:vkParts.media.engine.what"
         todo: "@:vkParts.media.engine.todo"

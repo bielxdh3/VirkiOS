@@ -1,7 +1,7 @@
 // Adapted from OmniTools (https://github.com/iib0011/omni-tools), src/pages/tools/audio/change-speed/service.ts.
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { fetchFile, runFFmpegTask } from '@/virki/kit/ffmpeg';
-import { getFileExtension } from '../_omni-utils/audio';
+import { InputError, getFileExtension } from '../_omni-utils/audio';
 import type { TaskOptions } from '../_omni-utils/audio';
 
 function computeAudioFilter(speed: number): string {
@@ -26,7 +26,7 @@ export async function changeAudioSpeed(input: File, options: { speed: number; ou
   const { speed, outputFormat } = options;
   // Not in the original: zero or a negative speed would never leave the loop above and freeze the page.
   if (!(speed > 0 && Number.isFinite(speed))) {
-    throw new Error(`invalid speed: ${speed}`);
+    throw new InputError('invalid-speed', `invalid speed: ${speed}`);
   }
 
   return runFFmpegTask(async ({ ffmpeg, tempFile }) => {

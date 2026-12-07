@@ -22,6 +22,11 @@ describe('audio-loop', () => {
     expect(engine.commands()[0].slice(0, 2)).toEqual(['-stream_loop', '0']);
   });
 
+  it('drops the decimals of the number of repetitions', async () => {
+    await runTool('audio-loop', { file: song() }, { loops: 2.5 });
+    expect(engine.commands()[0].slice(0, 2)).toEqual(['-stream_loop', '1']);
+  });
+
   it('stops before running anything when already cancelled', async () => {
     const aborted = new AbortController();
     aborted.abort();

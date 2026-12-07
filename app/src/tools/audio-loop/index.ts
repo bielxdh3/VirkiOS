@@ -20,5 +20,5 @@ export const tool = defineVkTool({
   options: [
     { kind: 'number', key: 'loops', default: 2, min: 1, step: 1 },
   ],
-  run: (input, opts, ctx) => audioResult(input.id, () => loopAudio(input.file!, { loops: Math.max(1, Number(opts.loops) || 1) }, ctx)),
+  run: (input, opts, ctx) => audioResult(input.id, () => loopAudio(input.file!, { loops: Math.max(1, Math.floor(Number(opts.loops)) || 1) }, ctx)),
 });

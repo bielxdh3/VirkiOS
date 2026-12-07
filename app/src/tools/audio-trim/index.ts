@@ -16,7 +16,7 @@ export const tool = defineVkTool({
   accept: AUDIO_ACCEPT,
   engine: 'ffmpeg',
   preview: 'audio',
-  errors: MEDIA_ERRORS,
+  errors: [...MEDIA_ERRORS, 'invalid-time'],
   options: [
     { kind: 'timeRange', key: 'startTime', default: '00:00:00' },
     { kind: 'timeRange', key: 'endTime', default: '00:01:00' },

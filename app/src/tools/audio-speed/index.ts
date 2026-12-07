@@ -16,7 +16,7 @@ export const tool = defineVkTool({
   accept: AUDIO_ACCEPT,
   engine: 'ffmpeg',
   preview: 'audio',
-  errors: MEDIA_ERRORS,
+  errors: [...MEDIA_ERRORS, 'invalid-speed'],
   options: [
     { kind: 'number', key: 'speed', default: 2, min: 0.1, step: 0.25, unit: 'x' },
     { kind: 'segmented', key: 'outputFormat', values: ['mp3', 'aac', 'wav'], default: 'mp3' },

@@ -25,6 +25,22 @@ describe('audio-trim', () => {
     expect(engine.commands()).toEqual([['-i', '#1.mp3', '-ss', '00:00:05', '-to', '00:00:09', ...args, `#2.${format}`]]);
   });
 
+  it.each([
+    ['00:01:00', '00:00:30'],
+    ['00:00:30', '00:00:30'],
+    ['1m30', '00:02:00'],
+    ['00:00:00', ''],
+  ])('refuses the stretch "%s" to "%s" and points at the times', async (startTime, endTime) => {
+    const { result } = await runTool('audio-trim', { file: song() }, { startTime, endTime });
+    expect(result).toMatchObject({ status: 'error', error: { code: 'invalid-time' } });
+    expect(engine.execs).toEqual([]);
+  });
+
+  it.each([['90', '1:40'], ['0:00:01.5', '00:00:02']])('accepts the times "%s" to "%s"', async (startTime, endTime) => {
+    const { result } = await runTool('audio-trim', { file: song() }, { startTime, endTime });
+    expect(result.status).toBe('ok');
+  });
+
   it('stops before running anything when already cancelled', async () => {
     const aborted = new AbortController();
     aborted.abort();

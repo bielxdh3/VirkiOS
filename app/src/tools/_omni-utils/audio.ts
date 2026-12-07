@@ -4,7 +4,7 @@ import type { FileAccept } from '@/virki/kit/file-check';
 import { mediaError } from '@/virki/kit/ffmpeg';
 import type { VkItemResult } from '@/virki/kit/job-runner';
 
-export { getFileExtension, audioResult, AUDIO_ACCEPT, MEDIA_ERRORS };
+export { getFileExtension, audioResult, AUDIO_ACCEPT, MEDIA_ERRORS, InputError };
 export type { TaskOptions };
 
 /** What a copied service passes on to `runFFmpegTask`, so cancel and progress work. */
@@ -26,6 +26,13 @@ function getFileExtension(filename: string): string {
   return filename.slice(lastDot + 1).toLowerCase();
 }
 
+/** A mistake in what the user typed. `code` has its own words in the tool's `errors`. */
+class InputError extends Error {
+  constructor(readonly code: string, message: string) {
+    super(message);
+  }
+}
+
 /** The tool result of one service call. A service that hands back `original` itself had nothing to do. */
 async function audioResult(id: string, produce: () => Promise<File>, original?: File): Promise<VkItemResult> {
   try {
@@ -33,6 +40,6 @@ async function audioResult(id: string, produce: () => Promise<File>, original?: 
     return { id, status: file === original ? 'same' : 'ok', blob: file, name: file.name };
   }
   catch (error) {
-    return { id, status: 'error', error: mediaError(error) };
+    return { id, status: 'error', error: error instanceof InputError ? { code: error.code, details: error.message } : mediaError(error) };
   }
 }

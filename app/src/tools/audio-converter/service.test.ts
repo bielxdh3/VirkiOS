@@ -36,6 +36,15 @@ describe('audio-converter', () => {
     expect(result.blob?.type).toBe('audio/flac');
   });
 
+  it.each([
+    ['ogg', 'libvorbis', ['-b:a', '192k']],
+    ['aac', 'aac', ['-b:a', '192k']],
+    ['wav', 'pcm_s16le', []],
+  ])('converts to %s with the original codec', async (format, codec, bitrate) => {
+    await runTool('audio-converter', { file: file('a.flac', 'audio/flac') }, { outputFormat: format });
+    expect(engine.commands()).toEqual([['-i', '#1.flac', '-c:a', codec, ...bitrate, `#2.${format}`]]);
+  });
+
   it('keeps a file that already has the chosen format', async () => {
     const { result } = await runTool('audio-converter', { file: file('a.MP3', 'audio/mpeg') });
     expect(result).toMatchObject({ status: 'same' });
@@ -80,6 +89,16 @@ describe('audio-converter on screen', () => {
   afterEach(() => {
     w?.unmount();
     vi.unstubAllGlobals();
+  });
+
+  it.each([['pt', 'já está no formato escolhido', 'maior'], ['en', 'already in the chosen format', 'bigger']] as const)('says why a file that already has the format was kept (%s)', async (locale, said, notSaid) => {
+    w = mount(TemplateArquivos, { props: { config: config() }, attachTo: document.body, global: { plugins: [i18n(locale)] } });
+    w.findComponent(DropZone).vm.$emit('files', [file('musica.mp3', 'audio/mpeg')]);
+    await flushPromises();
+    await w.get('[data-test="run"]').trigger('click');
+    await vi.waitFor(() => expect(w.find('[data-status="same"]').exists()).toBe(true));
+    expect(w.text()).toContain(said);
+    expect(w.text()).not.toContain(notSaid);
   });
 
   it('shows the "what happened" box, not the ffmpeg log, for a broken file', async () => {

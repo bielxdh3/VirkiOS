@@ -35,6 +35,11 @@ describe('merge-audio', () => {
     expect(result.name).toBe('merged_audio.wav');
   });
 
+  it('encodes aac with the original arguments', async () => {
+    await runTool('merge-audio', { files: files() }, { outputFormat: 'aac' });
+    expect(engine.commands()[3].slice(2, -1)).toEqual(['-c:a', 'aac', '-b:a', '192k', '-f', 'adts']);
+  });
+
   it('stops before running anything when already cancelled', async () => {
     const aborted = new AbortController();
     aborted.abort();

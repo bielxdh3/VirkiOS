@@ -10594,6 +10594,9 @@ tools:
           ogg: "OGG"
           wav: "WAV"
           flac: "FLAC"
+    same:
+      what: "this file is already in the chosen format, so there is nothing to convert."
+      todo: "choose another output format. If that was the one you wanted, the download gives you the original."
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -10621,6 +10624,9 @@ tools:
           aac: "AAC"
           wav: "WAV"
     errors:
+      invalid-speed:
+        what: "the speed is empty or not greater than zero."
+        todo: "fill in the new speed field, for example 2 for twice as fast."
       media-engine:
         what: "@:vkParts.media.engine.what"
         todo: "@:vkParts.media.engine.todo"
@@ -10716,6 +10722,9 @@ tools:
           aac: "AAC"
           wav: "WAV"
     errors:
+      invalid-time:
+        what: "the start or the end is not a valid time, or the end does not come after the start."
+        todo: "write both like 00:01:30, with the end later than the start."
       media-engine:
         what: "@:vkParts.media.engine.what"
         todo: "@:vkParts.media.engine.todo"

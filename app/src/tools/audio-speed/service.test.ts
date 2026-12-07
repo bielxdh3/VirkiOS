@@ -24,8 +24,13 @@ describe('audio-speed', () => {
 
   it.each([0, -1, null])('refuses speed %s instead of looping forever', async (speed) => {
     const { result } = await runTool('audio-speed', { file: song() }, { speed });
-    expect(result).toMatchObject({ status: 'error', error: { code: 'media-failed' } });
+    expect(result).toMatchObject({ status: 'error', error: { code: 'invalid-speed' } });
     expect(engine.execs).toEqual([]);
+  });
+
+  it('encodes wav with the original arguments', async () => {
+    await runTool('audio-speed', { file: song() }, { outputFormat: 'wav' });
+    expect(engine.commands()[0]).toEqual(['-i', '#1.mp3', '-filter:a', 'atempo=2', '-acodec', 'pcm_s16le', '-ar', '44100', '-ac', '2', '-f', 'wav', '#2.wav']);
   });
 
   it('stops before running anything when already cancelled', async () => {
