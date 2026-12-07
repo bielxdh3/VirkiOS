@@ -10823,6 +10823,85 @@ tools:
       invisibleChar: "Caractere invisível"
       zeroWidthChar: "Caractere de largura zero"
       rtlWarning: "ATENÇÃO: há caracteres que invertem a direção do texto. Eles podem ser usados em golpes."
+  join-text:
+    title: "Juntar linhas"
+    description: "Une várias linhas em uma só, com o separador que você quiser entre elas."
+    action: "Juntar"
+    input:
+      label: "Linhas para juntar"
+      placeholder: "Um item por linha"
+    output:
+      label: "Texto unido"
+    options:
+      joinCharacter:
+        label: "Separador"
+        hint: "O que vai entre as linhas. Vazio, elas ficam coladas."
+      deleteBlank:
+        label: "Apagar linhas vazias"
+      deleteTrailing:
+        label: "Tirar espaços do fim de cada linha"
+  palindrome-checker:
+    title: "Conferir palíndromos"
+    description: "Diz, para cada pedaço do texto, se ele se lê igual de trás para frente. A resposta é true (sim) ou false (não)."
+    action: "Conferir"
+    input:
+      label: "Palavras para conferir"
+      placeholder: "radar level casa"
+    output:
+      label: "Resultado de cada pedaço"
+    options:
+      splitOperatorType:
+        label: "Como separar o texto"
+        values:
+          symbol: "Símbolo"
+          regex: "Expressão regular"
+      symbolValue:
+        label: "Símbolo separador"
+        hint: "O padrão é um espaço."
+      regexValue:
+        label: "Expressão regular separadora"
+        hint: "Usada quando a separação é por expressão regular."
+    errors:
+      invalid-regex:
+        what: "A expressão regular tem um erro."
+        todo: "Confira se os parênteses e colchetes estão fechados, ou separe por símbolo."
+  randomize-case:
+    title: "Maiúsculas aleatórias"
+    description: "Sorteia, letra por letra, se ela fica maiúscula ou minúscula."
+    action: "Sortear"
+    input:
+      label: "Texto original"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto sorteado"
+  repeat-text:
+    title: "Repetir texto"
+    description: "Copia o texto quantas vezes você pedir."
+    action: "Repetir"
+    input:
+      label: "Texto para repetir"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto repetido"
+    options:
+      repeatAmount:
+        label: "Quantas vezes"
+      delimiter:
+        label: "Separador"
+        hint: 'O que vai entre as repetições. Digite \n para pular linha.'
+    errors:
+      too-big:
+        what: "O resultado ficaria grande demais."
+        todo: "Peça menos repetições ou use um texto menor."
+  rot13:
+    title: "ROT13"
+    description: "Troca cada letra pela que está 13 posições à frente no alfabeto. Aplicar de novo desfaz."
+    action: "Aplicar ROT13"
+    input:
+      label: "Texto original ou codificado"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Resultado"
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
