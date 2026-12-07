@@ -10713,6 +10713,77 @@ tools:
       label-input-key: Tecla de entrada
       placeholder-paste-ssh-key-here: Cole a chave SSH aqui...
       title-output-key: Chave de saída
+  # Task 7
+  arithmetic-sequence:
+    title: "Sequência aritmética"
+    description: "Cria uma progressão aritmética: começa num número e soma sempre a mesma diferença."
+    action: "Gerar sequência"
+    output:
+      label: "Sequência gerada"
+    options:
+      firstTerm:
+        label: "Primeiro termo (a₁)"
+      commonDifference:
+        label: "Diferença entre os termos (d)"
+      numberOfTerms:
+        label: "Quantos termos (de 1 a 1000)"
+      separator:
+        label: "Separador entre os termos"
+        hint: "Use \\n para um termo por linha."
+  number-generator:
+    title: "Gerar lista de números"
+    description: "Monta uma lista de números a partir de um início, de um passo e de uma quantidade."
+    action: "Gerar números"
+    output:
+      label: "Números gerados"
+    options:
+      firstValue:
+        label: "Começar em"
+      step:
+        label: "Somar a cada número"
+      numberOfNumbers:
+        label: "Quantos números"
+      separator:
+        label: "Separador"
+        hint: "\\n põe um número por linha; \\t usa tabulação."
+  number-to-words:
+    title: "Número por extenso"
+    description: "Escreve números por extenso, um por linha, no idioma da tela. Útil para cheques e contratos."
+    action: "Escrever por extenso"
+    input:
+      label: "Números, um por linha"
+      placeholder: "1234567\n3.14 (use ponto para os decimais)"
+    output:
+      label: "Por extenso"
+    options:
+      uppercase:
+        label: "Tudo em maiúsculas"
+      useAnd:
+        label: "Usar \"and\" entre as partes"
+        hint: "Só muda o resultado em inglês."
+  sum-numbers:
+    title: "Somar números"
+    description: "Soma os números de um texto ou de uma lista, com o total ou a soma passo a passo."
+    action: "Somar"
+    input:
+      label: "Texto ou lista com números"
+      placeholder: "Cole o texto aqui"
+    output:
+      label: "Soma"
+    options:
+      extractionType:
+        label: "Como achar os números"
+        values:
+          smart: "Achar sozinho"
+          delimiter: "Pelo separador"
+        hints:
+          smart: "Pega todos os números do texto, mesmo no meio de frases."
+          delimiter: "Corta o texto no separador e soma só as partes que são números."
+      separator:
+        label: "Separador"
+        hint: "Só vale em \"Pelo separador\". \\n é a quebra de linha."
+      printRunningSum:
+        label: "Mostrar a soma passo a passo"
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

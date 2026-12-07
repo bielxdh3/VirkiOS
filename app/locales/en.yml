@@ -10578,6 +10578,77 @@ tools:
       label-raw-payload: Raw payload (hex)
       test-vendor: test vendor
       none: None
+  # Task 7
+  arithmetic-sequence:
+    title: "Arithmetic sequence"
+    description: "Builds an arithmetic progression: start at a number and keep adding the same difference."
+    action: "Generate sequence"
+    output:
+      label: "Generated sequence"
+    options:
+      firstTerm:
+        label: "First term (a₁)"
+      commonDifference:
+        label: "Common difference (d)"
+      numberOfTerms:
+        label: "How many terms (1 to 1000)"
+      separator:
+        label: "Separator between terms"
+        hint: "Use \\n for one term per line."
+  number-generator:
+    title: "Number list generator"
+    description: "Builds a list of numbers from a starting value, a step and a count."
+    action: "Generate numbers"
+    output:
+      label: "Generated numbers"
+    options:
+      firstValue:
+        label: "Start at"
+      step:
+        label: "Add at each step"
+      numberOfNumbers:
+        label: "How many numbers"
+      separator:
+        label: "Separator"
+        hint: "\\n puts one number per line; \\t uses a tab."
+  number-to-words:
+    title: "Number to words"
+    description: "Spells out numbers, one per line, in the language of the screen. Handy for cheques and contracts."
+    action: "Spell out"
+    input:
+      label: "Numbers, one per line"
+      placeholder: "1234567\n3.14"
+    output:
+      label: "In words"
+    options:
+      uppercase:
+        label: "All uppercase"
+      useAnd:
+        label: "Use \"and\" between the parts"
+        hint: "Only changes the result in English."
+  sum-numbers:
+    title: "Sum numbers"
+    description: "Adds up the numbers in a text or list, as a total or as a running sum."
+    action: "Sum"
+    input:
+      label: "Text or list with numbers"
+      placeholder: "Paste the text here"
+    output:
+      label: "Sum"
+    options:
+      extractionType:
+        label: "How to find the numbers"
+        values:
+          smart: "Automatically"
+          delimiter: "By separator"
+        hints:
+          smart: "Takes every number in the text, even in the middle of sentences."
+          delimiter: "Splits the text at the separator and adds only the parts that are numbers."
+      separator:
+        label: "Separator"
+        hint: "Only used with \"By separator\". \\n is the line break."
+      printRunningSum:
+        label: "Show the running sum"
 analogSignalConverter:
   texts:
     title-input: Input
