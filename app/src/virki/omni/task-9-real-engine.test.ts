@@ -1,5 +1,5 @@
-// Leva 2, Task 9: ffmpeg skips a broken input and still exits 0, so three tools offered a download of what was left.
-// These run the real tools, runner and `@ffmpeg/core` on really broken files; only the Web Worker around the core
+// Leva 2, Task 9: ffmpeg often exits 0 on a result that is not what was asked, which a fake engine cannot show.
+// These run the real tools, runner and `@ffmpeg/core` on real files; only the Web Worker around the core
 // (which Node does not have) is replaced.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { vkToolConfigs } from '../kit/define-vk-tool';
@@ -7,6 +7,7 @@ import { optionDefaults } from '../templates/option-defaults';
 import '@/tools/gif-speed';
 import '@/tools/images-to-gif';
 import '@/tools/merge-video';
+import '@/tools/video-trim';
 
 const engine = vi.hoisted(() => ({ core: undefined as any, listeners: new Set<(event: { message: string }) => void>() }));
 
@@ -80,25 +81,26 @@ beforeAll(async () => {
 
 const fileOf = (name: string) => new File([files[name] as BlobPart], name);
 
-function run(id: string, names: string[]) {
+function run(id: string, names: string[], options: Record<string, unknown> = {}) {
   const config = vkToolConfigs().find((c) => c.id === id)!;
   const input = config.template === 'juntar' ? { files: names.map(fileOf) } : { file: fileOf(names[0]) };
   const ctx = { signal: new AbortController().signal, progress: () => {} };
-  return config.run({ id: 'x', ...input }, optionDefaults(config), ctx);
+  return config.run({ id: 'x', ...input }, { ...optionDefaults(config), ...options }, ctx);
 }
 
-/** The pictures a GIF really holds. */
-async function frames(blob: Blob) {
-  engine.core.FS.writeFile('n.gif', new Uint8Array(await blob.arrayBuffer()));
+/** The pictures a file really holds. */
+async function frames(blob: Blob, extension = 'gif') {
+  const name = `n.${extension}`;
+  engine.core.FS.writeFile(name, new Uint8Array(await blob.arrayBuffer()));
   let last = 0;
   const count = ({ message }: { message: string }) => {
     last = Number(/frame=\s*(\d+)/.exec(message)?.[1] ?? last);
   };
   engine.listeners.add(count);
-  engine.core.exec('-i', 'n.gif', '-f', 'null', '-');
+  engine.core.exec('-i', name, '-map', '0:v', '-f', 'null', '-');
   engine.core.reset();
   engine.listeners.delete(count);
-  engine.core.FS.unlink('n.gif');
+  engine.core.FS.unlink(name);
   return last;
 }
 
@@ -144,5 +146,21 @@ describe('a broken input never becomes a download', () => {
     // Three pictures (the encoder may hold or repeat the last one).
     expect(all).toBeGreaterThanOrEqual(3);
     expect(await frames(mixed.blob!)).toBe(all);
+  }, 60_000);
+});
+
+// The test clip is like most real ones: H.264 with B-frames and a single keyframe at the start.
+describe('video-trim keeps the picture', () => {
+  it.each([
+    ['0 -', 48],
+    ['0 - 1', 24],
+    ['1 -', 24],
+    ['0.5 - 1.5', 24],
+  ])('"%s" gives about %d pictures', async (range, expected) => {
+    const result = await run('video-trim', ['a.mp4'], { range });
+    expect(result.status).toBe('ok');
+    const pictures = await frames(result.blob!, 'mp4');
+    expect(pictures).toBeGreaterThanOrEqual(expected - 3);
+    expect(pictures).toBeLessThanOrEqual(expected + 3);
   }, 60_000);
 });
