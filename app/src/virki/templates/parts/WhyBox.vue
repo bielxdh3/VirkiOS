@@ -36,7 +36,7 @@ onUnmounted(() => clearTimeout(copiedTimer));
     <div v-if="details || $slots.default" class="vk-why-actions">
       <slot />
       <n-button v-if="details" size="small" data-test="copy-details" @click="copyDetails">
-        <template #icon><Copy /></template>
+        <template #icon><Copy aria-hidden="true" /></template>
         {{ copied ? t('vkParts.why.copied') : t('vkParts.why.copy') }}
       </n-button>
     </div>

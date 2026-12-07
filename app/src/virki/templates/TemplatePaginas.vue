@@ -13,6 +13,7 @@ import PageGrid from './parts/PageGrid.vue';
 import { formatPageRange, parsePageRange } from './parts/page-range';
 import { openPdf } from './parts/pdf-thumbs';
 import type { OpenPdf } from './parts/pdf-thumbs';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
 import { useSingleJob } from './use-single-job';
@@ -100,7 +101,7 @@ const failure = computed(() => {
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
     <CapabilityNotice :missing="missing" />
-    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
+    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <template v-if="shown.length">
       <div class="vk-range" data-test="range">
@@ -132,6 +133,7 @@ const failure = computed(() => {
       @cancel="job.cancel"
       @download-one="job.save"
     />
+    <RunStatus :busy="job.busy.value" :done="job.ok.value && !job.stale.value" :error="failure" />
   </ToolPanel>
 </template>
 

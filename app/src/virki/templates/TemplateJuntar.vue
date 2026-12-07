@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import X from '~icons/tabler/x';
 import type { VkToolConfig } from '../kit/define-vk-tool';
 import { useToasts } from '../kit/toasts';
+import { focusAfterRemoval } from '../kit/keep-focus';
 import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import { useCapabilities } from './use-capabilities';
@@ -12,6 +13,7 @@ import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DropZone from './parts/DropZone.vue';
 import OptionsForm from './parts/OptionsForm.vue';
 import SortableList from './parts/SortableList.vue';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
 import { formatBytes } from './parts/format';
@@ -47,12 +49,15 @@ function onSorted(next: { id: string }[]) {
 function onFiles(files: File[]) {
   all.value = [...all.value, ...files.map((file) => ({ id: `j${++counter}`, file }))];
 }
+const list = ref<InstanceType<typeof SortableList>>();
 function remove(id: string) {
   const entry = all.value.find((e) => e.id === id && !e.hidden);
   if (!entry) {
     return;
   }
+  const index = entries.value.indexOf(entry);
   entry.hidden = true;
+  focusAfterRemoval(list.value?.$el, '[data-test="remove"]', index);
   // Each removal has its own number: a toast of an earlier removal must not free an entry that was removed again.
   const gen = (entry.gen = (entry.gen ?? 0) + 1);
   undoToast({
@@ -85,7 +90,7 @@ const { missing } = useCapabilities(props.config);
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="entries.length === 0" :accept="config.accept" :limits="config.limits" @files="onFiles" />
-    <SortableList v-if="entries.length" :items="sorted" :label="t('vkParts.juntar.list')" @update:items="onSorted">
+    <SortableList v-if="entries.length" ref="list" :items="sorted" :label="t('vkParts.juntar.list')" @update:items="onSorted">
       <template #actions="{ item }">
         <button type="button" class="vk-remove" data-test="remove" :aria-label="t('vkParts.file.removeNamed', { name: item.label })" :title="t('vkParts.file.remove')" @click="remove(item.id)"><X aria-hidden="true" /></button>
       </template>
@@ -95,7 +100,7 @@ const { missing } = useCapabilities(props.config);
     <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
 
     <CapabilityNotice :missing="missing" />
-    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
+    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <ActionRow
       :action="tool('action')"
@@ -115,6 +120,7 @@ const { missing } = useCapabilities(props.config);
       @cancel="job.cancel"
       @download-one="job.save"
     />
+    <RunStatus :busy="job.busy.value" :done="job.ok.value && !job.stale.value" :error="failure" />
   </ToolPanel>
 </template>
 

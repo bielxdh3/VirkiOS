@@ -9,6 +9,7 @@ import CapabilityNotice from './parts/CapabilityNotice.vue';
 import DropZone from './parts/DropZone.vue';
 import { openPdf } from './parts/pdf-thumbs';
 import type { OpenPdf } from './parts/pdf-thumbs';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import { useCapabilities } from './use-capabilities';
 import WhyBox from './parts/WhyBox.vue';
@@ -27,6 +28,7 @@ const loadError = ref('');
 const passwordNeeded = ref(false);
 const { missing } = useCapabilities(props.config);
 const modeError = ref('');
+const loading = ref(false);
 const active = ref(new Set<string>());
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
@@ -37,6 +39,7 @@ async function onFiles(files: File[]) {
   passwordNeeded.value = false;
   modeError.value = '';
   active.value = new Set();
+  loading.value = true;
   try {
     const doc = await openPdf(files[0]);
     pdf.value = doc;
@@ -47,6 +50,9 @@ async function onFiles(files: File[]) {
     pageCount.value = 0;
     passwordNeeded.value = error instanceof Error && error.name === 'PasswordException';
     loadError.value = error instanceof Error ? error.message : String(error);
+  }
+  finally {
+    loading.value = false;
   }
 }
 onUnmounted(() => pdf.value?.destroy());
@@ -118,7 +124,7 @@ const modes = computed(() => props.config.viewer?.modes ?? []);
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
     <CapabilityNotice :missing="missing" />
-    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
+    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <div v-if="pageCount" class="vk-viewer">
       <div class="vk-bar" role="toolbar" :aria-label="t('vkParts.viewer.toolbar')">
@@ -144,6 +150,7 @@ const modes = computed(() => props.config.viewer?.modes ?? []);
       </div>
       <DocViewer :page-count="pageCount" :zoom="zoom" :render="render" />
     </div>
+    <RunStatus :busy="loading" :done="pageCount > 0" :error="failure" />
   </ToolPanel>
 </template>
 

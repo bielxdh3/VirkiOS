@@ -29,7 +29,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
 </script>
 
 <template>
-  <div class="vk-toasts" role="region" :aria-label="t('toasts.region')" aria-live="polite" aria-relevant="additions">
+  <div class="vk-toasts" role="region" :aria-label="t('toasts.region')" aria-live="polite">
     <div
       v-for="item in toasts"
       :key="item.id"
@@ -50,11 +50,15 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
           <b>{{ item.seconds }}</b>
         </span>
         <span class="vk-toast-text">{{ item.label }}</span>
+        <!-- Heard as a pause: without it the label and the button name are read as one word. -->
+        <span class="vk-sr">&nbsp;</span>
         <button type="button" class="vk-toast-btn" @click="undoById(item.id)">{{ t('toasts.undo') }}</button>
       </template>
       <template v-else>
         <AlertCircle class="vk-toast-icon" :class="`vk-tone-${item.tone}`" aria-hidden="true" />
         <span class="vk-toast-text">{{ item.label }}</span>
+        <!-- Heard as a pause: without it the label and the button name are read as one word. -->
+        <span class="vk-sr">&nbsp;</span>
         <button type="button" class="vk-toast-btn vk-toast-close" :aria-label="t('toasts.close')" @click="dismiss(item.id)">
           <X aria-hidden="true" />
         </button>

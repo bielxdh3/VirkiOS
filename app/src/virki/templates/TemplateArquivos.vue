@@ -15,6 +15,7 @@ import { explainError } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import { useCapabilities } from './use-capabilities';
 import OptionsForm from './parts/OptionsForm.vue';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import type { VkFileItem } from './parts/types';
 import WhyBox from './parts/WhyBox.vue';
@@ -189,6 +190,10 @@ const estimate = computed(() => {
   return t('vkParts.action.estimate', { from: formatBytes(from, locale.value), to: formatBytes(to, locale.value) });
 });
 
+// ---- what the screen reader is told ----
+const firstError = computed(() => items.value.find((i) => i.status === 'error')?.why ?? null);
+const notes = computed(() => [failed.value ? t('vkParts.action.failed', failed.value) : '', locked.value ? t('vkParts.action.needPassword', locked.value) : '']);
+
 // ---- download ----
 const downloaded = ref(new Set<string>());
 // A file that is processed again has a new, not yet downloaded result.
@@ -298,6 +303,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       @download-all="downloadAll"
       @download-zip="downloadZip"
     />
+    <RunStatus :busy="busy" :done="ready.length > 0 && !stale" :error="firstError" :notes="notes" />
   </ToolPanel>
 </template>
 

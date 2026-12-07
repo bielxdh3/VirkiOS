@@ -90,7 +90,7 @@ watch(width, () => {
 
 <template>
   <div ref="stage" class="vk-doc" role="document">
-    <div v-for="n in pageCount" :key="n" class="vk-doc-page" data-viewer-page :aria-label="t('vkParts.viewer.page', { n })">
+    <div v-for="n in pageCount" :key="n" class="vk-doc-page" data-viewer-page role="img" :aria-label="t('vkParts.viewer.page', { n })">
       <canvas :ref="(el) => setCanvas(el, n)" :style="{ width: `${width}px` }" />
     </div>
   </div>

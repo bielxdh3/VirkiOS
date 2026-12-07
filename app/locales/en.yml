@@ -11662,6 +11662,12 @@ vkParts:
   field:
     chooseFile: Choose file
     noFile: No file chosen
+    increase: "Increase {label}"
+    decrease: "Decrease {label}"
+    showPassword: Show password
+  status:
+    running: Processing started.
+    ready: Result ready.
   advanced:
     title: Advanced
     count: "{n} setting | {n} settings"
@@ -11687,6 +11693,8 @@ vkParts:
     wrongMany: "{n} files are not an accepted type here and were skipped."
     bigOne: "\"{name}\" is too big for this tool and was skipped."
     bigMany: "{n} files are too big for this tool and were skipped."
+    addedOne: "File added: {name}"
+    addedMany: "{n} files added"
     tooMany: "This tool takes up to {max} files at once. The others were skipped."
   locked:
     tag: password protected
