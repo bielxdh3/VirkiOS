@@ -22,6 +22,11 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/string/split': '/split-text',
   '/omni/string/table-text-converter': '/table-text-converter',
   '/omni/string/truncate': '/truncate-text',
+  // Task 11
+  '/omni/image-generic/change-colors': '/image-change-colors',
+  '/omni/image-generic/change-opacity': '/image-opacity',
+  '/omni/image-generic/create-transparent': '/image-transparent',
+  '/omni/video/crop-video': '/video-crop',
 };
 
 function migratePath(path: string): string {

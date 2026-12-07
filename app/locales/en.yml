@@ -10910,6 +10910,104 @@ tools:
       indicator-too-long:
         what: "The cut mark is longer than the cut text."
         todo: "Shorten the mark or raise the maximum."
+  # Task 11
+  image-change-colors:
+    title: "Change image colors"
+    description: "Replaces one color of the image with another, or makes that color transparent."
+    action: "Change color"
+    running: "Changing the color"
+    kind: "image"
+    options:
+      fromColor:
+        label: "Color to replace"
+      fromTransparent:
+        label: "Replace the transparent parts"
+        hint: "When on, the color above is not used."
+      similarity:
+        label: "Similarity (%)"
+        hint: "The higher it is, the more similar shades are replaced."
+      toColor:
+        label: "New color"
+      toTransparent:
+        label: "Make it transparent"
+        hint: "When on, the new color is not used. A JPG comes out as PNG."
+  image-opacity:
+    title: "Change image opacity"
+    description: "Makes the image more see-through, all of it or as a gradient."
+    action: "Apply opacity"
+    running: "Applying the opacity"
+    kind: "image"
+    options:
+      opacity:
+        label: "Opacity"
+        hint: "0 is fully transparent; 1 is fully opaque."
+      mode:
+        label: "How to apply"
+        values:
+          solid: "Whole image"
+          gradient: "Gradient"
+      backgroundMode:
+        label: "Background"
+        values:
+          transparent: "Transparent"
+          color: "Color"
+      backgroundColor:
+        label: "Background color"
+        hint: "Used when the background is a color. In a gradient, it is the color of the gradient itself."
+      gradientType:
+        label: "Gradient type"
+        values:
+          linear: "Linear"
+          radial: "Circular"
+      gradientDirection:
+        label: "Circular gradient direction"
+        values:
+          inside-out: "Inside out"
+          outside-in: "Outside in"
+      areaLeft:
+        label: "Distance from the left"
+      areaTop:
+        label: "Distance from the top"
+      areaWidth:
+        label: "Area width"
+        hint: "0 uses the width of the image."
+      areaHeight:
+        label: "Area height"
+        hint: "0 uses the height of the image."
+    advanced:
+      gradient: "Gradient"
+      area: "Gradient area"
+  image-transparent:
+    title: "Create transparent PNG"
+    description: "Erases one color of the image, such as a white background, and leaves that part transparent."
+    action: "Make transparent"
+    running: "Erasing the color"
+    kind: "image"
+    options:
+      color:
+        label: "Color to erase"
+      tolerance:
+        label: "Tolerance (%)"
+        hint: "The higher it is, the more similar shades disappear."
+  video-crop:
+    title: "Crop video"
+    description: "Trims the edges of the video and keeps only the area you mark. The result is an MP4."
+    action: "Crop"
+    running: "Cropping"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-picture:
+        what: "This file has no picture to crop. It seems to be audio only."
+        todo: "Choose a video file."
 analogSignalConverter:
   texts:
     title-input: Input

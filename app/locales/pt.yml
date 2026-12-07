@@ -11045,6 +11045,104 @@ tools:
       indicator-too-long:
         what: "A marca de corte é maior que o texto cortado."
         todo: "Encurte a marca ou aumente o máximo de caracteres."
+  # Task 11
+  image-change-colors:
+    title: "Trocar cores da imagem"
+    description: "Troca uma cor da imagem por outra, ou deixa essa cor transparente."
+    action: "Trocar cor"
+    running: "Trocando a cor"
+    kind: "imagem"
+    options:
+      fromColor:
+        label: "Cor para trocar"
+      fromTransparent:
+        label: "Trocar as partes transparentes"
+        hint: "Ligado, a cor acima não é usada."
+      similarity:
+        label: "Semelhança (%)"
+        hint: "Quanto maior, mais tons parecidos entram na troca."
+      toColor:
+        label: "Cor nova"
+      toTransparent:
+        label: "Deixar transparente"
+        hint: "Ligado, a cor nova não é usada. Um JPG sai como PNG."
+  image-opacity:
+    title: "Mudar a opacidade da imagem"
+    description: "Deixa a imagem mais transparente, por inteiro ou em degradê."
+    action: "Aplicar opacidade"
+    running: "Aplicando a opacidade"
+    kind: "imagem"
+    options:
+      opacity:
+        label: "Opacidade"
+        hint: "0 é totalmente transparente; 1 é totalmente opaco."
+      mode:
+        label: "Como aplicar"
+        values:
+          solid: "Imagem toda"
+          gradient: "Degradê"
+      backgroundMode:
+        label: "Fundo"
+        values:
+          transparent: "Transparente"
+          color: "Cor"
+      backgroundColor:
+        label: "Cor do fundo"
+        hint: "Usada quando o fundo é uma cor. No degradê, é a cor do próprio degradê."
+      gradientType:
+        label: "Tipo de degradê"
+        values:
+          linear: "Linear"
+          radial: "Circular"
+      gradientDirection:
+        label: "Direção do degradê circular"
+        values:
+          inside-out: "De dentro para fora"
+          outside-in: "De fora para dentro"
+      areaLeft:
+        label: "Distância da esquerda"
+      areaTop:
+        label: "Distância do topo"
+      areaWidth:
+        label: "Largura da área"
+        hint: "0 usa a largura da imagem."
+      areaHeight:
+        label: "Altura da área"
+        hint: "0 usa a altura da imagem."
+    advanced:
+      gradient: "Degradê"
+      area: "Área do degradê"
+  image-transparent:
+    title: "Criar PNG transparente"
+    description: "Apaga uma cor da imagem, como o fundo branco, e deixa essa parte transparente."
+    action: "Deixar transparente"
+    running: "Apagando a cor"
+    kind: "imagem"
+    options:
+      color:
+        label: "Cor para apagar"
+      tolerance:
+        label: "Tolerância (%)"
+        hint: "Quanto maior, mais tons parecidos somem."
+  video-crop:
+    title: "Recortar vídeo"
+    description: "Corta as bordas do vídeo e guarda só a área que você marcar. O resultado é um MP4."
+    action: "Recortar"
+    running: "Recortando"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-picture:
+        what: "Este arquivo não tem imagem para recortar. Ele parece ser só áudio."
+        todo: "Escolha um arquivo de vídeo."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
