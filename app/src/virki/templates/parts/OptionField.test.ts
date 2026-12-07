@@ -67,3 +67,15 @@ describe('OptionField: an emptied control shows no English placeholder', () => {
     w.unmount();
   });
 });
+
+describe('OptionField: a number typed with a decimal comma', () => {
+  it('is read as a decimal, as the Portuguese hints write it', async () => {
+    const w = mountField({ kind: 'number', key: 'k', min: 0.1 }, 2);
+    const input = w.get('input');
+    await input.trigger('focus');
+    await input.setValue('0,5');
+    await input.trigger('blur');
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual([0.5]);
+    w.unmount();
+  });
+});

@@ -37,6 +37,8 @@ const warn = computed(() => {
 
 const placeholder = computed(() => (te(`${base.value}.placeholder`) ? t(`${base.value}.placeholder`) : ''));
 const set = (value: unknown) => emit('update:modelValue', value);
+// The Portuguese hints write "0,5". Without this the field takes it and then silently goes back to the old number.
+const parseNumber = (text: string) => (text.trim() === '' ? null : Number(text.replace(',', '.')));
 const str = computed(() => (props.modelValue == null ? '' : String(props.modelValue)));
 const file = ref<HTMLInputElement>();
 const second = computed(() => (props.modelValue instanceof File ? props.modelValue.name : ''));
@@ -54,7 +56,7 @@ const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind)
     <n-input v-else-if="option.kind === 'password'" type="password" show-password-on="click" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
     <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
     <div v-else-if="option.kind === 'number'" class="vk-field-row">
-      <n-input-number :value="(modelValue as number | null) ?? null" :placeholder="placeholder" :min="option.min" :max="option.max" :step="option.step" v-label-focusable="labelId" @update:value="set" />
+      <n-input-number :value="(modelValue as number | null) ?? null" :parse="parseNumber" :placeholder="placeholder" :min="option.min" :max="option.max" :step="option.step" v-label-focusable="labelId" @update:value="set" />
       <span v-if="option.unit" class="vk-unit">{{ option.unit }}</span>
     </div>
     <n-select v-else-if="option.kind === 'select'" :value="str" :options="choices" v-label-focusable="labelId" @update:value="set" />
