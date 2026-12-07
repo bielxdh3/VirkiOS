@@ -9,6 +9,7 @@ import { resetToasts } from '../kit/toasts';
 import { deferred, fakeConfig, fakeMessages } from './fake-tool';
 import cropSource from './parts/CropBox.vue?raw';
 import DropZone from './parts/DropZone.vue';
+import EngineLoader from './parts/EngineLoader.vue';
 import OptionsForm from './parts/OptionsForm.vue';
 import { setup } from './parts/test-utils';
 import TemplateVisual from './TemplateVisual.vue';
@@ -427,5 +428,58 @@ describe('TemplateVisual live preview', () => {
     await choose(1);
     await tick(1000);
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('TemplateVisual with an engine', () => {
+  const loader = () => w.findComponent(EngineLoader);
+  const press = async () => {
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+  };
+
+  async function mountEngine() {
+    // The download never ends: each test decides what the loader reports.
+    vi.stubGlobal('fetch', () => new Promise(() => {}));
+    w = mountIt({ engine: 'ffmpeg' });
+    await load();
+    await measure('img', 200, 100);
+  }
+
+  it('shows the engine download first and runs the tool only when it is ready', async () => {
+    await mountEngine();
+    expect(loader().exists()).toBe(false);
+    await press();
+    expect(loader().props('engine')).toBe('ffmpeg');
+    expect(run).not.toHaveBeenCalled();
+    loader().vm.$emit('ready');
+    await flushPromises();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(loader().exists()).toBe(false);
+  });
+
+  it('cancelling the download closes it without running', async () => {
+    await mountEngine();
+    await press();
+    loader().vm.$emit('cancel');
+    await flushPromises();
+    expect(loader().exists()).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('a new file drops the pending download, so nothing runs by surprise', async () => {
+    await mountEngine();
+    await press();
+    await load();
+    expect(loader().exists()).toBe(false);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('a tool without an engine runs at once', async () => {
+    w = mountIt();
+    await load();
+    await press();
+    expect(loader().exists()).toBe(false);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });

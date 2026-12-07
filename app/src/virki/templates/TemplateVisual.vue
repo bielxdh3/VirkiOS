@@ -11,6 +11,7 @@ import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import CropBox from './parts/CropBox.vue';
 import DropZone from './parts/DropZone.vue';
+import EngineLoader from './parts/EngineLoader.vue';
 import OptionsForm from './parts/OptionsForm.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
@@ -44,12 +45,15 @@ const unplayable = ref(false);
 // Live tools: the user is working on the original (just opened it to crop or pick, or is moving the crop), so a new
 // result must not take it off the screen.
 let stayOnOriginal = false;
+const engineOpen = ref(false);
+const engineKey = ref(0);
 
 function onFiles(files: File[]) {
   if (beforeUrl.value) {
     URL.revokeObjectURL(beforeUrl.value);
   }
   file.value = files[0];
+  engineOpen.value = false;
   unreadable.value = false;
   opened.value = false;
   size.value = undefined;
@@ -117,6 +121,21 @@ const job = useSingleJob({
   input: () => (file.value ? { id: 'visual', file: file.value, crop: props.config.visual?.crop ? { ...crop.value } : undefined, size: size.value && { ...size.value } } : null),
   signature,
 });
+
+// A tool with an engine shows the download first and runs when it is ready.
+function start() {
+  if (props.config.engine) {
+    // A new key restarts the loader, so pressing run again retries a failed download.
+    engineKey.value++;
+    engineOpen.value = true;
+    return;
+  }
+  job.run();
+}
+function onEngineReady() {
+  engineOpen.value = false;
+  job.run();
+}
 
 // A run in progress is dropped first: `job.run` ignores calls while busy, and the newest change must win.
 const live = useLiveRun(() => {
@@ -234,6 +253,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
     </div>
 
     <CapabilityNotice :missing="missing" />
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
 
     <ActionRow
@@ -250,7 +270,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       :busy="job.busy.value"
       :current="1"
       :total="1"
-      @run="job.run"
+      @run="start"
       @cancel="cancel"
       @download-one="job.save"
     />
