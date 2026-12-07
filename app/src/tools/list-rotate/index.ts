@@ -1,5 +1,6 @@
 import RotateClockwise from '~icons/tabler/rotate-clockwise';
 import { formatNumber, listResult } from '../_omni-utils/list';
+import { replaceSpecialCharacters } from '../_omni-utils/special-chars';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { type SplitOperatorType, rotateList } from './service';
 
@@ -21,11 +22,11 @@ export const tool = defineVkTool({
     { kind: 'text', key: 'joinSeparator', default: ',' },
   ],
   errors: ['bad-regex'],
-  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text) => rotateList(
+  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text, splitSeparator) => rotateList(
     opts.splitOperatorType as SplitOperatorType,
     text,
-    String(opts.splitSeparator),
-    String(opts.joinSeparator),
+    splitSeparator,
+    replaceSpecialCharacters(String(opts.joinSeparator)),
     Boolean(opts.right),
     formatNumber(opts.step as number, 1),
   )),

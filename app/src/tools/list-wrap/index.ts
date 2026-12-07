@@ -1,5 +1,6 @@
 import Brackets from '~icons/tabler/brackets';
 import { listResult } from '../_omni-utils/list';
+import { replaceSpecialCharacters } from '../_omni-utils/special-chars';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { type SplitOperatorType, wrapList } from './service';
 
@@ -22,13 +23,13 @@ export const tool = defineVkTool({
     { kind: 'text', key: 'right', default: '"' },
   ],
   errors: ['bad-regex'],
-  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text) => wrapList(
+  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text, splitSeparator) => wrapList(
     opts.splitOperatorType as SplitOperatorType,
     text,
-    String(opts.splitSeparator),
-    String(opts.joinSeparator),
+    splitSeparator,
+    replaceSpecialCharacters(String(opts.joinSeparator)),
     Boolean(opts.deleteEmptyItems),
-    String(opts.left),
-    String(opts.right),
+    replaceSpecialCharacters(String(opts.left)),
+    replaceSpecialCharacters(String(opts.right)),
   )),
 });

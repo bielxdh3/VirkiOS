@@ -1,5 +1,6 @@
 import LayoutGrid from '~icons/tabler/layout-grid';
 import { formatNumber, listResult } from '../_omni-utils/list';
+import { replaceSpecialCharacters } from '../_omni-utils/special-chars';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { type SplitOperatorType, chunkList } from './service';
 
@@ -26,17 +27,17 @@ export const tool = defineVkTool({
     { kind: 'text', key: 'paddingChar', default: '...' },
   ],
   errors: ['bad-regex'],
-  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text) => chunkList(
+  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text, splitSeparator) => chunkList(
     opts.splitOperatorType as SplitOperatorType,
-    String(opts.splitSeparator),
+    splitSeparator,
     text,
     formatNumber(opts.groupNumber as number, 1),
-    String(opts.itemSeparator),
-    String(opts.leftWrap),
-    String(opts.rightWrap),
-    String(opts.groupSeparator),
+    replaceSpecialCharacters(String(opts.itemSeparator)),
+    replaceSpecialCharacters(String(opts.leftWrap)),
+    replaceSpecialCharacters(String(opts.rightWrap)),
+    replaceSpecialCharacters(String(opts.groupSeparator)),
     Boolean(opts.deleteEmptyItems),
     Boolean(opts.padNonFullGroup),
-    String(opts.paddingChar),
+    replaceSpecialCharacters(String(opts.paddingChar)),
   )),
 });

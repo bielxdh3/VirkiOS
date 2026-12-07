@@ -10612,6 +10612,9 @@ tools:
       bad-copies:
         what: "That number of copies cannot be made."
         todo: "Use a number from 1 up. Less than 1 only works with the copies at the end and not reversed."
+      too-big:
+        what: "The result would be too big for the browser."
+        todo: "Use fewer copies or a shorter list."
   list-most-popular:
     title: "Most repeated items"
     description: "Counts how many times each item shows up in a list, with percentages if you want."

@@ -1,21 +1,11 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
-// Origin: replaceSpecialCharacters from src/utils/string.ts and formatNumber from src/utils/number.ts.
+// Origin: formatNumber from src/utils/number.ts.
 // listResult is the Virki's own: what the list tools share around the copied services.
 import type { VkInput } from '@/virki/kit/define-vk-tool';
 import type { VkItemResult } from '@/virki/kit/job-runner';
+import { replaceSpecialCharacters } from './special-chars';
 
-export { replaceSpecialCharacters, formatNumber, listResult };
-
-function replaceSpecialCharacters(str: string) {
-  return str
-    .replace(/\\"/g, '"')
-    .replace(/\\n/g, '\n')
-    .replace(/\\t/g, '\t')
-    .replace(/\\r/g, '\r')
-    .replace(/\\b/g, '\b')
-    .replace(/\\f/g, '\f')
-    .replace(/\\v/g, '\v');
-}
+export { formatNumber, listResult };
 
 function formatNumber(num: number | string, fallback: number = 0): number {
   if (!num) {
@@ -30,13 +20,14 @@ function formatNumber(num: number | string, fallback: number = 0): number {
 
 /**
  * Runs a list service on the typed text: blank text gives a blank result, a broken regular expression is `bad-regex`,
- * anything else the service throws is `failure`. As in the original result box, a typed `\n` or `\t` comes out as a
- * line break or a tab.
+ * a result too big to build is `too-big` and anything else the service throws is `failure`. `compute` gets the split
+ * separator ready to use: when it is a symbol, a typed `\n` or `\t` means a line break or a tab. The pasted text is
+ * never converted.
  */
 function listResult(
   input: VkInput,
   split: { type: unknown; separator: unknown },
-  compute: (text: string) => string,
+  compute: (text: string, splitSeparator: string) => string,
   failure = 'falha',
 ): VkItemResult {
   const { id, text = '' } = input;
@@ -45,13 +36,20 @@ function listResult(
   }
   let code = 'bad-regex';
   try {
+    let separator = String(split.separator);
     if (split.type === 'regex') {
-      RegExp(String(split.separator));
+      RegExp(separator);
+    }
+    else {
+      separator = replaceSpecialCharacters(separator);
     }
     code = failure;
-    return { id, status: 'ok', text: replaceSpecialCharacters(compute(text)) };
+    return { id, status: 'ok', text: compute(text, separator) };
   }
   catch (error) {
+    if (error instanceof RangeError) {
+      code = 'too-big';
+    }
     return { id, status: 'error', error: { code, details: error instanceof Error ? error.message : String(error) } };
   }
 }

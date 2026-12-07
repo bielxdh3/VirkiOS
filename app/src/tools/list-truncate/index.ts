@@ -1,5 +1,6 @@
 import Scissors from '~icons/tabler/scissors';
 import { listResult } from '../_omni-utils/list';
+import { replaceSpecialCharacters } from '../_omni-utils/special-chars';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { type SplitOperatorType, truncateList } from './service';
 
@@ -21,13 +22,13 @@ export const tool = defineVkTool({
     { kind: 'toggle', key: 'end', default: true },
   ],
   errors: ['bad-regex', 'bad-length'],
-  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text) => {
+  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text, splitSeparator) => {
     const length = Number.parseInt(String(opts.length), 10);
     return truncateList(
       opts.splitOperatorType as SplitOperatorType,
       text,
-      String(opts.splitSeparator),
-      String(opts.joinSeparator),
+      splitSeparator,
+      replaceSpecialCharacters(String(opts.joinSeparator)),
       Boolean(opts.end),
       Number.isNaN(length) ? undefined : length,
     );

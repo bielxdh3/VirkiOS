@@ -23,11 +23,11 @@ export const tool = defineVkTool({
     { kind: 'segmented', key: 'sortingMethod', values: ['alphabetic', 'count'], default: 'alphabetic' },
   ],
   errors: ['bad-regex'],
-  run: async (input, opts) => listResult(input, { type: opts.splitSeparatorType, separator: opts.splitSeparator }, (text) => TopItemsList(
+  run: async (input, opts) => listResult(input, { type: opts.splitSeparatorType, separator: opts.splitSeparator }, (text, splitSeparator) => TopItemsList(
     opts.splitSeparatorType as SplitOperatorType,
     opts.sortingMethod as SortingMethod,
     opts.displayFormat as DisplayFormat,
-    String(opts.splitSeparator),
+    splitSeparator,
     text,
     Boolean(opts.deleteEmptyItems),
     Boolean(opts.ignoreItemCase),

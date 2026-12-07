@@ -1,5 +1,6 @@
 import ArrowsShuffle from '~icons/tabler/arrows-shuffle';
 import { listResult } from '../_omni-utils/list';
+import { replaceSpecialCharacters } from '../_omni-utils/special-chars';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { type SplitOperatorType, isNumber, shuffleList } from './service';
 
@@ -20,11 +21,11 @@ export const tool = defineVkTool({
     { kind: 'text', key: 'joinSeparator', default: ',' },
   ],
   errors: ['bad-regex', 'bad-length'],
-  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text) => shuffleList(
+  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text, splitSeparator) => shuffleList(
     opts.splitOperatorType as SplitOperatorType,
     text,
-    String(opts.splitSeparator),
-    String(opts.joinSeparator),
+    splitSeparator,
+    replaceSpecialCharacters(String(opts.joinSeparator)),
     isNumber(String(opts.length)) ? Number(opts.length) : undefined,
   ), 'bad-length'),
 });

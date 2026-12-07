@@ -10747,6 +10747,9 @@ tools:
       bad-copies:
         what: "Não dá para fazer esse número de cópias."
         todo: "Use um número a partir de 1. Menos que 1 só funciona com as cópias no fim e sem inverter."
+      too-big:
+        what: "O resultado ficaria grande demais para o navegador."
+        todo: "Use menos cópias ou uma lista menor."
   list-most-popular:
     title: "Itens que mais se repetem"
     description: "Conta quantas vezes cada item aparece numa lista, com porcentagem se você quiser."

@@ -1,5 +1,6 @@
 import BracketsOff from '~icons/tabler/brackets-off';
 import { listResult } from '../_omni-utils/list';
+import { replaceSpecialCharacters } from '../_omni-utils/special-chars';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { type SplitOperatorType, unwrapList } from './service';
 
@@ -26,12 +27,12 @@ export const tool = defineVkTool({
   errors: ['bad-regex'],
   // The default separators are line breaks, which a one-line field shows as empty: so empty means line break.
   run: async (input, opts) => {
-    const splitSeparator = String(opts.splitSeparator) || '\n';
-    return listResult(input, { type: opts.splitOperatorType, separator: splitSeparator }, (text) => unwrapList(
+    const separator = String(opts.splitSeparator) || '\n';
+    return listResult(input, { type: opts.splitOperatorType, separator }, (text, splitSeparator) => unwrapList(
       opts.splitOperatorType as SplitOperatorType,
       text,
       splitSeparator,
-      String(opts.joinSeparator) || '\n',
+      replaceSpecialCharacters(String(opts.joinSeparator)) || '\n',
       Boolean(opts.deleteEmptyItems),
       Boolean(opts.multiLevel),
       Boolean(opts.trimItems),

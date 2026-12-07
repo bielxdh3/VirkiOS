@@ -1,7 +1,11 @@
 import CopyPlus from '~icons/tabler/copy-plus';
 import { listResult } from '../_omni-utils/list';
+import { replaceSpecialCharacters } from '../_omni-utils/special-chars';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { type SplitOperatorType, duplicateList } from './service';
+
+// More characters than this freezes or crashes the tab.
+const MAX_RESULT = 50_000_000;
 
 export const tool = defineVkTool({
   id: 'list-duplicates',
@@ -21,14 +25,20 @@ export const tool = defineVkTool({
     { kind: 'toggle', key: 'concatenate', default: true },
     { kind: 'toggle', key: 'reverse', default: false },
   ],
-  errors: ['bad-regex', 'bad-copies'],
-  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text) => duplicateList(
-    opts.splitOperatorType as SplitOperatorType,
-    String(opts.splitSeparator),
-    String(opts.joinSeparator),
-    text,
-    Boolean(opts.concatenate),
-    Boolean(opts.reverse),
-    Number.parseFloat(String(opts.copy)),
-  ), 'bad-copies'),
+  errors: ['bad-regex', 'bad-copies', 'too-big'],
+  run: async (input, opts) => listResult(input, { type: opts.splitOperatorType, separator: opts.splitSeparator }, (text, splitSeparator) => {
+    const copies = Number.parseFloat(String(opts.copy));
+    if (text.length * copies > MAX_RESULT) {
+      throw new RangeError('Result too big');
+    }
+    return duplicateList(
+      opts.splitOperatorType as SplitOperatorType,
+      splitSeparator,
+      replaceSpecialCharacters(String(opts.joinSeparator)),
+      text,
+      Boolean(opts.concatenate),
+      Boolean(opts.reverse),
+      copies,
+    );
+  }, 'bad-copies'),
 });
