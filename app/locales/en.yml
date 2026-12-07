@@ -11038,6 +11038,92 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+  video-flip:
+    title: "Flip video"
+    description: "Mirrors a video horizontally or vertically."
+    action: "Flip"
+    running: "Flipping"
+    kind: "video"
+    options:
+      orientation:
+        label: "Direction"
+        values:
+          horizontal: "Horizontal"
+          vertical: "Vertical"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  gif-speed:
+    title: "Change GIF speed"
+    description: "Makes a GIF animation faster or slower."
+    action: "Change speed"
+    running: "Changing speed"
+    kind: "GIF"
+    options:
+      speed:
+        label: "Speed"
+        hint: "From 0.25 to 4. 2 is twice as fast; 0.5 is half."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  images-to-gif:
+    title: "Images to GIF"
+    description: "Joins several pictures into an animated GIF, in the order of the list."
+    action: "Make GIF"
+    running: "Making GIF"
+    kind: "GIF"
+    options:
+      frameRateMode:
+        label: "Set the timing as"
+        values:
+          fps: "Pictures per second"
+          delay: "Time per picture"
+      frameRateValue:
+        label: "Value"
+        hint: "Pictures per second: 1 to 60. Time per picture: 50 to 10000 milliseconds."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-loop:
+    title: "Loop video"
+    description: "Makes one video that plays the original several times in a row."
+    action: "Loop"
+    running: "Looping"
+    kind: "video"
+    options:
+      loops:
+        label: "How many times it plays"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 analogSignalConverter:
   texts:
     title-input: Input

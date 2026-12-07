@@ -11173,6 +11173,92 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+  video-flip:
+    title: "Espelhar vídeo"
+    description: "Vira o vídeo como um espelho, na horizontal ou na vertical."
+    action: "Espelhar"
+    running: "Espelhando"
+    kind: "vídeo"
+    options:
+      orientation:
+        label: "Direção"
+        values:
+          horizontal: "Horizontal"
+          vertical: "Vertical"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  gif-speed:
+    title: "Mudar a velocidade do GIF"
+    description: "Deixa a animação do GIF mais rápida ou mais lenta."
+    action: "Mudar velocidade"
+    running: "Mudando a velocidade"
+    kind: "GIF"
+    options:
+      speed:
+        label: "Velocidade"
+        hint: "De 0,25 a 4. 2 é o dobro da velocidade; 0,5 é a metade."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  images-to-gif:
+    title: "Imagens para GIF"
+    description: "Junta várias imagens em um GIF animado, na ordem da lista."
+    action: "Criar GIF"
+    running: "Criando GIF"
+    kind: "GIF"
+    options:
+      frameRateMode:
+        label: "Medir o tempo em"
+        values:
+          fps: "Imagens por segundo"
+          delay: "Tempo por imagem"
+      frameRateValue:
+        label: "Valor"
+        hint: "Imagens por segundo: de 1 a 60. Tempo por imagem: de 50 a 10000 milissegundos."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-loop:
+    title: "Repetir vídeo"
+    description: "Faz um vídeo só com o original tocando várias vezes seguidas."
+    action: "Repetir"
+    running: "Repetindo"
+    kind: "vídeo"
+    options:
+      loops:
+        label: "Quantas vezes toca"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

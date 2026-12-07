@@ -27,6 +27,10 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/video/add-audio': '/video-add-audio',
   '/omni/video/change-speed': '/video-speed',
   '/omni/video/compress': '/video-compress',
+  '/omni/video/flip': '/video-flip',
+  '/omni/gif/change-speed': '/gif-speed',
+  '/omni/gif/images-to-gif': '/images-to-gif',
+  '/omni/video/loop': '/video-loop',
 };
 
 function migratePath(path: string): string {
