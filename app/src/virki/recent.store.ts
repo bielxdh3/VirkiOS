@@ -3,6 +3,7 @@ import { defineStore } from 'pinia';
 import { computed } from 'vue';
 import { useToolStore } from '@/tools/tools.store';
 import type { ToolWithCategory } from '@/tools/tools.types';
+import { migratePath } from './omni/migrated';
 
 const MAX_RECENT = 12;
 
@@ -14,7 +15,9 @@ export const useRecentTools = defineStore('virkiRecentTools', () => {
       read: (raw) => {
         try {
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed.filter((p) => typeof p === 'string') : [];
+          return Array.isArray(parsed)
+            ? [...new Set(parsed.filter((p): p is string => typeof p === 'string').map(migratePath))]
+            : [];
         } catch {
           return [];
         }

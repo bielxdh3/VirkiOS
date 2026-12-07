@@ -3,6 +3,7 @@ import { translate as t } from '@/plugins/i18n.plugin';
 import { appBaseUrl as base } from '@/utils/base-url';
 import { replacedPaths, subAppTools } from '@/external-tools';
 import { isStandalone } from '@/virki/download/standalone';
+import { withoutMigrated } from '@/virki/omni/migrated';
 
 const modules = import.meta.glob<true, string, ToolWithCategory>('./*/index.ts', { eager: true, import: 'tool' });
 
@@ -32,7 +33,7 @@ const [filterConfig, externalTools, { toolsSettings, isOfflineMode }] = await Pr
 // The route path does not always match the folder (json-viewer lives at /json-prettify), so remember the folder.
 const folderModules = Object.entries(modules).map(([file, tool]) => ({ ...tool, folder: file.split('/')[1] }));
 
-const allModules: ToolWithCategory[] = [...folderModules, ...(subAppTools as unknown as ToolWithCategory[])];
+const allModules: ToolWithCategory[] = [...folderModules, ...(withoutMigrated(subAppTools) as unknown as ToolWithCategory[])];
 
 // markdown-it (and its dependency tree) is only needed when a deployment actually
 // configures external tools, so it stays out of the startup bundle.

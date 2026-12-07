@@ -7,6 +7,7 @@ import { tools } from './tools';
 import { config } from './config';
 import { useAppTheme } from './ui/theme/themes';
 import { useRecentTools } from './virki/recent.store';
+import { OMNI_MIGRATED } from './virki/omni/migrated';
 import { isStandalone, standaloneToolPath } from './virki/download/standalone';
 
 // Conditional dynamic import: import.meta.env.DEV is statically false in production
@@ -74,6 +75,8 @@ const router = createRouter({
     },
     ...toolsRoutes,
     ...toolsRedirectRoutes,
+    // Old OmniTools addresses (links, bookmarks) land on the native tool.
+    ...Object.entries(OMNI_MIGRATED).map(([path, redirect]) => ({ path, redirect })),
     ...demoRoutes,
     {
       path: '/:pathMatch(.*)*',
