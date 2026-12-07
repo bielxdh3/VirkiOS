@@ -10713,6 +10713,94 @@ tools:
       label-input-key: Tecla de entrada
       placeholder-paste-ssh-key-here: Cole a chave SSH aqui...
       title-output-key: Chave de saída
+  # Task 6
+  change-csv-separator:
+    title: "Trocar separador do CSV"
+    description: "Troca o caractere que separa as colunas de um CSV: vírgula, ponto e vírgula, barra ou o que você quiser."
+    action: "Trocar"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV com o novo separador"
+    options:
+      inputSeparator:
+        label: "Separador atual"
+      inputQuoteCharacter:
+        label: "Aspas usadas na entrada"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são apagadas."
+      emptyLines:
+        label: "Apagar linhas sem dados"
+      outputSeparator:
+        label: "Novo separador"
+      outputQuoteAll:
+        label: "Colocar aspas em todos os campos"
+      OutputQuoteCharacter:
+        label: "Aspas da saída"
+        hint: "Só vale com a opção de aspas ligada."
+  csv-to-tsv:
+    title: "CSV para TSV"
+    description: "Converte um CSV em TSV, com as colunas separadas por tabulação."
+    action: "Converter"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "TSV"
+    options:
+      delimiter:
+        label: "Separador do CSV"
+      quoteCharacter:
+        label: "Aspas do CSV"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são ignoradas."
+      header:
+        label: "Manter a primeira linha (cabeçalho)"
+      emptyLines:
+        label: "Ignorar linhas sem dados"
+  csv-rows-to-columns:
+    title: "Linhas do CSV em colunas"
+    description: "Gira um CSV separado por vírgulas: cada linha vira uma coluna."
+    action: "Converter"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV com as colunas"
+    options:
+      emptyValuesFilling:
+        label: "Deixar vazios os valores que faltam"
+      customFiller:
+        label: "Preencher o que falta com"
+        hint: "Só vale com a opção de deixar vazios desligada."
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são apagadas."
+  transpose-csv:
+    title: "Transpor CSV"
+    description: "Troca linhas por colunas, como numa matriz. Linhas vazias e comentários saem."
+    action: "Transpor"
+    input:
+      label: "CSV de entrada"
+      placeholder: "Cole o CSV aqui"
+    output:
+      label: "CSV transposto"
+    options:
+      separator:
+        label: "Separador"
+      quoteChar:
+        label: "Aspas"
+      commentCharacter:
+        label: "Início de comentário"
+        hint: "Linhas que começam com isto são apagadas."
+      customFill:
+        label: "Preencher o que falta com um valor"
+      customFillValue:
+        label: "Valor de preenchimento"
+        hint: "Só vale com o preenchimento ligado. Desligado, fica vazio."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

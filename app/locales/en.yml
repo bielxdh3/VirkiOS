@@ -10578,6 +10578,94 @@ tools:
       label-raw-payload: Raw payload (hex)
       test-vendor: test vendor
       none: None
+  # Task 6
+  change-csv-separator:
+    title: "Change CSV separator"
+    description: "Changes the character that separates the columns of a CSV: comma, semicolon, slash or anything you like."
+    action: "Change"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV with the new separator"
+    options:
+      inputSeparator:
+        label: "Current separator"
+      inputQuoteCharacter:
+        label: "Input quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+      emptyLines:
+        label: "Delete lines with no data"
+      outputSeparator:
+        label: "New separator"
+      outputQuoteAll:
+        label: "Quote every output field"
+      OutputQuoteCharacter:
+        label: "Output quote character"
+        hint: "Only used when quoting is on."
+  csv-to-tsv:
+    title: "CSV to TSV"
+    description: "Converts a CSV into TSV, with tab-separated columns."
+    action: "Convert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "TSV"
+    options:
+      delimiter:
+        label: "CSV separator"
+      quoteCharacter:
+        label: "CSV quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      header:
+        label: "Keep the first row (header)"
+      emptyLines:
+        label: "Skip lines with no data"
+  csv-rows-to-columns:
+    title: "CSV rows to columns"
+    description: "Rotates a comma-separated CSV: each row becomes a column."
+    action: "Convert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV as columns"
+    options:
+      emptyValuesFilling:
+        label: "Leave missing values empty"
+      customFiller:
+        label: "Fill missing values with"
+        hint: "Only used when leaving them empty is off."
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+  transpose-csv:
+    title: "Transpose CSV"
+    description: "Swaps rows and columns, like a matrix. Empty lines and comments are removed."
+    action: "Transpose"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Transposed CSV"
+    options:
+      separator:
+        label: "Separator"
+      quoteChar:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+      customFill:
+        label: "Fill missing values with a value"
+      customFillValue:
+        label: "Fill value"
+        hint: "Only used when filling is on. Otherwise left empty."
 analogSignalConverter:
   texts:
     title-input: Input
