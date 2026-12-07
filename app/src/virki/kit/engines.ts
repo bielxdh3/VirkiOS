@@ -1,3 +1,6 @@
+// The ffmpeg core the app bundles: the same file `kit/ffmpeg` loads.
+import ffmpegWasmURL from '@ffmpeg/core/wasm?url';
+
 export { ENGINES, loadEngine, engineInfo, isEngineCached, clearEngineCache, missingCapabilities };
 export type { EngineId, EngineInfo, EngineProgress, Capability };
 
@@ -5,7 +8,10 @@ type EngineId = 'pymupdf' | 'ghostscript' | 'cpdf' | 'qpdf' | 'libreoffice' | 't
 type Capability = 'SharedArrayBuffer' | 'OffscreenCanvas' | 'WebAssembly';
 
 interface EngineInfo {
-  /** Local address of the engine files. This phase only registers them; the files arrive with the tools that need them. */
+  /**
+   * Local address of the engine. A `/wasm/<id>/` one is only registered: its files arrive with the tools that need them.
+   * It is also the cache key, so a new address makes browsers download again.
+   */
   url: string;
   /** Approximate download size, shown before the first load. */
   bytes: number;
@@ -25,7 +31,7 @@ const ENGINES: Record<EngineId, EngineInfo> = {
   qpdf: { url: '/wasm/qpdf/', bytes: 2 * MB },
   libreoffice: { url: '/wasm/libreoffice/', bytes: 140 * MB },
   tesseract: { url: '/wasm/tesseract/', bytes: 16 * MB },
-  ffmpeg: { url: '/wasm/ffmpeg/', bytes: 32 * MB },
+  ffmpeg: { url: ffmpegWasmURL, bytes: 32 * MB },
 };
 
 const CACHE_NAME = 'virki-engines-v1';

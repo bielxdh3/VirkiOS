@@ -10776,6 +10776,16 @@ vkParts:
     page: "Page {n}"
     modeFailedWhat: this button could not do what it should.
     modeFailedTodo: try again. If it keeps failing the file may have a problem; the rest of the viewer keeps working.
+  media:
+    engine:
+      what: Virki could not start the video and audio converter. The problem is not your file.
+      todo: check your internet connection and try again. If it keeps failing, reload the page.
+    unreadable:
+      what: Virki could not read this file as video or audio. It may be damaged, incomplete or a different type.
+      todo: open the file on your device to check that it plays. If it does not, download it again or choose another one.
+    failed:
+      what: the video and audio converter could not finish this file.
+      todo: try again with another format or option, or with a smaller file. Very large files can exceed the browser's memory.
 vkGallery:
   title: Template gallery
   intro: A demo of each screen template, with made-up logic. It only exists in development.

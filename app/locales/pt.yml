@@ -10930,6 +10930,16 @@ vkParts:
     page: "Página {n}"
     modeFailedWhat: este botão não conseguiu fazer o que devia.
     modeFailedTodo: tente de novo. Se continuar, o arquivo pode estar com problema; o resto do visualizador segue funcionando.
+  media:
+    engine:
+      what: o Virki não conseguiu abrir o conversor de vídeo e áudio. O problema não é o seu arquivo.
+      todo: confira a sua internet e tente de novo. Se continuar, recarregue a página.
+    unreadable:
+      what: o Virki não conseguiu ler este arquivo como vídeo ou áudio. Ele pode estar danificado, incompleto ou ser de outro tipo.
+      todo: abra o arquivo no seu aparelho para conferir se ele toca. Se não tocar, baixe de novo ou escolha outro.
+    failed:
+      what: o conversor de vídeo e áudio não conseguiu terminar este arquivo.
+      todo: tente de novo com outro formato ou opção, ou com um arquivo menor. Arquivos muito grandes podem passar da memória do navegador.
 vkGallery:
   title: Galeria dos modelos
   intro: Uma demonstração de cada modelo de tela, com lógica de mentira. Só existe em desenvolvimento.

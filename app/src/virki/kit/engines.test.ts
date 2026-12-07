@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import wasmURL from '@ffmpeg/core/wasm?url';
 import { ENGINES, clearEngineCache, isEngineCached, loadEngine, missingCapabilities } from './engines';
 
 const stream = (chunks: number[][]) =>
@@ -14,12 +15,39 @@ beforeEach(() => clearEngineCache());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('engines', () => {
-  it('registers the seven engines under /wasm/<id>/ with a size', () => {
+  it('registers the seven engines with a size, under /wasm/<id>/ unless the app bundles the file', () => {
     expect(Object.keys(ENGINES).sort()).toEqual(['cpdf', 'ghostscript', 'libreoffice', 'pymupdf', 'qpdf', 'tesseract', 'ffmpeg'].sort());
-    for (const [id, info] of Object.entries(ENGINES)) {
-      expect(info.url).toBe(`/wasm/${id}/`);
+    for (const info of Object.values(ENGINES)) {
       expect(info.bytes).toBeGreaterThan(0);
     }
+    const registeredOnly = Object.entries(ENGINES).filter(([id]) => id !== 'ffmpeg');
+    expect(registeredOnly.map(([, info]) => info.url)).toEqual(registeredOnly.map(([id]) => `/wasm/${id}/`));
+  });
+
+  it('points ffmpeg at the core the app itself ships, the same file the runner loads', () => {
+    expect(ENGINES.ffmpeg.url).toBe(wasmURL);
+    expect(ENGINES.ffmpeg.url).toMatch(/ffmpeg-core\.wasm$/);
+  });
+
+  it('downloads again in a browser that had cached index.html as the ffmpeg engine', async () => {
+    // What the old address left behind: the SPA fallback page, saved as if it were the engine.
+    const stores = new Map([['virki-engines-v1', new Map([['/wasm/ffmpeg/', new Response('<!doctype html>')]])]]);
+    vi.stubGlobal('caches', {
+      open: async (name: string) => {
+        const store = stores.get(name) ?? new Map<string, Response>();
+        stores.set(name, store);
+        return {
+          match: async (url: string) => store.get(url)?.clone(),
+          put: async (url: string, response: Response) => void store.set(url, response),
+        };
+      },
+    });
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(stream([[0, 97, 115, 109]])));
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await isEngineCached('ffmpeg')).toBe(false);
+    expect([...(await loadEngine('ffmpeg'))]).toEqual([0, 97, 115, 109]);
+    expect(fetchMock).toHaveBeenCalledWith(wasmURL, expect.anything());
   });
 
   it('downloads with progress the first time and comes from the cache after', async () => {
