@@ -18,10 +18,10 @@ export const tool = defineVkTool({
   live: true,
   options: [
     { kind: 'color', key: 'fromColor', default: '#ffffff' },
-    { kind: 'toggle', key: 'fromTransparent', default: false },
+    { kind: 'checkbox', key: 'fromTransparent', default: false },
     { kind: 'range', key: 'similarity', min: 0, max: 100, default: 10 },
     { kind: 'color', key: 'toColor', default: '#000000' },
-    { kind: 'toggle', key: 'toTransparent', default: false },
+    { kind: 'checkbox', key: 'toTransparent', default: false },
   ],
   run: async (input, opts) => {
     const from = opts.fromTransparent ? TRANSPARENT : parseColor(String(opts.fromColor));

@@ -10922,7 +10922,7 @@ tools:
         label: "Color to replace"
       fromTransparent:
         label: "Replace the transparent parts"
-        hint: "When on, the color above is not used."
+        hint: "When ticked, the color above is not used."
       similarity:
         label: "Similarity (%)"
         hint: "The higher it is, the more similar shades are replaced."
@@ -10930,7 +10930,7 @@ tools:
         label: "New color"
       toTransparent:
         label: "Make it transparent"
-        hint: "When on, the new color is not used. A JPG comes out as PNG."
+        hint: "When ticked, the new color is not used. A JPG comes out as PNG."
   image-opacity:
     title: "Change image opacity"
     description: "Makes the image more see-through, all of it or as a gradient."

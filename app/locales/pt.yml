@@ -11057,7 +11057,7 @@ tools:
         label: "Cor para trocar"
       fromTransparent:
         label: "Trocar as partes transparentes"
-        hint: "Ligado, a cor acima não é usada."
+        hint: "Marcado, a cor acima não é usada."
       similarity:
         label: "Semelhança (%)"
         hint: "Quanto maior, mais tons parecidos entram na troca."
@@ -11065,7 +11065,7 @@ tools:
         label: "Cor nova"
       toTransparent:
         label: "Deixar transparente"
-        hint: "Ligado, a cor nova não é usada. Um JPG sai como PNG."
+        hint: "Marcado, a cor nova não é usada. Um JPG sai como PNG."
   image-opacity:
     title: "Mudar a opacidade da imagem"
     description: "Deixa a imagem mais transparente, por inteiro ou em degradê."

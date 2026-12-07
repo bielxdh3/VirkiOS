@@ -54,10 +54,10 @@ describe('image-change-colors tool', () => {
     expect([template, category, live, visual]).toEqual(['visual', 'Images', true, { pick: 'fromColor' }]);
     expect(options.map((o) => [o.key, o.kind, o.default])).toEqual([
       ['fromColor', 'color', '#ffffff'],
-      ['fromTransparent', 'toggle', false],
+      ['fromTransparent', 'checkbox', false],
       ['similarity', 'range', 10],
       ['toColor', 'color', '#000000'],
-      ['toTransparent', 'toggle', false],
+      ['toTransparent', 'checkbox', false],
     ]);
   });
 
