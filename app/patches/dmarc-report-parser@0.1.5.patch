@@ -28,7 +28,7 @@ index 8d7da9d..6f9973a 100644
      reason: zod_1.z.array(PolicyOverrideReason).optional(),
  }));
 -const IPAddress = zod_1.z.string().ip();
-+const IPAddress = zod_1.z.union([zod_1.z.ipv4(), zod_1.z.ipv6()]);
++const IPAddress = zod_1.z.union([zod_1.z.ipv4(), zod_1.z.ipv6(), zod_1.z.string().refine((v) => zod_1.z.ipv6().safeParse(/^(fe80:[0-9a-fA-F:]*)%[0-9a-zA-Z]+$/.exec(v)?.[1]).success)]);
  const RowType = zodToCamelCase(zod_1.z.object({
      source_ip: singleItem(IPAddress),
      count: singleItem(zod_1.z.coerce.number().int()),

@@ -25,7 +25,7 @@ function report(sourceIp: string) {
 }
 
 describe('dmarc-report-parser', () => {
-  it.each(['192.0.2.1', '2001:db8::1'])('parses a report from %s', async (ip) => {
+  it.each(['192.0.2.1', '2001:db8::1', 'fe80::1%eth0'])('parses a report from %s', async (ip) => {
     const result = await parseDmarcReportsFromXml([report(ip)]);
 
     expect(result).toMatchObject({ totalReports: 1, totalFailures: 1, spfFailures: [] });
@@ -35,7 +35,7 @@ describe('dmarc-report-parser', () => {
     expect(result.reports[0].record[0].row).toMatchObject({ sourceIp: ip, count: 2 });
   });
 
-  it('rejects a source address that is not an IP', async () => {
-    await expect(parseDmarcReportsFromXml([report('not-an-ip')])).rejects.toThrow('source_ip');
+  it.each(['not-an-ip', '2001:db8::1%eth0', 'fe80:zz%eth0'])('rejects the source address %s', async (ip) => {
+    await expect(parseDmarcReportsFromXml([report(ip)])).rejects.toThrow('source_ip');
   });
 });
