@@ -10578,6 +10578,116 @@ tools:
       label-raw-payload: Raw payload (hex)
       test-vendor: test vendor
       none: None
+  # Task 4
+  censor-words:
+    title: "Censor words"
+    description: "Hides the words you choose, with a symbol or another word. Upper and lower case count as the same."
+    action: "Censor"
+    input:
+      label: "Text to censor"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Censored text"
+    options:
+      wordsToCensor:
+        label: "Words to hide"
+        hint: "One per line."
+      censoredBySymbol:
+        label: "Censor with a symbol"
+        hint: "When off, each word becomes the replacement word."
+      censorSymbol:
+        label: "Symbol"
+        hint: "Used when censoring with a symbol. Cannot be a letter or a number."
+      eachLetter:
+        label: "One symbol for each letter"
+      censorWord:
+        label: "Replacement word"
+        hint: "Used when censoring with a symbol is off."
+    errors:
+      invalid-symbol:
+        what: "That symbol cannot be used to censor."
+        todo: "Use a sign or an emoji, such as █ or *, with no letters or numbers."
+  create-palindrome:
+    title: "Create palindrome"
+    description: "Joins the text with itself backwards, so it reads the same from both sides."
+    action: "Create palindrome"
+    input:
+      label: "Starting text"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Palindrome"
+    options:
+      lastChar:
+        label: "Repeat the last letter"
+        hint: "When off, the last letter appears only once, in the middle."
+      multiLine:
+        label: "One palindrome for each line"
+  email-extractor:
+    title: "Extract emails"
+    description: "Finds every email address inside a text and lists one per line."
+    action: "Extract emails"
+    input:
+      label: "Text with emails"
+      placeholder: "Paste the text here"
+    output:
+      label: "Emails found"
+    options:
+      unique:
+        label: "No repeats"
+  extract-substring:
+    title: "Extract a substring"
+    description: "Takes a piece of the text from a position, with the length you choose."
+    action: "Extract"
+    input:
+      label: "Full text"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Extracted piece"
+    options:
+      start:
+        label: "Start at position"
+        hint: "The first letter is position 1."
+      length:
+        label: "How many characters"
+      multiLine:
+        label: "Extract from each line"
+      reverse:
+        label: "Reverse the piece"
+    errors:
+      invalid-start:
+        what: "The start position must be 1 or more."
+        todo: "Change the number in \"Start at position\"."
+      invalid-length:
+        what: "The number of characters cannot be negative."
+        todo: "Use 0 or a larger number in \"How many characters\"."
+  hidden-character-detector:
+    title: "Find hidden characters"
+    description: "Shows invisible characters and the ones that flip the text direction, used in scams with file names and links."
+    action: "Search"
+    input:
+      label: "Text to examine"
+      placeholder: "Paste the suspicious text here"
+    output:
+      label: "What was found"
+    options:
+      showUnicodeCodes:
+        label: "Show Unicode codes"
+      highlightRTL:
+        label: "Look for direction overrides (RTL)"
+      showInvisibleChars:
+        label: "Look for invisible characters"
+      includeZeroWidthChars:
+        label: "Look for zero-width characters"
+    report:
+      noHiddenChars: "No hidden characters detected in the text."
+      foundChars: "Found {count} hidden character(s):"
+      position: "Position"
+      unicode: "Unicode"
+      category: "Category"
+      rtlOverride: "RTL Override Character"
+      invisibleChar: "Invisible Character"
+      zeroWidthChar: "Zero Width Character"
+      rtlWarning: "WARNING: RTL Override characters detected! This could be used in attacks."
 analogSignalConverter:
   texts:
     title-input: Input

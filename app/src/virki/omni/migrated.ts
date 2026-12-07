@@ -7,6 +7,12 @@ export { OMNI_MIGRATED, migratePath, withoutMigrated };
  */
 const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/string/reverse': '/reverse-text',
+  // Task 4
+  '/omni/string/censor': '/censor-words',
+  '/omni/string/create-palindrome': '/create-palindrome',
+  '/omni/string/email-extractor': '/email-extractor',
+  '/omni/string/extract-substring': '/extract-substring',
+  '/omni/string/hidden-character-detector': '/hidden-character-detector',
 };
 
 function migratePath(path: string): string {

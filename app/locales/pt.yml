@@ -10713,6 +10713,116 @@ tools:
       label-input-key: Tecla de entrada
       placeholder-paste-ssh-key-here: Cole a chave SSH aqui...
       title-output-key: Chave de saída
+  # Task 4
+  censor-words:
+    title: "Censurar palavras"
+    description: "Esconde as palavras que você escolher, com um símbolo ou outra palavra. Maiúsculas e minúsculas contam como iguais."
+    action: "Censurar"
+    input:
+      label: "Texto para censurar"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Texto censurado"
+    options:
+      wordsToCensor:
+        label: "Palavras para esconder"
+        hint: "Uma por linha."
+      censoredBySymbol:
+        label: "Censurar com um símbolo"
+        hint: "Desligado, cada palavra vira a palavra substituta."
+      censorSymbol:
+        label: "Símbolo"
+        hint: "Usado quando a censura é com símbolo. Não pode ser letra nem número."
+      eachLetter:
+        label: "Um símbolo para cada letra"
+      censorWord:
+        label: "Palavra substituta"
+        hint: "Usada quando a censura com símbolo está desligada."
+    errors:
+      invalid-symbol:
+        what: "Esse símbolo não serve para censurar."
+        todo: "Use um sinal ou um emoji, como █ ou *, sem letras nem números."
+  create-palindrome:
+    title: "Criar palíndromo"
+    description: "Junta o texto com ele mesmo de trás para frente, para que se leia igual dos dois lados."
+    action: "Criar palíndromo"
+    input:
+      label: "Texto de partida"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Palíndromo"
+    options:
+      lastChar:
+        label: "Repetir a última letra"
+        hint: "Desligado, a última letra aparece uma vez só, bem no meio."
+      multiLine:
+        label: "Um palíndromo para cada linha"
+  email-extractor:
+    title: "Extrair e-mails"
+    description: "Acha todos os endereços de e-mail no meio de um texto e lista um por linha."
+    action: "Extrair e-mails"
+    input:
+      label: "Texto com e-mails"
+      placeholder: "Cole o texto aqui"
+    output:
+      label: "E-mails encontrados"
+    options:
+      unique:
+        label: "Sem repetidos"
+  extract-substring:
+    title: "Extrair um trecho"
+    description: "Pega um pedaço do texto a partir de uma posição, com o tamanho que você escolher."
+    action: "Extrair"
+    input:
+      label: "Texto completo"
+      placeholder: "Digite ou cole o texto aqui"
+    output:
+      label: "Trecho extraído"
+    options:
+      start:
+        label: "Começar na posição"
+        hint: "A primeira letra é a posição 1."
+      length:
+        label: "Quantos caracteres"
+      multiLine:
+        label: "Extrair de cada linha"
+      reverse:
+        label: "Inverter o trecho"
+    errors:
+      invalid-start:
+        what: "A posição inicial precisa ser 1 ou mais."
+        todo: "Troque o número em \"Começar na posição\"."
+      invalid-length:
+        what: "A quantidade de caracteres não pode ser negativa."
+        todo: "Use 0 ou um número maior em \"Quantos caracteres\"."
+  hidden-character-detector:
+    title: "Achar caracteres escondidos"
+    description: "Mostra caracteres invisíveis e os que invertem a direção do texto, usados em golpes com nomes de arquivo e links."
+    action: "Procurar"
+    input:
+      label: "Texto para examinar"
+      placeholder: "Cole o texto suspeito aqui"
+    output:
+      label: "O que foi encontrado"
+    options:
+      showUnicodeCodes:
+        label: "Mostrar os códigos Unicode"
+      highlightRTL:
+        label: "Procurar inversão de direção (RTL)"
+      showInvisibleChars:
+        label: "Procurar caracteres invisíveis"
+      includeZeroWidthChars:
+        label: "Procurar caracteres de largura zero"
+    report:
+      noHiddenChars: "Nenhum caractere escondido no texto."
+      foundChars: "Caracteres escondidos encontrados: {count}"
+      position: "Posição"
+      unicode: "Unicode"
+      category: "Categoria"
+      rtlOverride: "Inverte a direção do texto"
+      invisibleChar: "Caractere invisível"
+      zeroWidthChar: "Caractere de largura zero"
+      rtlWarning: "ATENÇÃO: há caracteres que invertem a direção do texto. Eles podem ser usados em golpes."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
