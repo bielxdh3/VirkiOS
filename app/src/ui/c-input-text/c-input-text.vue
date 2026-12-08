@@ -325,7 +325,6 @@ defineExpose({
           circle
           size="small"
           :aria-label="showPassword ? t('inputText.hidePassword') : t('inputText.showPassword')"
-          :aria-pressed="showPassword"
           @click="showPassword = !showPassword"
         >
           <icon-mdi-eye v-if="!showPassword" />

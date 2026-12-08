@@ -177,12 +177,12 @@ describe('CInputText password reveal button', () => {
     const button = () => wrapper.findAll('button').at(-1)!;
 
     expect(button().attributes('aria-label')).toBe('Show password');
-    expect(button().attributes('aria-pressed')).toBe('false');
+    expect(button().attributes('aria-pressed')).toBeUndefined();
     expect(wrapper.find('input').attributes('type')).toBe('password');
 
     await button().trigger('click');
     expect(button().attributes('aria-label')).toBe('Hide password');
-    expect(button().attributes('aria-pressed')).toBe('true');
+    expect(button().attributes('aria-pressed')).toBeUndefined();
     expect(wrapper.find('input').attributes('type')).toBe('text');
   });
 
