@@ -12452,6 +12452,9 @@ tools:
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
+inputText:
+  showPassword: Mostrar senha
+  hidePassword: Ocultar senha
 inputCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
