@@ -69,3 +69,30 @@ export function splitCsv(
 
   return rows;
 }
+
+/**
+ * Quotes one output cell when it needs quotes, doubling any quote character inside it.
+ * Virki: moved here from table-text-converter so every CSV tool writes cells the same way.
+ * @param {string} field - The cell text.
+ * @param {string} delimiter - The separator of the output.
+ * @param {string} quoteChar - The quote to wrap the cell in. Empty means the cell cannot be quoted.
+ * @param {boolean} alwaysQuote - Quote the cell even when it does not need it.
+ * @returns {string} - The cell as it is written to the output.
+ */
+export function escapeCsvField(
+  field: string,
+  delimiter: string,
+  quoteChar: string = '"',
+  alwaysQuote: boolean = false
+): string {
+  const needsQuotes =
+    alwaysQuote ||
+    field.includes(delimiter) ||
+    (quoteChar !== '' && field.includes(quoteChar)) ||
+    /[\r\n]/.test(field) ||
+    field !== field.trim();
+  if (!needsQuotes || quoteChar === '') {
+    return field;
+  }
+  return `${quoteChar}${field.split(quoteChar).join(quoteChar + quoteChar)}${quoteChar}`;
+}
