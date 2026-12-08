@@ -1,0 +1,208 @@
+## open /video-add-audio
+Speaking ['Carregando página']
+Speaking ['Carregamento concluído']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador - Perfil 1 — Microsoft\u200b Edge', 'janela', ]
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador', ]
+Speaking ['Avisos']
+
+# Start from the tool title (focus placed there by script), then keyboard only
+
+## Tab
+Speaking ['Adicionar aos favoritos', 'botão']
+
+## Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose curto.mp4
+Speaking ['Arquivo adicionado: curto.mp4 ']
+
+## Tab
+Speaking ['Arquivos', 'lista', 'com 1 item', 'Remover curto.mp4', 'botão', 'Remover']
+
+## Tab
+Speaking ['Arquivo de áudio Escolher arquivo', 'botão', 'Nenhum arquivo escolhido']
+
+# Choose the audio file
+
+## Enter, then choose musica.mp3
+Speaking ['musica.mp3']
+
+# Leave the button and come back: name and chosen file
+
+## Tab
+Speaking ['O que fazer com o som', 'grupo', 'Misturar só funciona se o vídeo já tiver som.', ]
+Speaking ['Trocar', 'botão de opção', 'marcado', '1 de 2', ]
+
+## Shift+Tab
+Speaking ['Arquivo de áudio Escolher arquivo', 'botão', 'musica.mp3']
+
+## Tab
+Speaking ['O que fazer com o som', 'grupo', 'Misturar só funciona se o vídeo já tiver som.', ]
+Speaking ['Trocar', 'botão de opção', 'marcado', '1 de 2', ]
+
+## Tab
+Speaking ['\xa0', 'Repetir o áudio até o fim do vídeo', 'caixa de seleção', 'marcado']
+
+## Tab
+Speaking ['Volume do áudio', 'botão de rotação', 'editável', 'selecionado 100']
+
+## Tab
+Speaking ['Quando o áudio toca', 'caixa de combinação', 'No vídeo todo', 'recolhido', 'abre lista', ]
+
+# Open the select, choose the next value
+
+## Enter
+Speaking ['Quando o áudio toca', 'lista', ]
+Speaking ['No vídeo todo', '1 de 4', ]
+
+## ArrowDown
+Speaking ['A partir de um momento', 'não selecionado', '2 de 4', ]
+
+## Enter
+Speaking ['Quando o áudio toca', 'caixa de combinação', 'A partir de um momento', 'recolhido', 'abre lista', ]
+
+## Tab
+Speaking ['Começa em', 'edição', 'Horas:minutos:segundos.', 'selecionado 00:00:00']
+
+## Tab
+Speaking ['Termina em', 'edição', 'Horas:minutos:segundos.', 'selecionado 00:00:00']
+
+## Tab
+Speaking ['Colocar áudio', 'botão']
+
+# Run, wait for the result
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['Resultado pronto. ']
+Speaking ['Baixar vídeo', 'botão']
+
+## wait for the result
+
+(focus is on: button | Baixar vídeo)
+
+# Error: add a damaged video
+
+## Shift+Tab
+Speaking ['Termina em', 'edição', 'Horas:minutos:segundos.', 'selecionado 00:00:00']
+
+## Shift+Tab
+Speaking ['Começa em', 'edição', 'Horas:minutos:segundos.', 'selecionado 00:00:00']
+
+## Shift+Tab
+Speaking ['Quando o áudio toca', 'caixa de combinação', 'A partir de um momento', 'recolhido', 'abre lista', ]
+
+## Shift+Tab
+Speaking ['Volume do áudio', 'botão de rotação', 'editável', 'selecionado 100']
+
+## Shift+Tab
+Speaking ['\xa0', 'Repetir o áudio até o fim do vídeo', 'caixa de seleção', 'marcado']
+
+## Shift+Tab
+Speaking ['O que fazer com o som', 'grupo', 'Misturar só funciona se o vídeo já tiver som.', ]
+Speaking ['Trocar', 'botão de opção', 'marcado', '1 de 2', ]
+
+## Shift+Tab
+Speaking ['Arquivo de áudio Escolher arquivo', 'botão', 'musica.mp3']
+
+## Shift+Tab
+Speaking ['barra de progressão de vídeo', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:04', ]
+
+## Shift+Tab
+Speaking ['mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+## Shift+Tab
+Speaking ['entrar no modo tela cheia', 'botão']
+
+## Shift+Tab
+Speaking ['sem som', 'botão']
+
+## Shift+Tab
+Speaking ['volume', 'deslizante', '1', ]
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão']
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão', '1', 'volume', 'deslizante', 'sem som', 'botão', 'entrar no modo tela cheia', 'botão', 'mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções', 'tempo decorrido: 0:00', 'barra de progressão de vídeo', 'deslizante', 'tempo total: 0:04', ' ']
+
+## Shift+Tab
+Speaking ['Arquivos', 'lista', 'com 1 item', 'Remover curto.mp4', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Baixar curto.mp4', 'botão', 'Baixar este arquivo']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose quebrado.mp4
+Speaking ['Arquivo adicionado: quebrado.mp4 ']
+
+## Tab
+Speaking ['Arquivos', 'lista', 'com 2 itens', 'Baixar curto.mp4', 'botão', 'Baixar este arquivo']
+
+## Tab
+Speaking ['Remover curto.mp4', 'botão', 'Remover']
+
+## Tab
+Speaking ['Remover quebrado.mp4', 'botão', 'Remover']
+
+## Tab
+Speaking ['reproduzir', 'botão', '1', 'volume', 'deslizante', 'sem som', 'botão', 'entrar no modo tela cheia', 'botão', 'mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções', 'tempo decorrido: 0:00', 'barra de progressão de vídeo', 'deslizante', 'tempo total: 0:04', ' ']
+
+## Tab
+Speaking ['reproduzir', 'botão']
+
+## Tab
+Speaking ['volume', 'deslizante', '1', ]
+
+## Tab
+Speaking ['sem som', 'botão']
+
+## Tab
+Speaking ['entrar no modo tela cheia', 'botão']
+
+## Tab
+Speaking ['mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+## Tab
+Speaking ['barra de progressão de vídeo', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:04', ]
+
+## Tab
+Speaking ['Arquivo de áudio Escolher arquivo', 'botão', 'musica.mp3']
+
+## Tab
+Speaking ['O que fazer com o som', 'grupo', 'Misturar só funciona se o vídeo já tiver som.', ]
+Speaking ['Trocar', 'botão de opção', 'marcado', '1 de 2', ]
+
+## Tab
+Speaking ['\xa0', 'Repetir o áudio até o fim do vídeo', 'caixa de seleção', 'marcado']
+
+## Tab
+Speaking ['Volume do áudio', 'botão de rotação', 'editável', 'selecionado 100']
+
+## Tab
+Speaking ['Quando o áudio toca', 'caixa de combinação', 'A partir de um momento', 'recolhido', 'abre lista', ]
+
+## Tab
+Speaking ['Começa em', 'edição', 'Horas:minutos:segundos.', 'selecionado 00:00:00']
+
+## Tab
+Speaking ['Termina em', 'edição', 'Horas:minutos:segundos.', 'selecionado 00:00:00']
+
+## Tab
+Speaking ['Baixar vídeo', 'botão']
+
+## Tab
+Speaking ['Colocar áudio os novos', 'botão']
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Resultado pronto. 1 arquivo não pôde ser lido ']
+Speaking ['O que aconteceu: o Virki não conseguiu ler este arquivo como vídeo ou áudio. Ele pode estar danificado, incompleto ou ser de outro tipo. O que fazer: abra o arquivo no seu aparelho para conferir se ele toca. Se não tocar, baixe de novo ou escolha outro. ']
+Speaking ['desconhecido', ]
+
+## wait for the error
+
+(focus is on: button | Baixar vídeo)

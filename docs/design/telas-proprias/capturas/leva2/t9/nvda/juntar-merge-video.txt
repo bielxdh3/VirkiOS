@@ -1,0 +1,209 @@
+========================================================================
+PART 1. Before the fix (code 87ad44c): the walk to the run button, and the two gaps
+========================================================================
+
+# Start from the tool title (focus placed there by script), then keyboard only
+
+## Tab
+Speaking ['Adicionar aos favoritos', 'botão']
+
+## Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose curto.mp4 + segundo.mp4
+Speaking ['2 arquivos adicionados ']
+
+## Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'curto.mp4, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Descer curto.mp4', 'botão']
+
+## Tab
+Speaking ['Remover curto.mp4', 'botão', 'Remover']
+
+## Tab
+Speaking ['segundo.mp4, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Subir segundo.mp4', 'botão']
+
+## Tab
+Speaking ['Remover segundo.mp4', 'botão', 'Remover']
+
+## Tab
+Speaking ['Juntar', 'botão']
+
+# Run: the engine is downloaded first (network slowed by script so the loader stays up)
+
+## Enter
+(nothing was spoken)
+
+# Back to the loader and cancel the download
+
+## Shift+Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'Remover segundo.mp4', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Subir segundo.mp4', 'botão']
+
+## Shift+Tab
+Speaking ['segundo.mp4, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Remover curto.mp4', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Descer curto.mp4', 'botão']
+
+## Shift+Tab
+Speaking ['curto.mp4, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Shift+Tab
+Speaking ['Cancelar', 'botão']
+
+## Enter
+(nothing was spoken)
+
+(focus is on: body)
+
+========================================================================
+PART 2. After the fix: download, cancel, failed download, retry, result
+========================================================================
+
+# Run: the engine is downloaded first (network slowed by script so the loader stays up)
+
+## Enter
+Speaking ['Esta ferramenta precisa baixar o conversor de vídeo e áudio (32 MB) uma vez. Depois ele fica guardado no seu aparelho. ']
+
+# Back to the loader and cancel the download
+
+## Shift+Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'Remover segundo.mp4', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Subir segundo.mp4', 'botão']
+
+## Shift+Tab
+Speaking ['segundo.mp4, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Remover curto.mp4', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Descer curto.mp4', 'botão']
+
+## Shift+Tab
+Speaking ['curto.mp4, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Shift+Tab
+Speaking ['Cancelar', 'botão']
+
+## Enter
+Speaking ['Juntar', 'botão']
+
+(focus is on: button | Juntar)
+
+# The download fails (the engine address is blocked by script), then try again
+
+## Enter
+Speaking ['alerta', 'O que aconteceu:\n não foi possível baixar o conversor de vídeo e áudio. Pode ser a internet ou o arquivo do motor não estar disponível agora.\nO que fazer:\n confira sua conexão e tente de novo. Se continuar, avise quem mantém o Virki. Nada foi enviado nem alterado nos seus arquivos.']
+
+(focus is on: button | Juntar)
+
+## Shift+Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'Remover segundo.mp4', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Subir segundo.mp4', 'botão']
+
+## Shift+Tab
+Speaking ['segundo.mp4, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Remover curto.mp4', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Descer curto.mp4', 'botão']
+
+## Shift+Tab
+Speaking ['curto.mp4, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Shift+Tab
+Speaking ['Copiar detalhes técnicos', 'botão']
+
+## Shift+Tab
+Speaking ['Tentar de novo', 'botão']
+
+## Enter
+Speaking ['Juntar', 'botão']
+Speaking ['Esta ferramenta precisa baixar o conversor de vídeo e áudio (32 MB) uma vez. Depois ele fica guardado no seu aparelho. ']
+
+## wait for the download and the result
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['Resultado pronto. ']
+Speaking ['Baixar vídeo', 'botão']
+
+(focus is on: button | Baixar vídeo)
+
+========================================================================
+PART 3. After the fix (a separate run): a damaged file
+========================================================================
+
+# Error: remove the second file, add a damaged one
+
+## Shift+Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'Remover segundo.mp4', 'botão', 'Remover']
+
+## Enter
+Speaking ['segundo.mp4 removido\xa0Desfazer  ']
+Speaking ['Remover curto.mp4', 'botão', 'Remover']
+Speaking ['Avisos']
+
+## Shift+Tab
+Speaking ['curto.mp4, posição 1 de 1. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose quebrado.mp4
+Speaking ['Arquivo adicionado: quebrado.mp4 ']
+
+## Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'curto.mp4, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Descer curto.mp4', 'botão']
+
+## Tab
+Speaking ['Remover curto.mp4', 'botão', 'Remover']
+
+## Tab
+Speaking ['quebrado.mp4, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Subir quebrado.mp4', 'botão']
+
+## Tab
+Speaking ['Remover quebrado.mp4', 'botão', 'Remover']
+
+## Tab
+Speaking ['Juntar de novo', 'botão']
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['O que aconteceu: o Virki não conseguiu ler este arquivo como vídeo ou áudio. Ele pode estar danificado, incompleto ou ser de outro tipo. O que fazer: abra o arquivo no seu aparelho para conferir se ele toca. Se não tocar, baixe de novo ou escolha outro. ']
+Speaking ['Juntar', 'botão']
+
+(focus is on: button | Juntar)
