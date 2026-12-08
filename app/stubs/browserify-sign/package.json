@@ -1,0 +1,18 @@
+{
+  "name": "browserify-sign",
+  "version": "4.2.6",
+  "description": "browserify-sign 4.2.6 with its ECDSA done by @noble/curves (see README.md)",
+  "license": "ISC",
+  "main": "browser/index.js",
+  "dependencies": {
+    "@noble/curves": "^1.9.7",
+    "bn.js": "^5.2.3",
+    "browserify-rsa": "^4.1.1",
+    "create-hash": "^1.2.0",
+    "create-hmac": "^1.1.7",
+    "inherits": "^2.0.4",
+    "parse-asn1": "^5.1.9",
+    "readable-stream": "^2.3.8",
+    "safe-buffer": "^5.2.1"
+  }
+}

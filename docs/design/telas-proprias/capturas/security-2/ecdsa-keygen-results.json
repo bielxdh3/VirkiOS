@@ -1,0 +1,16 @@
+[
+  {
+    "vp": "desktop",
+    "insecureContext": true,
+    "publicKeyHead": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTIt",
+    "privateKeyFirstLine": "-----BEGIN OPENSSH PRIVATE KEY-----",
+    "problems": []
+  },
+  {
+    "vp": "mobile",
+    "insecureContext": true,
+    "publicKeyHead": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTIt",
+    "privateKeyFirstLine": "-----BEGIN OPENSSH PRIVATE KEY-----",
+    "problems": []
+  }
+]

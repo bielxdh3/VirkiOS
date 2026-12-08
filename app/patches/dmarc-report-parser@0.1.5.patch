@@ -1,0 +1,34 @@
+diff --git a/dist/dmarc-feedback-schema.d.ts b/dist/dmarc-feedback-schema.d.ts
+index 3513a49..f9fb6b2 100644
+--- a/dist/dmarc-feedback-schema.d.ts
++++ b/dist/dmarc-feedback-schema.d.ts
+@@ -1,5 +1,5 @@
+-import { ZodEffects, z } from "zod";
+-declare const RecordType: ZodEffects<z.ZodTypeAny, {
++import { z } from "zod";
++declare const RecordType: z.ZodType<{
+     row: {
+         sourceIp: string;
+         count: number;
+@@ -32,7 +32,7 @@ declare const RecordType: ZodEffects<z.ZodTypeAny, {
+         }[] | undefined;
+     };
+ }, any>;
+-export declare const DmarcFeedbackSchema: ZodEffects<z.ZodTypeAny, {
++export declare const DmarcFeedbackSchema: z.ZodType<{
+     policyPublished: {
+         domain: string;
+         p: "none" | "quarantine" | "reject";
+diff --git a/dist/dmarc-feedback-schema.js b/dist/dmarc-feedback-schema.js
+index 8d7da9d..6f9973a 100644
+--- a/dist/dmarc-feedback-schema.js
++++ b/dist/dmarc-feedback-schema.js
+@@ -58,7 +58,7 @@ const PolicyEvaluatedType = zodToCamelCase(zod_1.z.object({
+     spf: singleItem(DMARCResultType),
+     reason: zod_1.z.array(PolicyOverrideReason).optional(),
+ }));
+-const IPAddress = zod_1.z.string().ip();
++const IPAddress = zod_1.z.union([zod_1.z.ipv4(), zod_1.z.ipv6(), zod_1.z.string().refine((v) => zod_1.z.ipv6().safeParse(/^(fe80:[0-9a-fA-F:]*)%[0-9a-zA-Z]+$/.exec(v)?.[1]).success)]);
+ const RowType = zodToCamelCase(zod_1.z.object({
+     source_ip: singleItem(IPAddress),
+     count: singleItem(zod_1.z.coerce.number().int()),

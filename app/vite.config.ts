@@ -301,9 +301,6 @@ export default defineConfig({
       '@huggingface/transformers/dist': fileURLToPath(
         new URL('./node_modules/@huggingface/transformers/dist', import.meta.url),
       ),
-      'webcrypto-liner-shim': !process.env.VERCEL
-        ? 'webcrypto-liner-shim'
-        : fileURLToPath(new URL('./src/_empty.ts', import.meta.url)),
     },
   },
   define: {
@@ -370,7 +367,6 @@ export default defineConfig({
       'onnxruntime-web',
       'unpdf',
       'unpdf/pdfjs',
-      ...(process.env.VERCEL ? ['webcrypto-liner-shim'] : []),
     ], // optionally specify dependency name
   },
   server: {

@@ -4,8 +4,8 @@ import World from '~icons/tabler/world';
 
 import ArrowLeft from '~icons/tabler/arrow-left';
 import { useRoute, useRouter } from 'vue-router';
-import { useHead } from '@vueuse/head';
-import type { HeadObject } from '@vueuse/head';
+import { useHead } from '@unhead/vue';
+import type { ReactiveHead } from '@unhead/vue';
 
 // Async: keeps markdown-it (~50 KB gzip with its dependency tree) out of the
 // startup bundle; it loads with the first tool page instead.
@@ -27,7 +27,7 @@ const router = useRouter();
 // A downloaded page is just the tool: no top bar, no way "back" to the portal.
 const standalone = isStandalone();
 
-const head = computed<HeadObject>(() => ({
+const head = computed<ReactiveHead>(() => ({
   title: `${route.meta.name} - Virki OS`,
   meta: [
     {

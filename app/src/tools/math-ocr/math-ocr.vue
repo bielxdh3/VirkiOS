@@ -15,7 +15,7 @@ const latexResult = computedAsync(async () => {
   } catch (e: any) {
     return e.toString();
   }
-});
+}, '');
 
 async function onUpload(file: File) {
   if (file) {
@@ -78,7 +78,7 @@ async function ocr(file: File) {
       <div style="text-align: center">
         <katex-element
           v-if="!ocrInProgress"
-          :expression="latexResult?.replace(/\$\$$|^\$\$/g, '')"
+          :expression="latexResult.replace(/\$\$$|^\$\$/g, '')"
           :throw-on-error="false"
           :strict="false"
         />
