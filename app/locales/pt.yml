@@ -12006,6 +12006,107 @@ tools:
       time-range:
         what: "o trecho escrito não é um intervalo de tempo."
         todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15. Para ir até o final, deixe o fim vazio: 0 -"
+  # Task 11
+  image-change-colors:
+    title: "Trocar cores da imagem"
+    description: "Troca uma cor da imagem por outra, ou deixa essa cor transparente."
+    action: "Trocar cor"
+    running: "Trocando a cor"
+    kind: "imagem"
+    options:
+      fromColor:
+        label: "Cor para trocar"
+      fromTransparent:
+        label: "Trocar as partes transparentes"
+        hint: "Marcado, a cor acima não é usada."
+      similarity:
+        label: "Semelhança (%)"
+        hint: "Quanto maior, mais tons parecidos entram na troca."
+      toColor:
+        label: "Cor nova"
+      toTransparent:
+        label: "Deixar transparente"
+        hint: "Marcado, a cor nova não é usada. Um JPG sai como PNG."
+  image-opacity:
+    title: "Mudar a opacidade da imagem"
+    description: "Deixa a imagem inteira mais transparente, ou pinta um degradê de cor por cima dela."
+    action: "Aplicar opacidade"
+    running: "Aplicando a opacidade"
+    kind: "imagem"
+    options:
+      opacity:
+        label: "Opacidade"
+        hint: "Imagem toda: 0 é totalmente transparente e 1 é totalmente opaco. Degradê: é a força da cor pintada por cima; 0 não muda nada e nenhuma parte fica transparente."
+      mode:
+        label: "Como aplicar"
+        values:
+          solid: "Imagem toda"
+          gradient: "Degradê"
+      backgroundMode:
+        label: "Fundo"
+        values:
+          transparent: "Transparente"
+          color: "Cor"
+      backgroundColor:
+        label: "Cor do fundo"
+        hint: "Usada quando o fundo é uma cor. No degradê, é a cor do próprio degradê."
+      gradientType:
+        label: "Tipo de degradê"
+        hint: "Só vale no modo Degradê."
+        values:
+          linear: "Linear"
+          radial: "Circular"
+      gradientDirection:
+        label: "Direção do degradê circular"
+        hint: "Só vale no modo Degradê, com o tipo Circular."
+        values:
+          inside-out: "De dentro para fora"
+          outside-in: "De fora para dentro"
+      areaLeft:
+        label: "Distância da esquerda"
+        hint: "A área só vale no modo Degradê."
+      areaTop:
+        label: "Distância do topo"
+      areaWidth:
+        label: "Largura da área"
+        hint: "0 usa a largura da imagem."
+      areaHeight:
+        label: "Altura da área"
+        hint: "0 usa a altura da imagem."
+    advanced:
+      gradient: "Degradê"
+      area: "Área do degradê"
+  image-transparent:
+    title: "Criar PNG transparente"
+    description: "Apaga uma cor da imagem, como o fundo branco, e deixa essa parte transparente."
+    action: "Deixar transparente"
+    running: "Apagando a cor"
+    kind: "imagem"
+    options:
+      color:
+        label: "Cor para apagar"
+      tolerance:
+        label: "Tolerância (%)"
+        hint: "Quanto maior, mais tons parecidos somem."
+  video-crop:
+    title: "Recortar vídeo"
+    description: "Corta as bordas do vídeo e guarda só a área que você marcar. O resultado é um MP4."
+    action: "Recortar"
+    running: "Recortando"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-picture:
+        what: "Este arquivo não tem imagem para recortar. Ele parece ser só áudio."
+        todo: "Escolha um arquivo de vídeo."
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
@@ -12148,6 +12249,9 @@ vkParts:
     cancel: Cancelar
     running: "{action} {n} de {total}…"
     addFile: "Adicione um {kind} para começar."
+    # Nouns the line above does not agree with.
+    addFileKind:
+      imagem: Adicione uma imagem para começar.
     estimate: "{from} → cerca de {to}"
     unlock: Desbloqueie o arquivo para continuar.
     needPassword: "{n} arquivo precisa de senha | {n} arquivos precisam de senha"

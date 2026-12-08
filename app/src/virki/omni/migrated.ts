@@ -63,6 +63,11 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/video/resize': '/video-resize',
   '/omni/video/rotate': '/video-rotate',
   '/omni/video/trim': '/video-trim',
+  // Task 11
+  '/omni/image-generic/change-colors': '/image-change-colors',
+  '/omni/image-generic/change-opacity': '/image-opacity',
+  '/omni/image-generic/create-transparent': '/image-transparent',
+  '/omni/video/crop-video': '/video-crop',
 };
 
 function migratePath(path: string): string {

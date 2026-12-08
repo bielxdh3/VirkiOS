@@ -12,6 +12,7 @@ import { resetToasts, useToasts } from '../kit/toasts';
 import { fakeConfig, fakeMessages } from './fake-tool';
 import TemplateArquivos from './TemplateArquivos.vue';
 import TemplateJuntar from './TemplateJuntar.vue';
+import TemplateVisual from './TemplateVisual.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DataTable from './parts/DataTable.vue';
 import DropZone from './parts/DropZone.vue';
@@ -219,6 +220,7 @@ it('table cells carry no tooltip component and keep the full value on hover', as
 describe.each([
   ['arquivos', TemplateArquivos],
   ['juntar', TemplateJuntar],
+  ['visual', TemplateVisual],
 ])('the one-time engine download (%s)', (template, component) => {
   let finish: (response: Response) => void = () => {};
   const button = (name: string) => document.querySelector<HTMLButtonElement>(`[data-test="${name}"]`)!;
@@ -233,6 +235,7 @@ describe.each([
       init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
     })));
     const run = async (input: { id: string }) => ({ id: input.id, status: 'ok' as const, name: 'x.pdf', blob: new Blob(['x']) });
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
     open(component, { config: fakeConfig({ template: template as 'juntar', engine: 'qpdf', run }) });
     w!.findComponent(DropZone).vm.$emit('files', [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')]);
     await wait();

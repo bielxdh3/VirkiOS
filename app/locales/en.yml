@@ -11871,6 +11871,107 @@ tools:
       time-range:
         what: "the part you typed is not a time range."
         todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15. To go to the end, leave the end empty: 0 -"
+  # Task 11
+  image-change-colors:
+    title: "Change image colors"
+    description: "Replaces one color of the image with another, or makes that color transparent."
+    action: "Change color"
+    running: "Changing the color"
+    kind: "image"
+    options:
+      fromColor:
+        label: "Color to replace"
+      fromTransparent:
+        label: "Replace the transparent parts"
+        hint: "When ticked, the color above is not used."
+      similarity:
+        label: "Similarity (%)"
+        hint: "The higher it is, the more similar shades are replaced."
+      toColor:
+        label: "New color"
+      toTransparent:
+        label: "Make it transparent"
+        hint: "When ticked, the new color is not used. A JPG comes out as PNG."
+  image-opacity:
+    title: "Change image opacity"
+    description: "Makes the whole image more see-through, or paints a color gradient over it."
+    action: "Apply opacity"
+    running: "Applying the opacity"
+    kind: "image"
+    options:
+      opacity:
+        label: "Opacity"
+        hint: "Whole image: 0 is fully transparent and 1 is fully opaque. Gradient: it is the strength of the color painted on top; 0 changes nothing and no part becomes transparent."
+      mode:
+        label: "How to apply"
+        values:
+          solid: "Whole image"
+          gradient: "Gradient"
+      backgroundMode:
+        label: "Background"
+        values:
+          transparent: "Transparent"
+          color: "Color"
+      backgroundColor:
+        label: "Background color"
+        hint: "Used when the background is a color. In a gradient, it is the color of the gradient itself."
+      gradientType:
+        label: "Gradient type"
+        hint: "Only used in Gradient mode."
+        values:
+          linear: "Linear"
+          radial: "Circular"
+      gradientDirection:
+        label: "Circular gradient direction"
+        hint: "Only used in Gradient mode, with the Circular type."
+        values:
+          inside-out: "Inside out"
+          outside-in: "Outside in"
+      areaLeft:
+        label: "Distance from the left"
+        hint: "The area is only used in Gradient mode."
+      areaTop:
+        label: "Distance from the top"
+      areaWidth:
+        label: "Area width"
+        hint: "0 uses the width of the image."
+      areaHeight:
+        label: "Area height"
+        hint: "0 uses the height of the image."
+    advanced:
+      gradient: "Gradient"
+      area: "Gradient area"
+  image-transparent:
+    title: "Create transparent PNG"
+    description: "Erases one color of the image, such as a white background, and leaves that part transparent."
+    action: "Make transparent"
+    running: "Erasing the color"
+    kind: "image"
+    options:
+      color:
+        label: "Color to erase"
+      tolerance:
+        label: "Tolerance (%)"
+        hint: "The higher it is, the more similar shades disappear."
+  video-crop:
+    title: "Crop video"
+    description: "Trims the edges of the video and keeps only the area you mark. The result is an MP4."
+    action: "Crop"
+    running: "Cropping"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-picture:
+        what: "This file has no picture to crop. It seems to be audio only."
+        todo: "Choose a video file."
 analogSignalConverter:
   texts:
     title-input: Input
@@ -11994,6 +12095,9 @@ vkParts:
     cancel: Cancel
     running: "{action} {n} of {total}…"
     addFile: "Add a {kind} to start."
+    # Nouns the line above does not agree with.
+    addFileKind:
+      image: Add an image to start.
     estimate: "{from} → about {to}"
     unlock: Unlock the file to continue.
     needPassword: "{n} file needs a password | {n} files need a password"
