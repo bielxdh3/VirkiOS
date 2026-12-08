@@ -110,6 +110,8 @@ const [signOutput, signError] = computedCatch(
           <c-input-text
             v-model:value="signPrivateKeyPassphrase"
             :label="t('tools.rsa-ecdsa-signing.texts.label-your-private-key-password')"
+            type="password"
+            autocomplete="new-password"
             clearable
             raw-text
           />

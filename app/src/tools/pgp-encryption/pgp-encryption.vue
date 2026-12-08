@@ -149,6 +149,8 @@ function isWindowSecureContext() {
             <c-input-text
               v-model:value="cryptPrivateKeyPassphrase"
               :label="t('tools.pgp-encryption.texts.label-your-private-key-password')"
+              type="password"
+              autocomplete="new-password"
               clearable
               raw-text
             />
@@ -208,6 +210,8 @@ function isWindowSecureContext() {
           <c-input-text
             v-model:value="decryptPrivateKeyPassphrase"
             :label="t('tools.pgp-encryption.texts.label-your-private-key-password')"
+            type="password"
+            autocomplete="new-password"
             clearable
             raw-text
           />
