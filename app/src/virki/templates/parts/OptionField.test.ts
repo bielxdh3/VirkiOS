@@ -62,3 +62,12 @@ describe('OptionField: second file', () => {
     expect(w.get('input[type="file"]').attributes('accept')).toBe('audio/*');
   });
 });
+
+describe('OptionField: an emptied number field', () => {
+  it('shows no English default placeholder', async () => {
+    const w = mountField({ kind: 'number', key: 'k' }, null);
+    await nextTick();
+    expect(w.get('input').attributes('placeholder')).toBe('');
+    w.unmount();
+  });
+});

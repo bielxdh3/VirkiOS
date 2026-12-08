@@ -68,6 +68,11 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/image-generic/change-opacity': '/image-opacity',
   '/omni/image-generic/create-transparent': '/image-transparent',
   '/omni/video/crop-video': '/video-crop',
+  // Task 10
+  '/omni/image-generic/compress': '/image-compress',
+  '/omni/image-generic/rotate': '/image-rotate',
+  '/omni/image-generic/split-to-pages': '/image-to-pdf-pages',
+  '/omni/pdf/pdf-to-epub': '/pdf-to-epub',
 };
 
 function migratePath(path: string): string {
