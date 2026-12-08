@@ -51,6 +51,8 @@ const warn = computed(() => {
 
 const placeholder = computed(() => (te(`${base.value}.placeholder`) ? t(`${base.value}.placeholder`) : ''));
 const set = (value: unknown) => emit('update:modelValue', value);
+// The Portuguese hints write "0,5". Without this the field takes it and then silently goes back to the old number.
+const parseNumber = (text: string) => (text.trim() === '' ? null : Number(text.replace(',', '.')));
 const str = computed(() => (props.modelValue == null ? '' : String(props.modelValue)));
 const file = ref<HTMLInputElement>();
 const second = computed(() => (props.modelValue instanceof File ? props.modelValue.name : ''));
@@ -127,18 +129,18 @@ const patchDate = (root: HTMLElement) => root.querySelector('.n-input')?.setAttr
     <span v-else-if="option.kind === 'toggle'" :id="labelId" class="vk-sr">{{ label }}</span>
 
     <n-input v-if="option.kind === 'text'" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
-    <n-input v-else-if="option.kind === 'textarea'" type="textarea" :value="str" v-label-focusable="labelId" @update:value="set" />
-    <div v-else-if="option.kind === 'password'" v-patch-dom="patchPassword"><n-input type="password" show-password-on="click" :value="str" v-label-focusable="labelId" @update:value="set" /></div>
-    <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" v-label-focusable="labelId" @update:value="set" />
+    <n-input v-else-if="option.kind === 'textarea'" type="textarea" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
+    <div v-else-if="option.kind === 'password'" v-patch-dom="patchPassword"><n-input type="password" show-password-on="click" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" /></div>
+    <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
     <div v-else-if="option.kind === 'number'" v-patch-dom="patchNumber" class="vk-field-row">
-      <n-input-number :value="(modelValue as number | null) ?? null" :min="option.min" :max="option.max" :step="option.step" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
+      <n-input-number :value="(modelValue as number | null) ?? null" :parse="parseNumber" :placeholder="placeholder" :min="option.min" :max="option.max" :step="option.step" v-label-focusable="labelId" @update:value="set" />
       <span v-if="option.unit" class="vk-unit">{{ option.unit }}</span>
     </div>
     <SelectField v-else-if="option.kind === 'select'" :label-id="labelId" :value="str" :options="choices" @update:value="set" />
     <VkSegmented v-else-if="option.kind === 'segmented'" :model-value="str" :options="choices" :label="label" @update:model-value="set" />
     <n-slider v-else-if="option.kind === 'range'" v-label-focusable="labelId" :value="Number(modelValue ?? option.min)" :min="option.min" :max="option.max" :step="option.step ?? 1" @update:value="set" />
     <div v-else-if="option.kind === 'color'" v-label-focusable.trigger="labelId"><n-color-picker :value="str || null" :show-alpha="false" @update:value="set" /></div>
-    <div v-else-if="option.kind === 'datetime'" v-patch-dom="patchDate"><n-date-picker v-label-focusable="labelId" type="datetime" :value="typeof modelValue === 'number' ? modelValue : null" @update:value="set" /></div>
+    <div v-else-if="option.kind === 'datetime'" v-patch-dom="patchDate"><n-date-picker v-label-focusable="labelId" type="datetime" :value="typeof modelValue === 'number' ? modelValue : null" :placeholder="placeholder" @update:value="set" /></div>
     <div v-else-if="option.kind === 'secondFile'" class="vk-field-row">
       <n-button :aria-labelledby="`${labelId} ${labelId}-choose`" :aria-describedby="`${labelId}-file`" @click="file?.click()"><span :id="`${labelId}-choose`">{{ t('vkParts.field.chooseFile') }}</span></n-button>
       <span :id="`${labelId}-file`" class="vk-unit">{{ second || t('vkParts.field.noFile') }}</span>

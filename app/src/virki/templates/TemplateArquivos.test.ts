@@ -316,3 +316,39 @@ describe('TemplateArquivos', () => {
     expect(w.find('[data-test="download-one"]').exists()).toBe(true);
   });
 });
+
+describe('TemplateArquivos: after a failed run', () => {
+  // Fails with the default option and works with the other one.
+  const run = async (i: VkInput, o: Record<string, unknown>): Promise<VkItemResult> => (o.nivel === 'leve'
+    ? { id: i.id, status: 'error', error: { code: 'opcao' } }
+    : { id: i.id, status: 'ok', name: 'bom.pdf', blob: new Blob(['x']) });
+  const fail = async () => {
+    w = mountIt(fakeConfig({ run, errors: ['opcao', 'quebrado'] }));
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+  };
+
+  it('changing an option lets the failed file run again', async () => {
+    await fail();
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    expect(button('rerun').attributes('disabled')).toBeUndefined();
+    await button('rerun').trigger('click');
+    await flushPromises();
+    expect(rows()[0].attributes('data-status')).toBe('done');
+  });
+
+  it('a mistake in an option is not reported as an unreadable file', async () => {
+    await fail();
+    expect(rows()[0].text()).toContain('confira o nível');
+    expect(rows()[0].text()).not.toContain('não deu para ler');
+    expect(w.get('[data-test="failed"]').text()).toBe('Corrija a opção e rode de novo.');
+  });
+
+  it('a mistake in an option is not spoken as an unreadable file either', async () => {
+    await fail();
+    const spoken = w.get('[data-test="run-status"]').text();
+    expect(spoken).toContain('Corrija a opção e rode de novo.');
+    expect(spoken).not.toContain('não pôde ser lido');
+  });
+});

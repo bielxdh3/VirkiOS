@@ -35,6 +35,13 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/list/truncate': '/list-truncate',
   '/omni/list/unwrap': '/list-unwrap',
   '/omni/list/wrap': '/list-wrap',
+  // Task 8
+  '/omni/converters/audio-converter': '/audio-converter',
+  '/omni/audio/change-speed': '/audio-speed',
+  '/omni/audio/extract-audio': '/extract-audio',
+  '/omni/audio/loop': '/audio-loop',
+  '/omni/audio/merge-audio': '/merge-audio',
+  '/omni/audio/trim': '/audio-trim',
   // Task 4
   '/omni/string/censor': '/censor-words',
   '/omni/string/create-palindrome': '/create-palindrome',

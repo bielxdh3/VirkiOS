@@ -5,6 +5,8 @@ export { explainError, useExplain };
 export type { Explanation };
 
 interface Explanation {
+  /** Short label for the file row, only for errors that are not about the file (`errors.<code>.tag`). */
+  tag?: string;
   what: string;
   todo: string;
   /** Technical text for "Copiar detalhes técnicos". */
@@ -19,6 +21,7 @@ function explainError(t: (key: string) => string, te: (key: string) => boolean, 
   const code = error?.code ?? 'falha';
   const known = te(`tools.${toolId}.errors.${code}.what`);
   return {
+    tag: te(`tools.${toolId}.errors.${code}.tag`) ? t(`tools.${toolId}.errors.${code}.tag`) : undefined,
     what: known ? t(`tools.${toolId}.errors.${code}.what`) : t('vkParts.error.what'),
     todo: known ? t(`tools.${toolId}.errors.${code}.todo`) : t('vkParts.error.todo'),
     details: error?.details === undefined ? code : String(error.details),

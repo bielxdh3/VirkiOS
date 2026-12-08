@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   busy: boolean;
+  /** How far a long run is, said instead of "started" once it is known. */
+  progress?: string;
   /** What is being downloaded before the run can start. */
   loading?: string;
   /** A result for the current input and options is on screen. */
@@ -21,7 +23,7 @@ const status = computed(() => {
     return props.loading;
   }
   if (props.busy) {
-    return props.live ? '' : t('vkParts.status.running');
+    return props.live ? '' : props.progress || t('vkParts.status.running');
   }
   return [props.done ? t('vkParts.status.ready') : '', ...(props.notes ?? [])].filter(Boolean).join(' ');
 });

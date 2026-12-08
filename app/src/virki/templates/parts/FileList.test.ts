@@ -139,3 +139,12 @@ describe('FileList', () => {
     w.unmount();
   });
 });
+
+describe('FileList sizes', () => {
+  it('shows a bigger result as growth, and no percentage when the size did not change', async () => {
+    const { w } = await mountList([item(1, { status: 'done', sizeAfter: 2 * 1024 * 1024 }), item(2, { status: 'done', sizeAfter: 2 * 1024 * 1024 })]);
+    expect(w.get('[data-file-id="f1"]').text()).toContain('+100%');
+    expect(w.get('[data-file-id="f1"]').text()).not.toContain('−');
+    expect(w.get('[data-file-id="f2"]').text()).not.toContain('%');
+  });
+});

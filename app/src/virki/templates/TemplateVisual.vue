@@ -170,10 +170,11 @@ function cancel() {
 }
 
 // Long runs (video) show how far they are, in steps of 10%.
-const running = computed(() => {
+const progress = computed(() => {
   const step = Math.floor(Math.min(1, job.progress.value) * 10) * 10;
-  return step > 0 ? `${tool('running')} (${step}%)` : tool('running');
+  return step > 0 ? `${tool('running')} (${step}%)` : '';
 });
+const running = computed(() => progress.value || tool('running'));
 
 // The eyedropper's message is about one click: any later change or result replaces it.
 watch([values, () => job.result.value], () => (pickProblem.value = null));
@@ -293,7 +294,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       @cancel="cancel"
       @download-one="job.save"
     />
-    <RunStatus :busy="config.live ? updating : job.busy.value" :loading="engineNote" :done="job.ok.value && !job.stale.value" :error="failure" :live="config.live" />
+    <RunStatus :busy="config.live ? updating : job.busy.value" :loading="engineNote" :progress="progress" :done="job.ok.value && !job.stale.value" :error="failure" :live="config.live" />
   </ToolPanel>
 </template>
 

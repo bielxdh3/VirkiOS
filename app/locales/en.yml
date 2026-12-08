@@ -12127,6 +12127,164 @@ tools:
       bad-pdf:
         what: "Virki could not read this PDF. It may be damaged or incomplete."
         todo: "open the file to check it, download it again or choose another one."
+  # Task 8
+  audio-converter:
+    title: "Convert audio"
+    description: "Change the format of an audio file: MP3, AAC, OGG, WAV or FLAC."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          ogg: "OGG"
+          wav: "WAV"
+          flac: "FLAC"
+    same:
+      what: "this file is already in the chosen format, so there is nothing to convert."
+      todo: "choose another output format. If that was the one you wanted, the download gives you the original."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-speed:
+    title: "Change audio speed"
+    description: "Make audio faster or slower without changing the pitch."
+    action: "Change speed"
+    running: "Changing speed"
+    kind: "file"
+    options:
+      speed:
+        label: "New speed"
+        hint: "2 plays twice as fast; 0.5 plays at half speed."
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      invalid-speed:
+        tag: "check the speed"
+        what: "the speed is empty or not greater than zero."
+        todo: "fill in the new speed field, for example 2 for twice as fast."
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  extract-audio:
+    title: "Extract audio from video"
+    description: "Take only the sound of a video and save it as AAC, MP3 or WAV."
+    action: "Extract audio"
+    running: "Extracting audio"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        hint: "AAC copies the sound without converting. If it fails, choose MP3."
+        values:
+          aac: "AAC"
+          mp3: "MP3"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-loop:
+    title: "Loop audio"
+    description: "Make one file with the same audio repeated back to back."
+    action: "Loop"
+    running: "Looping"
+    kind: "file"
+    options:
+      loops:
+        label: "How many times the audio plays"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  merge-audio:
+    title: "Merge audio"
+    description: "Join several audio files into one, in the order of the list."
+    action: "Merge"
+    running: "Merging"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-trim:
+    title: "Trim audio"
+    description: "Keep only the part between the start and end you choose."
+    action: "Trim"
+    running: "Trimming"
+    kind: "file"
+    options:
+      startTime:
+        label: "Start of the part"
+        hint: "Hours, minutes and seconds. Example: 00:00:30"
+      endTime:
+        label: "End of the part"
+        hint: "Hours, minutes and seconds. Example: 00:01:30"
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      invalid-time:
+        tag: "check the times"
+        what: "the start or the end is not a valid time, or the end does not come after the start."
+        todo: "write both like 00:01:30, with the end later than the start."
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 analogSignalConverter:
   texts:
     title-input: Input
@@ -12262,6 +12420,7 @@ vkParts:
     downloadAll: Download all
     downloadZip: Download as .zip
     newOnes: "{action} the new ones"
+    checkOptions: "Fix the option and run again."
     failed: "{n} file could not be read | {n} files could not be read"
   drop:
     prompt: Drag files here or
