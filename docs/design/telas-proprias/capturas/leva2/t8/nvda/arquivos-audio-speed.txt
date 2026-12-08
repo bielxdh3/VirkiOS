@@ -1,0 +1,170 @@
+## open /audio-speed
+Speaking ['Carregando página']
+Speaking ['Carregamento concluído']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador - Perfil 1 — Microsoft\u200b Edge', 'janela']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador']
+Speaking ['Avisos']
+
+# Start from the tool title (focus placed there by script), then keyboard only
+
+## Tab
+Speaking ['Adicionar aos favoritos', 'botão']
+
+## Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose musica.wav
+Speaking ['Arquivo adicionado: musica.wav ']
+
+## Tab
+Speaking ['Arquivos', 'lista', 'com 1 item', 'Remover musica.wav', 'botão', 'Remover']
+
+## Tab
+Speaking ['Nova velocidade', 'botão de rotação', 'editável', '2 deixa duas vezes mais rápido; 0,5 deixa na metade da velocidade.', 'selecionado 2']
+
+# Option mistake: empty the speed field
+
+## Ctrl+A
+
+## Backspace
+Speaking [' desselecionado']
+
+## Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Tab
+Speaking ['Mudar velocidade', 'botão']
+
+## Enter
+Speaking ['O que aconteceu: a velocidade está vazia ou não é maior que zero. O que fazer: preencha o campo Nova velocidade, por exemplo 2 para o dobro. ']
+Speaking ['Corrija a opção e rode de novo. ']
+Speaking ['Mudar velocidade', 'botão', 'indisponível', 'Corrija a opção e rode de novo.']
+
+## wait for the option mistake
+
+## wait
+
+(focus is on: div | Mudar velocidade
+Corrija a opção e rode )
+
+# Fix it, typing a decimal comma
+
+## Shift+Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Shift+Tab
+Speaking ['Nova velocidade', 'botão de rotação', 'editável', '2 deixa duas vezes mais rápido; 0,5 deixa na metade da velocidade.', 'em branco']
+
+## Ctrl+A
+
+## type "1,5"
+
+## Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Tab
+Speaking ['Mudar velocidade de novo', 'botão']
+
+## Enter
+Speaking ['a velocidade 1 d']
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['Resultado pronto. ']
+Speaking ['Baixar áudio', 'botão']
+
+## wait for the result
+
+(focus is on: button | Baixar áudio)
+
+# Error: add a damaged audio file
+
+## Shift+Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Shift+Tab
+Speaking ['Nova velocidade', 'botão de rotação', 'editável', '2 deixa duas vezes mais rápido; 0,5 deixa na metade da velocidade.', 'selecionado 1.5']
+
+## Shift+Tab
+Speaking ['Não é possível reproduzir a mídia.', 'grupo', 'mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+## Shift+Tab
+Speaking ['sem som', 'botão']
+
+## Shift+Tab
+Speaking ['volume', 'deslizante', '1']
+
+## Shift+Tab
+Speaking ['barra de progressão do áudio', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:02']
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão']
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão', 'tempo decorrido: 0:00', 'barra de progressão do áudio', 'deslizante', 'tempo total: 0:02', '1', 'volume', 'deslizante', 'sem som', 'botão', 'mostrar mais controles de mídia']
+
+## Shift+Tab
+Speaking ['Arquivos', 'lista', 'com 1 item', 'Remover musica.wav', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Baixar musica.wav', 'botão', 'Baixar este arquivo']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose quebrado.wav
+Speaking ['Arquivo adicionado: quebrado.wav ']
+
+## Tab
+Speaking ['Arquivos', 'lista', 'com 2 itens', 'Baixar musica.wav', 'botão', 'Baixar este arquivo']
+
+## Tab
+Speaking ['Remover musica.wav', 'botão', 'Remover']
+
+## Tab
+Speaking ['Remover quebrado.wav', 'botão', 'Remover']
+
+## Tab
+Speaking ['reproduzir', 'botão', 'tempo decorrido: 0:00', 'barra de progressão do áudio', 'deslizante', 'tempo total: 0:02', '1', 'volume', 'deslizante', 'sem som', 'botão', 'mostrar mais controles de mídia']
+
+## Tab
+Speaking ['reproduzir', 'botão']
+
+## Tab
+Speaking ['barra de progressão do áudio', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:02']
+
+## Tab
+Speaking ['volume', 'deslizante', '1']
+
+## Tab
+Speaking ['sem som', 'botão']
+
+## Tab
+Speaking ['mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+## Tab
+Speaking ['Nova velocidade', 'botão de rotação', 'editável', '2 deixa duas vezes mais rápido; 0,5 deixa na metade da velocidade.', 'selecionado 1.5']
+
+## Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Tab
+Speaking ['Baixar áudio', 'botão']
+
+## Tab
+Speaking ['Mudar velocidade os novos', 'botão']
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Arquivos', 'lista', 'com 2 itens', 'le toca.']
+Speaking ['O que aconteceu: o Virki não conseguiu ler este arquivo como vídeo ou áudio. Ele pode estar danificado, incompleto ou ser de outro tipo. O que fazer: abra o arquivo no seu aparelho para conferir se ele toca. Se não tocar, baixe de novo ou escolha outro. ']
+Speaking ['Resultado pronto. 1 arquivo não pôde ser lido ']
+Speaking ['Baixar áudio', 'botão']
+
+## wait for the error
+
+(focus is on: button | Baixar áudio)

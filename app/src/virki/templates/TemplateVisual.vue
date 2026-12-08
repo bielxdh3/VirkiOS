@@ -11,6 +11,7 @@ import CapabilityNotice from './parts/CapabilityNotice.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import CropBox from './parts/CropBox.vue';
 import DropZone from './parts/DropZone.vue';
+import EngineLoader from './parts/EngineLoader.vue';
 import OptionsForm from './parts/OptionsForm.vue';
 import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
@@ -45,12 +46,17 @@ const unplayable = ref(false);
 // Live tools: the user is working on the original (just opened it to crop or pick, or is moving the crop), so a new
 // result must not take it off the screen.
 let stayOnOriginal = false;
+const engineOpen = ref(false);
+// What the screen reader hears while the engine downloads.
+const engineNote = ref('');
+const engineKey = ref(0);
 
 function onFiles(files: File[]) {
   if (beforeUrl.value) {
     URL.revokeObjectURL(beforeUrl.value);
   }
   file.value = files[0];
+  onEngineCancel();
   unreadable.value = false;
   opened.value = false;
   size.value = undefined;
@@ -99,7 +105,8 @@ function pickAt(fx: number, fy: number) {
   }
   picked.value = `#${Array.from(pixel.slice(0, 3), (n) => n.toString(16).padStart(2, '0')).join('')}`;
   stayOnOriginal = false;
-  values.value = { ...values.value, [pickKey]: picked.value };
+  const unticks = props.config.visual?.pickUnticks;
+  values.value = { ...values.value, [pickKey]: picked.value, ...(unticks ? { [unticks]: false } : {}) };
 }
 function onPickClick(event: MouseEvent) {
   const rect = image.value?.getBoundingClientRect();
@@ -119,15 +126,36 @@ const job = useSingleJob({
   signature,
 });
 
+// A tool with an engine shows the download first and runs when it is ready.
+function start() {
+  // A file with sound only has nothing to crop: the tool says so without the engine being downloaded first.
+  const nothingToCrop = video && props.config.visual?.crop && !size.value;
+  if (props.config.engine && !nothingToCrop) {
+    // A new key restarts the loader, so pressing run again retries a failed download.
+    engineKey.value++;
+    engineOpen.value = true;
+    return;
+  }
+  job.run();
+}
+function onEngineCancel() {
+  engineOpen.value = false;
+  engineNote.value = '';
+}
+function onEngineReady() {
+  onEngineCancel();
+  job.run();
+}
+
 // A run in progress is dropped first: `job.run` ignores calls while busy, and the newest change must win.
 const live = useLiveRun(() => {
   job.cancel();
   job.run();
 });
 const ready = computed(() => Boolean(file.value) && opened.value && !unreadable.value && !missing.value.length);
+// A new file: the previous file's run, result and error go with it.
+watch(file, () => job.reset());
 if (props.config.live) {
-  // A new file: the previous file's result must not stand in as its preview.
-  watch(file, () => job.reset());
   watch([signature, ready], () => (ready.value ? live.schedule() : live.cancel()));
   // Only with a crop box: `onFiles` assigns `crop` for every tool, and the others must go on to the result.
   if (props.config.visual?.crop) {
@@ -140,6 +168,13 @@ function cancel() {
   live.cancel();
   job.cancel();
 }
+
+// Long runs (video) show how far they are, in steps of 10%.
+const progress = computed(() => {
+  const step = Math.floor(Math.min(1, job.progress.value) * 10) * 10;
+  return step > 0 ? `${tool('running')} (${step}%)` : '';
+});
+const running = computed(() => progress.value || tool('running'));
 
 // The eyedropper's message is about one click: any later change or result replaces it.
 watch([values, () => job.result.value], () => (pickProblem.value = null));
@@ -165,6 +200,8 @@ const afterIsVideo = computed(() => {
   const type = job.result.value?.blob?.type ?? '';
   return video ? !type.startsWith('image/') : type.startsWith('video/');
 });
+// A file that opened with sound only has no picture: no box to crop it with.
+const croppable = computed(() => Boolean(props.config.visual?.crop) && !(opened.value && !size.value));
 const aspect = computed(() => (size.value ? size.value.w / size.value.h : 16 / 9));
 onUnmounted(() => {
   if (beforeUrl.value) {
@@ -187,7 +224,8 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <DropZone :big="!file" :accept="config.accept" :limits="config.limits" :multiple="false" @files="onFiles" />
 
-    <div v-if="file" class="vk-visual">
+    <!-- A file the browser cannot open leaves only the explanation, never a broken picture or a dead player. -->
+    <div v-if="file && !unreadable" class="vk-visual">
       <div class="vk-stage">
         <!-- Live tools keep the room from the start: the first result must not push the picture from under the pointer. -->
         <div v-if="afterUrl || config.live" ref="compare" class="vk-compare" :class="{ 'vk-compare-waiting': !afterUrl }" data-test="compare">
@@ -198,7 +236,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
           <div v-if="video && config.visual?.crop" class="vk-video-crop">
             <video :src="beforeUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.videoLabel', { name: file.name })" @loadedmetadata="onOpened" @error="unreadable = true" />
             <div class="vk-video-picture">
-              <CropBox v-model="crop" describedby="vk-crop-hint" />
+              <CropBox v-if="croppable" v-model="crop" describedby="vk-crop-hint" />
             </div>
           </div>
           <video v-else-if="video" :src="beforeUrl" controls playsinline preload="metadata" :aria-label="t('vkParts.visual.videoLabel', { name: file.name })" @loadedmetadata="onOpened" @error="unreadable = true" />
@@ -219,7 +257,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       <aside class="vk-side">
         <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
         <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
-        <p v-if="config.visual?.crop" id="vk-crop-hint" class="vk-side-hint">{{ t('vkParts.visual.cropHint') }}</p>
+        <p v-if="croppable" id="vk-crop-hint" class="vk-side-hint">{{ t('vkParts.visual.cropHint') }}</p>
         <template v-if="pickKey">
           <p class="vk-side-hint">{{ t('vkParts.visual.pickHint') }}</p>
           <!-- The live region is always there, so the first colour picked is announced too. -->
@@ -235,11 +273,12 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
     </div>
 
     <CapabilityNotice :missing="missing" />
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @download="engineNote = $event" @fail="engineNote = ''" @ready="onEngineReady" @cancel="onEngineCancel" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <ActionRow
       :action="tool('action')"
-      :running="tool('running')"
+      :running="running"
       :kind="tool('kind')"
       :files="file ? 1 : 0"
       :pending="file && !job.ok.value ? 1 : 0"
@@ -251,11 +290,11 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       :busy="job.busy.value"
       :current="1"
       :total="1"
-      @run="job.run"
+      @run="start"
       @cancel="cancel"
       @download-one="job.save"
     />
-    <RunStatus :busy="config.live ? updating : job.busy.value" :done="job.ok.value && !job.stale.value" :error="failure" :live="config.live" />
+    <RunStatus :busy="config.live ? updating : job.busy.value" :loading="engineNote" :progress="progress" :done="job.ok.value && !job.stale.value" :error="failure" :live="config.live" />
   </ToolPanel>
 </template>
 

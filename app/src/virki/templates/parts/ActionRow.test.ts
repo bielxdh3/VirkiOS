@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createI18n } from 'vue-i18n';
+import en from '../../../../locales/en.yml';
 import ActionRow from './ActionRow.vue';
 import { i18nPlugin, setup } from './test-utils';
 
@@ -70,5 +72,12 @@ describe('ActionRow', () => {
     expect(empty.text()).toContain('Adicione um PDF para começar.');
     const locked = mountRow({ files: 1, locked: 1 });
     expect(locked.get('[data-test="run"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('empty list of pictures: the article agrees with the noun, in both languages', () => {
+    expect(mountRow({ files: 0, kind: 'imagem' }).text()).toContain('Adicione uma imagem para começar.');
+    const english = createI18n({ legacy: false, locale: 'en', messages: { en } } as never);
+    const w = mount(ActionRow, { props: { action: 'Replace', kind: 'image', files: 0 }, global: { plugins: [english] } });
+    expect(w.text()).toContain('Add an image to start.');
   });
 });

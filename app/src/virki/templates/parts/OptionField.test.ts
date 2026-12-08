@@ -62,3 +62,36 @@ describe('OptionField: second file', () => {
     expect(w.get('input[type="file"]').attributes('accept')).toBe('audio/*');
   });
 });
+
+describe('OptionField: an emptied number field', () => {
+  it('shows no English default placeholder', async () => {
+    const w = mountField({ kind: 'number', key: 'k' }, null);
+    await nextTick();
+    expect(w.get('input').attributes('placeholder')).toBe('');
+    w.unmount();
+  });
+});
+
+describe('OptionField: an emptied control shows no English placeholder', () => {
+  it.each(kinds.filter(([name]) => ['text', 'textarea', 'password', 'pageRange', 'timeRange', 'rows', 'number', 'datetime'].includes(name)))('%s', async (_name, option) => {
+    const w = mountField(option, null);
+    await nextTick();
+    expect(w.text()).not.toMatch(/please|select/i);
+    for (const el of w.element.querySelectorAll('input, textarea')) {
+      expect(el.getAttribute('placeholder') ?? '').not.toMatch(/please|select/i);
+    }
+    w.unmount();
+  });
+});
+
+describe('OptionField: a number typed with a decimal comma', () => {
+  it('is read as a decimal, as the Portuguese hints write it', async () => {
+    const w = mountField({ kind: 'number', key: 'k', min: 0.1 }, 2);
+    const input = w.get('input');
+    await input.trigger('focus');
+    await input.setValue('0,5');
+    await input.trigger('blur');
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual([0.5]);
+    w.unmount();
+  });
+});

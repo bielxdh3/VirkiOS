@@ -40,14 +40,22 @@ const props = withDefaults(
     blocked?: boolean;
     /** What to say when files are there but nothing can run yet (default: unlock the file). */
     idleHint?: string;
+    /** Replaces the "files could not be read" summary when the failure is not about the files. */
+    failedText?: string;
   }>(),
-  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, blocked: false, idleHint: undefined, stale: false, busy: false, updating: undefined, current: 0, total: 0, running: undefined, estimate: undefined },
+  { pending: 0, done: 0, failed: 0, locked: 0, files: 0, blocked: false, idleHint: undefined, failedText: undefined, stale: false, busy: false, updating: undefined, current: 0, total: 0, running: undefined, estimate: undefined },
 );
 const emit = defineEmits<{ (e: 'run'): void; (e: 'cancel'): void; (e: 'download-all'): void; (e: 'download-zip'): void; (e: 'download-one'): void }>();
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const root = ref<HTMLElement>();
 useKeepFocus(root, '[data-test^="download"]:not(:disabled)');
+// What an empty list asks for. A tool may bring its own sentence; so may a kind, because one template cannot agree
+// with every noun ("um PDF", "uma imagem").
+const emptyHint = computed(() => {
+  const own = `vkParts.action.addFileKind.${props.kind}`;
+  return props.addHint ?? (te(own) ? t(own) : t('vkParts.action.addFile', { kind: props.kind }));
+});
 // Past this many files browsers block the separate downloads, so the .zip becomes the main button.
 const ZIP_FIRST_ABOVE = 5;
 const zipFirst = computed(() => props.done > ZIP_FIRST_ABOVE);
@@ -76,7 +84,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
 
     <template v-else-if="files === 0">
       <n-button type="primary" disabled data-test="run"><template #icon><Bolt aria-hidden="true" /></template>{{ action }}</n-button>
-      <span class="vk-est vk-muted">{{ addHint ?? t('vkParts.action.addFile', { kind }) }}</span>
+      <span class="vk-est vk-muted">{{ emptyHint }}</span>
     </template>
 
     <template v-else-if="usable === 0">
@@ -113,7 +121,7 @@ const usable = computed(() => props.pending + props.done + props.failed);
       <n-button v-if="!done && !pending" type="primary" disabled data-test="run"><template #icon><Bolt aria-hidden="true" /></template>{{ action }}</n-button>
     </template>
 
-    <span v-if="failed && !busy && !updating && files" class="vk-est vk-warn vk-inline" data-test="failed"><FileAlert aria-hidden="true" /> {{ t('vkParts.action.failed', failed) }}</span>
+    <span v-if="failed && !busy && !updating && files" class="vk-est vk-warn vk-inline" data-test="failed"><FileAlert aria-hidden="true" /> {{ failedText ?? t('vkParts.action.failed', failed) }}</span>
     <span v-if="locked && !busy && usable > 0" class="vk-est vk-warn vk-inline" data-test="locked"><Lock aria-hidden="true" /> {{ t('vkParts.action.needPassword', locked) }}</span>
   </div>
 </template>

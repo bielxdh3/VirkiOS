@@ -35,7 +35,7 @@ const allSaved = computed(() => native.value.length > 0 && native.value.every((t
 
 <style scoped>
 .download-footer { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 32px 0 8px; }
-.download-button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; font: 500 14px inherit; color: var(--vk-text); background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 10px; cursor: pointer; }
+.download-button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; font-family: inherit; font-size: 14px; font-weight: 500; color: var(--vk-text); background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 10px; cursor: pointer; }
 .download-button:hover:not(:disabled) { border-color: var(--vk-brand); color: var(--vk-brand); }
 .download-button:disabled { cursor: not-allowed; color: var(--vk-text-2); opacity: 0.8; }
 .offline-badge { font-size: 12px; font-weight: 600; color: var(--vk-brand); }

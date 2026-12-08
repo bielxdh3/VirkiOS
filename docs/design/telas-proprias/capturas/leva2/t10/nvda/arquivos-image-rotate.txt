@@ -1,0 +1,145 @@
+## open /image-rotate
+Speaking ['Carregando página']
+Speaking ['Abrindo nova janela']
+Speaking ['Ainda carregando']
+Speaking ['Carregamento concluído']
+Speaking ['Carregando página']
+Speaking ['Ainda carregando']
+Speaking ['Carregamento concluído']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador - Perfil 1 — Microsoft\u200b Edge', 'janela']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador']
+Speaking ['Avisos']
+Speaking ['Avisos']
+
+# Start from the tool title (focus placed there by script), then keyboard only
+
+## Tab
+Speaking ['Adicionar aos favoritos', 'botão']
+
+## Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose bandeira.png
+Speaking ['Arquivo adicionado: bandeira.png ']
+
+## Tab
+Speaking ['Arquivos', 'lista', 'com 1 item', 'Remover bandeira.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['Como escolher o ângulo', 'grupo']
+Speaking ['Pronto', 'botão de opção', 'marcado', '1 de 2']
+
+# Free angle
+
+## ArrowRight
+Speaking ['Livre', 'botão de opção', 'marcado', '2 de 2']
+
+## Tab
+Speaking ['Ângulo pronto', 'caixa de combinação', '90 graus', 'recolhido', 'abre lista', 'Vale quando a escolha acima é Pronto.']
+
+## Tab
+Speaking ['Ângulo livre (graus)', 'botão de rotação', 'editável', 'Vale quando a escolha acima é Livre. De -360 a 360, no sentido do relógio.', 'selecionado 90']
+
+# Option mistake: empty the angle
+
+## Ctrl+A
+
+## Backspace
+Speaking [' desselecionado']
+
+## Tab
+Speaking ['Girar', 'botão']
+
+## Enter
+Speaking ['Corrija a opção e rode de novo. ']
+Speaking ['O que aconteceu: o campo do ângulo livre está vazio. O que fazer: digite o ângulo, de -360 a 360, ou escolha um ângulo pronto. ']
+Speaking ['Girar', 'botão', 'indisponível', 'Corrija a opção e rode de novo.']
+
+## wait for the option mistake
+
+## wait
+
+(focus is on: div | Girar
+Corrija a opção e rode de novo.)
+
+# Fix it
+
+## Shift+Tab
+Speaking ['Ângulo livre (graus)', 'botão de rotação', 'editável', 'Vale quando a escolha acima é Livre. De -360 a 360, no sentido do relógio.', 'em branco']
+
+## Ctrl+A
+
+## type "45"
+
+## Tab
+Speaking ['Girar de novo', 'botão']
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['Resultado pronto. ']
+Speaking ['Baixar arquivo', 'botão']
+
+## wait for the result
+
+(focus is on: button | Baixar arquivo)
+
+# Error: add a damaged picture
+
+## Shift+Tab
+Speaking ['Ângulo livre (graus)', 'botão de rotação', 'editável', 'Vale quando a escolha acima é Livre. De -360 a 360, no sentido do relógio.', 'selecionado 45']
+
+## Shift+Tab
+Speaking ['Ângulo pronto', 'caixa de combinação', '90 graus', 'recolhido', 'abre lista', 'Vale quando a escolha acima é Pronto.']
+
+## Shift+Tab
+Speaking ['Como escolher o ângulo', 'grupo']
+Speaking ['Livre', 'botão de opção', 'marcado', '2 de 2']
+
+## Shift+Tab
+Speaking ['Arquivos', 'lista', 'com 1 item', 'Remover bandeira.png', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Baixar bandeira.png', 'botão', 'Baixar este arquivo']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose foto-danificada.png
+Speaking ['Arquivo adicionado: foto-danificada.png ']
+
+## Tab
+Speaking ['Arquivos', 'lista', 'com 2 itens', 'Baixar bandeira.png', 'botão', 'Baixar este arquivo']
+
+## Tab
+Speaking ['Remover bandeira.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['Remover foto-danificada.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['Como escolher o ângulo', 'grupo']
+Speaking ['Livre', 'botão de opção', 'marcado', '2 de 2']
+
+## Tab
+Speaking ['Ângulo pronto', 'caixa de combinação', '90 graus', 'recolhido', 'abre lista', 'Vale quando a escolha acima é Pronto.']
+
+## Tab
+Speaking ['Ângulo livre (graus)', 'botão de rotação', 'editável', 'Vale quando a escolha acima é Livre. De -360 a 360, no sentido do relógio.', 'selecionado 45']
+
+## Tab
+Speaking ['Baixar arquivo', 'botão']
+
+## Tab
+Speaking ['Girar os novos', 'botão']
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Arquivos', 'lista', 'com 2 itens', ' tente d']
+Speaking ['Resultado pronto. 1 arquivo não pôde ser lido ']
+Speaking ['O que aconteceu: o Virki não conseguiu girar esta imagem. Ela pode estar danificada, ser de um formato que o navegador não abre ou ser grande demais. O que fazer: salve a imagem em JPG ou PNG, ou diminua o tamanho dela, e tente de novo. ']
+Speaking ['Baixar arquivo', 'botão']
+
+## wait for the error
+
+(focus is on: button | Baixar arquivo)

@@ -11871,6 +11871,423 @@ tools:
       time-range:
         what: "the part you typed is not a time range."
         todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15. To go to the end, leave the end empty: 0 -"
+  # Task 11
+  image-change-colors:
+    title: "Change image colors"
+    description: "Replaces one color of the image with another, or makes that color transparent."
+    action: "Change color"
+    running: "Changing the color"
+    kind: "image"
+    options:
+      fromColor:
+        label: "Color to replace"
+      fromTransparent:
+        label: "Replace the transparent parts"
+        hint: "When ticked, the color above is not used."
+      similarity:
+        label: "Similarity (%)"
+        hint: "The higher it is, the more similar shades are replaced."
+      toColor:
+        label: "New color"
+      toTransparent:
+        label: "Make it transparent"
+        hint: "When ticked, the new color is not used. A JPG comes out as PNG."
+  image-opacity:
+    title: "Change image opacity"
+    description: "Makes the whole image more see-through, or paints a color gradient over it."
+    action: "Apply opacity"
+    running: "Applying the opacity"
+    kind: "image"
+    options:
+      opacity:
+        label: "Opacity"
+        hint: "Whole image: 0 is fully transparent and 1 is fully opaque. Gradient: it is the strength of the color painted on top; 0 changes nothing and no part becomes transparent."
+      mode:
+        label: "How to apply"
+        values:
+          solid: "Whole image"
+          gradient: "Gradient"
+      backgroundMode:
+        label: "Background"
+        values:
+          transparent: "Transparent"
+          color: "Color"
+      backgroundColor:
+        label: "Background color"
+        hint: "Used when the background is a color. In a gradient, it is the color of the gradient itself."
+      gradientType:
+        label: "Gradient type"
+        hint: "Only used in Gradient mode."
+        values:
+          linear: "Linear"
+          radial: "Circular"
+      gradientDirection:
+        label: "Circular gradient direction"
+        hint: "Only used in Gradient mode, with the Circular type."
+        values:
+          inside-out: "Inside out"
+          outside-in: "Outside in"
+      areaLeft:
+        label: "Distance from the left"
+        hint: "The area is only used in Gradient mode."
+      areaTop:
+        label: "Distance from the top"
+      areaWidth:
+        label: "Area width"
+        hint: "0 uses the width of the image."
+      areaHeight:
+        label: "Area height"
+        hint: "0 uses the height of the image."
+    advanced:
+      gradient: "Gradient"
+      area: "Gradient area"
+  image-transparent:
+    title: "Create transparent PNG"
+    description: "Erases one color of the image, such as a white background, and leaves that part transparent."
+    action: "Make transparent"
+    running: "Erasing the color"
+    kind: "image"
+    options:
+      color:
+        label: "Color to erase"
+      tolerance:
+        label: "Tolerance (%)"
+        hint: "The higher it is, the more similar shades disappear."
+  video-crop:
+    title: "Crop video"
+    description: "Trims the edges of the video and keeps only the area you mark. The result is an MP4."
+    action: "Crop"
+    running: "Cropping"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-picture:
+        what: "This file has no picture to crop. It seems to be audio only."
+        todo: "Choose a video file."
+  # Task 10
+  image-compress:
+    title: "Compress image"
+    description: "Makes one or many images smaller without leaving your browser. Pictures wider or taller than 1920 pixels are scaled down."
+    action: "Compress"
+    running: "Compressing"
+    kind: "file"
+    options:
+      maxFileSizeInMB:
+        label: "Largest size per image (MB)"
+      quality:
+        label: "Quality (%)"
+        hint: "The lower it is, the smaller the file."
+    errors:
+      unsupported-format:
+        what: "Virki does not compress GIF or SVG: a GIF would lose its animation and an SVG would turn into a photo."
+        todo: "choose a JPG, PNG or WebP image."
+      compress-failed:
+        what: "Virki could not compress this image. It may be damaged or in a format the browser cannot open."
+        todo: "open the image on your device to check it, or save it as JPG or PNG and try again."
+  image-rotate:
+    title: "Rotate image"
+    description: "Turns images by the angle you choose. The result is a PNG that keeps transparency (an SVG stays an SVG)."
+    action: "Rotate"
+    running: "Rotating"
+    kind: "file"
+    options:
+      rotateMethod:
+        label: "How to choose the angle"
+        values:
+          Preset: "Preset"
+          Custom: "Custom"
+      presetAngle:
+        label: "Preset angle"
+        hint: "Used when the choice above is Preset."
+        values:
+          "90": "90 degrees"
+          "180": "180 degrees"
+          "270": "270 degrees"
+      customAngle:
+        label: "Custom angle (degrees)"
+        hint: "Used when the choice above is Custom. From -360 to 360, clockwise."
+    errors:
+      no-angle:
+        tag: "check the angle"
+        what: "the custom angle field is empty."
+        todo: "type an angle from -360 to 360, or choose a preset angle."
+      rotate-failed:
+        what: "Virki could not rotate this image. It may be damaged, in a format the browser cannot open, or too large."
+        todo: "save the image as JPG or PNG, or make it smaller, and try again."
+  image-to-pdf-pages:
+    title: "Split image into pages"
+    description: "Cuts a large image, such as a map, into the pages of a PDF so it prints at the right scale."
+    action: "Make PDF"
+    running: "Making PDF"
+    kind: "file"
+    options:
+      pageFormat:
+        label: "Paper size"
+        values:
+          "4A0": "4A0"
+          "2A0": "2A0"
+          "A0": "A0"
+          "A1": "A1"
+          "A2": "A2"
+          "A3": "A3"
+          "A4": "A4"
+          "A5": "A5"
+          "A6": "A6"
+          "A7": "A7"
+          "A8": "A8"
+          "A9": "A9"
+          "A10": "A10"
+          "B0": "B0"
+          "B1": "B1"
+          "B2": "B2"
+          "B3": "B3"
+          "B4": "B4"
+          "B5": "B5"
+          "B6": "B6"
+          "B7": "B7"
+          "B8": "B8"
+          "B9": "B9"
+          "B10": "B10"
+          "C0": "C0"
+          "C1": "C1"
+          "C2": "C2"
+          "C3": "C3"
+          "C4": "C4"
+          "C5": "C5"
+          "C6": "C6"
+          "C7": "C7"
+          "C8": "C8"
+          "C9": "C9"
+          "C10": "C10"
+          "RA0": "RA0"
+          "RA1": "RA1"
+          "RA2": "RA2"
+          "RA3": "RA3"
+          "RA4": "RA4"
+          "SRA0": "SRA0"
+          "SRA1": "SRA1"
+          "SRA2": "SRA2"
+          "SRA3": "SRA3"
+          "SRA4": "SRA4"
+          "Executive": "Executive"
+          "Folio": "Folio"
+          "Legal": "Legal"
+          "Letter": "Letter"
+          "Tabloid": "Tabloid"
+      padding:
+        label: "Margin around each page"
+        hint: "In the unit chosen below."
+      pxPerSquareQuantity:
+        label: "Pixels in the image"
+        hint: "How many pixels of the image cover the number of squares below."
+      squareQuantity:
+        label: "Number of squares"
+        hint: "The grid squares those pixels cover, across or down."
+      unitsPerOneSquare:
+        label: "Printed size of one square"
+        hint: "In the unit chosen below."
+      unitKind:
+        label: "Unit"
+        hint: "Changing the unit puts the margin and the square size back to their defaults."
+        values:
+          pt: "Points"
+          mm: "Millimetres"
+          in: "Inches"
+    errors:
+      bad-image:
+        what: "the browser could not open this image."
+        todo: "save the image as JPG or PNG and try again."
+      bad-scale:
+        tag: "check the numbers"
+        what: "with these numbers there is no piece of the image left to put on a page."
+        todo: "check the pixels, the number and the size of the squares (all above zero) and use a smaller margin."
+      too-many-pages:
+        tag: "check the numbers"
+        what: "with these numbers the PDF would have more than 500 pages."
+        todo: "raise the pixels, lower the number or the size of the squares, or use a smaller image."
+      split-failed:
+        what: "Virki could not build the PDF for this image. It may turn into too many pages for the browser memory."
+        todo: "raise the pixels, lower the square size or use a smaller image."
+  pdf-to-epub:
+    title: "PDF to EPUB"
+    description: "Turns the text of a PDF into an EPUB for e-book readers. Pictures and the page layout are not carried over."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    pageTitle: "Page {n}"
+    errors:
+      no-text:
+        what: "this PDF has no text to put in the book. It is probably made of pictures, like a scanned document."
+        todo: "use a PDF whose text you can select, or run this one through text recognition (OCR) first."
+      bad-pdf:
+        what: "Virki could not read this PDF. It may be damaged or incomplete."
+        todo: "open the file to check it, download it again or choose another one."
+  # Task 8
+  audio-converter:
+    title: "Convert audio"
+    description: "Change the format of an audio file: MP3, AAC, OGG, WAV or FLAC."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          ogg: "OGG"
+          wav: "WAV"
+          flac: "FLAC"
+    same:
+      what: "this file is already in the chosen format, so there is nothing to convert."
+      todo: "choose another output format. If that was the one you wanted, the download gives you the original."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-speed:
+    title: "Change audio speed"
+    description: "Make audio faster or slower without changing the pitch."
+    action: "Change speed"
+    running: "Changing speed"
+    kind: "file"
+    options:
+      speed:
+        label: "New speed"
+        hint: "2 plays twice as fast; 0.5 plays at half speed."
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      invalid-speed:
+        tag: "check the speed"
+        what: "the speed is empty or not greater than zero."
+        todo: "fill in the new speed field, for example 2 for twice as fast."
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  extract-audio:
+    title: "Extract audio from video"
+    description: "Take only the sound of a video and save it as AAC, MP3 or WAV."
+    action: "Extract audio"
+    running: "Extracting audio"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        hint: "AAC copies the sound without converting. If it fails, choose MP3."
+        values:
+          aac: "AAC"
+          mp3: "MP3"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-loop:
+    title: "Loop audio"
+    description: "Make one file with the same audio repeated back to back."
+    action: "Loop"
+    running: "Looping"
+    kind: "file"
+    options:
+      loops:
+        label: "How many times the audio plays"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  merge-audio:
+    title: "Merge audio"
+    description: "Join several audio files into one, in the order of the list."
+    action: "Merge"
+    running: "Merging"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-trim:
+    title: "Trim audio"
+    description: "Keep only the part between the start and end you choose."
+    action: "Trim"
+    running: "Trimming"
+    kind: "file"
+    options:
+      startTime:
+        label: "Start of the part"
+        hint: "Hours, minutes and seconds. Example: 00:00:30"
+      endTime:
+        label: "End of the part"
+        hint: "Hours, minutes and seconds. Example: 00:01:30"
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      invalid-time:
+        tag: "check the times"
+        what: "the start or the end is not a valid time, or the end does not come after the start."
+        todo: "write both like 00:01:30, with the end later than the start."
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 analogSignalConverter:
   texts:
     title-input: Input
@@ -11994,6 +12411,9 @@ vkParts:
     cancel: Cancel
     running: "{action} {n} of {total}…"
     addFile: "Add a {kind} to start."
+    # Nouns the line above does not agree with.
+    addFileKind:
+      image: Add an image to start.
     estimate: "{from} → about {to}"
     unlock: Unlock the file to continue.
     needPassword: "{n} file needs a password | {n} files need a password"
@@ -12003,6 +12423,7 @@ vkParts:
     downloadAll: Download all
     downloadZip: Download as .zip
     newOnes: "{action} the new ones"
+    checkOptions: "Fix the option and run again."
     failed: "{n} file could not be read | {n} files could not be read"
   drop:
     prompt: Drag files here or

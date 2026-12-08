@@ -174,8 +174,24 @@ function onDrop(targetId: string) {
 }
 
 @media (max-width: 640px) {
+  /* Three 44px buttons beside the name leave it a few letters: they go on a second line. */
   .vk-sort-row {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+    padding: 6px 10px;
+  }
+
+  .vk-sort-handle {
+    grid-row: span 2;
+  }
+
+  .vk-sort-label {
+    padding-top: 4px;
+  }
+
+  .vk-sort-acts {
+    grid-column: 2;
+    justify-content: flex-end;
   }
 
   .vk-sort-n,

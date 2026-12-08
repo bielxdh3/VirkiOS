@@ -12,6 +12,7 @@ import { resetToasts, useToasts } from '../kit/toasts';
 import { fakeConfig, fakeMessages } from './fake-tool';
 import TemplateArquivos from './TemplateArquivos.vue';
 import TemplateJuntar from './TemplateJuntar.vue';
+import TemplateVisual from './TemplateVisual.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DataTable from './parts/DataTable.vue';
 import DropZone from './parts/DropZone.vue';
@@ -219,6 +220,7 @@ it('table cells carry no tooltip component and keep the full value on hover', as
 describe.each([
   ['arquivos', TemplateArquivos],
   ['juntar', TemplateJuntar],
+  ['visual', TemplateVisual],
 ])('the one-time engine download (%s)', (template, component) => {
   let finish: (response: Response) => void = () => {};
   const button = (name: string) => document.querySelector<HTMLButtonElement>(`[data-test="${name}"]`)!;
@@ -233,6 +235,7 @@ describe.each([
       init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
     })));
     const run = async (input: { id: string }) => ({ id: input.id, status: 'ok' as const, name: 'x.pdf', blob: new Blob(['x']) });
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
     open(component, { config: fakeConfig({ template: template as 'juntar', engine: 'qpdf', run }) });
     w!.findComponent(DropZone).vm.$emit('files', [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')]);
     await wait();
@@ -279,5 +282,64 @@ describe.each([
     await wait();
     expect(document.activeElement).toBe(button('run'));
     expect(region.textContent).toContain('precisa baixar');
+  });
+});
+
+describe('a number option takes the value while it is typed', () => {
+  // Waiting for blur left the run button disabled while typing, so Tab from the last option went past it.
+  const open_ = async (value: number | null, range: object = { min: -360, max: 360 }) => {
+    open(OptionField, { toolId: 'fake', option: { kind: 'number', key: 'nome', default: 90, ...range }, modelValue: value });
+    await wait();
+    const input = w!.element.querySelector('input')!;
+    input.focus();
+    return input;
+  };
+  const emitted = () => ((w!.emitted('update:modelValue') ?? []) as unknown[][]).map((e) => e[0]);
+  /** Types one character after another, handing each emitted value back as a v-model would. */
+  const typeIn = async (input: HTMLInputElement, text: string) => {
+    for (const character of text) {
+      input.value += character;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (emitted().length) {
+        await w!.setProps({ modelValue: emitted().at(-1) } as never);
+      }
+      await flushPromises();
+    }
+  };
+
+  it('before the field is left', async () => {
+    const input = await open_(null);
+    await typeIn(input, '45');
+    expect(emitted().at(-1)).toBe(45);
+  });
+
+  it.each([['0,5', 0.5], ['1.05', 1.05], ['-15', -15]])('without eating what comes next: %s', async (text, number) => {
+    const input = await open_(null);
+    await typeIn(input, text);
+    expect(emitted().at(-1)).toBe(number);
+    expect(Number(input.value.replace(',', '.'))).toBe(number);
+  });
+
+  it('as empty when it is erased', async () => {
+    const input = await open_(90);
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(emitted().at(-1)).toBeNull();
+  });
+
+  it('but leaves a number outside the limits for the field to correct on leaving', async () => {
+    const input = await open_(null, { min: 10, max: 100 });
+    await typeIn(input, '4');
+    expect(emitted()).toEqual([]);
+    await typeIn(input, '5');
+    expect(emitted()).toEqual([45]);
+  });
+});
+
+describe('an option mistake is not blamed on the file', () => {
+  it.each([['image-rotate', 'no-angle'], ['image-to-pdf-pages', 'bad-scale'], ['image-to-pdf-pages', 'too-many-pages'], ['audio-speed', 'invalid-speed'], ['audio-trim', 'invalid-time']])('%s %s has its own label', (id, code) => {
+    for (const messages of [pt, en] as any[]) {
+      expect(messages.tools[id].errors[code].tag).toBeTruthy();
+    }
   });
 });
