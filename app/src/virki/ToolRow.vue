@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import CategoryIcon from './CategoryIcon.vue';
-import { categoryById, classifyTool } from './taxonomy';
+import { classifyTool } from './taxonomy';
+import { useTaxonomyLabels } from './taxonomy-labels';
 
 const props = defineProps<{
   tool: { name: string; path: string; category: string; rawCategory?: string; description?: string }
   active?: boolean
 }>();
 
+const { categoryLabel, subLabel } = useTaxonomyLabels();
 const classified = computed(() => classifyTool(props.tool));
 const meta = computed(() => {
-  const label = categoryById(classified.value.category).label;
-  return [label, classified.value.subcategory, props.tool.description].filter(Boolean).join(' · ');
+  const label = categoryLabel(classified.value.category);
+  return [label, subLabel(classified.value.subcategory), props.tool.description].filter(Boolean).join(' · ');
 });
 </script>
 

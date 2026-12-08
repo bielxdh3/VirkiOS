@@ -10713,6 +10713,32 @@ tools:
       label-input-key: Tecla de entrada
       placeholder-paste-ssh-key-here: Cole a chave SSH aqui...
       title-output-key: Chave de saída
+  matter-qr-code-decoder:
+    title: Decodificador de QR code Matter
+    description: >-
+      Decodifica um payload de integração Matter (texto de QR code MT:...) em
+      seus componentes: código de pareamento manual, senha, discriminador, IDs
+      de fabricante e de produto, recursos de descoberta e dados opcionais.
+    texts:
+      label-matter-qr-code-payload: Payload do QR code Matter
+      placeholder-matter-qr-code-payload: 'MT:...'
+      hint-qr-code-decoder: 'Só tem a imagem do QR code? Leia o texto dela com o'
+      link-qr-code-decoder: Leitor de QR Code
+      title-device: 'Dispositivo {0}'
+      title-optional-data: Dados opcionais
+      label-manual-pairing-code: Código de pareamento manual
+      label-long-manual-pairing-code: Código de pareamento manual (com ID de fabricante/produto)
+      label-passcode: Senha (PIN de configuração)
+      label-discriminator: Discriminador
+      label-short-discriminator: Discriminador curto
+      label-vendor-id: ID do fabricante
+      label-product-id: ID do produto
+      label-commissioning-flow: Fluxo de comissionamento
+      label-discovery-capabilities: Recursos de descoberta
+      label-version: Versão
+      label-raw-payload: Payload bruto (hex)
+      test-vendor: fabricante de teste
+      none: Nenhum
   # Task 7
   arithmetic-sequence:
     title: "Sequência aritmética"
@@ -12487,6 +12513,50 @@ analogSignalConverter:
     formula-value: valor
     formula-signal: sinal
     column-percent: Faixa
+taxonomy:
+  category:
+    pdf: PDF
+    midia: Vídeo e áudio
+    imagem: Imagem
+    texto: Texto
+    dev: Dev e dados
+    cripto: Cripto
+    rede: Rede
+    ia: IA local
+    calc: Calculadoras e conversores
+  sub:
+    youtube: YouTube
+    audio: Áudio
+    video: Vídeo
+    editar-e-converter: Editar e converter
+    codigos-de-barras-e-qr: Códigos de barras e QR
+    texto: Texto
+    markdown: Markdown
+    json: JSON
+    xml: XML
+    yaml: YAML
+    toml: TOML
+    dados: Dados
+    desenvolvimento: Desenvolvimento
+    docker: Docker
+    web: Web
+    colas: Colas
+    automacao: Automação
+    criptografia: Criptografia
+    forense: Forense
+    rede: Rede
+    transcricao: Transcrição
+    conversores: Conversores
+    data-e-hora: Data e hora
+    matematica-e-financas: Matemática e finanças
+    fisica-e-medidas: Física e medidas
+    geradores: Geradores
+    outros: Outros
+    seguranca: Segurança
+    ocr-e-texto: OCR e texto
+    editar-e-assinar: Editar e assinar
+    converter: Converter
+    organizar: Organizar
 prefs:
   open: Preferências
   title: Preferências

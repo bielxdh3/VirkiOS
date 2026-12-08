@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { createI18n } from 'vue-i18n';
+import pt from '../../locales/pt.yml';
 
 const tools = [
   { name: 'Merge PDF', path: '/pdf/merge-pdf', category: 'PDF', description: 'Juntar PDFs' },
@@ -21,7 +23,7 @@ async function render() {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] });
   await router.push('/');
   const push = vi.spyOn(router, 'push');
-  const w = mount(HomeConsole, { global: { plugins: [router] }, attachTo: document.body });
+  const w = mount(HomeConsole, { global: { plugins: [router, createI18n({ legacy: false, locale: 'pt', messages: { pt } } as never)] }, attachTo: document.body });
   return { w, push };
 }
 

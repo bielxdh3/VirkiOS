@@ -5,12 +5,14 @@ import CategoryIcon from './CategoryIcon.vue';
 import ToolRow from './ToolRow.vue';
 import DownloadButton from './download/DownloadButton.vue';
 import { CATEGORIES, type CategoryId, categoryById, classifyTool } from './taxonomy';
+import { useTaxonomyLabels } from './taxonomy-labels';
 import { useRecentTools } from './recent.store';
 import { useToolStore } from '@/tools/tools.store';
 import { useFlexSearch } from '@/composable/flexSearch';
 import { showcaseApps } from '@/external-tools';
 import IconExternalLink from '~icons/tabler/external-link';
 
+const { categoryLabel, subLabel } = useTaxonomyLabels();
 const router = useRouter();
 const toolStore = useToolStore();
 const recentStore = useRecentTools();
@@ -33,7 +35,7 @@ const categoryMode = ref(false);
 const toolResults = computed(() => searchResult.value.slice(0, 6));
 const categoryResults = computed(() => {
   const q = query.value.trim().toLowerCase();
-  return CATEGORIES.filter((c) => !q || c.label.toLowerCase().includes(q));
+  return CATEGORIES.filter((c) => !q || categoryLabel(c.id).toLowerCase().includes(q));
 });
 type ResultItem = { key: string; to: string; tool?: (typeof toolResults.value)[number]; category?: (typeof CATEGORIES)[number] };
 const results = computed<ResultItem[]>(() =>
@@ -101,7 +103,7 @@ const groups = computed(() => {
 });
 
 function subOf(tool: { path: string; category: string; rawCategory?: string }) {
-  return classifyTool(tool).subcategory;
+  return subLabel(classifyTool(tool).subcategory);
 }
 </script>
 
@@ -133,7 +135,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         <ToolRow v-if="r.tool" :tool="r.tool" :active="i === activeIndex" />
         <div v-else-if="r.category" class="cat-row" :class="{ active: i === activeIndex }">
           <CategoryIcon :category="r.category.id" :size="34" :solid="i === activeIndex" />
-          <span class="cat-name">{{ r.category.label }}</span>
+          <span class="cat-name">{{ categoryLabel(r.category.id) }}</span>
           <span v-if="i === activeIndex" class="vk-enter">Enter</span>
         </div>
       </router-link>
@@ -163,7 +165,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
           borderColor: `color-mix(in srgb, ${g.category.color} 22%, transparent)`,
         }"
       >
-        <div class="group-title" :style="{ color: g.category.color }">{{ g.category.label }}</div>
+        <div class="group-title" :style="{ color: g.category.color }">{{ categoryLabel(g.category.id) }}</div>
         <router-link v-for="tool in g.items" :key="tool.path" :to="tool.path" class="card">
           <CategoryIcon :category="g.category.id" :size="30" solid />
           <div class="card-text">
