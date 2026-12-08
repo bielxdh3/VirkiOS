@@ -104,3 +104,17 @@ describe('csv-to-tsv tool', () => {
     expect(await tool().run('"a",b\n\n#c\n1,2')).toEqual(ok('a\tb\n1\t2'));
   });
 });
+
+describe('csvToTsv with quoted delimiters (Codex finding on #27)', () => {
+  it('keeps a quoted field that contains the delimiter as one column', () => {
+    expect(csvToTsv('Alice,"Paris, France"', ',', '"', '', true, false)).toBe('Alice\tParis, France');
+  });
+
+  it('unescapes doubled quotes inside a quoted field', () => {
+    expect(csvToTsv('"say ""hi""",x', ',', '"', '', true, false)).toBe('say "hi"\tx');
+  });
+
+  it('keeps the spaces the file has around each cell', () => {
+    expect(csvToTsv('a, b\n1,2', ',', '"', '', true, false)).toBe('a\t b\n1\t2');
+  });
+});
