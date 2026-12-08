@@ -75,11 +75,12 @@ export function convertTsvToJson(
   // Filter out comments and empty lines
   const validLines = lines.filter((line) => {
     const trimmedLine = line.trim();
+    // An empty comment marker would match every line (every string starts with ''), so the check applies only when one is set.
     return (
       trimmedLine &&
       (!options.skipEmptyLines ||
         !containsOnlyCustomCharAndSpaces(trimmedLine, options.delimiter)) &&
-      !trimmedLine.startsWith(options.comment)
+      (!options.comment || !trimmedLine.startsWith(options.comment))
     );
   });
 

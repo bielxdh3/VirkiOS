@@ -69,6 +69,12 @@ describe('tsv-to-json tool', () => {
   it('run accepts another separator', async () => {
     expect(await tool().run('a;b\n1;2', { delimiter: ';', indentationType: 'none' })).toEqual(ok('[{"a":1,"b":2}]'));
   });
+
+  it('run keeps the rows when the comment field is cleared', async () => {
+    expect(await tool().run('name\tage\nAlice\t30', { comment: '', indentationType: 'none' })).toEqual(
+      ok('[{"name":"Alice","age":30}]'),
+    );
+  });
 });
 
 describe('tsv-to-json with rows and separators the original did not handle', () => {
@@ -79,5 +85,15 @@ describe('tsv-to-json with rows and separators the original did not handle', () 
   it.each(['^', '\\', ']', '-'])('keeps the rows when the separator is %s', (delimiter) => {
     const input = `a${delimiter}b\n1${delimiter}2\n${delimiter}`;
     expect(convertTsvToJson(input, { ...defaults, delimiter, indentationType: 'none' })).toBe('[{"a":1,"b":2}]');
+  });
+});
+
+describe('tsv-to-json with an empty comment marker (Codex finding on #27)', () => {
+  it('keeps every row when the comment marker is cleared', () => {
+    expect(JSON.parse(convertTsvToJson('name\tage\nAlice\t30', { ...defaults, comment: '' }))).toEqual([{ name: 'Alice', age: 30 }]);
+  });
+
+  it('still drops lines that start with a set comment marker', () => {
+    expect(convertTsvToJson('name\n#skip\nAlice', { ...defaults, indentationType: 'none' })).toBe('[{"name":"Alice"}]');
   });
 });

@@ -149,3 +149,29 @@ describe('change-csv-separator tool', () => {
     expect(await tool().run('a,b\n1,2')).toEqual(ok('a;b\n1;2'));
   });
 });
+
+describe('changeCsvSeparator quotes output cells that need it (Codex finding on #27)', () => {
+  const base: InitialValuesType = {
+    inputSeparator: ',',
+    inputQuoteCharacter: '"',
+    commentCharacter: '#',
+    emptyLines: false,
+    outputSeparator: ';',
+    outputQuoteAll: false,
+    OutputQuoteCharacter: '"',
+  };
+
+  it('quotes a cell that contains the output separator', () => {
+    expect(changeCsvSeparator('name,note\nAlice,"one;two"', base)).toBe('name;note\nAlice;"one;two"');
+  });
+
+  it('quotes a cell with an embedded quote and doubles that quote', () => {
+    expect(changeCsvSeparator('name,note\nAlice,"say ""hi"""', base)).toBe('name;note\nAlice;"say ""hi"""');
+  });
+
+  it('doubles embedded quotes when every output value is quoted', () => {
+    expect(changeCsvSeparator('name,note\nAlice,"say ""hi"""', { ...base, outputQuoteAll: true })).toBe(
+      '"name";"note"\n"Alice";"say ""hi"""',
+    );
+  });
+});

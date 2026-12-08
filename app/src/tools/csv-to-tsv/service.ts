@@ -1,6 +1,8 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/csv/csv-to-tsv/service.ts
 
+import { splitCsvLine } from '../_omni-utils/csv';
+
 // From src/utils/string.ts
 /**
  * unquote a string if properly quoted.
@@ -17,6 +19,25 @@ function unquoteIfQuoted(value: string, quoteCharacter: string): string {
     return value.slice(1, -1); // Remove first and last character
   }
   return value;
+}
+
+/**
+ * Splits one line into cells. A quoted field may hold the delimiter, so the shared
+ * quote-aware parser reads the line. It does not trim, so the cells keep their spaces.
+ * A line whose quotes do not close is not valid CSV: it keeps the plain split on the
+ * delimiter, so its stray quote stays in the output as typed.
+ * @param {string} line - One line of the input.
+ * @param {string} delimiter - The separator of the input.
+ * @param {string} quoteCharacter - The quote character of the input.
+ * @returns {string[]} - The cells of the line.
+ */
+function splitLine(line: string, delimiter: string, quoteCharacter: string): string[] {
+  // Each quote character toggles the quoted state, so an odd count ends inside a quoted field.
+  const endsInsideQuotes = quoteCharacter !== '' && line.split(quoteCharacter).length % 2 === 0;
+  if (endsInsideQuotes) {
+    return line.split(delimiter).map((cell) => unquoteIfQuoted(cell, quoteCharacter));
+  }
+  return splitCsvLine(line, delimiter, quoteCharacter, false);
 }
 
 export function csvToTsv(
@@ -42,11 +63,7 @@ export function csvToTsv(
     if (commentCharacter && line.startsWith(commentCharacter)) {
       return '';
     }
-    const cells = line.split(delimiter);
-    cells.forEach((cell, index) => {
-      cells[index] = unquoteIfQuoted(cell, quoteCharacter);
-    });
-    return cells.join('\t');
+    return splitLine(line, delimiter, quoteCharacter).join('\t');
   });
   // if empty lines is set to true, remove the empty lines
 

@@ -1,6 +1,8 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/string/table-text-converter/service.ts, types.ts; splitCsv from src/utils/csv.ts, parseJsonInput from src/utils/json.ts, escapeMarkup from src/utils/string.ts
 
+import { escapeCsvField } from '../_omni-utils/csv';
+
 export type TableFormat =
   | 'markdown'
   | 'csv'
@@ -394,14 +396,6 @@ export function detectTableFormat(input: string): TableFormat {
 /* -------------------------------------------------------------------------- */
 /* Formatting                                                                 */
 /* -------------------------------------------------------------------------- */
-
-function escapeCsvField(field: string, delimiter: string): string {
-  const needsQuotes =
-    field.includes(delimiter) ||
-    /["\r\n]/.test(field) ||
-    field !== field.trim();
-  return needsQuotes ? `"${field.replace(/"/g, '""')}"` : field;
-}
 
 function toDelimited(rows: TableRows, delimiter: string): string {
   return rows

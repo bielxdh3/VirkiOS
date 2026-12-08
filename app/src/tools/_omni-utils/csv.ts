@@ -6,13 +6,16 @@
  * @param {string} input - The CSV input string.
  * @param {string} delimiter - The character used to split csvlines.
  * @param {string} quoteChar - The character used to quotes csv values.
+ * @param {boolean} trimCells - Trim the whitespace around each cell. Virki: csv-to-tsv turns it off so the cells keep their spaces.
  * @returns {string[][]} - The CSV line as a 1D array.
  */
-function splitCsvLine(
+export function splitCsvLine(
   line: string,
   delimiter: string = ',',
-  quoteChar: string = '"'
+  quoteChar: string = '"',
+  trimCells: boolean = true
 ): string[] {
+  const cell = (text: string) => (trimCells ? text.trim() : text);
   const result: string[] = [];
   let current = '';
   let inQuotes = false;
@@ -29,13 +32,13 @@ function splitCsvLine(
         inQuotes = !inQuotes;
       }
     } else if (char === delimiter && !inQuotes) {
-      result.push(current.trim());
+      result.push(cell(current));
       current = '';
     } else {
       current += char;
     }
   }
-  result.push(current.trim());
+  result.push(cell(current));
   return result;
 }
 
@@ -68,4 +71,31 @@ export function splitCsv(
   }
 
   return rows;
+}
+
+/**
+ * Quotes one output cell when it needs quotes, doubling any quote character inside it.
+ * Virki: moved here from table-text-converter so every CSV tool writes cells the same way.
+ * @param {string} field - The cell text.
+ * @param {string} delimiter - The separator of the output.
+ * @param {string} quoteChar - The quote to wrap the cell in. Empty means the cell cannot be quoted.
+ * @param {boolean} alwaysQuote - Quote the cell even when it does not need it.
+ * @returns {string} - The cell as it is written to the output.
+ */
+export function escapeCsvField(
+  field: string,
+  delimiter: string,
+  quoteChar: string = '"',
+  alwaysQuote: boolean = false
+): string {
+  const needsQuotes =
+    alwaysQuote ||
+    field.includes(delimiter) ||
+    (quoteChar !== '' && field.includes(quoteChar)) ||
+    /[\r\n]/.test(field) ||
+    field !== field.trim();
+  if (!needsQuotes || quoteChar === '') {
+    return field;
+  }
+  return `${quoteChar}${field.split(quoteChar).join(quoteChar + quoteChar)}${quoteChar}`;
 }
