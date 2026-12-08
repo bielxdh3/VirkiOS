@@ -15,6 +15,8 @@ const loaded = ref(0);
 const total = ref(engineInfo(props.engine).bytes);
 let controller: AbortController | undefined;
 let unmounted = false;
+const name = computed(() => t(`vkParts.engine.names.${props.engine}`));
+const needs = computed(() => t('vkParts.engine.needs', { name: name.value, size: formatBytes(engineInfo(props.engine).bytes, locale.value) }));
 
 // The loader's buttons leave with it: a focused one hands focus to the run button, so a keyboard user keeps their place.
 function keepFocus() {
@@ -69,8 +71,6 @@ onUnmounted(() => {
 });
 
 const percent = computed(() => Math.min(100, Math.round((loaded.value / Math.max(1, total.value)) * 100)));
-const name = computed(() => t(`vkParts.engine.names.${props.engine}`));
-const needs = computed(() => t('vkParts.engine.needs', { name: name.value, size: formatBytes(engineInfo(props.engine).bytes, locale.value) }));
 </script>
 
 <template>
