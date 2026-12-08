@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import 'webcrypto-liner-shim';
+import '@/utils/insecure-context-webcrypto';
 import * as openpgp from 'openpgp';
 import { computedCatchAsync } from '@/composable/computed/catchedComputed';
 
