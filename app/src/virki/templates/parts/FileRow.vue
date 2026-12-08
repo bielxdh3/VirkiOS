@@ -6,6 +6,7 @@ import FileTypePdf from '~icons/tabler/file';
 import Loader from '~icons/tabler/loader-2';
 import Lock from '~icons/tabler/lock';
 import X from '~icons/tabler/x';
+import { useKeepFocus } from '../../kit/keep-focus';
 import { formatBytes, percentSaved } from './format';
 import type { VkFileItem } from './types';
 import WhyBox from './WhyBox.vue';
@@ -17,11 +18,23 @@ const { t, locale } = useI18n();
 const password = ref('');
 const empty = ref(false);
 const uid = useId();
+const root = ref<HTMLElement>();
+useKeepFocus(root, '[data-test="download"]');
 const whyId = `vk-why-${uid}`;
 
 const running = computed(() => props.item.status === 'running');
 const hasWhy = computed(() => ['same', 'error', 'locked'].includes(props.item.status));
 const f = (n: number) => formatBytes(n, locale.value);
+// "−40%" smaller, "+100%" bigger, nothing when the percentage rounds to zero.
+const change = computed(() => {
+  const { size, sizeAfter } = props.item;
+  if (sizeAfter === undefined || size <= 0) {
+    return '';
+  }
+  const grew = sizeAfter > size;
+  const percent = grew ? Math.round((sizeAfter / size - 1) * 100) : percentSaved(size, sizeAfter);
+  return percent ? `${grew ? '+' : '−'}${percent}%` : '';
+});
 
 const why = computed(() => {
   const { status, why: own, wrongPassword } = props.item;
@@ -48,6 +61,7 @@ function unlock() {
 
 <template>
   <div
+    ref="root"
     class="vk-file"
     :class="{ 'vk-file-why': hasWhy, 'vk-file-warn': item.status === 'error' || item.status === 'locked', 'vk-file-stale': item.stale }"
     :data-file-id="item.id"
@@ -75,10 +89,10 @@ function unlock() {
       />
       <n-button size="small" type="primary" data-test="unlock" @click="unlock">{{ t('vkParts.locked.unlock') }}</n-button>
     </span>
-    <span v-else-if="item.status === 'error'" class="vk-file-size vk-warn">{{ t('vkParts.error.tag') }}</span>
+    <span v-else-if="item.status === 'error'" class="vk-file-size vk-warn">{{ item.why?.tag ?? t('vkParts.error.tag') }}</span>
     <span v-else-if="item.status === 'same'" class="vk-file-size">{{ f(item.size) }} · {{ t('vkParts.same.tag') }}</span>
     <span v-else-if="item.status === 'done' && item.sizeAfter !== undefined" class="vk-file-size">
-      {{ f(item.size) }} → <span class="vk-new">{{ f(item.sizeAfter) }}</span><span class="vk-pct">−{{ percentSaved(item.size, item.sizeAfter) }}%</span>
+      {{ f(item.size) }} → <span class="vk-new">{{ f(item.sizeAfter) }}</span><span v-if="change" class="vk-pct">{{ change }}</span>
     </span>
     <span v-else class="vk-file-size">{{ f(item.size) }}</span>
 

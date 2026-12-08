@@ -15,6 +15,8 @@ import { explainError } from './explain-error';
 import { optionDefaults } from './option-defaults';
 import { useCapabilities } from './use-capabilities';
 import OptionsForm from './parts/OptionsForm.vue';
+import ResultPreview from './parts/ResultPreview.vue';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import type { VkFileItem } from './parts/types';
 import WhyBox from './parts/WhyBox.vue';
@@ -62,7 +64,9 @@ function toItem(e: Entry): VkFileItem {
       return { ...item, status: 'locked', wrongPassword: r.error?.code === 'wrong-password' };
     }
     if (r.status === 'same') {
-      return { ...item, status: 'same' };
+      // A tool may say why it kept the file; the default text is about a result that would have grown.
+      const why = te(`${base}.same.what`) ? { what: tool('same.what'), todo: tool('same.todo') } : undefined;
+      return { ...item, status: 'same', why };
     }
     return { ...item, status: 'done', sizeAfter: r.bytesAfter ?? r.blob?.size };
   }
@@ -126,6 +130,8 @@ const busy = computed(() => active.value > 0);
 const runIds = ref<string[]>([]);
 const runTotal = computed(() => runIds.value.filter((id) => job(id)).length);
 const engineOpen = ref(false);
+// What the screen reader hears while the engine downloads.
+const engineNote = ref('');
 const { missing } = useCapabilities(props.config);
 const finished = computed(() => runIds.value.filter((id) => job(id) && !['pending', 'running'].includes(job(id)!.status)).length);
 const current = computed(() => Math.max(1, Math.min(runTotal.value, finished.value + 1)));
@@ -155,8 +161,12 @@ function start() {
   }
   execute();
 }
-function onEngineReady() {
+function onEngineCancel() {
   engineOpen.value = false;
+  engineNote.value = '';
+}
+function onEngineReady() {
+  onEngineCancel();
   execute();
 }
 function cancel() {
@@ -177,7 +187,14 @@ const pending = computed(() => list.value.filter((i) => i.status === 'pending').
 const ready = computed(() => list.value.filter((i) => i.status === 'done' && (resultOf(i) === 'ok' || resultOf(i) === 'same')));
 const failed = computed(() => list.value.filter((i) => i.status === 'error').length);
 const locked = computed(() => list.value.filter((i) => i.status === 'done' && resultOf(i) === 'locked').length);
-const stale = computed(() => ready.value.some((i) => i.stale));
+const staleResults = computed(() => ready.value.some((i) => i.stale));
+// A failed file counts too: many errors are fixed in the options, and the run button has to come back.
+const stale = computed(() => staleResults.value || list.value.some((i) => i.status === 'error' && i.stale));
+// A tool's error with its own `tag` is a mistake in an option, so the summary must not blame the files.
+const optionMistake = computed(() => {
+  const errors = items.value.filter((i) => i.status === 'error');
+  return errors.length && errors.every((i) => i.why?.tag) ? t('vkParts.action.checkOptions') : undefined;
+});
 const estimate = computed(() => {
   const pend = list.value.filter((i) => i.status === 'pending');
   if (!props.config.estimate || pend.length === 0) {
@@ -188,6 +205,10 @@ const estimate = computed(() => {
   const to = pend.reduce((n, i) => n + props.config.estimate!(i.input, opts), 0);
   return t('vkParts.action.estimate', { from: formatBytes(from, locale.value), to: formatBytes(to, locale.value) });
 });
+
+// ---- what the screen reader is told ----
+const firstError = computed(() => items.value.find((i) => i.status === 'error')?.why ?? null);
+const notes = computed(() => [failed.value ? optionMistake.value ?? t('vkParts.action.failed', failed.value) : '', locked.value ? t('vkParts.action.needPassword', locked.value) : '']);
 
 // ---- download ----
 const downloaded = ref(new Set<string>());
@@ -242,15 +263,7 @@ watch(needsWarning, (on) => (on ? window.addEventListener('beforeunload', warn) 
 onUnmounted(() => window.removeEventListener('beforeunload', warn));
 
 // ---- preview of the first result ----
-const previewUrl = ref('');
-const firstBlob = computed(() => (props.config.preview ? ready.value.map(blobOf).find((b) => b)?.blob : undefined));
-watch(firstBlob, (blob) => {
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value);
-  }
-  previewUrl.value = blob ? URL.createObjectURL(blob) : '';
-}, { immediate: true });
-onUnmounted(() => previewUrl.value && URL.revokeObjectURL(previewUrl.value));
+const firstBlob = computed(() => ready.value.map(blobOf).find((b) => b)?.blob);
 
 // ---- drop zone size ----
 const ghosts = ref(0);
@@ -261,18 +274,12 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <CapabilityNotice :missing="missing" />
-    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @download="engineNote = $event" @fail="engineNote = ''" @ready="onEngineReady" @cancel="onEngineCancel" />
 
     <DropZone :big="big" :accept="config.accept" :limits="config.limits" :multiple="config.limits?.maxFiles !== 1" @files="onFiles" />
     <FileList :items="items" @update:items="onItems" @download="downloadRow" @unlock="unlock" @ghosts="ghosts = $event" @forgotten="forget" />
 
-    <div v-if="previewUrl" class="vk-preview" :class="{ 'vk-preview-stale': stale }" data-test="preview" :data-stale="stale ? 'true' : undefined">
-      <span v-if="stale" class="vk-preview-note">{{ t('vkParts.preview.stale') }}</span>
-      <img v-if="config.preview === 'image'" :src="previewUrl" :alt="tool('title')">
-      <audio v-else-if="config.preview === 'audio'" :src="previewUrl" controls />
-      <video v-else-if="config.preview === 'video'" :src="previewUrl" controls />
-      <iframe v-else :src="previewUrl" :title="tool('title')" />
-    </div>
+    <ResultPreview v-if="config.preview" :kind="config.preview" :blob="firstBlob" :stale="staleResults" :title="tool('title')" />
 
     <OptionsForm v-if="config.options.length" v-model="values" :tool-id="config.id" :options="config.options" />
     <AdvancedPanel v-if="config.advanced?.length" v-model="values" :tool-id="config.id" :groups="config.advanced" />
@@ -281,10 +288,12 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       :action="tool('action')"
       :running="tool('running')"
       :kind="tool('kind')"
+      :add-hint="te(`${base}.addFile`) ? tool('addFile') : undefined"
       :files="entries.length"
       :pending="pending"
       :done="ready.length"
       :failed="failed"
+      :failed-text="optionMistake"
       :locked="locked"
       :stale="stale"
       :blocked="missing.length > 0"
@@ -298,54 +307,6 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       @download-all="downloadAll"
       @download-zip="downloadZip"
     />
+    <RunStatus :busy="busy" :loading="engineNote" :done="ready.length > 0 && !stale" :error="firstError" :notes="notes" />
   </ToolPanel>
 </template>
-
-<style scoped>
-.vk-preview {
-  display: flex;
-  justify-content: center;
-  padding: 12px;
-  background: var(--vk-surface);
-  border: 1px solid var(--vk-border);
-  border-radius: var(--vk-radius);
-}
-
-.vk-preview {
-  position: relative;
-}
-
-.vk-preview-stale > :not(.vk-preview-note) {
-  opacity: 0.45;
-}
-
-.vk-preview-note {
-  position: absolute;
-  top: 8px;
-  left: 12px;
-  z-index: 1;
-  padding: 2px 8px;
-  font-size: 12px;
-  color: var(--vk-warn);
-  background: var(--vk-sidebar);
-  border-radius: 6px;
-}
-
-.vk-preview img,
-.vk-preview video,
-.vk-preview iframe {
-  max-width: 100%;
-  max-height: 420px;
-  border: 0;
-  border-radius: 8px;
-}
-
-.vk-preview iframe {
-  width: 100%;
-  height: 420px;
-}
-
-.vk-preview audio {
-  width: 100%;
-}
-</style>

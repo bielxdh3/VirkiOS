@@ -1,0 +1,149 @@
+## open /images-to-gif
+Speaking ['Carregando página']
+Speaking ['Carregamento concluído']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador - Perfil 1 — Microsoft\u200b Edge', 'janela', ]
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador', ]
+Speaking ['Avisos']
+Speaking ['Avisos']
+
+# Start from the tool title (focus placed there by script), then keyboard only
+
+## Tab
+Speaking ['Adicionar aos favoritos', 'botão']
+
+## Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose foto1.png + foto2.png
+Speaking ['2 arquivos adicionados ']
+
+## Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'foto1.png, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Descer foto1.png', 'botão']
+
+## Tab
+Speaking ['Remover foto1.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['foto2.png, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Subir foto2.png', 'botão']
+
+## Tab
+Speaking ['Remover foto2.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['Medir o tempo em', 'grupo', ]
+Speaking ['Por segundo', 'botão de opção', 'marcado', '1 de 2', ]
+
+# Change the option
+
+## ArrowRight
+Speaking ['Por imagem', 'botão de opção', 'marcado', '2 de 2', ]
+
+## ArrowLeft
+Speaking ['Por segundo', 'botão de opção', 'marcado', '1 de 2', ]
+
+## Tab
+Speaking ['Valor', 'botão de rotação', 'editável', 'Por segundo: de 1 a 60 imagens. Por imagem: de 50 a 10000 milissegundos (troque o valor ao mudar, por exemplo 500). Fora disso, vale o limite mais próximo.', 'selecionado 10']
+
+## Tab
+Speaking ['Criar GIF', 'botão']
+
+# Run, wait for the result
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['Resultado pronto. ']
+Speaking ['Baixar GIF', 'botão']
+
+## wait for the result
+
+(focus is on: button | Baixar GIF)
+
+# Error: add a damaged picture
+
+## Shift+Tab
+Speaking ['Valor', 'botão de rotação', 'editável', 'Por segundo: de 1 a 60 imagens. Por imagem: de 50 a 10000 milissegundos (troque o valor ao mudar, por exemplo 500). Fora disso, vale o limite mais próximo.', 'selecionado 10']
+
+## Shift+Tab
+Speaking ['Medir o tempo em', 'grupo', ]
+Speaking ['Por segundo', 'botão de opção', 'marcado', '1 de 2', ]
+
+## Shift+Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'Remover foto2.png', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Subir foto2.png', 'botão']
+
+## Shift+Tab
+Speaking ['foto2.png, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Remover foto1.png', 'botão', 'Remover']
+
+## Shift+Tab
+Speaking ['Descer foto1.png', 'botão']
+
+## Shift+Tab
+Speaking ['foto1.png, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose quebrada.png
+Speaking ['Arquivo adicionado: quebrada.png ']
+
+## Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 3 itens', 'foto1.png, posição 1 de 3. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Descer foto1.png', 'botão']
+
+## Tab
+Speaking ['Remover foto1.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['foto2.png, posição 2 de 3. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Subir foto2.png', 'botão']
+
+## Tab
+Speaking ['Descer foto2.png', 'botão']
+
+## Tab
+Speaking ['Remover foto2.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['quebrada.png, posição 3 de 3. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Subir quebrada.png', 'botão']
+
+## Tab
+Speaking ['Remover quebrada.png', 'botão', 'Remover']
+
+## Tab
+Speaking ['Medir o tempo em', 'grupo', ]
+Speaking ['Por segundo', 'botão de opção', 'marcado', '1 de 2', ]
+
+## Tab
+Speaking ['Valor', 'botão de rotação', 'editável', 'Por segundo: de 1 a 60 imagens. Por imagem: de 50 a 10000 milissegundos (troque o valor ao mudar, por exemplo 500). Fora disso, vale o limite mais próximo.', 'selecionado 10']
+
+## Tab
+Speaking ['Criar GIF de novo', 'botão']
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['botão', ]
+Speaking ['O que aconteceu: o Virki não conseguiu ler este arquivo como vídeo ou áudio. Ele pode estar danificado, incompleto ou ser de outro tipo. O que fazer: abra o arquivo no seu aparelho para conferir se ele toca. Se não tocar, baixe de novo ou escolha outro. ']
+Speaking ['Criar GIF', 'botão']
+
+## wait for the error
+
+(focus is on: button | Criar GIF)

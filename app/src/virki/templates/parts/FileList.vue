@@ -2,6 +2,7 @@
 import { useLatest } from '../../kit/use-latest';
 import { useI18n } from 'vue-i18n';
 import { dust } from '../../kit/dust';
+import { focusAfterRemoval } from '../../kit/keep-focus';
 import { usePrefsStore } from '../../kit/prefs.store';
 import { useToasts } from '../../kit/toasts';
 import FileRow from './FileRow.vue';
@@ -58,6 +59,7 @@ function remove(item: VkFileItem) {
   }
   latest.value = latest.value.filter((i) => i.id !== item.id);
   emit('update:items', latest.value);
+  focusAfterRemoval(root.value, '[data-test="remove"]', index);
   ghosts.value.push({ id: item.id, index, height, collapsing: false });
   emit('ghosts', ghosts.value.length);
   const collapse = setTimeout(() => {

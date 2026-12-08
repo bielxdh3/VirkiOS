@@ -8,10 +8,11 @@ import Table from '~icons/tabler/table';
 import Eye from '~icons/tabler/eye';
 import RotateClockwise2 from '~icons/tabler/rotate-clockwise-2';
 import Search from '~icons/tabler/search';
+import ColorPicker from '~icons/tabler/color-picker';
 import type { VkInput, VkToolConfig } from '../../kit/define-vk-tool';
 import type { VkItemResult } from '../../kit/job-runner';
 
-export { galleryConfigs };
+export { galleryConfigs, galleryExamples };
 
 // Demo tools for the template gallery (dev only). The logic is made up: it waits a little and answers; nothing is processed.
 
@@ -135,5 +136,37 @@ const galleryConfigs: VkToolConfig[] = [
       ],
     },
     run: async (input) => ({ id: input.id, status: 'ok' }),
+  },
+];
+
+/** Draws the picture with a frame of the chosen colour, so the live preview has something to show. */
+async function framed(input: VkInput, opts: Record<string, unknown>): Promise<VkItemResult> {
+  const picture = await createImageBitmap(input.file!);
+  const canvas = document.createElement('canvas');
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  const context = canvas.getContext('2d')!;
+  context.drawImage(picture, 0, 0);
+  context.strokeStyle = String(opts.cor);
+  // The stroke is centred on the edge, so twice the width leaves `espessura` per cent of the short side visible.
+  context.lineWidth = (Math.min(canvas.width, canvas.height) * Number(opts.espessura)) / 50;
+  context.strokeRect(0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/png'));
+  return { id: input.id, status: 'ok', name: 'moldura.png', blob };
+}
+
+/** More demos of a template that already has one above, for what a single demo cannot show. */
+const galleryExamples: VkToolConfig[] = [
+  {
+    id: 'vk-galeria-contagotas',
+    template: 'visual',
+    category: 'Images',
+    icon: ColorPicker,
+    source,
+    accept: { mime: ['image/*'], ext: ['.png', '.jpg', '.jpeg', '.webp'] },
+    visual: { pick: 'cor' },
+    live: true,
+    options: [{ kind: 'color', key: 'cor', default: '#8b5cf6' }, { kind: 'range', key: 'espessura', min: 1, max: 20, default: 6 }],
+    run: framed,
   },
 ];

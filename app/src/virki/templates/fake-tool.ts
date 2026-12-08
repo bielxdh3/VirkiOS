@@ -43,7 +43,10 @@ const fakeMessages = {
       input: { label: 'Texto de entrada', placeholder: 'Digite aqui' },
       output: { label: 'Resultado' },
       options: { nivel: { label: 'Nível', values: { leve: 'Leve', forte: 'Forte' } }, extra: { label: 'Outro arquivo' } },
-      errors: { quebrado: { what: 'o arquivo está quebrado.', todo: 'baixe de novo.' } },
+      errors: {
+        quebrado: { what: 'o arquivo está quebrado.', todo: 'baixe de novo.' },
+        opcao: { tag: 'confira o nível', what: 'o nível está errado.', todo: 'escolha outro nível.' },
+      },
     },
   },
 };

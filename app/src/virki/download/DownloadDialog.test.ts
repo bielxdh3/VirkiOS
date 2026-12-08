@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import buttonSource from './DownloadButton.vue?raw';
 import DownloadButton from './DownloadButton.vue';
 import DownloadDialog from './DownloadDialog.vue';
 import { formatSize, resetDownloadManifest, summarize } from './summary';
@@ -135,5 +136,13 @@ describe('DownloadButton', () => {
     localStorage.setItem('virkiOffline', JSON.stringify(['/a']));
     const w = mount(DownloadButton, { props: { label: 'Baixar A', tools: [{ path: '/a' }], zipName: 'a.zip' }, global: { stubs } });
     expect(w.get('[data-test=offline-badge]').text()).toBe('Disponível offline');
+  });
+});
+
+describe('DownloadButton style', () => {
+  // `inherit` cannot be one part of the `font` shorthand: the browser drops the whole line and the button turns Arial.
+  it('takes the page font with a declaration the browser accepts', () => {
+    expect(buttonSource).not.toMatch(/font: [^;]+ inherit;/);
+    expect(buttonSource).toMatch(/\.download-button \{[^}]*font-family: inherit;/);
   });
 });

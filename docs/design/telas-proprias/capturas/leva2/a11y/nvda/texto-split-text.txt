@@ -1,0 +1,119 @@
+NVDA 2026.3.2 speech log, Microsoft Edge, Portuguese. Texto template, tool split-text (/split-text).
+"##" is the key sent (or the action); the "Speaking" lines under it are copied from the log. Speech from outside the page was removed.
+
+# Walk the controls
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Texto para dividir', 'edição', 'multilinha', CancellableSpeech (still valid), 'Digite ou cole o texto aqui', CancellableSpeech (still valid), 'em branco']
+
+## type "um dois tres"
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Como dividir', 'caixa de combinação', 'Por um símbolo', 'recolhido', 'abre lista', CancellableSpeech (still valid)]
+
+# Change the select
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Como dividir', 'lista', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('pt_BR'), 'Por um símbolo', '1 de 4', CancellableSpeech (still valid)]
+
+## ArrowDown
+Speaking [LangChangeCommand ('pt_BR'), 'Por expressão regular', 'não selecionado', '2 de 4', CancellableSpeech (still valid)]
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Como dividir', 'caixa de combinação', 'Por expressão regular', 'recolhido', 'abre lista', CancellableSpeech (still valid)]
+
+# Tab through the options to the run button
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Símbolo', 'edição', 'Usado ao dividir por um símbolo. O padrão é um espaço.', CancellableSpeech (still valid), 'selecionado  ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Expressão regular', 'edição', 'Usada ao dividir por expressão regular. As barras fazem parte da busca.', CancellableSpeech (still valid), 'selecionado /\\s+/']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Tamanho de cada pedaço', 'botão de rotação', 'editável', 'Usado ao dividir por tamanho.', CancellableSpeech (still valid), 'selecionado 16']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Número de partes', 'botão de rotação', 'editável', 'Usado ao dividir em partes.', CancellableSpeech (still valid), 'selecionado 4']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Separador no resultado', 'edição', '\\n pula linha.', CancellableSpeech (still valid), 'selecionado \\n']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Antes de cada parte', 'edição', 'Só vale ao dividir em um número de partes.', CancellableSpeech (still valid), 'em branco']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Depois de cada parte', 'edição', 'Só vale ao dividir em um número de partes.', CancellableSpeech (still valid), 'em branco']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Dividir', 'botão']
+
+# Run, wait for the result
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Resultado pronto. ']
+
+## wait
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Pedaços', 'edição', 'somente leitura', 'multilinha', CancellableSpeech (still valid), 'um dois tres']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Copiar', 'botão']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Baixar .txt', 'botão']
+
+# Error: split into 4 parts a text of 3 letters
+
+## Ctrl+A
+Speaking [LangChangeCommand ('pt_BR'), 'um dois tres selecionado']
+
+## type "abc"
+Speaking [LangChangeCommand ('pt_BR'), ' desselecionado']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Como dividir', 'caixa de combinação', 'Por expressão regular', 'recolhido', 'abre lista', CancellableSpeech (still valid)]
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Como dividir', 'lista', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('pt_BR'), 'Por expressão regular', '2 de 4', CancellableSpeech (still valid)]
+
+## ArrowDown
+Speaking [LangChangeCommand ('pt_BR'), 'Por tamanho de cada pedaço', 'não selecionado', '3 de 4', CancellableSpeech (still valid)]
+
+## ArrowDown
+Speaking [LangChangeCommand ('pt_BR'), 'Em um número de partes', 'não selecionado', '4 de 4', CancellableSpeech (still valid)]
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'Como dividir', 'caixa de combinação', 'Em um número de partes', 'recolhido', 'abre lista', CancellableSpeech (still valid)]
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Símbolo', 'edição', 'Usado ao dividir por um símbolo. O padrão é um espaço.', CancellableSpeech (still valid), 'selecionado  ']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Expressão regular', 'edição', 'Usada ao dividir por expressão regular. As barras fazem parte da busca.', CancellableSpeech (still valid), 'selecionado /\\s+/']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Tamanho de cada pedaço', 'botão de rotação', 'editável', 'Usado ao dividir por tamanho.', CancellableSpeech (still valid), 'selecionado 16']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Número de partes', 'botão de rotação', 'editável', 'Usado ao dividir em partes.', CancellableSpeech (still valid), 'selecionado 4']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Separador no resultado', 'edição', '\\n pula linha.', CancellableSpeech (still valid), 'selecionado \\n']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Antes de cada parte', 'edição', 'Só vale ao dividir em um número de partes.', CancellableSpeech (still valid), 'em branco']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Depois de cada parte', 'edição', 'Só vale ao dividir em um número de partes.', CancellableSpeech (still valid), 'em branco']
+
+## Tab
+Speaking [LangChangeCommand ('pt_BR'), 'Dividir de novo', 'botão']
+
+## Enter
+Speaking [LangChangeCommand ('pt_BR'), 'O que aconteceu: O texto é menor que o número de partes. O que fazer: Peça menos partes ou use um texto maior. ']
+
+## wait

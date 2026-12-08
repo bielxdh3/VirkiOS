@@ -9,7 +9,9 @@ import { useToasts } from '../kit/toasts';
 import { downloadBlob } from './download';
 import { useExplain } from './explain-error';
 import { optionDefaults } from './option-defaults';
+import { useLiveRun } from './use-live-run';
 import OptionsForm from './parts/OptionsForm.vue';
+import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
 
@@ -17,8 +19,6 @@ const props = defineProps<{ config: VkToolConfig }>();
 const { t, te } = useI18n();
 const { notice } = useToasts();
 const base = `tools.${props.config.id}`;
-
-const LIVE_DELAY_MS = 250;
 
 const values = ref<Record<string, unknown>>(optionDefaults(props.config));
 
@@ -28,12 +28,9 @@ const result = ref<VkItemResult | null>(null);
 const currentSignature = computed(() => JSON.stringify([text.value, Object.entries(values.value).map(([k, v]) => [k, v instanceof File ? `${v.name}:${v.size}` : v])]));
 const ranWith = ref('');
 const stale = computed(() => result.value !== null && !props.config.live && ranWith.value !== currentSignature.value);
-// Live tools: the old output is shown as updating from the first keystroke until the new one arrives.
-const updating = ref(false);
 const busy = ref(false);
 const copied = ref(false);
 let controller: AbortController | undefined;
-let liveTimer: ReturnType<typeof setTimeout> | undefined;
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 let runNumber = 0;
 
@@ -59,19 +56,17 @@ async function run() {
   finally {
     if (number === runNumber) {
       busy.value = false;
-      updating.value = false;
     }
   }
 }
 
-// Live tools run 250 ms after the last change (typing or options); a timer, never an animation frame.
+// Live tools run after the last change (typing or options).
+const live = useLiveRun(run);
 if (props.config.live) {
-  watch([text, values], () => {
-    updating.value = true;
-    clearTimeout(liveTimer);
-    liveTimer = setTimeout(run, LIVE_DELAY_MS);
-  }, { deep: true });
+  watch([text, values], live.schedule, { deep: true });
 }
+// Live tools: the old output is shown as updating from the first keystroke until the new one arrives.
+const updating = computed(() => Boolean(props.config.live) && (live.waiting.value || busy.value));
 // A live tool with no input has nothing to wait for: it shows its result at once.
 onMounted(() => {
   if (props.config.live && props.config.noInput) {
@@ -79,7 +74,6 @@ onMounted(() => {
   }
 });
 onUnmounted(() => {
-  clearTimeout(liveTimer);
   clearTimeout(copiedTimer);
   controller?.abort();
 });
@@ -119,29 +113,30 @@ const save = () => downloadBlob(new Blob([output.value], { type: 'text/plain;cha
 
     <div v-if="!config.live" class="vk-text-actions">
       <n-button type="primary" data-test="run" :loading="busy" @click="run">
-        <template #icon><Bolt /></template>
+        <template #icon><Bolt aria-hidden="true" /></template>
         {{ stale ? t('vkParts.action.again', { action: t(`${base}.action`) }) : t(`${base}.action`) }}
       </n-button>
       <span v-if="stale" class="vk-text-stale" data-test="stale">{{ t('vkParts.text.changed') }}</span>
     </div>
 
-    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" role="alert" tone="warn" />
+    <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />
 
     <div v-if="result && result.status !== 'error'" data-test="output" class="vk-text-box" :class="{ 'vk-text-old': stale || updating }" :aria-busy="updating">
       <div class="vk-text-label">{{ t(`${base}.output.label`) }}</div>
       <n-input type="textarea" readonly :value="output" :autosize="{ minRows: 5, maxRows: 16 }" :input-props="{ 'aria-label': t(`${base}.output.label`) }" />
       <div class="vk-text-actions">
         <n-button type="primary" data-test="copy" @click="copy">
-          <template #icon><Copy /></template>
+          <template #icon><Copy aria-hidden="true" /></template>
           {{ copied ? t('vkParts.text.copied') : t('vkParts.text.copy') }}
         </n-button>
         <n-button data-test="save" @click="save">
-          <template #icon><Download /></template>
+          <template #icon><Download aria-hidden="true" /></template>
           {{ t('vkParts.text.save') }}
         </n-button>
         <span class="vk-sr" aria-live="polite">{{ copied ? t('vkParts.text.copied') : '' }}</span>
       </div>
     </div>
+    <RunStatus :busy="config.live ? updating : busy" :done="result !== null && result.status !== 'error' && !stale" :error="failure" :live="config.live" />
   </ToolPanel>
 </template>
 

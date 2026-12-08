@@ -97,6 +97,21 @@ describe('TemplateArquivos', () => {
     expect(w.get('[data-status="locked"]').text()).toContain('senha incorreta');
   });
 
+  it.each([1, 2])('after an option error on %d file(s), fixing the option offers to run again', async (count) => {
+    const run = vi.fn<(i: VkInput, o: Record<string, unknown>) => Promise<VkItemResult>>(async (i, o) =>
+      o.nivel === 'forte' ? { id: i.id, status: 'ok', name: 'ok.pdf', blob: new Blob(['x']) } : { id: i.id, status: 'error', error: { code: 'quebrado' } });
+    w = mountIt(fakeConfig({ run, errors: ['quebrado'] }));
+    await add(...Array.from({ length: count }, (_, n) => pdf(`${n}.pdf`)));
+    await button('run').trigger('click');
+    await flushPromises();
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    expect(button('rerun').attributes('disabled')).toBeUndefined();
+    await button('rerun').trigger('click');
+    await flushPromises();
+    expect(run).toHaveBeenCalledTimes(count * 2);
+    expect(rows().map((r) => r.attributes('data-status'))).toEqual(Array.from({ length: count }, () => 'done'));
+  });
+
   it('changing an option after the result makes it stale: "Processar de novo", no download', async () => {
     w = mountIt();
     await add(pdf());
@@ -299,5 +314,41 @@ describe('TemplateArquivos', () => {
     await flushPromises();
     expect(rows()[0].attributes('data-status')).toBe('done');
     expect(w.find('[data-test="download-one"]').exists()).toBe(true);
+  });
+});
+
+describe('TemplateArquivos: after a failed run', () => {
+  // Fails with the default option and works with the other one.
+  const run = async (i: VkInput, o: Record<string, unknown>): Promise<VkItemResult> => (o.nivel === 'leve'
+    ? { id: i.id, status: 'error', error: { code: 'opcao' } }
+    : { id: i.id, status: 'ok', name: 'bom.pdf', blob: new Blob(['x']) });
+  const fail = async () => {
+    w = mountIt(fakeConfig({ run, errors: ['opcao', 'quebrado'] }));
+    await add(pdf());
+    await button('run').trigger('click');
+    await flushPromises();
+  };
+
+  it('changing an option lets the failed file run again', async () => {
+    await fail();
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    expect(button('rerun').attributes('disabled')).toBeUndefined();
+    await button('rerun').trigger('click');
+    await flushPromises();
+    expect(rows()[0].attributes('data-status')).toBe('done');
+  });
+
+  it('a mistake in an option is not reported as an unreadable file', async () => {
+    await fail();
+    expect(rows()[0].text()).toContain('confira o nível');
+    expect(rows()[0].text()).not.toContain('não deu para ler');
+    expect(w.get('[data-test="failed"]').text()).toBe('Corrija a opção e rode de novo.');
+  });
+
+  it('a mistake in an option is not spoken as an unreadable file either', async () => {
+    await fail();
+    const spoken = w.get('[data-test="run-status"]').text();
+    expect(spoken).toContain('Corrija a opção e rode de novo.');
+    expect(spoken).not.toContain('não pôde ser lido');
   });
 });

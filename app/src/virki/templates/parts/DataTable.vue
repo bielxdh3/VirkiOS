@@ -3,6 +3,7 @@ import { useLatest } from '../../kit/use-latest';
 import { NInput } from 'naive-ui';
 import type { DataTableColumns } from 'naive-ui';
 import { h } from 'vue';
+import type { VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{ columns: string[]; rows: string[][] }>();
@@ -28,6 +29,23 @@ function commit() {
   emit('update:rows', latest.value);
 }
 const cancel = () => (editing.value = null);
+// Enter and Escape remove the field that has the focus, so it goes back to the cell. Leaving the field some other way
+// (blur) means the focus is already where the user wants it. The cell takes it when it is drawn again, which the table
+// may do later than the next tick.
+let returnTo = '';
+function leaveByKey(event: KeyboardEvent, r: number, c: number, done: () => void) {
+  event.preventDefault();
+  returnTo = `${r}-${c}`;
+  done();
+}
+function takeFocus(vnode: VNode) {
+  const cell = vnode.el as HTMLElement;
+  if (cell.dataset.cell === returnTo) {
+    returnTo = '';
+    // Not in the document yet when the whole row is new.
+    queueMicrotask(() => cell.focus({ preventScroll: true }));
+  }
+}
 
 const data = computed(() => props.rows.map((row, i) => ({ __i: i, ...Object.fromEntries(row.map((cell, j) => [`c${j}`, cell])) })));
 const tableColumns = computed<DataTableColumns<Record<string, unknown>>>(() =>
@@ -35,7 +53,9 @@ const tableColumns = computed<DataTableColumns<Record<string, unknown>>>(() =>
     key: `c${c}`,
     title: name,
     minWidth: 120,
-    ellipsis: { tooltip: true },
+    // Not `ellipsis: { tooltip: true }`: its tooltip breaks the page's next redraw after a cell was edited, and saving
+    // does nothing. The full value is on hover through `title` instead.
+    ellipsis: true,
     render: (row) => {
       const r = row.__i as number;
       const value = String(row[`c${c}`] ?? '');
@@ -49,12 +69,10 @@ const tableColumns = computed<DataTableColumns<Record<string, unknown>>>(() =>
           onBlur: commit,
           onKeydown: (event: KeyboardEvent) => {
             if (event.key === 'Enter') {
-              event.preventDefault();
-              commit();
+              leaveByKey(event, r, c, commit);
             }
             else if (event.key === 'Escape') {
-              event.preventDefault();
-              cancel();
+              leaveByKey(event, r, c, cancel);
             }
           },
         }));
@@ -65,7 +83,8 @@ const tableColumns = computed<DataTableColumns<Record<string, unknown>>>(() =>
         'data-cell': `${r}-${c}`,
         'aria-label': t('vkParts.data.edit', { column: name, row: r + 1, value: value || t('vkParts.data.empty') }),
         onClick: () => begin(r, c),
-      }, value || ' ');
+        onVnodeMounted: takeFocus,
+      }, h('span', { title: value || undefined }, value || ' '));
     },
   })),
 );
@@ -94,6 +113,9 @@ const tableColumns = computed<DataTableColumns<Record<string, unknown>>>(() =>
   font: inherit;
   color: inherit;
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: text;
   background: transparent;
   border: 1px solid transparent;
@@ -106,7 +128,8 @@ const tableColumns = computed<DataTableColumns<Record<string, unknown>>>(() =>
 
 .vk-data :deep(.vk-cell:focus-visible) {
   outline: 2px solid var(--vk-brand);
-  outline-offset: 1px;
+  /* Inside the cell: the truncating wrapper around it would clip an outline drawn outside. */
+  outline-offset: -2px;
 }
 
 @media (max-width: 640px) {

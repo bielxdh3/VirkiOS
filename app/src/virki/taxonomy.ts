@@ -26,6 +26,8 @@ export interface Classified {
 
 const UPSTREAM_MAP: Record<string, Classified> = {
   YouTube: { category: 'midia', subcategory: 'YouTube' },
+  Audio: { category: 'midia', subcategory: 'Áudio' },
+  Video: { category: 'midia', subcategory: 'Vídeo' },
   Images: { category: 'imagem', subcategory: 'Editar e converter' },
   Barcodes: { category: 'imagem', subcategory: 'Códigos de barras e QR' },
   Text: { category: 'texto', subcategory: 'Texto' },

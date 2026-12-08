@@ -126,6 +126,22 @@ home:
         developers & people working in IT.
       it-tools-handy-online-tools-for-developers: Virki OS - Handy online tools for developers
 tools:
+  reverse-text:
+    title: "Reverse text"
+    description: "Flips the text back to front, letter by letter. Handy for mirrored text or to test palindromes."
+    action: "Reverse"
+    input:
+      label: "Text to reverse"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Reversed text"
+    options:
+      multiLine:
+        label: "Reverse each line separately"
+      emptyItems:
+        label: "Skip empty lines"
+      trim:
+        label: "Trim spaces from the start and end of each line"
   vk-galeria-texto:
     title: "Uppercase text"
     description: "Demo of the Text template: type and the result appears below, no button."
@@ -223,6 +239,17 @@ tools:
         values:
           leve: "Light"
           forte: "Strong"
+  vk-galeria-contagotas:
+    title: "Coloured frame (demo)"
+    description: "Demo of the eyedropper and the live preview: take a colour from the image and it becomes the frame."
+    action: "Add frame"
+    running: "Adding"
+    kind: "image"
+    options:
+      cor:
+        label: "Frame colour"
+      espessura:
+        label: "Thickness"
   vk-galeria-dados:
     title: "Edit table (demo)"
     description: "Demo of the Data template: open a CSV, edit the cells and save."
@@ -5319,6 +5346,8 @@ tools:
           RAID 0 splits data evenly across 2 or more disks without redunancy or
           fault tolerance creating one large storage space.
   categories:
+    audio: Audio
+    video: Video
     automation: Automation
     favorite-tools: Your favorite tools
     crypto: Crypto
@@ -10549,6 +10578,1716 @@ tools:
       label-raw-payload: Raw payload (hex)
       test-vendor: test vendor
       none: None
+  # Task 7
+  arithmetic-sequence:
+    title: "Arithmetic sequence"
+    description: "Builds an arithmetic progression: start at a number and keep adding the same difference."
+    action: "Generate sequence"
+    output:
+      label: "Generated sequence"
+    options:
+      firstTerm:
+        label: "First term (a₁)"
+      commonDifference:
+        label: "Common difference (d)"
+      numberOfTerms:
+        label: "How many terms (1 to 1000)"
+      separator:
+        label: "Separator between terms"
+        hint: "Use \\n for one term per line."
+  number-generator:
+    title: "Number list generator"
+    description: "Builds a list of numbers from a starting value, a step and a count."
+    action: "Generate numbers"
+    output:
+      label: "Generated numbers"
+    options:
+      firstValue:
+        label: "Start at"
+      step:
+        label: "Add at each step"
+      numberOfNumbers:
+        label: "How many numbers"
+      separator:
+        label: "Separator"
+        hint: "\\n puts one number per line; \\t uses a tab."
+  number-to-words:
+    title: "Number to words"
+    description: "Spells out numbers, one per line, in the language of the screen. Check the result before using it on anything official."
+    action: "Spell out"
+    input:
+      label: "One number per line, no thousands separators (1500, not 1,500)"
+      placeholder: "1234567\n3.14"
+    output:
+      label: "In words"
+    options:
+      uppercase:
+        label: "All uppercase"
+      useAnd:
+        label: "Use \"and\" between the parts"
+        hint: "Only changes the result in English."
+  sum-numbers:
+    title: "Sum numbers"
+    description: "Adds up the numbers in a text or list, as a total or as a running sum."
+    action: "Sum"
+    input:
+      label: "Text or list with numbers"
+      placeholder: "10.50\n5.25 (decimals use a dot, not a comma)"
+    output:
+      label: "Sum"
+    options:
+      extractionType:
+        label: "How to find the numbers"
+        values:
+          smart: "Automatically"
+          delimiter: "By separator"
+        hints:
+          smart: "Takes every number in the text. Decimals need a dot (10.50): a comma splits numbers, so 10,50 counts as 10 and 50."
+          delimiter: "Splits the text at the separator and adds only the parts that are numbers. Decimals need a dot: a part like 10,50 is left out."
+      separator:
+        label: "Separator"
+        hint: "Only used with \"By separator\". \\n is the line break."
+      printRunningSum:
+        label: "Show the running sum"
+  check-leap-years:
+    title: "Leap year check"
+    description: "Tells which years in your list are leap years."
+    action: "Check"
+    input:
+      label: "Years, one per line"
+      placeholder: "2026\n2028"
+    output:
+      label: "Result"
+  discord-timestamp:
+    title: "Discord timestamp"
+    description: "Turns dates into codes that Discord shows in each reader's time zone."
+    action: "Create codes"
+    input:
+      label: "Dates like 2025-03-15T10:00 (year-month-day), one per line"
+      placeholder: "2025-03-15T10:00:00"
+    output:
+      label: "Codes to paste into Discord"
+    options:
+      enforceUTC:
+        label: "Read the dates as UTC"
+        hint: "When off, they use your device's time zone."
+      format:
+        label: "How Discord shows it"
+        values:
+          t: "Short time (t)"
+          T: "Time with seconds (T)"
+          d: "Short date (d)"
+          D: "Long date (D)"
+          f: "Long date and time (f)"
+          F: "Weekday, date and time (F)"
+          R: "Relative, like \"2 hours ago\" (R)"
+  truncate-clock-time:
+    title: "Truncate clock times"
+    description: "Drops the seconds, or the minutes and seconds, from a list of times."
+    action: "Truncate"
+    input:
+      label: "Times, one per line"
+      placeholder: "01:28:06\n07:39:56"
+    output:
+      label: "Truncated times"
+    options:
+      truncate:
+        label: "What to drop"
+        values:
+          seconds: "Seconds"
+          minutes: "Minutes and seconds"
+      zeroPrint:
+        label: "Write zeros where parts were dropped"
+      zeroPadding:
+        label: "Always two digits (07, not 7)"
+    errors:
+      invalid-time:
+        what: "One of the lines is not a valid time."
+        todo: "Write one time per line, like 14:30:05, with only numbers and colons. The technical details say which line."
+  # Task 6
+  change-csv-separator:
+    title: "Change CSV separator"
+    description: "Changes the character that separates the columns of a CSV: comma, semicolon, slash or anything you like."
+    action: "Change"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV with the new separator"
+    options:
+      inputSeparator:
+        label: "Current separator"
+      inputQuoteCharacter:
+        label: "Input quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+      emptyLines:
+        label: "Delete lines with no data"
+      outputSeparator:
+        label: "New separator"
+      outputQuoteAll:
+        label: "Quote every output field"
+      OutputQuoteCharacter:
+        label: "Output quote character"
+        hint: "Only used when quoting is on."
+  csv-to-tsv:
+    title: "CSV to TSV"
+    description: "Converts a CSV into TSV, with tab-separated columns."
+    action: "Convert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "TSV"
+    options:
+      delimiter:
+        label: "CSV separator"
+      quoteCharacter:
+        label: "CSV quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      header:
+        label: "Keep the first row (header)"
+      emptyLines:
+        label: "Skip lines with no data"
+  csv-rows-to-columns:
+    title: "CSV rows to columns"
+    description: "Rotates a comma-separated CSV: each row becomes a column."
+    action: "Convert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV as columns"
+    options:
+      emptyValuesFilling:
+        label: "Leave missing values empty"
+      customFiller:
+        label: "Fill missing values with"
+        hint: "Only used when leaving them empty is off."
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+  transpose-csv:
+    title: "Transpose CSV"
+    description: "Swaps rows and columns, like a matrix. Empty lines and comments are removed."
+    action: "Transpose"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Transposed CSV"
+    options:
+      separator:
+        label: "Separator"
+      quoteChar:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are removed."
+      customFill:
+        label: "Fill missing values with a value"
+      customFillValue:
+        label: "Fill value"
+        hint: "Only used when filling is on. Otherwise left empty."
+  insert-csv-columns:
+    title: "Insert CSV columns"
+    description: "Adds one or more columns at the start, the end or the middle of a CSV."
+    action: "Insert"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "CSV with the new columns"
+    options:
+      csvToInsert:
+        label: "Columns to insert"
+        hint: "Required. Use the same separator as the input CSV."
+      separator:
+        label: "Separator"
+      quoteChar:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      customFill:
+        label: "Fill missing values with a value"
+      customFillValue:
+        label: "Fill value"
+        hint: "Only used when filling is on. Otherwise left empty."
+      insertingPosition:
+        label: "Where to insert"
+        values:
+          prepend: "Start"
+          append: "End"
+          custom: "Choose"
+      customPostionOptions:
+        label: "Choose the place by"
+        hint: "Only used with \"Choose\"."
+        values:
+          headerName: "Column name"
+          rowNumber: "Position"
+      headerName:
+        label: "Insert after the column named"
+        hint: "Type it as it is in the first row."
+      rowNumber:
+        label: "Insert after this many columns"
+        hint: "0 inserts at the start."
+    errors:
+      unknown-column:
+        what: "There is no column with that name in the first row."
+        todo: "Type the name exactly as in the first row, capitals included, or choose by position."
+      nothing-to-insert:
+        what: "There are no columns to insert."
+        todo: "Paste at least one column into \"Columns to insert\"."
+  swap-csv-columns:
+    title: "Swap CSV columns"
+    description: "Swaps two columns of a comma-separated CSV, picked by position or by name."
+    action: "Swap"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Reordered CSV"
+    options:
+      fromPositionStatus:
+        label: "First column by position"
+        hint: "When off, the name is used."
+      fromPosition:
+        label: "First column position"
+      fromHeader:
+        label: "First column name"
+      toPositionStatus:
+        label: "Second column by position"
+        hint: "When off, the name is used."
+      toPosition:
+        label: "Second column position"
+      toHeader:
+        label: "Second column name"
+      emptyValuesFilling:
+        label: "Leave missing values empty"
+      customFiller:
+        label: "Fill missing values with"
+        hint: "Only used when leaving them empty is off."
+      deleteComment:
+        label: "Delete comments"
+      commentCharacter:
+        label: "Comment prefix"
+      emptyLines:
+        label: "Delete empty lines"
+    errors:
+      unknown-column:
+        what: "one of the chosen columns was not found."
+        todo: "Check the position (the first is 1) or type the name exactly as in the first row."
+      out-of-range:
+        what: "the chosen position is past the number of columns in the CSV."
+        todo: "Use a position that exists in the first row."
+  find-incomplete-csv-records:
+    title: "Find incomplete CSV records"
+    description: "Points out rows with missing columns or empty fields."
+    action: "Check"
+    input:
+      label: "Input CSV"
+      placeholder: "Paste the CSV here"
+    output:
+      label: "Report"
+    options:
+      csvSeparator:
+        label: "Separator"
+      quoteCharacter:
+        label: "Quote character"
+      commentCharacter:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      emptyLines:
+        label: "Delete lines with no data"
+        hint: "When off, each empty line is reported."
+      emptyValues:
+        label: "Look for empty fields"
+      messageLimit:
+        label: "Limit the number of messages"
+      messageNumber:
+        label: "Maximum messages"
+        hint: "Only used when the limit is on."
+    errors:
+      message-number:
+        what: "the maximum number of messages must be 1 or more."
+        todo: "Type a number from 1 up, or turn the limit off."
+    report:
+      entry: "Title: {title}\nMessage: {message}"
+      complete: "The Csv input is complete."
+      emptyLineTitle: "Missing Line"
+      emptyLine: "Line {line} is empty."
+      columnsTitle: "Found missing column(s) on line {line}"
+      columns: "Line {line} has {count} missing column(s)."
+      valuesTitle: "Found missing values on line {line}"
+      values: "Empty values on line {line}: {columns}."
+      column: "column {column}"
+  tsv-to-json:
+    title: "TSV to JSON"
+    description: "Converts tab-separated data into JSON."
+    action: "Convert"
+    input:
+      label: "Input TSV"
+      placeholder: "Paste the TSV here"
+    output:
+      label: "JSON"
+    options:
+      delimiter:
+        label: "Column separator"
+        hint: "\\t means tab."
+      quote:
+        label: "Quote character"
+      comment:
+        label: "Comment prefix"
+        hint: "Lines starting with this are skipped."
+      useHeaders:
+        label: "The first row is the header"
+      skipEmptyLines:
+        label: "Skip lines with no data"
+      dynamicTypes:
+        label: "Detect numbers and true/false"
+      indentationType:
+        label: "JSON indentation"
+        values:
+          space: "Spaces"
+          tab: "Tab"
+          none: "Minified"
+      spacesCount:
+        label: "Number of spaces"
+        hint: "Only used with space indentation."
+  # Task 5
+  list-duplicates:
+    title: "Duplicate list items"
+    description: "Repeats the items of a list as many times as you want, even half copies."
+    action: "Duplicate"
+    input:
+      label: "List"
+      placeholder: "apple banana orange"
+    output:
+      label: "Duplicated list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      copy:
+        label: "Number of copies"
+        hint: "It can be fractional: 1.5 repeats the list one and a half times."
+      concatenate:
+        label: "Put the copies at the end (off: interleave the items)"
+      reverse:
+        label: "Reverse the order of the copies"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-copies:
+        what: "That number of copies cannot be made."
+        todo: "Use a number from 1 up. Less than 1 only works with the copies at the end and not reversed."
+      too-big:
+        what: "The result would be too big for the browser."
+        todo: "Use fewer copies or a shorter list."
+  list-most-popular:
+    title: "Most repeated items"
+    description: "Counts how many times each item shows up in a list, with percentages if you want."
+    action: "Count"
+    input:
+      label: "List"
+      placeholder: "blue,green,blue"
+    output:
+      label: "Count"
+    options:
+      splitSeparatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      trimItems:
+        label: "Remove spaces around each item"
+      ignoreItemCase:
+        label: "Treat upper and lower case as the same"
+      displayFormat:
+        label: "What to show"
+        values:
+          percentage: "Percentage"
+          count: "Count"
+          total: "Out of total"
+      sortingMethod:
+        label: "Order of the result"
+        values:
+          alphabetic: "Alphabetical"
+          count: "Most repeated first"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-chunk:
+    title: "Group a list into chunks"
+    description: "Puts the items of a list into groups of the same size, in the format you choose."
+    action: "Group"
+    input:
+      label: "List"
+      placeholder: "a,b,c,d,e"
+    output:
+      label: "Grouped list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      groupNumber:
+        label: "Items per group"
+      itemSeparator:
+        label: "Separator between the items of a group"
+      groupSeparator:
+        label: "Separator between groups"
+        hint: 'Type \n for a line break and \t for a tab.'
+      leftWrap:
+        label: "Text before each group"
+      rightWrap:
+        label: "Text after each group"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      padNonFullGroup:
+        label: "Fill up the last group"
+      paddingChar:
+        label: "What to fill it with"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-rotate:
+    title: "Rotate a list"
+    description: "Moves items from the end of a list to the start, or from the start to the end."
+    action: "Rotate"
+    input:
+      label: "List"
+      placeholder: "one,two,three"
+    output:
+      label: "Rotated list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      right:
+        label: "Rotate forward (off: backward)"
+      step:
+        label: "How many positions"
+      joinSeparator:
+        label: "Separator of the result"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-shuffle:
+    title: "Shuffle a list"
+    description: "Mixes the items of a list in random order. Also good for drawing a few of them."
+    action: "Shuffle"
+    input:
+      label: "List"
+      placeholder: 'Ann,Bob,Carl'
+    output:
+      label: "Shuffled list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      length:
+        label: "How many items to show"
+        hint: "Leave it blank to show all."
+      joinSeparator:
+        label: "Separator of the result"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items must be more than zero."
+        todo: "Type a number from 1 up, or leave it blank to show all."
+  list-truncate:
+    title: "Cut a list"
+    description: "Keeps only the first or the last items of a list."
+    action: "Cut"
+    input:
+      label: "List"
+      placeholder: 'one,two,three,four'
+    output:
+      label: "Cut list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      length:
+        label: "How many items to keep"
+      end:
+        label: "Keep the first ones (off: the last ones)"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+      bad-length:
+        what: "The number of items to keep is missing."
+        todo: "Type a number from 0 up."
+  list-unwrap:
+    title: "Remove quotes and brackets from items"
+    description: "Removes what surrounds each item of a list: quotes, brackets or other text."
+    action: "Remove"
+    input:
+      label: "List"
+      placeholder: '"apple"'
+    output:
+      label: "Clean list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+        hint: "Leave it blank to split by line."
+      joinSeparator:
+        label: "Separator of the result"
+        hint: "Leave it blank for one item per line."
+      left:
+        label: "Text to remove from the start"
+      right:
+        label: "Text to remove from the end"
+      multiLevel:
+        label: "Remove every repetition"
+      trimItems:
+        label: "Remove spaces around each item"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  list-wrap:
+    title: "Add text around list items"
+    description: "Puts quotes, brackets or any text before and after each item of a list."
+    action: "Wrap"
+    input:
+      label: "List"
+      placeholder: 'apple,banana,orange'
+    output:
+      label: "Wrapped list"
+    options:
+      splitOperatorType:
+        label: "How to split the items"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+      splitSeparator:
+        label: "Separator of the input list"
+      joinSeparator:
+        label: "Separator of the result"
+      deleteEmptyItems:
+        label: "Ignore empty items"
+      left:
+        label: "Text before each item"
+      right:
+        label: "Text after each item"
+    errors:
+      bad-regex:
+        what: "The regular expression of the separator is not valid."
+        todo: "Fix the expression or switch to splitting by a symbol."
+  # Task 4
+  censor-words:
+    title: "Censor words"
+    description: "Hides the words you choose, with a symbol or another word. Upper and lower case count as the same."
+    action: "Censor"
+    input:
+      label: "Text to censor"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Censored text"
+    options:
+      wordsToCensor:
+        label: "Words to hide"
+        hint: "One per line."
+      censoredBySymbol:
+        label: "Censor with a symbol"
+        hint: "When off, each word becomes the replacement word."
+      censorSymbol:
+        label: "Symbol"
+        hint: "Used when censoring with a symbol. Cannot be a letter or a number."
+      eachLetter:
+        label: "One symbol for each letter"
+      censorWord:
+        label: "Replacement word"
+        hint: "Used when censoring with a symbol is off."
+    errors:
+      invalid-symbol:
+        what: "That symbol cannot be used to censor."
+        todo: "Use a sign or an emoji, such as █ or *, with no letters or numbers."
+  create-palindrome:
+    title: "Create palindrome"
+    description: "Joins the text with itself backwards, so it reads the same from both sides."
+    action: "Create palindrome"
+    input:
+      label: "Starting text"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Palindrome"
+    options:
+      lastChar:
+        label: "Repeat the last letter"
+        hint: "When off, the last letter appears only once, in the middle."
+      multiLine:
+        label: "One palindrome for each line"
+  email-extractor:
+    title: "Extract emails"
+    description: "Finds every email address inside a text and lists one per line."
+    action: "Extract emails"
+    input:
+      label: "Text with emails"
+      placeholder: "Paste the text here"
+    output:
+      label: "Emails found"
+    options:
+      unique:
+        label: "No repeats"
+  extract-substring:
+    title: "Extract a substring"
+    description: "Takes a piece of the text from a position, with the length you choose."
+    action: "Extract"
+    input:
+      label: "Full text"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Extracted piece"
+    options:
+      start:
+        label: "Start at position"
+        hint: "The first letter is position 1."
+      length:
+        label: "How many characters"
+      multiLine:
+        label: "Extract from each line"
+      reverse:
+        label: "Reverse the piece"
+    errors:
+      invalid-start:
+        what: "The start position must be 1 or more."
+        todo: "Change the number in \"Start at position\"."
+      invalid-length:
+        what: "The number of characters cannot be negative."
+        todo: "Use 0 or a larger number in \"How many characters\"."
+  hidden-character-detector:
+    title: "Find hidden characters"
+    description: "Shows invisible characters and the ones that flip the text direction, used in scams with file names and links."
+    action: "Search"
+    input:
+      label: "Text to examine"
+      placeholder: "Paste the suspicious text here"
+    output:
+      label: "What was found"
+    options:
+      showUnicodeCodes:
+        label: "Show Unicode codes"
+      highlightRTL:
+        label: "Look for direction overrides (RTL)"
+      showInvisibleChars:
+        label: "Look for invisible characters"
+      includeZeroWidthChars:
+        label: "Look for zero-width characters"
+    report:
+      noHiddenChars: "No hidden characters detected in the text."
+      foundChars: "Found {count} hidden character(s):"
+      position: "Position"
+      unicode: "Unicode"
+      category: "Category"
+      rtlOverride: "RTL Override Character"
+      invisibleChar: "Invisible Character"
+      zeroWidthChar: "Zero Width Character"
+      rtlWarning: "WARNING: RTL Override characters detected! This could be used in attacks."
+  join-text:
+    title: "Join lines"
+    description: "Puts several lines into one, with any separator you like between them."
+    action: "Join"
+    input:
+      label: "Lines to join"
+      placeholder: "One item per line"
+    output:
+      label: "Joined text"
+    options:
+      joinCharacter:
+        label: "Separator"
+        hint: "What goes between the lines. When empty, they stick together."
+      deleteBlank:
+        label: "Delete blank lines"
+      deleteTrailing:
+        label: "Trim spaces at the end of each line"
+  palindrome-checker:
+    title: "Palindrome checker"
+    description: "Tells, for each piece of the text, whether it reads the same backwards: true or false."
+    action: "Check"
+    input:
+      label: "Words to check"
+      placeholder: "radar level house"
+    output:
+      label: "Result for each piece"
+    options:
+      splitOperatorType:
+        label: "How to split the text"
+        values:
+          symbol: "Symbol"
+          regex: "Regular expression"
+      symbolValue:
+        label: "Separator symbol"
+        hint: "A space by default."
+      regexValue:
+        label: "Separator regular expression"
+        hint: "Used when splitting by regular expression."
+    errors:
+      invalid-regex:
+        what: "The regular expression has a mistake."
+        todo: "Check that brackets and parentheses are closed, or split by symbol."
+  randomize-case:
+    title: "Randomize case"
+    description: "Picks, letter by letter, whether it is upper or lower case."
+    action: "Randomize"
+    input:
+      label: "Original text"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Randomized text"
+  repeat-text:
+    title: "Repeat text"
+    description: "Copies the text as many times as you ask."
+    action: "Repeat"
+    input:
+      label: "Text to repeat"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Repeated text"
+    options:
+      repeatAmount:
+        label: "How many times"
+      delimiter:
+        label: "Separator"
+        hint: 'What goes between the copies. Type \n for a new line.'
+    errors:
+      too-big:
+        what: "The result would be too large."
+        todo: "Ask for fewer copies or use a shorter text."
+  rot13:
+    title: "ROT13"
+    description: "Swaps each letter for the one 13 places ahead in the alphabet. Applying it again undoes it."
+    action: "Apply ROT13"
+    input:
+      label: "Plain or encoded text"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Result"
+  rotate-text:
+    title: "Rotate text"
+    description: "Moves the letters right or left. The ones that leave one side come back on the other."
+    action: "Rotate"
+    input:
+      label: "Text to rotate"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Rotated text"
+    options:
+      step:
+        label: "How many positions"
+        hint: "Zero or empty counts as 1."
+      direction:
+        label: "Which way"
+        values:
+          right: "Right"
+          left: "Left"
+      multiLine:
+        label: "Rotate each line separately"
+  split-text:
+    title: "Split text"
+    description: "Breaks the text into pieces by a symbol, a regular expression, a size or a number of equal parts."
+    action: "Split"
+    input:
+      label: "Text to split"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Pieces"
+    options:
+      splitSeparatorType:
+        label: "How to split"
+        values:
+          symbol: "By a symbol"
+          regex: "By regular expression"
+          length: "By the size of each piece"
+          chunks: "Into a number of parts"
+      symbolValue:
+        label: "Symbol"
+        hint: "Used when splitting by a symbol. A space by default."
+      regexValue:
+        label: "Regular expression"
+        hint: "Used when splitting by regular expression. The slashes are part of the search."
+      lengthValue:
+        label: "Size of each piece"
+        hint: "Used when splitting by size."
+      chunksValue:
+        label: "Number of parts"
+        hint: "Used when splitting into parts."
+      outputSeparator:
+        label: "Separator in the result"
+        hint: '\n starts a new line.'
+      charBeforeChunk:
+        label: "Before each part"
+        hint: "Only when splitting into a number of parts."
+      charAfterChunk:
+        label: "After each part"
+        hint: "Only when splitting into a number of parts."
+    errors:
+      invalid-length:
+        what: "The size of each piece must be larger than zero."
+        todo: "Change the number in \"Size of each piece\"."
+      invalid-chunks:
+        what: "The number of parts must be larger than zero."
+        todo: "Change the number in \"Number of parts\"."
+      text-too-short:
+        what: "The text is shorter than the number of parts."
+        todo: "Ask for fewer parts or use a longer text."
+      invalid-regex:
+        what: "The regular expression has a mistake."
+        todo: "Check that brackets and parentheses are closed, or split by a symbol."
+  table-text-converter:
+    title: "Convert tables"
+    description: "Turns a table from one format into another: Markdown, CSV, TSV, HTML, MySQL or JSON."
+    action: "Convert"
+    input:
+      label: "Source table"
+      placeholder: "Paste the table here"
+    output:
+      label: "Converted table"
+    options:
+      autodetect:
+        label: "Detect the source format"
+      inputFormat:
+        label: "Source format"
+        hint: "Only when detection is off."
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+      outputFormat:
+        label: "Output format"
+        values:
+          markdown: "Markdown"
+          csv: "CSV"
+          tsv: "TSV"
+          html: "HTML"
+          mysql: "MySQL"
+          json: "JSON"
+    errors:
+      no-table:
+        what: "I found no HTML table in the text."
+        todo: "Paste the code with the table tag or choose another source format."
+      invalid-json:
+        what: "The JSON has a mistake."
+        todo: "Fix the JSON or choose another source format."
+      no-data:
+        what: "I found no table data in the text."
+        todo: "Check that the whole table was copied and that the source format is right."
+  truncate-text:
+    title: "Truncate text"
+    description: "Keeps the text within the number of characters you choose."
+    action: "Truncate"
+    input:
+      label: "Text to cut"
+      placeholder: "Type or paste the text here"
+    output:
+      label: "Truncated text"
+    options:
+      truncationSide:
+        label: "Which side to cut"
+        values:
+          right: "The end"
+          left: "The start"
+      maxLength:
+        label: "Maximum characters"
+      lineByLine:
+        label: "Cut line by line"
+      addIndicator:
+        label: "Mark where it was cut"
+      indicator:
+        label: "Cut mark"
+        hint: "For example, three dots. It counts towards the maximum."
+    errors:
+      negative-length:
+        what: "The maximum cannot be negative."
+        todo: "Use 0 or a larger number."
+      indicator-too-long:
+        what: "The cut mark is longer than the cut text."
+        todo: "Shorten the mark or raise the maximum."
+  # Task 9
+  video-to-gif:
+    title: "Video to GIF"
+    description: "Turns part of a video into an animated GIF."
+    action: "Make GIF"
+    running: "Making GIF"
+    kind: "GIF"
+    addFile: "Add a video to start."
+    options:
+      quality:
+        label: "Quality"
+        hint: "Higher quality makes a bigger file."
+        values:
+          low: "Low"
+          mid: "Medium"
+          high: "High"
+          ultra: "Ultra"
+      range:
+        label: "Part (start - end)"
+        hint: "In seconds (5 - 20) or minutes (01:10 - 02:30). Without an end (0 -), it goes to the end of the video."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      time-range:
+        what: "the part you typed is not a time range."
+        todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15. To go to the end, leave the end empty: 0 -"
+  video-add-audio:
+    title: "Add audio to video"
+    description: "Replaces the sound of a video or mixes a track with the sound it already has."
+    action: "Add audio"
+    running: "Adding audio"
+    kind: "video"
+    options:
+      audio:
+        label: "Audio file"
+        hint: "If you get a read error, check that the audio also plays on your device."
+      mode:
+        label: "What to do with the sound"
+        hint: "Mixing only works if the video already has sound."
+        values:
+          replace: "Replace"
+          mix: "Mix"
+      loop:
+        label: "Repeat the audio until the video ends"
+      volume:
+        label: "Audio volume"
+      timingMode:
+        label: "When the audio plays"
+        values:
+          default: "Through the whole video"
+          start: "From a moment on"
+          end: "Until a moment"
+          startEnd: "Between two moments"
+      startTime:
+        label: "Starts at"
+        hint: "Hours:minutes:seconds."
+      endTime:
+        label: "Ends at"
+        hint: "Hours:minutes:seconds."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      audio-missing:
+        what: "no audio file was chosen."
+        todo: "choose it in \"Audio file\" and run again."
+      time-format:
+        what: "the audio times are not right."
+        todo: "write them like 00:01:30 (hours:minutes:seconds), with the end after the start."
+  video-speed:
+    title: "Change video speed"
+    description: "Speeds a video up or slows it down, sound included."
+    action: "Change speed"
+    running: "Changing speed"
+    kind: "video"
+    options:
+      speed:
+        label: "Speed"
+        hint: "From 0.25 to 4. 2 is twice as fast; 0.5 is half."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-compress:
+    title: "Compress video"
+    description: "Makes a video smaller by lowering its resolution and quality."
+    action: "Compress"
+    running: "Compressing"
+    kind: "video"
+    options:
+      width:
+        label: "Video width"
+        values:
+          "240": "240p"
+          "360": "360p"
+          "480": "480p"
+          "720": "720p"
+          "1080": "1080p"
+      crf:
+        label: "Quality (CRF)"
+        hint: "From 0 (lossless) to 51 (worst). 23 is the default. A bigger number makes a smaller file."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-flip:
+    title: "Flip video"
+    description: "Mirrors a video horizontally or vertically."
+    action: "Flip"
+    running: "Flipping"
+    kind: "video"
+    options:
+      orientation:
+        label: "Direction"
+        values:
+          horizontal: "Horizontal"
+          vertical: "Vertical"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  gif-speed:
+    title: "Change GIF speed"
+    description: "Makes a GIF animation faster or slower."
+    action: "Change speed"
+    running: "Changing speed"
+    kind: "GIF"
+    options:
+      speed:
+        label: "Speed"
+        hint: "From 0.25 to 4. 2 is twice as fast; 0.5 is half."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  images-to-gif:
+    title: "Images to GIF"
+    description: "Joins several pictures into an animated GIF, in the order of the list."
+    action: "Make GIF"
+    running: "Making GIF"
+    kind: "GIF"
+    addFile: "Add your pictures to start."
+    options:
+      frameRateMode:
+        label: "Set the timing as"
+        values:
+          fps: "Per second"
+          delay: "Per picture"
+      frameRateValue:
+        label: "Value"
+        hint: "Per second: 1 to 60 pictures. Per picture: 50 to 10000 milliseconds (change the value when you switch, for example 500). Outside that, the nearest limit is used."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-loop:
+    title: "Loop video"
+    description: "Makes one video that plays the original several times in a row."
+    action: "Loop"
+    running: "Looping"
+    kind: "video"
+    options:
+      loops:
+        label: "How many times it plays"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  merge-video:
+    title: "Merge videos"
+    description: "Joins several videos into one, in the order of the list. Works best when they all have the same size."
+    action: "Merge"
+    running: "Merging"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-resize:
+    title: "Resize video"
+    description: "Changes the width and height of a video."
+    action: "Resize"
+    running: "Resizing"
+    kind: "video"
+    options:
+      mode:
+        label: "How to choose the size"
+        values:
+          preset: "Preset"
+          custom: "Custom"
+      resolution:
+        label: "Preset (width)"
+        hint: "Used with \"Preset\". The height follows the proportion."
+        values:
+          "240": "240p"
+          "360": "360p"
+          "480": "480p"
+          "720": "720p"
+          "1080": "1080p"
+      width:
+        label: "Width"
+        hint: "Used with \"Custom\". An odd number becomes the next even one."
+      height:
+        label: "Height"
+        hint: "Used with \"Custom\" when the proportion is not kept. An odd number becomes the next even one."
+      maintainAspectRatio:
+        label: "Keep the proportion"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-rotate:
+    title: "Rotate video"
+    description: "Turns a video by 90, 180 or 270 degrees. Handy for sideways recordings."
+    action: "Rotate"
+    running: "Rotating"
+    kind: "video"
+    options:
+      rotation:
+        label: "Turn clockwise"
+        values:
+          "90": "90°"
+          "180": "180°"
+          "270": "270°"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-trim:
+    title: "Trim video"
+    description: "Keeps only the part of the video between the start and end you type."
+    action: "Trim"
+    running: "Trimming"
+    kind: "video"
+    options:
+      range:
+        label: "Part (start - end)"
+        hint: "In seconds (5 - 20) or minutes (01:10 - 02:30). Without an end (0 -), it goes to the end of the video."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      time-range:
+        what: "the part you typed is not a time range."
+        todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15. To go to the end, leave the end empty: 0 -"
+  # Task 11
+  image-change-colors:
+    title: "Change image colors"
+    description: "Replaces one color of the image with another, or makes that color transparent."
+    action: "Change color"
+    running: "Changing the color"
+    kind: "image"
+    options:
+      fromColor:
+        label: "Color to replace"
+      fromTransparent:
+        label: "Replace the transparent parts"
+        hint: "When ticked, the color above is not used."
+      similarity:
+        label: "Similarity (%)"
+        hint: "The higher it is, the more similar shades are replaced."
+      toColor:
+        label: "New color"
+      toTransparent:
+        label: "Make it transparent"
+        hint: "When ticked, the new color is not used. A JPG comes out as PNG."
+  image-opacity:
+    title: "Change image opacity"
+    description: "Makes the whole image more see-through, or paints a color gradient over it."
+    action: "Apply opacity"
+    running: "Applying the opacity"
+    kind: "image"
+    options:
+      opacity:
+        label: "Opacity"
+        hint: "Whole image: 0 is fully transparent and 1 is fully opaque. Gradient: it is the strength of the color painted on top; 0 changes nothing and no part becomes transparent."
+      mode:
+        label: "How to apply"
+        values:
+          solid: "Whole image"
+          gradient: "Gradient"
+      backgroundMode:
+        label: "Background"
+        values:
+          transparent: "Transparent"
+          color: "Color"
+      backgroundColor:
+        label: "Background color"
+        hint: "Used when the background is a color. In a gradient, it is the color of the gradient itself."
+      gradientType:
+        label: "Gradient type"
+        hint: "Only used in Gradient mode."
+        values:
+          linear: "Linear"
+          radial: "Circular"
+      gradientDirection:
+        label: "Circular gradient direction"
+        hint: "Only used in Gradient mode, with the Circular type."
+        values:
+          inside-out: "Inside out"
+          outside-in: "Outside in"
+      areaLeft:
+        label: "Distance from the left"
+        hint: "The area is only used in Gradient mode."
+      areaTop:
+        label: "Distance from the top"
+      areaWidth:
+        label: "Area width"
+        hint: "0 uses the width of the image."
+      areaHeight:
+        label: "Area height"
+        hint: "0 uses the height of the image."
+    advanced:
+      gradient: "Gradient"
+      area: "Gradient area"
+  image-transparent:
+    title: "Create transparent PNG"
+    description: "Erases one color of the image, such as a white background, and leaves that part transparent."
+    action: "Make transparent"
+    running: "Erasing the color"
+    kind: "image"
+    options:
+      color:
+        label: "Color to erase"
+      tolerance:
+        label: "Tolerance (%)"
+        hint: "The higher it is, the more similar shades disappear."
+  video-crop:
+    title: "Crop video"
+    description: "Trims the edges of the video and keeps only the area you mark. The result is an MP4."
+    action: "Crop"
+    running: "Cropping"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-picture:
+        what: "This file has no picture to crop. It seems to be audio only."
+        todo: "Choose a video file."
+  # Task 10
+  image-compress:
+    title: "Compress image"
+    description: "Makes one or many images smaller without leaving your browser. Pictures wider or taller than 1920 pixels are scaled down."
+    action: "Compress"
+    running: "Compressing"
+    kind: "file"
+    options:
+      maxFileSizeInMB:
+        label: "Largest size per image (MB)"
+      quality:
+        label: "Quality (%)"
+        hint: "The lower it is, the smaller the file."
+    errors:
+      unsupported-format:
+        what: "Virki does not compress GIF or SVG: a GIF would lose its animation and an SVG would turn into a photo."
+        todo: "choose a JPG, PNG or WebP image."
+      compress-failed:
+        what: "Virki could not compress this image. It may be damaged or in a format the browser cannot open."
+        todo: "open the image on your device to check it, or save it as JPG or PNG and try again."
+  image-rotate:
+    title: "Rotate image"
+    description: "Turns images by the angle you choose. The result is a PNG that keeps transparency (an SVG stays an SVG)."
+    action: "Rotate"
+    running: "Rotating"
+    kind: "file"
+    options:
+      rotateMethod:
+        label: "How to choose the angle"
+        values:
+          Preset: "Preset"
+          Custom: "Custom"
+      presetAngle:
+        label: "Preset angle"
+        hint: "Used when the choice above is Preset."
+        values:
+          "90": "90 degrees"
+          "180": "180 degrees"
+          "270": "270 degrees"
+      customAngle:
+        label: "Custom angle (degrees)"
+        hint: "Used when the choice above is Custom. From -360 to 360, clockwise."
+    errors:
+      no-angle:
+        tag: "check the angle"
+        what: "the custom angle field is empty."
+        todo: "type an angle from -360 to 360, or choose a preset angle."
+      rotate-failed:
+        what: "Virki could not rotate this image. It may be damaged, in a format the browser cannot open, or too large."
+        todo: "save the image as JPG or PNG, or make it smaller, and try again."
+  image-to-pdf-pages:
+    title: "Split image into pages"
+    description: "Cuts a large image, such as a map, into the pages of a PDF so it prints at the right scale."
+    action: "Make PDF"
+    running: "Making PDF"
+    kind: "file"
+    options:
+      pageFormat:
+        label: "Paper size"
+        values:
+          "4A0": "4A0"
+          "2A0": "2A0"
+          "A0": "A0"
+          "A1": "A1"
+          "A2": "A2"
+          "A3": "A3"
+          "A4": "A4"
+          "A5": "A5"
+          "A6": "A6"
+          "A7": "A7"
+          "A8": "A8"
+          "A9": "A9"
+          "A10": "A10"
+          "B0": "B0"
+          "B1": "B1"
+          "B2": "B2"
+          "B3": "B3"
+          "B4": "B4"
+          "B5": "B5"
+          "B6": "B6"
+          "B7": "B7"
+          "B8": "B8"
+          "B9": "B9"
+          "B10": "B10"
+          "C0": "C0"
+          "C1": "C1"
+          "C2": "C2"
+          "C3": "C3"
+          "C4": "C4"
+          "C5": "C5"
+          "C6": "C6"
+          "C7": "C7"
+          "C8": "C8"
+          "C9": "C9"
+          "C10": "C10"
+          "RA0": "RA0"
+          "RA1": "RA1"
+          "RA2": "RA2"
+          "RA3": "RA3"
+          "RA4": "RA4"
+          "SRA0": "SRA0"
+          "SRA1": "SRA1"
+          "SRA2": "SRA2"
+          "SRA3": "SRA3"
+          "SRA4": "SRA4"
+          "Executive": "Executive"
+          "Folio": "Folio"
+          "Legal": "Legal"
+          "Letter": "Letter"
+          "Tabloid": "Tabloid"
+      padding:
+        label: "Margin around each page"
+        hint: "In the unit chosen below."
+      pxPerSquareQuantity:
+        label: "Pixels in the image"
+        hint: "How many pixels of the image cover the number of squares below."
+      squareQuantity:
+        label: "Number of squares"
+        hint: "The grid squares those pixels cover, across or down."
+      unitsPerOneSquare:
+        label: "Printed size of one square"
+        hint: "In the unit chosen below."
+      unitKind:
+        label: "Unit"
+        hint: "Changing the unit puts the margin and the square size back to their defaults."
+        values:
+          pt: "Points"
+          mm: "Millimetres"
+          in: "Inches"
+    errors:
+      bad-image:
+        what: "the browser could not open this image."
+        todo: "save the image as JPG or PNG and try again."
+      bad-scale:
+        tag: "check the numbers"
+        what: "with these numbers there is no piece of the image left to put on a page."
+        todo: "check the pixels, the number and the size of the squares (all above zero) and use a smaller margin."
+      too-many-pages:
+        tag: "check the numbers"
+        what: "with these numbers the PDF would have more than 500 pages."
+        todo: "raise the pixels, lower the number or the size of the squares, or use a smaller image."
+      split-failed:
+        what: "Virki could not build the PDF for this image. It may turn into too many pages for the browser memory."
+        todo: "raise the pixels, lower the square size or use a smaller image."
+  pdf-to-epub:
+    title: "PDF to EPUB"
+    description: "Turns the text of a PDF into an EPUB for e-book readers. Pictures and the page layout are not carried over."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    pageTitle: "Page {n}"
+    errors:
+      no-text:
+        what: "this PDF has no text to put in the book. It is probably made of pictures, like a scanned document."
+        todo: "use a PDF whose text you can select, or run this one through text recognition (OCR) first."
+      bad-pdf:
+        what: "Virki could not read this PDF. It may be damaged or incomplete."
+        todo: "open the file to check it, download it again or choose another one."
+  # Task 8
+  audio-converter:
+    title: "Convert audio"
+    description: "Change the format of an audio file: MP3, AAC, OGG, WAV or FLAC."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          ogg: "OGG"
+          wav: "WAV"
+          flac: "FLAC"
+    same:
+      what: "this file is already in the chosen format, so there is nothing to convert."
+      todo: "choose another output format. If that was the one you wanted, the download gives you the original."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-speed:
+    title: "Change audio speed"
+    description: "Make audio faster or slower without changing the pitch."
+    action: "Change speed"
+    running: "Changing speed"
+    kind: "file"
+    options:
+      speed:
+        label: "New speed"
+        hint: "2 plays twice as fast; 0.5 plays at half speed."
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      invalid-speed:
+        tag: "check the speed"
+        what: "the speed is empty or not greater than zero."
+        todo: "fill in the new speed field, for example 2 for twice as fast."
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  extract-audio:
+    title: "Extract audio from video"
+    description: "Take only the sound of a video and save it as AAC, MP3 or WAV."
+    action: "Extract audio"
+    running: "Extracting audio"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        hint: "AAC copies the sound without converting. If it fails, choose MP3."
+        values:
+          aac: "AAC"
+          mp3: "MP3"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-loop:
+    title: "Loop audio"
+    description: "Make one file with the same audio repeated back to back."
+    action: "Loop"
+    running: "Looping"
+    kind: "file"
+    options:
+      loops:
+        label: "How many times the audio plays"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  merge-audio:
+    title: "Merge audio"
+    description: "Join several audio files into one, in the order of the list."
+    action: "Merge"
+    running: "Merging"
+    kind: "file"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  audio-trim:
+    title: "Trim audio"
+    description: "Keep only the part between the start and end you choose."
+    action: "Trim"
+    running: "Trimming"
+    kind: "file"
+    options:
+      startTime:
+        label: "Start of the part"
+        hint: "Hours, minutes and seconds. Example: 00:00:30"
+      endTime:
+        label: "End of the part"
+        hint: "Hours, minutes and seconds. Example: 00:01:30"
+      outputFormat:
+        label: "Output format"
+        values:
+          mp3: "MP3"
+          aac: "AAC"
+          wav: "WAV"
+    errors:
+      invalid-time:
+        tag: "check the times"
+        what: "the start or the end is not a valid time, or the end does not come after the start."
+        todo: "write both like 00:01:30, with the end later than the start."
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
 analogSignalConverter:
   texts:
     title-input: Input
@@ -10658,6 +12397,12 @@ vkParts:
   field:
     chooseFile: Choose file
     noFile: No file chosen
+    increase: "Increase {label}"
+    decrease: "Decrease {label}"
+    showPassword: Show password
+  status:
+    running: Processing started.
+    ready: Result ready.
   advanced:
     title: Advanced
     count: "{n} setting | {n} settings"
@@ -10666,6 +12411,9 @@ vkParts:
     cancel: Cancel
     running: "{action} {n} of {total}…"
     addFile: "Add a {kind} to start."
+    # Nouns the line above does not agree with.
+    addFileKind:
+      image: Add an image to start.
     estimate: "{from} → about {to}"
     unlock: Unlock the file to continue.
     needPassword: "{n} file needs a password | {n} files need a password"
@@ -10675,6 +12423,7 @@ vkParts:
     downloadAll: Download all
     downloadZip: Download as .zip
     newOnes: "{action} the new ones"
+    checkOptions: "Fix the option and run again."
     failed: "{n} file could not be read | {n} files could not be read"
   drop:
     prompt: Drag files here or
@@ -10683,6 +12432,8 @@ vkParts:
     wrongMany: "{n} files are not an accepted type here and were skipped."
     bigOne: "\"{name}\" is too big for this tool and was skipped."
     bigMany: "{n} files are too big for this tool and were skipped."
+    addedOne: "File added: {name}"
+    addedMany: "{n} files added"
     tooMany: "This tool takes up to {max} files at once. The others were skipped."
   locked:
     tag: password protected
@@ -10756,6 +12507,19 @@ vkParts:
     crop: Crop area
     cropValue: "Left {x}, top {y}, width {w}, height {h}"
     cropHint: "Drag the area or the dots. With the keyboard, arrows move the area, Shift with arrows resizes it and Ctrl takes bigger steps."
+    videoLabel: "Original video {name}"
+    unreadableVideoWhat: the browser could not open this video.
+    unreadableVideoTodo: check that it really is a video and is not cut off. An MP4 or WebM usually opens.
+    updating: Updating the preview…
+    pickLabel: "Eyedropper: click a point of the image to take its colour. With the keyboard, Enter takes the colour of the centre."
+    pickHint: "Click the image to take a colour. With the keyboard, Enter takes the colour of the centre."
+    picked: "Picked colour: {color}"
+    pickTransparentWhat: this point of the image is transparent, so there is no colour to take.
+    pickTransparentTodo: click a painted part of the image or choose the colour in the colour field.
+    pickFailedWhat: the colour of this image could not be read.
+    pickFailedTodo: choose the colour in the colour field or open another image.
+    resultUnplayableWhat: the browser cannot play the result here.
+    resultUnplayableTodo: download the file and open it in a video player such as VLC. To watch it here, choose MP4 or WebM, if the tool lets you.
   data:
     discardTitle: "Open {name} and lose the changes?"
     discardText: You have unsaved changes in the current table. If you open the other file now they will be lost. Save first if you want to keep them.
@@ -10776,7 +12540,21 @@ vkParts:
     page: "Page {n}"
     modeFailedWhat: this button could not do what it should.
     modeFailedTodo: try again. If it keeps failing the file may have a problem; the rest of the viewer keeps working.
+  media:
+    engine:
+      what: Virki could not start the video and audio converter. The problem is not your file.
+      todo: check your internet connection and try again. If it keeps failing, reload the page.
+    unreadable:
+      what: Virki could not read this file as video or audio. It may be damaged, incomplete or a different type.
+      todo: open the file on your device to check that it plays. If it does not, download it again or choose another one.
+    failed:
+      what: the video and audio converter could not finish this file.
+      todo: try again with another format or option, or with a smaller file. Very large files can exceed the browser's memory.
 vkGallery:
+  examples:
+    label: Examples
+    vk-galeria-visual: Crop
+    vk-galeria-contagotas: Eyedropper
   title: Template gallery
   intro: A demo of each screen template, with made-up logic. It only exists in development.
   nav: Templates

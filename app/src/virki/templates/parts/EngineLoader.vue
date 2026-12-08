@@ -6,7 +6,7 @@ import { formatBytes } from './format';
 import WhyBox from './WhyBox.vue';
 
 const props = defineProps<{ engine: EngineId }>();
-const emit = defineEmits<{ (e: 'ready'): void; (e: 'cancel'): void; (e: 'fail', reason: string): void }>();
+const emit = defineEmits<{ (e: 'ready'): void; (e: 'cancel'): void; (e: 'fail', reason: string): void; (e: 'download', message: string): void }>();
 
 const { t, locale } = useI18n();
 const phase = ref<'idle' | 'downloading' | 'failed'>('idle');
@@ -15,13 +15,26 @@ const loaded = ref(0);
 const total = ref(engineInfo(props.engine).bytes);
 let controller: AbortController | undefined;
 let unmounted = false;
+const name = computed(() => t(`vkParts.engine.names.${props.engine}`));
+const needs = computed(() => t('vkParts.engine.needs', { name: name.value, size: formatBytes(engineInfo(props.engine).bytes, locale.value) }));
+
+// The loader's buttons leave with it: a focused one hands focus to the run button, so a keyboard user keeps their place.
+function keepFocus() {
+  const active = document.activeElement;
+  if (active?.matches('[data-test^="engine-"]')) {
+    active.closest('.vk-tool')?.querySelector<HTMLElement>('.vk-act [data-test="run"]:not(:disabled), .vk-act [data-test="rerun"]:not(:disabled)')?.focus({ preventScroll: true });
+  }
+}
 
 async function start() {
+  // Before anything is redrawn: "try again" is about to disappear.
+  keepFocus();
   if (await isEngineCached(props.engine)) {
     emit('ready');
     return;
   }
   phase.value = 'downloading';
+  emit('download', needs.value);
   loaded.value = 0;
   controller = new AbortController();
   const mine = controller;
@@ -30,6 +43,7 @@ async function start() {
       loaded.value = p.loaded;
       total.value = p.total;
     }, { signal: mine.signal });
+    keepFocus();
     phase.value = 'idle';
     emit('ready');
   }
@@ -37,6 +51,7 @@ async function start() {
     if (unmounted) {
       return;
     }
+    keepFocus();
     if (mine.signal.aborted) {
       // The user cancelled: not an error, nothing to explain.
       phase.value = 'idle';
@@ -56,12 +71,12 @@ onUnmounted(() => {
 });
 
 const percent = computed(() => Math.min(100, Math.round((loaded.value / Math.max(1, total.value)) * 100)));
-const name = computed(() => t(`vkParts.engine.names.${props.engine}`));
 </script>
 
 <template>
-  <div v-if="phase === 'downloading'" class="vk-engine" role="status">
-    <span>{{ t('vkParts.engine.needs', { name, size: formatBytes(engineInfo(engine).bytes, locale) }) }}</span>
+  <!-- No live region here: it would arrive together with its text and not be read. The template announces `download`. -->
+  <div v-if="phase === 'downloading'" class="vk-engine">
+    <span>{{ needs }}</span>
     <div class="vk-engine-bar" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100" :aria-label="t('vkParts.engine.progress')">
       <div :style="{ width: `${percent}%` }" />
     </div>

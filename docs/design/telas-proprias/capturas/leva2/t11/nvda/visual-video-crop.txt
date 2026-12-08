@@ -1,0 +1,96 @@
+## open /video-crop
+Speaking ['Carregando página']
+Speaking ['Carregamento concluído']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador - Perfil 1 — Microsoft\u200b Edge', 'janela']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador']
+Speaking ['Avisos']
+Speaking ['Avisos']
+
+# Start from the tool title (focus placed there by script), then keyboard only
+
+## Tab
+Speaking ['Adicionar aos favoritos', 'botão']
+
+## Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose video-longo.mp4
+Speaking ['Arquivo adicionado: video-longo.mp4 ']
+
+# Move the crop area with the arrows
+
+## Tab
+Speaking ['Vídeo original video-longo.mp4', 'grupo', 'reproduzir', 'botão', 'sem som', 'botão', 'indisponível', 'entrar no modo tela cheia', 'botão', 'mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções', 'tempo decorrido: 0:00', 'barra de progressão de vídeo', 'deslizante', 'tempo total: 0:19', ' ']
+
+## Tab
+Speaking ['reproduzir', 'botão']
+
+## Tab
+Speaking ['entrar no modo tela cheia', 'botão']
+
+## Tab
+Speaking ['mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+## Tab
+Speaking ['barra de progressão de vídeo', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:19']
+
+## Tab
+Speaking ['Área de recorte: Esquerda 10%, topo 10%, largura 80%, altura 80%', 'grupo']
+
+## ArrowRight
+Speaking ['Área de recorte: Esquerda 11%, topo 10%, largura 80%, altura 80%']
+
+## Tab
+Speaking ['Recortar', 'botão']
+
+# Run: the engine is downloaded first (network slowed by script), then the long run reports progress
+
+## Enter
+Speaking ['Esta ferramenta precisa baixar o conversor de vídeo e áudio (32 MB) uma vez. Depois ele fica guardado no seu aparelho. ']
+
+## wait for the download, the progress and the result
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['Recortando (10%) ']
+Speaking ['Recortando (30%) ']
+Speaking ['Recortando (50%) ']
+Speaking ['Recortando (60%) ']
+Speaking ['Recortando (80%) ']
+Speaking ['Recortando (100%) ']
+Speaking ['Resultado pronto. ']
+Speaking ['Baixar vídeo', 'botão']
+
+(focus is on: button | Baixar vídeo)
+
+# Error: add a damaged video
+
+## Shift+Tab
+Speaking ['Resultado', 'grupo']
+Speaking ['barra de progressão de vídeo', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:20']
+
+## Shift+Tab
+Speaking ['mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+## Shift+Tab
+Speaking ['entrar no modo tela cheia', 'botão']
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão']
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão', 'sem som', 'botão', 'indisponível', 'entrar no modo tela cheia', 'botão', 'mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções', 'tempo decorrido: 0:00', 'barra de progressão de vídeo', 'deslizante', 'tempo total: 0:20', ' ']
+
+## Shift+Tab
+Speaking ['Comparar antes e depois', 'grupo']
+Speaking ['Depois', 'botão de opção', 'marcado', '2 de 2']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose quebrado.mp4
+Speaking ['Arquivo adicionado: quebrado.mp4 ']
+Speaking ['O que aconteceu: o navegador não conseguiu abrir este vídeo. O que fazer: confira se o arquivo é mesmo um vídeo e não está cortado. Um MP4 ou WebM costuma abrir. ']
+
+## wait for the error
+
+(focus is on: button | Arraste arquivos aqui ou escolha arquivo)
