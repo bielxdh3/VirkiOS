@@ -1,0 +1,163 @@
+## open /merge-audio
+Speaking ['Carregando página']
+Speaking ['Carregamento concluído']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador - Perfil 1 — Microsoft\u200b Edge', 'janela']
+Speaking ['Virki OS - Ferramentas que rodam no seu navegador']
+Speaking ['Avisos']
+Speaking ['Avisos']
+
+# Start from the tool title (focus placed there by script), then keyboard only
+
+## Tab
+Speaking ['Adicionar aos favoritos', 'botão']
+
+## Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose musica.wav + vinheta.wav
+Speaking ['2 arquivos adicionados ']
+
+## Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'musica.wav, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Descer musica.wav', 'botão']
+
+## Tab
+Speaking ['Remover musica.wav', 'botão', 'Remover']
+
+## Tab
+Speaking ['vinheta.wav, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Subir vinheta.wav', 'botão']
+
+## Tab
+Speaking ['Remover vinheta.wav', 'botão', 'Remover']
+
+## Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+# Change the format
+
+## ArrowRight
+Speaking ['AAC', 'botão de opção', 'marcado', '2 de 3']
+
+## ArrowLeft
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Tab
+Speaking ['Juntar', 'botão']
+
+# Run, wait for the result
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['Cancelar', 'botão']
+Speaking ['Resultado pronto. ']
+Speaking ['Baixar áudio', 'botão']
+
+## wait for the result
+
+(focus is on: button | Baixar áudio)
+
+# The player of the result
+
+## Shift+Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Shift+Tab
+Speaking ['mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+(focus is on: audio)
+
+# Error: remove the second file, add a damaged one
+
+## Shift+Tab
+Speaking ['sem som', 'botão']
+
+## Shift+Tab
+Speaking ['volume', 'deslizante', '1']
+
+## Shift+Tab
+Speaking ['barra de progressão do áudio', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:07']
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão']
+
+## Shift+Tab
+Speaking ['reproduzir', 'botão', 'tempo decorrido: 0:00', 'barra de progressão do áudio', 'deslizante', 'tempo total: 0:07', '1', 'volume', 'deslizante', 'sem som', 'botão', 'mostrar mais controles de mídia']
+
+## Shift+Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'Remover vinheta.wav', 'botão', 'Remover']
+
+## Enter
+Speaking ['vinheta.wav removido\xa0Desfazer  ']
+Speaking ['Remover musica.wav', 'botão', 'Remover']
+Speaking ['Avisos']
+
+## wait
+
+## Shift+Tab
+Speaking ['musica.wav, posição 1 de 1. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Shift+Tab
+Speaking ['Arraste arquivos aqui ou escolha arquivos', 'botão']
+
+## Enter, then choose quebrado.wav
+Speaking ['Arquivo adicionado: quebrado.wav ']
+
+## Tab
+Speaking ['Arquivos na ordem em que serão juntados', 'lista', 'com 2 itens', 'musica.wav, posição 1 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Descer musica.wav', 'botão']
+
+## Tab
+Speaking ['Remover musica.wav', 'botão', 'Remover']
+
+## Tab
+Speaking ['quebrado.wav, posição 2 de 2. Alt com seta para cima ou para baixo muda a ordem.', 'botão', 'Arraste para mudar a ordem']
+
+## Tab
+Speaking ['Subir quebrado.wav', 'botão']
+
+## Tab
+Speaking ['Remover quebrado.wav', 'botão', 'Remover']
+
+## Tab
+Speaking ['reproduzir', 'botão', 'tempo decorrido: 0:00', 'barra de progressão do áudio', 'deslizante', 'tempo total: 0:07', '1', 'volume', 'deslizante', 'sem som', 'botão', 'mostrar mais controles de mídia']
+
+## Tab
+Speaking ['reproduzir', 'botão']
+
+## Tab
+Speaking ['barra de progressão do áudio', 'deslizante', 'tempo decorrido: 0:00', 'tempo total: 0:07']
+
+## Tab
+Speaking ['volume', 'deslizante', '1']
+
+## Tab
+Speaking ['sem som', 'botão']
+
+## Tab
+Speaking ['mostrar mais controles de mídia', 'botão de menu', 'subMenu', 'mais opções']
+
+## Tab
+Speaking ['Formato de saída', 'grupo']
+Speaking ['MP3', 'botão de opção', 'marcado', '1 de 3']
+
+## Tab
+Speaking ['Juntar de novo', 'botão']
+
+## Enter
+Speaking ['Processamento iniciado. ']
+Speaking ['botão']
+Speaking ['O que aconteceu: o Virki não conseguiu ler este arquivo como vídeo ou áudio. Ele pode estar danificado, incompleto ou ser de outro tipo. O que fazer: abra o arquivo no seu aparelho para conferir se ele toca. Se não tocar, baixe de novo ou escolha outro. ']
+Speaking ['Juntar', 'botão']
+
+## wait for the error
+
+(focus is on: button | Juntar)

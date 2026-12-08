@@ -12016,6 +12016,7 @@ tools:
         hint: "Used when the choice above is Custom. From -360 to 360, clockwise."
     errors:
       no-angle:
+        tag: "check the angle"
         what: "the custom angle field is empty."
         todo: "type an angle from -360 to 360, or choose a preset angle."
       rotate-failed:
@@ -12105,9 +12106,11 @@ tools:
         what: "the browser could not open this image."
         todo: "save the image as JPG or PNG and try again."
       bad-scale:
+        tag: "check the numbers"
         what: "with these numbers there is no piece of the image left to put on a page."
         todo: "check the pixels, the number and the size of the squares (all above zero) and use a smaller margin."
       too-many-pages:
+        tag: "check the numbers"
         what: "with these numbers the PDF would have more than 500 pages."
         todo: "raise the pixels, lower the number or the size of the squares, or use a smaller image."
       split-failed:

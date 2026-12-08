@@ -53,6 +53,17 @@ const placeholder = computed(() => (te(`${base.value}.placeholder`) ? t(`${base.
 const set = (value: unknown) => emit('update:modelValue', value);
 // The Portuguese hints write "0,5". Without this the field takes it and then silently goes back to the old number.
 const parseNumber = (text: string) => (text.trim() === '' ? null : Number(text.replace(',', '.')));
+// A custom `parse` makes Naive wait for blur before it hands the number over. Until then the run button stayed
+// disabled, and Tab from the last option went past it. Half-typed text ("1,", "1.0", "-") and numbers outside the
+// limits are left to the field.
+function typed(event: Event) {
+  const text = (event.target as HTMLInputElement).value.trim().replace(',', '.');
+  const number = text === '' ? null : Number(text);
+  const { min = -Infinity, max = Infinity } = props.option as { min?: number; max?: number };
+  if (number === null || (String(number) === text && number >= min && number <= max)) {
+    set(number);
+  }
+}
 const str = computed(() => (props.modelValue == null ? '' : String(props.modelValue)));
 const file = ref<HTMLInputElement>();
 const second = computed(() => (props.modelValue instanceof File ? props.modelValue.name : ''));
@@ -132,7 +143,7 @@ const patchDate = (root: HTMLElement) => root.querySelector('.n-input')?.setAttr
     <n-input v-else-if="option.kind === 'textarea'" type="textarea" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
     <div v-else-if="option.kind === 'password'" v-patch-dom="patchPassword"><n-input type="password" show-password-on="click" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" /></div>
     <n-input v-else-if="option.kind === 'pageRange' || option.kind === 'timeRange' || option.kind === 'rows'" :value="str" :placeholder="placeholder" v-label-focusable="labelId" @update:value="set" />
-    <div v-else-if="option.kind === 'number'" v-patch-dom="patchNumber" class="vk-field-row">
+    <div v-else-if="option.kind === 'number'" v-patch-dom="patchNumber" class="vk-field-row" @input="typed">
       <n-input-number :value="(modelValue as number | null) ?? null" :parse="parseNumber" :placeholder="placeholder" :min="option.min" :max="option.max" :step="option.step" v-label-focusable="labelId" @update:value="set" />
       <span v-if="option.unit" class="vk-unit">{{ option.unit }}</span>
     </div>

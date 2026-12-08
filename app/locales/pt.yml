@@ -12151,6 +12151,7 @@ tools:
         hint: "Vale quando a escolha acima é Livre. De -360 a 360, no sentido do relógio."
     errors:
       no-angle:
+        tag: "confira o ângulo"
         what: "o campo do ângulo livre está vazio."
         todo: "digite o ângulo, de -360 a 360, ou escolha um ângulo pronto."
       rotate-failed:
@@ -12240,9 +12241,11 @@ tools:
         what: "o navegador não conseguiu abrir esta imagem."
         todo: "salve a imagem em JPG ou PNG e tente de novo."
       bad-scale:
+        tag: "confira os números"
         what: "com esses números não sobra nenhum pedaço de imagem para colocar na página."
         todo: "confira os pixels, a quantidade e o tamanho dos quadrados (todos maiores que zero) e use uma margem menor."
       too-many-pages:
+        tag: "confira os números"
         what: "com esses números o PDF passaria de 500 páginas."
         todo: "aumente a quantidade de pixels, diminua a quantidade ou o tamanho dos quadrados, ou use uma imagem menor."
       split-failed:
