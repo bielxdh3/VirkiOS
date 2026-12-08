@@ -1,0 +1,11 @@
+{
+  "name": "create-ecdh",
+  "version": "4.0.4",
+  "description": "create-ecdh's browser API on top of @noble/curves",
+  "license": "MIT",
+  "main": "browser.js",
+  "dependencies": {
+    "@noble/curves": "^1.9.7",
+    "safe-buffer": "^5.2.1"
+  }
+}

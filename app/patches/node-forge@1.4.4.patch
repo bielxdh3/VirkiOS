@@ -91,34 +91,24 @@ new file mode 100644
 index 0000000..6373401
 --- /dev/null
 +++ b/lib/ecdsa.js
-@@ -0,0 +1,390 @@
+@@ -0,0 +1,434 @@
 +/**
-+ * JavaScript implementation of ECDSA.
++ * ECDSA for node-forge, on top of @noble/curves.
 + *
-+ * Copyright (c) 2021 HAMANO Tsukasa <hamano@osstech.co.jp>
-+ *
-+ * This implementation is based on the elliptic
-+ *
-+ * https://github.com/indutny/elliptic/
++ * Interface and ASN.1 handling by HAMANO Tsukasa <hamano@osstech.co.jp> (2021).
 + */
 +var forge = require('./forge');
 +require('./asn1');
-+require('./jsbn');
-+require('./random');
-+require('./sha512');
++require('./util');
 +var util = require('./util');
-+var elliptic = require('elliptic');
++var createCurve = require('@noble/curves/_shortw_utils').createCurve;
++var Field = require('@noble/curves/abstract/modular').Field;
++var curveUtils = require('@noble/curves/abstract/utils');
++var nist = require('@noble/curves/nist');
++var secp256k1 = require('@noble/curves/secp256k1').secp256k1;
 +var asn1Validator = require('./asn1-validator');
 +var publicKeyInfoValidator = asn1Validator.publicKeyInfoValidator;
-+var privateKeyValidator = asn1Validator.privateKeyValidator;
 +var asn1 = forge.asn1;
-+
-+if(typeof BigInteger === 'undefined') {
-+  var BigInteger = forge.jsbn.BigInteger;
-+}
-+
-+var ByteBuffer = util.ByteBuffer;
-+var NativeBuffer = typeof Buffer === 'undefined' ? Uint8Array : Buffer;
 +
 +forge.pki = forge.pki || {};
 +module.exports = forge.pki.ecdsa = forge.ecdsa = forge.ecdsa || {};
@@ -126,10 +116,6 @@ index 0000000..6373401
 +
 +ecdsa.constants = {};
 +
-+/*
-+ * Supported namedCurve listed here:
-+ * https://github.com/indutny/elliptic/blob/master/lib/elliptic/curves.js
-+ */
 +ecdsa.supportedCueves = [
 +  'p192',     // secp192r1, prime192v1
 +  'p256',     // secp256r1, prime256v1
@@ -138,6 +124,77 @@ index 0000000..6373401
 +  'p521',     // secp521r1
 +  'secp256k1',// secp256k1
 +];
++
++var SHA256 = nist.p256.CURVE.hash;
++
++// Short Weierstrass curve from hex domain parameters. P-192, P-224 and explicit curves are not shipped by noble.
++function buildCurve(params) {
++  var Fp = Field(BigInt('0x' + params.p));
++  var a = Fp.create(BigInt('0x' + params.a));
++  var b = Fp.create(BigInt('0x' + params.b));
++  var generator = params.g;
++  var width = Fp.BYTES * 2;
++  var x = BigInt('0x' + generator.slice(2, 2 + width));
++  var y;
++  if (generator.slice(0, 2) === '02' || generator.slice(0, 2) === '03') {
++    y = Fp.sqrt(Fp.add(Fp.add(Fp.mul(Fp.sqr(x), x), Fp.mul(a, x)), b));
++    if (Number(y & BigInt(1)) !== Number(generator.slice(0, 2)) - 2) {
++      y = Fp.neg(y);
++    }
++  } else {
++    y = BigInt('0x' + generator.slice(2 + width));
++  }
++  return createCurve({
++    Fp: Fp,
++    a: a,
++    b: b,
++    n: BigInt('0x' + params.n),
++    h: BigInt(1),
++    Gx: x,
++    Gy: y,
++    lowS: false
++  }, SHA256);
++}
++
++var built = {};
++var SMALL_CURVES = {
++  p192: {
++    p: 'fffffffffffffffffffffffffffffffeffffffffffffffff',
++    a: 'fffffffffffffffffffffffffffffffefffffffffffffffc',
++    b: '64210519e59c80e70fa7e9ab72243049feb8deecc146b9b1',
++    n: 'ffffffffffffffffffffffff99def836146bc9b1b4d22831',
++    g: '04188da80eb03090f67cbf20eb43a18800f4ff0afd82ff1012' +
++       '07192b95ffc8da78631011ed6b24cdd573f977a11e794811'
++  },
++  p224: {
++    p: 'ffffffffffffffffffffffffffffffff000000000000000000000001',
++    a: 'fffffffffffffffffffffffffffffffefffffffffffffffffffffffe',
++    b: 'b4050a850c04b3abf54132565044b0b7d7bfd8ba270b39432355ffb4',
++    n: 'ffffffffffffffffffffffffffff16a2e0b8f03e13dd29455c5c2a3d',
++    g: '04b70e0cbd6bb4bf7f321390b94a03c1d356c21122343280d6115c1d21' +
++       'bd376388b5f723fb4c22dfe6cd4375a05a07476444d5819985007e34'
++  }
++};
++
++function namedCurve(name) {
++  if (SMALL_CURVES[name]) {
++    built[name] = built[name] || buildCurve(SMALL_CURVES[name]);
++    return built[name];
++  }
++  return name === 'secp256k1' ? secp256k1 : nist[name];
++}
++
++function scalarLength(curve) {
++  return Math.ceil(curve.CURVE.nBitLength / 8);
++}
++
++function toBytes(binary) {
++  return curveUtils.hexToBytes(util.bytesToHex(binary));
++}
++
++function toBinary(bytes) {
++  return String.fromCharCode.apply(null, bytes);
++}
 +
 +/*
 + * RCF5915: Elliptic Curve Private Key Format
@@ -251,25 +308,18 @@ index 0000000..6373401
 +ecdsa.generateKeyPair = function(options) {
 +  options = options || {};
 +  var curveName = options.name || 'p256';
-+  var seed = options.seed;
-+  var errors = [];
 +
 +  if (!(ecdsa.supportedCueves.includes(curveName))) {
-+    var error = new Error('unsupported curveName: ' + curveName);
-+    error.errors = errors;
-+    throw error;
++    throw new Error('unsupported curveName: ' + curveName);
 +  }
-+  var curve = elliptic.curves[curveName];
-+  var ec = new elliptic.ec(curve);
-+  ec.curveName = curveName;
-+  var kp = ec.genKeyPair({
-+    entropy: seed,
-+  });
-+  var privateKey = kp.getPrivate();
-+  var publicKey = kp.getPublic();
++  if (options.seed) {
++    throw new Error('seeded key generation is not supported');
++  }
++  var curve = namedCurve(curveName);
++  var privateKey = curve.utils.randomPrivateKey();
 +  return {
-+    publicKey: new ecdsa.ECPublicKey(kp.ec, publicKey),
-+    privateKey: new ecdsa.ECPrivateKey(kp.ec, privateKey)
++    publicKey: new ecdsa.ECPublicKey(curve, curveName, curve.getPublicKey(privateKey, false)),
++    privateKey: new ecdsa.ECPrivateKey(curve, curveName, curveUtils.bytesToNumberBE(privateKey))
 +  };
 +};
 +
@@ -284,8 +334,10 @@ index 0000000..6373401
 +  return key.toAsn1(options);
 +};
 +
-+var ECPublicKey = function(ec, publicKey) {
-+  this._ec = ec;
++// publicKey: the uncompressed point.
++var ECPublicKey = function(curve, curveName, publicKey) {
++  this._curve = curve;
++  this._curveName = curveName;
 +  this._publicKey = publicKey;
 +};
 +
@@ -306,7 +358,7 @@ index 0000000..6373401
 +    error.errors = errors;
 +    throw error;
 +  }
-+  var publicKey = capture.subjectPublicKeyRaw;
++  var publicKey = toBytes(capture.subjectPublicKeyRaw);
 +  var params = capture.parameters;
 +  var curve;
 +  var curveName;
@@ -318,7 +370,7 @@ index 0000000..6373401
 +      error.errors = errors;
 +      throw error;
 +    }
-+    curve = elliptic.curves[curveName];
++    curve = namedCurve(curveName);
 +  } else if(params && params.type === forge.asn1.Type.SEQUENCE) {
 +    var capture = {};
 +    if(!forge.asn1.validate(params, ecSpecifiedCurveValidator, capture, errors)) {
@@ -326,50 +378,45 @@ index 0000000..6373401
 +      error.errors = errors;
 +      throw error;
 +    }
-+    var options = {
++    curve = buildCurve({
 +      p: util.bytesToHex(capture.p),
 +      a: util.bytesToHex(capture.a),
 +      b: util.bytesToHex(capture.b),
 +      n: util.bytesToHex(capture.n),
-+    };
-+    var _curve = new elliptic.curve.short(options);
-+    var g = _curve.decodePoint(util.bytesToHex(capture.g), 'hex');
-+    curve = {
-+      curve: _curve,
-+      n: _curve.n,
-+      g: g
-+    };
++      g: util.bytesToHex(capture.g),
++    });
 +  } else {
 +    var error = new Error('no ECParameters');
 +    error.errors = errors;
 +    throw error;
 +  }
-+  var ec = new elliptic.ec({curve: curve});
-+  ec.curveName = curveName;
-+  var kp = ec.keyFromPublic(publicKey);
-+  return new ECPublicKey(ec, kp.getPublic());
++  // Hybrid points (06/07) carry the same two coordinates as uncompressed ones.
++  if (publicKey[0] === 6 || publicKey[0] === 7) {
++    publicKey[0] = 4;
++  }
++  var point = curve.ProjectivePoint.fromHex(publicKey);
++  return new ECPublicKey(curve, curveName, point.toRawBytes(false));
 +};
 +
 +ECPublicKey.prototype.verify = function(msg, signature) {
-+    var hexMsg = util.bytesToHex(msg);
-+    var hexSignature = util.bytesToHex(signature);
-+    return this._ec.verify(hexMsg, hexSignature, this._publicKey, 'hex');
++  var bytes = toBytes(signature);
++  // Throws on a signature that is not DER.
++  this._curve.Signature.fromDER(bytes);
++  return this._curve.verify(bytes, toBytes(msg), this._publicKey, {lowS: false, format: 'der'});
 +};
 +
 +ECPublicKey.prototype.toString = function() {
-+  return this._publicKey.encode('hex');
++  return curveUtils.bytesToHex(this._publicKey);
 +};
 +
 +ECPublicKey.prototype.getBytes = function() {
-+  return String.fromCharCode.apply(null, this._publicKey.encode());
++  return toBinary(this._publicKey);
 +};
 +
 +ECPublicKey.prototype.toAsn1 = function(options) {
-+  var curveOID = forge.oids[this._ec.curveName];
++  var curveOID = forge.oids[this._curveName];
 +  if (!curveOID) {
-+    var error = new Error('unsupported namedCurve or specifiedCurve.');
-+      error.errors = errors;
-+      throw error;
++    throw new Error('unsupported namedCurve or specifiedCurve.');
 +  }
 +
 +  var obj = asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, []);
@@ -396,8 +443,10 @@ index 0000000..6373401
 +};
 +
 +
-+var ECPrivateKey = function(ec, privateKey) {
-+  this._ec = ec;
++// privateKey: the scalar, as a BigInt.
++var ECPrivateKey = function(curve, curveName, privateKey) {
++  this._curve = curve;
++  this._curveName = curveName;
 +  this._privateKey = privateKey;
 +};
 +ecdsa.ECPrivateKey = ECPrivateKey;
@@ -419,7 +468,6 @@ index 0000000..6373401
 +    error.errors = errors;
 +    throw error;
 +  }
-+  var params;
 +  if (!capture.parameters) {
 +    var error = new Error('no ECPrivateKey.parameters.');
 +    error.errors = errors;
@@ -432,33 +480,29 @@ index 0000000..6373401
 +    error.errors = errors;
 +    throw error;
 +  }
-+  curve = elliptic.curves[curveName];
-+  var ec = new elliptic.ec({curve: curve});
-+  ec.curveName = curveName;
-+  var kp = ec.keyFromPrivate(util.bytesToHex(capture.privateKey));
-+  return new ECPrivateKey(ec, kp.getPrivate());
++  var curve = namedCurve(curveName);
++  var scalar = curveUtils.bytesToNumberBE(toBytes(capture.privateKey)) % curve.CURVE.n;
++  return new ECPrivateKey(curve, curveName, scalar);
 +};
 +
 +ECPrivateKey.prototype.sign = function(msg) {
-+  var hexMsg = util.bytesToHex(msg);
-+  var signature = this._ec.sign(hexMsg, this._privateKey);
-+  return String.fromCharCode.apply(null, signature.toDER());
++  var scalar = curveUtils.numberToBytesBE(this._privateKey, scalarLength(this._curve));
++  return toBinary(this._curve.sign(toBytes(msg), scalar, {lowS: false}).toBytes('der'));
 +};
 +
 +ECPrivateKey.prototype.toString = function() {
-+  return this._privateKey.toString('hex');
++  return this._privateKey.toString(16);
 +};
 +
 +ECPrivateKey.prototype.getBytes = function() {
-+  return String.fromCharCode.apply(null, this._privateKey.toArray());
++  var hex = this._privateKey.toString(16);
++  return toBinary(curveUtils.hexToBytes(hex.length % 2 ? '0' + hex : hex));
 +};
 +
 +ECPrivateKey.prototype.toAsn1 = function(options) {
-+  var curveOID = forge.oids[this._ec.curveName];
++  var curveOID = forge.oids[this._curveName];
 +  if (!curveOID) {
-+    var error = new Error('unsupported namedCurve');
-+      error.errors = errors;
-+      throw error;
++    throw new Error('unsupported namedCurve');
 +  }
 +  return asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SEQUENCE, true, [
 +    asn1.create(asn1.Class.UNIVERSAL,
@@ -750,16 +794,3 @@ index 11f22e2..456820b 100644
    }
  
    // create certificate
-diff --git a/package.json b/package.json
-index 9e8dd22..553186e 100644
---- a/package.json
-+++ b/package.json
-@@ -119,5 +119,8 @@
-     "buffer": false,
-     "crypto": false,
-     "process": false
-+  },
-+  "dependencies": {
-+    "elliptic": "^6.5.4"
-   }
- }

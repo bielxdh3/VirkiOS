@@ -50,9 +50,7 @@ test.describe('Tool - Whitespace cleaner', () => {
 
     await page.getByTestId('sample').click();
     await expect(page.getByTestId('input')).toHaveValue(/● {2}function greetUser/);
-    await expect(page.getByTestId('output')).toHaveValue(
-      new RegExp(`^${escapeRegExp(SAMPLE_OUTPUT_FIRST_LINE)}`),
-    );
+    await expect(page.getByTestId('output')).toHaveValue(new RegExp(`^${escapeRegExp(SAMPLE_OUTPUT_FIRST_LINE)}`));
     await expect(page.getByTestId('input-badge')).toHaveText(/^8 lines · \d+ chars$/);
     await expect(clearButton).toHaveAttribute('aria-disabled', 'false');
 
