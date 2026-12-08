@@ -109,6 +109,18 @@ describe('convertTable', () => {
       expect(convert(markdown, 'markdown', 'csv')).toBe('a,b\nx|y,2');
     });
 
+    it('escapes backslashes in markdown cells and reads them back', () => {
+      // A literal backslash is written as \\ so a following pipe stays a cell border.
+      const markdown = convert('a,b\nC:\\,"x\\|y"', 'csv', 'markdown');
+      expect(markdown).toContain('| C:\\\\ | x\\\\\\|y |');
+      expect(convert(markdown, 'markdown', 'csv')).toBe('a,b\nC:\\,x\\|y');
+    });
+
+    it('reads an escaped backslash in markdown input as one backslash', () => {
+      const markdown = '| p | q |\n|---|---|\n| C:\\\\ | 2 |';
+      expect(convert(markdown, 'markdown', 'csv')).toBe('p,q\nC:\\,2');
+    });
+
     it('quotes CSV fields containing commas, quotes and newlines', () => {
       const input = JSON.stringify([{ a: 'x,y', b: 'say "hi"', c: 'l1\nl2' }]);
       expect(convert(input, 'json', 'csv')).toBe(

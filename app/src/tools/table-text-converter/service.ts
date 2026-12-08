@@ -236,16 +236,33 @@ function parseDelimited(input: string, delimiter: string): TableRows {
 }
 
 function splitPipeRow(line: string): string[] {
-  return line
-    .replace(/^\|/, '')
-    .replace(/(?<!\\)\|$/, '')
-    .split(/(?<!\\)\|/) // split on unescaped pipes only
-    .map((cell) =>
-      cell
-        .trim()
-        .replace(/\\\|/g, '|')
-        .replace(/<br\s*\/?>/gi, '\n')
-    );
+  // One pass: "\|" and "\\" are escapes; any other unescaped "|" is a cell border.
+  const text = line.trim();
+  const cells: string[] = [];
+  let cell = '';
+  let endsWithBorder = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charAt(i);
+    const next = text.charAt(i + 1);
+    endsWithBorder = false;
+    if (char === '\\' && (next === '|' || next === '\\')) {
+      cell += next;
+      i++;
+    } else if (char === '|') {
+      cells.push(cell);
+      cell = '';
+      endsWithBorder = true;
+    } else {
+      cell += char;
+    }
+  }
+  if (!endsWithBorder) {
+    cells.push(cell);
+  }
+  if (text.startsWith('|')) {
+    cells.shift();
+  }
+  return cells.map((value) => value.trim().replace(/<br\s*\/?>/gi, '\n'));
 }
 
 function parsePipeDelimited(input: string): TableRows {
@@ -395,7 +412,10 @@ function toDelimited(rows: TableRows, delimiter: string): string {
 }
 
 function escapeMarkdownCell(cell: string): string {
-  return cell.replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
+  return cell
+    .replace(/\\/g, '\\\\')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, '<br>');
 }
 
 function toMarkdown(rows: TableRows): string {
