@@ -44,12 +44,17 @@ const [verifyOutput, verifyError] = computedCatch(
 const signText = ref('');
 const signPrivateKey = ref('');
 const signPrivateKeyPassphrase = ref('');
-const signHashType = ref('sha1');
+const signHashType = ref('sha256');
+// The browser crypto polyfill refuses SHA-1 and MD5 for ECDSA keys; say so instead of its generic "wrong private key type".
+const ECDSA_REFUSED_HASHES = ['sha1', 'md5'];
 const [signOutput, signError] = computedCatch(
   () => {
     const privateKey = sshpk.parsePrivateKey(signPrivateKey.value, 'auto', {
       passphrase: signPrivateKeyPassphrase.value,
     });
+    if (privateKey.type === 'ecdsa' && ECDSA_REFUSED_HASHES.includes(signHashType.value)) {
+      throw new Error('ECDSA keys cannot be signed with SHA-1 or MD5: choose SHA-256, SHA-384 or SHA-512.');
+    }
     const s = privateKey.createSign(signHashType.value as sshpk.AlgorithmHashType);
     s.update(signText.value);
     const signature = s.sign();
