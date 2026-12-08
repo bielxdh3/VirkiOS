@@ -65,6 +65,9 @@ const PDF_RULES: [string, RegExp][] = [
   ['Organizar', /merge|split|rotate|reorder|organiz|delete|remove-page|extract|crop|compress|n-up|booklet|reverse|divide|posterize|multi-tool|workflow|page/],
 ];
 
+/** Every subcategory name classify() can return; each one needs a taxonomy.sub.<slug> label in the locale files. */
+export const SUBCATEGORY_NAMES: string[] = [...new Set([...Object.values(UPSTREAM_MAP).map((c) => c.subcategory), ...PDF_RULES.map(([name]) => name), 'Outros'])];
+
 export function classify(tool: { path: string; category: string }): Classified {
   if (tool.category === 'PDF') {
     const slug = tool.path.replace(/^\/pdf\//, '');

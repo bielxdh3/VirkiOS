@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
 import en from '../../locales/en.yml';
 import pt from '../../locales/pt.yml';
-import { CATEGORIES, classify } from './taxonomy';
+import { CATEGORIES, SUBCATEGORY_NAMES, slugify } from './taxonomy';
 import ToolRow from './ToolRow.vue';
 
 const i18nFor = (locale: 'en' | 'pt') => createI18n({ legacy: false, locale, messages: { en, pt } } as never);
@@ -22,14 +22,15 @@ describe('taxonomy labels follow the active locale', () => {
     expect(w.find('.meta').text()).toBe('Vídeo e áudio · Áudio');
   });
 
-  it('has a label key for every category and subcategory in both locales', () => {
-    const subs = new Set(['pdf', 'Segurança'].length ? [] : []);
-    for (const lang of [en, pt] as Array<Record<string, any>>) {
+  it('has a label key for every category and every subcategory in both locales', () => {
+    expect(SUBCATEGORY_NAMES.length).toBeGreaterThan(30);
+    for (const [locale, lang] of [['en', en], ['pt', pt]] as Array<[string, Record<string, any>]>) {
       for (const c of CATEGORIES) {
-        expect(lang.taxonomy.category[c.id], c.id).toBeTruthy();
+        expect(lang.taxonomy.category[c.id], `${locale} category ${c.id}`).toBeTruthy();
+      }
+      for (const sub of SUBCATEGORY_NAMES) {
+        expect(lang.taxonomy.sub[slugify(sub)], `${locale} subcategory ${sub}`).toBeTruthy();
       }
     }
-    expect(subs.size).toBe(0);
-    expect(classify({ path: '/x', category: 'Audio' }).subcategory).toBe('Áudio');
   });
 });
