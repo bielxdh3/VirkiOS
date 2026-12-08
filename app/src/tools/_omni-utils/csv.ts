@@ -6,13 +6,16 @@
  * @param {string} input - The CSV input string.
  * @param {string} delimiter - The character used to split csvlines.
  * @param {string} quoteChar - The character used to quotes csv values.
+ * @param {boolean} trimCells - Trim the whitespace around each cell. Virki: csv-to-tsv turns it off so the cells keep their spaces.
  * @returns {string[][]} - The CSV line as a 1D array.
  */
-function splitCsvLine(
+export function splitCsvLine(
   line: string,
   delimiter: string = ',',
-  quoteChar: string = '"'
+  quoteChar: string = '"',
+  trimCells: boolean = true
 ): string[] {
+  const cell = (text: string) => (trimCells ? text.trim() : text);
   const result: string[] = [];
   let current = '';
   let inQuotes = false;
@@ -29,13 +32,13 @@ function splitCsvLine(
         inQuotes = !inQuotes;
       }
     } else if (char === delimiter && !inQuotes) {
-      result.push(current.trim());
+      result.push(cell(current));
       current = '';
     } else {
       current += char;
     }
   }
-  result.push(current.trim());
+  result.push(cell(current));
   return result;
 }
 
