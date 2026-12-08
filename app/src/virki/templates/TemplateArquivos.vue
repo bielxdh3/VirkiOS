@@ -127,6 +127,8 @@ const busy = computed(() => active.value > 0);
 const runIds = ref<string[]>([]);
 const runTotal = computed(() => runIds.value.filter((id) => job(id)).length);
 const engineOpen = ref(false);
+// What the screen reader hears while the engine downloads.
+const engineNote = ref('');
 const { missing } = useCapabilities(props.config);
 const finished = computed(() => runIds.value.filter((id) => job(id) && !['pending', 'running'].includes(job(id)!.status)).length);
 const current = computed(() => Math.max(1, Math.min(runTotal.value, finished.value + 1)));
@@ -156,8 +158,12 @@ function start() {
   }
   execute();
 }
-function onEngineReady() {
+function onEngineCancel() {
   engineOpen.value = false;
+  engineNote.value = '';
+}
+function onEngineReady() {
+  onEngineCancel();
   execute();
 }
 function cancel() {
@@ -268,7 +274,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <CapabilityNotice :missing="missing" />
-    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @download="engineNote = $event" @fail="engineNote = ''" @ready="onEngineReady" @cancel="onEngineCancel" />
 
     <DropZone :big="big" :accept="config.accept" :limits="config.limits" :multiple="config.limits?.maxFiles !== 1" @files="onFiles" />
     <FileList :items="items" @update:items="onItems" @download="downloadRow" @unlock="unlock" @ghosts="ghosts = $event" @forgotten="forget" />
@@ -306,7 +312,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       @download-all="downloadAll"
       @download-zip="downloadZip"
     />
-    <RunStatus :busy="busy" :done="ready.length > 0 && !stale" :error="firstError" :notes="notes" />
+    <RunStatus :busy="busy" :loading="engineNote" :done="ready.length > 0 && !stale" :error="firstError" :notes="notes" />
   </ToolPanel>
 </template>
 

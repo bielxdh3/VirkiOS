@@ -88,6 +88,8 @@ const enough = computed(() => entries.value.length >= MIN_FILES);
 const { missing } = useCapabilities(props.config);
 
 const engineOpen = ref(false);
+// What the screen reader hears while the engine downloads.
+const engineNote = ref('');
 const engineKey = ref(0);
 function start() {
   if (!props.config.engine) {
@@ -98,15 +100,19 @@ function start() {
   engineKey.value++;
   engineOpen.value = true;
 }
-function onEngineReady() {
+function onEngineCancel() {
   engineOpen.value = false;
+  engineNote.value = '';
+}
+function onEngineReady() {
+  onEngineCancel();
   job.run();
 }
 </script>
 
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
-    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @download="engineNote = $event" @fail="engineNote = ''" @ready="onEngineReady" @cancel="onEngineCancel" />
     <DropZone :big="entries.length === 0" :accept="config.accept" :limits="config.limits" @files="onFiles" />
     <SortableList v-if="entries.length" ref="list" :items="sorted" :label="t('vkParts.juntar.list')" @update:items="onSorted">
       <template #actions="{ item }">
@@ -139,7 +145,7 @@ function onEngineReady() {
       @cancel="job.cancel"
       @download-one="job.save"
     />
-    <RunStatus :busy="job.busy.value" :done="job.ok.value && !job.stale.value" :error="failure" />
+    <RunStatus :busy="job.busy.value" :loading="engineNote" :done="job.ok.value && !job.stale.value" :error="failure" />
   </ToolPanel>
 </template>
 
