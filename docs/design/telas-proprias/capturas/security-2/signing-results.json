@@ -1,0 +1,176 @@
+[
+  {
+    "alg": "rsa",
+    "vp": "desktop",
+    "steps": [
+      {
+        "step": "sign",
+        "hashUsed": "sha256 (default)",
+        "asn1Base64Chars": 344,
+        "sshSignatureChars": 368,
+        "nodeVerifiesOwnSignature": true
+      },
+      {
+        "step": "verify-right-signature",
+        "verifiedShown": true,
+        "failedShown": false,
+        "errorShown": false
+      },
+      {
+        "step": "verify-tampered-signature",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false,
+        "nodeVerifiesTampered": false
+      },
+      {
+        "step": "verify-wrong-key",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      },
+      {
+        "step": "verify-wrong-text",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      }
+    ],
+    "problems": [
+      "[rsa/desktop] console.error: The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy. It was defined either in the final response or a redirect. Please deliver the response using the HTTPS protocol. You can also use the 'localhost' origin instead. See https://www.w3.org/TR/powerful-fea"
+    ]
+  },
+  {
+    "alg": "rsa",
+    "vp": "mobile",
+    "steps": [
+      {
+        "step": "sign",
+        "hashUsed": "sha256 (default)",
+        "asn1Base64Chars": 344,
+        "sshSignatureChars": 368,
+        "nodeVerifiesOwnSignature": true
+      },
+      {
+        "step": "verify-right-signature",
+        "verifiedShown": true,
+        "failedShown": false,
+        "errorShown": false
+      },
+      {
+        "step": "verify-tampered-signature",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false,
+        "nodeVerifiesTampered": false
+      },
+      {
+        "step": "verify-wrong-key",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      },
+      {
+        "step": "verify-wrong-text",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      }
+    ],
+    "problems": [
+      "[rsa/mobile] console.error: The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy. It was defined either in the final response or a redirect. Please deliver the response using the HTTPS protocol. You can also use the 'localhost' origin instead. See https://www.w3.org/TR/powerful-fea"
+    ]
+  },
+  {
+    "alg": "ecdsa",
+    "vp": "desktop",
+    "steps": [
+      {
+        "step": "sign",
+        "hashUsed": "sha256 (default)",
+        "asn1Base64Chars": 96,
+        "sshSignatureChars": 136,
+        "nodeVerifiesOwnSignature": true
+      },
+      {
+        "step": "verify-right-signature",
+        "verifiedShown": true,
+        "failedShown": false,
+        "errorShown": false
+      },
+      {
+        "step": "verify-tampered-signature",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false,
+        "nodeVerifiesTampered": false
+      },
+      {
+        "step": "verify-wrong-key",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      },
+      {
+        "step": "verify-wrong-text",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      },
+      {
+        "step": "sign-ecdsa-with-sha1-refused",
+        "refusedMessage": "Error while signingECDSA keys cannot be signed with SHA-1 or MD5: choose SHA-256, SHA-384 or SHA-512.",
+        "asn1Chars": 0
+      }
+    ],
+    "problems": [
+      "[ecdsa/desktop] console.error: The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy. It was defined either in the final response or a redirect. Please deliver the response using the HTTPS protocol. You can also use the 'localhost' origin instead. See https://www.w3.org/TR/powerful-fea"
+    ]
+  },
+  {
+    "alg": "ecdsa",
+    "vp": "mobile",
+    "steps": [
+      {
+        "step": "sign",
+        "hashUsed": "sha256 (default)",
+        "asn1Base64Chars": 96,
+        "sshSignatureChars": 136,
+        "nodeVerifiesOwnSignature": true
+      },
+      {
+        "step": "verify-right-signature",
+        "verifiedShown": true,
+        "failedShown": false,
+        "errorShown": false
+      },
+      {
+        "step": "verify-tampered-signature",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false,
+        "nodeVerifiesTampered": false
+      },
+      {
+        "step": "verify-wrong-key",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      },
+      {
+        "step": "verify-wrong-text",
+        "verifiedShown": false,
+        "failedShown": true,
+        "errorShown": false
+      },
+      {
+        "step": "sign-ecdsa-with-sha1-refused",
+        "refusedMessage": "Error while signingECDSA keys cannot be signed with SHA-1 or MD5: choose SHA-256, SHA-384 or SHA-512.",
+        "asn1Chars": 0
+      }
+    ],
+    "problems": [
+      "[ecdsa/mobile] console.error: The Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy. It was defined either in the final response or a redirect. Please deliver the response using the HTTPS protocol. You can also use the 'localhost' origin instead. See https://www.w3.org/TR/powerful-fea"
+    ]
+  }
+]
