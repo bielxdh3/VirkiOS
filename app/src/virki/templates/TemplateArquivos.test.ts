@@ -97,6 +97,21 @@ describe('TemplateArquivos', () => {
     expect(w.get('[data-status="locked"]').text()).toContain('senha incorreta');
   });
 
+  it.each([1, 2])('after an option error on %d file(s), fixing the option offers to run again', async (count) => {
+    const run = vi.fn<(i: VkInput, o: Record<string, unknown>) => Promise<VkItemResult>>(async (i, o) =>
+      o.nivel === 'forte' ? { id: i.id, status: 'ok', name: 'ok.pdf', blob: new Blob(['x']) } : { id: i.id, status: 'error', error: { code: 'quebrado' } });
+    w = mountIt(fakeConfig({ run, errors: ['quebrado'] }));
+    await add(...Array.from({ length: count }, (_, n) => pdf(`${n}.pdf`)));
+    await button('run').trigger('click');
+    await flushPromises();
+    await w.findAll('[role="radio"]')[1].trigger('click');
+    expect(button('rerun').attributes('disabled')).toBeUndefined();
+    await button('rerun').trigger('click');
+    await flushPromises();
+    expect(run).toHaveBeenCalledTimes(count * 2);
+    expect(rows().map((r) => r.attributes('data-status'))).toEqual(Array.from({ length: count }, () => 'done'));
+  });
+
   it('changing an option after the result makes it stale: "Processar de novo", no download', async () => {
     w = mountIt();
     await add(pdf());

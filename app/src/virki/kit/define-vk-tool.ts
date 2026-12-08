@@ -20,7 +20,8 @@ interface VkOptionBase {
 }
 
 type VkOption =
-  | (VkOptionBase & { kind: 'text' | 'textarea' | 'password' | 'color' | 'datetime' | 'pageRange' | 'secondFile' | 'timeRange' | 'rows' })
+  | (VkOptionBase & { kind: 'text' | 'textarea' | 'password' | 'color' | 'datetime' | 'pageRange' | 'timeRange' | 'rows' })
+  | (VkOptionBase & { kind: 'secondFile'; accept?: string })
   | (VkOptionBase & { kind: 'number'; unit?: string; min?: number; max?: number; step?: number })
   | (VkOptionBase & { kind: 'range'; min: number; max: number; step?: number })
   | (VkOptionBase & { kind: 'select' | 'segmented'; values: string[] })

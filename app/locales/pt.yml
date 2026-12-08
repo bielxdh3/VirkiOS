@@ -11688,6 +11688,324 @@ tools:
       indicator-too-long:
         what: "A marca de corte é maior que o texto cortado."
         todo: "Encurte a marca ou aumente o máximo de caracteres."
+  # Task 9
+  video-to-gif:
+    title: "Vídeo para GIF"
+    description: "Transforma um trecho do vídeo em GIF animado."
+    action: "Criar GIF"
+    running: "Criando GIF"
+    kind: "GIF"
+    addFile: "Adicione um vídeo para começar."
+    options:
+      quality:
+        label: "Qualidade"
+        hint: "Quanto maior a qualidade, maior o arquivo."
+        values:
+          low: "Baixa"
+          mid: "Média"
+          high: "Alta"
+          ultra: "Máxima"
+      range:
+        label: "Trecho (início - fim)"
+        hint: "Em segundos (5 - 20) ou em minutos (01:10 - 02:30). Sem o fim (0 -), vai até o final do vídeo."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      time-range:
+        what: "o trecho escrito não é um intervalo de tempo."
+        todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15. Para ir até o final, deixe o fim vazio: 0 -"
+  video-add-audio:
+    title: "Colocar áudio no vídeo"
+    description: "Troca o som do vídeo ou mistura uma música com o som que ele já tem."
+    action: "Colocar áudio"
+    running: "Colocando áudio"
+    kind: "vídeo"
+    options:
+      audio:
+        label: "Arquivo de áudio"
+        hint: "Se der erro de leitura, confira se o áudio também toca no seu aparelho."
+      mode:
+        label: "O que fazer com o som"
+        hint: "Misturar só funciona se o vídeo já tiver som."
+        values:
+          replace: "Trocar"
+          mix: "Misturar"
+      loop:
+        label: "Repetir o áudio até o fim do vídeo"
+      volume:
+        label: "Volume do áudio"
+      timingMode:
+        label: "Quando o áudio toca"
+        values:
+          default: "No vídeo todo"
+          start: "A partir de um momento"
+          end: "Até um momento"
+          startEnd: "Entre dois momentos"
+      startTime:
+        label: "Começa em"
+        hint: "Horas:minutos:segundos."
+      endTime:
+        label: "Termina em"
+        hint: "Horas:minutos:segundos."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      audio-missing:
+        what: "falta escolher o arquivo de áudio."
+        todo: "escolha o áudio em \"Arquivo de áudio\" e rode de novo."
+      time-format:
+        what: "os horários do áudio não estão certos."
+        todo: "escreva como 00:01:30 (horas:minutos:segundos), com o fim depois do começo."
+  video-speed:
+    title: "Mudar a velocidade do vídeo"
+    description: "Acelera o vídeo ou deixa em câmera lenta, com o som junto."
+    action: "Mudar velocidade"
+    running: "Mudando a velocidade"
+    kind: "vídeo"
+    options:
+      speed:
+        label: "Velocidade"
+        hint: "De 0,25 a 4. 2 é o dobro da velocidade; 0,5 é a metade."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-compress:
+    title: "Comprimir vídeo"
+    description: "Deixa o vídeo menor, reduzindo a resolução e a qualidade."
+    action: "Comprimir"
+    running: "Comprimindo"
+    kind: "vídeo"
+    options:
+      width:
+        label: "Largura do vídeo"
+        values:
+          "240": "240p"
+          "360": "360p"
+          "480": "480p"
+          "720": "720p"
+          "1080": "1080p"
+      crf:
+        label: "Qualidade (CRF)"
+        hint: "De 0 (sem perdas) a 51 (pior). 23 é o padrão. Número maior, arquivo menor."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-flip:
+    title: "Espelhar vídeo"
+    description: "Vira o vídeo como um espelho, na horizontal ou na vertical."
+    action: "Espelhar"
+    running: "Espelhando"
+    kind: "vídeo"
+    options:
+      orientation:
+        label: "Direção"
+        values:
+          horizontal: "Horizontal"
+          vertical: "Vertical"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  gif-speed:
+    title: "Mudar a velocidade do GIF"
+    description: "Deixa a animação do GIF mais rápida ou mais lenta."
+    action: "Mudar velocidade"
+    running: "Mudando a velocidade"
+    kind: "GIF"
+    options:
+      speed:
+        label: "Velocidade"
+        hint: "De 0,25 a 4. 2 é o dobro da velocidade; 0,5 é a metade."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  images-to-gif:
+    title: "Imagens para GIF"
+    description: "Junta várias imagens em um GIF animado, na ordem da lista."
+    action: "Criar GIF"
+    running: "Criando GIF"
+    kind: "GIF"
+    addFile: "Adicione as imagens para começar."
+    options:
+      frameRateMode:
+        label: "Medir o tempo em"
+        values:
+          fps: "Por segundo"
+          delay: "Por imagem"
+      frameRateValue:
+        label: "Valor"
+        hint: "Por segundo: de 1 a 60 imagens. Por imagem: de 50 a 10000 milissegundos (troque o valor ao mudar, por exemplo 500). Fora disso, vale o limite mais próximo."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-loop:
+    title: "Repetir vídeo"
+    description: "Faz um vídeo só com o original tocando várias vezes seguidas."
+    action: "Repetir"
+    running: "Repetindo"
+    kind: "vídeo"
+    options:
+      loops:
+        label: "Quantas vezes toca"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  merge-video:
+    title: "Juntar vídeos"
+    description: "Emenda vários vídeos em um só, na ordem da lista. Funciona melhor quando todos têm o mesmo tamanho."
+    action: "Juntar"
+    running: "Juntando"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-resize:
+    title: "Redimensionar vídeo"
+    description: "Muda a largura e a altura do vídeo."
+    action: "Redimensionar"
+    running: "Redimensionando"
+    kind: "vídeo"
+    options:
+      mode:
+        label: "Como escolher o tamanho"
+        values:
+          preset: "Resolução pronta"
+          custom: "Personalizado"
+      resolution:
+        label: "Resolução pronta (largura)"
+        hint: "Vale em \"Resolução pronta\". A altura acompanha a proporção."
+        values:
+          "240": "240p"
+          "360": "360p"
+          "480": "480p"
+          "720": "720p"
+          "1080": "1080p"
+      width:
+        label: "Largura"
+        hint: "Vale em \"Personalizado\". Número ímpar vira o par seguinte."
+      height:
+        label: "Altura"
+        hint: "Vale em \"Personalizado\" sem manter a proporção. Número ímpar vira o par seguinte."
+      maintainAspectRatio:
+        label: "Manter a proporção"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-rotate:
+    title: "Girar vídeo"
+    description: "Gira o vídeo em 90, 180 ou 270 graus. Bom para vídeo gravado deitado."
+    action: "Girar"
+    running: "Girando"
+    kind: "vídeo"
+    options:
+      rotation:
+        label: "Girar para a direita"
+        values:
+          "90": "90°"
+          "180": "180°"
+          "270": "270°"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  video-trim:
+    title: "Cortar um trecho do vídeo"
+    description: "Guarda só o pedaço do vídeo entre o início e o fim que você escrever."
+    action: "Cortar"
+    running: "Cortando"
+    kind: "vídeo"
+    options:
+      range:
+        label: "Trecho (início - fim)"
+        hint: "Em segundos (5 - 20) ou em minutos (01:10 - 02:30). Sem o fim (0 -), vai até o final do vídeo."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      time-range:
+        what: "o trecho escrito não é um intervalo de tempo."
+        todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15. Para ir até o final, deixe o fim vazio: 0 -"
 spanCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

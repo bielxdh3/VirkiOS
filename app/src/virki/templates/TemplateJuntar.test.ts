@@ -141,3 +141,21 @@ describe('TemplateJuntar', () => {
     vi.useRealTimers();
   });
 });
+
+describe('TemplateJuntar with an engine', () => {
+  it('downloads the engine before merging, and a failed download can be retried by pressing run again', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('', { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { clearEngineCache } = await import('../kit/engines');
+    clearEngineCache();
+    w = mount(TemplateJuntar, { props: { config: fakeConfig({ template: 'juntar', engine: 'qpdf', run }) }, attachTo: document.body, global: { plugins: [i18n()] } });
+    await add(pdf('a.pdf'), pdf('b.pdf'));
+    await w.get('[data-test="run"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="engine-retry"]').exists()).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+    fetchMock.mockImplementation(async () => new Response(new Uint8Array(4)));
+    await w.get('[data-test="run"]').trigger('click');
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+  });
+});

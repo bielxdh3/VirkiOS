@@ -3,12 +3,14 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
+import { clearEngineCache } from '../kit/engines';
 import en from '../../../locales/en.yml';
 import pt from '../../../locales/pt.yml';
 import FavoriteButton from '@/components/FavoriteButton.vue';
 import VkToasts from '../kit/VkToasts.vue';
 import { resetToasts, useToasts } from '../kit/toasts';
 import { fakeConfig, fakeMessages } from './fake-tool';
+import TemplateArquivos from './TemplateArquivos.vue';
 import TemplateJuntar from './TemplateJuntar.vue';
 import AdvancedPanel from './parts/AdvancedPanel.vue';
 import DataTable from './parts/DataTable.vue';
@@ -212,4 +214,70 @@ it('table cells carry no tooltip component and keep the full value on hover', as
   expect(document.querySelector('.n-ellipsis')).toBeNull();
   const text = document.querySelector('[data-cell="0-0"] [title]');
   expect(text?.getAttribute('title')).toBe('um nome bem comprido');
+});
+
+describe.each([
+  ['arquivos', TemplateArquivos],
+  ['juntar', TemplateJuntar],
+])('the one-time engine download (%s)', (template, component) => {
+  let finish: (response: Response) => void = () => {};
+  const button = (name: string) => document.querySelector<HTMLButtonElement>(`[data-test="${name}"]`)!;
+  const status = () => document.querySelector('[data-test="run-status"]')!;
+
+  /** Files added and run pressed: the engine download is waiting on the network. */
+  const start = async () => {
+    clearEngineCache();
+    // Like the browser, an aborted download rejects.
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>((_url, init) => new Promise<Response>((resolve, reject) => {
+      finish = resolve;
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    })));
+    const run = async (input: { id: string }) => ({ id: input.id, status: 'ok' as const, name: 'x.pdf', blob: new Blob(['x']) });
+    open(component, { config: fakeConfig({ template: template as 'juntar', engine: 'qpdf', run }) });
+    w!.findComponent(DropZone).vm.$emit('files', [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')]);
+    await wait();
+    const region = status();
+    button('run').click();
+    await wait();
+    return region;
+  };
+
+  it('is announced in the region that was on the page before it started', async () => {
+    const region = await start();
+    expect(region.textContent).toContain('precisa baixar');
+    finish(new Response(new Uint8Array(4)));
+    await wait();
+    expect(region.textContent).not.toContain('precisa baixar');
+  });
+
+  it('leaves focus on the run button when it is cancelled', async () => {
+    const region = await start();
+    button('engine-cancel').focus();
+    button('engine-cancel').click();
+    await wait();
+    expect(document.activeElement).toBe(button('run'));
+    expect(region.textContent).not.toContain('precisa baixar');
+  });
+
+  it('keeps focus on the tool when it ends while its cancel button has focus', async () => {
+    await start();
+    button('engine-cancel').focus();
+    finish(new Response(new Uint8Array(4)));
+    await wait();
+    expect(document.activeElement?.closest('.vk-act')).not.toBeNull();
+  });
+
+  it('keeps focus on the tool when it fails and is tried again', async () => {
+    const region = await start();
+    button('engine-cancel').focus();
+    finish(new Response('', { status: 404 }));
+    await wait();
+    expect(document.activeElement).toBe(button('run'));
+    expect(region.textContent).not.toContain('precisa baixar');
+    button('engine-retry').focus();
+    button('engine-retry').click();
+    await wait();
+    expect(document.activeElement).toBe(button('run'));
+    expect(region.textContent).toContain('precisa baixar');
+  });
 });

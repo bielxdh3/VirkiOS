@@ -50,6 +50,19 @@ const OMNI_MIGRATED: Readonly<Record<string, string>> = {
   '/omni/string/split': '/split-text',
   '/omni/string/table-text-converter': '/table-text-converter',
   '/omni/string/truncate': '/truncate-text',
+  // Task 9
+  '/omni/converters/video-to-gif': '/video-to-gif',
+  '/omni/video/add-audio': '/video-add-audio',
+  '/omni/video/change-speed': '/video-speed',
+  '/omni/video/compress': '/video-compress',
+  '/omni/video/flip': '/video-flip',
+  '/omni/gif/change-speed': '/gif-speed',
+  '/omni/gif/images-to-gif': '/images-to-gif',
+  '/omni/video/loop': '/video-loop',
+  '/omni/video/merge-video': '/merge-video',
+  '/omni/video/resize': '/video-resize',
+  '/omni/video/rotate': '/video-rotate',
+  '/omni/video/trim': '/video-trim',
 };
 
 function migratePath(path: string): string {

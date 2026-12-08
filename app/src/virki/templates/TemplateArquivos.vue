@@ -127,6 +127,8 @@ const busy = computed(() => active.value > 0);
 const runIds = ref<string[]>([]);
 const runTotal = computed(() => runIds.value.filter((id) => job(id)).length);
 const engineOpen = ref(false);
+// What the screen reader hears while the engine downloads.
+const engineNote = ref('');
 const { missing } = useCapabilities(props.config);
 const finished = computed(() => runIds.value.filter((id) => job(id) && !['pending', 'running'].includes(job(id)!.status)).length);
 const current = computed(() => Math.max(1, Math.min(runTotal.value, finished.value + 1)));
@@ -156,8 +158,12 @@ function start() {
   }
   execute();
 }
-function onEngineReady() {
+function onEngineCancel() {
   engineOpen.value = false;
+  engineNote.value = '';
+}
+function onEngineReady() {
+  onEngineCancel();
   execute();
 }
 function cancel() {
@@ -178,7 +184,9 @@ const pending = computed(() => list.value.filter((i) => i.status === 'pending').
 const ready = computed(() => list.value.filter((i) => i.status === 'done' && (resultOf(i) === 'ok' || resultOf(i) === 'same')));
 const failed = computed(() => list.value.filter((i) => i.status === 'error').length);
 const locked = computed(() => list.value.filter((i) => i.status === 'done' && resultOf(i) === 'locked').length);
-const stale = computed(() => ready.value.some((i) => i.stale));
+const staleResults = computed(() => ready.value.some((i) => i.stale));
+// A failed file counts too: many errors are fixed in the options, and the run button has to come back.
+const stale = computed(() => staleResults.value || list.value.some((i) => i.status === 'error' && i.stale));
 const estimate = computed(() => {
   const pend = list.value.filter((i) => i.status === 'pending');
   if (!props.config.estimate || pend.length === 0) {
@@ -266,13 +274,13 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
 <template>
   <ToolPanel :title="tool('title')" :description="tool('description')" :icon="config.icon">
     <CapabilityNotice :missing="missing" />
-    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @ready="onEngineReady" @cancel="engineOpen = false" />
+    <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @download="engineNote = $event" @fail="engineNote = ''" @ready="onEngineReady" @cancel="onEngineCancel" />
 
     <DropZone :big="big" :accept="config.accept" :limits="config.limits" :multiple="config.limits?.maxFiles !== 1" @files="onFiles" />
     <FileList :items="items" @update:items="onItems" @download="downloadRow" @unlock="unlock" @ghosts="ghosts = $event" @forgotten="forget" />
 
-    <div v-if="previewUrl" class="vk-preview" :class="{ 'vk-preview-stale': stale }" data-test="preview" :data-stale="stale ? 'true' : undefined">
-      <span v-if="stale" class="vk-preview-note">{{ t('vkParts.preview.stale') }}</span>
+    <div v-if="previewUrl" class="vk-preview" :class="{ 'vk-preview-stale': staleResults }" data-test="preview" :data-stale="staleResults ? 'true' : undefined">
+      <span v-if="staleResults" class="vk-preview-note">{{ t('vkParts.preview.stale') }}</span>
       <img v-if="config.preview === 'image'" :src="previewUrl" :alt="tool('title')">
       <audio v-else-if="config.preview === 'audio'" :src="previewUrl" controls />
       <video v-else-if="config.preview === 'video'" :src="previewUrl" controls />
@@ -286,6 +294,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       :action="tool('action')"
       :running="tool('running')"
       :kind="tool('kind')"
+      :add-hint="te(`${base}.addFile`) ? tool('addFile') : undefined"
       :files="entries.length"
       :pending="pending"
       :done="ready.length"
@@ -303,7 +312,7 @@ const big = computed(() => entries.value.length === 0 && ghosts.value === 0);
       @download-all="downloadAll"
       @download-zip="downloadZip"
     />
-    <RunStatus :busy="busy" :done="ready.length > 0 && !stale" :error="firstError" :notes="notes" />
+    <RunStatus :busy="busy" :loading="engineNote" :done="ready.length > 0 && !stale" :error="firstError" :notes="notes" />
   </ToolPanel>
 </template>
 

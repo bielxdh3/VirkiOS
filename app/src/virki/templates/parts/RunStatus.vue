@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   busy: boolean;
+  /** What is being downloaded before the run can start. */
+  loading?: string;
   /** A result for the current input and options is on screen. */
   done: boolean;
   /** The plain-language explanation of what failed. */
@@ -15,6 +17,9 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const status = computed(() => {
+  if (props.loading) {
+    return props.loading;
+  }
   if (props.busy) {
     return props.live ? '' : t('vkParts.status.running');
   }

@@ -142,7 +142,7 @@ const patchDate = (root: HTMLElement) => root.querySelector('.n-input')?.setAttr
     <div v-else-if="option.kind === 'secondFile'" class="vk-field-row">
       <n-button :aria-labelledby="`${labelId} ${labelId}-choose`" :aria-describedby="`${labelId}-file`" @click="file?.click()"><span :id="`${labelId}-choose`">{{ t('vkParts.field.chooseFile') }}</span></n-button>
       <span :id="`${labelId}-file`" class="vk-unit">{{ second || t('vkParts.field.noFile') }}</span>
-      <input ref="file" type="file" class="vk-hidden" tabindex="-1" aria-hidden="true" @change="set(($event.target as HTMLInputElement).files?.[0] ?? null)">
+      <input ref="file" type="file" :accept="option.accept" class="vk-hidden" tabindex="-1" aria-hidden="true" @change="set(($event.target as HTMLInputElement).files?.[0] ?? null)">
     </div>
     <n-switch v-else-if="option.kind === 'toggle'" :value="Boolean(modelValue)" v-label-focusable="labelId" @update:value="set" />
     <n-checkbox v-else-if="option.kind === 'checkbox'" :checked="Boolean(modelValue)" @update:checked="set">{{ label }}</n-checkbox>
