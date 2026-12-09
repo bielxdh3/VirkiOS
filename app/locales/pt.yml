@@ -11947,6 +11947,68 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+  model-3d-converter:
+    title: "Conversor de modelos 3D"
+    description: "Converte modelos 3D entre OBJ, STL (impressão 3D), glTF, GLB e PLY. O modelo fica no seu aparelho."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    options:
+      outputFormat:
+        label: "Converter para"
+        values:
+          obj: "OBJ"
+          stl: "STL"
+          gltf: "glTF"
+          glb: "GLB"
+          ply: "PLY"
+    same:
+      what: "este modelo já está no formato escolhido, então não há o que converter."
+      todo: "escolha outro formato de saída. Se era esse mesmo, o download entrega o original."
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu ler este arquivo 3D. Ele pode estar danificado ou ser de uma variante sem suporte."
+        todo: "confira se é um arquivo OBJ, STL, glTF, GLB ou PLY que abre em um visualizador 3D."
+      empty:
+        what: "este arquivo 3D não tem formas para converter."
+        todo: "confira se o modelo não está vazio e tente de novo."
+  auto-subtitles:
+    title: "Legendas automáticas"
+    description: "Escuta a fala de um arquivo de áudio ou vídeo e escreve as legendas (SRT ou VTT) com os tempos. Roda no seu aparelho; na primeira vez, o modelo de fala (cerca de 40 a 80 MB) é baixado e guardado para a próxima."
+    action: "Criar legendas"
+    running: "Escutando"
+    kind: "arquivo"
+    options:
+      format:
+        label: "Formato da legenda"
+        values:
+          srt: "SRT"
+          vtt: "VTT"
+      model:
+        label: "Modelo"
+        values:
+          tiny: "Rápido"
+          base: "Mais preciso"
+      language:
+        label: "Idioma falado"
+        values:
+          auto: "Detectar"
+          pt: "Português"
+          en: "Inglês"
+          es: "Espanhol"
+          fr: "Francês"
+          de: "Alemão"
+          it: "Italiano"
+    errors:
+      no-speech:
+        what: "não foi encontrada nenhuma fala neste arquivo."
+        todo: "confira se o áudio tem vozes e não está mudo, ou tente o modelo mais preciso."
+      no-audio:
+        what: "o Virki não conseguiu ler o som deste arquivo. Ele pode não ter faixa de áudio ou usar um formato que o navegador não toca."
+        todo: "toque no navegador para conferir o som ou converta antes para MP3 ou MP4."
+      model-download:
+        what: "não foi possível baixar o modelo de fala."
+        todo: "confira sua conexão com a internet e tente de novo. Depois de baixado, ele funciona sem internet."
   video-resize:
     title: "Redimensionar vídeo"
     description: "Muda a largura e a altura do vídeo."
