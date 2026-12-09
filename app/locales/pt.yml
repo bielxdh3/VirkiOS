@@ -12368,6 +12368,32 @@ tools:
       unreadable:
         what: "o Virki não conseguiu abrir esta imagem. Ela pode estar danificada ou num formato que o navegador não lê."
         todo: "abra num visualizador de imagens para conferir, ou escolha outro arquivo."
+  vips-converter:
+    title: "Conversor de imagens (libvips)"
+    description: "Converte imagens com o libvips, que lida bem com fotos grandes. Lê e grava AVIF, JPEG XL, WebP, TIFF, PNG, JPG e GIF, e também abre HEIC e SVG."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "imagem"
+    options:
+      outputFormat:
+        label: "Formato de saída"
+        values:
+          png: "PNG"
+          jpg: "JPG"
+          webp: "WebP"
+          avif: "AVIF"
+          jxl: "JPEG XL"
+          tiff: "TIFF"
+          gif: "GIF"
+      quality:
+        label: "Qualidade (JPG, WebP, AVIF, JPEG XL)"
+    same:
+      what: "esta imagem já está no formato escolhido, então não há o que converter."
+      todo: "escolha outro formato de saída. Se era esse mesmo, o download entrega o original."
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu abrir esta imagem. Ela pode estar danificada ou em um formato sem suporte."
+        todo: "abra em um visualizador de imagens para conferir ou escolha outro arquivo."
   audio-speed:
     title: "Mudar a velocidade do áudio"
     description: "Deixa o áudio mais rápido ou mais lento, sem mudar o tom da voz."
