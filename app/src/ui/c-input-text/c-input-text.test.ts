@@ -186,6 +186,11 @@ describe('CInputText password reveal button', () => {
     expect(wrapper.find('input').attributes('type')).toBe('text');
   });
 
+  it('gives the clear button an accessible name', async () => {
+    const wrapper = mount(CInputText, { props: { clearable: true, value: 'secret' }, global: { plugins: [i18n] } });
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Clear');
+  });
+
   it('does not throw when unmounted before the textarea resize runs', async () => {
     const wrapper = mount(CInputText, { props: { multiline: true, autosize: true, value: 'a\nb' } });
     wrapper.unmount();
