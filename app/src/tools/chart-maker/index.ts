@@ -41,7 +41,7 @@ async function drawChart(config: ReturnType<typeof buildChartConfig>, width: num
           c.getDatasetMeta(0).data.forEach((element, i) => {
             const value = config.data.datasets[0].data[i];
             const { x, y } = element.tooltipPosition(true);
-            ctx.fillText(String(value), x, config.type === 'pie' ? y : y - 6);
+            ctx.fillText(String(value), x ?? 0, (y ?? 0) - (config.type === 'pie' ? 0 : 6));
           });
           ctx.restore();
         },
