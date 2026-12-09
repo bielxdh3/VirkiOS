@@ -93,6 +93,8 @@ Módulo YouTube local (planejado):
 | Remover fundo de imagem | Sim (Remove Image Background, transformers ONNX/WASM) | IT | OM remove-background, imgly (AGPL; pesos em CDN externa), SO (IA servidor) | browser+wasm (modelo baixado do Hugging Face) | já coberto |
 | Substituir/desfocar fundo, remover fundo de GIF | Não | - | SO | servidor (IA) | estudo |
 
+Execução comprovada no navegador (09/12): RMBG-1.4 (CPU/WASM) removeu o fundo de uma foto de amostra, com preview e download. Só o modelo veio do Hugging Face; a imagem não saiu do navegador. Detalhes em [testes-navegador.md](testes-navegador.md).
+
 ### OCR
 
 | Capacidade | Já no IT? | Fonte escolhida | Outras (descartadas) | Onde roda | Decisão |
@@ -105,6 +107,8 @@ Módulo YouTube local (planejado):
 | Capacidade | Já no IT? | Fonte escolhida | Outras (descartadas) | Onde roda | Decisão |
 |---|---|---|---|---|---|
 | Transcrever áudio local | Não | whisper.cpp (`examples/whisper.wasm`, MIT; pesos ggml baixados à parte, em geral do Hugging Face) | SO transcribe-audio e auto-subtitles (IA no servidor) | browser+wasm | importar |
+
+Execução comprovada no navegador (09/12): em `/whisper/`, o modelo tiny, servido pelo próprio portal, transcreveu 12 s de áudio em português em 8,6 s, sem nenhuma requisição externa. Detalhes em [testes-navegador.md](testes-navegador.md).
 
 ### Rede e IP
 
