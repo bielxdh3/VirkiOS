@@ -8,7 +8,7 @@ const twoColors = () => px(4, 1, [255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255
 describe('extractPalette', () => {
   it('finds the two colours and their shares', () => {
     const palette = extractPalette(twoColors(), 2);
-    expect(palette.map((p) => p.color).toSorted()).toEqual([[0, 0, 255], [255, 0, 0]]);
+    expect([...palette.map((p) => p.color)].sort((a, b) => a[0] - b[0])).toEqual([[0, 0, 255], [255, 0, 0]]);
     expect(palette.map((p) => p.share)).toEqual([0.5, 0.5]);
   });
 

@@ -74,7 +74,7 @@ function extractPalette(src: Pixels, count: number): PaletteColor[] {
       }
       return { color: sum.map((v) => Math.round(v / box.length)) as Rgb, share: box.length / samples.length };
     })
-    .toSorted((a, b) => b.share - a.share);
+    .sort((a, b) => b.share - a.share);
 }
 
 function formatColor([r, g, b]: Rgb, format: ColorFormat): string {

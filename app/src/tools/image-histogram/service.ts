@@ -23,7 +23,7 @@ interface ChannelStats {
 }
 
 function computeHistogram(src: Pixels): Histogram {
-  const h: Histogram = { red: new Array(256).fill(0), green: new Array(256).fill(0), blue: new Array(256).fill(0), luma: new Array(256).fill(0), count: 0 };
+  const h: Histogram = { red: Array.from({ length: 256 }, () => 0), green: Array.from({ length: 256 }, () => 0), blue: Array.from({ length: 256 }, () => 0), luma: Array.from({ length: 256 }, () => 0), count: 0 };
   for (let i = 0; i < src.data.length; i += 4) {
     if (src.data[i + 3] === 0) {
       continue;
