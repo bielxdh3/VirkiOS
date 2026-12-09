@@ -16,7 +16,7 @@ const bufferOf = (b: Uint8Array) => b.buffer.slice(b.byteOffset, b.byteOffset + 
 
 const asFile = (data: Uint8Array, name: string) => new File([bufferOf(data)], name);
 const familyOf = async (file: File, type: 'ttf' | 'woff' | 'woff2') => {
-  const font = Font.create(await file.arrayBuffer(), { type, inflate: (data: number[]) => unzlibSync(Uint8Array.from(data)) });
+  const font = Font.create(await file.arrayBuffer(), { type, inflate: (data: number[]) => Array.from(unzlibSync(Uint8Array.from(data))) });
   return { family: font.get().name.fontFamily, glyphs: font.get().glyf.length };
 };
 

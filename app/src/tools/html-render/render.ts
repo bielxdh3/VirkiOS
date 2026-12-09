@@ -5,7 +5,7 @@ const SCALE = 2;
 const CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">';
 
 async function drawCanvas(html: string): Promise<HTMLCanvasElement> {
-  const { default: domtoimage } = await import('dom-to-image-more');
+  const domtoimage = (await import('dom-to-image-more')).default as unknown as { toCanvas: (node: Node, options: object) => Promise<HTMLCanvasElement> };
   const frame = document.createElement('iframe');
   // No allow-scripts: nothing inside can run.
   frame.setAttribute('sandbox', 'allow-same-origin');
@@ -20,7 +20,7 @@ async function drawCanvas(html: string): Promise<HTMLCanvasElement> {
     });
     const body = frame.contentDocument!.body;
     const height = Math.max(body.scrollHeight, 1);
-    return await domtoimage.toCanvas(body, { width: PAGE_WIDTH, height, scale: SCALE, bgcolor: '#ffffff' } as Parameters<typeof domtoimage.toCanvas>[1]);
+    return await domtoimage.toCanvas(body, { width: PAGE_WIDTH, height, scale: SCALE, bgcolor: '#ffffff' });
   }
   finally {
     frame.remove();

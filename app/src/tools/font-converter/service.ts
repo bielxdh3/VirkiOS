@@ -53,8 +53,8 @@ export async function convertFont(file: File, target: FontTarget, { wasm }: Conv
       woff2Ready ??= woff2.init(wasm);
       await woff2Ready;
     }
-    const font = Font.create(input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength) as ArrayBuffer, { type: from, inflate: (data: number[]) => unzlibSync(Uint8Array.from(data)) });
-    const out = font.write({ type: target, toBuffer: true, deflate: (data: number[]) => zlibSync(Uint8Array.from(data)) }) as ArrayBuffer | Uint8Array;
+    const font = Font.create(input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength) as ArrayBuffer, { type: from, inflate: (data: number[]) => Array.from(unzlibSync(Uint8Array.from(data))) });
+    const out = font.write({ type: target, toBuffer: true, deflate: (data: number[]) => Array.from(zlibSync(Uint8Array.from(data))) }) as ArrayBuffer | Uint8Array;
     const base = file.name.replace(/\.[^.]+$/, '');
     const mime = target === 'ttf' ? 'font/ttf' : `font/${target}`;
     return new File([out as BlobPart], `${base}.${target}`, { type: mime });
