@@ -15,12 +15,12 @@ beforeEach(() => clearEngineCache());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('engines', () => {
-  it('registers the seven engines with a size, under /wasm/<id>/ unless the app bundles the file', () => {
-    expect(Object.keys(ENGINES).sort()).toEqual(['cpdf', 'ghostscript', 'libreoffice', 'pymupdf', 'qpdf', 'tesseract', 'ffmpeg'].sort());
+  it('registers the eight engines with a size, under /wasm/<id>/ unless the app bundles the file', () => {
+    expect(Object.keys(ENGINES).sort()).toEqual(['cpdf', 'ghostscript', 'libreoffice', 'pymupdf', 'qpdf', 'tesseract', 'ffmpeg', 'pandoc'].sort());
     for (const info of Object.values(ENGINES)) {
       expect(info.bytes).toBeGreaterThan(0);
     }
-    const registeredOnly = Object.entries(ENGINES).filter(([id]) => id !== 'ffmpeg');
+    const registeredOnly = Object.entries(ENGINES).filter(([id]) => id !== 'ffmpeg' && id !== 'pandoc');
     expect(registeredOnly.map(([, info]) => info.url)).toEqual(registeredOnly.map(([id]) => `/wasm/${id}/`));
   });
 

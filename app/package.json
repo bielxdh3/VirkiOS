@@ -43,6 +43,7 @@
     "precommit": "pnpm install --ignore-scripts && pnpm lint:fix && pnpm typecheck"
   },
   "dependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.2",
     "@boxyhq/saml20": "^1.16.0",
     "@chenfengyuan/vue-barcode": "^2.0.2",
     "@codemirror/lang-cpp": "^6.0.3",

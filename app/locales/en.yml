@@ -12134,6 +12134,91 @@ tools:
       bad-pdf:
         what: "Virki could not read this PDF. It may be damaged or incomplete."
         todo: "open the file to check it, download it again or choose another one."
+  # Virki port, batch F (office, pandoc, markdown) - begin
+  to-markdown:
+    title: "PDF and PowerPoint to Markdown"
+    description: "Turns the text of a PDF or a PowerPoint file into Markdown: headings, lists, tables and speaker notes are kept as far as the file allows. For Word, Excel, HTML and EPUB use their own tools."
+    action: "Convert to Markdown"
+    running: "Converting to Markdown"
+    kind: "file"
+    errors:
+      no-text:
+        what: "this PDF has no text to convert. It is probably made of pictures, like a scanned document."
+        todo: "use a PDF whose text you can select, or run it through text recognition (OCR) first."
+      bad-pdf:
+        what: "Virki could not read this PDF. It may be damaged or incomplete."
+        todo: "open the file to check it, download it again or choose another one."
+      bad-pptx:
+        what: "Virki could not read this file as a PowerPoint presentation. It may be damaged, or an old .ppt file."
+        todo: "open it in PowerPoint and save it again as .pptx, then try again."
+  pandoc-converter:
+    title: "Document converter (Pandoc)"
+    description: "Converts documents between Markdown, HTML, Word, OpenDocument, EPUB, LaTeX and many other formats with Pandoc. The first use downloads the engine (about 63 MB), once."
+    action: "Convert"
+    running: "Converting"
+    kind: "document"
+    options:
+      from:
+        label: "Convert from"
+        values:
+          auto: "Detect from the file name"
+          markdown: "Markdown"
+          gfm: "GitHub Markdown"
+          commonmark: "CommonMark"
+          html: "HTML"
+          docx: "Word (DOCX)"
+          odt: "OpenDocument text (ODT)"
+          epub: "EPUB e-book"
+          latex: "LaTeX"
+          rst: "reStructuredText"
+          org: "Org mode"
+          rtf: "Rich Text (RTF)"
+          textile: "Textile"
+          mediawiki: "MediaWiki"
+          typst: "Typst"
+          ipynb: "Jupyter notebook"
+          csv: "CSV table"
+          tsv: "TSV table"
+          docbook: "DocBook"
+          opml: "OPML"
+          fb2: "FictionBook (FB2)"
+          json: "Pandoc JSON"
+      to:
+        label: "Convert to"
+        values:
+          markdown: "Markdown"
+          gfm: "GitHub Markdown"
+          html: "HTML"
+          docx: "Word (DOCX)"
+          odt: "OpenDocument text (ODT)"
+          epub3: "EPUB e-book"
+          latex: "LaTeX"
+          typst: "Typst"
+          rst: "reStructuredText"
+          org: "Org mode"
+          asciidoc: "AsciiDoc"
+          mediawiki: "MediaWiki"
+          rtf: "Rich Text (RTF)"
+          plain: "Plain text"
+          ipynb: "Jupyter notebook"
+          json: "Pandoc JSON"
+      standalone:
+        label: "Make a complete document"
+        hint: "For HTML and LaTeX this adds the page header and the parts needed to open the file on its own."
+      noWrap:
+        label: "Keep each paragraph on one line"
+        hint: "Without it, text formats break lines at about 72 characters."
+    errors:
+      unknown-format:
+        what: "Virki cannot tell what kind of document this is from its name."
+        todo: "pick the format in \"Convert from\" and try again."
+      convert-failed:
+        what: "Pandoc could not convert this file with the formats you chose."
+        todo: "check that \"Convert from\" matches the file, and that the file is not damaged. Copy the technical details if you need help."
+      engine-failed:
+        what: "Virki could not start the document converter. The problem is not your file."
+        todo: "check your internet connection and try again. If it keeps failing, reload the page."
+  # Virki port, batch F - end
   # Task 8
   audio-converter:
     title: "Convert audio"
@@ -12490,6 +12575,7 @@ vkParts:
       libreoffice: LibreOffice
       tesseract: the image text reader
       ffmpeg: the video and audio converter
+      pandoc: the document converter
   field:
     chooseFile: Choose file
     noFile: No file chosen
