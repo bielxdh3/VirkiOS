@@ -155,6 +155,7 @@ export default defineConfig({
           '**/node_modules/**/*',
           '**/ffmpeg-core-*',
           '**/ort-wasm-simd-threaded*',
+          '**/vision_wasm_internal*',
           '**/tesseract-core-*',
           '**/*.traineddata*',
         ],
@@ -298,6 +299,10 @@ export default defineConfig({
       'onnxruntime-node': fileURLToPath(new URL('./src/_empty.ts', import.meta.url)),
       'unpdf/pdfjs': fileURLToPath(new URL('./src/_empty.ts', import.meta.url)),
       // The ONNX runtime files shipped by src/utils/transformers-env.ts; the package's `exports` don't list them.
+      // The MediaPipe runtime files shipped by src/tools/_image-ai/faces.ts; the package's `exports` don't list them.
+      '@mediapipe/tasks-vision/wasm': fileURLToPath(
+        new URL('./node_modules/@mediapipe/tasks-vision/wasm', import.meta.url),
+      ),
       '@huggingface/transformers/dist': fileURLToPath(
         new URL('./node_modules/@huggingface/transformers/dist', import.meta.url),
       ),
