@@ -5425,7 +5425,7 @@ tools:
   # port-e begin
   image-upscale:
     title: "Ampliar imagem com IA"
-    description: "Deixa uma imagem pequena maior e mais nítida com um modelo de IA que roda no seu aparelho. Na primeira vez ele baixa o modelo uma vez (o rápido tem cerca de 8 MB, os outros cerca de 55 MB) e guarda para a próxima. Imagens de até uns 630 x 630 pixels."
+    description: "Aumenta e melhora a nitidez de imagens pequenas com um modelo de IA que roda no seu aparelho. Na primeira vez, o modelo é baixado (cerca de 8 MB para o rápido e 55 MB para os outros) e fica guardado para as próximas vezes. Aceita imagens de até 630 x 630 pixels."
     action: "Ampliar"
     running: "Ampliando (pode levar um minuto)"
     kind: "imagem"
@@ -5448,8 +5448,8 @@ tools:
         what: "o modelo de IA não conseguiu rodar."
         todo: "confira sua internet para o primeiro download e tente de novo. Se continuar falhando, feche outras abas para liberar memória."
   blur-faces:
-    title: "Borrar rostos"
-    description: "Encontra os rostos na imagem e borra, pixela ou cobre de preto. O localizador é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
+    title: "Desfocar rostos"
+    description: "Encontra os rostos na imagem e desfoca, pixeliza ou cobre de preto. O localizador é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
     action: "Esconder os rostos"
     running: "Escondendo os rostos"
     kind: "imagem"
@@ -5457,9 +5457,9 @@ tools:
       effect:
         label: "Como esconder"
         values:
-          blur: "Borrar"
+          blur: "Desfocar"
           pixelate: "Pixelar"
-          black: "Preto"
+          black: "Cobrir de preto"
       strength:
         label: "Força"
       padding:
@@ -5475,10 +5475,10 @@ tools:
         what: "o localizador de rostos não conseguiu iniciar."
         todo: "confira sua conexão com a internet (ele é baixado uma vez, cerca de 0,2 MB) e tente de novo."
   red-eye-removal:
-    title: "Remover olho vermelho"
-    description: "Encontra os olhos dos rostos numa foto com flash e tira o vermelho das pupilas. O localizador é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
-    action: "Remover olho vermelho"
-    running: "Removendo o olho vermelho"
+    title: "Remover olhos vermelhos"
+    description: "Encontra os olhos em uma foto com flash e remove o vermelho das pupilas. O localizador é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
+    action: "Remover olhos vermelhos"
+    running: "Removendo os olhos vermelhos"
     kind: "imagem"
     options:
       sensitivity:
@@ -5495,8 +5495,8 @@ tools:
         what: "o localizador de rostos não conseguiu iniciar."
         todo: "confira sua conexão com a internet (ele é baixado uma vez, cerca de 0,2 MB) e tente de novo."
   passport-photo:
-    title: "Foto de passaporte e documento"
-    description: "Corta um retrato no tamanho padrão de foto, com a cabeça no lugar de costume, no tamanho real para imprimir. São tamanhos comuns: confira as regras do documento que você precisa. O localizador de rostos é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
+    title: "Foto para passaporte e documentos"
+    description: "Recorta um retrato nas proporções comuns para documentos, posiciona a cabeça como normalmente se pede e ajusta o tamanho para impressão. Confira as regras do documento que você precisa. O localizador de rostos é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
     action: "Fazer a foto"
     running: "Fazendo a foto"
     kind: "foto"
@@ -5514,7 +5514,7 @@ tools:
           "300": "300"
           "600": "600"
       background:
-        label: "Cor onde a imagem não alcança"
+        label: "Cor para preencher as áreas sem imagem"
       headPercent:
         label: "Tamanho da cabeça (% da altura da foto)"
     advanced:
@@ -5531,7 +5531,7 @@ tools:
         todo: "confira sua conexão com a internet (ele é baixado uma vez, cerca de 0,2 MB) e tente de novo."
   replace-background:
     title: "Trocar ou desfocar o fundo"
-    description: "Recorta a pessoa ou o objeto e coloca sobre uma cópia desfocada da imagem, uma cor ou outra imagem. Na primeira vez ele baixa o modelo de recorte uma vez (cerca de 45 MB) e guarda para a próxima."
+    description: "Recorta a pessoa ou o objeto e coloca sobre uma cópia desfocada da imagem, uma cor ou outra imagem. O modelo de recorte é baixado uma vez (cerca de 45 MB) e fica guardado no seu aparelho. @:vkParts.rmbg.nonCommercial"
     action: "Mudar o fundo"
     running: "Mudando o fundo (pode levar um minuto)"
     kind: "imagem"
@@ -5549,7 +5549,7 @@ tools:
         label: "Cor"
         hint: "Usada com Uma cor."
       blur:
-        label: "Quão desfocado"
+        label: "Intensidade do desfoque"
         hint: "Usado com A mesma imagem, desfocada."
     errors:
       unreadable:
@@ -12792,6 +12792,8 @@ toasts:
   close: Fechar aviso
 vkParts:
   privacy: Processado no seu aparelho
+  rmbg:
+    nonCommercial: "O RMBG-1.4 está disponível apenas para uso não comercial. O uso comercial exige um acordo à parte com a BRIA."
   why:
     what: "O que aconteceu:"
     todo: "O que fazer:"

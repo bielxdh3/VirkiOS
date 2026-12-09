@@ -6,6 +6,7 @@ import { env } from '@huggingface/transformers';
 import wasmLoaderUrl from '@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url';
 import wasmBinaryUrl from '@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url';
 import '@/utils/transformers-env';
+import { modelUrl } from './model-url';
 import type { Pixels } from './pixels';
 import { toFaceBoxes } from './face-box';
 import type { FaceBox } from './face-box';
@@ -19,7 +20,7 @@ let detector: Promise<FaceDetector> | undefined;
 function load(): Promise<FaceDetector> {
   detector ??= FaceDetector.createFromOptions(
     { wasmLoaderPath: wasmLoaderUrl, wasmBinaryPath: wasmBinaryUrl },
-    { baseOptions: { modelAssetPath: new URL(MODEL_PATH, env.remoteHost).href }, runningMode: 'IMAGE', minDetectionConfidence: 0.5 },
+    { baseOptions: { modelAssetPath: modelUrl(MODEL_PATH, env.remoteHost) }, runningMode: 'IMAGE', minDetectionConfidence: 0.5 },
   ).catch((error) => {
     detector = undefined;
     throw error;

@@ -5484,7 +5484,7 @@ tools:
   # port-e begin
   image-upscale:
     title: "Upscale image with AI"
-    description: "Makes a small picture bigger and sharper with an AI model that runs on your device. The first time, it downloads the model once (the fast one is about 8 MB, the others about 55 MB) and keeps it for next time. Pictures up to about 630 x 630 pixels."
+    description: "Makes small pictures larger and sharper with an AI model that runs on your device. The model downloads once the first time you use it (about 8 MB for Fast and 55 MB for the others) and stays on your device. Supports pictures up to 630 x 630 pixels."
     action: "Upscale"
     running: "Upscaling (it can take a minute)"
     kind: "image"
@@ -5518,7 +5518,7 @@ tools:
         values:
           blur: "Blur"
           pixelate: "Pixelate"
-          black: "Black"
+          black: "Black out"
       strength:
         label: "Strength"
       padding:
@@ -5555,7 +5555,7 @@ tools:
         todo: "check your internet connection (it is downloaded once, about 0.2 MB) and try again."
   passport-photo:
     title: "Passport and ID photo"
-    description: "Cuts a portrait to a standard photo size with the head placed the usual way, at the real size for printing. These are common sizes: check the rules of the document you need. The face finder is a small model (about 0.2 MB) that runs on your device."
+    description: "Crops a portrait to a common document-photo size, positions the head as expected and sets the print size. Check the rules for your document. The face finder is a small model (about 0.2 MB) that runs on your device."
     action: "Make the photo"
     running: "Making the photo"
     kind: "photo"
@@ -5573,7 +5573,7 @@ tools:
           "300": "300"
           "600": "600"
       background:
-        label: "Color where the picture is not enough"
+        label: "Color to fill empty areas"
       headPercent:
         label: "Head size (% of the photo height)"
     advanced:
@@ -5590,7 +5590,7 @@ tools:
         todo: "check your internet connection (it is downloaded once, about 0.2 MB) and try again."
   replace-background:
     title: "Replace or blur background"
-    description: "Cuts out the person or object and puts it on a blurred copy of the picture, a color or another picture. The first time, it downloads the cut-out model once (about 45 MB) and keeps it for next time."
+    description: "Cuts out the person or object and places it over a blurred copy of the picture, a color or another picture. The cut-out model downloads once (about 45 MB) and stays on your device. @:vkParts.rmbg.nonCommercial"
     action: "Change the background"
     running: "Changing the background (it can take a minute)"
     kind: "image"
@@ -12612,6 +12612,8 @@ toasts:
   close: Close notice
 vkParts:
   privacy: Processed on your device
+  rmbg:
+    nonCommercial: "RMBG-1.4 is available for non-commercial use only. Commercial use requires a separate agreement with BRIA."
   why:
     what: "What happened:"
     todo: "What to do:"
