@@ -31,7 +31,7 @@ export {
   needVideo,
   readOutput,
   fontFile,
-  withFontDir,
+  openFontDir,
   POSITIONS,
 };
 export type { MediaInfo, AudioInfo, VideoInfo, AudioPlan, VideoPlan, Job, FFmpegOptions };
@@ -341,6 +341,8 @@ interface Spec {
   reencodeAudio?: boolean;
   noAudio?: boolean;
   audioFilter?: string;
+  /** Runs when the command is over, whether it worked or not. */
+  cleanup?: () => Promise<void>;
 }
 
 interface VideoJob {
@@ -369,16 +371,21 @@ async function runVideoFilter(
     const outName = task.tempFile(plan.ext);
     // WebM cannot hold AAC, so its sound is re-encoded whatever the tool does with it.
     const audio = made.noAudio ? ['-an'] : made.reencodeAudio || made.audioFilter || plan.ext === '.webm' ? [...(made.audioFilter ? ['-af', made.audioFilter] : []), ...plan.audio] : ['-c:a', 'copy'];
-    await task.ffmpeg.exec([
-      ...(made.before ?? []),
-      '-i', inName,
-      ...(made.inputs ?? []).flatMap((name) => ['-i', name]),
-      ...(made.complex ? ['-filter_complex', made.complex, '-map', '[v]', '-map', '0:a?'] : ['-vf', made.filter ?? evenFilter]),
-      ...plan.video,
-      ...audio,
-      ...plan.mux,
-      outName,
-    ]);
+    try {
+      await task.ffmpeg.exec([
+        ...(made.before ?? []),
+        '-i', inName,
+        ...(made.inputs ?? []).flatMap((name) => ['-i', name]),
+        ...(made.complex ? ['-filter_complex', made.complex, '-map', '[v]', '-map', '0:a?'] : ['-vf', made.filter ?? evenFilter]),
+        ...plan.video,
+        ...audio,
+        ...plan.mux,
+        outName,
+      ]);
+    }
+    finally {
+      await made.cleanup?.();
+    }
     return mediaFile(await readOutput(task, outName), `${baseName(input)}_${suffix}${plan.ext}`, plan.mime);
   }, run);
 }
@@ -406,19 +413,20 @@ async function fontFile(task: FFmpegTaskContext): Promise<string> {
   return name;
 }
 
-/** A folder holding the font, for libass (`subtitles=...:fontsdir=`); the folder is removed afterwards. */
-async function withFontDir<T>(task: FFmpegTaskContext, body: (dir: string, family: string) => Promise<T>): Promise<T> {
+/** A folder holding the font, for libass (`subtitles=...:fontsdir=`). Call `close` when the command is done. */
+async function openFontDir(task: FFmpegTaskContext): Promise<{ dir: string; family: string; close: () => Promise<void> }> {
   const dir = `/vkfonts-${crypto.randomUUID()}`;
-  await task.ffmpeg.createDir(dir);
   const file = `${dir}/Roboto.ttf`;
+  await task.ffmpeg.createDir(dir);
   await task.ffmpeg.writeFile(file, await robotoBytes());
-  try {
-    return await body(dir, 'Roboto');
-  }
-  finally {
-    await task.ffmpeg.deleteFile(file).catch(() => {});
-    await task.ffmpeg.deleteDir(dir).catch(() => {});
-  }
+  return {
+    dir,
+    family: 'Roboto',
+    close: async () => {
+      await task.ffmpeg.deleteFile(file).catch(() => {});
+      await task.ffmpeg.deleteDir(dir).catch(() => {});
+    },
+  };
 }
 
 /** The nine places a mark can go (top, middle or bottom; left, centre or right). */

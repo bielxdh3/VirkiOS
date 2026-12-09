@@ -12685,6 +12685,194 @@ tools:
       no-video:
         what: "o arquivo não tem imagem para trabalhar."
         todo: "escolha um vídeo, não um arquivo só de som."
+  burn-subtitles:
+    title: "Gravar legendas no vídeo"
+    description: "Desenha as legendas na própria imagem, para aparecerem em qualquer player e não poderem ser desligadas. Vídeos grandes demoram mais no navegador."
+    action: "Gravar legendas"
+    running: "Gravando as legendas"
+    kind: "vídeo"
+    options:
+      subtitles:
+        label: "Arquivo de legenda"
+        hint: "SRT, VTT ou ASS."
+      fontSize:
+        label: "Tamanho do texto"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      subtitle-missing:
+        what: "o arquivo de legenda não foi escolhido ou está vazio."
+        todo: "escolha um arquivo de legenda (SRT, VTT ou ASS) na opção abaixo do vídeo."
+  embed-subtitles:
+    title: "Adicionar faixa de legenda ao vídeo"
+    description: "Coloca as legendas dentro do vídeo, como uma faixa que quem assiste pode ligar e desligar. A imagem e o som não são recodificados. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar legendas"
+    running: "Adicionando as legendas"
+    kind: "vídeo"
+    options:
+      subtitles:
+        label: "Arquivo de legenda"
+        hint: "SRT, VTT ou ASS. O resultado é um MP4, ou um MKV se o vídeo não for MP4 ou MOV."
+      language:
+        label: "Código do idioma"
+        hint: "Três letras, como eng (inglês), por (português) ou spa (espanhol)."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      subtitle-missing:
+        what: "o arquivo de legenda não foi escolhido ou está vazio."
+        todo: "escolha um arquivo de legenda (SRT, VTT ou ASS) na opção abaixo do vídeo."
+      bad-language:
+        what: "o código do idioma não tem três letras."
+        todo: "digite três letras, como eng, por ou spa."
+  extract-subtitles:
+    title: "Extrair legendas do vídeo"
+    description: "Salva uma faixa de legenda de um vídeo MKV ou MP4 como arquivo de legenda. Vídeos grandes demoram mais no navegador."
+    action: "Extrair"
+    running: "Extraindo as legendas"
+    kind: "vídeo"
+    options:
+      format:
+        label: "Formato"
+        values:
+          srt: "SRT"
+          vtt: "WebVTT"
+          ass: "ASS"
+      track:
+        label: "Faixa de legenda"
+        hint: "1 é a primeira faixa. Use um número maior para outro idioma."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-subtitles:
+        what: "este vídeo não tem faixa de legenda dentro dele."
+        todo: "se as legendas estão desenhadas na imagem, elas não podem ser extraídas. Tente um vídeo que tenha faixa de legenda."
+      no-such-track:
+        what: "o vídeo não tem tantas faixas de legenda."
+        todo: "digite um número menor em \"Faixa de legenda\"."
+      bitmap-subtitles:
+        what: "esta faixa de legenda é feita de imagens, não de texto, então não dá para salvar como texto."
+        todo: "tente outra faixa, ou use um programa que leia texto em imagens (OCR)."
+  convert-subtitles:
+    title: "Converter legendas"
+    description: "Troca o formato de um arquivo de legenda entre SRT, WebVTT e ASS. Funciona no seu aparelho, sem carregar o motor de vídeo."
+    action: "Converter"
+    running: "Convertendo as legendas"
+    kind: "arquivo de legenda"
+    options:
+      format:
+        label: "Converter para"
+        values:
+          srt: "SRT"
+          vtt: "WebVTT"
+          ass: "ASS"
+      encoding:
+        label: "Codificação do texto"
+        hint: "Deixe em Automática. Se acentos ou letras saírem errados, escolha a codificação do arquivo antigo."
+        values:
+          auto: "Automática"
+          utf-8: "UTF-8"
+          windows-1252: "Windows-1252 (Europa Ocidental)"
+          windows-1250: "Windows-1250 (Europa Central)"
+          windows-1251: "Windows-1251 (cirílico)"
+          windows-1256: "Windows-1256 (árabe)"
+          iso-8859-2: "ISO-8859-2"
+          gb18030: "GB18030 (chinês)"
+          big5: "Big5 (chinês)"
+          shift_jis: "Shift JIS (japonês)"
+          euc-kr: "EUC-KR (coreano)"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      subtitle-unreadable:
+        what: "o Virki não encontrou linhas de legenda neste arquivo."
+        todo: "confira se é um arquivo de legenda SRT, VTT ou ASS, e tente outra codificação se o texto estiver quebrado."
+  images-to-video:
+    title: "Imagens para vídeo"
+    description: "Transforma imagens em um vídeo de apresentação, com o tempo que você escolher para cada uma. Vídeos grandes demoram mais no navegador."
+    action: "Criar vídeo"
+    running: "Criando o vídeo"
+    kind: "imagem"
+    options:
+      secondsPerImage:
+        label: "Segundos por imagem"
+      resolution:
+        label: "Tamanho do vídeo"
+        hint: "Imagens com outro formato ganham barras para nada ser cortado."
+        values:
+          1080p: "Full HD (1920 x 1080)"
+          720p: "HD (1280 x 720)"
+          square: "Quadrado (1080 x 1080)"
+      fade:
+        label: "Entrada e saída suaves entre as imagens"
+      fps:
+        label: "Quadros por segundo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-images:
+        what: "nenhuma imagem foi escolhida."
+        todo: "adicione pelo menos uma imagem PNG, JPG ou WebP."
+  video-metadata:
+    title: "Limpar metadados do vídeo"
+    description: "Remove as informações escondidas gravadas em um vídeo, como onde e quando foi filmado e qual aparelho o fez. A imagem e o som não são recodificados. Vídeos grandes demoram mais no navegador."
+    action: "Limpar"
+    running: "Limpando o vídeo"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
   # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:

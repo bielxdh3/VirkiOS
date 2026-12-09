@@ -12528,6 +12528,194 @@ tools:
       no-video:
         what: "the file has no picture to work on."
         todo: "choose a video, not a sound-only file."
+  burn-subtitles:
+    title: "Burn subtitles into a video"
+    description: "Draws the subtitles on the picture itself, so they show in any player and cannot be turned off. Big videos take longer in the browser."
+    action: "Burn subtitles"
+    running: "Burning the subtitles"
+    kind: "video"
+    options:
+      subtitles:
+        label: "Subtitle file"
+        hint: "SRT, VTT or ASS."
+      fontSize:
+        label: "Text size"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+      subtitle-missing:
+        what: "the subtitle file was not chosen or is empty."
+        todo: "choose a subtitle file (SRT, VTT or ASS) in the option below the video."
+  embed-subtitles:
+    title: "Add a subtitle track to a video"
+    description: "Puts the subtitles inside the video as a track the viewer can turn on and off. The picture and sound are not encoded again. Big videos take longer in the browser."
+    action: "Add subtitles"
+    running: "Adding the subtitles"
+    kind: "video"
+    options:
+      subtitles:
+        label: "Subtitle file"
+        hint: "SRT, VTT or ASS. The result is an MP4, or an MKV if the video is not MP4 or MOV."
+      language:
+        label: "Language code"
+        hint: "Three letters, like eng (English), por (Portuguese) or spa (Spanish)."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+      subtitle-missing:
+        what: "the subtitle file was not chosen or is empty."
+        todo: "choose a subtitle file (SRT, VTT or ASS) in the option below the video."
+      bad-language:
+        what: "the language code is not three letters."
+        todo: "type three letters, like eng, por or spa."
+  extract-subtitles:
+    title: "Extract subtitles from a video"
+    description: "Saves a subtitle track of an MKV or MP4 video as a subtitle file. Big videos take longer in the browser."
+    action: "Extract"
+    running: "Extracting the subtitles"
+    kind: "video"
+    options:
+      format:
+        label: "Format"
+        values:
+          srt: "SRT"
+          vtt: "WebVTT"
+          ass: "ASS"
+      track:
+        label: "Subtitle track"
+        hint: "1 is the first track. Use a higher number for another language."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-subtitles:
+        what: "this video has no subtitle track inside it."
+        todo: "if the subtitles are drawn on the picture, they cannot be extracted. Try a video that has a subtitle track."
+      no-such-track:
+        what: "the video does not have that many subtitle tracks."
+        todo: "type a smaller number in \"Subtitle track\"."
+      bitmap-subtitles:
+        what: "this subtitle track is made of pictures, not text, so it cannot be saved as text."
+        todo: "try another track, or use a program that reads text from pictures (OCR)."
+  convert-subtitles:
+    title: "Convert subtitles"
+    description: "Changes a subtitle file between SRT, WebVTT and ASS. It works on your device without loading the video engine."
+    action: "Convert"
+    running: "Converting the subtitles"
+    kind: "subtitle file"
+    options:
+      format:
+        label: "Convert to"
+        values:
+          srt: "SRT"
+          vtt: "WebVTT"
+          ass: "ASS"
+      encoding:
+        label: "Text encoding"
+        hint: "Leave on Automatic. If accents or letters come out wrong, pick the encoding of the old file."
+        values:
+          auto: "Automatic"
+          utf-8: "UTF-8"
+          windows-1252: "Windows-1252 (Western Europe)"
+          windows-1250: "Windows-1250 (Central Europe)"
+          windows-1251: "Windows-1251 (Cyrillic)"
+          windows-1256: "Windows-1256 (Arabic)"
+          iso-8859-2: "ISO-8859-2"
+          gb18030: "GB18030 (Chinese)"
+          big5: "Big5 (Chinese)"
+          shift_jis: "Shift JIS (Japanese)"
+          euc-kr: "EUC-KR (Korean)"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      subtitle-unreadable:
+        what: "Virki found no subtitle lines in this file."
+        todo: "check that it is an SRT, VTT or ASS subtitle file, and try another encoding if the text looks broken."
+  images-to-video:
+    title: "Pictures to video"
+    description: "Turns pictures into a slideshow video, with the time you choose for each one. Big videos take longer in the browser."
+    action: "Make video"
+    running: "Making the video"
+    kind: "picture"
+    options:
+      secondsPerImage:
+        label: "Seconds per picture"
+      resolution:
+        label: "Size of the video"
+        hint: "Pictures with another shape get bars so nothing is cut."
+        values:
+          1080p: "Full HD (1920 x 1080)"
+          720p: "HD (1280 x 720)"
+          square: "Square (1080 x 1080)"
+      fade:
+        label: "Fade in and out between pictures"
+      fps:
+        label: "Frames per second"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-images:
+        what: "no pictures were chosen."
+        todo: "add at least one PNG, JPG or WebP picture."
+  video-metadata:
+    title: "Clean video metadata"
+    description: "Removes the hidden information saved in a video, like where and when it was filmed and which device made it. The picture and sound are not encoded again. Big videos take longer in the browser."
+    action: "Clean"
+    running: "Cleaning the video"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
   # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:
