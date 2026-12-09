@@ -12368,6 +12368,95 @@ tools:
       unreadable:
         what: "o Virki não conseguiu abrir esta imagem. Ela pode estar danificada ou num formato que o navegador não lê."
         todo: "abra num visualizador de imagens para conferir, ou escolha outro arquivo."
+  postscript-converter:
+    title: "PostScript (PS, EPS) para PDF ou imagem"
+    description: "Transforma arquivos PostScript e EPS, comuns em impressão e design, em PDF ou imagens PNG. Na primeira vez, o motor de conversão (cerca de 16 MB) é baixado para o seu aparelho."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    options:
+      output:
+        label: "Saída"
+        values:
+          pdf: "PDF"
+          png: "Imagens PNG"
+      dpi:
+        label: "Qualidade das imagens"
+        values:
+          "100": "100 dpi (pequeno)"
+          "150": "150 dpi"
+          "300": "300 dpi (nítido)"
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu ler este arquivo PostScript. Ele pode estar danificado ou não ser PostScript de verdade."
+        todo: "confira se é um arquivo .ps ou .eps que abre em um visualizador ou escolha outro."
+  svg-to-pdf:
+    title: "SVG para PDF"
+    description: "Transforma um desenho SVG em um PDF que continua nítido em qualquer tamanho, porque textos e formas são mantidos como vetores. Scripts e imagens da internet dentro do SVG são ignorados."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    options:
+      page:
+        label: "Página"
+        values:
+          fit: "Do tamanho do desenho"
+          a4: "Folha A4"
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu ler este SVG. Ele pode estar danificado, vazio ou sem tamanho."
+        todo: "abra em um navegador para conferir ou escolha outro arquivo."
+  magick-converter:
+    title: "Conversor de imagens (ImageMagick)"
+    description: "Converte imagens entre vários formatos que o navegador não abre sozinho, como TIFF, Photoshop (PSD), TGA, DDS, PCX, EXR, GIMP (XCF) e arquivos RAW de câmera."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "imagem"
+    options:
+      outputFormat:
+        label: "Formato de saída"
+        values:
+          png: "PNG"
+          jpg: "JPG"
+          webp: "WebP"
+          tiff: "TIFF"
+          bmp: "BMP"
+          gif: "GIF"
+          tga: "TGA"
+          pcx: "PCX"
+          psd: "PSD"
+          dds: "DDS"
+      quality:
+        label: "Qualidade (JPG e WebP)"
+    same:
+      what: "esta imagem já está no formato escolhido, então não há o que converter."
+      todo: "escolha outro formato de saída. Se era esse mesmo, o download entrega o original."
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu abrir esta imagem. Ela pode estar danificada ou em um formato sem suporte."
+        todo: "abra em um visualizador de imagens para conferir ou escolha outro arquivo."
+  djvu-converter:
+    title: "DjVu para PDF ou imagens"
+    description: "Abre um livro ou documento escaneado em DjVu e salva como PDF ou como imagens PNG das páginas."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    options:
+      output:
+        label: "Saída"
+        values:
+          pdf: "PDF"
+          png: "Imagens PNG"
+      dpi:
+        label: "Qualidade das páginas"
+        values:
+          "100": "100 dpi (pequeno)"
+          "150": "150 dpi"
+          "300": "300 dpi (nítido)"
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu ler este arquivo DjVu. Ele pode estar danificado ou usar um recurso que ainda não é suportado."
+        todo: "confira se o arquivo abre em um leitor de DjVu ou escolha outro."
   audio-speed:
     title: "Mudar a velocidade do áudio"
     description: "Deixa o áudio mais rápido ou mais lento, sem mudar o tom da voz."

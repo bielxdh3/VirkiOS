@@ -1,0 +1,3 @@
+// boy_jb2.djvu (279 bytes): a one-page bilevel DjVu from the djvu.js test assets
+// (https://github.com/RussCoder/djvujs, GPL-3.0), used only to test the converter.
+export const BOY_JB2_DJVU = Uint8Array.from(atob('QVQmVEZPUk0AAAELREpWVUlORk8AAAAKAMABABgALAEWAVNqYnoAAADtgL7UUgJm4Kb8uxr0QWOamDLLwPBkyFh5ayQwCHmZSyVZ2gjMl2YdgdlhpCf5K+yTCaWUnaNNrbSP3O6KCrBqtde+Jt0wJcFmVa+vwmoorr3EGZK+EoZ8VNGq+HM8FkRjdZgI6+1K3vlLFb1lOWwi2ubIfZSraqccFunqqAw3ZbjzQcn6qc1c49mwvxhFAOWcm3BoRwqxuYVN71f+mbzN2hyKviF7tGX87WJWkyylggeZ2YhrgTelnHESvLTiqIKLFX2WQkYdV8kJa2SoFwo5AaJibWp9e5GpxxOvblm5udtzrC99zg0pk1wxB43f'), (c) => c.charCodeAt(0));
