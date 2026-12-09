@@ -4,7 +4,7 @@ import { num, pick, text } from '../_image-kit/options';
 import { newName, readPixels, UnreadableError, writePixels } from '../_image-kit/raster';
 import { makeCollage } from './service';
 
-const RATIOS = ['1:1', '4:3', '3:2', '16:9', '3:4', '2:3', '9:16'] as const;
+const RATIOS = ['1x1', '4x3', '3x2', '16x9', '3x4', '2x3', '9x16'] as const;
 const FITS = ['cover', 'contain'] as const;
 const BACKGROUNDS = ['color', 'transparent'] as const;
 
@@ -20,7 +20,7 @@ export const tool = defineVkTool({
   errors: ['unreadable'],
   options: [
     { kind: 'range', key: 'columns', min: 1, max: 8, default: 3 },
-    { kind: 'select', key: 'ratio', values: [...RATIOS], default: '1:1' },
+    { kind: 'select', key: 'ratio', values: [...RATIOS], default: '1x1' },
     { kind: 'range', key: 'gap', min: 0, max: 100, default: 12 },
     { kind: 'segmented', key: 'background', values: [...BACKGROUNDS], default: 'color' },
     { kind: 'color', key: 'color', default: '#ffffff' },
@@ -42,7 +42,7 @@ export const tool = defineVkTool({
       for (const file of input.files ?? []) {
         images.push(await readPixels(file));
       }
-      const [ratioW, ratioH] = pick(opts.ratio, RATIOS).split(':').map(Number);
+      const [ratioW, ratioH] = pick(opts.ratio, RATIOS).split('x').map(Number);
       const out = makeCollage(images, {
         columns: num(opts.columns, 3, 1, 8),
         cellSize: num(opts.cellSize, 500, 50, 2000),

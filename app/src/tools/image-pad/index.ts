@@ -5,7 +5,7 @@ import { runPixels } from '../_image-kit/raster';
 import { padImage } from './service';
 
 const MODES = ['ratio', 'size', 'margin'] as const;
-const RATIOS = ['1:1', '16:9', '9:16', '4:3', '3:4', 'custom'] as const;
+const RATIOS = ['1x1', '16x9', '9x16', '4x3', '3x4', 'custom'] as const;
 const BACKGROUNDS = ['color', 'transparent', 'blur'] as const;
 
 export const tool = defineVkTool({
@@ -20,7 +20,7 @@ export const tool = defineVkTool({
   errors: ['unreadable'],
   options: [
     { kind: 'segmented', key: 'mode', values: [...MODES], default: 'ratio' },
-    { kind: 'select', key: 'ratio', values: [...RATIOS], default: '1:1' },
+    { kind: 'select', key: 'ratio', values: [...RATIOS], default: '1x1' },
     { kind: 'segmented', key: 'background', values: [...BACKGROUNDS], default: 'color' },
     { kind: 'color', key: 'color', default: '#ffffff' },
   ],
@@ -39,7 +39,7 @@ export const tool = defineVkTool({
   ],
   run: (input, opts) => {
     const ratio = pick(opts.ratio, RATIOS);
-    const [rw, rh] = ratio === 'custom' ? [num(opts.ratioW, 1, 1, 100), num(opts.ratioH, 1, 1, 100)] : ratio.split(':').map(Number);
+    const [rw, rh] = ratio === 'custom' ? [num(opts.ratioW, 1, 1, 100), num(opts.ratioH, 1, 1, 100)] : ratio.split('x').map(Number);
     return runPixels(input, (px) => padImage(px, {
       mode: pick(opts.mode, MODES),
       ratioW: rw,
