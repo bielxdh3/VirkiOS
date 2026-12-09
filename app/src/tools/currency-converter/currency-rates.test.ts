@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_CURRENCY_API_URL, convertWithRates, currencyRatesUrl, fetchCurrencyRates } from './currency-rates';
+import { convertWithRates, currencyRatesUrl, defaultCurrencyApiUrl, fetchCurrencyRates } from './currency-rates';
 
 describe('currency-rates', () => {
-  it('builds the jsDelivr URL by default', () => {
+  it('builds the jsDelivr URL by default, pinned to a dated release instead of @latest', () => {
     expect(currencyRatesUrl(DEFAULT_CURRENCY_API_URL, ' EUR ')).to.equal(
-      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json',
+      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2026-12-08/v1/currencies/eur.json',
     );
   });
 
@@ -27,5 +27,21 @@ describe('currency-rates', () => {
     expect(fetchFn).toHaveBeenCalledWith('https://intranet.example/currency-api/v1/currencies/eur.json');
     expect(convertWithRates(rates, 2, 'USD')).to.equal(2.2);
     expect(convertWithRates(rates, 2, 'xyz')).toBeNaN();
+  });
+});
+
+describe('defaultCurrencyApiUrl', () => {
+  it('never uses the moving @latest tag', () => {
+    expect(defaultCurrencyApiUrl()).not.toContain('@latest');
+    expect(defaultCurrencyApiUrl()).toMatch(/currency-api@\d{4}-\d{2}-\d{2}\/$/);
+  });
+
+  it('pins to the previous UTC day, which is always already published', () => {
+    expect(defaultCurrencyApiUrl(new Date('2026-01-01T00:30:00Z'))).toBe(
+      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2025-12-31/',
+    );
+    expect(defaultCurrencyApiUrl(new Date('2026-03-01T23:59:59Z'))).toBe(
+      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2026-02-28/',
+    );
   });
 });

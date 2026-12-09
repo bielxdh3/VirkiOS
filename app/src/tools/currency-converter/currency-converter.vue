@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { code, countries, country } from 'currency-codes-ts';
-import { DEFAULT_CURRENCY_API_URL, convertWithRates, fetchCurrencyRates } from './currency-rates';
+import { convertWithRates, defaultCurrencyApiUrl, fetchCurrencyRates } from './currency-rates';
 import moneysData from './moneys.json';
 import { useQueryParam, useQueryParamOrStorage } from '@/composable/queryParams';
 import { getToolsSettingString, toolsSettings } from '@/tools-settings';
@@ -23,7 +23,7 @@ const amount = useQueryParam({ tool: 'currency-conv', name: 'amount', defaultVal
 const currentDatetime = ref(Date.now());
 
 // An intranet mirror of the currency-api files, configured in tools-settings.json
-const currencyApiUrl = getToolsSettingString(toolsSettings, 'currency-converter', 'url') || DEFAULT_CURRENCY_API_URL;
+const currencyApiUrl = getToolsSettingString(toolsSettings, 'currency-converter', 'url') || defaultCurrencyApiUrl();
 
 const convertedCurrencies = computedAsync<Record<string, number>>(async () => {
   const currentCurrencyValue = currentCurrency.value;

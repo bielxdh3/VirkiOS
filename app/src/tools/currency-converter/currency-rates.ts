@@ -1,8 +1,18 @@
 // Exchange rates from https://github.com/fawazahmed0/exchange-api, read the way currency-exchanger-js did, but from a
 // configurable base URL so an intranet mirror of the package's file layout can be used instead of jsDelivr.
 
-/** Root of the @fawazahmed0/currency-api package; it serves `v1/currencies/<code>.json` with the latest rates */
-export const DEFAULT_CURRENCY_API_URL = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/';
+const CURRENCY_API_PACKAGE_URL = 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api';
+
+/**
+ * Root of the @fawazahmed0/currency-api package; it serves `v1/currencies/<code>.json`. The package is a daily data
+ * feed whose release tags are dates, so a fixed tag would freeze the rates forever. Instead of the moving `@latest`
+ * tag, pin to the previous UTC day's release: it is always already published, and the URL is immutable once fetched.
+ */
+export function defaultCurrencyApiUrl(now: Date = new Date()) {
+  const day = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return `${CURRENCY_API_PACKAGE_URL}@${day}/`;
+}
+
 
 export function currencyRatesUrl(baseUrl: string, currency: string) {
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
