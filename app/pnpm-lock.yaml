@@ -823,6 +823,9 @@ importers:
       ghostscript-wasm-esm:
         specifier: ^1.0.1
         version: 1.0.1
+      gifuct-js:
+        specifier: 2.1.2
+        version: 2.1.2
       gtin-validator:
         specifier: ^1.0.0
         version: 1.0.0
@@ -1105,6 +1108,9 @@ importers:
       node-forge:
         specifier: ^1.4.4
         version: 1.4.4(patch_hash=adbcea83514b8b87d96bfe25a427498fbf875467b9e47ab7a62c761f75df99f3)
+      onnxruntime-web:
+        specifier: 1.22.0-dev.20250409-89f8206ba4
+        version: 1.22.0-dev.20250409-89f8206ba4
       openai-chat-tokens:
         specifier: ^0.2.8
         version: 0.2.8
@@ -7817,6 +7823,9 @@ packages:
   ghostscript-wasm-esm@1.0.1:
     resolution: {integrity: sha512-b4/nIROy6hygl9IWjIrwaaPo83ziUClo+1QOdHM0zjxOZ1QyfIrCR7EWW8HJO1GOe68GEBVLBCy9QlkgOGaRFQ==}
 
+  gifuct-js@2.1.2:
+    resolution: {integrity: sha512-rI2asw77u0mGgwhV3qA+OEgYqaDn5UNqgs+Bx0FGwSpuqfYn+Ir6RQY5ENNQ8SbIiG/m5gVa7CD5RriO4f4Lsg==}
+
   gifwrap@0.9.4:
     resolution: {integrity: sha512-MDMwbhASQuVeD4JKd1fKgNgCRL3fGqMM4WaqpNhWO0JiMOAjbQdumbs4BbBZEy9/M00EHEjKN3HieVhCUlwjeQ==}
 
@@ -8589,6 +8598,9 @@ packages:
     resolution: {integrity: sha512-cyFbh3tkPhknnTD/0bLf0T0yy2ZIbqL05mttzbt4y1Zfr7NxqXQZ62dkBLKs3oHH/lpjmDRAnciJiSUyOy8XwQ==}
     engines: {node: '>=14'}
     hasBin: true
+
+  js-binary-schema-parser@2.0.3:
+    resolution: {integrity: sha512-xezGJmOb4lk/M1ZZLTR/jaBHQ4gG/lqQnJqdIv4721DMggsa1bDVlHXNeHYogaIEHD9vCRv0fcL4hMA+Coarkg==}
 
   js-cookie@3.0.8:
     resolution: {integrity: sha512-yeJd4aNAdYZQjaon2bpD/Gb0B/omw7HQOsynXXcOiWVCacbBcPlgn8S/d1X6blFSaHao7ozqtW7NZW19xpCtIw==}
@@ -18887,6 +18899,10 @@ snapshots:
     dependencies:
       '@types/emscripten': 1.41.5
 
+  gifuct-js@2.1.2:
+    dependencies:
+      js-binary-schema-parser: 2.0.3
+
   gifwrap@0.9.4:
     dependencies:
       image-q: 4.0.0
@@ -19675,6 +19691,8 @@ snapshots:
       glob: 14.0.6
       js-cookie: 3.0.8
       nopt: 10.0.1
+
+  js-binary-schema-parser@2.0.3: {}
 
   js-cookie@3.0.8: {}
 

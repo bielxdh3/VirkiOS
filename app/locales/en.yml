@@ -11957,6 +11957,52 @@ tools:
       tolerance:
         label: "Tolerance (%)"
         hint: "The higher it is, the more similar shades disappear."
+  # gaps-a begin
+  object-eraser:
+    title: "Object eraser"
+    description: "Removes an unwanted object, person or mark from a photo and fills the space to match what is around it. Mark the area with the box. The first time, it downloads the AI model once (about 208 MB) and keeps it for next time. Works best on small objects over a simple background."
+    action: "Erase the marked area"
+    running: "Erasing (the first time it also downloads the model)"
+    kind: "image"
+    options:
+      grow:
+        label: "Extra room around the box"
+        hint: "Higher also erases the edge and the shadow of the object."
+      feather:
+        label: "Soft edge"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-area:
+        what: "no area was marked."
+        todo: "move and resize the box over the object you want to erase."
+      model-failed:
+        what: "the AI model could not run."
+        todo: "check your internet connection for the first download (about 208 MB) and try again. If it keeps failing, close other tabs to free memory."
+  remove-gif-background:
+    title: "Remove GIF background"
+    description: "Removes the background of every frame of an animated GIF and leaves it see-through. The first time, it downloads the cut-out model once (about 45 MB) and keeps it for next time. Each frame takes a moment: GIFs with up to 120 frames."
+    action: "Remove the background"
+    running: "Removing the background, frame by frame"
+    kind: "GIF"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      too-many-frames:
+        what: "this GIF has more than 120 frames."
+        todo: "cut it shorter first with the GIF tools, then try again."
+      model-failed:
+        what: "something went wrong while removing the background."
+        todo: "check your internet connection for the first model download and try again. If it keeps failing, close other tabs to free memory."
+  # gaps-a end
   video-crop:
     title: "Crop video"
     description: "Trims the edges of the video and keeps only the area you mark. The result is an MP4."
