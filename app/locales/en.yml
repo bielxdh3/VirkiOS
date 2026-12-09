@@ -11817,7 +11817,7 @@ tools:
         todo: "check that the model is not empty, then try again."
   auto-subtitles:
     title: "Automatic subtitles"
-    description: "Listens to the speech in an audio or video file and writes subtitles (SRT or VTT) with the times. It runs on your device; the first time, the speech model (about 40 to 80 MB) is downloaded and kept for next time."
+    description: "Creates timed subtitles (SRT or VTT) from speech in an audio or video file. Processing stays on your device. The first time, it downloads the files needed to recognize speech (about 40 to 80 MB) and saves them for next time."
     action: "Create subtitles"
     running: "Listening"
     kind: "file"
@@ -11828,14 +11828,14 @@ tools:
           srt: "SRT"
           vtt: "VTT"
       model:
-        label: "Model"
+        label: "Speed and accuracy"
         values:
           tiny: "Fast"
           base: "More accurate"
       language:
         label: "Spoken language"
         values:
-          auto: "Detect"
+          auto: "Detect automatically"
           pt: "Portuguese"
           en: "English"
           es: "Spanish"

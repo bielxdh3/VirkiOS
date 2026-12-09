@@ -5,6 +5,8 @@ describe('timestamps', () => {
   it('uses a comma for SRT and a dot for VTT, with hours past 99 minutes', () => {
     expect(srtTime(3661.5)).toBe('01:01:01,500');
     expect(vttTime(3661.5)).toBe('01:01:01.500');
+    expect(srtTime(0)).toBe('00:00:00,000');
+    expect(vttTime(0)).toBe('00:00:00.000');
     expect(srtTime(0.0004)).toBe('00:00:00,000');
     expect(srtTime(59.9996)).toBe('00:01:00,000');
   });

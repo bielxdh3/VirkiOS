@@ -11974,7 +11974,7 @@ tools:
         todo: "confira se o modelo não está vazio e tente de novo."
   auto-subtitles:
     title: "Legendas automáticas"
-    description: "Escuta a fala de um arquivo de áudio ou vídeo e escreve as legendas (SRT ou VTT) com os tempos. Roda no seu aparelho; na primeira vez, o modelo de fala (cerca de 40 a 80 MB) é baixado e guardado para a próxima."
+    description: "Cria legendas com marcação de tempo (SRT ou VTT) a partir da fala em um arquivo de áudio ou vídeo. O processamento fica no seu aparelho. Na primeira vez, o Virki baixa os arquivos necessários para reconhecer a fala (cerca de 40 a 80 MB) e os salva para usar depois."
     action: "Criar legendas"
     running: "Escutando"
     kind: "arquivo"
@@ -11985,14 +11985,14 @@ tools:
           srt: "SRT"
           vtt: "VTT"
       model:
-        label: "Modelo"
+        label: "Velocidade e precisão"
         values:
           tiny: "Rápido"
           base: "Mais preciso"
       language:
         label: "Idioma falado"
         values:
-          auto: "Detectar"
+          auto: "Detectar automaticamente"
           pt: "Português"
           en: "Inglês"
           es: "Espanhol"
