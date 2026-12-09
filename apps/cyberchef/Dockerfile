@@ -21,7 +21,15 @@ COPY --from=source /src/package.json /src/package-lock.json ./
 ENV HUSKY=0 CI=true
 RUN npm config set fetch-retries 5 && npm ci --ignore-scripts
 COPY --from=source /src /app
-RUN npm run postinstall && npm run build
+# "Show on map" busca o Leaflet no unpkg: o Leaflet 1.9.4 (mesma versao) vem do npm (integridade
+# conferida pelo npm) e e servido pelo proprio sub-app em /cyberchef/leaflet/.
+RUN sed -i 's#https://unpkg.com/leaflet@1.9.4/dist/#leaflet/#g' src/core/operations/ShowOnMap.mjs \
+    && grep -q '"leaflet/leaflet.js"' src/core/operations/ShowOnMap.mjs \
+    && mkdir /leaflet && cd /leaflet && npm pack -q leaflet@1.9.4 && tar -xzf leaflet-1.9.4.tgz
+RUN npm run postinstall && npm run build \
+    && cp -r /leaflet/package/dist build/prod/leaflet \
+    && cp /leaflet/package/LICENSE build/prod/leaflet/LICENSE.txt \
+    && ! grep -rq "unpkg.com" build/prod
 
 # production
 FROM nginxinc/nginx-unprivileged:alpine-slim
@@ -30,6 +38,8 @@ USER root
 RUN apk upgrade --no-cache
 USER nginx
 # O build do CyberChef usa caminhos relativos (publicPath ""), entao funciona sob /cyberchef/
+# Cabecalhos de isolamento e CSP do sub-app (ver default.conf)
+COPY --chown=nginx:nginx default.conf /etc/nginx/conf.d/default.conf
 COPY --chown=nginx:nginx --from=build /app/build/prod /usr/share/nginx/html/cyberchef
 # Texto da licenca Apache-2.0 do upstream, do mesmo SHA fixado, servido junto do app em /cyberchef/LICENSE.txt
 # (o upstream nao tem arquivo NOTICE; o build `grunt prod` nao copia a LICENSE para build/prod).
