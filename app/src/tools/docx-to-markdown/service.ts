@@ -17,7 +17,12 @@ export class BadDocxError extends Error {
 function toMarkdown(html: string): string {
   const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced', emDelimiter: '*' });
   gfm(turndown);
-  return `${turndown.turndown(html).trim()}\n`;
+  const markdown = turndown.turndown(html)
+    // turndown pads list markers to four columns ("-   item"); one space is what people write.
+    .replace(/^(\s*)([-*]|\d+\.) {2,}/gm, '$1$2 ')
+    // Word wraps every table cell in a paragraph, which leaves extra spaces around the cell text.
+    .replace(/^\|.*\|$/gm, (row) => row.replace(/\| {2,}/g, '| ').replace(/ {2,}\|/g, ' |'));
+  return `${markdown.trim()}\n`;
 }
 
 export async function convertDocx(file: File, output: DocxOutput): Promise<File> {

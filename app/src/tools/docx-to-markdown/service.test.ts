@@ -10,7 +10,7 @@ async function docxFrom(markdown: string, name = 'relatorio.docx') {
 
 describe('convertDocx', () => {
   it('turns headings, bold, italic, lists and links of a Word file into Markdown', async () => {
-    const file = await docxFrom('# Título\n\nTexto com **negrito** e *itálico*.\n\n- um\n- dois\n\n[Virki](https://example.com)');
+    const file = await docxFrom('# Título\n\nTexto com **negrito** e *itálico*.\n\n- um\n- dois\n\n[Virki](https://example.com)\n\n| Nome | Valor |\n|---|---|\n| A | 1 |');
     const out = await convertDocx(file, 'md');
     expect(out.name).toBe('relatorio.md');
     expect(out.type).toBe('text/markdown');
@@ -18,7 +18,8 @@ describe('convertDocx', () => {
     expect(md).toMatch(/^# Título$/m);
     expect(md).toContain('**negrito**');
     expect(md).toMatch(/[*_]itálico[*_]/);
-    expect(md).toMatch(/^[-*]\s+um$/m);
+    expect(md).toMatch(/^- um$/m);
+    expect(md).toMatch(/^\| A \| 1 \|$/m);
     expect(md).toContain('[Virki](https://example.com)');
   });
 
