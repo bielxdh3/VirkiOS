@@ -33,21 +33,26 @@ function moduleOptions(source: CodecSources['decoder']) {
 
 export async function decodeJxl(buffer: ArrayBuffer): Promise<ImageData> {
   decoder ??= decoderFactory(moduleOptions(sources.decoder));
-  const result = (await decoder).decode(buffer);
+  const module = await decoder!;
+  const result = module.decode(buffer);
   if (!result) {
     throw new Error('JPEG XL decode failed');
   }
   return result;
 }
 
-export async function encodeJxl(image: ImageData, quality: number): Promise<Uint8Array> {
+export async function encodeJxl(image: ImageData, quality: number): Promise<Uint8Array<ArrayBuffer>> {
   encoder ??= encoderFactory(moduleOptions(sources.encoder));
+  const module = await encoder!;
   const options = quality >= 100
     ? { ...defaultOptions, quality: 100, lossless: true }
     : { ...defaultOptions, quality };
-  const result = (await encoder).encode(image.data, image.width, image.height, options);
+  const result = module.encode(image.data, image.width, image.height, options);
   if (!result) {
     throw new Error('JPEG XL encode failed');
   }
-  return new Uint8Array(result);
+  // Copy out of the wasm memory, which the next call may reuse.
+  const copy = new Uint8Array(new ArrayBuffer(result.byteLength));
+  copy.set(result);
+  return copy;
 }
