@@ -10,7 +10,7 @@ import { useValidation } from '@/composable/validation';
 const i18n = createI18n({
   legacy: false,
   locale: 'en',
-  messages: { en: { inputText: { showPassword: 'Show password', hidePassword: 'Hide password' } } },
+  messages: { en: { inputText: { showPassword: 'Show password', hidePassword: 'Hide password', clear: 'Clear' } } },
 });
 
 describe('CInputText', () => {
