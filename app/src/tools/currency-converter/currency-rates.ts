@@ -13,7 +13,6 @@ export function defaultCurrencyApiUrl(now: Date = new Date()) {
   return `${CURRENCY_API_PACKAGE_URL}@${day}/`;
 }
 
-
 export function currencyRatesUrl(baseUrl: string, currency: string) {
   const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
   return `${base}v1/currencies/${currency.trim().toLowerCase()}.json`;

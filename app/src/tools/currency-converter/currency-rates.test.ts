@@ -3,7 +3,7 @@ import { convertWithRates, currencyRatesUrl, defaultCurrencyApiUrl, fetchCurrenc
 
 describe('currency-rates', () => {
   it('builds the jsDelivr URL by default, pinned to a dated release instead of @latest', () => {
-    expect(currencyRatesUrl(DEFAULT_CURRENCY_API_URL, ' EUR ')).to.equal(
+    expect(currencyRatesUrl(defaultCurrencyApiUrl(new Date('2026-12-09T03:00:00Z')), ' EUR ')).to.equal(
       'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2026-12-08/v1/currencies/eur.json',
     );
   });
