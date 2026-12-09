@@ -12320,6 +12320,54 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+  vcf-to-csv:
+    title: "Contatos (VCF) para CSV"
+    description: "Transforma um arquivo de contatos vCard (.vcf) em planilha CSV: nome, telefone, e-mail e empresa."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    errors:
+      no-contacts:
+        what: "este arquivo não tem nenhum contato no formato vCard."
+        todo: "confira se é um .vcf exportado do celular ou do aplicativo de e-mail e tente de novo."
+  docx-to-markdown:
+    title: "Word (DOCX) para Markdown"
+    description: "Transforma um documento do Word em Markdown ou HTML, mantendo títulos, listas, links e tabelas."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    options:
+      output:
+        label: "Saída"
+        values:
+          md: "Markdown"
+          html: "HTML"
+    errors:
+      bad-docx:
+        what: "o Virki não conseguiu ler este arquivo do Word. Ele pode estar danificado, protegido por senha ou ser um .doc antigo."
+        todo: "abra no Word, salve de novo como .docx e tente outra vez."
+  jxl-converter:
+    title: "Converter JPEG XL"
+    description: "Converte imagens PNG e JPG para JPEG XL (.jxl), o formato novo que gera arquivos menores, e JPEG XL de volta para PNG ou JPG."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "imagem"
+    options:
+      outputFormat:
+        label: "Formato de saída"
+        values:
+          jxl: "JPEG XL"
+          png: "PNG"
+          jpg: "JPG"
+      quality:
+        label: "Qualidade (100 = sem perda)"
+    same:
+      what: "esta imagem já está no formato escolhido, então não há o que converter."
+      todo: "escolha outro formato de saída. Se era esse mesmo, o download entrega o original."
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu abrir esta imagem. Ela pode estar danificada ou num formato que o navegador não lê."
+        todo: "abra num visualizador de imagens para conferir, ou escolha outro arquivo."
   audio-speed:
     title: "Mudar a velocidade do áudio"
     description: "Deixa o áudio mais rápido ou mais lento, sem mudar o tom da voz."
