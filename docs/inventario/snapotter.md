@@ -2,6 +2,8 @@
 
 Total de ferramentas base (`packages/shared/src/tools/*.ts`): **172**. Presets de conversão e compressão são expansões automáticas de `TOOLS` e não entram nesta contagem.
 
+Conferência da contagem: a soma das 26 linhas de "Onde roda" abaixo é 172, igual ao total declarado e ao número de linhas da tabela (172 ids únicos). A soma de 169 citada na auditoria da issue #1 não se reproduz; a diferença de 3 coincide com as 3 ferramentas "sharp + exiftool", que provavelmente ficaram de fora naquela soma, mas estão contadas aqui. O total também confere com o código no commit `33599eca0d87`: `packages/shared/src/tools/{audio,documents,files,image,video}.ts` têm 17 + 39 + 15 + 72 + 29 = 172 entradas `id:`. Nenhum dado precisou ser corrigido.
+
 Licença: AGPL-3.0 (primeira linha de `LICENSE`). Conforme `LICENSING.md`, o conteúdo é AGPL-3.0 exceto `packages/enterprise/`, que tem licença comercial.
 
 Onde roda, por ferramenta:
