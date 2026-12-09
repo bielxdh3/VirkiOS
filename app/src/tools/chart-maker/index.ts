@@ -71,9 +71,12 @@ export const tool = defineVkTool({
     { kind: 'number', key: 'width', unit: 'px', min: 200, max: 3000, default: 900 },
     { kind: 'number', key: 'height', unit: 'px', min: 200, max: 3000, default: 560 },
   ],
-  errors: ['no-data'],
+  errors: ['no-data', 'invalid-lines'],
   run: async (input, opts) => {
     const data = parseChartData(input.text ?? '');
+    if (data.skipped.length) {
+      return { id: input.id, status: 'error', error: { code: 'invalid-lines', details: data.skipped.join(', ') } };
+    }
     if (data.values.length === 0) {
       return { id: input.id, status: 'error', error: { code: 'no-data' } };
     }

@@ -92,10 +92,16 @@ function convertGifWebp(input: File, o: ConvertOptions, run?: FFmpegOptions): Pr
     const outputName = tempFile('.gif');
     // Frames are written as f00001.png ...; the names stay inside the engine's own memory.
     const prefix = outputName.replace(/\.gif$/, '');
-    for (const [i, frame] of png.entries()) {
-      await ffmpeg.writeFile(`${prefix}-f${String(i + 1).padStart(5, '0')}.png`, frame);
+    const frameFiles = png.map((_, i) => `${prefix}-f${String(i + 1).padStart(5, '0')}.png`);
+    try {
+      for (const [i, frame] of png.entries()) {
+        await ffmpeg.writeFile(frameFiles[i], frame);
+      }
+      await execEveryInput(ffmpeg, webpToGifArgs(`${prefix}-f%05d.png`, outputName, frameRate(durations), o));
+      return mediaFile(await ffmpeg.readFile(outputName), `${baseName(input)}.gif`, 'image/gif');
     }
-    await execEveryInput(ffmpeg, webpToGifArgs(`${prefix}-f%05d.png`, outputName, frameRate(durations), o));
-    return mediaFile(await ffmpeg.readFile(outputName), `${baseName(input)}.gif`, 'image/gif');
+    finally {
+      await Promise.all(frameFiles.map((name) => ffmpeg.deleteFile(name).catch(() => {})));
+    }
   }, run);
 }

@@ -22,6 +22,25 @@ interface ChartOptions {
 
 const PALETTE = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
 
+const NUMBER = /^-?(?:\d+|\d{1,3}(?:[.,]\d{3})+)(?:[.,]\d+)?$/;
+
+function parseNumber(value: string): number | undefined {
+  if (!NUMBER.test(value)) {
+    return undefined;
+  }
+  const comma = value.lastIndexOf(',');
+  const dot = value.lastIndexOf('.');
+  if (comma !== -1 && dot !== -1) {
+    const decimal = comma > dot ? ',' : '.';
+    const group = decimal === ',' ? /\./g : /,/g;
+    return Number(value.replace(group, '').replace(decimal, '.'));
+  }
+  if (/^-?\d{1,3}(?:\.\d{3})+$/.test(value)) {
+    return Number(value.replace(/\./g, ''));
+  }
+  return Number(value.replace(',', '.'));
+}
+
 /** One `label, value` per line. The separator can be a comma, a semicolon or a tab; with ; or tab the value may use a decimal comma. */
 function parseChartData(text: string): ChartData {
   const data: ChartData = { labels: [], values: [], skipped: [] };
@@ -30,15 +49,27 @@ function parseChartData(text: string): ChartData {
     if (!line) {
       return;
     }
-    const semi = /^(.+)[\t;]\s*(-?\d+(?:[.,]\d+)?)$/.exec(line);
-    const comma = /^(.+),\s*(-?\d+(?:\.\d+)?)$/.exec(line);
-    const match = semi ?? comma;
-    if (!match) {
+    const separated = /^(.+)[\t;]\s*(-?(?:\d+|\d{1,3}(?:[.,]\d{3})+)(?:[.,]\d+)?)$/.exec(line);
+    let label = separated?.[1].trim();
+    let value = separated ? parseNumber(separated[2]) : undefined;
+    if (!separated) {
+      for (const match of line.matchAll(/,/g)) {
+        const index = match.index!;
+        const candidateLabel = line.slice(0, index).trim();
+        const candidateValue = parseNumber(line.slice(index + 1).trim());
+        if (candidateLabel && candidateValue !== undefined) {
+          label = candidateLabel;
+          value = candidateValue;
+          break;
+        }
+      }
+    }
+    if (!label || value === undefined) {
       data.skipped.push(index + 1);
       return;
     }
-    data.labels.push(match[1].trim());
-    data.values.push(Number(match[2].replace(',', '.')));
+    data.labels.push(label);
+    data.values.push(value);
   });
   return data;
 }

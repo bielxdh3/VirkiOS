@@ -11948,7 +11948,7 @@ tools:
   # port-a begin
   chart-maker:
     title: "Chart maker"
-    description: "Turns a list of numbers into a bar, line or pie chart and saves it as a PNG picture."
+    description: "Turns a list of numbers into a bar, line or pie chart and saves it as a PNG image."
     action: "Make the chart"
     input:
       label: "Your numbers (one per line: name, value)"
@@ -11975,7 +11975,10 @@ tools:
     errors:
       no-data:
         what: "there are no numbers to draw."
-        todo: "write one item per line, with the name and the number separated by a comma, like \"January, 120\"."
+        todo: "Write one item per line and separate the name from the number with a comma. Use a semicolon if the number contains a decimal or thousands separator."
+      invalid-lines:
+        what: "The chart could not use lines {lines}."
+        todo: "Correct or remove those lines and try again. Use a semicolon between the name and a number that contains a comma or thousands separator."
   optimize-for-web:
     title: "Optimize images for the web"
     description: "Makes pictures smaller for a website: reduces them to a maximum size and saves them as WebP, AVIF or JPEG, all in one step."
@@ -12047,7 +12050,7 @@ tools:
         hint: "3 turns 7 into 007."
   adjust-colors:
     title: "Adjust colors"
-    description: "Changes brightness, contrast, saturation and hue, with extras for warmth, tint and each color channel."
+    description: "Adjusts brightness, contrast, saturation and hue, plus warmth and each color: red, green and blue."
     action: "Apply"
     running: "Adjusting"
     kind: "image"
@@ -12059,7 +12062,7 @@ tools:
       saturation:
         label: "Saturation"
       hue:
-        label: "Hue (turns the colors)"
+        label: "Color shift"
       effect:
         label: "Effect"
         values:
@@ -12081,14 +12084,14 @@ tools:
         label: "Blue (%)"
     advanced:
       light: "Light and warmth"
-      channels: "Color channels"
+      channels: "Individual colors"
     errors:
       unreadable:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   sharpen-image:
     title: "Sharpen image"
-    description: "Makes a slightly soft picture look crisper, with an unsharp mask or a high-pass filter."
+    description: "Makes a slightly blurry picture sharper. Choose between two methods and adjust the effect."
     action: "Sharpen"
     running: "Sharpening"
     kind: "image"
@@ -12096,23 +12099,23 @@ tools:
       method:
         label: "Method"
         values:
-          unsharp-mask: "Unsharp mask"
-          high-pass: "High-pass"
+          unsharp-mask: "Sharpen details"
+          high-pass: "Sharpen edges"
       amount:
         label: "Amount (%)"
-        hint: "Unsharp mask only."
+        hint: "Only for Sharpen details."
       radius:
         label: "Radius"
-        hint: "Unsharp mask only. How wide the sharpened edges are."
+        hint: "Only for Sharpen details. Controls how wide the sharpened edges are."
       threshold:
         label: "Threshold"
-        hint: "Unsharp mask only. Higher keeps flat areas and noise untouched."
+        hint: "Only for Sharpen details. A higher value leaves flat areas and grain unchanged."
       strength:
         label: "Strength"
-        hint: "High-pass only."
+        hint: "Only for Sharpen edges."
       kernelSize:
         label: "Filter size"
-        hint: "High-pass only."
+        hint: "Only for Sharpen edges."
         values:
           "3": "Fine"
           "5": "Wide"
@@ -12130,13 +12133,13 @@ tools:
       simulationType:
         label: "Type"
         values:
-          protanopia: "Protanopia (no red)"
-          deuteranopia: "Deuteranopia (no green)"
-          tritanopia: "Tritanopia (no blue)"
-          protanomaly: "Protanomaly (weak red)"
-          deuteranomaly: "Deuteranomaly (weak green)"
-          tritanomaly: "Tritanomaly (weak blue)"
-          achromatopsia: "Achromatopsia (no color)"
+          protanopia: "Difficulty seeing red"
+          deuteranopia: "Difficulty seeing green"
+          tritanopia: "Difficulty seeing blue and yellow"
+          protanomaly: "Reduced sensitivity to red"
+          deuteranomaly: "Reduced sensitivity to green"
+          tritanomaly: "Reduced sensitivity to blue and yellow"
+          achromatopsia: "Little or no color vision"
     errors:
       unreadable:
         what: "@:vkParts.visual.unreadableWhat"
@@ -12179,10 +12182,10 @@ tools:
       backgroundColor:
         label: "Box color"
       x:
-        label: "Horizontal place (%)"
+        label: "Horizontal position (%)"
         hint: "Only with the Custom position."
       y:
-        label: "Vertical place (%)"
+        label: "Vertical position (%)"
         hint: "Only with the Custom position."
     advanced:
       text: "More about the text"
@@ -12195,7 +12198,7 @@ tools:
         todo: "type the text in the box."
   image-compose:
     title: "Place one image over another"
-    description: "Puts a second picture, such as a logo, over the first one, with position, size, opacity and blend mode."
+    description: "Puts a second picture, such as a logo, over the first. Adjust its position, size, transparency and effect when combining the pictures."
     action: "Combine"
     running: "Combining"
     kind: "image"
@@ -12220,15 +12223,15 @@ tools:
       opacity:
         label: "Opacity"
       blendMode:
-        label: "Blend mode"
+        label: "Effect when combining pictures"
         values:
           over: "Normal"
-          multiply: "Multiply"
-          screen: "Screen"
-          overlay: "Overlay"
-          darken: "Darken"
-          lighten: "Lighten"
-          difference: "Difference"
+          multiply: "Darken colors"
+          screen: "Lighten colors"
+          overlay: "Increase contrast"
+          darken: "Keep darker parts"
+          lighten: "Keep lighter parts"
+          difference: "Show differences"
       x:
         label: "Horizontal place (%)"
         hint: "Only with the Custom position."
@@ -12285,16 +12288,16 @@ tools:
       format:
         label: "Code format"
         values:
-          hex: "Hex"
-          rgb: "RGB"
-          hsl: "HSL"
+          hex: "Hexadecimal"
+          rgb: "RGB (red, green and blue)"
+          hsl: "HSL (hue, color strength and brightness)"
     errors:
       unreadable:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   find-duplicate-images:
     title: "Find duplicate images"
-    description: "Looks at many pictures and groups the ones that are the same or almost the same, even if resized or saved again."
+    description: "Compares pictures and groups the ones that are the same or very similar, even if they were resized or saved again."
     action: "Look for duplicates"
     running: "Comparing the pictures"
     kind: "report"
@@ -12312,7 +12315,7 @@ tools:
         hint: "Higher finds pictures that are more different."
   image-collage:
     title: "Photo collage"
-    description: "Puts several pictures in a grid, with space between them, a background color and rounded corners."
+    description: "Arranges pictures in rows and columns, with space between them, a background color and rounded corners."
     action: "Make the collage"
     running: "Making the collage"
     kind: "collage"
@@ -12329,7 +12332,7 @@ tools:
           16x9: "Wide (16:9)"
           3x4: "Tall (3:4)"
           2x3: "Tall (2:3)"
-          9x16: "Story (9:16)"
+          9x16: "Vertical (9:16)"
       gap:
         label: "Space between pictures"
       background:
@@ -12459,8 +12462,8 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   circle-crop:
-    title: "Circle and rounded crop"
-    description: "Cuts a picture into a circle, a rounded square or a squircle. Good for profile pictures."
+    title: "Crop to a circle or rounded square"
+    description: "Crops a picture into a circle or a square with rounded corners. Good for profile pictures."
     action: "Crop"
     running: "Cropping"
     kind: "image"
@@ -12470,7 +12473,7 @@ tools:
         values:
           circle: "Circle"
           rounded-square: "Rounded square"
-          squircle: "Squircle"
+          squircle: "Very rounded square"
       cornerRadius:
         label: "Roundness of the corners (%)"
         hint: "Only for the rounded shapes."
@@ -12494,7 +12497,7 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   duotone:
-    title: "Duotone effect"
+    title: "Two-color effect"
     description: "Paints the dark parts of a picture with one color and the light parts with another."
     action: "Apply"
     running: "Applying"
@@ -12528,7 +12531,7 @@ tools:
         values:
           1x1: "Square (1:1)"
           16x9: "Wide (16:9)"
-          9x16: "Story (9:16)"
+          9x16: "Vertical (9:16)"
           4x3: "4:3"
           3x4: "3:4"
           custom: "My own"
@@ -12575,10 +12578,10 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   image-vignette:
-    title: "Vignette"
+    title: "Darken the edges"
     description: "Darkens the edges of a picture so the eye goes to the middle."
-    action: "Add the vignette"
-    running: "Adding the vignette"
+    action: "Apply effect"
+    running: "Darkening the edges"
     kind: "image"
     options:
       strength:
@@ -12668,10 +12671,10 @@ tools:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
   image-histogram:
-    title: "Image histogram"
-    description: "Draws a chart of how dark and light a picture is, per color, and lists the numbers."
-    action: "Draw the histogram"
-    running: "Drawing the histogram"
+    title: "Light and dark levels"
+    description: "Shows how much of each color is light or dark and lists the values."
+    action: "Show the levels"
+    running: "Showing the levels"
     kind: "image"
     output:
       label: "Numbers"
@@ -12686,10 +12689,10 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   lqip-placeholder:
-    title: "Blurred placeholder (LQIP)"
-    description: "Makes a tiny blurred copy of a picture and gives it as code to paste in a page, so something shows while the real picture loads."
-    action: "Make the placeholder"
-    running: "Making the placeholder"
+    title: "Blurred thumbnail"
+    description: "Makes a tiny blurred thumbnail and gives you code to paste into a page while the original picture loads."
+    action: "Make the thumbnail"
+    running: "Making the thumbnail"
     kind: "image"
     output:
       label: "Code to paste"
@@ -12708,10 +12711,10 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   sprite-sheet:
-    title: "Sprite sheet"
-    description: "Packs many small pictures into one and gives the position of each as CSS or JSON."
-    action: "Make the sprite sheet"
-    running: "Making the sprite sheet"
+    title: "Image sheet"
+    description: "Puts several small pictures into one and shows each picture's position in CSS or JSON."
+    action: "Make the image sheet"
+    running: "Making the image sheet"
     kind: "image"
     addFile: "Add the pictures to pack."
     output:
@@ -12755,7 +12758,7 @@ tools:
           4x5: "4:5"
           3x4: "3:4"
           2x3: "2:3"
-          9x16: "Story (9:16)"
+          9x16: "Vertical (9:16)"
           custom: "My own"
       outputWidth:
         label: "Width of the result"
@@ -12772,7 +12775,7 @@ tools:
         todo: "@:vkParts.visual.unreadableTodo"
   image-enhancement:
     title: "Enhance photo automatically"
-    description: "Fixes dull and tinted photos by stretching the light and dark and balancing the colors."
+    description: "Improves flat or oddly tinted pictures by adjusting light and dark areas and balancing the colors."
     action: "Enhance"
     running: "Enhancing"
     kind: "image"
@@ -12798,11 +12801,11 @@ tools:
         label: "Method"
         values:
           bilateral: "Keep edges"
-          median: "Median (removes specks)"
+          median: "Remove specks"
       strength:
         label: "Strength"
       detail:
-        label: "Keep detail"
+        label: "Keep details"
         hint: "Only for Keep edges."
       colorNoise:
         label: "Color speckles"
@@ -12812,7 +12815,7 @@ tools:
         todo: "@:vkParts.visual.unreadableTodo"
   transparency-fixer:
     title: "Clean transparent edges"
-    description: "Removes the faint halo and the white or dark fringe left on the edge of a cut-out picture."
+    description: "Removes the white or dark line that can appear around a cutout picture."
     action: "Clean the edges"
     running: "Cleaning the edges"
     kind: "image"

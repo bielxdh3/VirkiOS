@@ -12105,7 +12105,7 @@ tools:
   # port-a begin
   chart-maker:
     title: "Criador de gráficos"
-    description: "Transforma uma lista de números em gráfico de barras, linha ou pizza e salva como imagem PNG."
+    description: "Transforma uma lista de números em um gráfico de barras, linhas ou pizza e salva como imagem PNG."
     action: "Criar o gráfico"
     input:
       label: "Seus números (um por linha: nome, valor)"
@@ -12132,7 +12132,10 @@ tools:
     errors:
       no-data:
         what: "não há números para desenhar."
-        todo: "escreva um item por linha, com o nome e o número separados por vírgula, como \"Janeiro, 120\"."
+        todo: "escreva um item por linha e separe o nome do número com vírgula. Use ponto e vírgula se o número tiver vírgula ou ponto de milhar."
+      invalid-lines:
+        what: "o gráfico não pôde usar as linhas {lines}."
+        todo: "corrija ou remova essas linhas e tente de novo. Use ponto e vírgula para separar o nome de números com vírgula ou ponto de milhar."
   optimize-for-web:
     title: "Otimizar imagens para a web"
     description: "Deixa as imagens menores para um site: reduz até um tamanho máximo e salva em WebP, AVIF ou JPEG, tudo de uma vez."
@@ -12204,7 +12207,7 @@ tools:
         hint: "3 transforma 7 em 007."
   adjust-colors:
     title: "Ajustar cores"
-    description: "Muda brilho, contraste, saturação e matiz, com extras para calor, tom e cada canal de cor."
+    description: "Ajusta brilho, contraste, saturação e matiz, além da temperatura e de cada cor: vermelho, verde e azul."
     action: "Aplicar"
     running: "Ajustando"
     kind: "imagem"
@@ -12216,7 +12219,7 @@ tools:
       saturation:
         label: "Saturação"
       hue:
-        label: "Matiz (gira as cores)"
+        label: "Giro das cores"
       effect:
         label: "Efeito"
         values:
@@ -12238,14 +12241,14 @@ tools:
         label: "Azul (%)"
     advanced:
       light: "Luz e calor"
-      channels: "Canais de cor"
+      channels: "Cores individuais"
     errors:
       unreadable:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   sharpen-image:
     title: "Aumentar a nitidez"
-    description: "Deixa mais nítida uma imagem um pouco borrada, com máscara de nitidez ou filtro passa-alta."
+    description: "Deixa mais nítida uma imagem um pouco desfocada. Escolha entre dois métodos e ajuste a força do efeito."
     action: "Aumentar a nitidez"
     running: "Aumentando a nitidez"
     kind: "imagem"
@@ -12253,23 +12256,23 @@ tools:
       method:
         label: "Método"
         values:
-          unsharp-mask: "Máscara de nitidez"
-          high-pass: "Passa-alta"
+          unsharp-mask: "Realçar detalhes"
+          high-pass: "Realçar bordas"
       amount:
         label: "Quantidade (%)"
-        hint: "Só para a máscara de nitidez."
+        hint: "Só para Realçar detalhes."
       radius:
         label: "Raio"
-        hint: "Só para a máscara de nitidez. Quão largas ficam as bordas afiadas."
+        hint: "Só para Realçar detalhes. Controla a largura das bordas realçadas."
       threshold:
         label: "Limite"
-        hint: "Só para a máscara de nitidez. Quanto maior, mais áreas lisas e ruído ficam intactos."
+        hint: "Só para Realçar detalhes. Um valor maior evita alterar áreas lisas e o granulado."
       strength:
         label: "Força"
-        hint: "Só para o passa-alta."
+        hint: "Só para Realçar bordas."
       kernelSize:
         label: "Tamanho do filtro"
-        hint: "Só para o passa-alta."
+        hint: "Só para Realçar bordas."
         values:
           "3": "Fino"
           "5": "Largo"
@@ -12287,13 +12290,13 @@ tools:
       simulationType:
         label: "Tipo"
         values:
-          protanopia: "Protanopia (sem vermelho)"
-          deuteranopia: "Deuteranopia (sem verde)"
-          tritanopia: "Tritanopia (sem azul)"
-          protanomaly: "Protanomalia (vermelho fraco)"
-          deuteranomaly: "Deuteranomalia (verde fraco)"
-          tritanomaly: "Tritanomalia (azul fraco)"
-          achromatopsia: "Acromatopsia (sem cor)"
+          protanopia: "Dificuldade para enxergar o vermelho"
+          deuteranopia: "Dificuldade para enxergar o verde"
+          tritanopia: "Dificuldade para distinguir azul e amarelo"
+          protanomaly: "Menor sensibilidade ao vermelho"
+          deuteranomaly: "Menor sensibilidade ao verde"
+          tritanomaly: "Menor sensibilidade a azul e amarelo"
+          achromatopsia: "Pouca ou nenhuma visão de cores"
     errors:
       unreadable:
         what: "@:vkParts.visual.unreadableWhat"
@@ -12336,10 +12339,10 @@ tools:
       backgroundColor:
         label: "Cor da caixa"
       x:
-        label: "Lugar na horizontal (%)"
+        label: "Posição horizontal (%)"
         hint: "Só com a posição Personalizada."
       y:
-        label: "Lugar na vertical (%)"
+        label: "Posição vertical (%)"
         hint: "Só com a posição Personalizada."
     advanced:
       text: "Mais sobre o texto"
@@ -12352,7 +12355,7 @@ tools:
         todo: "digite o texto na caixa."
   image-compose:
     title: "Colocar uma imagem sobre outra"
-    description: "Coloca uma segunda imagem, como um logo, sobre a primeira, com posição, tamanho, opacidade e modo de mistura."
+    description: "Coloca uma segunda imagem, como um logotipo, sobre a primeira. Ajuste a posição, o tamanho, a transparência e o efeito ao combinar as imagens."
     action: "Combinar"
     running: "Combinando"
     kind: "imagem"
@@ -12377,15 +12380,15 @@ tools:
       opacity:
         label: "Opacidade"
       blendMode:
-        label: "Modo de mistura"
+        label: "Efeito ao combinar as imagens"
         values:
           over: "Normal"
-          multiply: "Multiplicar"
-          screen: "Tela"
-          overlay: "Sobrepor"
-          darken: "Escurecer"
-          lighten: "Clarear"
-          difference: "Diferença"
+          multiply: "Escurecer cores"
+          screen: "Clarear cores"
+          overlay: "Aumentar o contraste"
+          darken: "Manter as partes escuras"
+          lighten: "Manter as partes claras"
+          difference: "Destacar diferenças"
       x:
         label: "Lugar na horizontal (%)"
         hint: "Só com a posição Personalizada."
@@ -12442,16 +12445,16 @@ tools:
       format:
         label: "Formato do código"
         values:
-          hex: "Hex"
-          rgb: "RGB"
-          hsl: "HSL"
+          hex: "Hexadecimal"
+          rgb: "RGB (vermelho, verde e azul)"
+          hsl: "HSL (tom, intensidade e claridade)"
     errors:
       unreadable:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   find-duplicate-images:
     title: "Encontrar imagens duplicadas"
-    description: "Olha várias imagens e agrupa as que são iguais ou quase iguais, mesmo redimensionadas ou salvas de novo."
+    description: "Compara várias imagens e agrupa as iguais ou muito parecidas, mesmo quando foram redimensionadas ou salvas novamente."
     action: "Procurar duplicadas"
     running: "Comparando as imagens"
     kind: "relatório"
@@ -12469,7 +12472,7 @@ tools:
         hint: "Mais alto encontra imagens mais diferentes."
   image-collage:
     title: "Colagem de fotos"
-    description: "Coloca várias imagens em uma grade, com espaço entre elas, cor de fundo e cantos arredondados."
+    description: "Organiza várias imagens em linhas e colunas, com espaço entre elas, cor de fundo e cantos arredondados."
     action: "Criar a colagem"
     running: "Criando a colagem"
     kind: "colagem"
@@ -12486,7 +12489,7 @@ tools:
           16x9: "Largo (16:9)"
           3x4: "Alto (3:4)"
           2x3: "Alto (2:3)"
-          9x16: "Story (9:16)"
+          9x16: "Vertical (9:16)"
       gap:
         label: "Espaço entre as imagens"
       background:
@@ -12616,8 +12619,8 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   circle-crop:
-    title: "Recorte redondo e arredondado"
-    description: "Corta a imagem em círculo, quadrado arredondado ou squircle. Bom para fotos de perfil."
+    title: "Recorte em círculo ou quadrado arredondado"
+    description: "Recorta a imagem em círculo ou quadrado com cantos arredondados. Bom para fotos de perfil."
     action: "Recortar"
     running: "Recortando"
     kind: "imagem"
@@ -12627,7 +12630,7 @@ tools:
         values:
           circle: "Círculo"
           rounded-square: "Quadrado arredondado"
-          squircle: "Squircle"
+          squircle: "Quadrado bem arredondado"
       cornerRadius:
         label: "Arredondamento dos cantos (%)"
         hint: "Só para as formas arredondadas."
@@ -12651,7 +12654,7 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   duotone:
-    title: "Efeito duotone"
+    title: "Efeito com duas cores"
     description: "Pinta as partes escuras da imagem com uma cor e as claras com outra."
     action: "Aplicar"
     running: "Aplicando"
@@ -12685,7 +12688,7 @@ tools:
         values:
           1x1: "Quadrado (1:1)"
           16x9: "Largo (16:9)"
-          9x16: "Story (9:16)"
+          9x16: "Vertical (9:16)"
           4x3: "4:3"
           3x4: "3:4"
           custom: "A minha"
@@ -12732,10 +12735,10 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   image-vignette:
-    title: "Vinheta"
+    title: "Escurecer as bordas"
     description: "Escurece as bordas da imagem para o olhar ir para o meio."
-    action: "Adicionar a vinheta"
-    running: "Adicionando a vinheta"
+    action: "Aplicar efeito"
+    running: "Escurecendo as bordas"
     kind: "imagem"
     options:
       strength:
@@ -12825,10 +12828,10 @@ tools:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
   image-histogram:
-    title: "Histograma da imagem"
-    description: "Desenha um gráfico de quão escura e clara é a imagem, por cor, e lista os números."
-    action: "Desenhar o histograma"
-    running: "Desenhando o histograma"
+    title: "Níveis de claro e escuro"
+    description: "Mostra o quanto a imagem tem de áreas claras e escuras em cada cor e lista os valores."
+    action: "Mostrar os níveis"
+    running: "Mostrando os níveis"
     kind: "imagem"
     output:
       label: "Números"
@@ -12843,8 +12846,8 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   lqip-placeholder:
-    title: "Miniatura desfocada (LQIP)"
-    description: "Cria uma cópia minúscula e desfocada da imagem e entrega como código para colar na página, para algo aparecer enquanto a imagem real carrega."
+    title: "Miniatura desfocada"
+    description: "Cria uma miniatura bem pequena e desfocada e fornece o código para colar na página enquanto a imagem original carrega."
     action: "Criar a miniatura"
     running: "Criando a miniatura"
     kind: "imagem"
@@ -12865,10 +12868,10 @@ tools:
         what: "@:vkParts.visual.unreadableWhat"
         todo: "@:vkParts.visual.unreadableTodo"
   sprite-sheet:
-    title: "Folha de sprites"
-    description: "Junta muitas imagens pequenas em uma só e dá a posição de cada uma em CSS ou JSON."
-    action: "Criar a folha de sprites"
-    running: "Criando a folha de sprites"
+    title: "Folha de imagens"
+    description: "Junta várias imagens pequenas em uma só e mostra a posição de cada uma em CSS ou JSON."
+    action: "Criar folha de imagens"
+    running: "Criando a folha de imagens"
     kind: "imagem"
     addFile: "Adicione as imagens para juntar."
     output:
@@ -12912,7 +12915,7 @@ tools:
           4x5: "4:5"
           3x4: "3:4"
           2x3: "2:3"
-          9x16: "Story (9:16)"
+          9x16: "Vertical (9:16)"
           custom: "A minha"
       outputWidth:
         label: "Largura do resultado"
@@ -12929,7 +12932,7 @@ tools:
         todo: "@:vkParts.visual.unreadableTodo"
   image-enhancement:
     title: "Melhorar foto automaticamente"
-    description: "Corrige fotos sem vida ou com tom errado, esticando os claros e escuros e equilibrando as cores."
+    description: "Melhora fotos sem vida ou com cores estranhas, ajustando as áreas claras e escuras e equilibrando as cores."
     action: "Melhorar"
     running: "Melhorando"
     kind: "imagem"
@@ -12955,12 +12958,12 @@ tools:
         label: "Método"
         values:
           bilateral: "Manter as bordas"
-          median: "Mediana (tira pontinhos)"
+          median: "Remover pontinhos"
       strength:
         label: "Força"
       detail:
-        label: "Manter detalhes"
-        hint: "Só para Manter as bordas."
+        label: "Preservar detalhes"
+        hint: "Só funciona com o método Manter as bordas."
       colorNoise:
         label: "Manchas de cor"
     errors:
@@ -12969,7 +12972,7 @@ tools:
         todo: "@:vkParts.visual.unreadableTodo"
   transparency-fixer:
     title: "Limpar bordas transparentes"
-    description: "Tira o halo fraco e a franja branca ou escura que ficam na borda de uma imagem recortada."
+    description: "Remove a linha branca ou escura que pode aparecer ao redor de uma imagem recortada."
     action: "Limpar as bordas"
     running: "Limpando as bordas"
     kind: "imagem"

@@ -13,6 +13,14 @@ describe('parseChartData', () => {
     expect(parseChartData('Jan;10,5\nFeb\t7')).toEqual({ labels: ['Jan', 'Feb'], values: [10.5, 7], skipped: [] });
   });
 
+  it('reads Brazilian and US grouped numbers after a semicolon', () => {
+    expect(parseChartData('Vendas;1.234,56\nSales, 1,234.56')).toEqual({
+      labels: ['Vendas', 'Sales'],
+      values: [1234.56, 1234.56],
+      skipped: [],
+    });
+  });
+
   it('a label may contain commas: the last separator counts', () => {
     expect(parseChartData('Rio, RJ, 12')).toEqual({ labels: ['Rio, RJ'], values: [12], skipped: [] });
   });
