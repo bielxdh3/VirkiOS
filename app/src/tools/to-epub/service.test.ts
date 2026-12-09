@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import markdownDocx, { Packer } from 'markdown-docx';
 import { describe, expect, it } from 'vitest';
-import { EmptyDocumentError, cleanToXhtml, convertToEpub } from './service';
+import { EmptyDocumentError, cleanToXhtml, convertToEpub, plainText } from './service';
 
 async function open(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -71,5 +71,28 @@ describe('convertToEpub', () => {
 
   it('cleanToXhtml closes void tags', () => {
     expect(cleanToXhtml('<p>a<br>b</p><hr>')).toBe('<p>a<br />b</p><hr />');
+  });
+});
+
+describe('plainText', () => {
+  it('never lets a script through, even with broken or nested tags', () => {
+    expect(plainText('<scr<script>ipt>alert(1)</scr</script>ipt>')).not.toMatch(/<script|<\/script/i);
+    expect(plainText('<script')).not.toContain('<script');
+    expect(plainText('<script src=x')).not.toContain('<script');
+    expect(plainText('a<b>c</b>d')).toBe('acd');
+    expect(plainText('1 &lt; 2 &amp; 3')).toBe('1 < 2 & 3');
+  });
+
+  it('keeps hostile headings out of the book titles', async () => {
+    const out = await convertToEpub(new File(['<h1><scr<script>ipt>alert(1)</scr</script>ipt>Title</h1><p>x</p>'], 'h.html'));
+    const zip = await JSZip.loadAsync(await out.arrayBuffer());
+    const all = (await Promise.all(Object.keys(zip.files).filter((n) => n.endsWith('xhtml')).map((n) => zip.file(n)!.async('string')))).join('');
+    // Left-over letters are plain text; what matters is that no script element exists.
+    expect(all).not.toMatch(/<script/i);
+    expect(all).not.toMatch(/<scr/i);
+  });
+
+  it('treats a document that is only a broken script tag as empty', async () => {
+    await expect(convertToEpub(new File(['<script'], 'e.html'))).rejects.toBeInstanceOf(EmptyDocumentError);
   });
 });

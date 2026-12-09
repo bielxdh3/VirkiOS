@@ -42,6 +42,13 @@ export function cleanToXhtml(html: string): string {
   }).trim();
 }
 
+/** The text of some markup, found by a real HTML parser (a regex that strips tags can be fooled by broken or nested tags). */
+export function plainText(markup: string): string {
+  const escaped = sanitizeHtml(markup, { allowedTags: [], allowedAttributes: {}, nonTextTags: ['script', 'style', 'textarea', 'option', 'noscript'] });
+  // The parser escapes what it prints; undo that so the caller gets the real characters.
+  return escaped.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+}
+
 const plainTextToHtml = (text: string) =>
   text
     .split(/\r?\n\s*\r?\n/)
@@ -83,7 +90,7 @@ export function splitChapters(xhtml: string, introTitle: string): Chapter[] {
   const pieces = xhtml.split(/(?=<h1[\s>])/).filter((p) => p.trim() !== '');
   return pieces.map((piece) => {
     const heading = /^<h1[^>]*>([\s\S]*?)<\/h1>/.exec(piece);
-    const title = heading ? heading[1].replace(/<[^>]+>/g, '').trim() : '';
+    const title = heading ? plainText(heading[1]) : '';
     return { title: title || introTitle, body: piece };
   });
 }
@@ -103,7 +110,7 @@ ${body}
 
 export async function convertToEpub(file: File, options: ToEpubOptions = {}): Promise<File> {
   const xhtml = cleanToXhtml(await readAsHtml(file));
-  if (xhtml.replace(/<[^>]+>/g, '').trim() === '') {
+  if (plainText(xhtml) === '') {
     throw new EmptyDocumentError('No text in this document');
   }
   const base = file.name.replace(/\.[^.]+$/, '');
