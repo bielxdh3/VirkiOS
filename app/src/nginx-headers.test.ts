@@ -136,7 +136,8 @@ describe('CyberChef sub-app', () => {
     expect(csp).toBeTruthy();
     const policy = directives(csp ?? '');
     expect(policy.get('default-src')).toEqual(["'self'"]);
-    expect(policy.get('object-src')).toEqual(["'none'"]);
+    // CyberChef draws its loading animation (the Bombe SVG) with <object data="data:image/svg+xml,...">.
+    expect(policy.get('object-src')).toEqual(['data:']);
     expect(policy.get('base-uri')).toEqual(["'self'"]);
     expect(policy.get('frame-ancestors')).toEqual(["'self'"]);
     for (const source of policy.get('script-src') ?? []) {

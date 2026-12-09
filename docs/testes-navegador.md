@@ -13,6 +13,7 @@ Sample files used live in [`docs/testes/`](testes/):
 | Area | Check | Result | External origins |
 |---|---|---|---|
 | CyberChef `/cyberchef/` | Recipes on input `Ola Virki`: To Base64, SHA2-256, Regular expression (`\w+`, list matches), To Upper case | `T2xhIFZpcmtp`; `250949ea304a19bff80626266387e1ae531712bfb3afb53b0ed7c805f43b4bbd` (matches `sha256sum`); `Ola` / `Virki`; `OLA VIRKI` | none |
+| CyberChef "Show on map" | Input `-23.55, -46.63`, delimiter Comma, zoom 13, with the sub-app CSP and isolation headers from `apps/cyberchef/default.conf` | Map of São Paulo with the marker; Leaflet loaded from `/cyberchef/leaflet/`; no CSP violation | `tile.openstreetmap.org` (map images only) |
 | Whisper `/whisper/` | tiny model, language pt, 4 threads, 12 s pt-BR audio | Transcribed in 8.6 s: "Olá, este é um teste de transcrição do VIRK. O portal Roda Ferramentas Direto no navegador sem enviar arquivos para nenhum servidor." | none (model served from `/whisper/models/`) |
 | Remove background (portal) | RMBG-1.4 (CPU/WASM), transparent output, sample photo | Subject kept, background removed, preview and "Download Result" shown | `huggingface.co`: only GET of `briaai/RMBG-1.4` `config.json`, `preprocessor_config.json` and `onnx/model_quantized.onnx`. The image itself is never sent |
 | BentoPDF compress | `teste-virki.pdf` | 901 B to 881 B, PDF returned | none |
