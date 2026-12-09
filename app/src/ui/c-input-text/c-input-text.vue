@@ -102,6 +102,10 @@ const validation =
 const theme = useTheme();
 const appTheme = useAppTheme();
 
+// Not useI18n()/the i18n plugin: this component is bundled into every tool and must also render where no i18n is installed.
+const appProxy = getCurrentInstance()?.proxy as { $t?: (key: string) => string } | null | undefined;
+const t = (key: string) => appProxy?.$t?.(key) ?? key;
+
 const textareaRef = ref<HTMLTextAreaElement>();
 const inputRef = ref<HTMLInputElement>();
 const inputWrapperRef = ref<HTMLElement>();
@@ -178,15 +182,15 @@ function getMaxHeight(textarea: HTMLTextAreaElement) {
 }
 
 function resizeTextarea() {
-  if (textareaRef.value === undefined) {
-    return; // cannot chnge textarea if element is not available
+  if (!textareaRef.value) {
+    return; // cannot change textarea if element is not available (or already unmounted)
   }
 
   if (!multiline) {
     return; // textarea wont be displayed if multiline === false
   }
 
-  const textAreaElement = textareaRef.value!;
+  const textAreaElement = textareaRef.value;
   const maxHeight = getMaxHeight(textAreaElement);
 
   if (maxHeight !== null) {
@@ -311,11 +315,18 @@ defineExpose({
           @paste="onPasteInputHtml"
         />
 
-        <c-button v-if="clearable && value" variant="text" circle size="small" @click="value = ''">
+        <c-button v-if="clearable && value" variant="text" circle size="small" :aria-label="t('inputText.clear')" @click="value = ''">
           <icon-mdi-close />
         </c-button>
 
-        <c-button v-if="type === 'password'" variant="text" circle size="small" @click="showPassword = !showPassword">
+        <c-button
+          v-if="type === 'password'"
+          variant="text"
+          circle
+          size="small"
+          :aria-label="showPassword ? t('inputText.hidePassword') : t('inputText.showPassword')"
+          @click="showPassword = !showPassword"
+        >
           <icon-mdi-eye v-if="!showPassword" />
           <icon-mdi-eye-off v-if="showPassword" />
         </c-button>

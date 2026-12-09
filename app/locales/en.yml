@@ -69,6 +69,10 @@ search:
 spanCopyable:
   copy: Copy to clipboard
   copied: Copied!
+inputText:
+  showPassword: Show password
+  hidePassword: Hide password
+  clear: Clear
 inputCopyable:
   copy: Copy to clipboard
   copied: Copied!
@@ -12333,6 +12337,50 @@ collapsibleToolMenu:
     collapsing: Collapsing...
     collapse-all-tools: Collapse All Tools
     expand-all-tools: Expand All Tools
+taxonomy:
+  category:
+    pdf: PDF
+    midia: Video and audio
+    imagem: Image
+    texto: Text
+    dev: Dev and data
+    cripto: Crypto
+    rede: Network
+    ia: Local AI
+    calc: Calculators and converters
+  sub:
+    youtube: YouTube
+    audio: Audio
+    video: Video
+    editar-e-converter: Edit and convert
+    codigos-de-barras-e-qr: Barcodes and QR
+    texto: Text
+    markdown: Markdown
+    json: JSON
+    xml: XML
+    yaml: YAML
+    toml: TOML
+    dados: Data
+    desenvolvimento: Development
+    docker: Docker
+    web: Web
+    colas: Cheatsheets
+    automacao: Automation
+    criptografia: Cryptography
+    forense: Forensics
+    rede: Network
+    transcricao: Transcription
+    conversores: Converters
+    data-e-hora: Date and time
+    matematica-e-financas: Math and finance
+    fisica-e-medidas: Physics and measures
+    geradores: Generators
+    outros: Others
+    seguranca: Security
+    ocr-e-texto: OCR and text
+    editar-e-assinar: Edit and sign
+    converter: Convert
+    organizar: Organize
 prefs:
   open: Preferences
   title: Preferences

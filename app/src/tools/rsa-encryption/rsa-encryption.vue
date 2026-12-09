@@ -198,6 +198,8 @@ const [decryptOutput, decryptError] = computedCatchAsync(
           <c-input-text
             v-model:value="decryptPrivateKeyPassphrase"
             :label="t('tools.rsa-encryption.texts.label-your-private-key-password')"
+            type="password"
+            autocomplete="new-password"
             clearable
             raw-text
           />

@@ -7,12 +7,14 @@ import Search from '~icons/tabler/search';
 import Settings from '~icons/tabler/settings';
 import CategoryIcon from './CategoryIcon.vue';
 import { CATEGORIES, categoryById, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
+import { useTaxonomyLabels } from './taxonomy-labels';
 import { useToolStore } from '@/tools/tools.store';
 
 const props = withDefaults(defineProps<{ phone?: boolean }>(), { phone: false });
 const emit = defineEmits<{ (e: 'prefs'): void }>();
 
 const { t } = useI18n();
+const { categoryLabel, subLabel } = useTaxonomyLabels();
 const route = useRoute();
 const navRef = ref<HTMLElement>();
 const toggleRef = ref<HTMLButtonElement>();
@@ -106,9 +108,9 @@ onUnmounted(() => {
     </n-tooltip>
 
     <template v-if="phone">
-      <RouterLink :to="`/c/${currentCategory.id}`" class="it on" :aria-label="currentCategory.label" aria-current="page">
+      <RouterLink :to="`/c/${currentCategory.id}`" class="it on" :aria-label="categoryLabel(currentCategory.id)" aria-current="page">
         <span class="ic"><CategoryIcon :category="currentCategory.id" :size="26" /></span>
-        <span class="lab">{{ currentCategory.label }}</span>
+        <span class="lab">{{ categoryLabel(currentCategory.id) }}</span>
       </RouterLink>
     </template>
     <template v-else>
@@ -119,14 +121,14 @@ onUnmounted(() => {
               :to="`/c/${category.id}`"
               class="it"
               :class="{ on: activeCategory === category.id }"
-              :aria-label="category.label"
+              :aria-label="categoryLabel(category.id)"
               :aria-current="activeCategory === category.id ? 'page' : undefined"
             >
               <span class="ic"><CategoryIcon :category="category.id" :size="26" /></span>
-              <span class="lab">{{ category.label }}</span>
+              <span class="lab">{{ categoryLabel(category.id) }}</span>
             </RouterLink>
           </template>
-          {{ category.label }}
+          {{ categoryLabel(category.id) }}
         </n-tooltip>
         <template v-if="open && activeCategory === category.id">
           <RouterLink
@@ -136,7 +138,7 @@ onUnmounted(() => {
             class="it sub"
             :class="{ on: activeSub === sub.slug }"
           >
-            {{ sub.name }}
+            {{ subLabel(sub.name) }}
           </RouterLink>
         </template>
       </template>

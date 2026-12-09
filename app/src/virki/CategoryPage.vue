@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import ToolRow from './ToolRow.vue';
 import DownloadButton from './download/DownloadButton.vue';
-import { CATEGORIES, type CategoryId, categoryById, classifyTool, slugify } from './taxonomy';
+import { CATEGORIES, type CategoryId, classifyTool, slugify } from './taxonomy';
+import { useTaxonomyLabels } from './taxonomy-labels';
 import { useToolStore } from '@/tools/tools.store';
 
 const route = useRoute();
+const { categoryLabel } = useTaxonomyLabels();
 const toolStore = useToolStore();
 
 const items = computed(() =>
@@ -17,7 +19,7 @@ const items = computed(() =>
 const nativeCount = computed(() => items.value.filter((tool) => !(tool as { externalUrl?: string }).externalUrl).length);
 const zipName = computed(() => `${[route.params.category, route.params.sub].filter(Boolean).join('-')}.zip`);
 const known = computed(() => CATEGORIES.some((c) => c.id === route.params.category));
-const title = computed(() => known.value ? categoryById(route.params.category as CategoryId).label : '');
+const title = computed(() => known.value ? categoryLabel(route.params.category as CategoryId) : '');
 </script>
 
 <template>

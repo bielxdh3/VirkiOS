@@ -364,7 +364,6 @@ export default defineConfig({
       '@lezer/highlight',
       'pdfjs-dist',
       'onnxruntime-node',
-      'onnxruntime-web',
       'unpdf',
       'unpdf/pdfjs',
     ], // optionally specify dependency name

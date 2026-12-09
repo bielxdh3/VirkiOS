@@ -4,7 +4,14 @@ import { mount, shallowMount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import * as _ from 'es-toolkit/compat';
 import CInputText from './c-input-text.vue';
+import { createI18n } from 'vue-i18n';
 import { useValidation } from '@/composable/validation';
+
+const i18n = createI18n({
+  legacy: false,
+  locale: 'en',
+  messages: { en: { inputText: { showPassword: 'Show password', hidePassword: 'Hide password', clear: 'Clear' } } },
+});
 
 describe('CInputText', () => {
   beforeEach(() => {
@@ -157,5 +164,36 @@ describe('CInputText', () => {
     });
 
     expect(wrapper.get('input').attributes('data-test-id')).to.equal('TEST');
+  });
+});
+
+describe('CInputText password reveal button', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it('has an accessible name that follows its state and toggles the input type', async () => {
+    const wrapper = mount(CInputText, { props: { type: 'password', value: 'secret' }, global: { plugins: [i18n] } });
+    const button = () => wrapper.findAll('button').at(-1)!;
+
+    expect(button().attributes('aria-label')).toBe('Show password');
+    expect(button().attributes('aria-pressed')).toBeUndefined();
+    expect(wrapper.find('input').attributes('type')).toBe('password');
+
+    await button().trigger('click');
+    expect(button().attributes('aria-label')).toBe('Hide password');
+    expect(button().attributes('aria-pressed')).toBeUndefined();
+    expect(wrapper.find('input').attributes('type')).toBe('text');
+  });
+
+  it('gives the clear button an accessible name', async () => {
+    const wrapper = mount(CInputText, { props: { clearable: true, value: 'secret' }, global: { plugins: [i18n] } });
+    expect(wrapper.find('button').attributes('aria-label')).toBe('Clear');
+  });
+
+  it('does not throw when unmounted before the textarea resize runs', async () => {
+    const wrapper = mount(CInputText, { props: { multiline: true, autosize: true, value: 'a\nb' } });
+    wrapper.unmount();
+    await new Promise(resolve => setTimeout(resolve));
   });
 });

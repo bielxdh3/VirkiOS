@@ -6,10 +6,12 @@ import { RouterLink, useRoute } from 'vue-router';
 import CategoryIcon from './CategoryIcon.vue';
 import logoUrl from './logo.svg?url';
 import { CATEGORIES, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
+import { useTaxonomyLabels } from './taxonomy-labels';
 import { useStyleStore } from '@/stores/style.store';
 import { useToolStore } from '@/tools/tools.store';
 
 const { t } = useI18n();
+const { categoryLabel, subLabel } = useTaxonomyLabels();
 const route = useRoute();
 const styleStore = useStyleStore();
 const toolStore = useToolStore();
@@ -64,7 +66,7 @@ const isHome = computed(() => route.path === '/');
           :aria-current="categoryIsCurrent(category.id) ? 'page' : undefined"
         >
           <CategoryIcon :category="category.id" :size="26" />
-          <span class="label">{{ category.label }}</span>
+          <span class="label">{{ categoryLabel(category.id) }}</span>
           <span class="count">{{ category.count }}</span>
         </RouterLink>
 
@@ -81,7 +83,7 @@ const isHome = computed(() => route.path === '/');
             :class="{ active: activeSub === sub.slug }"
             :aria-current="activeSub === sub.slug ? 'page' : undefined"
           >
-            <span class="label">{{ sub.name }}</span>
+            <span class="label">{{ subLabel(sub.name) }}</span>
             <span class="count">{{ sub.count }}</span>
           </RouterLink>
         </div>

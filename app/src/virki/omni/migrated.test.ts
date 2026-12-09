@@ -65,11 +65,12 @@ describe('old links', () => {
     expect(router.currentRoute.value.fullPath).toBe('/reverse-text?a=1');
   }, 60_000); // landing on the tool lazy-loads its screen, slow on a cold Vite cache
 
-  it('redirects.conf has exactly one location per migrated path', () => {
+  it('redirects.conf has one location per migrated path, with and without a trailing slash', () => {
     const lines = omniFile('redirects.conf')
       .split('\n')
       .filter((line) => line.trim() !== '' && !line.trimStart().startsWith('#'));
-    const expected = Object.entries(OMNI_MIGRATED).map(([from, to]) => `location = ${from} { return 301 ${to}; }`);
+    // `^~ /omni/` beats regex locations, so each trailing-slash form needs its own exact location.
+    const expected = Object.entries(OMNI_MIGRATED).flatMap(([from, to]) => [from, `${from}/`].map((path) => `location = ${path} { return 301 ${to}; }`));
     expect(new Set(lines)).toEqual(new Set(expected));
     expect(lines).toHaveLength(expected.length);
   });
