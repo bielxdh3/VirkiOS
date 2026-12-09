@@ -294,7 +294,7 @@
     "katex": "^0.18.2",
     "korean-unpacker": "^1.0.3",
     "langs": "^2.0.0",
-    "leaflet": "^1.9.4",
+    "leaflet": "1.9.4",
     "libmime": "^5.4.1",
     "libphonenumber-js": "^1.13.8",
     "lodash": "^4.18.1",

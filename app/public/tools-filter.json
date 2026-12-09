@@ -1,1 +1,3 @@
-{}
+{
+  "excludeToolsFilterRegex": "^/(?:html-to-pdf|dns-propagation-tester|dns-tester|https-tester|docker-image-downloader|ping|tcp-udp-port-tester|url-redirection-checker|short-urls-expander|font-compare|api-tester|gitignore-generator|dns-query|dns-queries|dnsbl-checker|ip-geo-location|multi-link-downloader|my-ip|websocket-tester|currency-converter|explainshell|online-wiktionary)$"
+}
