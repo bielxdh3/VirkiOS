@@ -12309,8 +12309,8 @@ tools:
         what: "o Virki não conseguiu ler este arquivo como uma apresentação do PowerPoint. Ele pode estar danificado, ou ser um .ppt antigo."
         todo: "abra no PowerPoint e salve de novo como .pptx, depois tente outra vez."
   pandoc-converter:
-    title: "Conversor de documentos (Pandoc)"
-    description: "Converte documentos entre Markdown, HTML, Word, OpenDocument, EPUB, LaTeX e muitos outros formatos com o Pandoc. No primeiro uso baixa o motor (cerca de 63 MB), uma única vez."
+    title: "Conversor de documentos"
+    description: "Converte documentos entre Markdown, HTML, Word, OpenDocument, EPUB, LaTeX e outros formatos. Na primeira vez que você usar, o Virki baixa os arquivos necessários para a conversão (cerca de 63 MB). Esse download acontece uma única vez."
     action: "Converter"
     running: "Convertendo"
     kind: "documento"
