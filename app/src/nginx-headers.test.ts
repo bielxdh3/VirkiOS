@@ -81,6 +81,7 @@ describe('cross-origin isolation headers stay set', () => {
   const subApps: [file: string, coep: string][] = [
     ['whisper/default.conf', 'require-corp'],
     ['omnitools/site.conf', 'credentialless'],
+    ['cyberchef/default.conf', 'credentialless'],
   ];
 
   it.each(subApps)('sub-app %s keeps COOP same-origin and COEP %s', (file, coep) => {
@@ -112,5 +113,82 @@ describe('cross-origin isolation headers stay set', () => {
 describe('no third-party CDN for the map library', () => {
   it('pins leaflet to an exact version and bundles it from npm', () => {
     expect(packageJson.dependencies.leaflet).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+});
+
+// Issue #1: the CyberChef sub-app gets its own isolation headers and CSP, and its "Show on map"
+// operation loads Leaflet from the sub-app itself instead of unpkg.
+describe('CyberChef sub-app', () => {
+  const dir = new URL('../../apps/cyberchef/', import.meta.url);
+  const read = (file: string) => {
+    const path = new URL(file, dir);
+    return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+  };
+  const hasTree = existsSync(new URL('Dockerfile', dir));
+
+  it('serves its own nginx config with a locked-down Content-Security-Policy', () => {
+    if (!hasTree) {
+      return;
+    }
+    const conf = read('default.conf');
+    expect(conf).toBeDefined();
+    const csp = header(conf ?? '', 'Content-Security-Policy');
+    expect(csp).toBeTruthy();
+    const policy = directives(csp ?? '');
+    expect(policy.get('default-src')).toEqual(["'self'"]);
+    expect(policy.get('object-src')).toEqual(["'none'"]);
+    expect(policy.get('base-uri')).toEqual(["'self'"]);
+    expect(policy.get('frame-ancestors')).toEqual(["'self'"]);
+    for (const source of policy.get('script-src') ?? []) {
+      expect(source === 'blob:' || /^'[a-z-]+'$/.test(source)).toBe(true);
+    }
+    // The only third-party host is the OpenStreetMap tile server used by "Show on map".
+    const hosts = [...policy.values()].flat().filter((source) => source.includes('.'));
+    expect(hosts).toEqual(['https://tile.openstreetmap.org']);
+    expect(policy.get('img-src')).toContain('https://tile.openstreetmap.org');
+    expect(csp).not.toMatch(/unpkg|jsdelivr|cdnjs/i);
+  });
+
+  it('installs that config in the image', () => {
+    if (!hasTree) {
+      return;
+    }
+    expect(read('Dockerfile')).toMatch(/^COPY\s.*default\.conf\s+\/etc\/nginx\/conf\.d\/default\.conf$/m);
+  });
+
+  it('bundles Leaflet and rewrites the unpkg URLs, failing the build if any remain', () => {
+    if (!hasTree) {
+      return;
+    }
+    const dockerfile = read('Dockerfile') ?? '';
+    expect(dockerfile).toMatch(/leaflet@1\.9\.4/);
+    expect(dockerfile).toMatch(/!\s+grep\s+-rq?\s+["']?unpkg\.com/);
+  });
+});
+
+describe('sub-app wiring', () => {
+  const root = new URL('../../', import.meta.url);
+  const compose = new URL('docker-compose.yml', root);
+  const services = existsSync(compose)
+    ? [...readFileSync(compose, 'utf8').matchAll(/^ {2}([a-z0-9-]+):\n(?: {4}.*\n)*? {6}context: \.\/apps\/([a-z0-9-]+)$/gm)].map(
+        (match) => [match[1], match[2]] as const,
+      )
+    : [];
+
+  it('finds the sub-app services in docker-compose.yml', () => {
+    if (!existsSync(compose)) {
+      return;
+    }
+    expect(services.map(([name]) => name).sort()).toEqual(['bentopdf', 'cyberchef', 'omnitools', 'whisper']);
+  });
+
+  it.each(services)('%s is proxied by the portal under its own prefix', (name, dir) => {
+    const appDir = new URL(`apps/${dir}/`, root);
+    const conf = activeLines(readFileSync(new URL('nginx.conf', appDir), 'utf8')).join('\n');
+    const inc = activeLines(readFileSync(new URL('proxy.inc', appDir), 'utf8')).join('\n');
+    expect(conf).toContain(`include /etc/nginx/apps/${dir}/proxy.inc;`);
+    expect(inc).toMatch(new RegExp(`http://${name}:8080;`));
+    expect(inc).toMatch(/^proxy_pass \$\w+_upstream;$/m);
+    expect(inc).toMatch(new RegExp(`^add_header X-Virki-Sub-App ${dir} always;$`, 'm'));
   });
 });
