@@ -18,6 +18,7 @@ export {
   audioPlan,
   videoPlan,
   fixedPlan,
+  copyPlan,
   evenFilter,
   videoFilter,
   seconds,
@@ -206,6 +207,24 @@ function videoPlan(fileName: string): VideoPlan {
   }
 }
 
+/**
+ * The container for a tool that copies the picture without encoding it again: the same one when the core can write it,
+ * else MKV, which holds nearly any codec (MP4 would refuse some).
+ */
+function copyPlan(fileName: string): { ext: string; mime: string; audio: string[] } {
+  switch (extOf(fileName)) {
+    case '.mp4':
+    case '.m4v':
+      return { ext: '.mp4', mime: 'video/mp4', audio: AAC };
+    case '.mov':
+      return { ext: '.mov', mime: 'video/quicktime', audio: AAC };
+    case '.webm':
+      return { ext: '.webm', mime: 'video/webm', audio: ['-c:a', 'libopus'] };
+    default:
+      return { ext: '.mkv', mime: 'video/x-matroska', audio: AAC };
+  }
+}
+
 /** A plan for a fixed output the tool names itself. */
 const fixedPlan = (ext: string, mime: string, args: string[]): AudioPlan => ({ ext, mime, args });
 
@@ -325,7 +344,7 @@ async function runVideoFilter(
   input: File,
   run: FFmpegOptions | undefined,
   suffix: string,
-  build: (job: VideoJob) => { filter?: string; complex?: string; before?: string[]; reencodeAudio?: boolean; noAudio?: boolean },
+  build: (job: VideoJob) => { filter?: string; complex?: string; before?: string[]; reencodeAudio?: boolean; noAudio?: boolean; audioFilter?: string },
 ): Promise<File> {
   return runFFmpegTask(async (task) => {
     const inName = await stageInput(task, input, '.mp4');
@@ -335,7 +354,7 @@ async function runVideoFilter(
     const made = build({ task, inName, info, plan });
     const outName = task.tempFile(plan.ext);
     // WebM cannot hold AAC, so its sound is re-encoded whatever the tool does with it.
-    const audio = made.noAudio ? ['-an'] : made.reencodeAudio || plan.ext === '.webm' ? plan.audio : ['-c:a', 'copy'];
+    const audio = made.noAudio ? ['-an'] : made.reencodeAudio || made.audioFilter || plan.ext === '.webm' ? [...(made.audioFilter ? ['-af', made.audioFilter] : []), ...plan.audio] : ['-c:a', 'copy'];
     await task.ffmpeg.exec([
       ...(made.before ?? []),
       '-i', inName,

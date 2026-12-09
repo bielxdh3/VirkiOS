@@ -2,14 +2,12 @@
 import { runAudioFilter } from '../_media-b/media';
 import type { FFmpegOptions } from '../_media-b/media';
 
-/**
- * loudnorm works at 192 kHz inside and would write 192 kHz, so the source rate is restored: the file does not
- * grow for nothing.
- */
-export function normalizeFilter(targetLufs: number, sampleRate: number): string {
-  return `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11,aresample=${sampleRate}`;
-}
+export const normalizeFilter = (targetLufs: number) => `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11`;
 
+/**
+ * loudnorm works at 192 kHz inside and would write 192 kHz, so the source rate is restored with `-ar` (SnapOtter uses
+ * an `aresample` filter, which fails after loudnorm on AAC input in this core).
+ */
 export function normalizeAudio(input: File, options: { targetLufs: number }, run?: FFmpegOptions): Promise<File> {
-  return runAudioFilter(input, run, 'normalized', ({ info }) => ({ filter: normalizeFilter(options.targetLufs, info.audio.sampleRate) }));
+  return runAudioFilter(input, run, 'normalized', ({ info }) => ({ filter: normalizeFilter(options.targetLufs), after: ['-ar', String(info.audio.sampleRate)] }));
 }

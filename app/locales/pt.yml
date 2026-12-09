@@ -12325,6 +12325,188 @@ tools:
       start-too-late:
         what: "o início que você digitou é depois do fim do áudio."
         todo: "digite um número menor em \"Começa em\"."
+  waveform-image:
+    title: "Imagem da forma de onda"
+    description: "Desenha o formato do som como uma imagem PNG. Arquivos longos demoram mais no navegador."
+    action: "Desenhar a onda"
+    running: "Desenhando a onda"
+    kind: "áudio"
+    options:
+      width:
+        label: "Largura (pixels)"
+      height:
+        label: "Altura (pixels)"
+      color:
+        label: "Cor"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  audio-metadata:
+    title: "Tags e capa do áudio"
+    description: "Edita título, artista, álbum, ano e capa gravados dentro de um arquivo de áudio, sem mudar o som. Arquivos longos demoram mais no navegador."
+    action: "Salvar as tags"
+    running: "Salvando as tags"
+    kind: "áudio"
+    options:
+      title:
+        label: "Título"
+        hint: "Deixe vazio para manter o que o arquivo já tem."
+      artist:
+        label: "Artista"
+      album:
+        label: "Álbum"
+      year:
+        label: "Ano"
+      cover:
+        label: "Imagem da capa"
+        hint: "Funciona com MP3, M4A e FLAC."
+      strip:
+        label: "Apagar antes todas as tags e a capa que já existem"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      cover-unsupported:
+        what: "este formato de áudio não guarda imagem de capa."
+        todo: "use um arquivo MP3, M4A ou FLAC, ou tire a imagem da capa do formulário."
+  mute-video:
+    title: "Tirar o som do vídeo"
+    description: "Remove o som de um vídeo. A imagem não é mexida, então é rápido e sem perda de qualidade. Vídeos grandes demoram mais no navegador."
+    action: "Tirar o som"
+    running: "Tirando o som"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  change-fps:
+    title: "Mudar a taxa de quadros do vídeo"
+    description: "Muda quantas imagens por segundo o vídeo tem. Vídeos grandes demoram mais no navegador."
+    action: "Mudar a taxa"
+    running: "Mudando a taxa de quadros"
+    kind: "vídeo"
+    options:
+      fps:
+        label: "Quadros por segundo"
+        hint: "Celulares e filmes usam de 24 a 30. 60 é mais suave, mas faz um arquivo maior."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  video-color:
+    title: "Cor do vídeo"
+    description: "Ajusta brilho, contraste, intensidade das cores e gama de um vídeo. Vídeos grandes demoram mais no navegador."
+    action: "Ajustar a cor"
+    running: "Ajustando a cor"
+    kind: "vídeo"
+    options:
+      brightness:
+        label: "Brilho"
+        hint: "0 mantém. Negativo escurece, positivo clareia."
+      contrast:
+        label: "Contraste"
+        hint: "1 mantém."
+      saturation:
+        label: "Intensidade das cores"
+        hint: "1 mantém. 0 deixa em preto e branco."
+      gamma:
+        label: "Gama"
+        hint: "1 mantém. Um número maior clareia as partes escuras."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  reverse-video:
+    title: "Inverter vídeo"
+    description: "Toca o vídeo de trás para frente, com o som. Funciona para trechos curtos: o trecho inteiro precisa caber na memória. Vídeos grandes demoram mais no navegador."
+    action: "Inverter"
+    running: "Invertendo o vídeo"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      too-long:
+        what: "este trecho é longo ou grande demais para inverter no navegador: todas as imagens precisam ficar na memória."
+        todo: "corte um trecho menor antes com \"Cortar vídeo\" e inverta esse trecho."
+  video-loudnorm:
+    title: "Normalizar o som do vídeo"
+    description: "Nivela o volume do som de um vídeo. A imagem é copiada como está. Vídeos grandes demoram mais no navegador."
+    action: "Normalizar"
+    running: "Normalizando o som"
+    kind: "vídeo"
+    options:
+      target:
+        label: "Volume alvo"
+        hint: "-16 serve para a maioria das plataformas. Um número menor (como -23) fica mais baixo."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
   # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:

@@ -14,12 +14,12 @@ describe('normalize-audio', () => {
   it('runs loudnorm at the target and restores the sample rate', async () => {
     fake.probe = probeOf({ audio: { sampleRate: 48000 } });
     await runTool('normalize-audio', { file: media('a.mp3', 'audio/mpeg') }, { target: -23 }).result;
-    expect(fake.exec[0]).toContain('loudnorm=I=-23:TP=-1.5:LRA=11,aresample=48000');
+    expect(fake.exec[0]).toEqual(expect.arrayContaining(['loudnorm=I=-23:TP=-1.5:LRA=11', '-ar', '48000']));
   });
 
   it('defaults to -16 LUFS and names the file', async () => {
     const r = await runTool('normalize-audio', { file: media('talk.ogg', 'audio/ogg') }).result;
-    expect(fake.exec[0]).toContain('loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100');
+    expect(fake.exec[0]).toEqual(expect.arrayContaining(['loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100']));
     expect(r).toMatchObject({ name: 'talk_normalized.ogg' });
   });
 });

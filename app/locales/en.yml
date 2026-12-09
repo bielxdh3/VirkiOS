@@ -12168,6 +12168,188 @@ tools:
       start-too-late:
         what: "the start you typed is after the end of the audio."
         todo: "type a smaller number in \"Start at\"."
+  waveform-image:
+    title: "Waveform image"
+    description: "Draws the shape of the sound as a PNG picture. Long files take longer in the browser."
+    action: "Draw waveform"
+    running: "Drawing the waveform"
+    kind: "audio"
+    options:
+      width:
+        label: "Width (pixels)"
+      height:
+        label: "Height (pixels)"
+      color:
+        label: "Colour"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+  audio-metadata:
+    title: "Audio tags and cover"
+    description: "Edits the title, artist, album, year and cover picture saved inside an audio file, without changing the sound. Long files take longer in the browser."
+    action: "Save tags"
+    running: "Saving the tags"
+    kind: "audio"
+    options:
+      title:
+        label: "Title"
+        hint: "Leave empty to keep what the file already has."
+      artist:
+        label: "Artist"
+      album:
+        label: "Album"
+      year:
+        label: "Year"
+      cover:
+        label: "Cover picture"
+        hint: "Works with MP3, M4A and FLAC."
+      strip:
+        label: "Erase all existing tags and the cover first"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+      cover-unsupported:
+        what: "this audio format cannot hold a cover picture."
+        todo: "use an MP3, M4A or FLAC file, or remove the cover picture from the form."
+  mute-video:
+    title: "Mute video"
+    description: "Removes the sound from a video. The picture is not touched, so it is quick and loses no quality. Big videos take longer in the browser."
+    action: "Mute"
+    running: "Removing the sound"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+  change-fps:
+    title: "Change video frame rate"
+    description: "Changes how many pictures per second the video has. Big videos take longer in the browser."
+    action: "Change frame rate"
+    running: "Changing the frame rate"
+    kind: "video"
+    options:
+      fps:
+        label: "Frames per second"
+        hint: "Phones and films use 24 to 30. 60 is smoother but makes a bigger file."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+  video-color:
+    title: "Video colour"
+    description: "Adjusts the brightness, contrast, colour strength and gamma of a video. Big videos take longer in the browser."
+    action: "Adjust colour"
+    running: "Adjusting the colour"
+    kind: "video"
+    options:
+      brightness:
+        label: "Brightness"
+        hint: "0 keeps it. Negative is darker, positive is brighter."
+      contrast:
+        label: "Contrast"
+        hint: "1 keeps it."
+      saturation:
+        label: "Colour strength"
+        hint: "1 keeps it. 0 is black and white."
+      gamma:
+        label: "Gamma"
+        hint: "1 keeps it. A higher number brightens the dark parts."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+  reverse-video:
+    title: "Reverse video"
+    description: "Plays a video backwards, sound included. It works for short clips: the whole clip has to fit in memory. Big videos take longer in the browser."
+    action: "Reverse"
+    running: "Reversing the video"
+    kind: "video"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+      too-long:
+        what: "this clip is too long or too big to reverse in the browser: every picture has to be held in memory."
+        todo: "cut a shorter part first with \"Trim video\", then reverse that part."
+  video-loudnorm:
+    title: "Normalize video sound"
+    description: "Evens out the loudness of the sound of a video. The picture is copied as it is. Big videos take longer in the browser."
+    action: "Normalize"
+    running: "Normalizing the sound"
+    kind: "video"
+    options:
+      target:
+        label: "Target loudness"
+        hint: "-16 suits most platforms. A lower number (like -23) is quieter."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
   # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:
