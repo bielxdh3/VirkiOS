@@ -11875,6 +11875,300 @@ tools:
       time-range:
         what: "the part you typed is not a time range."
         todo: "type the start, a dash and the end, with the end after the start. For example: 0 - 15. To go to the end, leave the end empty: 0 -"
+  # SnapOtter port, batch B (video and audio tools) - begin
+  volume-adjust:
+    title: "Adjust volume"
+    description: "Makes the sound louder or quieter by an amount you choose. Long files take longer in the browser."
+    action: "Change volume"
+    running: "Changing the volume"
+    kind: "audio"
+    options:
+      unit:
+        label: "Unit"
+        values:
+          db: "Decibels (dB)"
+          percent: "Percent (%)"
+      amount:
+        label: "Change by"
+        hint: "In decibels, 3 is a bit louder and -3 a bit quieter. In percent, 100 keeps the volume and 200 doubles it. Very loud values can distort the sound."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+  normalize-audio:
+    title: "Normalize audio"
+    description: "Evens out the loudness so the file plays at a steady level, as streaming and podcasts expect. Long files take longer in the browser."
+    action: "Normalize"
+    running: "Normalizing the audio"
+    kind: "audio"
+    options:
+      target:
+        label: "Target loudness"
+        hint: "-16 suits podcasts and most streaming. A lower number (like -23) is quieter."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+  fade-audio:
+    title: "Fade in and fade out"
+    description: "Makes the sound rise slowly at the start and fall slowly at the end. Long files take longer in the browser."
+    action: "Add fades"
+    running: "Adding the fades"
+    kind: "audio"
+    options:
+      fadeIn:
+        label: "Fade in (seconds)"
+        hint: "0 means no fade in."
+      fadeOut:
+        label: "Fade out (seconds)"
+        hint: "0 means no fade out."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+      fade-none:
+        what: "there is no fade to add."
+        todo: "type a number above 0 in at least one of the fades."
+      no-length:
+        what: "Virki could not find out how long this audio is, and the fade out needs that."
+        todo: "set the fade out to 0, or convert the file to MP3 first and try again."
+  reverse-audio:
+    title: "Reverse audio"
+    description: "Plays the sound backwards. Long files take longer in the browser."
+    action: "Reverse"
+    running: "Reversing the audio"
+    kind: "audio"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+      too-long:
+        what: "this audio is too long to reverse in the browser: the whole sound has to be held in memory."
+        todo: "cut a shorter part first with \"Trim audio\" and reverse that part."
+  pitch-shift:
+    title: "Change pitch"
+    description: "Makes the voice or music higher or lower without changing how long it lasts. Large changes can sound a bit artificial. Long files take longer in the browser."
+    action: "Change pitch"
+    running: "Changing the pitch"
+    kind: "audio"
+    options:
+      semitones:
+        label: "Semitones"
+        hint: "From -12 to 12. Positive is higher, negative is lower. 12 is one octave."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+      no-shift:
+        what: "with 0 semitones the sound would stay the same."
+        todo: "type a number other than 0, like 3 or -3."
+  audio-channels:
+    title: "Audio channels"
+    description: "Turns stereo into mono or mono into stereo, swaps left and right, or keeps only one side. Long files take longer in the browser."
+    action: "Change channels"
+    running: "Changing the channels"
+    kind: "audio"
+    options:
+      mode:
+        label: "What to do"
+        values:
+          stereo-to-mono: "Stereo to mono"
+          mono-to-stereo: "Mono to stereo"
+          swap: "Swap left and right"
+          keep-left: "Keep only the left side"
+          keep-right: "Keep only the right side"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+      needs-stereo:
+        what: "this file has only one channel, and this option needs two."
+        todo: "choose \"Mono to stereo\", or use a stereo file."
+  silence-removal:
+    title: "Remove silence"
+    description: "Cuts the quiet parts out of an audio file, like pauses and silence at the start. Long files take longer in the browser."
+    action: "Remove silence"
+    running: "Removing the silence"
+    kind: "audio"
+    options:
+      threshold:
+        label: "What counts as silence"
+        hint: "Sounds quieter than this are cut. -50 dB suits most recordings; a higher number (like -30) cuts more."
+      minSilence:
+        label: "Shortest silence to cut (seconds)"
+        hint: "Pauses shorter than this stay."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+  noise-reduction:
+    title: "Reduce noise"
+    description: "Lowers steady background noise, like hiss or a fan, in a recording. Long files take longer in the browser."
+    action: "Reduce noise"
+    running: "Reducing the noise"
+    kind: "audio"
+    options:
+      strength:
+        label: "Strength"
+        hint: "Start with Medium. A stronger setting removes more noise but can make voices sound thin."
+        values:
+          light: "Light"
+          medium: "Medium"
+          strong: "Strong"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+  split-audio:
+    title: "Split audio"
+    description: "Cuts an audio file into several parts, every few seconds or into equal parts, and gives them to you in one ZIP. Long files take longer in the browser."
+    action: "Split"
+    running: "Splitting the audio"
+    kind: "audio"
+    options:
+      mode:
+        label: "How to split"
+        values:
+          time: "Every few seconds"
+          parts: "Equal parts"
+      segment:
+        label: "Length of each part (seconds)"
+        hint: "Used when you split every few seconds."
+      parts:
+        label: "Number of parts"
+        hint: "Used when you split into equal parts."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+      no-length:
+        what: "Virki could not find out how long this audio is."
+        todo: "convert the file to MP3 first and try again."
+      nothing-to-split:
+        what: "the audio is shorter than one part, so there is nothing to split."
+        todo: "choose a shorter length for each part."
+      too-many-parts:
+        what: "that would make more than 100 parts."
+        todo: "choose a longer length for each part, or fewer parts."
+  ringtone-maker:
+    title: "Ringtone maker"
+    description: "Picks a part of a song and saves it as a ringtone for iPhone (M4R) or any phone (MP3). Long files take longer in the browser."
+    action: "Make ringtone"
+    running: "Making the ringtone"
+    kind: "audio"
+    options:
+      start:
+        label: "Start at (seconds)"
+      duration:
+        label: "Length (seconds)"
+        hint: "Up to 30 seconds."
+      fade:
+        label: "Soften the start and the end"
+      format:
+        label: "Format"
+        hint: "\"Both\" gives you the two files in one ZIP."
+        values:
+          m4r: "M4R (iPhone)"
+          mp3: "MP3"
+          both: "Both"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "the file has no sound to work on."
+        todo: "choose a file that has an audio track."
+      start-too-late:
+        what: "the start you typed is after the end of the audio."
+        todo: "type a smaller number in \"Start at\"."
+  # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:
     title: "Change image colors"

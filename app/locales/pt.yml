@@ -12032,6 +12032,300 @@ tools:
       time-range:
         what: "o trecho escrito não é um intervalo de tempo."
         todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15. Para ir até o final, deixe o fim vazio: 0 -"
+  # SnapOtter port, batch B (video and audio tools) - begin
+  volume-adjust:
+    title: "Ajustar o volume"
+    description: "Deixa o som mais alto ou mais baixo na medida que você escolher. Arquivos longos demoram mais no navegador."
+    action: "Mudar o volume"
+    running: "Mudando o volume"
+    kind: "áudio"
+    options:
+      unit:
+        label: "Unidade"
+        values:
+          db: "Decibéis (dB)"
+          percent: "Porcentagem (%)"
+      amount:
+        label: "Mudar em"
+        hint: "Em decibéis, 3 deixa um pouco mais alto e -3 um pouco mais baixo. Em porcentagem, 100 mantém o volume e 200 dobra. Valores muito altos podem distorcer o som."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  normalize-audio:
+    title: "Normalizar o áudio"
+    description: "Nivela o volume para o arquivo tocar sempre no mesmo nível, como serviços de streaming e podcasts esperam. Arquivos longos demoram mais no navegador."
+    action: "Normalizar"
+    running: "Normalizando o áudio"
+    kind: "áudio"
+    options:
+      target:
+        label: "Volume alvo"
+        hint: "-16 serve para podcasts e a maioria dos serviços. Um número menor (como -23) fica mais baixo."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  fade-audio:
+    title: "Entrada e saída suaves (fade)"
+    description: "Faz o som subir devagar no começo e descer devagar no fim. Arquivos longos demoram mais no navegador."
+    action: "Adicionar fades"
+    running: "Adicionando os fades"
+    kind: "áudio"
+    options:
+      fadeIn:
+        label: "Entrada (segundos)"
+        hint: "0 significa sem entrada suave."
+      fadeOut:
+        label: "Saída (segundos)"
+        hint: "0 significa sem saída suave."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      fade-none:
+        what: "não há nenhum fade para adicionar."
+        todo: "digite um número maior que 0 em pelo menos um dos fades."
+      no-length:
+        what: "o Virki não conseguiu descobrir a duração deste áudio, e a saída suave precisa dela."
+        todo: "coloque a saída em 0, ou converta o arquivo para MP3 antes e tente de novo."
+  reverse-audio:
+    title: "Inverter o áudio"
+    description: "Toca o som de trás para frente. Arquivos longos demoram mais no navegador."
+    action: "Inverter"
+    running: "Invertendo o áudio"
+    kind: "áudio"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      too-long:
+        what: "este áudio é longo demais para inverter no navegador: o som inteiro precisa ficar na memória."
+        todo: "corte um trecho menor antes com \"Cortar áudio\" e inverta esse trecho."
+  pitch-shift:
+    title: "Mudar o tom"
+    description: "Deixa a voz ou a música mais aguda ou mais grave sem mudar a duração. Mudanças grandes podem soar um pouco artificiais. Arquivos longos demoram mais no navegador."
+    action: "Mudar o tom"
+    running: "Mudando o tom"
+    kind: "áudio"
+    options:
+      semitones:
+        label: "Semitons"
+        hint: "De -12 a 12. Positivo deixa mais agudo, negativo mais grave. 12 é uma oitava."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      no-shift:
+        what: "com 0 semitons o som continuaria igual."
+        todo: "digite um número diferente de 0, como 3 ou -3."
+  audio-channels:
+    title: "Canais de áudio"
+    description: "Transforma estéreo em mono ou mono em estéreo, troca esquerda e direita, ou mantém só um lado. Arquivos longos demoram mais no navegador."
+    action: "Mudar os canais"
+    running: "Mudando os canais"
+    kind: "áudio"
+    options:
+      mode:
+        label: "O que fazer"
+        values:
+          stereo-to-mono: "Estéreo para mono"
+          mono-to-stereo: "Mono para estéreo"
+          swap: "Trocar esquerda e direita"
+          keep-left: "Manter só o lado esquerdo"
+          keep-right: "Manter só o lado direito"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      needs-stereo:
+        what: "este arquivo tem só um canal, e esta opção precisa de dois."
+        todo: "escolha \"Mono para estéreo\", ou use um arquivo estéreo."
+  silence-removal:
+    title: "Remover silêncio"
+    description: "Corta as partes quietas de um áudio, como pausas e o silêncio do começo. Arquivos longos demoram mais no navegador."
+    action: "Remover silêncio"
+    running: "Removendo o silêncio"
+    kind: "áudio"
+    options:
+      threshold:
+        label: "O que conta como silêncio"
+        hint: "Sons mais baixos que isso são cortados. -50 dB serve para a maioria das gravações; um número maior (como -30) corta mais."
+      minSilence:
+        label: "Menor silêncio a cortar (segundos)"
+        hint: "Pausas mais curtas que isso ficam."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  noise-reduction:
+    title: "Reduzir ruído"
+    description: "Diminui o ruído constante de fundo, como chiado ou ventilador, em uma gravação. Arquivos longos demoram mais no navegador."
+    action: "Reduzir ruído"
+    running: "Reduzindo o ruído"
+    kind: "áudio"
+    options:
+      strength:
+        label: "Força"
+        hint: "Comece pela Média. Uma força maior tira mais ruído, mas pode deixar as vozes finas."
+        values:
+          light: "Leve"
+          medium: "Média"
+          strong: "Forte"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  split-audio:
+    title: "Dividir áudio"
+    description: "Corta um áudio em várias partes, a cada alguns segundos ou em partes iguais, e entrega tudo em um ZIP. Arquivos longos demoram mais no navegador."
+    action: "Dividir"
+    running: "Dividindo o áudio"
+    kind: "áudio"
+    options:
+      mode:
+        label: "Como dividir"
+        values:
+          time: "A cada alguns segundos"
+          parts: "Partes iguais"
+      segment:
+        label: "Tamanho de cada parte (segundos)"
+        hint: "Usado quando você divide a cada alguns segundos."
+      parts:
+        label: "Número de partes"
+        hint: "Usado quando você divide em partes iguais."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      no-length:
+        what: "o Virki não conseguiu descobrir a duração deste áudio."
+        todo: "converta o arquivo para MP3 antes e tente de novo."
+      nothing-to-split:
+        what: "o áudio é mais curto que uma parte, então não há o que dividir."
+        todo: "escolha um tamanho menor para cada parte."
+      too-many-parts:
+        what: "isso faria mais de 100 partes."
+        todo: "escolha um tamanho maior para cada parte, ou menos partes."
+  ringtone-maker:
+    title: "Criar toque de celular"
+    description: "Escolhe um trecho de uma música e salva como toque para iPhone (M4R) ou para qualquer celular (MP3). Arquivos longos demoram mais no navegador."
+    action: "Criar toque"
+    running: "Criando o toque"
+    kind: "áudio"
+    options:
+      start:
+        label: "Começa em (segundos)"
+      duration:
+        label: "Duração (segundos)"
+        hint: "Até 30 segundos."
+      fade:
+        label: "Suavizar o começo e o fim"
+      format:
+        label: "Formato"
+        hint: "\"Os dois\" entrega os dois arquivos em um ZIP."
+        values:
+          m4r: "M4R (iPhone)"
+          mp3: "MP3"
+          both: "Os dois"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      start-too-late:
+        what: "o início que você digitou é depois do fim do áudio."
+        todo: "digite um número menor em \"Começa em\"."
+  # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:
     title: "Trocar cores da imagem"
