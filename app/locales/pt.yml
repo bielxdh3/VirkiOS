@@ -12117,7 +12117,7 @@ tools:
   # gaps-a begin
   object-eraser:
     title: "Borracha de objetos"
-    description: "Remove da foto um objeto, uma pessoa ou uma marca que você não quer e preenche o espaço combinando com o que está em volta. Marque a área com a caixa. Na primeira vez baixa o modelo de IA uma vez (cerca de 208 MB) e guarda para a próxima. Funciona melhor com objetos pequenos sobre um fundo simples."
+    description: "Remove da foto um objeto, uma pessoa ou uma marca que você não quer e preenche o espaço combinando com o que está em volta. Marque a área com a caixa. O modelo de IA é baixado na primeira vez (cerca de 208 MB) e fica guardado no seu aparelho. Funciona melhor com objetos pequenos sobre um fundo simples."
     action: "Apagar a área marcada"
     running: "Apagando (na primeira vez também baixa o modelo)"
     kind: "imagem"
@@ -12139,7 +12139,7 @@ tools:
         todo: "confira sua internet para o primeiro download (cerca de 208 MB) e tente de novo. Se continuar falhando, feche outras abas para liberar memória."
   remove-gif-background:
     title: "Remover fundo de GIF"
-    description: "Remove o fundo de cada quadro de um GIF animado e deixa transparente. Na primeira vez baixa o modelo de recorte uma vez (cerca de 45 MB) e guarda para a próxima. Cada quadro leva um momento: GIFs com até 120 quadros."
+    description: "Remove o fundo de cada quadro de um GIF animado e deixa transparente. O modelo de recorte é baixado uma vez (cerca de 45 MB) e fica guardado no seu aparelho. O processamento de cada quadro leva um momento; funciona com GIFs de até 120 quadros. @:vkParts.rmbg.nonCommercial"
     action: "Remover o fundo"
     running: "Removendo o fundo, quadro a quadro"
     kind: "GIF"
@@ -12695,6 +12695,8 @@ toasts:
   close: Fechar aviso
 vkParts:
   privacy: Processado no seu aparelho
+  rmbg:
+    nonCommercial: "O RMBG-1.4 está disponível apenas para uso não comercial. O uso comercial exige um acordo à parte com a BRIA."
   why:
     what: "O que aconteceu:"
     todo: "O que fazer:"

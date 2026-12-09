@@ -303,6 +303,10 @@ function downloadResult() {
       </div>
     </n-form>
 
+    <n-alert v-if="selectedModel === 'rmbg'" type="warning" :show-icon="false" mb-3>
+      {{ t('vkParts.rmbg.nonCommercial') }}
+    </n-alert>
+
     <n-progress
       v-if="modelLoading"
       type="line"

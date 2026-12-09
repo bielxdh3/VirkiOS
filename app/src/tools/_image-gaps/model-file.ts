@@ -6,7 +6,13 @@ export { fetchModel, modelUrl };
 
 const CACHE = 'virki-models';
 
-const modelUrl = (path: string) => new URL(path, env.remoteHost).href;
+function modelUrl(path: string, remoteHost: string = env.remoteHost): string {
+  const base = new URL(remoteHost);
+  base.pathname = `${base.pathname.replace(/\/+$/, '')}/`;
+  base.search = '';
+  base.hash = '';
+  return new URL(path.replace(/^\/+/, ''), base).href;
+}
 
 /** The file's bytes. `onProgress` gets 0..1 while downloading; a file already kept is returned at once. */
 async function fetchModel(path: string, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<Uint8Array> {
