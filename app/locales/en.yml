@@ -12350,6 +12350,184 @@ tools:
       no-audio:
         what: "the file has no sound to work on."
         todo: "choose a file that has an audio track."
+  aspect-pad:
+    title: "Add bars to a video"
+    description: "Puts bars of a colour around a video so it fits a shape, like a vertical video for stories. Big videos take longer in the browser."
+    action: "Add bars"
+    running: "Adding the bars"
+    kind: "video"
+    options:
+      target:
+        label: "Shape to reach"
+        values:
+          16:9: "16:9 (wide)"
+          9:16: "9:16 (vertical, for stories and reels)"
+          1:1: "1:1 (square)"
+          4:3: "4:3"
+          3:4: "3:4 (vertical)"
+      color:
+        label: "Colour of the bars"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+  blur-pad:
+    title: "Blurred background for a video"
+    description: "Fits a video to a shape, like vertical, filling the empty space with a blurred copy of the video itself. Big videos take longer in the browser."
+    action: "Add background"
+    running: "Making the background"
+    kind: "video"
+    options:
+      target:
+        label: "Shape to reach"
+        values:
+          16:9: "16:9 (wide)"
+          9:16: "9:16 (vertical, for stories and reels)"
+          1:1: "1:1 (square)"
+          4:3: "4:3"
+          3:4: "3:4 (vertical)"
+      blur:
+        label: "Blur strength"
+        hint: "From 2 to 50. A higher number blurs more."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+  watermark-video:
+    title: "Watermark a video"
+    description: "Puts a text or a logo picture over a video, in the corner or place you choose. Big videos take longer in the browser."
+    action: "Add watermark"
+    running: "Adding the watermark"
+    kind: "video"
+    options:
+      mode:
+        label: "Mark with"
+        values:
+          text: "Text"
+          image: "Image"
+      text:
+        label: "Text"
+        hint: "Used when you mark with text."
+      image:
+        label: "Logo picture"
+        hint: "Used when you mark with an image. A PNG with a see-through background works best."
+      position:
+        label: "Place"
+        values:
+          tl: "Top left"
+          tc: "Top centre"
+          tr: "Top right"
+          l: "Middle left"
+          c: "Centre"
+          r: "Middle right"
+          bl: "Bottom left"
+          bc: "Bottom centre"
+          br: "Bottom right"
+      opacity:
+        label: "Strength of the mark"
+        hint: "100 is solid, a lower number is more see-through."
+      fontSize:
+        label: "Text size"
+      color:
+        label: "Text colour"
+      imageWidth:
+        label: "Logo width (% of the video)"
+    advanced:
+      look: "Looks"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+      text-missing:
+        what: "no text was typed for the watermark."
+        todo: "type the text in \"Text\", or choose \"Image\" and pick a logo."
+      image-missing:
+        what: "no logo picture was chosen."
+        todo: "choose the picture in \"Logo picture\", or switch to \"Text\"."
+  stabilize-video:
+    title: "Stabilize video"
+    description: "Steadies a shaky video. It helps with small hand tremors, not with big jolts. Big videos take longer in the browser."
+    action: "Stabilize"
+    running: "Stabilizing the video"
+    kind: "video"
+    options:
+      strength:
+        label: "Strength"
+        hint: "Start with Medium. A stronger setting follows bigger movements but can crop the edges."
+        values:
+          light: "Light"
+          medium: "Medium"
+          strong: "Strong"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
+  video-to-webp:
+    title: "Video to animated WebP"
+    description: "Turns a video into an animated WebP picture, smaller than a GIF and with better colours. Big videos take longer in the browser."
+    action: "Make WebP"
+    running: "Making the WebP"
+    kind: "video"
+    options:
+      fps:
+        label: "Frames per second"
+      width:
+        label: "Width (pixels)"
+        hint: "The height follows the video."
+      quality:
+        label: "Quality"
+        hint: "From 1 to 100. A higher number looks better and makes a bigger file."
+      loop:
+        label: "Repeat forever"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "the file has no picture to work on."
+        todo: "choose a video, not a sound-only file."
   # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:

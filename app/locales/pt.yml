@@ -12507,6 +12507,184 @@ tools:
       no-audio:
         what: "o arquivo não tem som para trabalhar."
         todo: "escolha um arquivo que tenha trilha de áudio."
+  aspect-pad:
+    title: "Adicionar barras ao vídeo"
+    description: "Coloca barras de uma cor em volta do vídeo para ele caber em um formato, como um vídeo vertical para stories. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar barras"
+    running: "Adicionando as barras"
+    kind: "vídeo"
+    options:
+      target:
+        label: "Formato a alcançar"
+        values:
+          16:9: "16:9 (horizontal)"
+          9:16: "9:16 (vertical, para stories e reels)"
+          1:1: "1:1 (quadrado)"
+          4:3: "4:3"
+          3:4: "3:4 (vertical)"
+      color:
+        label: "Cor das barras"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  blur-pad:
+    title: "Fundo desfocado no vídeo"
+    description: "Ajusta o vídeo a um formato, como o vertical, preenchendo o espaço vazio com uma cópia desfocada do próprio vídeo. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar fundo"
+    running: "Fazendo o fundo"
+    kind: "vídeo"
+    options:
+      target:
+        label: "Formato a alcançar"
+        values:
+          16:9: "16:9 (horizontal)"
+          9:16: "9:16 (vertical, para stories e reels)"
+          1:1: "1:1 (quadrado)"
+          4:3: "4:3"
+          3:4: "3:4 (vertical)"
+      blur:
+        label: "Força do desfoque"
+        hint: "De 2 a 50. Um número maior desfoca mais."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  watermark-video:
+    title: "Marca d'água no vídeo"
+    description: "Coloca um texto ou uma imagem de logotipo sobre o vídeo, no canto ou no lugar que você escolher. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar marca"
+    running: "Adicionando a marca"
+    kind: "vídeo"
+    options:
+      mode:
+        label: "Marcar com"
+        values:
+          text: "Texto"
+          image: "Imagem"
+      text:
+        label: "Texto"
+        hint: "Usado quando você marca com texto."
+      image:
+        label: "Imagem do logotipo"
+        hint: "Usado quando você marca com imagem. Um PNG com fundo transparente funciona melhor."
+      position:
+        label: "Lugar"
+        values:
+          tl: "Em cima à esquerda"
+          tc: "Em cima no centro"
+          tr: "Em cima à direita"
+          l: "No meio à esquerda"
+          c: "No centro"
+          r: "No meio à direita"
+          bl: "Embaixo à esquerda"
+          bc: "Embaixo no centro"
+          br: "Embaixo à direita"
+      opacity:
+        label: "Força da marca"
+        hint: "100 é sólido, um número menor fica mais transparente."
+      fontSize:
+        label: "Tamanho do texto"
+      color:
+        label: "Cor do texto"
+      imageWidth:
+        label: "Largura do logotipo (% do vídeo)"
+    advanced:
+      look: "Aparência"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      text-missing:
+        what: "nenhum texto foi digitado para a marca d'água."
+        todo: "digite o texto em \"Texto\", ou escolha \"Imagem\" e selecione um logotipo."
+      image-missing:
+        what: "nenhuma imagem de logotipo foi escolhida."
+        todo: "escolha a imagem em \"Imagem do logotipo\", ou troque para \"Texto\"."
+  stabilize-video:
+    title: "Estabilizar vídeo"
+    description: "Firma um vídeo tremido. Ajuda com pequenos tremores de mão, não com solavancos grandes. Vídeos grandes demoram mais no navegador."
+    action: "Estabilizar"
+    running: "Estabilizando o vídeo"
+    kind: "vídeo"
+    options:
+      strength:
+        label: "Força"
+        hint: "Comece pela Média. Uma força maior acompanha movimentos maiores, mas pode cortar as bordas."
+        values:
+          light: "Leve"
+          medium: "Média"
+          strong: "Forte"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  video-to-webp:
+    title: "Vídeo para WebP animado"
+    description: "Transforma um vídeo em uma imagem WebP animada, menor que um GIF e com cores melhores. Vídeos grandes demoram mais no navegador."
+    action: "Criar WebP"
+    running: "Criando o WebP"
+    kind: "vídeo"
+    options:
+      fps:
+        label: "Quadros por segundo"
+      width:
+        label: "Largura (pixels)"
+        hint: "A altura acompanha o vídeo."
+      quality:
+        label: "Qualidade"
+        hint: "De 1 a 100. Um número maior fica melhor e faz um arquivo maior."
+      loop:
+        label: "Repetir para sempre"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
   # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:

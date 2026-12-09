@@ -33,6 +33,7 @@ function probeOf({ duration = 100, audio = {}, video = false, subtitles = 0, tag
 const fake = {
   exec: [] as string[][],
   probes: [] as string[][],
+  dirs: [] as string[],
   written: new Map<string, unknown>(),
   /** What ffprobe answers (set per test). */
   probe: probeOf() as unknown,
@@ -44,6 +45,7 @@ const fake = {
   reset() {
     fake.exec = [];
     fake.probes = [];
+    fake.dirs = [];
     fake.written = new Map();
     fake.files = new Map();
     fake.probe = probeOf();
@@ -87,6 +89,10 @@ function fakeRunFFmpegTask<T>(task: (context: FFmpegTaskContext) => Promise<T>, 
       return encoding === 'utf8' && typeof data !== 'string' ? new TextDecoder().decode(data) : data;
     },
     deleteFile: async () => true,
+    createDir: async (name: string) => {
+      fake.dirs.push(name);
+    },
+    deleteDir: async () => true,
   };
   return task({ ffmpeg: ffmpeg as never, tempFile: (ext) => `t${++n}${ext}` });
 }

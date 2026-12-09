@@ -30,6 +30,9 @@ export {
   needAudio,
   needVideo,
   readOutput,
+  fontFile,
+  withFontDir,
+  POSITIONS,
 };
 export type { MediaInfo, AudioInfo, VideoInfo, AudioPlan, VideoPlan, Job, FFmpegOptions };
 
@@ -329,6 +332,17 @@ async function runAudioFilter(
   }, run);
 }
 
+interface Spec {
+  filter?: string;
+  complex?: string;
+  /** Files already in the engine that come after the video as inputs 1, 2... */
+  inputs?: string[];
+  before?: string[];
+  reencodeAudio?: boolean;
+  noAudio?: boolean;
+  audioFilter?: string;
+}
+
 interface VideoJob {
   task: FFmpegTaskContext;
   inName: string;
@@ -344,20 +358,21 @@ async function runVideoFilter(
   input: File,
   run: FFmpegOptions | undefined,
   suffix: string,
-  build: (job: VideoJob) => { filter?: string; complex?: string; before?: string[]; reencodeAudio?: boolean; noAudio?: boolean; audioFilter?: string },
+  build: (job: VideoJob) => Spec | Promise<Spec>,
 ): Promise<File> {
   return runFFmpegTask(async (task) => {
     const inName = await stageInput(task, input, '.mp4');
     const info = await probeMedia(task.ffmpeg, task.tempFile, inName);
     needVideo(info);
     const plan = videoPlan(input.name);
-    const made = build({ task, inName, info, plan });
+    const made = await build({ task, inName, info, plan });
     const outName = task.tempFile(plan.ext);
     // WebM cannot hold AAC, so its sound is re-encoded whatever the tool does with it.
     const audio = made.noAudio ? ['-an'] : made.reencodeAudio || made.audioFilter || plan.ext === '.webm' ? [...(made.audioFilter ? ['-af', made.audioFilter] : []), ...plan.audio] : ['-c:a', 'copy'];
     await task.ffmpeg.exec([
       ...(made.before ?? []),
       '-i', inName,
+      ...(made.inputs ?? []).flatMap((name) => ['-i', name]),
       ...(made.complex ? ['-filter_complex', made.complex, '-map', '[v]', '-map', '0:a?'] : ['-vf', made.filter ?? evenFilter]),
       ...plan.video,
       ...audio,
@@ -372,3 +387,39 @@ const SNAPOTTER = 'https://github.com/snapotter-hq/SnapOtter/blob/8c438c33898148
 
 /** The `source` of a tool ported from SnapOtter's route file, pinned to the commit the code was copied from. */
 export const snapotter = (route: string) => ({ original: `${SNAPOTTER}/apps/api/src/routes/tools/${route}.ts`, license: 'AGPL-3.0' as const });
+
+/** Roboto Regular (already a dependency of Virki, as base64), decoded once and loaded only when a tool needs a font. */
+let font: Promise<Uint8Array> | undefined;
+function robotoBytes(): Promise<Uint8Array> {
+  font ??= import('roboto-base64').then((module) => {
+    const normal = (module as { normal?: string; default?: { normal: string } }).normal ?? (module as { default: { normal: string } }).default.normal;
+    const binary = atob(normal);
+    return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  });
+  return font;
+}
+
+/** A font file in the engine, for `drawtext` (the core has no system fonts). */
+async function fontFile(task: FFmpegTaskContext): Promise<string> {
+  const name = task.tempFile('.ttf');
+  await task.ffmpeg.writeFile(name, await robotoBytes());
+  return name;
+}
+
+/** A folder holding the font, for libass (`subtitles=...:fontsdir=`); the folder is removed afterwards. */
+async function withFontDir<T>(task: FFmpegTaskContext, body: (dir: string, family: string) => Promise<T>): Promise<T> {
+  const dir = `/vkfonts-${crypto.randomUUID()}`;
+  await task.ffmpeg.createDir(dir);
+  const file = `${dir}/Roboto.ttf`;
+  await task.ffmpeg.writeFile(file, await robotoBytes());
+  try {
+    return await body(dir, 'Roboto');
+  }
+  finally {
+    await task.ffmpeg.deleteFile(file).catch(() => {});
+    await task.ffmpeg.deleteDir(dir).catch(() => {});
+  }
+}
+
+/** The nine places a mark can go (top, middle or bottom; left, centre or right). */
+const POSITIONS = ['tl', 'tc', 'tr', 'l', 'c', 'r', 'bl', 'bc', 'br'] as const;
