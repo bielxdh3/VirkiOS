@@ -1,0 +1,144 @@
+# Operação: atualização, hardening, rollback, limites e plano de domínio
+
+Este documento descreve como manter o portal rodando no PC do dono. **Nada aqui foi executado como parte desta documentação**: os comandos são o procedimento previsto, a partir da leitura do `docker-compose.yml`, dos Dockerfiles e dos `nginx` do repo. O que for conferido de verdade deve ser registrado no PR da atualização.
+
+Documentos relacionados: [licenças de terceiros](licencas-terceiros.md), [limites de confiança](limites-de-confianca.md), [dependências](dependencias.md), [CDN e WASM](wasm-cdn.md).
+
+## 1. Como o portal é montado
+
+- `docker compose up -d --build` sobe 5 contêineres: `virki-os` (portal, nginx servindo o build do it-tools em `app/`) e os sub-apps `virki-bentopdf` (`/pdf/`), `virki-cyberchef` (`/cyberchef/`), `virki-omnitools` (`/omni/`) e `virki-whisper` (`/whisper/`).
+- Só o portal publica porta, e só em `127.0.0.1:${VIRKI_PORT:-8473}`. Os sub-apps ficam na rede interna do compose; o portal faz proxy por `apps/<nome>/nginx.conf` + `proxy.inc`.
+- Nenhum sub-app tem código-fonte no repo: cada `Dockerfile` busca um **commit fixado** do upstream e confere com `git rev-parse HEAD`. Nada é deployado fora deste PC.
+
+## 2. Processo de atualização, por upstream
+
+Regra comum: atualizar **um upstream por vez**, em um branch próprio, e abrir PR (com `/orcauditor review`). Antes de abrir o PR: conferir a licença do novo commit (a licença pode mudar entre versões; já aconteceu com `ua-parser-js` e `@ffmpeg/core`), reconstruir só o serviço afetado e abrir a ferramenta no navegador. Os sub-apps não têm teste automatizado no repo; registre no PR o que foi de fato conferido.
+
+### 2.1 Portal (fork it-tools)
+
+- Origem: `sharevb/it-tools`, branch `chore/all-my-stuffs`, base atual no [app/UPSTREAM.md](../app/UPSTREAM.md).
+- O código do fork está **copiado** em `app/` (diferente dos sub-apps), com as adaptações do Virki em `app/src/virki/` e em arquivos tocados por PRs anteriores.
+- Procedimento: comparar o commit base com o novo (`git diff <base>..<novo>` no clone do fork), trazer as mudanças para `app/`, resolver conflitos com as adaptações do Virki, atualizar `pnpm-lock.yaml` e o SHA em `app/UPSTREAM.md`. Conferir `pnpm typecheck`, `pnpm lint`, `pnpm exec vitest run` e `pnpm build` (os mesmos passos do CI, `.github/workflows/ci.yml`). Refazer o [inventário de dependências](dependencias.md) se o `package.json` mudou.
+- Cuidados: `docs/matriz-capacidades.md` tem a lista de ferramentas por fonte; ferramentas novas do fork podem duplicar sub-apps.
+
+### 2.2 CyberChef
+
+Ver "Atualizar para um novo commit" e "Rollback" em [apps/cyberchef/UPSTREAM.md](../apps/cyberchef/UPSTREAM.md). Resumo: trocar `CYBERCHEF_SHA`, `docker compose build cyberchef`, conferir `/cyberchef/` e `/cyberchef/LICENSE.txt`.
+
+### 2.3 BentoPDF
+
+1. Trocar `BENTOPDF_SHA` no `apps/bentopdf/Dockerfile` e o SHA em `apps/bentopdf/UPSTREAM.md`.
+2. As versões de PyMuPDF e Ghostscript WASM e do tesseract.js são **lidas do próprio SHA** (`cdn-version.ts`, `package-lock.json`). A do CoherentPDF está fixa no Dockerfile (`CPDF=2.5.5`): conferir contra `src/js/utils/wasm-provider.ts` do novo SHA e a licença (ver [licencas-terceiros.md](licencas-terceiros.md)).
+3. Conferir que o layout dos assets locais (`/pdf/wasm/...`) ainda corresponde ao de `scripts/prepare-airgap.sh` do upstream, e que o `nginx.conf` e os `security-headers*.conf` copiados do upstream continuam existindo.
+4. Regenerar o menu (`app/src/external-tools/bentopdf.json`, via `gen-menu.mjs`, ver o UPSTREAM) e o `docs/pdf-it-tools-vs-bentopdf.md`/matriz se houver ferramentas novas.
+5. Reconstruir: `docker compose build bentopdf && docker compose up -d bentopdf`. O `WASM_ORIGIN` é gravado no JS no build; se a porta ou o endereço de acesso mudar, é preciso reconstruir.
+
+### 2.4 OmniTools
+
+1. Trocar `OMNI_SHA` **nos dois lugares** do `apps/omnitools/Dockerfile` (estágios `source` e `build`) e em `UPSTREAM.md`.
+2. O `patch.mjs` exige que cada trecho a trocar exista **exatamente uma vez**: se o upstream mudou, o build falha de propósito. Ajuste o patch, não afrouxe a verificação.
+3. As versões dos assets locais (`FFMPEG_CORE_VERSION`, `PDFJS_VERSION`, `BIC_VERSION`, `GS_WASM_URL`/`GS_WASM_SHA256`) devem continuar iguais às URLs do código do novo SHA (ver "Versões que não estão fixadas" em [licencas-terceiros.md](licencas-terceiros.md)). Se o upstream trocar o `gs-worker.wasm`, o sha256 muda e o build falha; atualize só depois de conferir a origem.
+4. Regenerar `omnitools.json` com `gen-menu.mjs` e conferir `redirects.conf` contra `app/src/virki/omni/migrated.ts` (o teste `migrated.test.ts` confere os dois).
+5. Reconstruir: `docker compose build omnitools && docker compose up -d omnitools`.
+
+### 2.5 Whisper (whisper.cpp)
+
+1. Trocar `WHISPER_SHA` no `apps/whisper/Dockerfile` e em `UPSTREAM.md`; se o `emcmake` falhar, avaliar `EMSDK_IMAGE`.
+2. O único patch no HTML troca o prefixo do Hugging Face por `/whisper/models/`; o build falha se sobrar `huggingface.co` no `index.html`. Se o upstream mudou o formato do `index.html`, ajustar o `sed`.
+3. Modelos: `WHISPER_MODELS` (padrão `tiny base`) baixados no build, de `resolve/main`, sem checksum. Para trocar o conjunto: `docker compose build --build-arg WHISPER_MODELS="tiny base-q5_1" whisper`. Atualizar a tabela de pesos em [licencas-terceiros.md](licencas-terceiros.md).
+4. Reconstruir: `docker compose build whisper && docker compose up -d whisper`.
+
+### 2.6 MyIP (checklist de segurança)
+
+O MyIP **não é sub-app nem fork**: só o checklist foi adaptado, em `app/src/tools/security-checklist/`, a partir do commit `bca3c668bd3b7fbd11a6d062bee1a10eb1ee28cf` (AGPL-3.0, citado nos cabeçalhos de `security-checklist.service.ts` e `security-checklist.vue`).
+
+1. No repo `jason5ng32/MyIP`, comparar o commit atual com o novo nos arquivos `frontend/components/advanced-tools/SecurityChecklist.vue` e `locales/security-checklist/*.json`.
+2. Atualizar `data/en.json` e `data/pt-BR.json`, e as regras de contagem/filtro em `security-checklist.service.ts` se mudaram.
+3. Rodar, dentro de `app/`, `pnpm exec vitest run src/tools/security-checklist` (teste unitário existente) e atualizar o SHA nos dois cabeçalhos e na tabela de fontes de `docs/matriz-capacidades.md`.
+4. As calculadoras e consultas de rede do MyIP **não foram importadas**; classificadas em [estudos-servidor.md](estudos-servidor.md).
+
+## 3. Hardening: o que já existe
+
+Lido dos arquivos do repo; nada disso foi testado contra um scanner de segurança.
+
+| Item | Onde | Observação |
+|---|---|---|
+| Porta só em loopback | `docker-compose.yml` (`127.0.0.1:${VIRKI_PORT:-8473}:8080`) | Nada escuta em `0.0.0.0` do host. |
+| Sub-apps sem porta no host | `docker-compose.yml` | Só o portal alcança os sub-apps, pela rede interna. |
+| Contêineres só com arquivos estáticos | Dockerfiles dos 5 serviços | O estágio final é nginx servindo arquivos; não há backend de aplicação, banco de dados nem endpoint de upload. |
+| nginx sem root | imagens `nginx-unprivileged` | Escutam em 8080 como usuário `nginx`. |
+| COOP `same-origin` + COEP | `app/nginx.conf` (portal: `require-corp`), `apps/omnitools/site.conf` (`credentialless`), `apps/whisper/default.conf` (`require-corp` e `Cross-Origin-Resource-Policy same-origin`, com `always`), BentoPDF (próprios do upstream) | Necessário para `SharedArrayBuffer` (ffmpeg.wasm, whisper.wasm). No portal os `add_header` não usam `always`, então não saem em respostas de erro. |
+| Cabeçalhos duplicados evitados | `apps/*/proxy.inc` | Um `add_header` no `location` impede herdar os do portal. |
+| Montagem somente leitura | `docker-compose.yml` (`./apps:/etc/nginx/apps:ro`) | O portal só lê as configs dos sub-apps. |
+| Pacotes do sistema atualizados no build | `apk upgrade --no-cache` nos Dockerfiles | Torna o build **menos** reproduzível (ver [licenças-terceiros.md](licencas-terceiros.md#3-versões-que-não-estão-fixadas)). |
+| Código fixado | SHAs, `--frozen-lockfile`, sha256 do `gs-worker.wasm` | Evita mudar o código sem um commit. |
+| Telemetria desligada por padrão | `app/src/config.ts` (`VITE_TRACKER_ENABLED` padrão `false`) | O tracker do Plausible só liga se a variável e o domínio forem definidos no build. |
+| Sem workflow de deploy | `.github/workflows/ci.yml` | O CI só faz typecheck, lint, testes e build. |
+
+## 4. O que ainda falta no hardening
+
+**Pendente**: nada abaixo foi feito.
+
+- **CSP (Content-Security-Policy) não está ativa no portal.** A linha existe em `app/nginx.conf`, mas está **comentada**, junto de `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Permitted-Cross-Domain-Policies` e `Cross-Origin-Resource-Policy`. Só COOP e COEP estão ativos. A CSP comentada também é permissiva (`unsafe-inline`, `unsafe-eval`, `https:`), então ativá-la como está não restringiria as chamadas externas; uma CSP restrita exige antes hospedar localmente o que hoje vem de CDN (ver [wasm-cdn.md](wasm-cdn.md)).
+- Chamadas externas feitas **pelo navegador** continuam abertas: modelos do Hugging Face, dados de OCR e `@latest` de câmbio pelo jsDelivr, unpkg (Leaflet no CyberChef), `api.iconify.design` e iframe do GitHub no OmniTools, consultas DNS/RDAP de ferramentas do it-tools. Detalhes por sub-app em cada `UPSTREAM.md`.
+- Sem testes de isolamento, de CSP nem de cabeçalhos no CI.
+- Sem restrição de rede dos contêineres (nenhuma rede `internal`, nenhum bloqueio de saída): é o padrão do Docker.
+- Sem endurecimento do contêiner no `docker-compose.yml`: nada de `read_only: true`, `cap_drop`, `no-new-privileges`, limites de CPU/memória.
+- Imagens base por tag (não por digest), exceto o `node` do `app/Dockerfile`.
+- Sem HTTPS na origem: a porta é HTTP em loopback. WebCrypto, service worker e `SharedArrayBuffer` funcionam em `127.0.0.1` por ser contexto seguro; qualquer acesso por outro host exige HTTPS (ver seção 6).
+- O `app/public/tools-settings.json` padrão é `{}`: as 24 ferramentas do it-tools que dependem de servidor continuam visíveis (ver [estudos-servidor.md](estudos-servidor.md)).
+
+## 5. Rollback
+
+O repo usa **merge commit** (sem squash), então cada PR mergeado é um único commit de merge.
+
+1. Achar o merge: `git log --merges --oneline -n 20`.
+2. Reverter: `git revert -m 1 <merge-commit>` (o `-m 1` mantém a linha principal). Abrir PR com o revert, como qualquer mudança.
+3. Reconstruir **só o que mudou**: `docker compose build <serviço> && docker compose up -d <serviço>`; para o portal, `docker compose up -d --build virki-os` (o `virki-os` é o nome do serviço no compose). Para tudo: `docker compose up -d --build`.
+4. Conferir a ferramenta afetada no navegador.
+
+Pontos específicos:
+
+- **Sub-apps (CyberChef, BentoPDF, OmniTools, whisper)**: o rollback é voltar o SHA anterior (`git revert` da troca de SHA). O SHA antigo continua no histórico do Dockerfile. Para uma emergência local: `docker compose build --build-arg <NOME_DO_SHA>=<sha anterior> <serviço>`, depois registrar o mesmo valor no Dockerfile.
+- **Imagens**: o repo **não publica imagens em registry**; não há tag de imagem para puxar. Se a imagem anterior ainda estiver no cache do Docker, dá para reutilizá-la com `docker tag`, mas o caminho confiável é reconstruir a partir do SHA.
+- **Reprodutibilidade do rollback não é total**: `apk upgrade`, imagens base por tag e `resolve/main` do Hugging Face (ver [licenças-terceiros.md](licencas-terceiros.md#3-versões-que-não-estão-fixadas)) podem fazer a reconstrução diferir do que rodava antes. O código do upstream, esse sim, é idêntico.
+- **Parar tudo**: `docker compose down`. Os sub-apps não têm volumes nem estado: não há dados a restaurar. O estado do usuário (por exemplo o progresso do checklist) fica, em geral, no `localStorage` do navegador, não no servidor (não auditado ferramenta por ferramenta).
+
+## 6. Limites operacionais
+
+- **Máquina**: o build do BentoPDF e do OmniTools usa `NODE_OPTIONS=--max-old-space-size=3072` (até ~3 GB de heap de Node por build), e o do portal também compila um app grande. Evite reconstruir tudo em paralelo com outras cargas pesadas; reconstrua um serviço por vez.
+- **Disco**: imagens grandes. Referências já documentadas: modelos whisper `tiny` ~75 MiB e `base` ~142 MiB (cópias no contêiner), LibreOffice WASM do BentoPDF ~78 MB (`soffice.wasm.gz` + `soffice.data.gz`), `gs.wasm` do portal ~16 MB. Tamanho total das imagens **não foi medido**.
+- **Origem de acesso**: o BentoPDF grava `http://127.0.0.1:<porta>` no JS no build (`WASM_ORIGIN`) e seus workers exigem a mesma origem. Abrir o portal por outro endereço (por exemplo `localhost` em vez de `127.0.0.1`) faz os WASM do BentoPDF falharem. Mudar `VIRKI_PORT` exige reconstruir o `bentopdf`.
+- **Trailing slash**: os sub-apps usam caminhos relativos; `/cyberchef/` precisa da barra final (o portal redireciona `/cyberchef`).
+- **Memória e tempo no navegador**: tudo é processado no navegador do usuário; arquivos grandes de PDF, vídeo ou áudio, e a transcrição, dependem da RAM do aparelho. **Esses limites não foram medidos** (a medição da transcrição e dos testes de imagens reais continua pendente na issue #1).
+- **Rede de terceiros**: ferramentas que dependem de CDN ou de API externa não funcionam offline (ver [wasm-cdn.md](wasm-cdn.md)).
+- **Sem usuário, sem autenticação, sem armazenamento no servidor**: o portal não guarda arquivos nem contas.
+
+## 7. Plano de integração com o domínio `util.biel.dev.br`
+
+> **Isto é só um PLANO.** Nenhuma alteração de DNS, Cloudflare Tunnel, proxy reverso, certificado ou deploy foi feita nem está autorizada. Hoje tudo roda apenas em `127.0.0.1` no PC do dono. Executar qualquer parte deste plano depende de decisão e autorização explícitas do dono.
+
+### Pré-requisitos no código (não feitos)
+
+- O `WASM_ORIGIN` do BentoPDF (build arg do `docker-compose.yml`) hoje é `http://127.0.0.1:${VIRKI_PORT}`. Para servir em `https://util.biel.dev.br` seria preciso reconstruir o `bentopdf` com a origem pública (hoje o compose a deriva da porta, então haveria que torná-la configurável). Sem isso, os WASM do BentoPDF não carregam pelo domínio.
+- Decidir a CSP e os cabeçalhos pendentes (seção 4) antes de expor a terceiros.
+- Decidir como apontar para o código-fonte exato dos componentes AGPL (ver nota de AGPL em [licenças-terceiros.md](licencas-terceiros.md#nota-sobre-agpl)).
+- Decidir sobre as ferramentas de servidor visíveis por padrão e sobre as chamadas externas listadas na seção 4.
+
+### Opção A: Cloudflare Tunnel
+
+- `cloudflared` rodando no próprio PC, com um túnel nomeado que encaminha `util.biel.dev.br` para `http://127.0.0.1:8473`.
+- Vantagens: sem abrir porta no roteador, TLS no edge da Cloudflare, o compose continua publicando só em loopback.
+- Pontos de atenção: o PC precisa ficar ligado; o domínio precisa estar em uma zona Cloudflare; COOP/COEP do portal têm de passar intactos (não ativar nada na Cloudflare que reescreva esses cabeçalhos); considerar Cloudflare Access se o acesso não for público; credenciais do túnel nunca vão para o repo.
+
+### Opção B: proxy reverso próprio (Caddy, nginx ou Traefik) no PC
+
+- Proxy na máquina, com TLS (Let's Encrypt), encaminhando para `127.0.0.1:8473`; exige registro DNS `A/AAAA` e portas 80/443 abertas, IP público ou DDNS.
+- Pontos de atenção: manter COOP/COEP; adicionar HSTS no proxy; limites de tamanho e de tempo de requisição; superfície de ataque maior que na opção A.
+
+### Em qualquer opção
+
+- A origem pública precisa ser HTTPS (WebCrypto, service worker e `SharedArrayBuffer` exigem contexto seguro).
+- O compose continua publicando só em `127.0.0.1`; o proxy ou o túnel fica **na frente**, não no lugar.
+- Rollback do domínio: desligar o túnel ou o proxy volta o portal a ser só local; o rollback do código segue a seção 5.
+- Antes de qualquer exposição: CSP e cabeçalhos ativos e testados, `WASM_ORIGIN` ajustado, revisão das chamadas externas e decisão do dono por escrito na issue #1.
