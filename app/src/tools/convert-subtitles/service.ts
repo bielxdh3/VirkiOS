@@ -58,7 +58,7 @@ function formatTime(seconds: number, format: SubtitleFormat): string {
 
 function parseBlocks(text: string, header: RegExp | null): Cue[] {
   const cues: Cue[] = [];
-  for (const block of text.replace(header ?? /^$/, '').split(/\n{2,}/)) {
+  for (const block of (header ? text.replace(header, '') : text).split(/\n{2,}/)) {
     const lines = block.split('\n');
     const at = lines.findIndex((line) => line.includes('-->'));
     if (at < 0 || /^(NOTE|STYLE|REGION)\b/.test(lines[0])) {
@@ -144,12 +144,27 @@ Style: Default,Arial,16,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 `;
 
+/** Drops every `<...>` left over (an ASS line has no markup but its override codes). A scan, not a regex, so nothing half-removed stays. */
+function stripTags(text: string): string {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    // A "<" starts a tag only when a tag name, "/", "!", "?" or another "<" follows (so "a < b" is plain text).
+    if (text[i] === '<' && /[a-z/!?<]/i.test(text[i + 1] ?? '')) {
+      const close = text.indexOf('>', i);
+      if (close > i) {
+        i = close;
+      }
+      // A tag that never closes loses its "<" and keeps its text, so no "<script" is left in the line.
+    }
+    else {
+      out += text[i];
+    }
+  }
+  return out;
+}
+
 function toAss(text: string): string {
-  return text
-    .replace(/<([ibu])>/gi, '{\\$11}')
-    .replace(/<\/([ibu])>/gi, '{\\$10}')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n/g, '\\N');
+  return stripTags(text.replace(/<([ibu])>/gi, '{\\$11}').replace(/<\/([ibu])>/gi, '{\\$10}')).replace(/\n/g, '\\N');
 }
 
 function writeSubtitles(cues: Cue[], format: SubtitleFormat): string {

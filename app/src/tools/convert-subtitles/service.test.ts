@@ -44,10 +44,34 @@ describe('convertSubtitles', () => {
     ]);
   });
 
+  it('leaves no markup in an ASS line, even when tags are nested or unfinished', () => {
+    const ass = convertSubtitles('1\n00:00:01,000 --> 00:00:02,000\n<font color="red">Hi <<script>x</script>there <b>bold</b>\n', 'ass');
+    expect(ass).toContain(',,Hi xthere {\\b1}bold{\\b0}');
+    expect(ass).not.toMatch(/Dialogue:.*[<>]/);
+  });
+
   it('writes the time of each format', () => {
     expect(formatTime(3661.5, 'srt')).toBe('01:01:01,500');
     expect(formatTime(3661.5, 'vtt')).toBe('01:01:01.500');
     expect(formatTime(3661.5, 'ass')).toBe('1:01:01.50');
     expect(formatTime(59.999, 'ass')).toBe('0:01:00.00');
+  });
+});
+
+describe('markup in subtitle text (CodeQL: incomplete multi-character sanitization)', () => {
+  const dialogue = (text: string) => convertSubtitles('1\n00:00:01,000 --> 00:00:02,000\n' + text + '\n', 'ass').split('\n').find((l) => l.startsWith('Dialogue:'))!;
+
+  it('does not rebuild a tag from the pieces left after removing another', () => {
+    expect(dialogue('<scr<script>ipt>alert(1)')).not.toContain('<');
+  });
+
+  it('leaves no "<script" behind when the tag never closes', () => {
+    const line = dialogue('x <script src=evil');
+    expect(line).not.toMatch(/<\s*script/i);
+    expect(line).toContain('x script src=evil');
+  });
+
+  it('keeps a plain less-than and greater-than sign that is not a tag', () => {
+    expect(dialogue('a < b and 3 > 2')).toContain(',,a < b and 3 > 2');
   });
 });
