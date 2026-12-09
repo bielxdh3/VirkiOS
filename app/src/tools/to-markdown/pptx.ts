@@ -47,7 +47,7 @@ const LIST = /^ *(- |1\. )/;
 /** List lines stay on adjacent lines; plain paragraphs are separated by a blank line. */
 const joinLines = (lines: string[]) => lines.reduce((out, line, i) => (i === 0 ? line : `${out}${LIST.test(line) && LIST.test(lines[i - 1]) ? '\n' : '\n\n'}${line}`), '');
 
-const cell = (text: string) => text.replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
+const cell = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ').trim();
 
 function tableMarkdown(table: Element): string {
   const rows = all(table, A, 'tr').map((tr) => all(tr, A, 'tc').filter((tc) => tc.parentElement === tr).map((tc) => cell(bodyLines(tc).join(' '))));

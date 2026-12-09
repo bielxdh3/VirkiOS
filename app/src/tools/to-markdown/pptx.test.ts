@@ -38,4 +38,15 @@ describe('pptxToMarkdown', () => {
     await expect(pptxToMarkdown(new Blob(['not a zip']))).rejects.toThrow(BadPptxError);
     await expect(pptxToMarkdown(new Blob([await new JSZip().file('a.txt', 'x').generateAsync({ type: 'arraybuffer' })]))).rejects.toThrow(BadPptxError);
   });
+
+  it('escapes a backslash too, so a cell cannot end with a backslash that eats the next pipe', async () => {
+    const zip = new JSZip();
+    zip.file('ppt/presentation.xml', `<p:presentation ${NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>`);
+    zip.file('ppt/_rels/presentation.xml.rels', `<Relationships ${REL}><Relationship Id="rId1" Type="x/slide" Target="slides/slide1.xml"/></Relationships>`);
+    const tc = (t: string) => `<a:tc><a:txBody>${para(t)}</a:txBody></a:tc>`;
+    zip.file('ppt/slides/slide1.xml', slide(`<p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr>${tc('H1')}${tc('H2')}</a:tr><a:tr>${tc('a\\|b')}${tc('c\\')}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`));
+    const md = await pptxToMarkdown(new Blob([await zip.generateAsync({ type: 'arraybuffer' })]));
+    // Backslash doubled first, then the pipe escaped: the text a\|b becomes a\\\|b and c\ becomes c\\.
+    expect(md).toContain('| a\\\\\\|b | c\\\\ |');
+  });
 });
