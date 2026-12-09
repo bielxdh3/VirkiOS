@@ -26,6 +26,11 @@ async function read(file: File) {
 }
 
 describe('convertWithVips', () => {
+  it('keeps earlier dots in the original file name', async () => {
+    const out = (await convertWithVips(await sample('tiff', 'a.b'), { outputFormat: 'png', engine })) as File;
+    expect(out.name).toBe('a.b.png');
+  });
+
   for (const format of ['tiff', 'png'] as const) {
     it(`converts the sample to ${format} and the pixels survive`, async () => {
       const source = await sample(format === 'png' ? 'tiff' : 'png');
