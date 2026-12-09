@@ -1,0 +1,45 @@
+name: Sub-apps smoke
+
+# Builds the whole docker compose stack (portal + sub-apps) and requests every sub-app.
+# Runs only when the sub-apps or their wiring change, because the images take a while to build.
+on:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'app/nginx.conf'
+      - 'docker-compose.yml'
+      - 'scripts/smoke-subapps.sh'
+      - '.github/workflows/subapps.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: subapps-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Build and smoke-test the sub-apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+
+      - name: Wait for the portal
+        run: for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:8473/ && exit 0; sleep 2; done; exit 1
+
+      - name: Smoke test
+        run: sh scripts/smoke-subapps.sh http://127.0.0.1:8473
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down
