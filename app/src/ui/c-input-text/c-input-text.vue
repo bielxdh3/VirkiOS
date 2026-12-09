@@ -315,7 +315,7 @@ defineExpose({
           @paste="onPasteInputHtml"
         />
 
-        <c-button v-if="clearable && value" variant="text" circle size="small" @click="value = ''">
+        <c-button v-if="clearable && value" variant="text" circle size="small" :aria-label="t('inputText.clear')" @click="value = ''">
           <icon-mdi-close />
         </c-button>
 

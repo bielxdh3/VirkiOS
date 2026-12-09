@@ -12455,6 +12455,7 @@ spanCopyable:
 inputText:
   showPassword: Mostrar senha
   hidePassword: Ocultar senha
+  clear: Limpar
 inputCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!

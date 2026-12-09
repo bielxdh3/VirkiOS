@@ -72,6 +72,7 @@ spanCopyable:
 inputText:
   showPassword: Show password
   hidePassword: Hide password
+  clear: Clear
 inputCopyable:
   copy: Copy to clipboard
   copied: Copied!
