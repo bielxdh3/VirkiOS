@@ -10,7 +10,7 @@ export const tool = defineVkTool({
   keywords: ['csv', 'merge', 'join', 'juntar', 'unir', 'planilha', 'colunas'],
   source: { original: null, license: 'GPL-3.0' },
   accept: { mime: ['text/csv', 'text/plain', 'application/vnd.ms-excel'], ext: ['.csv', '.tsv', '.txt'] },
-  options: [{ kind: 'toggle', key: 'header', default: true }],
+  options: [{ kind: 'checkbox', key: 'header', default: true }],
   errors: ['empty'],
   run: async ({ id, files }, opts) => {
     try {

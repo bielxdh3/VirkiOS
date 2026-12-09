@@ -18,7 +18,9 @@ interface Line {
   y: number;
 }
 
-const BULLET = /^[•●▪■◦○·‣⁃*–—-]\s+/;
+// Only real bullet glyphs start a list: a dash or an asterisk opens ordinary lines too (Portuguese dialogue starts with
+// an em dash), and turning those into bullets would make a novel look like a list.
+const BULLET = /^[•●▪■◦○·‣⁃]\s+/;
 const NUMBERED = /^(\d{1,3}[.)])\s+/;
 
 /** Groups the items of one page into lines, top to bottom, left to right. */

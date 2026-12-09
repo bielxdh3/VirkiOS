@@ -92,7 +92,11 @@ describe('plainText', () => {
     expect(all).not.toMatch(/<scr/i);
   });
 
-  it('treats a document that is only a broken script tag as empty', async () => {
-    await expect(convertToEpub(new File(['<script'], 'e.html'))).rejects.toBeInstanceOf(EmptyDocumentError);
+  it('never makes a script element out of a broken script tag, and still refuses a document with nothing in it', async () => {
+    // An unclosed "<script" is just text for an HTML parser; what matters is that no script element comes out of it.
+    const out = await convertToEpub(new File(['<script'], 'e.html'));
+    const zip = await JSZip.loadAsync(await out.arrayBuffer());
+    expect(await zip.file('OEBPS/chapter1.xhtml')!.async('string')).not.toMatch(/<script/i);
+    await expect(convertToEpub(new File(['<script>alert(1)</script>'], 'e.html'))).rejects.toBeInstanceOf(EmptyDocumentError);
   });
 });

@@ -2,34 +2,65 @@
 // cutting the picture into pages and putting the pages in a PDF. The drawing itself is in render.ts.
 import sanitizeHtml from 'sanitize-html';
 import { PDFDocument } from 'pdf-lib';
+import { cleanCss, cleanDeclarations } from './css-clean';
 
 export const PAGE_WIDTH = 794; // A4 at 96 dpi, in CSS pixels
 export const PAGE_HEIGHT = 1123;
 
 const TAGS = sanitizeHtml.defaults.allowedTags.concat(['style', 'img', 'h1', 'h2', 'span', 'div', 'section', 'article', 'header', 'footer', 'main', 'nav', 'figure', 'figcaption', 'small', 'mark', 'u', 's', 'del', 'ins']);
 
-/** Keeps only CSS that loads nothing from outside: no @import and no url() except embedded data. */
-export function cleanCss(css: string): string {
-  return css
-    .replace(/@import[^;]*;?/gi, '')
-    .replace(/url\(\s*(['"]?)(?!data:image\/)[^)]*\1\s*\)/gi, 'none');
+/** The text of every <style> element, found by the HTML parser (sanitize-html keeps style text out of its text filter). */
+function styleText(html: string): string {
+  const onlyStyles = sanitizeHtml(html, {
+    allowedTags: ['style'],
+    allowedAttributes: {},
+    allowVulnerableTags: true,
+    nonTextTags: ['script', 'textarea', 'option'],
+    // Text outside <style> is dropped; the text inside it is not given to this filter, so it comes through as it is.
+    textFilter: () => '',
+  });
+  let css = '';
+  for (let at = onlyStyles.indexOf('<style>'); at >= 0;) {
+    const close = onlyStyles.indexOf('</style>', at);
+    if (close < 0) {
+      break;
+    }
+    css += `${onlyStyles.slice(at + '<style>'.length, close)}\n`;
+    at = onlyStyles.indexOf('<style>', close);
+  }
+  return css;
 }
 
 /** No scripts, frames, forms or links to load: only the HTML code itself, with embedded pictures allowed. */
 export function sanitizeForRender(html: string): string {
-  const clean = sanitizeHtml(html, {
-    allowedTags: TAGS,
+  const body = sanitizeHtml(html, {
+    allowedTags: TAGS.filter((tag) => tag !== 'style'),
     allowedAttributes: { '*': ['style', 'class', 'colspan', 'rowspan', 'align', 'width', 'height'], a: ['href'], img: ['src', 'alt', 'width', 'height'] },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowedSchemesByTag: { img: ['data'] },
     allowProtocolRelative: false,
-    allowVulnerableTags: true,
     transformTags: {
-      '*': (tagName, attribs) => (attribs.style ? { tagName, attribs: { ...attribs, style: cleanCss(attribs.style) } } : { tagName, attribs }),
+      '*': (tagName, attribs) => (attribs.style === undefined ? { tagName, attribs } : { tagName, attribs: { ...attribs, style: cleanDeclarations(attribs.style) } }),
     },
   });
-  // <style> blocks survive sanitize-html as they are; clean what is inside them.
-  return clean.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/gi, (_m, open: string, css: string, close: string) => `${open}${cleanCss(css)}${close}`);
+  // The page's own stylesheet is kept, reduced by css-clean.ts to plain rules that cannot load anything.
+  const css = cleanCss(styleText(html));
+  return css ? `<style>${css}</style>${body}` : body;
+}
+
+export { cleanCss };
+
+const MAX_CANVAS_SIDE = 32000;
+const MAX_CANVAS_PIXELS = 200_000_000;
+
+/**
+ * How much to magnify the page when drawing it: 2x for sharp text, less for a very tall page so the canvas stays
+ * inside what browsers can make (about 32000 px a side and a few hundred million pixels), never below 0.25.
+ */
+export function safeScale(height: number, width = PAGE_WIDTH): number {
+  const bySide = MAX_CANVAS_SIDE / Math.max(1, height);
+  const byArea = Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, height * width));
+  return Math.max(0.25, Math.min(2, bySide, byArea));
 }
 
 /** Cuts a tall picture into page-sized pieces (the last one may be shorter). */

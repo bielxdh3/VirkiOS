@@ -5,6 +5,7 @@ import JSZip from 'jszip';
 import mammoth from 'mammoth';
 import MarkdownIt from 'markdown-it';
 import sanitizeHtml from 'sanitize-html';
+import { readText } from '@/virki/kit/read-text';
 
 export class EmptyDocumentError extends Error {}
 export class UnreadableDocumentError extends Error {
@@ -27,8 +28,10 @@ const escapeXml = (text: string) => text.replace(NOT_XML, '').replace(/&/g, '&am
 
 const ALLOWED_TAGS = [
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
-  'blockquote', 'pre', 'code', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'sup', 'sub', 'div', 'span',
+  'blockquote', 'pre', 'code', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'sup', 'sub',
 ];
+// `div` and `span` are left out on purpose: their text and children stay, but a chapter heading wrapped in them is no
+// longer nested, so splitting at each h1 never cuts an element in two.
 
 /** Scripts, styles, forms, images and remote loads are dropped; the result is well-formed XHTML. */
 export function cleanToXhtml(html: string): string {
@@ -37,8 +40,9 @@ export function cleanToXhtml(html: string): string {
     allowedAttributes: { a: ['href'], td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'] },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowProtocolRelative: false,
-    nonTextTags: ['script', 'style', 'textarea', 'option', 'noscript'],
-    parser: { xmlMode: true, decodeEntities: true },
+    nonTextTags: ['script', 'style', 'textarea', 'option', 'noscript', 'title'],
+    // HTML mode (not XML): upper-case tags and unclosed paragraphs are understood, and void tags come out as `<br />`.
+    parser: { decodeEntities: true },
   }).trim();
 }
 
@@ -66,7 +70,7 @@ async function readAsHtml(file: File): Promise<string> {
       const nodeBuffer = (globalThis as { Buffer?: { from: (data: ArrayBuffer) => unknown } }).Buffer?.from(arrayBuffer);
       return (await mammoth.convertToHtml({ arrayBuffer, buffer: nodeBuffer } as unknown as Parameters<typeof mammoth.convertToHtml>[0])).value;
     }
-    const text = (await file.text()).replace(/^﻿/, '');
+    const text = await readText(file);
     if (/\.html?$/.test(name)) {
       return text;
     }
@@ -85,9 +89,27 @@ interface Chapter {
   body: string;
 }
 
-/** One chapter for each top-level h1; text before the first h1 becomes an introduction. */
+/** One chapter for each top-level h1 (an h1 inside another element never starts one); text before it is an introduction. */
 export function splitChapters(xhtml: string, introTitle: string): Chapter[] {
-  const pieces = xhtml.split(/(?=<h1[\s>])/).filter((p) => p.trim() !== '');
+  // `xhtml` is the sanitizer's own output, so its tags are balanced and a simple walk over the tags can follow the depth.
+  const tag = /<(\/?)([a-zA-Z][\w:-]*)[^>]*?(\/?)>/g;
+  const starts: number[] = [0];
+  let depth = 0;
+  for (let m = tag.exec(xhtml); m; m = tag.exec(xhtml)) {
+    const [, closing, name, selfClosing] = m;
+    if (closing) {
+      depth--;
+    }
+    else {
+      if (depth === 0 && name.toLowerCase() === 'h1' && m.index > 0) {
+        starts.push(m.index);
+      }
+      if (!selfClosing) {
+        depth++;
+      }
+    }
+  }
+  const pieces = starts.map((start, i) => xhtml.slice(start, starts[i + 1])).filter((p) => p.trim() !== '');
   return pieces.map((piece) => {
     const heading = /^<h1[^>]*>([\s\S]*?)<\/h1>/.exec(piece);
     const title = heading ? plainText(heading[1]) : '';
@@ -121,8 +143,10 @@ export async function convertToEpub(file: File, options: ToEpubOptions = {}): Pr
   const modified = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 
   const zip = new JSZip();
-  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
-  zip.file(
+  // No folder entries: EPUB readers and epubcheck only want the files.
+  const add = (name: string, data: string, options: { compression?: 'STORE' } = {}) => zip.file(name, data, { createFolders: false, ...options });
+  add('mimetype', 'application/epub+zip', { compression: 'STORE' });
+  add(
     'META-INF/container.xml',
     `<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -131,7 +155,7 @@ export async function convertToEpub(file: File, options: ToEpubOptions = {}): Pr
   </rootfiles>
 </container>`,
   );
-  zip.file(
+  add(
     'OEBPS/content.opf',
     `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="3.0">
@@ -151,7 +175,7 @@ export async function convertToEpub(file: File, options: ToEpubOptions = {}): Pr
   </spine>
 </package>`,
   );
-  zip.file(
+  add(
     'OEBPS/nav.xhtml',
     page(
       bookTitle,
@@ -164,7 +188,7 @@ export async function convertToEpub(file: File, options: ToEpubOptions = {}): Pr
     ),
   );
   chapters.forEach((chapter, i) => {
-    zip.file(`OEBPS/chapter${i + 1}.xhtml`, page(escapeXml(chapter.title), chapter.body, language));
+    add(`OEBPS/chapter${i + 1}.xhtml`, page(escapeXml(chapter.title), chapter.body, language));
   });
 
   const epub = await zip.generateAsync({ type: 'arraybuffer', mimeType: 'application/epub+zip' });

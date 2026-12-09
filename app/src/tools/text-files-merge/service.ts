@@ -1,12 +1,12 @@
 // Joins text files into one, in the order given.
-import { stripBom } from '../csv-split/csv';
+import { readText } from '@/virki/kit/read-text';
 
 export type TextSeparator = 'newline' | 'blank' | 'name' | 'none';
 
 const endLine = (text: string) => (text.endsWith('\n') ? text : `${text}\n`);
 
 export async function mergeTextFiles(files: File[], { separator }: { separator: TextSeparator }): Promise<File> {
-  const texts = await Promise.all(files.map(async (f) => stripBom(await f.text())));
+  const texts = await Promise.all(files.map(async (f) => readText(f)));
   let out: string;
   if (separator === 'none') {
     out = texts.join('');

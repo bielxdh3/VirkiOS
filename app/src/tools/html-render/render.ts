@@ -1,10 +1,9 @@
 // Browser adapter: draws the cleaned HTML off-screen in a sandboxed frame and turns it into a picture.
-import { PAGE_HEIGHT, PAGE_WIDTH, type PagePng, pageSlices, sanitizeForRender } from './service';
+import { PAGE_HEIGHT, PAGE_WIDTH, type PagePng, pageSlices, safeScale, sanitizeForRender } from './service';
 
-const SCALE = 2;
 const CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">';
 
-async function drawCanvas(html: string): Promise<HTMLCanvasElement> {
+async function drawCanvas(html: string): Promise<{ canvas: HTMLCanvasElement; scale: number }> {
   const domtoimage = (await import('dom-to-image-more')).default as unknown as { toCanvas: (node: Node, options: object) => Promise<HTMLCanvasElement> };
   const frame = document.createElement('iframe');
   // No allow-scripts: nothing inside can run.
@@ -20,7 +19,9 @@ async function drawCanvas(html: string): Promise<HTMLCanvasElement> {
     });
     const body = frame.contentDocument!.body;
     const height = Math.max(body.scrollHeight, 1);
-    return await domtoimage.toCanvas(body, { width: PAGE_WIDTH, height, scale: SCALE, bgcolor: '#ffffff' });
+    // A very tall page is drawn smaller so the canvas stays inside what the browser can make.
+    const scale = safeScale(height);
+    return { canvas: await domtoimage.toCanvas(body, { width: PAGE_WIDTH, height, scale, bgcolor: '#ffffff' }), scale };
   }
   finally {
     frame.remove();
@@ -30,13 +31,13 @@ async function drawCanvas(html: string): Promise<HTMLCanvasElement> {
 const toBlob = (canvas: HTMLCanvasElement) => new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'));
 
 export async function renderHtmlToPng(html: string): Promise<Blob> {
-  return toBlob(await drawCanvas(html));
+  return toBlob((await drawCanvas(html)).canvas);
 }
 
 export async function renderHtmlToPages(html: string): Promise<PagePng[]> {
-  const canvas = await drawCanvas(html);
+  const { canvas, scale } = await drawCanvas(html);
   const pages: PagePng[] = [];
-  for (const slice of pageSlices(canvas.height, PAGE_HEIGHT * SCALE)) {
+  for (const slice of pageSlices(canvas.height, PAGE_HEIGHT * scale)) {
     const part = document.createElement('canvas');
     part.width = canvas.width;
     part.height = slice.height;

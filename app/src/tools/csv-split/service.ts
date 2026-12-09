@@ -1,6 +1,7 @@
 // Splits a CSV into parts of N rows each, zipped. Records are copied as they are, so quoted fields stay untouched.
 import { strToU8, zipSync } from 'fflate';
-import { splitRecords } from './csv';
+import { hasUtf8Bom, readText } from '@/virki/kit/read-text';
+import { BOM, splitRecords } from './csv';
 
 export class EmptyCsvError extends Error {
   constructor() {
@@ -17,7 +18,9 @@ export interface SplitOptions {
 }
 
 export async function splitCsv(file: File, { rows, header }: SplitOptions): Promise<File | 'same'> {
-  const records = splitRecords(await file.text()).filter((r) => r.trim() !== '');
+  // A file that came with a BOM (Excel's UTF-8) keeps it in every part, or Excel would read the accents as ANSI.
+  const bom = hasUtf8Bom(new Uint8Array(await file.slice(0, 3).arrayBuffer()));
+  const records = splitRecords(await readText(file)).filter((r) => r.trim() !== '');
   if (records.length === 0) {
     throw new EmptyCsvError();
   }
@@ -31,7 +34,7 @@ export async function splitCsv(file: File, { rows, header }: SplitOptions): Prom
   const parts: Record<string, Uint8Array> = {};
   for (let i = 0, n = 1; i < body.length; i += size, n++) {
     const lines = [...head, ...body.slice(i, i + size)];
-    parts[`${base}-${n}.csv`] = strToU8(`${lines.join('\r\n')}\r\n`);
+    parts[`${base}-${n}.csv`] = strToU8(`${bom ? BOM : ''}${lines.join('\r\n')}\r\n`);
   }
   return new File([zipSync(parts)], `${base}-parts.zip`, { type: 'application/zip' });
 }

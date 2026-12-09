@@ -7,29 +7,61 @@ export { BOM, detectDelimiter, formatRecord, parseRecord, splitRecords, stripBom
 
 const stripBom = (text: string): string => (text.startsWith(BOM) ? text.slice(1) : text);
 
+const FIELD_STARTS = new Set(CANDIDATES);
+
+/**
+ * Walks the text and tells the visitor, for each character, whether it sits inside a quoted field. A quote only opens
+ * a field when it is the first character of one (RFC 4180), so the inch mark in `5" pipe` is plain text and cannot
+ * swallow the rest of the file.
+ */
+function walk(source: string, visit: (ch: string, inQuotes: boolean) => void) {
+  let inQuotes = false;
+  let atFieldStart = true;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (inQuotes) {
+      visit(ch, true);
+      if (ch === '"') {
+        if (source[i + 1] === '"') {
+          visit('"', true);
+          i++;
+        }
+        else {
+          inQuotes = false;
+        }
+      }
+      continue;
+    }
+    if (ch === '"' && atFieldStart) {
+      inQuotes = true;
+      atFieldStart = false;
+      visit(ch, true);
+      continue;
+    }
+    visit(ch, false);
+    atFieldStart = ch === '\n' || ch === '\r' || FIELD_STARTS.has(ch);
+  }
+}
+
 /** Cuts the text into raw records; a line break inside quotes does not end a record, and a blank last line is dropped. */
 function splitRecords(text: string): string[] {
   const source = stripBom(text);
   const records: string[] = [];
   let current = '';
-  let inQuotes = false;
-  for (let i = 0; i < source.length; i++) {
-    const ch = source[i];
-    if (ch === '"') {
-      inQuotes = !inQuotes;
-      current += ch;
-    }
-    else if (!inQuotes && (ch === '\n' || ch === '\r')) {
-      if (ch === '\r' && source[i + 1] === '\n') {
-        i++;
+  let lastWasCR = false;
+  walk(source, (ch, inQuotes) => {
+    if (!inQuotes && (ch === '\n' || ch === '\r')) {
+      // A CRLF pair is one line break.
+      if (!(ch === '\n' && lastWasCR)) {
+        records.push(current);
+        current = '';
       }
-      records.push(current);
-      current = '';
+      lastWasCR = ch === '\r';
+      return;
     }
-    else {
-      current += ch;
-    }
-  }
+    lastWasCR = false;
+    current += ch;
+  });
   if (current !== '') {
     records.push(current);
   }
@@ -40,15 +72,11 @@ function splitRecords(text: string): string[] {
 function detectDelimiter(sample: string): string {
   const first = splitRecords(sample)[0] ?? '';
   const counts = new Map(CANDIDATES.map((d) => [d, 0]));
-  let inQuotes = false;
-  for (const ch of first) {
-    if (ch === '"') {
-      inQuotes = !inQuotes;
-    }
-    else if (!inQuotes && counts.has(ch)) {
+  walk(first, (ch, inQuotes) => {
+    if (!inQuotes && counts.has(ch)) {
       counts.set(ch, counts.get(ch)! + 1);
     }
-  }
+  });
   let best = ',';
   for (const d of CANDIDATES) {
     if (counts.get(d)! > counts.get(best)!) {
@@ -78,7 +106,7 @@ function parseRecord(record: string, delimiter: string): string[] {
         current += ch;
       }
     }
-    else if (ch === '"') {
+    else if (ch === '"' && current === '') {
       inQuotes = true;
     }
     else if (ch === delimiter) {

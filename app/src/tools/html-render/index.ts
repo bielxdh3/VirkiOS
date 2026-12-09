@@ -1,5 +1,6 @@
 import Code from '~icons/tabler/code';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
+import { readText } from '@/virki/kit/read-text';
 import { pdfFromPages } from './service';
 
 export const tool = defineVkTool({
@@ -15,7 +16,7 @@ export const tool = defineVkTool({
   run: async ({ id, file }, opts) => {
     const base = file!.name.replace(/\.[^.]+$/, '');
     try {
-      const html = await file!.text();
+      const html = await readText(file!);
       const { renderHtmlToPages, renderHtmlToPng } = await import('./render');
       if (opts.output === 'pdf') {
         const pdf = await pdfFromPages(await renderHtmlToPages(html));

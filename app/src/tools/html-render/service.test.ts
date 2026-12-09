@@ -20,7 +20,8 @@ describe('sanitizeForRender', () => {
   it('removes remote loads from CSS', () => {
     const out = sanitizeForRender('<style>@import url(https://evil.test/a.css); p { background: url("https://evil.test/b.png"); color: red }</style><p style="background:url(http://evil.test/c.png);color:blue">x</p>');
     expect(out).not.toContain('evil.test');
-    expect(out).toContain('color: red');
+    // The cleaner rewrites rules in its own plain form, so only the declaration itself is compared.
+    expect(out).toMatch(/color:\s*red/);
     expect(out).toContain('color:blue');
   });
 

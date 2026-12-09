@@ -12,7 +12,7 @@ export const tool = defineVkTool({
   accept: { mime: ['text/csv', 'text/plain', 'application/vnd.ms-excel'], ext: ['.csv', '.tsv', '.txt'] },
   options: [
     { kind: 'number', key: 'rows', default: 1000, min: 1, step: 1 },
-    { kind: 'toggle', key: 'header', default: true },
+    { kind: 'checkbox', key: 'header', default: true },
   ],
   errors: ['empty'],
   run: async ({ id, file }, opts) => {
