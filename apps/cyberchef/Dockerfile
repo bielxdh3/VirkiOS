@@ -31,5 +31,8 @@ RUN apk upgrade --no-cache
 USER nginx
 # O build do CyberChef usa caminhos relativos (publicPath ""), entao funciona sob /cyberchef/
 COPY --chown=nginx:nginx --from=build /app/build/prod /usr/share/nginx/html/cyberchef
+# Texto da licenca Apache-2.0 do upstream, do mesmo SHA fixado, servido junto do app em /cyberchef/LICENSE.txt
+# (o upstream nao tem arquivo NOTICE; o build `grunt prod` nao copia a LICENSE para build/prod).
+COPY --chown=nginx:nginx --from=source /src/LICENSE /usr/share/nginx/html/cyberchef/LICENSE.txt
 EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]
