@@ -46,7 +46,7 @@ describe('dns-query service', () => {
 
   describe('queryDns', () => {
     it('asks the DoH endpoint with an encoded name and type', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ Status: 0 }));
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ Status: 0 }));
       vi.stubGlobal('fetch', fetchMock);
       await queryDns({ domain: 'exa mple.com', type: 'TXT' });
       expect(fetchMock).toHaveBeenCalledWith('https://cloudflare-dns.com/dns-query?name=exa%20mple.com&type=TXT', {
@@ -63,7 +63,7 @@ describe('dns-query service', () => {
   describe('queryAllDns', () => {
     it('merges answers, drops duplicates and ignores failed queries', async () => {
       const a = { name: 'a.com', type: 1, TTL: 10, data: '1.1.1.1' };
-      const fetchMock = vi.fn(async (url: string) => {
+      const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url) => {
         if (url.includes('type=A&') || url.endsWith('type=A')) {
           return jsonResponse({ Answer: [a] });
         }
