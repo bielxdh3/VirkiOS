@@ -4,7 +4,7 @@ import { num, pick } from '../_image-kit/options';
 import { runPixels } from '../_image-kit/raster';
 import { smartCrop } from './service';
 
-const RATIOS = ['1:1', '4:3', '3:2', '16:9', '4:5', '3:4', '2:3', '9:16', 'custom'] as const;
+const RATIOS = ['1x1', '4x3', '3x2', '16x9', '4x5', '3x4', '2x3', '9x16', 'custom'] as const;
 
 export const tool = defineVkTool({
   id: 'smart-crop',
@@ -17,7 +17,7 @@ export const tool = defineVkTool({
   live: true,
   errors: ['unreadable'],
   options: [
-    { kind: 'select', key: 'ratio', values: [...RATIOS], default: '1:1' },
+    { kind: 'select', key: 'ratio', values: [...RATIOS], default: '1x1' },
     { kind: 'number', key: 'outputWidth', unit: 'px', min: 0, max: 8000, default: 0 },
   ],
   advanced: [
@@ -32,7 +32,7 @@ export const tool = defineVkTool({
   ],
   run: (input, opts) => {
     const ratio = pick(opts.ratio, RATIOS);
-    const [rw, rh] = ratio === 'custom' ? [num(opts.ratioW, 1, 1, 100), num(opts.ratioH, 1, 1, 100)] : ratio.split(':').map(Number);
+    const [rw, rh] = ratio === 'custom' ? [num(opts.ratioW, 1, 1, 100), num(opts.ratioH, 1, 1, 100)] : ratio.split('x').map(Number);
     return runPixels(input, (px) => smartCrop(px, rw, rh, num(opts.outputWidth, 0, 0, 8000)), { suffix: '-smart' });
   },
 });
