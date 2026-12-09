@@ -234,6 +234,7 @@
     "file-type": "^22.0.1",
     "flatten-anything": "^4.0.2",
     "flexsearch": "^0.8.212",
+    "fonteditor-core": "2.6.3",
     "fuse.js": "^7.4.2",
     "gcoord": "^1.0.7",
     "generate-schema": "^2.6.0",

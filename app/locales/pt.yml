@@ -12346,6 +12346,114 @@ tools:
       bad-docx:
         what: "o Virki não conseguiu ler este arquivo do Word. Ele pode estar danificado, protegido por senha ou ser um .doc antigo."
         todo: "abra no Word, salve de novo como .docx e tente outra vez."
+  html-render:
+    title: "HTML para PDF ou imagem"
+    description: "Desenha o código HTML de uma página como PDF ou como imagem PNG. Só vale o código que está dentro do arquivo: páginas carregadas por link, scripts e imagens da internet não são suportados."
+    action: "Converter"
+    running: "Desenhando"
+    kind: "arquivo"
+    options:
+      output:
+        label: "Saída"
+        values:
+          png: "Imagem PNG"
+          pdf: "PDF"
+    errors:
+      render-failed:
+        what: "o Virki não conseguiu desenhar este HTML."
+        todo: "confira se o arquivo é uma página HTML com conteúdo próprio (sem links para outros arquivos) e tente de novo."
+  font-converter:
+    title: "Conversor de fontes"
+    description: "Converte fontes entre TTF, OTF, WOFF e WOFF2 (OTF pode ser aberta; o resultado é TTF, WOFF ou WOFF2). A fonte não sai do seu aparelho."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "fonte"
+    options:
+      outputFormat:
+        label: "Converter para"
+        values:
+          ttf: "TTF"
+          woff: "WOFF"
+          woff2: "WOFF2"
+    same:
+      what: "esta fonte já está no formato escolhido, então não há o que converter."
+      todo: "escolha outro formato de saída. Se era esse mesmo, o download entrega o original."
+    errors:
+      unreadable:
+        what: "o Virki não conseguiu ler esta fonte. Ela pode estar danificada ou em um formato sem suporte."
+        todo: "confira se é um arquivo TTF, OTF, WOFF ou WOFF2 e tente de novo."
+  pdf-to-markdown:
+    title: "PDF para Markdown"
+    description: "Transforma o texto de um PDF em um arquivo Markdown, mantendo títulos, listas e parágrafos. Funciona em PDFs cujo texto dá para selecionar."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    errors:
+      no-text:
+        what: "este PDF não tem texto para converter. Ele provavelmente é feito de imagens, como um documento escaneado."
+        todo: "passe antes pelo reconhecimento de texto (OCR de PDF) e depois converta o resultado, ou use um PDF cujo texto dá para selecionar."
+      bad-pdf:
+        what: "o Virki não conseguiu ler este PDF. Ele pode estar danificado ou incompleto."
+        todo: "abra o arquivo para conferir, baixe de novo ou escolha outro."
+  to-epub:
+    title: "Documento para EPUB"
+    description: "Transforma um arquivo Markdown, de texto, HTML ou Word em um livro digital (EPUB), com um capítulo para cada título principal."
+    intro: "Introdução"
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    errors:
+      empty:
+        what: "este documento não tem texto para colocar no livro."
+        todo: "confira se o arquivo não está vazio e tente de novo."
+      unreadable:
+        what: "o Virki não conseguiu ler este arquivo. Ele pode estar danificado ou ser um arquivo antigo do Word (.doc)."
+        todo: "abra no programa dele, salve de novo como .docx, .html ou .md e tente outra vez."
+  csv-split:
+    title: "Dividir CSV"
+    description: "Corta uma planilha CSV grande em arquivos menores, com o número de linhas que você escolher. Você recebe um ZIP com todas as partes."
+    action: "Dividir"
+    running: "Dividindo"
+    kind: "arquivo"
+    options:
+      rows:
+        label: "Linhas por parte"
+      header:
+        label: "A primeira linha é o cabeçalho (repetir em cada parte)"
+    same:
+      what: "esta tabela já cabe em uma parte só, então não há o que dividir."
+      todo: "escolha um número menor de linhas por parte. Se um arquivo só era o que você queria, o download entrega o original."
+    errors:
+      empty:
+        what: "este arquivo não tem nenhuma linha."
+        todo: "confira se é o arquivo CSV certo e tente de novo."
+  csv-merge:
+    title: "Juntar CSV"
+    description: "Junta várias planilhas CSV em uma só. Com cabeçalho, as colunas são combinadas pelo nome, mesmo em ordem diferente."
+    action: "Juntar"
+    running: "Juntando"
+    kind: "arquivo"
+    options:
+      header:
+        label: "A primeira linha é o cabeçalho (combinar colunas pelo nome)"
+    errors:
+      empty:
+        what: "todos estes arquivos estão vazios."
+        todo: "adicione arquivos CSV com pelo menos uma linha e tente de novo."
+  text-files-merge:
+    title: "Juntar arquivos de texto"
+    description: "Junta vários arquivos de texto em um só, na ordem da lista."
+    action: "Juntar"
+    running: "Juntando"
+    kind: "arquivo"
+    options:
+      separator:
+        label: "Entre os arquivos"
+        values:
+          newline: "Nova linha"
+          blank: "Linha em branco"
+          name: "Nome do arquivo"
+          none: "Nada"
   jxl-converter:
     title: "Converter JPEG XL"
     description: "Converte imagens PNG e JPG para JPEG XL (.jxl), o formato novo que gera arquivos menores, e JPEG XL de volta para PNG ou JPG."
