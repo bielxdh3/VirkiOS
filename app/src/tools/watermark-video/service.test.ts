@@ -27,7 +27,7 @@ describe('watermark-video', () => {
     fake.probe = probeOf({ video: {} });
     const r = await runTool('watermark-video', { file: media('a.mp4') }, { text: '50% off %{pts}', fontSize: 40, opacity: 25, color: '#ff0000', position: 'tl' }).result;
     expect(fake.written.get('t3.txt')).toBe('50% off %{pts}');
-    expect(fake.exec[0][3]).toMatch(/^drawtext=fontfile=t5\.ttf:textfile=t4\.txt:fontsize=40:fontcolor=0xff0000@0\.25:x=24:y=24:expansion=none,crop=/);
+    expect(fake.exec[0][3]).toMatch(/^drawtext=fontfile=t4\.ttf:textfile=t3\.txt:fontsize=40:fontcolor=0xff0000@0\.25:x=24:y=24:expansion=none,crop=/);
     expect(r).toMatchObject({ status: 'ok', name: 'a_watermarked.mp4' });
   });
 
