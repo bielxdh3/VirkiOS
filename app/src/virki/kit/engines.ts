@@ -29,7 +29,9 @@ const ENGINES: Record<EngineId, EngineInfo> = {
   ghostscript: { url: '/wasm/ghostscript/', bytes: 18 * MB },
   cpdf: { url: '/wasm/cpdf/', bytes: 3 * MB },
   qpdf: { url: '/wasm/qpdf/', bytes: 2 * MB },
-  libreoffice: { url: '/wasm/libreoffice/', bytes: 140 * MB },
+  // BentoPDF's own copy (apps/bentopdf serves it under /pdf/): the big file is the engine; the data file next to it
+  // (about 29 MB) is fetched with it by `kit/libreoffice`. `bytes` is the whole download.
+  libreoffice: { url: '/pdf/libreoffice-wasm/soffice.wasm.gz', bytes: 78 * MB },
   tesseract: { url: '/wasm/tesseract/', bytes: 16 * MB },
   ffmpeg: { url: ffmpegWasmURL, bytes: 32 * MB },
   // The official pandoc.wasm, put there by the Dockerfile (a Vite dev server needs the file copied to public/wasm/pandoc/).
@@ -44,11 +46,18 @@ function engineInfo(id: EngineId): EngineInfo {
   return ENGINES[id];
 }
 
-/** A wasm file starts with the bytes 00 61 73 6d; a server that answers a missing file with index.html does not. */
+/**
+ * A wasm file starts with the bytes 00 61 73 6d (a `.wasm.gz` one with the gzip bytes 1f 8b, or those of wasm when the
+ * server already unpacked it); a server that answers a missing file with index.html has neither.
+ */
 function looksRight(id: EngineId, bytes: Uint8Array): boolean {
   // Plain string work, not `new URL`: the address is only looked at for its ending (query and hash cut off).
-  const isWasm = ENGINES[id].url.split(/[?#]/)[0].endsWith('.wasm');
-  return !isWasm || (bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6D);
+  const path = ENGINES[id].url.split(/[?#]/)[0];
+  const isWasm = bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6D;
+  if (path.endsWith('.wasm.gz')) {
+    return isWasm || (bytes[0] === 0x1F && bytes[1] === 0x8B);
+  }
+  return !path.endsWith('.wasm') || isWasm;
 }
 
 async function fromBrowserCache(id: EngineId): Promise<Uint8Array | null> {

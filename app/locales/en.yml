@@ -14220,6 +14220,135 @@ tools:
         what: "Virki could not start the document converter. The problem is not your file."
         todo: "check your internet connection and try again. If it keeps failing, reload the page."
   # Virki port, batch F - end
+  # Virki port, batch L (office conversions, issue 57) - start
+  convert-document:
+    title: "Convert document"
+    description: "Converts Word, OpenDocument and Rich Text documents (DOC, DOCX, ODT, RTF) to PDF, Word or OpenDocument text. The first time you use it, Virki downloads the LibreOffice engine (about 78 MB). This download happens only once, and your files never leave your device."
+    action: "Convert"
+    running: "Converting"
+    kind: "document"
+    options:
+      to:
+        label: "Convert to"
+        values:
+          pdf: "PDF"
+          docx: "Word (DOCX)"
+          odt: "OpenDocument text (ODT)"
+    errors:
+      unknown-format:
+        what: "Virki cannot open this kind of file with this tool."
+        todo: "check the file ending and choose a file the tool lists. For PDF files use the PDF tools."
+      same-format:
+        what: "this file already is in the format you chose."
+        todo: "pick a different format in \"Convert to\"."
+      unsupported-pair:
+        what: "this kind of file cannot be saved in the format you chose (a spreadsheet as Word, for example)."
+        todo: "pick a format of the same kind: documents to document formats, spreadsheets to spreadsheet formats, presentations to presentation formats."
+      convert-failed:
+        what: "LibreOffice could not convert this file. It may be damaged, or use something LibreOffice does not support."
+        todo: "open the file to check it, save it again from the program that made it, and try again. Copy the technical details if you need help."
+      engine-failed:
+        what: "Virki could not start LibreOffice. The problem is not your file."
+        todo: "check your internet connection and try again. If it keeps failing, reload the page."
+  convert-presentation:
+    title: "Convert presentation"
+    description: "Converts PowerPoint and OpenDocument presentations (PPT, PPTX, ODP) to PDF or PowerPoint. The first time you use it, Virki downloads the LibreOffice engine (about 78 MB). This download happens only once, and your files never leave your device."
+    action: "Convert"
+    running: "Converting"
+    kind: "presentation"
+    options:
+      to:
+        label: "Convert to"
+        values:
+          pdf: "PDF"
+          pptx: "PowerPoint (PPTX)"
+    errors:
+      unknown-format:
+        what: "Virki cannot open this kind of file with this tool."
+        todo: "check the file ending and choose a file the tool lists. For PDF files use the PDF tools."
+      same-format:
+        what: "this file already is in the format you chose."
+        todo: "pick a different format in \"Convert to\"."
+      unsupported-pair:
+        what: "this kind of file cannot be saved in the format you chose (a spreadsheet as Word, for example)."
+        todo: "pick a format of the same kind: documents to document formats, spreadsheets to spreadsheet formats, presentations to presentation formats."
+      convert-failed:
+        what: "LibreOffice could not convert this file. It may be damaged, or use something LibreOffice does not support."
+        todo: "open the file to check it, save it again from the program that made it, and try again. Copy the technical details if you need help."
+      engine-failed:
+        what: "Virki could not start LibreOffice. The problem is not your file."
+        todo: "check your internet connection and try again. If it keeps failing, reload the page."
+  convert-spreadsheet:
+    title: "Convert spreadsheet"
+    description: "Converts Excel, OpenDocument and CSV spreadsheets (XLS, XLSX, ODS, CSV) to Excel, OpenDocument, CSV or PDF. Only the first sheet is saved as CSV. The first time you use it, Virki downloads the LibreOffice engine (about 78 MB). This download happens only once, and your files never leave your device."
+    action: "Convert"
+    running: "Converting"
+    kind: "spreadsheet"
+    options:
+      to:
+        label: "Convert to"
+        values:
+          xlsx: "Excel (XLSX)"
+          ods: "OpenDocument spreadsheet (ODS)"
+          csv: "CSV table"
+          pdf: "PDF"
+    errors:
+      unknown-format:
+        what: "Virki cannot open this kind of file with this tool."
+        todo: "check the file ending and choose a file the tool lists. For PDF files use the PDF tools."
+      same-format:
+        what: "this file already is in the format you chose."
+        todo: "pick a different format in \"Convert to\"."
+      unsupported-pair:
+        what: "this kind of file cannot be saved in the format you chose (a spreadsheet as Word, for example)."
+        todo: "pick a format of the same kind: documents to document formats, spreadsheets to spreadsheet formats, presentations to presentation formats."
+      convert-failed:
+        what: "LibreOffice could not convert this file. It may be damaged, or use something LibreOffice does not support."
+        todo: "open the file to check it, save it again from the program that made it, and try again. Copy the technical details if you need help."
+      engine-failed:
+        what: "Virki could not start LibreOffice. The problem is not your file."
+        todo: "check your internet connection and try again. If it keeps failing, reload the page."
+  libreoffice-converter:
+    title: "LibreOffice converter"
+    description: "Converts documents, spreadsheets and presentations between the formats LibreOffice knows: Word, Excel, PowerPoint, OpenDocument, RTF, HTML, text, CSV and PDF. The first time you use it, Virki downloads the LibreOffice engine (about 78 MB). This download happens only once, and your files never leave your device."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    options:
+      to:
+        label: "Convert to"
+        values:
+          pdf: "PDF"
+          docx: "Word (DOCX)"
+          doc: "Word 97-2003 (DOC)"
+          odt: "OpenDocument text (ODT)"
+          rtf: "Rich Text (RTF)"
+          txt: "Plain text (TXT)"
+          html: "Web page (HTML)"
+          xlsx: "Excel (XLSX)"
+          xls: "Excel 97-2003 (XLS)"
+          ods: "OpenDocument spreadsheet (ODS)"
+          csv: "CSV table"
+          pptx: "PowerPoint (PPTX)"
+          ppt: "PowerPoint 97-2003 (PPT)"
+          odp: "OpenDocument presentation (ODP)"
+    errors:
+      unknown-format:
+        what: "Virki cannot open this kind of file with this tool."
+        todo: "check the file ending and choose a file the tool lists. For PDF files use the PDF tools."
+      same-format:
+        what: "this file already is in the format you chose."
+        todo: "pick a different format in \"Convert to\"."
+      unsupported-pair:
+        what: "this kind of file cannot be saved in the format you chose (a spreadsheet as Word, for example)."
+        todo: "pick a format of the same kind: documents to document formats, spreadsheets to spreadsheet formats, presentations to presentation formats."
+      convert-failed:
+        what: "LibreOffice could not convert this file. It may be damaged, or use something LibreOffice does not support."
+        todo: "open the file to check it, save it again from the program that made it, and try again. Copy the technical details if you need help."
+      engine-failed:
+        what: "Virki could not start LibreOffice. The problem is not your file."
+        todo: "check your internet connection and try again. If it keeps failing, reload the page."
+  # Virki port, batch L - end
   # Task 8
   audio-converter:
     title: "Convert audio"

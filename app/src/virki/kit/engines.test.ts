@@ -20,13 +20,30 @@ describe('engines', () => {
     for (const info of Object.values(ENGINES)) {
       expect(info.bytes).toBeGreaterThan(0);
     }
-    const registeredOnly = Object.entries(ENGINES).filter(([id]) => id !== 'ffmpeg' && id !== 'pandoc');
+    // LibreOffice is BentoPDF's own copy, served by the portal under /pdf/ (see its own test below).
+    const registeredOnly = Object.entries(ENGINES).filter(([id]) => id !== 'ffmpeg' && id !== 'pandoc' && id !== 'libreoffice');
     expect(registeredOnly.map(([, info]) => info.url)).toEqual(registeredOnly.map(([id]) => `/wasm/${id}/`));
   });
 
   it('points ffmpeg at the core the app itself ships, the same file the runner loads', () => {
     expect(ENGINES.ffmpeg.url).toBe(wasmURL);
     expect(ENGINES.ffmpeg.url).toMatch(/ffmpeg-core\.wasm$/);
+  });
+
+  it('points libreoffice at the copy BentoPDF already serves, so the portal keeps one engine', () => {
+    expect(ENGINES.libreoffice.url).toBe('/pdf/libreoffice-wasm/soffice.wasm.gz');
+  });
+
+  it('accepts the gzipped LibreOffice file (or wasm, when the server unpacked it) and refuses a page', async () => {
+    vi.stubGlobal('caches', undefined);
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response(stream([[0x1F, 0x8B, 8, 0]]))));
+    expect([...(await loadEngine('libreoffice'))]).toEqual([0x1F, 0x8B, 8, 0]);
+    clearEngineCache();
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response(stream([[0, 97, 115, 109]]))));
+    expect([...(await loadEngine('libreoffice'))]).toEqual([0, 97, 115, 109]);
+    clearEngineCache();
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response('<!doctype html>')));
+    await expect(loadEngine('libreoffice')).rejects.toThrow('engine-libreoffice-invalid');
   });
 
   it('downloads again in a browser that had cached index.html as the ffmpeg engine', async () => {

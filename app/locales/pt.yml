@@ -14377,6 +14377,135 @@ tools:
         what: "o Virki não conseguiu iniciar o conversor de documentos. O problema não é o seu arquivo."
         todo: "confira sua conexão com a internet e tente de novo. Se continuar falhando, recarregue a página."
   # Virki port, batch F - end
+  # Virki port, batch L (office conversions, issue 57) - start
+  convert-document:
+    title: "Converter documento"
+    description: "Converte documentos do Word, do OpenDocument e Rich Text (DOC, DOCX, ODT, RTF) para PDF, Word ou texto OpenDocument. Na primeira vez que você usar, o Virki baixa o motor do LibreOffice (cerca de 78 MB). Esse download acontece uma única vez, e seus arquivos nunca saem do seu dispositivo."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "documento"
+    options:
+      to:
+        label: "Converter para"
+        values:
+          pdf: "PDF"
+          docx: "Word (DOCX)"
+          odt: "Texto OpenDocument (ODT)"
+    errors:
+      unknown-format:
+        what: "o Virki não consegue abrir este tipo de arquivo com esta ferramenta."
+        todo: "confira a terminação do arquivo e escolha um tipo que a ferramenta aceita. Para PDF use as ferramentas de PDF."
+      same-format:
+        what: "este arquivo já está no formato escolhido."
+        todo: "escolha outro formato em \"Converter para\"."
+      unsupported-pair:
+        what: "este tipo de arquivo não pode ser salvo no formato escolhido (uma planilha como Word, por exemplo)."
+        todo: "escolha um formato do mesmo tipo: documentos para formatos de documento, planilhas para formatos de planilha, apresentações para formatos de apresentação."
+      convert-failed:
+        what: "o LibreOffice não conseguiu converter este arquivo. Ele pode estar danificado ou usar algo que o LibreOffice não suporta."
+        todo: "abra o arquivo para conferir, salve de novo no programa que o criou e tente outra vez. Copie os detalhes técnicos se precisar de ajuda."
+      engine-failed:
+        what: "o Virki não conseguiu iniciar o LibreOffice. O problema não é o seu arquivo."
+        todo: "confira sua conexão com a internet e tente de novo. Se continuar falhando, recarregue a página."
+  convert-presentation:
+    title: "Converter apresentação"
+    description: "Converte apresentações do PowerPoint e do OpenDocument (PPT, PPTX, ODP) para PDF ou PowerPoint. Na primeira vez que você usar, o Virki baixa o motor do LibreOffice (cerca de 78 MB). Esse download acontece uma única vez, e seus arquivos nunca saem do seu dispositivo."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "apresentação"
+    options:
+      to:
+        label: "Converter para"
+        values:
+          pdf: "PDF"
+          pptx: "PowerPoint (PPTX)"
+    errors:
+      unknown-format:
+        what: "o Virki não consegue abrir este tipo de arquivo com esta ferramenta."
+        todo: "confira a terminação do arquivo e escolha um tipo que a ferramenta aceita. Para PDF use as ferramentas de PDF."
+      same-format:
+        what: "este arquivo já está no formato escolhido."
+        todo: "escolha outro formato em \"Converter para\"."
+      unsupported-pair:
+        what: "este tipo de arquivo não pode ser salvo no formato escolhido (uma planilha como Word, por exemplo)."
+        todo: "escolha um formato do mesmo tipo: documentos para formatos de documento, planilhas para formatos de planilha, apresentações para formatos de apresentação."
+      convert-failed:
+        what: "o LibreOffice não conseguiu converter este arquivo. Ele pode estar danificado ou usar algo que o LibreOffice não suporta."
+        todo: "abra o arquivo para conferir, salve de novo no programa que o criou e tente outra vez. Copie os detalhes técnicos se precisar de ajuda."
+      engine-failed:
+        what: "o Virki não conseguiu iniciar o LibreOffice. O problema não é o seu arquivo."
+        todo: "confira sua conexão com a internet e tente de novo. Se continuar falhando, recarregue a página."
+  convert-spreadsheet:
+    title: "Converter planilha"
+    description: "Converte planilhas do Excel, do OpenDocument e CSV (XLS, XLSX, ODS, CSV) para Excel, OpenDocument, CSV ou PDF. No CSV só a primeira aba é salva. Na primeira vez que você usar, o Virki baixa o motor do LibreOffice (cerca de 78 MB). Esse download acontece uma única vez, e seus arquivos nunca saem do seu dispositivo."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "planilha"
+    options:
+      to:
+        label: "Converter para"
+        values:
+          xlsx: "Excel (XLSX)"
+          ods: "Planilha OpenDocument (ODS)"
+          csv: "Tabela CSV"
+          pdf: "PDF"
+    errors:
+      unknown-format:
+        what: "o Virki não consegue abrir este tipo de arquivo com esta ferramenta."
+        todo: "confira a terminação do arquivo e escolha um tipo que a ferramenta aceita. Para PDF use as ferramentas de PDF."
+      same-format:
+        what: "este arquivo já está no formato escolhido."
+        todo: "escolha outro formato em \"Converter para\"."
+      unsupported-pair:
+        what: "este tipo de arquivo não pode ser salvo no formato escolhido (uma planilha como Word, por exemplo)."
+        todo: "escolha um formato do mesmo tipo: documentos para formatos de documento, planilhas para formatos de planilha, apresentações para formatos de apresentação."
+      convert-failed:
+        what: "o LibreOffice não conseguiu converter este arquivo. Ele pode estar danificado ou usar algo que o LibreOffice não suporta."
+        todo: "abra o arquivo para conferir, salve de novo no programa que o criou e tente outra vez. Copie os detalhes técnicos se precisar de ajuda."
+      engine-failed:
+        what: "o Virki não conseguiu iniciar o LibreOffice. O problema não é o seu arquivo."
+        todo: "confira sua conexão com a internet e tente de novo. Se continuar falhando, recarregue a página."
+  libreoffice-converter:
+    title: "Conversor LibreOffice"
+    description: "Converte documentos, planilhas e apresentações entre os formatos que o LibreOffice conhece: Word, Excel, PowerPoint, OpenDocument, RTF, HTML, texto, CSV e PDF. Na primeira vez que você usar, o Virki baixa o motor do LibreOffice (cerca de 78 MB). Esse download acontece uma única vez, e seus arquivos nunca saem do seu dispositivo."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "arquivo"
+    options:
+      to:
+        label: "Converter para"
+        values:
+          pdf: "PDF"
+          docx: "Word (DOCX)"
+          doc: "Word 97-2003 (DOC)"
+          odt: "Texto OpenDocument (ODT)"
+          rtf: "Rich Text (RTF)"
+          txt: "Texto simples (TXT)"
+          html: "Página da web (HTML)"
+          xlsx: "Excel (XLSX)"
+          xls: "Excel 97-2003 (XLS)"
+          ods: "Planilha OpenDocument (ODS)"
+          csv: "Tabela CSV"
+          pptx: "PowerPoint (PPTX)"
+          ppt: "PowerPoint 97-2003 (PPT)"
+          odp: "Apresentação OpenDocument (ODP)"
+    errors:
+      unknown-format:
+        what: "o Virki não consegue abrir este tipo de arquivo com esta ferramenta."
+        todo: "confira a terminação do arquivo e escolha um tipo que a ferramenta aceita. Para PDF use as ferramentas de PDF."
+      same-format:
+        what: "este arquivo já está no formato escolhido."
+        todo: "escolha outro formato em \"Converter para\"."
+      unsupported-pair:
+        what: "este tipo de arquivo não pode ser salvo no formato escolhido (uma planilha como Word, por exemplo)."
+        todo: "escolha um formato do mesmo tipo: documentos para formatos de documento, planilhas para formatos de planilha, apresentações para formatos de apresentação."
+      convert-failed:
+        what: "o LibreOffice não conseguiu converter este arquivo. Ele pode estar danificado ou usar algo que o LibreOffice não suporta."
+        todo: "abra o arquivo para conferir, salve de novo no programa que o criou e tente outra vez. Copie os detalhes técnicos se precisar de ajuda."
+      engine-failed:
+        what: "o Virki não conseguiu iniciar o LibreOffice. O problema não é o seu arquivo."
+        todo: "confira sua conexão com a internet e tente de novo. Se continuar falhando, recarregue a página."
+  # Virki port, batch L - end
   # Task 8
   audio-converter:
     title: "Converter áudio"

@@ -440,6 +440,9 @@ importers:
       '@lezer/highlight':
         specifier: ^1.2.3
         version: 1.2.3
+      '@matbee/libreoffice-converter':
+        specifier: 2.6.0
+        version: 2.6.0(jszip@3.10.1)(sharp@0.35.5(@types/node@24.13.3))
       '@mdit/plugin-align':
         specifier: ^0.16.0
         version: 0.16.0(markdown-it@14.3.3)
@@ -3650,6 +3653,18 @@ packages:
 
   '@marijn/find-cluster-break@1.0.3':
     resolution: {integrity: sha512-FY+MKLBoTsLNJF/eLWaOsXGdz6uh3Iu1axjPf6TUq92IYumcTcXWHoS747JARLkcdlJ/Waiaxc5wQfFO8jC6NA==}
+
+  '@matbee/libreoffice-converter@2.6.0':
+    resolution: {integrity: sha512-Xoxp1/KGKt3tfDSDHZQJJaJu6XRiSTGBN0PaaN9XfZDlzweVZkChgipN2PujnwJshgGGuejP82PF3wQqC1ntxg==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      jszip: '>=3.0.0'
+      sharp: 0.35.5
+    peerDependenciesMeta:
+      jszip:
+        optional: true
+      sharp:
+        optional: true
 
   '@mdit-vue/plugin-component@3.0.2':
     resolution: {integrity: sha512-Fu53MajrZMOAjOIPGMTdTXgHLgGU9KwTqKtYc6WNYtFZNKw04euSfJ/zFg8eBY/2MlciVngkF7Gyc2IL7e8Bsw==}
@@ -14861,6 +14876,13 @@ snapshots:
       vue: 3.5.39(typescript@6.0.3)
 
   '@marijn/find-cluster-break@1.0.3': {}
+
+  '@matbee/libreoffice-converter@2.6.0(jszip@3.10.1)(sharp@0.35.5(@types/node@24.13.3))':
+    dependencies:
+      zod: 4.6.6
+    optionalDependencies:
+      jszip: 3.10.1
+      sharp: 0.35.5(@types/node@24.13.3)
 
   '@mdit-vue/plugin-component@3.0.2':
     dependencies:
