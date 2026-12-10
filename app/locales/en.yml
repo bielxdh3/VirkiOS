@@ -12799,6 +12799,55 @@ tools:
       tolerance:
         label: "Tolerance (%)"
         hint: "The higher it is, the more similar shades disappear."
+  # gaps-a begin
+  object-eraser:
+    title: "Object eraser"
+    description: "Removes an unwanted object, person or mark from a photo and fills the space to match what is around it. Mark the area with the box. The AI model downloads once, the first time you use it (about 208 MB), and stays on your device. Works best on small objects over a simple background."
+    action: "Erase the marked area"
+    running: "Erasing (the first time it also downloads the model)"
+    kind: "image"
+    options:
+      grow:
+        label: "Extra room around the box"
+        hint: "Higher also erases the edge and the shadow of the object."
+      feather:
+        label: "Soft edge"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-area:
+        what: "no area was marked."
+        todo: "move and resize the box over the object you want to erase."
+      area-too-big:
+        what: "the marked area is bigger than the part of the picture the eraser can work on at once, so it would only be erased in part."
+        todo: "mark a smaller area (one object at a time) and try again."
+      model-failed:
+        what: "the AI model could not run."
+        todo: "check your internet connection for the first download (about 208 MB) and try again. If it keeps failing, close other tabs to free memory."
+  remove-gif-background:
+    title: "Remove GIF background"
+    description: "Removes the background of every frame of an animated GIF and leaves it see-through. The cut-out model downloads once (about 45 MB) and stays on your device. Each frame takes a moment: GIFs with up to 120 frames. @:vkParts.rmbg.nonCommercial"
+    action: "Remove the background"
+    running: "Removing the background, frame by frame"
+    kind: "GIF"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      too-many-frames:
+        what: "this GIF has more than 120 frames."
+        todo: "cut it shorter first with the GIF tools, then try again."
+      model-failed:
+        what: "something went wrong while removing the background."
+        todo: "check your internet connection for the first model download and try again. If it keeps failing, close other tabs to free memory."
+  # gaps-a end
   video-crop:
     title: "Crop video"
     description: "Trims the edges of the video and keeps only the area you mark. The result is an MP4."
@@ -13448,6 +13497,8 @@ toasts:
   close: Close notice
 vkParts:
   privacy: Processed on your device
+  rmbg:
+    nonCommercial: "RMBG-1.4 is available for non-commercial use only. Commercial use requires a separate agreement with BRIA."
   why:
     what: "What happened:"
     todo: "What to do:"

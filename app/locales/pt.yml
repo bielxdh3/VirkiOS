@@ -12956,6 +12956,55 @@ tools:
       tolerance:
         label: "Tolerância (%)"
         hint: "Quanto maior, mais tons parecidos somem."
+  # gaps-a begin
+  object-eraser:
+    title: "Borracha de objetos"
+    description: "Remove da foto um objeto, uma pessoa ou uma marca que você não quer e preenche o espaço combinando com o que está em volta. Marque a área com a caixa. O modelo de IA é baixado na primeira vez (cerca de 208 MB) e fica guardado no seu aparelho. Funciona melhor com objetos pequenos sobre um fundo simples."
+    action: "Apagar a área marcada"
+    running: "Apagando (na primeira vez também baixa o modelo)"
+    kind: "imagem"
+    options:
+      grow:
+        label: "Folga em volta da caixa"
+        hint: "Mais alto também apaga a borda e a sombra do objeto."
+      feather:
+        label: "Borda suave"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-area:
+        what: "nenhuma área foi marcada."
+        todo: "mova e ajuste a caixa sobre o objeto que você quer apagar."
+      area-too-big:
+        what: "a área marcada é maior do que a parte da imagem que o apagador consegue tratar de uma vez, então só seria apagada em parte."
+        todo: "marque uma área menor (um objeto de cada vez) e tente de novo."
+      model-failed:
+        what: "o modelo de IA não conseguiu rodar."
+        todo: "confira sua internet para o primeiro download (cerca de 208 MB) e tente de novo. Se continuar falhando, feche outras abas para liberar memória."
+  remove-gif-background:
+    title: "Remover fundo de GIF"
+    description: "Remove o fundo de cada quadro de um GIF animado e deixa transparente. O modelo de recorte é baixado uma vez (cerca de 45 MB) e fica guardado no seu aparelho. O processamento de cada quadro leva um momento; funciona com GIFs de até 120 quadros. @:vkParts.rmbg.nonCommercial"
+    action: "Remover o fundo"
+    running: "Removendo o fundo, quadro a quadro"
+    kind: "GIF"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      too-many-frames:
+        what: "este GIF tem mais de 120 quadros."
+        todo: "corte um trecho menor primeiro com as ferramentas de GIF e tente de novo."
+      model-failed:
+        what: "algo deu errado ao remover o fundo."
+        todo: "confira sua internet para o primeiro download do modelo e tente de novo. Se continuar falhando, feche outras abas para liberar memória."
+  # gaps-a end
   video-crop:
     title: "Recortar vídeo"
     description: "Corta as bordas do vídeo e guarda só a área que você marcar. O resultado é um MP4."
@@ -13628,6 +13677,8 @@ toasts:
   close: Fechar aviso
 vkParts:
   privacy: Processado no seu aparelho
+  rmbg:
+    nonCommercial: "O RMBG-1.4 está disponível apenas para uso não comercial. O uso comercial exige um acordo à parte com a BRIA."
   why:
     what: "O que aconteceu:"
     todo: "O que fazer:"
