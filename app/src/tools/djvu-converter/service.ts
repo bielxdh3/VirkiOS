@@ -35,8 +35,12 @@ export interface ConvertDjvuOptions {
   output: DjvuOutput;
   /** Resolution the pages are drawn at. */
   dpi: number;
-  /** The wasm bytes, for Node; the browser loads its own bundled copy. */
-  wasm?: Uint8Array;
+  /**
+   * Where the engine (djvu_rs_bg.wasm) is: its address in the browser, or the bytes in Node. Always given by the caller:
+   * the package finds its own file with `new URL(..., import.meta.url)`, which comes out as `undefined` once the
+   * development server pre-bundles it.
+   */
+  wasm?: string | Uint8Array;
   signal?: AbortSignal;
   progress?: (fraction: number) => void;
 }

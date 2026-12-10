@@ -1,4 +1,7 @@
 import Book from '~icons/tabler/book';
+import { wasmSimd128Supported } from 'djvu-rs';
+import scalarWasm from '../../../node_modules/djvu-rs/scalar/djvu_rs_bg.wasm?url';
+import simdWasm from '../../../node_modules/djvu-rs/simd128/djvu_rs_bg.wasm?url';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { EngineLoadError, PageTooBigError, UnreadableDjvuError, convertDjvu } from './service';
 import type { DjvuOutput } from './service';
@@ -18,7 +21,7 @@ export const tool = defineVkTool({
   errors: ['unreadable', 'too-big', 'engine'],
   run: async ({ id, file }, opts, ctx) => {
     try {
-      const out = await convertDjvu(file!, { output: opts.output as DjvuOutput, dpi: Number(opts.dpi) || 150, signal: ctx.signal, progress: ctx.progress });
+      const out = await convertDjvu(file!, { output: opts.output as DjvuOutput, dpi: Number(opts.dpi) || 150, wasm: wasmSimd128Supported() ? simdWasm : scalarWasm, signal: ctx.signal, progress: ctx.progress });
       return { id, status: 'ok', blob: out, name: out.name };
     }
     catch (error) {
