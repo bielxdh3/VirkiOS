@@ -12237,7 +12237,7 @@ tools:
         what: "Virki stopped this file after two minutes because it kept running without finishing. It may contain an endless loop or be too big."
         todo: "try a smaller file, or export it again as a PDF from the program that made it."
   svg-to-pdf:
-    title: "SVG to PDF"
+    title: "SVG to PDF (vector)"
     description: "Turns an SVG drawing into a PDF that stays sharp at any size, because text and shapes are kept as vectors. Scripts and pictures from the internet inside the SVG are ignored."
     action: "Convert"
     running: "Converting"

@@ -12394,7 +12394,7 @@ tools:
         what: "o Virki parou este arquivo depois de dois minutos porque ele não terminava. Pode ter um laço sem fim ou ser grande demais."
         todo: "tente um arquivo menor ou exporte de novo como PDF no programa que o criou."
   svg-to-pdf:
-    title: "SVG para PDF"
+    title: "SVG para PDF (vetorial)"
     description: "Transforma um desenho SVG em um PDF que continua nítido em qualquer tamanho, porque textos e formas são mantidos como vetores. Scripts e imagens da internet dentro do SVG são ignorados."
     action: "Converter"
     running: "Convertendo"

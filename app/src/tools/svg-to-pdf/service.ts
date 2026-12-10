@@ -31,23 +31,30 @@ export function svgSize(svg: Element): { width: number; height: number } | null 
   return width && height && width > 0 && height > 0 ? { width, height } : null;
 }
 
-// Own instance, so the hook below never touches the DOMPurify the rest of the portal uses.
-const purify = DOMPurify(window);
-purify.addHook('uponSanitizeAttribute', (node, data) => {
-  const name = data.attrName.toLowerCase();
-  if (name === 'href' || name === 'xlink:href') {
-    data.keepAttr = isSafeHref(data.attrValue, node.localName);
+// Own instance, so the hook below never touches the DOMPurify the rest of the portal uses. Made on first use: the
+// module is also loaded where there is no `window` (the tool list is built in tests and on the server).
+let purifier: ReturnType<typeof DOMPurify> | null = null;
+function purify() {
+  if (!purifier) {
+    purifier = DOMPurify(window);
+    purifier.addHook('uponSanitizeAttribute', (node, data) => {
+      const name = data.attrName.toLowerCase();
+      if (name === 'href' || name === 'xlink:href') {
+        data.keepAttr = isSafeHref(data.attrValue, node.localName);
+      }
+      else if (name === 'style') {
+        const style = cleanStyleAttribute(data.attrValue);
+        data.attrValue = style;
+        data.keepAttr = style !== '';
+      }
+      else if (!isSafeValue(data.attrValue)) {
+        // Any other attribute (fill, filter, clip-path, ...) that points outside the file, or hides a url() behind an escape.
+        data.keepAttr = false;
+      }
+    });
   }
-  else if (name === 'style') {
-    const style = cleanStyleAttribute(data.attrValue);
-    data.attrValue = style;
-    data.keepAttr = style !== '';
-  }
-  else if (!isSafeValue(data.attrValue)) {
-    // Any other attribute (fill, filter, clip-path, ...) that points outside the file, or hides a url() behind an escape.
-    data.keepAttr = false;
-  }
-});
+  return purifier;
+}
 
 /** Parses and cleans an SVG; the result is a detached element. */
 export function cleanSvg(text: string): SVGSVGElement {
@@ -55,7 +62,7 @@ export function cleanSvg(text: string): SVGSVGElement {
   if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'svg') {
     throw new UnreadableSvgError();
   }
-  const clean = purify.sanitize(doc.documentElement, {
+  const clean = purify().sanitize(doc.documentElement, {
     USE_PROFILES: { svg: true, svgFilters: true },
     // <style> could restyle the whole portal (the drawing is attached to the page while it is measured) and @import
     // from it would be fetched; feImage loads a picture. Neither is needed for a drawing.
