@@ -4,7 +4,7 @@ import vipsHeifWasm from 'wasm-vips/vips-heif.wasm?url';
 import vipsJxlWasm from 'wasm-vips/vips-jxl.wasm?url';
 import vipsResvgWasm from 'wasm-vips/vips-resvg.wasm?url';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
-import { OUTPUT_FORMATS, UnreadableImageError, convertWithVips } from './service';
+import { ConversionFailedError, OUTPUT_FORMATS, UnreadableImageError, convertWithVips } from './service';
 import type { VipsApi, VipsOutput } from './service';
 
 const FILES: Record<string, string> = {
@@ -32,7 +32,7 @@ export const tool = defineVkTool({
     { kind: 'segmented', key: 'outputFormat', values: Object.keys(OUTPUT_FORMATS), default: 'webp' },
     { kind: 'range', key: 'quality', min: 10, max: 100, step: 5, default: 90 },
   ],
-  errors: ['unreadable'],
+  errors: ['unreadable', 'convert-failed'],
   run: async ({ id, file }, opts) => {
     try {
       const out = await convertWithVips(file!, { outputFormat: opts.outputFormat as VipsOutput, quality: Number(opts.quality), engine });
@@ -42,6 +42,9 @@ export const tool = defineVkTool({
       return { id, status: 'ok', blob: out, name: out.name, bytesBefore: file!.size, bytesAfter: out.size };
     }
     catch (error) {
+      if (error instanceof ConversionFailedError) {
+        return { id, status: 'error', error: { code: 'convert-failed', details: String(error.cause) } };
+      }
       if (error instanceof UnreadableImageError) {
         return { id, status: 'error', error: { code: 'unreadable', details: String(error.cause) } };
       }

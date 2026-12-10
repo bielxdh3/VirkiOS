@@ -12394,6 +12394,9 @@ tools:
       unreadable:
         what: "o Virki não conseguiu abrir esta imagem. Ela pode estar danificada ou em um formato que a ferramenta não reconhece."
         todo: "tente abrir a imagem em outro aplicativo ou escolha outro arquivo."
+      convert-failed:
+        what: "o Virki abriu esta imagem, mas não conseguiu salvar no formato escolhido. A imagem pode ser grande demais para a memória do seu aparelho."
+        todo: "tente uma imagem menor ou outro formato de saída."
   audio-speed:
     title: "Mudar a velocidade do áudio"
     description: "Deixa o áudio mais rápido ou mais lento, sem mudar o tom da voz."
