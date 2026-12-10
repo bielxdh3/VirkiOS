@@ -12233,6 +12233,9 @@ tools:
       unreadable:
         what: "Virki could not read this PostScript file. It may be damaged, or not really a PostScript file."
         todo: "check that it is a .ps or .eps file that opens in a viewer, or choose another one."
+      timeout:
+        what: "Virki stopped this file after two minutes because it kept running without finishing. It may contain an endless loop or be too big."
+        todo: "try a smaller file, or export it again as a PDF from the program that made it."
   svg-to-pdf:
     title: "SVG to PDF"
     description: "Turns an SVG drawing into a PDF that stays sharp at any size, because text and shapes are kept as vectors. Scripts and pictures from the internet inside the SVG are ignored."
@@ -12300,6 +12303,12 @@ tools:
       unreadable:
         what: "Virki could not read this DjVu file. It may be damaged or use a feature that is not supported yet."
         todo: "check that the file opens in a DjVu viewer, or choose another one."
+      too-big:
+        what: "a page of this book would be too big to draw at this quality."
+        todo: "choose a lower quality (for example 100 dpi) and try again."
+      engine:
+        what: "the DjVu engine could not be loaded."
+        todo: "reload the page and try again. If it keeps failing, check your internet connection."
   audio-speed:
     title: "Change audio speed"
     description: "Make audio faster or slower without changing the pitch."

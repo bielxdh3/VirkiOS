@@ -1,7 +1,7 @@
 // Image format conversion with ImageMagick compiled to WebAssembly (@imagemagick/magick-wasm 0.0.46, Apache-2.0,
 // https://github.com/dlemstra/magick-wasm). It reads far more formats than the browser can (TIFF, PSD, TGA, DDS, PCX,
 // EXR, XCF, camera RAW and more); the wasm engine is bundled with the portal and nothing leaves the device.
-import { ImageMagick, MagickFormat, initializeImageMagick } from '@imagemagick/magick-wasm';
+import { ImageMagick, MagickFormat, ResourceLimits, initializeImageMagick } from '@imagemagick/magick-wasm';
 
 export const OUTPUT_FORMATS = {
   png: { format: MagickFormat.Png, mime: 'image/png' },
@@ -30,6 +30,14 @@ const family = (format: string): string => {
   return { JPG: 'JPEG', TIF: 'TIFF' }[name] ?? name;
 };
 
+/** A tiny file can declare a giant picture (a 1 KB PSD of 60000 x 60000 pixels): refuse what would not fit in memory. */
+function limit() {
+  ResourceLimits.width = 30_000n;
+  ResourceLimits.height = 30_000n;
+  ResourceLimits.area = 400_000_000n;
+  ResourceLimits.memory = 1_500_000_000n;
+}
+
 let ready: Promise<void> | null = null;
 
 export interface MagickOptions {
@@ -42,7 +50,11 @@ export interface MagickOptions {
 
 /** Returns the converted image, or `'same'` when the file already is in the chosen format. */
 export async function convertWithMagick(file: File, { outputFormat, quality = 90, wasm }: MagickOptions): Promise<File | 'same'> {
-  ready ??= initializeImageMagick(wasm instanceof Uint8Array ? wasm : wasm instanceof URL ? wasm : new URL(wasm, globalThis.location?.href ?? 'http://localhost/'));
+  // A failed start (a flaky network, an old chunk after an update) must not poison every later file.
+  ready ??= initializeImageMagick(wasm instanceof Uint8Array ? wasm : wasm instanceof URL ? wasm : new URL(wasm, globalThis.location?.href ?? 'http://localhost/')).then(limit).catch((error) => {
+    ready = null;
+    throw error;
+  });
   await ready;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const target = OUTPUT_FORMATS[outputFormat];
@@ -52,6 +64,8 @@ export async function convertWithMagick(file: File, { outputFormat, quality = 90
       if (family(image.format) === family(target.format)) {
         return 'same' as const;
       }
+      // Phones store the rotation as a tag; formats that cannot carry the tag would show the picture sideways.
+      image.autoOrient();
       image.quality = Math.min(100, Math.max(1, Math.round(quality)));
       return image.write(target.format, (data) => new File([data.slice() as BlobPart], `${base}.${outputFormat}`, { type: target.mime }));
     });

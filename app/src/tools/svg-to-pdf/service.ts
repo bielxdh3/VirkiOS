@@ -2,6 +2,7 @@
 // The drawing stays vector (text and shapes are not turned into a picture). The SVG is cleaned first: no scripts, no
 // event handlers and no picture loaded from the internet.
 import DOMPurify from 'dompurify';
+import { cleanStyleAttribute, isSafeHref, isSafeValue } from './svg-safety';
 import { jsPDF } from 'jspdf';
 
 export type PdfPage = 'fit' | 'a4';
@@ -30,24 +31,42 @@ export function svgSize(svg: Element): { width: number; height: number } | null 
   return width && height && width > 0 && height > 0 ? { width, height } : null;
 }
 
+// Own instance, so the hook below never touches the DOMPurify the rest of the portal uses.
+const purify = DOMPurify(window);
+purify.addHook('uponSanitizeAttribute', (node, data) => {
+  const name = data.attrName.toLowerCase();
+  if (name === 'href' || name === 'xlink:href') {
+    data.keepAttr = isSafeHref(data.attrValue, node.localName);
+  }
+  else if (name === 'style') {
+    const style = cleanStyleAttribute(data.attrValue);
+    data.attrValue = style;
+    data.keepAttr = style !== '';
+  }
+  else if (!isSafeValue(data.attrValue)) {
+    // Any other attribute (fill, filter, clip-path, ...) that points outside the file, or hides a url() behind an escape.
+    data.keepAttr = false;
+  }
+});
+
 /** Parses and cleans an SVG; the result is a detached element. */
 export function cleanSvg(text: string): SVGSVGElement {
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
   if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'svg') {
     throw new UnreadableSvgError();
   }
-  const clean = DOMPurify.sanitize(doc.documentElement, { USE_PROFILES: { svg: true, svgFilters: true }, RETURN_DOM: true }) as unknown as Element;
+  const clean = purify.sanitize(doc.documentElement, {
+    USE_PROFILES: { svg: true, svgFilters: true },
+    // <style> could restyle the whole portal (the drawing is attached to the page while it is measured) and @import
+    // from it would be fetched; feImage loads a picture. Neither is needed for a drawing.
+    FORBID_TAGS: ['style', 'feImage'],
+    ADD_TAGS: ['use'],
+    RETURN_DOM: true,
+  }) as unknown as Element;
   const svg = clean.localName === 'svg' ? clean : clean.querySelector('svg');
   if (!svg) {
     throw new UnreadableSvgError();
   }
-  // Pictures inside the SVG are only allowed when they are embedded in it.
-  svg.querySelectorAll('image, use').forEach((node) => {
-    const href = node.getAttribute('href') ?? node.getAttribute('xlink:href') ?? '';
-    if (href && !href.startsWith('data:') && !href.startsWith('#')) {
-      node.remove();
-    }
-  });
   return svg as unknown as SVGSVGElement;
 }
 

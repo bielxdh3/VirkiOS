@@ -12390,6 +12390,9 @@ tools:
       unreadable:
         what: "o Virki não conseguiu ler este arquivo PostScript. Ele pode estar danificado ou não ser PostScript de verdade."
         todo: "confira se é um arquivo .ps ou .eps que abre em um visualizador ou escolha outro."
+      timeout:
+        what: "o Virki parou este arquivo depois de dois minutos porque ele não terminava. Pode ter um laço sem fim ou ser grande demais."
+        todo: "tente um arquivo menor ou exporte de novo como PDF no programa que o criou."
   svg-to-pdf:
     title: "SVG para PDF"
     description: "Transforma um desenho SVG em um PDF que continua nítido em qualquer tamanho, porque textos e formas são mantidos como vetores. Scripts e imagens da internet dentro do SVG são ignorados."
@@ -12457,6 +12460,12 @@ tools:
       unreadable:
         what: "o Virki não conseguiu ler este arquivo DjVu. Ele pode estar danificado ou usar um recurso que ainda não é suportado."
         todo: "confira se o arquivo abre em um leitor de DjVu ou escolha outro."
+      too-big:
+        what: "uma página deste livro ficaria grande demais para desenhar nesta qualidade."
+        todo: "escolha uma qualidade menor (por exemplo, 100 dpi) e tente de novo."
+      engine:
+        what: "não foi possível carregar o motor do DjVu."
+        todo: "recarregue a página e tente de novo. Se continuar falhando, confira sua conexão com a internet."
   audio-speed:
     title: "Mudar a velocidade do áudio"
     description: "Deixa o áudio mais rápido ou mais lento, sem mudar o tom da voz."

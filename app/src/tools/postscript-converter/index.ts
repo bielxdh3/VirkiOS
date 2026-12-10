@@ -16,15 +16,18 @@ export const tool = defineVkTool({
     { kind: 'segmented', key: 'output', values: ['pdf', 'png'], default: 'pdf' },
     { kind: 'segmented', key: 'dpi', values: ['100', '150', '300'], default: '150' },
   ],
-  errors: ['unreadable'],
-  run: async ({ id, file }, opts) => {
+  errors: ['unreadable', 'timeout'],
+  run: async ({ id, file }, opts, ctx) => {
     try {
-      const out = await convertPostscript(file!, { output: opts.output as PostscriptOutput, dpi: Number(opts.dpi) || 150, wasm: gsWasmUrl });
+      const out = await convertPostscript(file!, { output: opts.output as PostscriptOutput, dpi: Number(opts.dpi) || 150, wasm: gsWasmUrl, signal: ctx.signal });
       return { id, status: 'ok', blob: out, name: out.name };
     }
     catch (error) {
       if (error instanceof UnreadablePostscriptError) {
         return { id, status: 'error', error: { code: 'unreadable', details: String(error.cause) } };
+      }
+      if ((error as Error)?.name === 'TimeoutError') {
+        return { id, status: 'error', error: { code: 'timeout' } };
       }
       throw error;
     }

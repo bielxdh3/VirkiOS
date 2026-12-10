@@ -7,6 +7,23 @@ import { encodePng } from './png';
 
 export type DjvuOutput = 'pdf' | 'png';
 
+/** The most pixels one page may have (about 6300 x 6300): more would not fit in the browser's memory. */
+const MAX_PAGE_PIXELS = 40_000_000;
+
+export class EngineLoadError extends Error {
+  constructor(cause: unknown) {
+    super('engine failed to start', { cause });
+    this.name = 'EngineLoadError';
+  }
+}
+
+export class PageTooBigError extends Error {
+  constructor() {
+    super('page too big');
+    this.name = 'PageTooBigError';
+  }
+}
+
 export class UnreadableDjvuError extends Error {
   constructor(cause: unknown) {
     super('unreadable djvu', { cause });
@@ -27,7 +44,11 @@ export interface ConvertDjvuOptions {
 let ready: Promise<unknown> | null = null;
 
 export async function convertDjvu(file: File, { output, dpi, wasm, signal, progress }: ConvertDjvuOptions): Promise<File> {
-  ready ??= init(wasm);
+  // djvu-rs cannot start twice (it marks itself as started before the wasm arrives), so a failed start stays failed until
+  // the page is reloaded; say so, instead of blaming each file.
+  ready ??= init(wasm).catch((error) => {
+    throw new EngineLoadError(error);
+  });
   await ready;
   const base = file.name.replace(/\.[^.]+$/, '');
   let doc: WasmDocument;
@@ -50,10 +71,13 @@ export async function convertDjvu(file: File, { output, dpi, wasm, signal, progr
       try {
         width = page.width_at(dpi);
         height = page.height_at(dpi);
+        if (width * height > MAX_PAGE_PIXELS) {
+          throw new PageTooBigError();
+        }
         png = encodePng(width, height, page.render(dpi));
       }
       catch (error) {
-        throw new UnreadableDjvuError(error);
+        throw error instanceof PageTooBigError ? error : new UnreadableDjvuError(error);
       }
       finally {
         page.free();

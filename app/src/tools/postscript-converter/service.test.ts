@@ -2,6 +2,7 @@
 import { unzipSync } from 'fflate';
 import { PDFDocument } from 'pdf-lib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type GsJob, runGhostscript } from './gs-core';
 import { UnreadablePostscriptError, convertPostscript, ghostscriptArgs } from './service';
 
 const { readFileSync } = globalThis.process.getBuiltinModule('node:fs');
@@ -13,18 +14,19 @@ const wasm = 'https://virki.test/gs.wasm';
 const serveWasm = async () => new Response(new Uint8Array(bytes), { headers: { 'Content-Type': 'application/wasm' } });
 
 // The Ghostscript build only supports browsers and picks its environment when a module is created, which happens
-// synchronously at the start of convertPostscript. It also takes Node's `process` for Node (which it cannot run in), so
+// synchronously at the start of runGhostscript. It also takes Node's `process` for Node (which it cannot run in), so
 // hide `process` for that moment only (jsdom provides `window`).
 const nodeProcess = globalThis.process;
-const convert = (...args: Parameters<typeof convertPostscript>) => {
+const runHidingProcess = (job: GsJob) => {
   vi.stubGlobal('process', undefined);
   try {
-    return convertPostscript(...args);
+    return runGhostscript(job);
   }
   finally {
     vi.stubGlobal('process', nodeProcess);
   }
 };
+const convert = (file: File, options: Omit<Parameters<typeof convertPostscript>[1], 'run'>) => convertPostscript(file, { ...options, run: runHidingProcess });
 beforeEach(() => {
   vi.stubGlobal('fetch', serveWasm);
 });

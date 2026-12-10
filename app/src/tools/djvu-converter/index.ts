@@ -1,6 +1,6 @@
 import Book from '~icons/tabler/book';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
-import { UnreadableDjvuError, convertDjvu } from './service';
+import { EngineLoadError, PageTooBigError, UnreadableDjvuError, convertDjvu } from './service';
 import type { DjvuOutput } from './service';
 
 export const tool = defineVkTool({
@@ -15,13 +15,19 @@ export const tool = defineVkTool({
     { kind: 'segmented', key: 'output', values: ['pdf', 'png'], default: 'pdf' },
     { kind: 'segmented', key: 'dpi', values: ['100', '150', '300'], default: '150' },
   ],
-  errors: ['unreadable'],
+  errors: ['unreadable', 'too-big', 'engine'],
   run: async ({ id, file }, opts, ctx) => {
     try {
       const out = await convertDjvu(file!, { output: opts.output as DjvuOutput, dpi: Number(opts.dpi) || 150, signal: ctx.signal, progress: ctx.progress });
       return { id, status: 'ok', blob: out, name: out.name };
     }
     catch (error) {
+      if (error instanceof EngineLoadError) {
+        return { id, status: 'error', error: { code: 'engine', details: String(error.cause) } };
+      }
+      if (error instanceof PageTooBigError) {
+        return { id, status: 'error', error: { code: 'too-big' } };
+      }
       if (error instanceof UnreadableDjvuError) {
         return { id, status: 'error', error: { code: 'unreadable', details: String(error.cause) } };
       }
