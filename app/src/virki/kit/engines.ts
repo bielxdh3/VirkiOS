@@ -46,7 +46,8 @@ function engineInfo(id: EngineId): EngineInfo {
 
 /** A wasm file starts with the bytes 00 61 73 6d; a server that answers a missing file with index.html does not. */
 function looksRight(id: EngineId, bytes: Uint8Array): boolean {
-  const isWasm = new URL(ENGINES[id].url, 'http://virki.invalid').pathname.endsWith('.wasm');
+  // Plain string work, not `new URL`: the address is only looked at for its ending (query and hash cut off).
+  const isWasm = ENGINES[id].url.split(/[?#]/)[0].endsWith('.wasm');
   return !isWasm || (bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6D);
 }
 

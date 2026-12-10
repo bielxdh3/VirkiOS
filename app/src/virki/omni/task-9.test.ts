@@ -17,6 +17,7 @@ import DropZone from '../templates/parts/DropZone.vue';
 import OptionsForm from '../templates/parts/OptionsForm.vue';
 import { setup } from '../templates/parts/test-utils';
 import { OMNI_MIGRATED } from './migrated';
+import { WASM_HEADER } from '../kit/test-wasm';
 
 // The real runner, with an engine that cannot read the file it is given.
 vi.mock('@ffmpeg/ffmpeg', () => ({
@@ -151,7 +152,7 @@ describe('a video ffmpeg cannot read', () => {
   beforeEach(() => {
     setup();
     vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
-    vi.stubGlobal('fetch', async () => new Response(new Uint8Array(4)));
+    vi.stubGlobal('fetch', async () => new Response(WASM_HEADER));
   });
   afterEach(() => vi.unstubAllGlobals());
 
