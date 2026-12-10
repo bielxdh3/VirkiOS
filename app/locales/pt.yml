@@ -12134,6 +12134,9 @@ tools:
       no-area:
         what: "nenhuma área foi marcada."
         todo: "mova e ajuste a caixa sobre o objeto que você quer apagar."
+      area-too-big:
+        what: "a área marcada é maior do que a parte da imagem que o apagador consegue tratar de uma vez, então só seria apagada em parte."
+        todo: "marque uma área menor (um objeto de cada vez) e tente de novo."
       model-failed:
         what: "o modelo de IA não conseguiu rodar."
         todo: "confira sua internet para o primeiro download (cerca de 208 MB) e tente de novo. Se continuar falhando, feche outras abas para liberar memória."

@@ -11977,6 +11977,9 @@ tools:
       no-area:
         what: "no area was marked."
         todo: "move and resize the box over the object you want to erase."
+      area-too-big:
+        what: "the marked area is bigger than the part of the picture the eraser can work on at once, so it would only be erased in part."
+        todo: "mark a smaller area (one object at a time) and try again."
       model-failed:
         what: "the AI model could not run."
         todo: "check your internet connection for the first download (about 208 MB) and try again. If it keeps failing, close other tabs to free memory."

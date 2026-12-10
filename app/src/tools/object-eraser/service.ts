@@ -5,7 +5,7 @@
 import { clamp, cropPixels, createPixels, resizePixels } from '../_image-gaps/pixels';
 import type { Pixels } from '../_image-gaps/pixels';
 
-export { SIZE, planWindow, buildInputs, blendResult, outputToPixels };
+export { SIZE, planWindow, areaFits, buildInputs, blendResult, outputToPixels };
 export type { Rect, Window, EraserOptions };
 
 const SIZE = 512;
@@ -37,6 +37,11 @@ function planWindow(width: number, height: number, area: Rect): Window {
   const cx = area.x + area.width / 2;
   const cy = area.y + area.height / 2;
   return { x: Math.round(clamp(cx - size / 2, 0, width - size)), y: Math.round(clamp(cy - size / 2, 0, height - size)), size };
+}
+
+/** The whole marked area lies inside the window; if not, the part outside would silently stay as it was. */
+function areaFits(window: Window, area: Rect): boolean {
+  return area.width <= window.size && area.height <= window.size;
 }
 
 /** Inputs for the model: the window as 3 x 512 x 512 numbers from 0 to 1 (red plane, green, blue) and the mask as 512 x 512 zeros and ones. */
