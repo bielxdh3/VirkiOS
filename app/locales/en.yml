@@ -12226,7 +12226,7 @@ tools:
         what: "Virki could not read this font. It may be damaged or in a format that is not supported."
         todo: "check that it is a TTF, OTF, WOFF or WOFF2 file and try again."
   pdf-to-markdown:
-    title: "PDF to Markdown"
+    title: "PDF text to Markdown"
     description: "Turns the text of a PDF into a Markdown file, keeping headings, lists and paragraphs. Works on PDFs whose text you can select."
     action: "Convert"
     running: "Converting"

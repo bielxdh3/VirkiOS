@@ -12383,7 +12383,7 @@ tools:
         what: "o Virki não conseguiu ler esta fonte. Ela pode estar danificada ou em um formato sem suporte."
         todo: "confira se é um arquivo TTF, OTF, WOFF ou WOFF2 e tente de novo."
   pdf-to-markdown:
-    title: "PDF para Markdown"
+    title: "Texto do PDF para Markdown"
     description: "Transforma o texto de um PDF em um arquivo Markdown, mantendo títulos, listas e parágrafos. Funciona em PDFs cujo texto dá para selecionar."
     action: "Converter"
     running: "Convertendo"
