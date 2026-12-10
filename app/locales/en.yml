@@ -5481,6 +5481,149 @@ tools:
       tag-png: PNG
       tag-jpeg: JPEG
       title-settings: Settings
+  # port-e begin
+  image-upscale:
+    title: "Upscale image with AI"
+    description: "Makes small pictures larger and sharper with an AI model that runs on your device. The model downloads once the first time you use it (about 8 MB for Fast and 55 MB for the others) and stays on your device. Supports pictures up to 630 x 630 pixels."
+    action: "Upscale"
+    running: "Upscaling (it can take a minute)"
+    kind: "image"
+    options:
+      model:
+        label: "Model"
+        hint: "Fast: 2 times bigger, small download (8 MB). Quality: 2 times bigger, best for drawings and screenshots (54 MB). Photo: 4 times bigger, made for real photos (53 MB)."
+        values:
+          fast: "Fast x2"
+          quality: "Quality x2"
+          photo: "Photo x4"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      too-big:
+        what: "this picture is too big for the upscaler (the limit is about 630 x 630 pixels)."
+        todo: "make it smaller first with the Resize tool, then upscale it."
+      model-failed:
+        what: "the AI model could not run."
+        todo: "check your internet connection for the first download and try again. If it keeps failing, close other tabs to free memory."
+  blur-faces:
+    title: "Blur faces"
+    description: "Finds the faces in a picture and blurs, pixelates or blacks them out. The finder is a small model (about 0.2 MB) that runs on your device."
+    action: "Hide the faces"
+    running: "Hiding the faces"
+    kind: "image"
+    options:
+      effect:
+        label: "How to hide"
+        values:
+          blur: "Blur"
+          pixelate: "Pixelate"
+          black: "Black out"
+      strength:
+        label: "Strength"
+      padding:
+        label: "Extra room around each face (%)"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-face:
+        what: "no face was found in this picture."
+        todo: "use a picture where the face is clear, looks at the camera and is not covered."
+      face-engine:
+        what: "the face finder could not start."
+        todo: "check your internet connection (it is downloaded once, about 0.2 MB) and try again."
+  red-eye-removal:
+    title: "Red eye removal"
+    description: "Finds the eyes of the faces in a flash photo and takes the red out of the pupils. The finder is a small model (about 0.2 MB) that runs on your device."
+    action: "Remove red eye"
+    running: "Removing red eye"
+    kind: "image"
+    options:
+      sensitivity:
+        label: "Sensitivity"
+        hint: "Higher also fixes milder reds, but may touch skin color."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-face:
+        what: "no face was found in this picture."
+        todo: "use a picture where the face is clear, looks at the camera and is not covered."
+      face-engine:
+        what: "the face finder could not start."
+        todo: "check your internet connection (it is downloaded once, about 0.2 MB) and try again."
+  passport-photo:
+    title: "Passport and ID photo"
+    description: "Crops a portrait to a common document-photo size, positions the head as expected and sets the print size. Check the rules for your document. The face finder is a small model (about 0.2 MB) that runs on your device."
+    action: "Make the photo"
+    running: "Making the photo"
+    kind: "photo"
+    options:
+      size:
+        label: "Photo size (mm)"
+        values:
+          35x45: "35 x 45 (Europe, UK, Brazil)"
+          51x51: "51 x 51 (USA, 2 x 2 in)"
+          33x48: "33 x 48 (China)"
+          40x50: "40 x 50"
+      dpi:
+        label: "Print quality (dpi)"
+        values:
+          "300": "300"
+          "600": "600"
+      background:
+        label: "Color to fill empty areas"
+      headPercent:
+        label: "Head size (% of the photo height)"
+    advanced:
+      head: "Head size"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-face:
+        what: "no face was found in this picture."
+        todo: "use a picture where the face is clear, looks at the camera and is not covered."
+      face-engine:
+        what: "the face finder could not start."
+        todo: "check your internet connection (it is downloaded once, about 0.2 MB) and try again."
+  replace-background:
+    title: "Replace or blur background"
+    description: "Cuts out the person or object and places it over a blurred copy of the picture, a color or another picture. The cut-out model downloads once (about 45 MB) and stays on your device. @:vkParts.rmbg.nonCommercial"
+    action: "Change the background"
+    running: "Changing the background (it can take a minute)"
+    kind: "image"
+    options:
+      mode:
+        label: "New background"
+        values:
+          image: "Another picture"
+          color: "A color"
+          blur: "The same picture, blurred"
+      image:
+        label: "Picture for the background"
+        hint: "Used with Another picture."
+      color:
+        label: "Color"
+        hint: "Used with A color."
+      blur:
+        label: "How blurred"
+        hint: "Used with The same picture, blurred."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      image-missing:
+        what: "no picture was chosen for the background."
+        todo: "choose the background picture in the options, or pick another kind of background."
+      image-unreadable:
+        what: "the background picture did not open."
+        todo: "choose another picture."
+      model-failed:
+        what: "the cut-out model could not run."
+        todo: "check your internet connection for the first download and try again."
+  # port-e end
   pomodoro-timer:
     title: Pomodoro Timer
     description: Basic Pomodoro Timer

@@ -5422,6 +5422,149 @@ tools:
       tag-png: PNG
       tag-jpeg: JPEG
       title-settings: Configurações
+  # port-e begin
+  image-upscale:
+    title: "Ampliar imagem com IA"
+    description: "Aumenta e melhora a nitidez de imagens pequenas com um modelo de IA que roda no seu aparelho. Na primeira vez, o modelo é baixado (cerca de 8 MB para o rápido e 55 MB para os outros) e fica guardado para as próximas vezes. Aceita imagens de até 630 x 630 pixels."
+    action: "Ampliar"
+    running: "Ampliando (pode levar um minuto)"
+    kind: "imagem"
+    options:
+      model:
+        label: "Modelo"
+        hint: "Rápido: 2 vezes maior, download pequeno (8 MB). Qualidade: 2 vezes maior, melhor para desenhos e capturas de tela (54 MB). Foto: 4 vezes maior, feito para fotos reais (53 MB)."
+        values:
+          fast: "Rápido x2"
+          quality: "Qualidade x2"
+          photo: "Foto x4"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      too-big:
+        what: "esta imagem é grande demais para o ampliador (o limite é uns 630 x 630 pixels)."
+        todo: "diminua primeiro com a ferramenta de redimensionar e depois amplie."
+      model-failed:
+        what: "o modelo de IA não conseguiu rodar."
+        todo: "confira sua internet para o primeiro download e tente de novo. Se continuar falhando, feche outras abas para liberar memória."
+  blur-faces:
+    title: "Desfocar rostos"
+    description: "Encontra os rostos na imagem e desfoca, pixeliza ou cobre de preto. O localizador é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
+    action: "Esconder os rostos"
+    running: "Escondendo os rostos"
+    kind: "imagem"
+    options:
+      effect:
+        label: "Como esconder"
+        values:
+          blur: "Desfocar"
+          pixelate: "Pixelar"
+          black: "Cobrir de preto"
+      strength:
+        label: "Força"
+      padding:
+        label: "Folga em volta de cada rosto (%)"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-face:
+        what: "nenhum rosto foi encontrado nesta imagem."
+        todo: "use uma imagem em que o rosto apareça bem, olhando para a câmera e sem nada na frente."
+      face-engine:
+        what: "o localizador de rostos não conseguiu iniciar."
+        todo: "confira sua conexão com a internet (ele é baixado uma vez, cerca de 0,2 MB) e tente de novo."
+  red-eye-removal:
+    title: "Remover olhos vermelhos"
+    description: "Encontra os olhos em uma foto com flash e remove o vermelho das pupilas. O localizador é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
+    action: "Remover olhos vermelhos"
+    running: "Removendo os olhos vermelhos"
+    kind: "imagem"
+    options:
+      sensitivity:
+        label: "Sensibilidade"
+        hint: "Mais alta também corrige vermelhos mais fracos, mas pode mexer na cor da pele."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-face:
+        what: "nenhum rosto foi encontrado nesta imagem."
+        todo: "use uma imagem em que o rosto apareça bem, olhando para a câmera e sem nada na frente."
+      face-engine:
+        what: "o localizador de rostos não conseguiu iniciar."
+        todo: "confira sua conexão com a internet (ele é baixado uma vez, cerca de 0,2 MB) e tente de novo."
+  passport-photo:
+    title: "Foto para passaporte e documentos"
+    description: "Recorta um retrato nas proporções comuns para documentos, posiciona a cabeça como normalmente se pede e ajusta o tamanho para impressão. Confira as regras do documento que você precisa. O localizador de rostos é um modelo pequeno (cerca de 0,2 MB) que roda no seu aparelho."
+    action: "Fazer a foto"
+    running: "Fazendo a foto"
+    kind: "foto"
+    options:
+      size:
+        label: "Tamanho da foto (mm)"
+        values:
+          35x45: "35 x 45 (Europa, Reino Unido, Brasil)"
+          51x51: "51 x 51 (EUA, 2 x 2 pol)"
+          33x48: "33 x 48 (China)"
+          40x50: "40 x 50"
+      dpi:
+        label: "Qualidade de impressão (dpi)"
+        values:
+          "300": "300"
+          "600": "600"
+      background:
+        label: "Cor para preencher as áreas sem imagem"
+      headPercent:
+        label: "Tamanho da cabeça (% da altura da foto)"
+    advanced:
+      head: "Tamanho da cabeça"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-face:
+        what: "nenhum rosto foi encontrado nesta imagem."
+        todo: "use uma imagem em que o rosto apareça bem, olhando para a câmera e sem nada na frente."
+      face-engine:
+        what: "o localizador de rostos não conseguiu iniciar."
+        todo: "confira sua conexão com a internet (ele é baixado uma vez, cerca de 0,2 MB) e tente de novo."
+  replace-background:
+    title: "Trocar ou desfocar o fundo"
+    description: "Recorta a pessoa ou o objeto e coloca sobre uma cópia desfocada da imagem, uma cor ou outra imagem. O modelo de recorte é baixado uma vez (cerca de 45 MB) e fica guardado no seu aparelho. @:vkParts.rmbg.nonCommercial"
+    action: "Mudar o fundo"
+    running: "Mudando o fundo (pode levar um minuto)"
+    kind: "imagem"
+    options:
+      mode:
+        label: "Novo fundo"
+        values:
+          image: "Outra imagem"
+          color: "Uma cor"
+          blur: "A mesma imagem, desfocada"
+      image:
+        label: "Imagem para o fundo"
+        hint: "Usada com Outra imagem."
+      color:
+        label: "Cor"
+        hint: "Usada com Uma cor."
+      blur:
+        label: "Intensidade do desfoque"
+        hint: "Usado com A mesma imagem, desfocada."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      image-missing:
+        what: "nenhuma imagem foi escolhida para o fundo."
+        todo: "escolha a imagem do fundo nas opções, ou escolha outro tipo de fundo."
+      image-unreadable:
+        what: "a imagem do fundo não abriu."
+        todo: "escolha outra imagem."
+      model-failed:
+        what: "o modelo de recorte não conseguiu rodar."
+        todo: "confira sua internet para o primeiro download e tente de novo."
+  # port-e end
   pomodoro-timer:
     title: Temporizador Pomodoro
     description: Temporizador Pomodoro básico
