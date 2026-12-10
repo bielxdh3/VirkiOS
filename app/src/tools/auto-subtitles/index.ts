@@ -20,7 +20,7 @@ export const tool = defineVkTool({
   ],
   errors: ['no-speech', 'no-audio', 'model-download'],
   run: async ({ id, file }, opts, ctx) => {
-    const { transcribe } = await import('./whisper');
+    const { ModelDownloadError, transcribe } = await import('./whisper');
     let segments;
     try {
       segments = await transcribe(file!, {
@@ -34,8 +34,8 @@ export const tool = defineVkTool({
       if (name === 'EncodingError' || name === 'NotSupportedError') {
         return { id, status: 'error', error: { code: 'no-audio', details: String(error) } };
       }
-      if (/fetch|network|load model|Failed to|could not/i.test(String(error))) {
-        return { id, status: 'error', error: { code: 'model-download', details: String(error) } };
+      if (error instanceof ModelDownloadError) {
+        return { id, status: 'error', error: { code: 'model-download', details: String(error.cause) } };
       }
       throw error;
     }

@@ -1,6 +1,6 @@
 // 3D model conversion between OBJ, STL, GLTF/GLB and PLY with the three.js loaders and exporters (MIT,
 // https://github.com/mrdoob/three.js). Geometry and colours are kept; materials are simplified by the formats themselves.
-import { BufferGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
+import { BufferGeometry, Group, LoadingManager, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import { PLYExporter } from 'three/examples/jsm/exporters/PLYExporter.js';
@@ -17,6 +17,14 @@ export class UnreadableModelError extends Error {
   constructor(cause?: unknown) {
     super('unreadable model', { cause });
     this.name = 'UnreadableModelError';
+  }
+}
+
+/** A .gltf or .glb that points at other files (a .bin, pictures): the converter only gets one file, and never fetches. */
+export class ExternalFilesError extends Error {
+  constructor() {
+    super('external files');
+    this.name = 'ExternalFilesError';
   }
 }
 
@@ -39,6 +47,34 @@ const meshOf = (geometry: BufferGeometry) => {
   return new Mesh(geometry, new MeshStandardMaterial({ vertexColors: Boolean(geometry.getAttribute('color')) }));
 };
 
+/** The JSON part of a glTF: the file itself, or the first chunk of a GLB. */
+function gltfJson(data: string | ArrayBuffer): unknown {
+  try {
+    if (typeof data === 'string') {
+      return JSON.parse(data);
+    }
+    const view = new DataView(data);
+    const length = view.getUint32(12, true);
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(data, 20, length)));
+  }
+  catch {
+    return null;
+  }
+}
+
+/** Every buffer and picture must be inside the file (`data:`); a web address or a file name would be fetched. */
+function assertSelfContained(data: string | ArrayBuffer) {
+  const json = gltfJson(data) as { buffers?: { uri?: string }[]; images?: { uri?: string }[] } | null;
+  const uris = [...(json?.buffers ?? []), ...(json?.images ?? [])].map((entry) => entry?.uri).filter((uri): uri is string => typeof uri === 'string');
+  if (uris.some((uri) => !uri.startsWith('data:'))) {
+    throw new ExternalFilesError();
+  }
+}
+
+/** The loader may only read what is embedded (data:) or made by the page (blob:): nothing goes to the network. */
+const offline = new LoadingManager();
+offline.setURLModifier((url) => (url.startsWith('data:') || url.startsWith('blob:') ? url : 'about:blank'));
+
 async function load(file: File, format: Model3dFormat): Promise<Object3D> {
   const wrap = (object: Object3D) => object;
   switch (format) {
@@ -46,11 +82,15 @@ async function load(file: File, format: Model3dFormat): Promise<Object3D> {
       return wrap(new OBJLoader().parse(await file.text()));
     case 'stl':
       return new Group().add(meshOf(new STLLoader().parse(await file.arrayBuffer())));
-    case 'ply':
-      return new Group().add(meshOf(new PLYLoader().parse(await file.arrayBuffer())));
+    case 'ply': {
+      const geometry = new PLYLoader().parse(await file.arrayBuffer());
+      // Without faces a PLY is a cloud of points, not a surface: there is nothing to turn into triangles.
+      return geometry.index ? new Group().add(meshOf(geometry)) : new Group();
+    }
     default: {
       const data = format === 'glb' ? await file.arrayBuffer() : await file.text();
-      const gltf = await new GLTFLoader().parseAsync(data, '');
+      assertSelfContained(data);
+      const gltf = await new GLTFLoader(offline).parseAsync(data, '');
       return gltf.scene;
     }
   }
@@ -59,7 +99,8 @@ async function load(file: File, format: Model3dFormat): Promise<Object3D> {
 function countTriangles(root: Object3D): number {
   let triangles = 0;
   root.traverse((node) => {
-    const geometry = (node as Mesh).geometry as BufferGeometry | undefined;
+    // Only surfaces count: the points and lines of an OBJ or PLY are not triangles.
+    const geometry = (node as Mesh).isMesh ? ((node as Mesh).geometry as BufferGeometry) : undefined;
     if (geometry?.getAttribute('position')) {
       triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
     }
@@ -89,7 +130,7 @@ export async function convertModel(file: File, target: Model3dFormat): Promise<F
     scene = await load(file, from);
   }
   catch (error) {
-    throw new UnreadableModelError(error);
+    throw error instanceof ExternalFilesError ? error : new UnreadableModelError(error);
   }
   if (countTriangles(scene) === 0) {
     throw new EmptyModelError();
@@ -103,14 +144,15 @@ export async function convertModel(file: File, target: Model3dFormat): Promise<F
     case 'stl':
       data = new STLExporter().parse(scene, { binary: true }) as unknown as BlobPart;
       break;
-    case 'ply':
-      data = await new Promise<BlobPart>((resolve, reject) => {
-        const done = new PLYExporter().parse(scene, (result) => resolve(result as BlobPart), { binary: true });
-        if (done === null) {
-          reject(new EmptyModelError());
-        }
-      });
+    case 'ply': {
+      // No callback: with one the exporter waits for an animation frame, which a tab in the background never gets.
+      const ply = new PLYExporter().parse(scene, undefined as never, { binary: true }) as unknown;
+      if (!ply) {
+        throw new UnreadableModelError(new Error('The PLY exporter could not write this model.'));
+      }
+      data = ply as BlobPart;
       break;
+    }
     default: {
       const result = await new GLTFExporter().parseAsync(scene, { binary: target === 'glb' });
       data = result instanceof ArrayBuffer ? result : JSON.stringify(result);

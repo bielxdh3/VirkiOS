@@ -11972,6 +11972,9 @@ tools:
       empty:
         what: "este arquivo 3D não tem formas para converter."
         todo: "confira se o modelo não está vazio e tente de novo."
+      external-files:
+        what: "este arquivo glTF precisa de outros arquivos (um .bin ou imagens) que o Virki não tem, e ele nunca os carrega da internet."
+        todo: "exporte o modelo de novo como um único arquivo .glb, ou embuta tudo no .gltf, e tente outra vez."
   auto-subtitles:
     title: "Legendas automáticas"
     description: "Cria legendas com marcação de tempo (SRT ou VTT) a partir da fala em um arquivo de áudio ou vídeo. O processamento fica no seu aparelho. Na primeira vez, o Virki baixa os arquivos necessários para reconhecer a fala (cerca de 40 a 80 MB) e os salva para usar depois."

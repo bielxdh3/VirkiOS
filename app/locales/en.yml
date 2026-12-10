@@ -11815,6 +11815,9 @@ tools:
       empty:
         what: "this 3D file has no shapes to convert."
         todo: "check that the model is not empty, then try again."
+      external-files:
+        what: "this glTF file needs other files (a .bin or pictures) that Virki does not have, and it never loads them from the internet."
+        todo: "export the model again as a single .glb file, or embed everything in the .gltf, and try again."
   auto-subtitles:
     title: "Automatic subtitles"
     description: "Creates timed subtitles (SRT or VTT) from speech in an audio or video file. Processing stays on your device. The first time, it downloads the files needed to recognize speech (about 40 to 80 MB) and saves them for next time."

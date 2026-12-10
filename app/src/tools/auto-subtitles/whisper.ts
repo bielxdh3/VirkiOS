@@ -22,31 +22,49 @@ export async function decodeAudio(file: File): Promise<Float32Array> {
   }
 }
 
-type Recognizer = (audio: Float32Array, options: Record<string, unknown>) => Promise<{ chunks?: WhisperChunk[] }>;
+export type Recognizer = (audio: Float32Array, options: Record<string, unknown>) => Promise<{ chunks?: WhisperChunk[] }>;
+
+/** Loading the speech model failed (no internet, a blocked address): the only error that is about the connection. */
+export class ModelDownloadError extends Error {
+  constructor(cause: unknown) {
+    super('model download failed', { cause });
+    this.name = 'ModelDownloadError';
+  }
+}
+
+type RecognizerFactory = (model: WhisperModel, onProgress?: (fraction: number) => void) => Promise<Recognizer>;
+
+const transformersFactory: RecognizerFactory = async (model, onProgress) => {
+  await import('@/utils/transformers-env');
+  const { pipeline } = await import('@huggingface/transformers');
+  return (await pipeline('automatic-speech-recognition', `Xenova/whisper-${model}`, {
+    progress_callback: (p: { status?: string; progress?: number }) => {
+      if (p.status === 'progress' && typeof p.progress === 'number') {
+        onProgress?.(p.progress / 100);
+      }
+    },
+  })) as unknown as Recognizer;
+};
+
 const recognizers = new Map<WhisperModel, Promise<Recognizer>>();
+
+/** The model is loaded once and kept; a failed load is forgotten, so the next file tries again. */
+export function loadRecognizer(model: WhisperModel, onProgress?: (fraction: number) => void, factory: RecognizerFactory = transformersFactory): Promise<Recognizer> {
+  if (!recognizers.has(model)) {
+    recognizers.set(model, factory(model, onProgress).catch((error) => {
+      recognizers.delete(model);
+      throw new ModelDownloadError(error);
+    }));
+  }
+  return recognizers.get(model)!;
+}
 
 export async function transcribe(
   file: File,
   { model, language, onModelProgress }: { model: WhisperModel; language: string; onModelProgress?: (fraction: number) => void },
 ): Promise<Segment[]> {
   const audio = await decodeAudio(file);
-  if (!recognizers.has(model)) {
-    recognizers.set(model, (async () => {
-      await import('@/utils/transformers-env');
-      const { pipeline } = await import('@huggingface/transformers');
-      return (await pipeline('automatic-speech-recognition', `Xenova/whisper-${model}`, {
-        progress_callback: (p: { status?: string; progress?: number }) => {
-          if (p.status === 'progress' && typeof p.progress === 'number') {
-            onModelProgress?.(p.progress / 100);
-          }
-        },
-      })) as unknown as Recognizer;
-    })());
-  }
-  const recognize = await recognizers.get(model)!.catch((error) => {
-    recognizers.delete(model);
-    throw error;
-  });
+  const recognize = await loadRecognizer(model, onModelProgress);
   const result = await recognize(audio, {
     return_timestamps: true,
     chunk_length_s: 30,
