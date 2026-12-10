@@ -14405,6 +14405,104 @@ tools:
       unreadable:
         what: "Virki could not open this image. It may be damaged or in a format the browser cannot read."
         todo: "open it in an image viewer to check it, or choose another file."
+  djvu-converter:
+    title: "DjVu to PDF or images"
+    description: "Opens a scanned book or document in DjVu format and saves it as a PDF, or as PNG pictures of the pages."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    options:
+      output:
+        label: "Output"
+        values:
+          pdf: "PDF"
+          png: "PNG images"
+      dpi:
+        label: "Quality of the pages"
+        values:
+          "100": "Small file"
+          "150": "Normal"
+          "300": "Sharp, big file"
+    errors:
+      unreadable:
+        what: "Virki could not read this DjVu file. It may be damaged or use a feature that is not supported yet."
+        todo: "check that the file opens in a DjVu viewer, or choose another one."
+      too-big:
+        what: "a page of this book would be too big at this quality."
+        todo: "choose the 'Small file' quality and try again."
+      engine:
+        what: "Virki could not start the part that reads DjVu files."
+        todo: "reload the page and try again. If it keeps failing, check your internet connection."
+  magick-converter:
+    title: "Image converter (ImageMagick)"
+    description: "Converts images between many formats the browser cannot open by itself, such as TIFF, Photoshop (PSD), TGA, DDS, PCX, EXR, GIMP (XCF) and camera RAW files."
+    action: "Convert"
+    running: "Converting"
+    kind: "image"
+    options:
+      outputFormat:
+        label: "Output format"
+        values:
+          png: "PNG"
+          jpg: "JPG"
+          webp: "WebP"
+          tiff: "TIFF"
+          bmp: "BMP"
+          gif: "GIF"
+          tga: "TGA"
+          pcx: "PCX"
+          psd: "PSD"
+          dds: "DDS"
+      quality:
+        label: "Quality (JPG and WebP)"
+    same:
+      what: "this image is already in the chosen format, so there is nothing to convert."
+      todo: "choose another output format. If that was the one you wanted, the download gives you the original."
+    errors:
+      unreadable:
+        what: "Virki could not open this image. It may be damaged, or in a format that is not supported."
+        todo: "open it in an image viewer to check it, or choose another file."
+  postscript-converter:
+    title: "PostScript (PS, EPS) to PDF or image"
+    description: "Turns PostScript and EPS files, common in printing and design, into a PDF or PNG pictures. The first time, a helper of about 16 MB is downloaded to your device."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    options:
+      output:
+        label: "Output"
+        values:
+          pdf: "PDF"
+          png: "PNG images"
+      dpi:
+        label: "Quality of the images"
+        values:
+          "100": "Small file"
+          "150": "Normal"
+          "300": "Sharp, big file"
+    errors:
+      unreadable:
+        what: "Virki could not read this PostScript file. It may be damaged, or not really a PostScript file."
+        todo: "check that it is a .ps or .eps file that opens in a viewer, or choose another one."
+      timeout:
+        what: "Virki stopped this file after two minutes because it kept running without finishing. It may contain an endless loop or be too big."
+        todo: "try a smaller file, or export it again as a PDF from the program that made it."
+  svg-to-pdf:
+    title: "SVG to PDF (sharp at any size)"
+    description: "Turns an SVG drawing into a PDF that stays sharp at any size, because text and shapes are kept as lines, not as a picture. Scripts and pictures from the internet inside the SVG are ignored."
+    action: "Convert"
+    running: "Converting"
+    kind: "file"
+    options:
+      page:
+        label: "Page"
+        values:
+          fit: "Same size as the drawing"
+          a4: "A4 sheet"
+    errors:
+      unreadable:
+        what: "Virki could not read this SVG. It may be damaged, empty or have no size."
+        todo: "open it in a browser to check it, or choose another file."
   vips-converter:
     title: "Image converter"
     description: "Converts large images between AVIF, JPEG XL, WebP, TIFF, PNG, JPG and GIF. It can also open HEIC and SVG files."
