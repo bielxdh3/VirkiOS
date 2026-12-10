@@ -25,6 +25,16 @@ RUN pnpm build \
     && find dist/assets -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.wasm' \) \
         -exec gzip -9 -n -k {} +
 
+# pandoc engine: the official pandoc.wasm, checked against its published SHA-256 and served from the app's own origin.
+FROM --platform=$BUILDPLATFORM alpine:3.21 AS pandoc-wasm
+ARG PANDOC_VERSION=3.14
+ARG PANDOC_WASM_ZIP_SHA256=84e1023db1892cfdeb9ee518b8d95e6f6c667bbde7c99f24ec889a2099367ee5
+RUN apk add --no-cache curl unzip \
+    && curl -fsSL -o /tmp/pandoc.zip "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-wasm.zip" \
+    && echo "${PANDOC_WASM_ZIP_SHA256}  /tmp/pandoc.zip" | sha256sum -c - \
+    && mkdir -p /out && unzip -j /tmp/pandoc.zip '*/pandoc.wasm' -d /out \
+    && gzip -9 -n -k /out/pandoc.wasm
+
 # production stage
 FROM nginx/nginx-unprivileged:alpine AS production-stage
 
@@ -43,6 +53,7 @@ ARG BASE_URL=/
 ENV BASE_URL=${BASE_URL}
 
 COPY --from=build-stage /app/dist /usr/share/nginx/html
+COPY --from=pandoc-wasm /out/ /usr/share/nginx/html/wasm/pandoc/
 
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY docker-entrypoint.d/ /docker-entrypoint.d/

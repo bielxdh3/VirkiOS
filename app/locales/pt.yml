@@ -14149,6 +14149,91 @@ tools:
       bad-pdf:
         what: "o Virki não conseguiu ler este PDF. Ele pode estar danificado ou incompleto."
         todo: "abra o arquivo para conferir, baixe de novo ou escolha outro."
+  # Virki port, batch F (office, pandoc, markdown) - begin
+  to-markdown:
+    title: "PDF e PowerPoint para Markdown"
+    description: "Transforma o texto de um PDF ou de um arquivo do PowerPoint em Markdown: títulos, listas, tabelas e anotações do apresentador são mantidos até onde o arquivo permitir. Para Word, Excel, HTML e EPUB use as ferramentas próprias."
+    action: "Converter para Markdown"
+    running: "Convertendo para Markdown"
+    kind: "arquivo"
+    errors:
+      no-text:
+        what: "este PDF não tem texto para converter. Provavelmente é feito de imagens, como um documento escaneado."
+        todo: "use um PDF em que dê para selecionar o texto, ou passe-o antes por reconhecimento de texto (OCR)."
+      bad-pdf:
+        what: "o Virki não conseguiu ler este PDF. Ele pode estar danificado ou incompleto."
+        todo: "abra o arquivo para conferir, baixe de novo ou escolha outro."
+      bad-pptx:
+        what: "o Virki não conseguiu ler este arquivo como uma apresentação do PowerPoint. Ele pode estar danificado, ou ser um .ppt antigo."
+        todo: "abra no PowerPoint e salve de novo como .pptx, depois tente outra vez."
+  pandoc-converter:
+    title: "Conversor de documentos"
+    description: "Converte documentos entre Markdown, HTML, Word, OpenDocument, EPUB, LaTeX e outros formatos. Na primeira vez que você usar, o Virki baixa os arquivos necessários para a conversão (cerca de 63 MB). Esse download acontece uma única vez."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "documento"
+    options:
+      from:
+        label: "Converter de"
+        values:
+          auto: "Detectar pelo nome do arquivo"
+          markdown: "Markdown"
+          gfm: "Markdown do GitHub"
+          commonmark: "CommonMark"
+          html: "HTML"
+          docx: "Word (DOCX)"
+          odt: "Texto OpenDocument (ODT)"
+          epub: "Livro digital EPUB"
+          latex: "LaTeX"
+          rst: "reStructuredText"
+          org: "Org mode"
+          rtf: "Rich Text (RTF)"
+          textile: "Textile"
+          mediawiki: "MediaWiki"
+          typst: "Typst"
+          ipynb: "Caderno Jupyter"
+          csv: "Tabela CSV"
+          tsv: "Tabela TSV"
+          docbook: "DocBook"
+          opml: "OPML"
+          fb2: "FictionBook (FB2)"
+          json: "JSON do Pandoc"
+      to:
+        label: "Converter para"
+        values:
+          markdown: "Markdown"
+          gfm: "Markdown do GitHub"
+          html: "HTML"
+          docx: "Word (DOCX)"
+          odt: "Texto OpenDocument (ODT)"
+          epub3: "Livro digital EPUB"
+          latex: "LaTeX"
+          typst: "Typst"
+          rst: "reStructuredText"
+          org: "Org mode"
+          asciidoc: "AsciiDoc"
+          mediawiki: "MediaWiki"
+          rtf: "Rich Text (RTF)"
+          plain: "Texto simples"
+          ipynb: "Caderno Jupyter"
+          json: "JSON do Pandoc"
+      standalone:
+        label: "Gerar um documento completo"
+        hint: "Em HTML e LaTeX acrescenta o cabeçalho da página e o que falta para abrir o arquivo sozinho."
+      noWrap:
+        label: "Manter cada parágrafo em uma linha"
+        hint: "Sem isso, os formatos de texto quebram as linhas em cerca de 72 caracteres."
+    errors:
+      unknown-format:
+        what: "o Virki não sabe que tipo de documento é este pelo nome dele."
+        todo: "escolha o formato em \"Converter de\" e tente de novo."
+      convert-failed:
+        what: "o Pandoc não conseguiu converter este arquivo com os formatos escolhidos."
+        todo: "confira se \"Converter de\" combina com o arquivo e se ele não está danificado. Copie os detalhes técnicos se precisar de ajuda."
+      engine-failed:
+        what: "o Virki não conseguiu iniciar o conversor de documentos. O problema não é o seu arquivo."
+        todo: "confira sua conexão com a internet e tente de novo. Se continuar falhando, recarregue a página."
+  # Virki port, batch F - end
   # Task 8
   audio-converter:
     title: "Converter áudio"
@@ -14667,6 +14752,7 @@ vkParts:
       libreoffice: o LibreOffice
       tesseract: o leitor de texto em imagens
       ffmpeg: o conversor de vídeo e áudio
+      pandoc: o conversor de documentos
   field:
     chooseFile: Escolher arquivo
     noFile: Nenhum arquivo escolhido

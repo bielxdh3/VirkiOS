@@ -4,7 +4,7 @@ import ffmpegWasmURL from '@ffmpeg/core/wasm?url';
 export { ENGINES, loadEngine, engineInfo, isEngineCached, clearEngineCache, missingCapabilities };
 export type { EngineId, EngineInfo, EngineProgress, Capability };
 
-type EngineId = 'pymupdf' | 'ghostscript' | 'cpdf' | 'qpdf' | 'libreoffice' | 'tesseract' | 'ffmpeg';
+type EngineId = 'pymupdf' | 'ghostscript' | 'cpdf' | 'qpdf' | 'libreoffice' | 'tesseract' | 'ffmpeg' | 'pandoc';
 type Capability = 'SharedArrayBuffer' | 'OffscreenCanvas' | 'WebAssembly';
 
 interface EngineInfo {
@@ -32,6 +32,8 @@ const ENGINES: Record<EngineId, EngineInfo> = {
   libreoffice: { url: '/wasm/libreoffice/', bytes: 140 * MB },
   tesseract: { url: '/wasm/tesseract/', bytes: 16 * MB },
   ffmpeg: { url: ffmpegWasmURL, bytes: 32 * MB },
+  // The official pandoc.wasm, put there by the Dockerfile (a Vite dev server needs the file copied to public/wasm/pandoc/).
+  pandoc: { url: '/wasm/pandoc/pandoc.wasm', bytes: 63 * MB },
 };
 
 const CACHE_NAME = 'virki-engines-v1';
