@@ -50,6 +50,37 @@ describe('engines', () => {
     expect(fetchMock).toHaveBeenCalledWith(wasmURL, expect.anything());
   });
 
+  it('never keeps an HTML page as a wasm engine, whether the server sent it or an old run cached it (found in the browser)', async () => {
+    // A server that answers a missing /wasm/pandoc/pandoc.wasm with index.html and a 200 poisoned the cache for good.
+    const stores = new Map([['virki-engines-v1', new Map([['/wasm/pandoc/pandoc.wasm', new Response('<!doctype html><title>x</title>')]])]]);
+    vi.stubGlobal('caches', {
+      open: async (name: string) => {
+        const store = stores.get(name) ?? new Map<string, Response>();
+        stores.set(name, store);
+        return {
+          match: async (url: string) => store.get(url)?.clone(),
+          put: async (url: string, response: Response) => void store.set(url, response),
+          delete: async (url: string) => store.delete(url),
+        };
+      },
+    });
+    let answer: () => Response = () => new Response('<!doctype html>');
+    const fetchMock = vi.fn<typeof fetch>(async () => answer());
+    vi.stubGlobal('fetch', fetchMock);
+
+    // The cached page is not taken for the engine; the server's page is refused too and is not saved.
+    expect(await isEngineCached('pandoc')).toBe(false);
+    await expect(loadEngine('pandoc')).rejects.toThrow('engine-pandoc-invalid');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(stores.get('virki-engines-v1')!.get('/wasm/pandoc/pandoc.wasm')).toBeUndefined();
+
+    // Once the real file is served, it loads and is kept.
+    answer = () => new Response(stream([[0, 97, 115, 109, 1, 0, 0, 0]]));
+    expect([...(await loadEngine('pandoc'))].slice(0, 4)).toEqual([0, 97, 115, 109]);
+    clearEngineCache();
+    expect(await isEngineCached('pandoc')).toBe(true);
+  });
+
   it('downloads with progress the first time and comes from the cache after', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(stream([[1, 2], [3]]), { headers: { 'content-length': '3' } }));
     vi.stubGlobal('fetch', fetchMock);
