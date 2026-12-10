@@ -12032,6 +12032,848 @@ tools:
       time-range:
         what: "o trecho escrito não é um intervalo de tempo."
         todo: "escreva o início, um traço e o fim, com o fim depois do início. Por exemplo: 0 - 15. Para ir até o final, deixe o fim vazio: 0 -"
+  # SnapOtter port, batch B (video and audio tools) - begin
+  volume-adjust:
+    title: "Ajustar o volume"
+    description: "Deixa o som mais alto ou mais baixo na medida que você escolher. Arquivos longos demoram mais no navegador."
+    action: "Mudar o volume"
+    running: "Mudando o volume"
+    kind: "áudio"
+    options:
+      unit:
+        label: "Unidade"
+        values:
+          db: "Decibéis (dB)"
+          percent: "Porcentagem (%)"
+      amount:
+        label: "Mudar em"
+        hint: "Em decibéis, 3 deixa um pouco mais alto e -3 um pouco mais baixo. Em porcentagem, 100 mantém o volume e 200 dobra. Valores muito altos podem distorcer o som."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  normalize-audio:
+    title: "Normalizar o áudio"
+    description: "Nivela o volume para o arquivo tocar sempre no mesmo nível, como serviços de streaming e podcasts esperam. Arquivos longos demoram mais no navegador."
+    action: "Normalizar"
+    running: "Normalizando o áudio"
+    kind: "áudio"
+    options:
+      target:
+        label: "Volume alvo"
+        hint: "-16 serve para podcasts e a maioria dos serviços. Um número menor (como -23) fica mais baixo."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  fade-audio:
+    title: "Entrada e saída suaves (fade)"
+    description: "Faz o som subir devagar no começo e descer devagar no fim. Arquivos longos demoram mais no navegador."
+    action: "Adicionar fades"
+    running: "Adicionando os fades"
+    kind: "áudio"
+    options:
+      fadeIn:
+        label: "Entrada (segundos)"
+        hint: "0 significa sem entrada suave."
+      fadeOut:
+        label: "Saída (segundos)"
+        hint: "0 significa sem saída suave."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      fade-none:
+        what: "não há nenhum fade para adicionar."
+        todo: "digite um número maior que 0 em pelo menos um dos fades."
+      no-length:
+        what: "o Virki não conseguiu descobrir a duração deste áudio, e a saída suave precisa dela."
+        todo: "coloque a saída em 0, ou converta o arquivo para MP3 antes e tente de novo."
+  reverse-audio:
+    title: "Inverter o áudio"
+    description: "Toca o som de trás para frente. Arquivos longos demoram mais no navegador."
+    action: "Inverter"
+    running: "Invertendo o áudio"
+    kind: "áudio"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      too-long:
+        what: "este áudio é longo demais para inverter no navegador: o som inteiro precisa ficar na memória."
+        todo: "corte um trecho menor antes com \"Cortar áudio\" e inverta esse trecho."
+  pitch-shift:
+    title: "Mudar o tom"
+    description: "Deixa a voz ou a música mais aguda ou mais grave sem mudar a duração. Mudanças grandes podem soar um pouco artificiais. Arquivos longos demoram mais no navegador."
+    action: "Mudar o tom"
+    running: "Mudando o tom"
+    kind: "áudio"
+    options:
+      semitones:
+        label: "Semitons"
+        hint: "De -12 a 12. Positivo deixa mais agudo, negativo mais grave. 12 é uma oitava."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      no-shift:
+        what: "com 0 semitons o som continuaria igual."
+        todo: "digite um número diferente de 0, como 3 ou -3."
+  audio-channels:
+    title: "Canais de áudio"
+    description: "Transforma estéreo em mono ou mono em estéreo, troca esquerda e direita, ou mantém só um lado. Arquivos longos demoram mais no navegador."
+    action: "Mudar os canais"
+    running: "Mudando os canais"
+    kind: "áudio"
+    options:
+      mode:
+        label: "O que fazer"
+        values:
+          stereo-to-mono: "Estéreo para mono"
+          mono-to-stereo: "Mono para estéreo"
+          swap: "Trocar esquerda e direita"
+          keep-left: "Manter só o lado esquerdo"
+          keep-right: "Manter só o lado direito"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      needs-stereo:
+        what: "este arquivo tem só um canal, e esta opção precisa de dois."
+        todo: "escolha \"Mono para estéreo\", ou use um arquivo estéreo."
+  silence-removal:
+    title: "Remover silêncio"
+    description: "Corta as partes quietas de um áudio, como pausas e o silêncio do começo. Arquivos longos demoram mais no navegador."
+    action: "Remover silêncio"
+    running: "Removendo o silêncio"
+    kind: "áudio"
+    options:
+      threshold:
+        label: "O que conta como silêncio"
+        hint: "Sons mais baixos que isso são cortados. -50 dB serve para a maioria das gravações; um número maior (como -30) corta mais."
+      minSilence:
+        label: "Menor silêncio a cortar (segundos)"
+        hint: "Pausas mais curtas que isso ficam."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  noise-reduction:
+    title: "Reduzir ruído"
+    description: "Diminui o ruído constante de fundo, como chiado ou ventilador, em uma gravação. Arquivos longos demoram mais no navegador."
+    action: "Reduzir ruído"
+    running: "Reduzindo o ruído"
+    kind: "áudio"
+    options:
+      strength:
+        label: "Força"
+        hint: "Comece pela Média. Uma força maior tira mais ruído, mas pode deixar as vozes finas."
+        values:
+          light: "Leve"
+          medium: "Média"
+          strong: "Forte"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  split-audio:
+    title: "Dividir áudio"
+    description: "Corta um áudio em várias partes, a cada alguns segundos ou em partes iguais, e entrega tudo em um ZIP. Arquivos longos demoram mais no navegador."
+    action: "Dividir"
+    running: "Dividindo o áudio"
+    kind: "áudio"
+    options:
+      mode:
+        label: "Como dividir"
+        values:
+          time: "A cada alguns segundos"
+          parts: "Partes iguais"
+      segment:
+        label: "Tamanho de cada parte (segundos)"
+        hint: "Usado quando você divide a cada alguns segundos."
+      parts:
+        label: "Número de partes"
+        hint: "Usado quando você divide em partes iguais."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      no-length:
+        what: "o Virki não conseguiu descobrir a duração deste áudio."
+        todo: "converta o arquivo para MP3 antes e tente de novo."
+      nothing-to-split:
+        what: "o áudio é mais curto que uma parte, então não há o que dividir."
+        todo: "escolha um tamanho menor para cada parte."
+      too-many-parts:
+        what: "isso faria mais de 100 partes."
+        todo: "escolha um tamanho maior para cada parte, ou menos partes."
+  ringtone-maker:
+    title: "Criar toque de celular"
+    description: "Escolhe um trecho de uma música e salva como toque para iPhone (M4R) ou para qualquer celular (MP3). Arquivos longos demoram mais no navegador."
+    action: "Criar toque"
+    running: "Criando o toque"
+    kind: "áudio"
+    options:
+      start:
+        label: "Começa em (segundos)"
+      duration:
+        label: "Duração (segundos)"
+        hint: "Até 30 segundos."
+      fade:
+        label: "Suavizar o começo e o fim"
+      format:
+        label: "Formato"
+        hint: "\"Os dois\" entrega os dois arquivos em um ZIP."
+        values:
+          m4r: "M4R (iPhone)"
+          mp3: "MP3"
+          both: "Os dois"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      start-too-late:
+        what: "o início que você digitou é depois do fim do áudio."
+        todo: "digite um número menor em \"Começa em\"."
+  waveform-image:
+    title: "Imagem da forma de onda"
+    description: "Desenha o formato do som como uma imagem PNG. Arquivos longos demoram mais no navegador."
+    action: "Desenhar a onda"
+    running: "Desenhando a onda"
+    kind: "áudio"
+    options:
+      width:
+        label: "Largura (pixels)"
+      height:
+        label: "Altura (pixels)"
+      color:
+        label: "Cor"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  audio-metadata:
+    title: "Tags e capa do áudio"
+    description: "Edita título, artista, álbum, ano e capa gravados dentro de um arquivo de áudio, sem mudar o som. Arquivos longos demoram mais no navegador."
+    action: "Salvar as tags"
+    running: "Salvando as tags"
+    kind: "áudio"
+    options:
+      title:
+        label: "Título"
+        hint: "Deixe vazio para manter o que o arquivo já tem."
+      artist:
+        label: "Artista"
+      album:
+        label: "Álbum"
+      year:
+        label: "Ano"
+      cover:
+        label: "Imagem da capa"
+        hint: "Funciona com MP3, M4A e FLAC."
+      strip:
+        label: "Apagar antes todas as tags e a capa que já existem"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+      cover-unsupported:
+        what: "este formato de áudio não guarda imagem de capa."
+        todo: "use um arquivo MP3, M4A ou FLAC, ou tire a imagem da capa do formulário."
+  mute-video:
+    title: "Tirar o som do vídeo"
+    description: "Remove o som de um vídeo. A imagem não é mexida, então é rápido e sem perda de qualidade. Vídeos grandes demoram mais no navegador."
+    action: "Tirar o som"
+    running: "Tirando o som"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  change-fps:
+    title: "Mudar a taxa de quadros do vídeo"
+    description: "Muda quantas imagens por segundo o vídeo tem. Vídeos grandes demoram mais no navegador."
+    action: "Mudar a taxa"
+    running: "Mudando a taxa de quadros"
+    kind: "vídeo"
+    options:
+      fps:
+        label: "Quadros por segundo"
+        hint: "Celulares e filmes usam de 24 a 30. 60 é mais suave, mas faz um arquivo maior."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  video-color:
+    title: "Cor do vídeo"
+    description: "Ajusta brilho, contraste, intensidade das cores e gama de um vídeo. Vídeos grandes demoram mais no navegador."
+    action: "Ajustar a cor"
+    running: "Ajustando a cor"
+    kind: "vídeo"
+    options:
+      brightness:
+        label: "Brilho"
+        hint: "0 mantém. Negativo escurece, positivo clareia."
+      contrast:
+        label: "Contraste"
+        hint: "1 mantém."
+      saturation:
+        label: "Intensidade das cores"
+        hint: "1 mantém. 0 deixa em preto e branco."
+      gamma:
+        label: "Gama"
+        hint: "1 mantém. Um número maior clareia as partes escuras."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  reverse-video:
+    title: "Inverter vídeo"
+    description: "Toca o vídeo de trás para frente, com o som. Funciona para trechos curtos: o trecho inteiro precisa caber na memória. Vídeos grandes demoram mais no navegador."
+    action: "Inverter"
+    running: "Invertendo o vídeo"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      too-long:
+        what: "este trecho é longo ou grande demais para inverter no navegador: todas as imagens precisam ficar na memória."
+        todo: "corte um trecho menor antes com \"Cortar vídeo\" e inverta esse trecho."
+  video-loudnorm:
+    title: "Normalizar o som do vídeo"
+    description: "Nivela o volume do som de um vídeo. A imagem é copiada como está. Vídeos grandes demoram mais no navegador."
+    action: "Normalizar"
+    running: "Normalizando o som"
+    kind: "vídeo"
+    options:
+      target:
+        label: "Volume alvo"
+        hint: "-16 serve para a maioria das plataformas. Um número menor (como -23) fica mais baixo."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-audio:
+        what: "o arquivo não tem som para trabalhar."
+        todo: "escolha um arquivo que tenha trilha de áudio."
+  aspect-pad:
+    title: "Adicionar barras ao vídeo"
+    description: "Coloca barras de uma cor em volta do vídeo para ele caber em um formato, como um vídeo vertical para stories. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar barras"
+    running: "Adicionando as barras"
+    kind: "vídeo"
+    options:
+      target:
+        label: "Formato a alcançar"
+        values:
+          16:9: "16:9 (horizontal)"
+          9:16: "9:16 (vertical, para stories e reels)"
+          1:1: "1:1 (quadrado)"
+          4:3: "4:3"
+          3:4: "3:4 (vertical)"
+      color:
+        label: "Cor das barras"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  blur-pad:
+    title: "Fundo desfocado no vídeo"
+    description: "Ajusta o vídeo a um formato, como o vertical, preenchendo o espaço vazio com uma cópia desfocada do próprio vídeo. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar fundo"
+    running: "Fazendo o fundo"
+    kind: "vídeo"
+    options:
+      target:
+        label: "Formato a alcançar"
+        values:
+          16:9: "16:9 (horizontal)"
+          9:16: "9:16 (vertical, para stories e reels)"
+          1:1: "1:1 (quadrado)"
+          4:3: "4:3"
+          3:4: "3:4 (vertical)"
+      blur:
+        label: "Força do desfoque"
+        hint: "De 2 a 50. Um número maior desfoca mais."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  watermark-video:
+    title: "Marca d'água no vídeo"
+    description: "Coloca um texto ou uma imagem de logotipo sobre o vídeo, no canto ou no lugar que você escolher. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar marca"
+    running: "Adicionando a marca"
+    kind: "vídeo"
+    options:
+      mode:
+        label: "Marcar com"
+        values:
+          text: "Texto"
+          image: "Imagem"
+      text:
+        label: "Texto"
+        hint: "Usado quando você marca com texto."
+      image:
+        label: "Imagem do logotipo"
+        hint: "Usado quando você marca com imagem. Um PNG com fundo transparente funciona melhor."
+      position:
+        label: "Lugar"
+        values:
+          tl: "Em cima à esquerda"
+          tc: "Em cima no centro"
+          tr: "Em cima à direita"
+          l: "No meio à esquerda"
+          c: "No centro"
+          r: "No meio à direita"
+          bl: "Embaixo à esquerda"
+          bc: "Embaixo no centro"
+          br: "Embaixo à direita"
+      opacity:
+        label: "Força da marca"
+        hint: "100 é sólido, um número menor fica mais transparente."
+      fontSize:
+        label: "Tamanho do texto"
+      color:
+        label: "Cor do texto"
+      imageWidth:
+        label: "Largura do logotipo (% do vídeo)"
+    advanced:
+      look: "Aparência"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      text-missing:
+        what: "nenhum texto foi digitado para a marca d'água."
+        todo: "digite o texto em \"Texto\", ou escolha \"Imagem\" e selecione um logotipo."
+      image-missing:
+        what: "nenhuma imagem de logotipo foi escolhida."
+        todo: "escolha a imagem em \"Imagem do logotipo\", ou troque para \"Texto\"."
+  stabilize-video:
+    title: "Estabilizar vídeo"
+    description: "Firma um vídeo tremido. Ajuda com pequenos tremores de mão, não com solavancos grandes. Vídeos grandes demoram mais no navegador."
+    action: "Estabilizar"
+    running: "Estabilizando o vídeo"
+    kind: "vídeo"
+    options:
+      strength:
+        label: "Força"
+        hint: "Comece pela Média. Uma força maior acompanha movimentos maiores, mas pode cortar as bordas."
+        values:
+          light: "Leve"
+          medium: "Média"
+          strong: "Forte"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  video-to-webp:
+    title: "Vídeo para WebP animado"
+    description: "Transforma um vídeo em uma imagem WebP animada, menor que um GIF e com cores melhores. Vídeos grandes demoram mais no navegador."
+    action: "Criar WebP"
+    running: "Criando o WebP"
+    kind: "vídeo"
+    options:
+      fps:
+        label: "Quadros por segundo"
+      width:
+        label: "Largura (pixels)"
+        hint: "A altura acompanha o vídeo."
+      quality:
+        label: "Qualidade"
+        hint: "De 1 a 100. Um número maior fica melhor e faz um arquivo maior."
+      loop:
+        label: "Repetir para sempre"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  burn-subtitles:
+    title: "Gravar legendas no vídeo"
+    description: "Desenha as legendas na própria imagem, para aparecerem em qualquer player e não poderem ser desligadas. Vídeos grandes demoram mais no navegador."
+    action: "Gravar legendas"
+    running: "Gravando as legendas"
+    kind: "vídeo"
+    options:
+      subtitles:
+        label: "Arquivo de legenda"
+        hint: "SRT, VTT ou ASS."
+      fontSize:
+        label: "Tamanho do texto"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      subtitle-missing:
+        what: "o arquivo de legenda não foi escolhido ou está vazio."
+        todo: "escolha um arquivo de legenda (SRT, VTT ou ASS) na opção abaixo do vídeo."
+  embed-subtitles:
+    title: "Adicionar faixa de legenda ao vídeo"
+    description: "Coloca as legendas dentro do vídeo, como uma faixa que quem assiste pode ligar e desligar. A imagem e o som não são recodificados. Vídeos grandes demoram mais no navegador."
+    action: "Adicionar legendas"
+    running: "Adicionando as legendas"
+    kind: "vídeo"
+    options:
+      subtitles:
+        label: "Arquivo de legenda"
+        hint: "SRT, VTT ou ASS. O resultado é um MP4, ou um MKV se o vídeo não for MP4 ou MOV."
+      language:
+        label: "Código do idioma"
+        hint: "Três letras, como eng (inglês), por (português) ou spa (espanhol)."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+      subtitle-missing:
+        what: "o arquivo de legenda não foi escolhido ou está vazio."
+        todo: "escolha um arquivo de legenda (SRT, VTT ou ASS) na opção abaixo do vídeo."
+      bad-language:
+        what: "o código do idioma não tem três letras."
+        todo: "digite três letras, como eng, por ou spa."
+  extract-subtitles:
+    title: "Extrair legendas do vídeo"
+    description: "Salva uma faixa de legenda de um vídeo MKV ou MP4 como arquivo de legenda. Vídeos grandes demoram mais no navegador."
+    action: "Extrair"
+    running: "Extraindo as legendas"
+    kind: "vídeo"
+    options:
+      format:
+        label: "Formato"
+        values:
+          srt: "SRT"
+          vtt: "WebVTT"
+          ass: "ASS"
+      track:
+        label: "Faixa de legenda"
+        hint: "1 é a primeira faixa. Use um número maior para outro idioma."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-subtitles:
+        what: "este vídeo não tem faixa de legenda dentro dele."
+        todo: "se as legendas estão desenhadas na imagem, elas não podem ser extraídas. Tente um vídeo que tenha faixa de legenda."
+      no-such-track:
+        what: "o vídeo não tem tantas faixas de legenda."
+        todo: "digite um número menor em \"Faixa de legenda\"."
+      bitmap-subtitles:
+        what: "esta faixa de legenda é feita de imagens, não de texto, então não dá para salvar como texto."
+        todo: "tente outra faixa, ou use um programa que leia texto em imagens (OCR)."
+  convert-subtitles:
+    title: "Converter legendas"
+    description: "Troca o formato de um arquivo de legenda entre SRT, WebVTT e ASS. Funciona no seu aparelho, sem carregar o motor de vídeo."
+    action: "Converter"
+    running: "Convertendo as legendas"
+    kind: "arquivo de legenda"
+    options:
+      format:
+        label: "Converter para"
+        values:
+          srt: "SRT"
+          vtt: "WebVTT"
+          ass: "ASS"
+      encoding:
+        label: "Codificação do texto"
+        hint: "Deixe em Automática. Se acentos ou letras saírem errados, escolha a codificação do arquivo antigo."
+        values:
+          auto: "Automática"
+          utf-8: "UTF-8"
+          windows-1252: "Windows-1252 (Europa Ocidental)"
+          windows-1250: "Windows-1250 (Europa Central)"
+          windows-1251: "Windows-1251 (cirílico)"
+          windows-1256: "Windows-1256 (árabe)"
+          iso-8859-2: "ISO-8859-2"
+          gb18030: "GB18030 (chinês)"
+          big5: "Big5 (chinês)"
+          shift_jis: "Shift JIS (japonês)"
+          euc-kr: "EUC-KR (coreano)"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      subtitle-unreadable:
+        what: "o Virki não encontrou linhas de legenda neste arquivo."
+        todo: "confira se é um arquivo de legenda SRT, VTT ou ASS, e tente outra codificação se o texto estiver quebrado."
+  images-to-video:
+    title: "Imagens para vídeo"
+    description: "Transforma imagens em um vídeo de apresentação, com o tempo que você escolher para cada uma. Vídeos grandes demoram mais no navegador."
+    action: "Criar vídeo"
+    running: "Criando o vídeo"
+    kind: "imagem"
+    options:
+      secondsPerImage:
+        label: "Segundos por imagem"
+      resolution:
+        label: "Tamanho do vídeo"
+        hint: "Imagens com outro formato ganham barras para nada ser cortado."
+        values:
+          1080p: "Full HD (1920 x 1080)"
+          720p: "HD (1280 x 720)"
+          square: "Quadrado (1080 x 1080)"
+      fade:
+        label: "Entrada e saída suaves entre as imagens"
+      fps:
+        label: "Quadros por segundo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-images:
+        what: "nenhuma imagem foi escolhida."
+        todo: "adicione pelo menos uma imagem PNG, JPG ou WebP."
+  video-metadata:
+    title: "Limpar metadados do vídeo"
+    description: "Remove as informações escondidas gravadas em um vídeo, como onde e quando foi filmado e qual aparelho o fez. A imagem e o som não são recodificados. Vídeos grandes demoram mais no navegador."
+    action: "Limpar"
+    running: "Limpando o vídeo"
+    kind: "vídeo"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      no-video:
+        what: "o arquivo não tem imagem para trabalhar."
+        todo: "escolha um vídeo, não um arquivo só de som."
+  # SnapOtter port, batch B - end
   # Task 11
   image-change-colors:
     title: "Trocar cores da imagem"
