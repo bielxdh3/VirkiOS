@@ -17,12 +17,14 @@ interface Explanation {
  * Turns an error of a tool into plain words: the tool's own `errors.<code>.what|todo` when it has them, else the
  * general texts. The one place where this mapping lives, for every template.
  */
-function explainError(t: (key: string) => string, te: (key: string) => boolean, toolId: string, error: { code?: string; details?: unknown } | undefined): Explanation {
+function explainError(t: (key: string, args?: { lines: string }) => string, te: (key: string) => boolean, toolId: string, error: { code?: string; details?: unknown } | undefined): Explanation {
   const code = error?.code ?? 'falha';
   const known = te(`tools.${toolId}.errors.${code}.what`);
+  const whatKey = `tools.${toolId}.errors.${code}.what`;
+  const lines = typeof error?.details === 'string' ? error.details : '';
   return {
     tag: te(`tools.${toolId}.errors.${code}.tag`) ? t(`tools.${toolId}.errors.${code}.tag`) : undefined,
-    what: known ? t(`tools.${toolId}.errors.${code}.what`) : t('vkParts.error.what'),
+    what: known ? code === 'invalid-lines' ? t(whatKey, { lines }) : t(whatKey) : t('vkParts.error.what'),
     todo: known ? t(`tools.${toolId}.errors.${code}.todo`) : t('vkParts.error.todo'),
     details: error?.details === undefined ? code : String(error.details),
   };

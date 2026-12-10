@@ -79,6 +79,15 @@ onUnmounted(() => {
 });
 
 const output = computed(() => result.value?.text ?? '');
+// A tool may give a picture instead of text (a chart): it is shown and saved like the text would be.
+const imageUrl = ref('');
+watch(() => result.value?.blob, (blob) => {
+  if (imageUrl.value) {
+    URL.revokeObjectURL(imageUrl.value);
+  }
+  imageUrl.value = blob && blob.type.startsWith('image/') ? URL.createObjectURL(blob) : '';
+});
+onUnmounted(() => imageUrl.value && URL.revokeObjectURL(imageUrl.value));
 const explain = useExplain(props.config.id);
 const failure = computed(() => explain(result.value));
 
@@ -93,7 +102,7 @@ async function copy() {
     notice({ text: t('vkParts.text.copyFailed'), tone: 'warn' });
   }
 }
-const save = () => downloadBlob(new Blob([output.value], { type: 'text/plain;charset=utf-8' }), `${props.config.id}.txt`);
+const save = () => (result.value?.blob ? downloadBlob(result.value.blob, result.value.name ?? props.config.id) : downloadBlob(new Blob([output.value], { type: 'text/plain;charset=utf-8' }), `${props.config.id}.txt`));
 </script>
 
 <template>
@@ -123,15 +132,16 @@ const save = () => downloadBlob(new Blob([output.value], { type: 'text/plain;cha
 
     <div v-if="result && result.status !== 'error'" data-test="output" class="vk-text-box" :class="{ 'vk-text-old': stale || updating }" :aria-busy="updating">
       <div class="vk-text-label">{{ t(`${base}.output.label`) }}</div>
-      <n-input type="textarea" readonly :value="output" :autosize="{ minRows: 5, maxRows: 16 }" :input-props="{ 'aria-label': t(`${base}.output.label`) }" />
+      <img v-if="imageUrl" :src="imageUrl" :alt="t(`${base}.output.label`)" class="vk-text-image" data-test="output-image">
+      <n-input v-if="!imageUrl" type="textarea" readonly :value="output" :autosize="{ minRows: 5, maxRows: 16 }" :input-props="{ 'aria-label': t(`${base}.output.label`) }" />
       <div class="vk-text-actions">
-        <n-button type="primary" data-test="copy" @click="copy">
+        <n-button v-if="!imageUrl" type="primary" data-test="copy" @click="copy">
           <template #icon><Copy aria-hidden="true" /></template>
           {{ copied ? t('vkParts.text.copied') : t('vkParts.text.copy') }}
         </n-button>
-        <n-button data-test="save" @click="save">
+        <n-button :type="imageUrl ? 'primary' : 'default'" data-test="save" @click="save">
           <template #icon><Download aria-hidden="true" /></template>
-          {{ t('vkParts.text.save') }}
+          {{ imageUrl ? t('vkParts.text.saveImage') : t('vkParts.text.save') }}
         </n-button>
         <span class="vk-sr" aria-live="polite">{{ copied ? t('vkParts.text.copied') : '' }}</span>
       </div>
@@ -155,6 +165,14 @@ const save = () => downloadBlob(new Blob([output.value], { type: 'text/plain;cha
 .vk-text-old {
   opacity: 0.55;
   transition: opacity 0.2s;
+}
+
+.vk-text-image {
+  align-self: flex-start;
+  max-width: 100%;
+  max-height: 520px;
+  border: 1px solid var(--vk-border);
+  border-radius: var(--vk-radius);
 }
 
 .vk-text-stale {

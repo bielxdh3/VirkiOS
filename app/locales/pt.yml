@@ -12944,6 +12944,908 @@ tools:
     advanced:
       gradient: "Degradê"
       area: "Área do degradê"
+  # port-a begin
+  chart-maker:
+    title: "Criador de gráficos"
+    description: "Transforma uma lista de números em um gráfico de barras, linhas ou pizza e salva como imagem PNG."
+    action: "Criar o gráfico"
+    input:
+      label: "Seus números (um por linha: nome, valor)"
+      placeholder: "Janeiro, 120\nFevereiro, 95\nMarço, 140"
+    output:
+      label: "Seu gráfico"
+    options:
+      type:
+        label: "Tipo de gráfico"
+        values:
+          bar: "Barras"
+          line: "Linha"
+          pie: "Pizza"
+      title:
+        label: "Título (opcional)"
+      color:
+        label: "Cor das barras ou da linha"
+      showValues:
+        label: "Escrever o valor em cada barra, ponto ou fatia"
+      width:
+        label: "Largura da imagem"
+      height:
+        label: "Altura da imagem"
+    errors:
+      no-data:
+        what: "não há números para desenhar."
+        todo: "escreva um item por linha e separe o nome do número com vírgula. Use ponto e vírgula se o número tiver vírgula ou ponto de milhar."
+      invalid-lines:
+        what: "o gráfico não pôde usar as linhas {lines}."
+        todo: "corrija ou remova essas linhas e tente de novo. Use ponto e vírgula para separar o nome de números com vírgula ou ponto de milhar."
+  optimize-for-web:
+    title: "Otimizar imagens para a web"
+    description: "Deixa as imagens menores para um site: reduz até um tamanho máximo e salva em WebP, AVIF ou JPEG, tudo de uma vez."
+    action: "Otimizar"
+    running: "Otimizando"
+    kind: "imagem"
+    options:
+      format:
+        label: "Formato"
+        values:
+          webp: "WebP"
+          jpeg: "JPEG"
+          avif: "AVIF"
+      quality:
+        label: "Qualidade"
+      maxWidth:
+        label: "Maior largura"
+        hint: "0 mantém a largura. A imagem nunca é ampliada."
+      maxHeight:
+        label: "Maior altura"
+        hint: "0 mantém a altura."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  edit-image-metadata:
+    title: "Editar informações da foto"
+    description: "Muda o autor, a descrição, os direitos e a data gravados dentro de uma foto JPEG, ou apaga o local onde foi tirada."
+    action: "Salvar as informações"
+    running: "Salvando as informações"
+    kind: "foto"
+    options:
+      author:
+        label: "Autor"
+        hint: "Deixe vazio para manter o que já existe."
+      description:
+        label: "Descrição"
+      copyright:
+        label: "Direitos autorais"
+      date:
+        label: "Data da foto"
+        hint: "Assim: 2026-12-09 ou 2026-12-09 14:30. Deixe vazio para manter as datas."
+      clearGps:
+        label: "Apagar o local onde a foto foi tirada"
+    errors:
+      not-jpeg:
+        what: "este arquivo não é uma foto JPEG."
+        todo: "escolha um arquivo .jpg ou .jpeg."
+      bad-date:
+        what: "a data não foi entendida."
+        todo: "escreva assim: 2026-12-09 ou 2026-12-09 14:30."
+  bulk-rename:
+    title: "Renomear vários arquivos"
+    description: "Dá novos nomes a muitos arquivos de uma vez com um padrão e baixa tudo em um ZIP."
+    action: "Renomear e gerar ZIP"
+    running: "Renomeando"
+    kind: "ZIP"
+    addFile: "Adicione os arquivos para renomear."
+    output:
+      label: "Nome antigo  ->  nome novo"
+    options:
+      pattern:
+        label: "Padrão do nome"
+        hint: "Use {n} para o número, {name} para o nome antigo, {date} para a data de hoje e {ext} para a extensão."
+      start:
+        label: "Primeiro número"
+      digits:
+        label: "Dígitos do número"
+        hint: "3 transforma 7 em 007."
+  adjust-colors:
+    title: "Ajustar cores"
+    description: "Ajusta brilho, contraste, saturação e matiz, além da temperatura e de cada cor: vermelho, verde e azul."
+    action: "Aplicar"
+    running: "Ajustando"
+    kind: "imagem"
+    options:
+      brightness:
+        label: "Brilho"
+      contrast:
+        label: "Contraste"
+      saturation:
+        label: "Saturação"
+      hue:
+        label: "Giro das cores"
+      effect:
+        label: "Efeito"
+        values:
+          none: "Nenhum"
+          grayscale: "Cinza"
+          sepia: "Sépia"
+          invert: "Inverter"
+      exposure:
+        label: "Exposição"
+      temperature:
+        label: "Calor (frio a quente)"
+      tint:
+        label: "Tom (verde a magenta)"
+      red:
+        label: "Vermelho (%)"
+      green:
+        label: "Verde (%)"
+      blue:
+        label: "Azul (%)"
+    advanced:
+      light: "Luz e calor"
+      channels: "Cores individuais"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  sharpen-image:
+    title: "Aumentar a nitidez"
+    description: "Deixa mais nítida uma imagem um pouco desfocada. Escolha entre dois métodos e ajuste a força do efeito."
+    action: "Aumentar a nitidez"
+    running: "Aumentando a nitidez"
+    kind: "imagem"
+    options:
+      method:
+        label: "Método"
+        values:
+          unsharp-mask: "Realçar detalhes"
+          high-pass: "Realçar bordas"
+      amount:
+        label: "Quantidade (%)"
+        hint: "Só para Realçar detalhes."
+      radius:
+        label: "Raio"
+        hint: "Só para Realçar detalhes. Controla a largura das bordas realçadas."
+      threshold:
+        label: "Limite"
+        hint: "Só para Realçar detalhes. Um valor maior evita alterar áreas lisas e o granulado."
+      strength:
+        label: "Força"
+        hint: "Só para Realçar bordas."
+      kernelSize:
+        label: "Tamanho do filtro"
+        hint: "Só para Realçar bordas."
+        values:
+          "3": "Fino"
+          "5": "Largo"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  color-blindness-simulator:
+    title: "Simulador de daltonismo"
+    description: "Mostra como uma imagem aparece para pessoas com diferentes tipos de daltonismo."
+    action: "Simular"
+    running: "Simulando"
+    kind: "imagem"
+    options:
+      simulationType:
+        label: "Tipo"
+        values:
+          protanopia: "Dificuldade para enxergar o vermelho"
+          deuteranopia: "Dificuldade para enxergar o verde"
+          tritanopia: "Dificuldade para distinguir azul e amarelo"
+          protanomaly: "Menor sensibilidade ao vermelho"
+          deuteranomaly: "Menor sensibilidade ao verde"
+          tritanomaly: "Menor sensibilidade a azul e amarelo"
+          achromatopsia: "Pouca ou nenhuma visão de cores"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  text-overlay:
+    title: "Escrever texto na imagem"
+    description: "Escreve um título ou uma legenda sobre a imagem, com posição, tamanho, cor e sombra."
+    action: "Adicionar o texto"
+    running: "Adicionando o texto"
+    kind: "imagem"
+    options:
+      text:
+        label: "Texto"
+      fontSize:
+        label: "Tamanho do texto (% da largura)"
+      color:
+        label: "Cor do texto"
+      position:
+        label: "Posição"
+        values:
+          bottom: "Embaixo"
+          top: "Em cima"
+          center: "No meio"
+          custom: "Personalizada"
+      shadow:
+        label: "Sombra"
+      font:
+        label: "Fonte"
+        values:
+          sans: "Sem serifa"
+          serif: "Com serifa"
+          mono: "Monoespaçada"
+          impact: "Negrito forte"
+      wrap:
+        label: "Quebrar texto longo em linhas"
+      maxWidth:
+        label: "Linha mais larga (% da largura)"
+      backgroundBox:
+        label: "Caixa atrás do texto"
+      backgroundColor:
+        label: "Cor da caixa"
+      x:
+        label: "Posição horizontal (%)"
+        hint: "Só com a posição Personalizada."
+      y:
+        label: "Posição vertical (%)"
+        hint: "Só com a posição Personalizada."
+    advanced:
+      text: "Mais sobre o texto"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-text:
+        what: "não há texto para adicionar."
+        todo: "digite o texto na caixa."
+  image-compose:
+    title: "Colocar uma imagem sobre outra"
+    description: "Coloca uma segunda imagem, como um logotipo, sobre a primeira. Ajuste a posição, o tamanho, a transparência e o efeito ao combinar as imagens."
+    action: "Combinar"
+    running: "Combinando"
+    kind: "imagem"
+    options:
+      overlay:
+        label: "Imagem para colocar por cima"
+      position:
+        label: "Posição"
+        values:
+          top-left: "Em cima, à esquerda"
+          top: "Em cima"
+          top-right: "Em cima, à direita"
+          left: "À esquerda"
+          center: "No meio"
+          right: "À direita"
+          bottom-left: "Embaixo, à esquerda"
+          bottom: "Embaixo"
+          bottom-right: "Embaixo, à direita"
+          custom: "Personalizada"
+      scale:
+        label: "Largura da imagem de cima (% da primeira)"
+      opacity:
+        label: "Opacidade"
+      blendMode:
+        label: "Efeito ao combinar as imagens"
+        values:
+          over: "Normal"
+          multiply: "Escurecer cores"
+          screen: "Clarear cores"
+          overlay: "Aumentar o contraste"
+          darken: "Manter as partes escuras"
+          lighten: "Manter as partes claras"
+          difference: "Destacar diferenças"
+      x:
+        label: "Lugar na horizontal (%)"
+        hint: "Só com a posição Personalizada."
+      y:
+        label: "Lugar na vertical (%)"
+        hint: "Só com a posição Personalizada."
+    advanced:
+      place: "Lugar personalizado"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      overlay-missing:
+        what: "nenhuma imagem foi escolhida para colocar por cima."
+        todo: "escolha a segunda imagem nas opções."
+      overlay-unreadable:
+        what: "a imagem para colocar por cima não abriu."
+        todo: "escolha outra imagem para ficar por cima."
+  meme-generator:
+    title: "Gerador de memes"
+    description: "Escreve texto em cima e embaixo da imagem no estilo clássico de meme."
+    action: "Criar o meme"
+    running: "Criando o meme"
+    kind: "imagem"
+    options:
+      topText:
+        label: "Texto de cima"
+      bottomText:
+        label: "Texto de baixo"
+      fontSize:
+        label: "Tamanho do texto (% da largura)"
+      color:
+        label: "Cor do texto"
+      outlineColor:
+        label: "Cor do contorno"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-text:
+        what: "não há texto para adicionar."
+        todo: "escreva algo no texto de cima ou no de baixo."
+  color-palette:
+    title: "Paleta de cores da imagem"
+    description: "Encontra as cores principais de uma imagem e lista os códigos para você copiar."
+    action: "Encontrar as cores"
+    running: "Encontrando as cores"
+    kind: "imagem"
+    output:
+      label: "Cores e quanto da imagem elas cobrem"
+    options:
+      count:
+        label: "Quantas cores"
+      format:
+        label: "Formato do código"
+        values:
+          hex: "Hexadecimal"
+          rgb: "RGB (vermelho, verde e azul)"
+          hsl: "HSL (tom, intensidade e claridade)"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  find-duplicate-images:
+    title: "Encontrar imagens duplicadas"
+    description: "Compara várias imagens e agrupa as iguais ou muito parecidas, mesmo quando foram redimensionadas ou salvas novamente."
+    action: "Procurar duplicadas"
+    running: "Comparando as imagens"
+    kind: "relatório"
+    addFile: "Adicione as imagens para comparar."
+    output:
+      label: "Grupos de imagens parecidas"
+    report:
+      group: "Grupo {n}"
+      none: "Nenhuma duplicada encontrada."
+      skipped: "Não deu para abrir:"
+      checked: "{n} imagens conferidas."
+    options:
+      threshold:
+        label: "Quão parecidas (0 = idênticas)"
+        hint: "Mais alto encontra imagens mais diferentes."
+  image-collage:
+    title: "Colagem de fotos"
+    description: "Organiza várias imagens em linhas e colunas, com espaço entre elas, cor de fundo e cantos arredondados."
+    action: "Criar a colagem"
+    running: "Criando a colagem"
+    kind: "colagem"
+    addFile: "Adicione as imagens da colagem."
+    options:
+      columns:
+        label: "Imagens por linha"
+      ratio:
+        label: "Formato de cada imagem"
+        values:
+          1x1: "Quadrado (1:1)"
+          4x3: "4:3"
+          3x2: "3:2"
+          16x9: "Largo (16:9)"
+          3x4: "Alto (3:4)"
+          2x3: "Alto (2:3)"
+          9x16: "Vertical (9:16)"
+      gap:
+        label: "Espaço entre as imagens"
+      background:
+        label: "Fundo"
+        values:
+          color: "Cor"
+          transparent: "Transparente"
+      color:
+        label: "Cor do fundo"
+      cellSize:
+        label: "Largura de cada imagem"
+      fit:
+        label: "Como a imagem preenche seu lugar"
+        values:
+          cover: "Preencher (corta as bordas)"
+          contain: "Caber dentro"
+      cornerRadius:
+        label: "Cantos arredondados"
+    advanced:
+      cells: "Cada imagem"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  stitch-images:
+    title: "Juntar imagens"
+    description: "Junta imagens lado a lado ou uma embaixo da outra em uma só."
+    action: "Juntar as imagens"
+    running: "Juntando as imagens"
+    kind: "imagem"
+    addFile: "Adicione as imagens para juntar."
+    options:
+      direction:
+        label: "Direção"
+        values:
+          horizontal: "Lado a lado"
+          vertical: "Uma embaixo da outra"
+      resizeMode:
+        label: "Tamanhos"
+        values:
+          match: "Deixar do mesmo tamanho"
+          original: "Manter cada tamanho"
+      alignment:
+        label: "Alinhamento"
+        values:
+          start: "Início"
+          center: "Meio"
+          end: "Fim"
+      gap:
+        label: "Espaço entre as imagens"
+      background:
+        label: "Fundo"
+        values:
+          color: "Cor"
+          transparent: "Transparente"
+      color:
+        label: "Cor do fundo"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-border:
+    title: "Borda e moldura"
+    description: "Adiciona uma borda colorida à imagem, com cantos arredondados e sombra suave se quiser."
+    action: "Adicionar a borda"
+    running: "Adicionando a borda"
+    kind: "imagem"
+    options:
+      borderWidth:
+        label: "Largura da borda"
+      borderColor:
+        label: "Cor da borda"
+      cornerRadius:
+        label: "Cantos arredondados"
+      shadow:
+        label: "Sombra"
+      shadowBlur:
+        label: "Suavidade da sombra"
+      shadowOffsetX:
+        label: "Sombra para a direita"
+      shadowOffsetY:
+        label: "Sombra para baixo"
+      shadowOpacity:
+        label: "Força da sombra"
+    advanced:
+      shadow: "Sombra"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  beautify-screenshot:
+    title: "Embelezar captura de tela"
+    description: "Coloca uma captura de tela sobre um fundo degradê colorido, com espaço em volta, cantos arredondados e sombra."
+    action: "Embelezar"
+    running: "Embelezando"
+    kind: "imagem"
+    options:
+      preset:
+        label: "Fundo"
+        values:
+          sunset: "Pôr do sol"
+          ocean: "Oceano"
+          forest: "Floresta"
+          night: "Noite"
+          candy: "Algodão-doce"
+          mono: "Cinza"
+          custom: "Minhas cores"
+      padding:
+        label: "Espaço em volta"
+      cornerRadius:
+        label: "Cantos arredondados"
+      shadow:
+        label: "Sombra"
+      colorA:
+        label: "Primeira cor"
+        hint: "Usada em Minhas cores."
+      colorB:
+        label: "Segunda cor"
+        hint: "Usada em Minhas cores."
+      angle:
+        label: "Direção do degradê"
+        hint: "Em graus. 180 vai de cima para baixo."
+    advanced:
+      background: "Suas próprias cores"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  circle-crop:
+    title: "Recorte em círculo ou quadrado arredondado"
+    description: "Recorta a imagem em círculo ou quadrado com cantos arredondados. Bom para fotos de perfil."
+    action: "Recortar"
+    running: "Recortando"
+    kind: "imagem"
+    options:
+      shape:
+        label: "Forma"
+        values:
+          circle: "Círculo"
+          rounded-square: "Quadrado arredondado"
+          squircle: "Quadrado bem arredondado"
+      cornerRadius:
+        label: "Arredondamento dos cantos (%)"
+        hint: "Só para as formas arredondadas."
+      zoom:
+        label: "Zoom"
+      offsetX:
+        label: "Mover para a esquerda ou direita"
+      offsetY:
+        label: "Mover para cima ou baixo"
+      borderWidth:
+        label: "Largura do anel"
+      borderColor:
+        label: "Cor do anel"
+      outputSize:
+        label: "Tamanho do resultado"
+        hint: "0 mantém o tamanho natural."
+    advanced:
+      ring: "Anel e tamanho"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  duotone:
+    title: "Efeito com duas cores"
+    description: "Pinta as partes escuras da imagem com uma cor e as claras com outra."
+    action: "Aplicar"
+    running: "Aplicando"
+    kind: "imagem"
+    options:
+      shadowColor:
+        label: "Cor das partes escuras"
+      highlightColor:
+        label: "Cor das partes claras"
+      intensity:
+        label: "Força"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-pad:
+    title: "Adicionar espaço em volta da imagem"
+    description: "Amplia a tela em volta da imagem para chegar a uma forma ou tamanho, ou para dar uma margem, com cor, transparência ou fundo desfocado."
+    action: "Adicionar o espaço"
+    running: "Adicionando o espaço"
+    kind: "imagem"
+    options:
+      mode:
+        label: "Quanto espaço"
+        values:
+          ratio: "Para chegar a uma forma"
+          size: "Para chegar a um tamanho"
+          margin: "Uma margem"
+      ratio:
+        label: "Forma"
+        values:
+          1x1: "Quadrado (1:1)"
+          16x9: "Largo (16:9)"
+          9x16: "Vertical (9:16)"
+          4x3: "4:3"
+          3x4: "3:4"
+          custom: "A minha"
+      background:
+        label: "Preencher o espaço com"
+        values:
+          color: "Uma cor"
+          transparent: "Transparente"
+          blur: "A imagem desfocada"
+      color:
+        label: "Cor"
+      ratioW:
+        label: "Minha forma: largura"
+      ratioH:
+        label: "Minha forma: altura"
+      width:
+        label: "Largura final"
+      height:
+        label: "Altura final"
+      margin:
+        label: "Margem"
+    advanced:
+      size: "Forma, tamanho e margem"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  pixelate-image:
+    title: "Pixelar imagem"
+    description: "Transforma a imagem, ou só a área que você marcar, em blocos grandes. Bom para esconder rostos ou detalhes privados."
+    action: "Pixelar"
+    running: "Pixelando"
+    kind: "imagem"
+    options:
+      area:
+        label: "O que pixelar"
+        values:
+          whole: "A imagem toda"
+          selection: "Só a área marcada"
+      blockSize:
+        label: "Tamanho do bloco"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-vignette:
+    title: "Escurecer as bordas"
+    description: "Escurece as bordas da imagem para o olhar ir para o meio."
+    action: "Aplicar efeito"
+    running: "Escurecendo as bordas"
+    kind: "imagem"
+    options:
+      strength:
+        label: "Quão escura"
+      radius:
+        label: "Onde começa"
+      softness:
+        label: "Quão suave"
+      roundness:
+        label: "Arredondamento"
+        hint: "100 é um círculo; 0 segue a forma da imagem."
+      centerX:
+        label: "Centro, da esquerda para a direita (%)"
+      centerY:
+        label: "Centro, de cima para baixo (%)"
+    advanced:
+      shape: "Forma e centro"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  gif-webp-converter:
+    title: "Conversor de GIF e WebP"
+    description: "Transforma um GIF animado em WebP animado, ou um WebP animado em GIF."
+    action: "Converter"
+    running: "Convertendo"
+    kind: "imagem"
+    options:
+      quality:
+        label: "Qualidade"
+        hint: "Usada ao fazer um WebP."
+      lossless:
+        label: "Sem perda"
+        hint: "Usado ao fazer um WebP. O arquivo fica maior."
+      resizePercent:
+        label: "Tamanho (%)"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      webp-decoder:
+        what: "este navegador não consegue ler WebP animado."
+        todo: "use um Chrome ou Edge recente, ou converta um GIF em WebP."
+  gif-tools:
+    title: "Ferramentas de GIF"
+    description: "Redimensiona, recorta, corta um trecho ou toca ao contrário um GIF animado."
+    action: "Editar o GIF"
+    running: "Editando o GIF"
+    kind: "GIF"
+    options:
+      operation:
+        label: "O que fazer"
+        values:
+          resize: "Redimensionar"
+          crop: "Recortar"
+          trim: "Cortar um trecho"
+          reverse: "Tocar ao contrário"
+      width:
+        label: "Nova largura (para Redimensionar)"
+      cropX:
+        label: "Distância da esquerda (para Recortar)"
+      cropY:
+        label: "Distância do topo (para Recortar)"
+      cropWidth:
+        label: "Largura (para Recortar)"
+      cropHeight:
+        label: "Altura (para Recortar)"
+      start:
+        label: "Segundo inicial (para Cortar um trecho)"
+      end:
+        label: "Segundo final (para Cortar um trecho)"
+        hint: "0 vai até o fim."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  image-histogram:
+    title: "Níveis de claro e escuro"
+    description: "Mostra o quanto a imagem tem de áreas claras e escuras em cada cor e lista os valores."
+    action: "Mostrar os níveis"
+    running: "Mostrando os níveis"
+    kind: "imagem"
+    output:
+      label: "Números"
+    options:
+      mode:
+        label: "Mostrar"
+        values:
+          rgb: "Vermelho, verde e azul"
+          luminance: "Brilho"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  lqip-placeholder:
+    title: "Miniatura desfocada"
+    description: "Cria uma miniatura bem pequena e desfocada e fornece o código para colar na página enquanto a imagem original carrega."
+    action: "Criar a miniatura"
+    running: "Criando a miniatura"
+    kind: "imagem"
+    output:
+      label: "Código para colar"
+    options:
+      width:
+        label: "Largura da miniatura"
+      format:
+        label: "Formato"
+        values:
+          webp: "WebP"
+          jpeg: "JPEG"
+      quality:
+        label: "Qualidade"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  sprite-sheet:
+    title: "Folha de imagens"
+    description: "Junta várias imagens pequenas em uma só e mostra a posição de cada uma em CSS ou JSON."
+    action: "Criar folha de imagens"
+    running: "Criando a folha de imagens"
+    kind: "imagem"
+    addFile: "Adicione as imagens para juntar."
+    output:
+      label: "Posições"
+    options:
+      output:
+        label: "Posições em"
+        values:
+          css: "CSS"
+          json: "JSON"
+      columns:
+        label: "Imagens por linha"
+        hint: "0 escolhe sozinho."
+      padding:
+        label: "Espaço entre as imagens"
+      background:
+        label: "Fundo"
+        values:
+          transparent: "Transparente"
+          color: "Cor"
+      color:
+        label: "Cor do fundo"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  smart-crop:
+    title: "Recorte inteligente"
+    description: "Recorta a imagem em uma forma e mantém a parte mais interessante, como rostos e detalhes."
+    action: "Recortar"
+    running: "Recortando"
+    kind: "imagem"
+    options:
+      ratio:
+        label: "Forma"
+        values:
+          1x1: "Quadrado (1:1)"
+          4x3: "4:3"
+          3x2: "3:2"
+          16x9: "Largo (16:9)"
+          4x5: "4:5"
+          3x4: "3:4"
+          2x3: "2:3"
+          9x16: "Vertical (9:16)"
+          custom: "A minha"
+      outputWidth:
+        label: "Largura do resultado"
+        hint: "0 mantém o tamanho natural."
+      ratioW:
+        label: "Minha forma: largura"
+      ratioH:
+        label: "Minha forma: altura"
+    advanced:
+      custom: "Minha forma"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-enhancement:
+    title: "Melhorar foto automaticamente"
+    description: "Melhora fotos sem vida ou com cores estranhas, ajustando as áreas claras e escuras e equilibrando as cores."
+    action: "Melhorar"
+    running: "Melhorando"
+    kind: "imagem"
+    options:
+      levels:
+        label: "Corrigir claros e escuros (níveis automáticos)"
+      whiteBalance:
+        label: "Corrigir o tom das cores (balanço de branco)"
+      intensity:
+        label: "Quanto"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  noise-removal:
+    title: "Remover ruído"
+    description: "Suaviza o granulado e as manchas de cor de uma foto com pouca luz, mantendo as bordas quando dá."
+    action: "Remover o ruído"
+    running: "Removendo o ruído"
+    kind: "imagem"
+    options:
+      method:
+        label: "Método"
+        values:
+          bilateral: "Manter as bordas"
+          median: "Remover pontinhos"
+      strength:
+        label: "Força"
+      detail:
+        label: "Preservar detalhes"
+        hint: "Só funciona com o método Manter as bordas."
+      colorNoise:
+        label: "Manchas de cor"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  transparency-fixer:
+    title: "Limpar bordas transparentes"
+    description: "Remove a linha branca ou escura que pode aparecer ao redor de uma imagem recortada."
+    action: "Limpar as bordas"
+    running: "Limpando as bordas"
+    kind: "imagem"
+    options:
+      defringe:
+        label: "Quanto limpar"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  content-aware-resize:
+    title: "Redimensionar sem distorcer"
+    description: "Diminui a imagem tirando as linhas menos importantes, para pessoas e objetos não ficarem achatados. Imagens muito grandes são reduzidas antes para ficar rápido."
+    action: "Redimensionar"
+    running: "Redimensionando"
+    kind: "imagem"
+    options:
+      width:
+        label: "Nova largura"
+        hint: "0 mantém a largura. Só pode ficar menor."
+      height:
+        label: "Nova altura"
+        hint: "0 mantém a altura. Só pode ficar menor."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      bad-size:
+        what: "nenhum tamanho novo foi informado."
+        todo: "escreva uma largura nova, uma altura nova, ou as duas."
+  # port-a end
   image-transparent:
     title: "Criar PNG transparente"
     description: "Apaga uma cor da imagem, como o fundo branco, e deixa essa parte transparente."
@@ -13774,6 +14676,8 @@ vkParts:
     copied: Copiado
     copyFailed: Não deu para copiar automaticamente. Selecione o resultado e copie.
     save: Baixar .txt
+    saveImage: Baixar a imagem
+    output: Resultado
   capability:
     what: "este navegador não tem {list}, que esta ferramenta precisa."
     todo: use uma versão recente do Chrome, Edge ou Firefox.

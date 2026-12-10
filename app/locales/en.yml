@@ -12787,6 +12787,908 @@ tools:
     advanced:
       gradient: "Gradient"
       area: "Gradient area"
+  # port-a begin
+  chart-maker:
+    title: "Chart maker"
+    description: "Turns a list of numbers into a bar, line or pie chart and saves it as a PNG image."
+    action: "Make the chart"
+    input:
+      label: "Your numbers (one per line: name, value)"
+      placeholder: "January, 120\nFebruary, 95\nMarch, 140"
+    output:
+      label: "Your chart"
+    options:
+      type:
+        label: "Chart type"
+        values:
+          bar: "Bars"
+          line: "Line"
+          pie: "Pie"
+      title:
+        label: "Title (optional)"
+      color:
+        label: "Color of the bars or line"
+      showValues:
+        label: "Write the value on each bar, point or slice"
+      width:
+        label: "Picture width"
+      height:
+        label: "Picture height"
+    errors:
+      no-data:
+        what: "there are no numbers to draw."
+        todo: "Write one item per line and separate the name from the number with a comma. Use a semicolon if the number contains a decimal or thousands separator."
+      invalid-lines:
+        what: "The chart could not use lines {lines}."
+        todo: "Correct or remove those lines and try again. Use a semicolon between the name and a number that contains a comma or thousands separator."
+  optimize-for-web:
+    title: "Optimize images for the web"
+    description: "Makes pictures smaller for a website: reduces them to a maximum size and saves them as WebP, AVIF or JPEG, all in one step."
+    action: "Optimize"
+    running: "Optimizing"
+    kind: "image"
+    options:
+      format:
+        label: "Format"
+        values:
+          webp: "WebP"
+          jpeg: "JPEG"
+          avif: "AVIF"
+      quality:
+        label: "Quality"
+      maxWidth:
+        label: "Largest width"
+        hint: "0 keeps the width. Pictures are never enlarged."
+      maxHeight:
+        label: "Largest height"
+        hint: "0 keeps the height."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  edit-image-metadata:
+    title: "Edit photo information"
+    description: "Changes the author, description, copyright and date written inside a JPEG photo, or removes where it was taken."
+    action: "Save the information"
+    running: "Saving the information"
+    kind: "photo"
+    options:
+      author:
+        label: "Author"
+        hint: "Leave empty to keep what is there."
+      description:
+        label: "Description"
+      copyright:
+        label: "Copyright"
+      date:
+        label: "Date taken"
+        hint: "Like 2026-12-09 or 2026-12-09 14:30. Leave empty to keep the dates."
+      clearGps:
+        label: "Remove the place where the photo was taken"
+    errors:
+      not-jpeg:
+        what: "this file is not a JPEG photo."
+        todo: "choose a .jpg or .jpeg file."
+      bad-date:
+        what: "the date was not understood."
+        todo: "write it like 2026-12-09 or 2026-12-09 14:30."
+  bulk-rename:
+    title: "Rename many files"
+    description: "Gives new names to many files at once with a pattern and downloads them in a ZIP."
+    action: "Rename and make ZIP"
+    running: "Renaming"
+    kind: "ZIP"
+    addFile: "Add the files to rename."
+    output:
+      label: "Old name  ->  new name"
+    options:
+      pattern:
+        label: "Name pattern"
+        hint: "Use {n} for the number, {name} for the old name, {date} for today's date and {ext} for the extension."
+      start:
+        label: "First number"
+      digits:
+        label: "Digits in the number"
+        hint: "3 turns 7 into 007."
+  adjust-colors:
+    title: "Adjust colors"
+    description: "Adjusts brightness, contrast, saturation and hue, plus warmth and each color: red, green and blue."
+    action: "Apply"
+    running: "Adjusting"
+    kind: "image"
+    options:
+      brightness:
+        label: "Brightness"
+      contrast:
+        label: "Contrast"
+      saturation:
+        label: "Saturation"
+      hue:
+        label: "Color shift"
+      effect:
+        label: "Effect"
+        values:
+          none: "None"
+          grayscale: "Gray"
+          sepia: "Sepia"
+          invert: "Invert"
+      exposure:
+        label: "Exposure"
+      temperature:
+        label: "Warmth (cold to warm)"
+      tint:
+        label: "Tint (green to magenta)"
+      red:
+        label: "Red (%)"
+      green:
+        label: "Green (%)"
+      blue:
+        label: "Blue (%)"
+    advanced:
+      light: "Light and warmth"
+      channels: "Individual colors"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  sharpen-image:
+    title: "Sharpen image"
+    description: "Makes a slightly blurry picture sharper. Choose between two methods and adjust the effect."
+    action: "Sharpen"
+    running: "Sharpening"
+    kind: "image"
+    options:
+      method:
+        label: "Method"
+        values:
+          unsharp-mask: "Sharpen details"
+          high-pass: "Sharpen edges"
+      amount:
+        label: "Amount (%)"
+        hint: "Only for Sharpen details."
+      radius:
+        label: "Radius"
+        hint: "Only for Sharpen details. Controls how wide the sharpened edges are."
+      threshold:
+        label: "Threshold"
+        hint: "Only for Sharpen details. A higher value leaves flat areas and grain unchanged."
+      strength:
+        label: "Strength"
+        hint: "Only for Sharpen edges."
+      kernelSize:
+        label: "Filter size"
+        hint: "Only for Sharpen edges."
+        values:
+          "3": "Fine"
+          "5": "Wide"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  color-blindness-simulator:
+    title: "Color blindness simulator"
+    description: "Shows how a picture looks to people with different kinds of color blindness."
+    action: "Simulate"
+    running: "Simulating"
+    kind: "image"
+    options:
+      simulationType:
+        label: "Type"
+        values:
+          protanopia: "Difficulty seeing red"
+          deuteranopia: "Difficulty seeing green"
+          tritanopia: "Difficulty seeing blue and yellow"
+          protanomaly: "Reduced sensitivity to red"
+          deuteranomaly: "Reduced sensitivity to green"
+          tritanomaly: "Reduced sensitivity to blue and yellow"
+          achromatopsia: "Little or no color vision"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  text-overlay:
+    title: "Add text to image"
+    description: "Writes a title or caption over a picture, with position, size, color and shadow."
+    action: "Add the text"
+    running: "Adding the text"
+    kind: "image"
+    options:
+      text:
+        label: "Text"
+      fontSize:
+        label: "Text size (% of the width)"
+      color:
+        label: "Text color"
+      position:
+        label: "Position"
+        values:
+          bottom: "Bottom"
+          top: "Top"
+          center: "Middle"
+          custom: "Custom"
+      shadow:
+        label: "Shadow"
+      font:
+        label: "Font"
+        values:
+          sans: "Sans-serif"
+          serif: "Serif"
+          mono: "Monospace"
+          impact: "Bold impact"
+      wrap:
+        label: "Break long text into lines"
+      maxWidth:
+        label: "Widest line (% of the width)"
+      backgroundBox:
+        label: "Box behind the text"
+      backgroundColor:
+        label: "Box color"
+      x:
+        label: "Horizontal position (%)"
+        hint: "Only with the Custom position."
+      y:
+        label: "Vertical position (%)"
+        hint: "Only with the Custom position."
+    advanced:
+      text: "More about the text"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-text:
+        what: "there is no text to add."
+        todo: "type the text in the box."
+  image-compose:
+    title: "Place one image over another"
+    description: "Puts a second picture, such as a logo, over the first. Adjust its position, size, transparency and effect when combining the pictures."
+    action: "Combine"
+    running: "Combining"
+    kind: "image"
+    options:
+      overlay:
+        label: "Picture to place on top"
+      position:
+        label: "Position"
+        values:
+          top-left: "Top left"
+          top: "Top"
+          top-right: "Top right"
+          left: "Left"
+          center: "Middle"
+          right: "Right"
+          bottom-left: "Bottom left"
+          bottom: "Bottom"
+          bottom-right: "Bottom right"
+          custom: "Custom"
+      scale:
+        label: "Width of the top picture (% of the first)"
+      opacity:
+        label: "Opacity"
+      blendMode:
+        label: "Effect when combining pictures"
+        values:
+          over: "Normal"
+          multiply: "Darken colors"
+          screen: "Lighten colors"
+          overlay: "Increase contrast"
+          darken: "Keep darker parts"
+          lighten: "Keep lighter parts"
+          difference: "Show differences"
+      x:
+        label: "Horizontal place (%)"
+        hint: "Only with the Custom position."
+      y:
+        label: "Vertical place (%)"
+        hint: "Only with the Custom position."
+    advanced:
+      place: "Custom place"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      overlay-missing:
+        what: "no picture was chosen to place on top."
+        todo: "choose the second picture in the options."
+      overlay-unreadable:
+        what: "the picture to place on top did not open."
+        todo: "choose another picture for the top."
+  meme-generator:
+    title: "Meme generator"
+    description: "Writes text at the top and bottom of a picture in the classic meme style."
+    action: "Make the meme"
+    running: "Making the meme"
+    kind: "image"
+    options:
+      topText:
+        label: "Top text"
+      bottomText:
+        label: "Bottom text"
+      fontSize:
+        label: "Text size (% of the width)"
+      color:
+        label: "Text color"
+      outlineColor:
+        label: "Outline color"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      no-text:
+        what: "there is no text to add."
+        todo: "type something in the top or bottom text."
+  color-palette:
+    title: "Color palette from image"
+    description: "Finds the main colors of a picture and lists their codes so you can copy them."
+    action: "Find the colors"
+    running: "Finding the colors"
+    kind: "image"
+    output:
+      label: "Colors and how much of the picture they cover"
+    options:
+      count:
+        label: "How many colors"
+      format:
+        label: "Code format"
+        values:
+          hex: "Hexadecimal"
+          rgb: "RGB (red, green and blue)"
+          hsl: "HSL (hue, color strength and brightness)"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  find-duplicate-images:
+    title: "Find duplicate images"
+    description: "Compares pictures and groups the ones that are the same or very similar, even if they were resized or saved again."
+    action: "Look for duplicates"
+    running: "Comparing the pictures"
+    kind: "report"
+    addFile: "Add the pictures to compare."
+    output:
+      label: "Groups of similar pictures"
+    report:
+      group: "Group {n}"
+      none: "No duplicates found."
+      skipped: "Could not open:"
+      checked: "{n} pictures checked."
+    options:
+      threshold:
+        label: "How alike (0 = identical)"
+        hint: "Higher finds pictures that are more different."
+  image-collage:
+    title: "Photo collage"
+    description: "Arranges pictures in rows and columns, with space between them, a background color and rounded corners."
+    action: "Make the collage"
+    running: "Making the collage"
+    kind: "collage"
+    addFile: "Add the pictures for the collage."
+    options:
+      columns:
+        label: "Pictures per row"
+      ratio:
+        label: "Shape of each picture"
+        values:
+          1x1: "Square (1:1)"
+          4x3: "4:3"
+          3x2: "3:2"
+          16x9: "Wide (16:9)"
+          3x4: "Tall (3:4)"
+          2x3: "Tall (2:3)"
+          9x16: "Vertical (9:16)"
+      gap:
+        label: "Space between pictures"
+      background:
+        label: "Background"
+        values:
+          color: "Color"
+          transparent: "Transparent"
+      color:
+        label: "Background color"
+      cellSize:
+        label: "Width of each picture"
+      fit:
+        label: "How a picture fills its place"
+        values:
+          cover: "Fill (cuts the edges)"
+          contain: "Fit inside"
+      cornerRadius:
+        label: "Rounded corners"
+    advanced:
+      cells: "Each picture"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  stitch-images:
+    title: "Join images"
+    description: "Joins pictures side by side or one under the other into a single picture."
+    action: "Join the pictures"
+    running: "Joining the pictures"
+    kind: "image"
+    addFile: "Add the pictures to join."
+    options:
+      direction:
+        label: "Direction"
+        values:
+          horizontal: "Side by side"
+          vertical: "One under the other"
+      resizeMode:
+        label: "Sizes"
+        values:
+          match: "Make them the same size"
+          original: "Keep each size"
+      alignment:
+        label: "Alignment"
+        values:
+          start: "Start"
+          center: "Middle"
+          end: "End"
+      gap:
+        label: "Space between pictures"
+      background:
+        label: "Background"
+        values:
+          color: "Color"
+          transparent: "Transparent"
+      color:
+        label: "Background color"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-border:
+    title: "Border and frame"
+    description: "Adds a colored border to a picture, with optional rounded corners and a soft shadow."
+    action: "Add the border"
+    running: "Adding the border"
+    kind: "image"
+    options:
+      borderWidth:
+        label: "Border width"
+      borderColor:
+        label: "Border color"
+      cornerRadius:
+        label: "Rounded corners"
+      shadow:
+        label: "Shadow"
+      shadowBlur:
+        label: "Shadow softness"
+      shadowOffsetX:
+        label: "Shadow to the right"
+      shadowOffsetY:
+        label: "Shadow down"
+      shadowOpacity:
+        label: "Shadow strength"
+    advanced:
+      shadow: "Shadow"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  beautify-screenshot:
+    title: "Beautify screenshot"
+    description: "Puts a screenshot on a colorful gradient background, with space around it, rounded corners and a shadow."
+    action: "Beautify"
+    running: "Beautifying"
+    kind: "image"
+    options:
+      preset:
+        label: "Background"
+        values:
+          sunset: "Sunset"
+          ocean: "Ocean"
+          forest: "Forest"
+          night: "Night"
+          candy: "Candy"
+          mono: "Gray"
+          custom: "My colors"
+      padding:
+        label: "Space around"
+      cornerRadius:
+        label: "Rounded corners"
+      shadow:
+        label: "Shadow"
+      colorA:
+        label: "First color"
+        hint: "Used with My colors."
+      colorB:
+        label: "Second color"
+        hint: "Used with My colors."
+      angle:
+        label: "Direction of the gradient"
+        hint: "Degrees. 180 goes from top to bottom."
+    advanced:
+      background: "Your own colors"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  circle-crop:
+    title: "Crop to a circle or rounded square"
+    description: "Crops a picture into a circle or a square with rounded corners. Good for profile pictures."
+    action: "Crop"
+    running: "Cropping"
+    kind: "image"
+    options:
+      shape:
+        label: "Shape"
+        values:
+          circle: "Circle"
+          rounded-square: "Rounded square"
+          squircle: "Very rounded square"
+      cornerRadius:
+        label: "Roundness of the corners (%)"
+        hint: "Only for the rounded shapes."
+      zoom:
+        label: "Zoom"
+      offsetX:
+        label: "Move left or right"
+      offsetY:
+        label: "Move up or down"
+      borderWidth:
+        label: "Ring width"
+      borderColor:
+        label: "Ring color"
+      outputSize:
+        label: "Size of the result"
+        hint: "0 keeps the natural size."
+    advanced:
+      ring: "Ring and size"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  duotone:
+    title: "Two-color effect"
+    description: "Paints the dark parts of a picture with one color and the light parts with another."
+    action: "Apply"
+    running: "Applying"
+    kind: "image"
+    options:
+      shadowColor:
+        label: "Color for the dark parts"
+      highlightColor:
+        label: "Color for the light parts"
+      intensity:
+        label: "Strength"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-pad:
+    title: "Add space around image"
+    description: "Extends the canvas around a picture to reach a shape or size, or to add a margin, with a color, transparency or a blurred background."
+    action: "Add the space"
+    running: "Adding the space"
+    kind: "image"
+    options:
+      mode:
+        label: "How much space"
+        values:
+          ratio: "To reach a shape"
+          size: "To reach a size"
+          margin: "A margin"
+      ratio:
+        label: "Shape"
+        values:
+          1x1: "Square (1:1)"
+          16x9: "Wide (16:9)"
+          9x16: "Vertical (9:16)"
+          4x3: "4:3"
+          3x4: "3:4"
+          custom: "My own"
+      background:
+        label: "Fill the space with"
+        values:
+          color: "A color"
+          transparent: "Transparent"
+          blur: "Blurred picture"
+      color:
+        label: "Color"
+      ratioW:
+        label: "My shape: width"
+      ratioH:
+        label: "My shape: height"
+      width:
+        label: "Final width"
+      height:
+        label: "Final height"
+      margin:
+        label: "Margin"
+    advanced:
+      size: "Shape, size and margin"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  pixelate-image:
+    title: "Pixelate image"
+    description: "Turns a picture, or only the area you mark, into big blocks. Good for hiding faces or private details."
+    action: "Pixelate"
+    running: "Pixelating"
+    kind: "image"
+    options:
+      area:
+        label: "What to pixelate"
+        values:
+          whole: "The whole picture"
+          selection: "Only the marked area"
+      blockSize:
+        label: "Block size"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-vignette:
+    title: "Darken the edges"
+    description: "Darkens the edges of a picture so the eye goes to the middle."
+    action: "Apply effect"
+    running: "Darkening the edges"
+    kind: "image"
+    options:
+      strength:
+        label: "How dark"
+      radius:
+        label: "Where it starts"
+      softness:
+        label: "How soft"
+      roundness:
+        label: "Roundness"
+        hint: "100 is a circle; 0 follows the shape of the picture."
+      centerX:
+        label: "Center, left to right (%)"
+      centerY:
+        label: "Center, top to bottom (%)"
+    advanced:
+      shape: "Shape and center"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  gif-webp-converter:
+    title: "GIF and WebP converter"
+    description: "Turns an animated GIF into an animated WebP, or an animated WebP into a GIF."
+    action: "Convert"
+    running: "Converting"
+    kind: "image"
+    options:
+      quality:
+        label: "Quality"
+        hint: "Used when making a WebP."
+      lossless:
+        label: "Lossless"
+        hint: "Used when making a WebP. The file gets bigger."
+      resizePercent:
+        label: "Size (%)"
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+      webp-decoder:
+        what: "this browser cannot read animated WebP files."
+        todo: "use a recent Chrome or Edge, or convert a GIF to WebP instead."
+  gif-tools:
+    title: "GIF tools"
+    description: "Resizes, crops, cuts or reverses an animated GIF."
+    action: "Edit the GIF"
+    running: "Editing the GIF"
+    kind: "GIF"
+    options:
+      operation:
+        label: "What to do"
+        values:
+          resize: "Resize"
+          crop: "Crop"
+          trim: "Cut a part"
+          reverse: "Play backwards"
+      width:
+        label: "New width (for Resize)"
+      cropX:
+        label: "Crop: distance from the left (for Crop)"
+      cropY:
+        label: "Crop: distance from the top (for Crop)"
+      cropWidth:
+        label: "Crop: width (for Crop)"
+      cropHeight:
+        label: "Crop: height (for Crop)"
+      start:
+        label: "Start second (for Cut a part)"
+      end:
+        label: "End second (for Cut a part)"
+        hint: "0 goes to the end."
+    errors:
+      media-engine:
+        what: "@:vkParts.media.engine.what"
+        todo: "@:vkParts.media.engine.todo"
+      media-unreadable:
+        what: "@:vkParts.media.unreadable.what"
+        todo: "@:vkParts.media.unreadable.todo"
+      media-failed:
+        what: "@:vkParts.media.failed.what"
+        todo: "@:vkParts.media.failed.todo"
+  image-histogram:
+    title: "Light and dark levels"
+    description: "Shows how much of each color is light or dark and lists the values."
+    action: "Show the levels"
+    running: "Showing the levels"
+    kind: "image"
+    output:
+      label: "Numbers"
+    options:
+      mode:
+        label: "Show"
+        values:
+          rgb: "Red, green and blue"
+          luminance: "Brightness"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  lqip-placeholder:
+    title: "Blurred thumbnail"
+    description: "Makes a tiny blurred thumbnail and gives you code to paste into a page while the original picture loads."
+    action: "Make the thumbnail"
+    running: "Making the thumbnail"
+    kind: "image"
+    output:
+      label: "Code to paste"
+    options:
+      width:
+        label: "Width of the tiny picture"
+      format:
+        label: "Format"
+        values:
+          webp: "WebP"
+          jpeg: "JPEG"
+      quality:
+        label: "Quality"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  sprite-sheet:
+    title: "Image sheet"
+    description: "Puts several small pictures into one and shows each picture's position in CSS or JSON."
+    action: "Make the image sheet"
+    running: "Making the image sheet"
+    kind: "image"
+    addFile: "Add the pictures to pack."
+    output:
+      label: "Positions"
+    options:
+      output:
+        label: "Positions as"
+        values:
+          css: "CSS"
+          json: "JSON"
+      columns:
+        label: "Pictures per row"
+        hint: "0 chooses by itself."
+      padding:
+        label: "Space between pictures"
+      background:
+        label: "Background"
+        values:
+          transparent: "Transparent"
+          color: "Color"
+      color:
+        label: "Background color"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  smart-crop:
+    title: "Smart crop"
+    description: "Crops a picture to a shape and keeps the most interesting part, such as faces and busy details."
+    action: "Crop"
+    running: "Cropping"
+    kind: "image"
+    options:
+      ratio:
+        label: "Shape"
+        values:
+          1x1: "Square (1:1)"
+          4x3: "4:3"
+          3x2: "3:2"
+          16x9: "Wide (16:9)"
+          4x5: "4:5"
+          3x4: "3:4"
+          2x3: "2:3"
+          9x16: "Vertical (9:16)"
+          custom: "My own"
+      outputWidth:
+        label: "Width of the result"
+        hint: "0 keeps the natural size."
+      ratioW:
+        label: "My shape: width"
+      ratioH:
+        label: "My shape: height"
+    advanced:
+      custom: "My own shape"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  image-enhancement:
+    title: "Enhance photo automatically"
+    description: "Improves flat or oddly tinted pictures by adjusting light and dark areas and balancing the colors."
+    action: "Enhance"
+    running: "Enhancing"
+    kind: "image"
+    options:
+      levels:
+        label: "Fix light and dark (auto levels)"
+      whiteBalance:
+        label: "Fix the color tint (white balance)"
+      intensity:
+        label: "How much"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  noise-removal:
+    title: "Remove noise"
+    description: "Smooths the grain and color speckles of a photo taken in low light, keeping the edges when it can."
+    action: "Remove the noise"
+    running: "Removing the noise"
+    kind: "image"
+    options:
+      method:
+        label: "Method"
+        values:
+          bilateral: "Keep edges"
+          median: "Remove specks"
+      strength:
+        label: "Strength"
+      detail:
+        label: "Keep details"
+        hint: "Only for Keep edges."
+      colorNoise:
+        label: "Color speckles"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  transparency-fixer:
+    title: "Clean transparent edges"
+    description: "Removes the white or dark line that can appear around a cutout picture."
+    action: "Clean the edges"
+    running: "Cleaning the edges"
+    kind: "image"
+    options:
+      defringe:
+        label: "How much to clean"
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+  content-aware-resize:
+    title: "Content-aware resize"
+    description: "Makes a picture smaller by removing the least important lines, so people and objects are not squashed. Very large pictures are reduced first to keep it fast."
+    action: "Resize"
+    running: "Resizing"
+    kind: "image"
+    options:
+      width:
+        label: "New width"
+        hint: "0 keeps the width. It can only be smaller."
+      height:
+        label: "New height"
+        hint: "0 keeps the height. It can only be smaller."
+    errors:
+      unreadable:
+        what: "@:vkParts.visual.unreadableWhat"
+        todo: "@:vkParts.visual.unreadableTodo"
+      bad-size:
+        what: "no new size was given."
+        todo: "write a new width, a new height, or both."
+  # port-a end
   image-transparent:
     title: "Create transparent PNG"
     description: "Erases one color of the image, such as a white background, and leaves that part transparent."
@@ -13594,6 +14496,8 @@ vkParts:
     copied: Copied
     copyFailed: Could not copy automatically. Select the result and copy it.
     save: Download .txt
+    saveImage: Download the image
+    output: Result
   capability:
     what: "this browser lacks {list}, which this tool needs."
     todo: use a recent version of Chrome, Edge or Firefox.
