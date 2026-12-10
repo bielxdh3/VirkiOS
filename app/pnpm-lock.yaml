@@ -808,6 +808,9 @@ importers:
       flexsearch:
         specifier: ^0.8.212
         version: 0.8.212
+      fonteditor-core:
+        specifier: 2.6.3
+        version: 2.6.3
       fuse.js:
         specifier: ^7.4.2
         version: 7.4.2
@@ -7664,6 +7667,9 @@ packages:
     peerDependenciesMeta:
       debug:
         optional: true
+
+  fonteditor-core@2.6.3:
+    resolution: {integrity: sha512-YUryIKjkenjZ41E7JvM3V+02Ak4mTHDDTwBWgs9KBzypzHqLZHuua1UDRevZNTKawmnq1dbBAa70Jddl2+F4FQ==}
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -18733,6 +18739,10 @@ snapshots:
   follow-redirects@1.16.3(debug@4.4.3(supports-color@8.1.1)):
     optionalDependencies:
       debug: 4.4.3(supports-color@8.1.1)
+
+  fonteditor-core@2.6.3:
+    dependencies:
+      '@xmldom/xmldom': 0.8.15
 
   for-each@0.3.5:
     dependencies:

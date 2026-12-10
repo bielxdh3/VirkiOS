@@ -6,7 +6,8 @@ const [src, out = new URL('../../app/src/external-tools/bentopdf.json', import.m
 if (!src) throw new Error('uso: node gen-menu.mjs <pasta-do-bentopdf> [saida.json]');
 
 // Fora da matriz (docs/matriz-capacidades.md, 118 do upstream - 112): o it-tools cobre melhor.
-const EXCLUDE = new Set(['edit-pdf-text', 'extract-pages', 'protect-pdf', 'unlock-pdf', 'pdf-to-text', 'timestamp-pdf']);
+// edit-pdf-text came back (issue #57): it runs in the browser with PDFium WASM (src/js/logic/edit-pdf-text-page.ts imports ../editcore).
+const EXCLUDE = new Set(['extract-pages', 'protect-pdf', 'unlock-pdf', 'pdf-to-text', 'timestamp-pdf']);
 // Trocadas: a ferramenta do it-tools some do menu (docs/pdf-it-tools-vs-bentopdf.md).
 const REPLACES = {
   'merge-pdf': '/pdf-concat',
