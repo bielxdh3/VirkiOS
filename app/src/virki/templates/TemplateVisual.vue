@@ -13,6 +13,7 @@ import CropBox from './parts/CropBox.vue';
 import DropZone from './parts/DropZone.vue';
 import EngineLoader from './parts/EngineLoader.vue';
 import OptionsForm from './parts/OptionsForm.vue';
+import ResultText from './parts/ResultText.vue';
 import RunStatus from './parts/RunStatus.vue';
 import ToolPanel from './parts/ToolPanel.vue';
 import WhyBox from './parts/WhyBox.vue';
@@ -272,6 +273,7 @@ const compareOptions = computed(() => [{ value: 'before', label: t('vkParts.visu
       </aside>
     </div>
 
+    <ResultText v-if="job.result.value?.text" :text="job.result.value.text" :label="te(`${base}.output.label`) ? tool('output.label') : t('vkParts.text.output')" :stale="job.stale.value" />
     <CapabilityNotice :missing="missing" />
     <EngineLoader v-if="engineOpen && config.engine" :key="engineKey" :engine="config.engine" @download="engineNote = $event" @fail="engineNote = ''" @ready="onEngineReady" @cancel="onEngineCancel" />
     <WhyBox v-if="failure" :what="failure.what" :todo="failure.todo" :details="failure.details" tone="warn" />

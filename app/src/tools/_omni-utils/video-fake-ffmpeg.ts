@@ -9,10 +9,12 @@ export { fake, fakeRunFFmpegTask, runTool, media };
 const fake = {
   exec: [] as string[][],
   written: new Map<string, unknown>(),
+  deleted: [] as string[],
   opts: undefined as unknown,
   reset() {
     fake.exec = [];
     fake.written = new Map();
+    fake.deleted = [];
     fake.opts = undefined;
   },
 };
@@ -32,6 +34,7 @@ function fakeRunFFmpegTask<T>(task: (context: FFmpegTaskContext) => Promise<T>, 
       return 0;
     },
     readFile: async () => new Uint8Array([1, 2, 3]),
+    deleteFile: async (name: string) => { fake.deleted.push(name); },
   };
   return task({ ffmpeg: ffmpeg as never, tempFile: (ext) => `t${++n}${ext}` });
 }

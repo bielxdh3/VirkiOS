@@ -72,6 +72,18 @@
       "category": "PDF"
     },
     {
+      "name": "Edit PDF Text",
+      "description": "Click any paragraph and edit it in place with live reflow, fonts, and styling.",
+      "path": "/pdf/edit-pdf-text",
+      "keywords": [
+        "pdf",
+        "bentopdf",
+        "edit",
+        "text"
+      ],
+      "category": "PDF"
+    },
+    {
       "name": "JPG to PDF",
       "description": "Create a PDF from one or more JPG images.",
       "path": "/pdf/jpg-to-pdf",
