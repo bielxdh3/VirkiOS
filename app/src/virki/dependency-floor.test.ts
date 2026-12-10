@@ -15,7 +15,9 @@ const FLOORS: Record<string, [number, number, number]> = {
 function resolvedVersions(name: string): string[] {
   const versions = new Set<string>();
   const entry = new RegExp(`^ {2}'?${name.replace('/', '\\/')}@(\\d+\\.\\d+\\.\\d+[^':\\s]*)'?:`, 'gm');
-  for (const match of lockfile.matchAll(entry)) versions.add(match[1]!);
+  for (const match of lockfile.matchAll(entry)) {
+    versions.add(match[1]!);
+  }
   return [...versions];
 }
 
@@ -30,7 +32,9 @@ describe('patched dependency floors', () => {
     it(`${name} resolves only to >= ${floor.join('.')}`, () => {
       const versions = resolvedVersions(name);
       expect(versions.length).toBeGreaterThan(0);
-      for (const version of versions) expect(atLeast(version, floor), `${name}@${version}`).toBe(true);
+      for (const version of versions) {
+        expect(atLeast(version, floor), `${name}@${version}`).toBe(true);
+      }
     });
   }
 });
