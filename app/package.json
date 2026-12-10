@@ -428,6 +428,7 @@
     "vue3-katex": "^0.9.0",
     "vuedraggable": "^4.1.0",
     "vuex": "^4.1.0",
+    "wasm-vips": "0.0.19",
     "webcrack": "^2.16.0",
     "webp-converter-browser": "^1.0.4",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
