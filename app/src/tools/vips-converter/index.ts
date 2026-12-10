@@ -27,7 +27,7 @@ export const tool = defineVkTool({
   icon: PhotoCog,
   keywords: ['libvips', 'vips', 'avif', 'jxl', 'jpeg xl', 'webp', 'tiff', 'heic', 'svg', 'image', 'imagem', 'convert', 'converter'],
   source: { original: 'https://github.com/kleisauke/wasm-vips/tree/v0.0.19', license: 'GPL-3.0' },
-  accept: { mime: ['image/*'], ext: ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.heic', '.heif', '.jxl', '.tif', '.tiff', '.gif', '.svg', '.bmp'] },
+  accept: { mime: ['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/heic', 'image/heif', 'image/jxl', 'image/tiff', 'image/gif', 'image/svg+xml'], ext: ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.heic', '.heif', '.jxl', '.tif', '.tiff', '.gif', '.svg'] },
   options: [
     { kind: 'segmented', key: 'outputFormat', values: Object.keys(OUTPUT_FORMATS), default: 'webp' },
     { kind: 'range', key: 'quality', min: 10, max: 100, step: 5, default: 90 },
