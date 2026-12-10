@@ -364,6 +364,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
+    exclude: ['@huggingface/transformers'],
     include: [
       'isolated-vm',
       '@lezer/highlight',
