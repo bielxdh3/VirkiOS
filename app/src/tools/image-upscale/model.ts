@@ -4,7 +4,7 @@ import { RawImage, pipeline } from '@huggingface/transformers';
 import type { ProgressInfo } from '@huggingface/transformers';
 import '@/utils/transformers-env';
 import type { Pixels } from '../_image-ai/pixels';
-import { MODELS, pixelsFromRaw, rgbOf } from './service';
+import { MODELS, cropToScale, pixelsFromRaw, rgbOf } from './service';
 import type { ModelId } from './service';
 
 export { upscaleRgb };
@@ -35,5 +35,5 @@ async function upscaleRgb(src: Pixels, model: ModelId, onDownload: (fraction: nu
   const run = await load(model, onDownload);
   const result = await run(new RawImage(rgbOf(src), src.width, src.height, 3));
   const image = Array.isArray(result) ? result[0] : result;
-  return pixelsFromRaw(image);
+  return cropToScale(pixelsFromRaw(image), src.width, src.height, MODELS[model].scale);
 }

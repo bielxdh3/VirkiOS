@@ -31,8 +31,9 @@ function toFaceBoxes(detections: RawDetection[], width: number, height: number):
       return {
         x,
         y,
-        width: Math.min(width - x, b.width),
-        height: Math.min(height - y, b.height),
+        // The part of the box that lies inside the picture: cut at the left and top edges, not slid right and down.
+        width: Math.min(width, b.originX + b.width) - x,
+        height: Math.min(height, b.originY + b.height) - y,
         keypoints: d.keypoints.map((k) => ({ x: k.x * width, y: k.y * height })),
       };
     })

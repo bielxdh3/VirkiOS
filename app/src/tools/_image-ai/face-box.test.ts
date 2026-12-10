@@ -17,6 +17,7 @@ describe('toFaceBoxes', () => {
       { boundingBox: { originX: 0, originY: 0, width: 0, height: 10 }, keypoints: [] },
       { keypoints: [] },
     ], 100, 100);
-    expect(boxes).toEqual([{ x: 0, y: 90, width: 30, height: 10, keypoints: [] }]);
+    // The box starts 5 px left of the picture, so only 25 of its 30 px are inside (it is cut, not slid right).
+    expect(boxes).toEqual([{ x: 0, y: 90, width: 25, height: 10, keypoints: [] }]);
   });
 });

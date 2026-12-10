@@ -1,10 +1,10 @@
 // Options follow SnapOtter's upscale tool (apps/api/src/routes/tools/upscale.ts, AGPL-3.0); the model runs in the browser
 // through transformers.js (Swin2SR models by Conde et al., Apache-2.0, from the Hugging Face Hub like the other models
 // of this portal). This file holds what can be tested without the model: limits and the pixel conversions around it.
-import { createPixels, resizePixels } from '../_image-ai/pixels';
+import { createPixels, cropPixels, resizePixels } from '../_image-ai/pixels';
 import type { Pixels } from '../_image-ai/pixels';
 
-export { MODELS, MAX_INPUT_PIXELS, fitsUpscale, rgbOf, pixelsFromRaw, withAlpha };
+export { MODELS, MAX_INPUT_PIXELS, fitsUpscale, rgbOf, pixelsFromRaw, withAlpha, cropToScale };
 export type { ModelId };
 
 /** Download sizes are those of the model files, rounded. */
@@ -43,6 +43,16 @@ function pixelsFromRaw(raw: { data: ArrayLike<number>; width: number; height: nu
     out.data[i * 4 + 3] = raw.channels === 4 ? raw.data[i * raw.channels + 3] : 255;
   }
   return out;
+}
+
+/**
+ * The model pads the picture to a multiple of 8 before it works and gives the padded answer back, with a mirrored strip
+ * on the right and bottom edges: the answer is cut back to the size that was asked for (`scale` times the original).
+ */
+function cropToScale(answer: Pixels, width: number, height: number, scale: number): Pixels {
+  const w = width * scale;
+  const h = height * scale;
+  return answer.width === w && answer.height === h ? answer : cropPixels(answer, 0, 0, w, h);
 }
 
 /** Gives the upscaled picture the see-through parts of the original, stretched to its size. */
