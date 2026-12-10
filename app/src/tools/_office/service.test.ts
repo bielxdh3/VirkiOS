@@ -51,3 +51,19 @@ describe('convertOffice', () => {
     await expect(convertOffice(file('a.docx'), 'pdf', async () => { throw locked; })).rejects.toBe(locked);
   });
 });
+
+describe('convertOffice with a CSV input', () => {
+  // LibreOffice's CSV import hangs in the browser (and opens an empty sheet in node), so the CSV is turned into
+  // a workbook here and the engine only ever sees an XLSX.
+  it('hands the engine a workbook with the cells, never the raw CSV', async () => {
+    const jobs: OfficeJob[] = [];
+    const engine: OfficeEngine = async (job) => {
+      jobs.push(job);
+      return pdfBytes;
+    };
+    const out = await convertOffice(file('teste.csv', 'Nome;Valor\nCoração;7\n'), 'xlsx', engine);
+    expect(out.name).toBe('teste.xlsx');
+    expect(jobs[0]).toMatchObject({ name: 'teste.xlsx', from: 'xlsx', to: 'xlsx' });
+    expect(new TextDecoder('latin1').decode(jobs[0].data.slice(0, 2))).toBe('PK');
+  });
+});

@@ -1,5 +1,6 @@
 // The pure part of the office converters: checks the pair of formats, asks the engine, names the result.
 // The engine itself (LibreOffice in a Worker) is handed in, so everything here runs in node tests.
+import { csvToXlsx, decodeCsv } from './csv-sheet';
 import { MIME_OF, checkPair, inputFormatOf, outputName } from './formats';
 import type { OfficeFormat } from './formats';
 
@@ -62,8 +63,12 @@ async function convertOffice(
   if (pair === 'unsupported') {
     throw new UnsupportedPairError(`${from} to ${to}`);
   }
-  const data = new Uint8Array(await file.arrayBuffer());
-  const out = await engine({ data, name: file.name, from, to, password: opts.password }, opts.signal);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  // LibreOffice's CSV import never returns in the browser: hand it a workbook with the same cells instead.
+  const job: OfficeJob = from === 'csv'
+    ? { data: csvToXlsx(decodeCsv(bytes)), name: outputName(file.name, 'xlsx'), from: 'xlsx', to, password: opts.password }
+    : { data: bytes, name: file.name, from, to, password: opts.password };
+  const out = await engine(job, opts.signal);
   if (out.byteLength === 0) {
     throw new ConvertFailedError('LibreOffice returned an empty file');
   }
