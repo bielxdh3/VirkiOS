@@ -12213,7 +12213,7 @@ tools:
         todo: "open it in an image viewer to check it, or choose another file."
   postscript-converter:
     title: "PostScript (PS, EPS) to PDF or image"
-    description: "Turns PostScript and EPS files, common in printing and design, into a PDF or PNG pictures. The first time, the conversion engine (about 16 MB) is downloaded to your device."
+    description: "Turns PostScript and EPS files, common in printing and design, into a PDF or PNG pictures. The first time, a helper of about 16 MB is downloaded to your device."
     action: "Convert"
     running: "Converting"
     kind: "file"
@@ -12226,9 +12226,9 @@ tools:
       dpi:
         label: "Quality of the images"
         values:
-          "100": "100 dpi (small)"
-          "150": "150 dpi"
-          "300": "300 dpi (sharp)"
+          "100": "Small file"
+          "150": "Normal"
+          "300": "Sharp, big file"
     errors:
       unreadable:
         what: "Virki could not read this PostScript file. It may be damaged, or not really a PostScript file."
@@ -12237,8 +12237,8 @@ tools:
         what: "Virki stopped this file after two minutes because it kept running without finishing. It may contain an endless loop or be too big."
         todo: "try a smaller file, or export it again as a PDF from the program that made it."
   svg-to-pdf:
-    title: "SVG to PDF (vector)"
-    description: "Turns an SVG drawing into a PDF that stays sharp at any size, because text and shapes are kept as vectors. Scripts and pictures from the internet inside the SVG are ignored."
+    title: "SVG to PDF (sharp at any size)"
+    description: "Turns an SVG drawing into a PDF that stays sharp at any size, because text and shapes are kept as lines, not as a picture. Scripts and pictures from the internet inside the SVG are ignored."
     action: "Convert"
     running: "Converting"
     kind: "file"
@@ -12296,18 +12296,18 @@ tools:
       dpi:
         label: "Quality of the pages"
         values:
-          "100": "100 dpi (small)"
-          "150": "150 dpi"
-          "300": "300 dpi (sharp)"
+          "100": "Small file"
+          "150": "Normal"
+          "300": "Sharp, big file"
     errors:
       unreadable:
         what: "Virki could not read this DjVu file. It may be damaged or use a feature that is not supported yet."
         todo: "check that the file opens in a DjVu viewer, or choose another one."
       too-big:
-        what: "a page of this book would be too big to draw at this quality."
-        todo: "choose a lower quality (for example 100 dpi) and try again."
+        what: "a page of this book would be too big at this quality."
+        todo: "choose the 'Small file' quality and try again."
       engine:
-        what: "the DjVu engine could not be loaded."
+        what: "Virki could not start the part that reads DjVu files."
         todo: "reload the page and try again. If it keeps failing, check your internet connection."
   audio-speed:
     title: "Change audio speed"

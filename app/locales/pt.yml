@@ -12370,7 +12370,7 @@ tools:
         todo: "abra num visualizador de imagens para conferir, ou escolha outro arquivo."
   postscript-converter:
     title: "PostScript (PS, EPS) para PDF ou imagem"
-    description: "Transforma arquivos PostScript e EPS, comuns em impressão e design, em PDF ou imagens PNG. Na primeira vez, o motor de conversão (cerca de 16 MB) é baixado para o seu aparelho."
+    description: "Transforma arquivos PostScript e EPS, comuns em impressão e design, em PDF ou imagens PNG. Na primeira vez, um auxiliar de cerca de 16 MB é baixado para o seu aparelho."
     action: "Converter"
     running: "Convertendo"
     kind: "arquivo"
@@ -12383,9 +12383,9 @@ tools:
       dpi:
         label: "Qualidade das imagens"
         values:
-          "100": "100 dpi (pequeno)"
-          "150": "150 dpi"
-          "300": "300 dpi (nítido)"
+          "100": "Arquivo pequeno"
+          "150": "Normal"
+          "300": "Nítido, arquivo grande"
     errors:
       unreadable:
         what: "o Virki não conseguiu ler este arquivo PostScript. Ele pode estar danificado ou não ser PostScript de verdade."
@@ -12394,8 +12394,8 @@ tools:
         what: "o Virki parou este arquivo depois de dois minutos porque ele não terminava. Pode ter um laço sem fim ou ser grande demais."
         todo: "tente um arquivo menor ou exporte de novo como PDF no programa que o criou."
   svg-to-pdf:
-    title: "SVG para PDF (vetorial)"
-    description: "Transforma um desenho SVG em um PDF que continua nítido em qualquer tamanho, porque textos e formas são mantidos como vetores. Scripts e imagens da internet dentro do SVG são ignorados."
+    title: "SVG para PDF (nítido em qualquer tamanho)"
+    description: "Transforma um desenho SVG em um PDF que continua nítido em qualquer tamanho, porque textos e formas são mantidos como linhas, não como imagem. Scripts e imagens da internet dentro do SVG são ignorados."
     action: "Converter"
     running: "Convertendo"
     kind: "arquivo"
@@ -12453,18 +12453,18 @@ tools:
       dpi:
         label: "Qualidade das páginas"
         values:
-          "100": "100 dpi (pequeno)"
-          "150": "150 dpi"
-          "300": "300 dpi (nítido)"
+          "100": "Arquivo pequeno"
+          "150": "Normal"
+          "300": "Nítido, arquivo grande"
     errors:
       unreadable:
         what: "o Virki não conseguiu ler este arquivo DjVu. Ele pode estar danificado ou usar um recurso que ainda não é suportado."
         todo: "confira se o arquivo abre em um leitor de DjVu ou escolha outro."
       too-big:
-        what: "uma página deste livro ficaria grande demais para desenhar nesta qualidade."
-        todo: "escolha uma qualidade menor (por exemplo, 100 dpi) e tente de novo."
+        what: "uma página deste livro ficaria grande demais nesta qualidade."
+        todo: "escolha a qualidade 'Arquivo pequeno' e tente de novo."
       engine:
-        what: "não foi possível carregar o motor do DjVu."
+        what: "o Virki não conseguiu iniciar a parte que lê arquivos DjVu."
         todo: "recarregue a página e tente de novo. Se continuar falhando, confira sua conexão com a internet."
   audio-speed:
     title: "Mudar a velocidade do áudio"
