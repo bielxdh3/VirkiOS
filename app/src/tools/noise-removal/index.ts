@@ -2,7 +2,7 @@ import Wand from '~icons/tabler/wand';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { num, pick } from '../_image-kit/options';
 import { runPixels } from '../_image-kit/raster';
-import { removeNoise } from './service';
+import { runPixelsOffThread } from '../_image-kit/pixel-client';
 
 const METHODS = ['bilateral', 'median'] as const;
 
@@ -22,12 +22,14 @@ export const tool = defineVkTool({
     { kind: 'range', key: 'colorNoise', min: 0, max: 100, default: 30 },
   ],
   run: (input, opts, ctx) =>
-    runPixels(input, (px) => removeNoise(px, {
-      method: pick(opts.method, METHODS),
-      strength: num(opts.strength, 50, 0, 100),
-      detail: num(opts.detail, 50, 0, 100),
-      colorNoise: num(opts.colorNoise, 30, 0, 100),
-      onProgress: ctx.progress,
-      signal: ctx.signal,
-    }), { suffix: '-denoised' }),
+    runPixels(input, (px) => runPixelsOffThread({
+      kind: 'noise-removal',
+      pixels: px,
+      options: {
+        method: pick(opts.method, METHODS),
+        strength: num(opts.strength, 50, 0, 100),
+        detail: num(opts.detail, 50, 0, 100),
+        colorNoise: num(opts.colorNoise, 30, 0, 100),
+      },
+    }, { onProgress: ctx.progress, signal: ctx.signal }), { suffix: '-denoised' }),
 });

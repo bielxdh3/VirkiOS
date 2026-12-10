@@ -2,7 +2,7 @@ import ArrowAutofitWidth from '~icons/tabler/arrow-autofit-width';
 import { defineVkTool } from '@/virki/kit/define-vk-tool';
 import { num } from '../_image-kit/options';
 import { runPixels } from '../_image-kit/raster';
-import { contentAwareResize } from './service';
+import { runPixelsOffThread } from '../_image-kit/pixel-client';
 
 export const tool = defineVkTool({
   id: 'content-aware-resize',
@@ -23,6 +23,6 @@ export const tool = defineVkTool({
     if (width === 0 && height === 0) {
       return Promise.resolve({ id: input.id, status: 'error' as const, error: { code: 'bad-size' } });
     }
-    return runPixels(input, (px) => contentAwareResize(px, { width, height, onProgress: ctx.progress, signal: ctx.signal }), { suffix: '-resized' });
+    return runPixels(input, (px) => runPixelsOffThread({ kind: 'content-aware-resize', pixels: px, options: { width, height } }, { onProgress: ctx.progress, signal: ctx.signal }), { suffix: '-resized' });
   },
 });
