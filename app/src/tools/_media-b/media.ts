@@ -352,6 +352,9 @@ interface VideoJob {
   plan: VideoPlan;
 }
 
+/** The container stays the same (MP4 and M4V are one family), so the sound can be copied as it is. */
+const sameContainer = (fileName: string, ext: string) => extOf(fileName) === ext || (extOf(fileName) === '.m4v' && ext === '.mp4');
+
 /**
  * The shape most video tools have: re-encode the picture with a filter chain, keep the sound as it is (`-c:a copy`,
  * unless `reencodeAudio`) and write `<name>_<suffix>.<ext>`.
@@ -369,8 +372,9 @@ async function runVideoFilter(
     const plan = videoPlan(input.name);
     const made = await build({ task, inName, info, plan });
     const outName = task.tempFile(plan.ext);
-    // WebM cannot hold AAC, so its sound is re-encoded whatever the tool does with it.
-    const audio = made.noAudio ? ['-an'] : made.reencodeAudio || made.audioFilter || plan.ext === '.webm' ? [...(made.audioFilter ? ['-af', made.audioFilter] : []), ...plan.audio] : ['-c:a', 'copy'];
+    // WebM cannot hold AAC, and the sound of an AVI or WMV (PCM, wmav2) cannot be copied into MP4: in both cases it is
+    // re-encoded whatever the tool does with it.
+    const audio = made.noAudio ? ['-an'] : made.reencodeAudio || made.audioFilter || plan.ext === '.webm' || !sameContainer(input.name, plan.ext) ? [...(made.audioFilter ? ['-af', made.audioFilter] : []), ...plan.audio] : ['-c:a', 'copy'];
     try {
       await task.ffmpeg.exec([
         ...(made.before ?? []),

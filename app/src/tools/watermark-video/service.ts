@@ -1,7 +1,7 @@
 // Ported from SnapOtter's watermark-video route (AGPL-3.0); the image watermark is new. The font is Roboto, which
 // Virki already ships, because the ffmpeg.wasm core has no system fonts.
 import { fetchFile } from '@/virki/kit/ffmpeg';
-import { InputError, extOf, fontFile, hexColor, runVideoFilter, videoFilter } from '../_media-b/media';
+import { InputError, evenFilter, extOf, fontFile, hexColor, runVideoFilter, videoFilter } from '../_media-b/media';
 import type { FFmpegOptions, POSITIONS } from '../_media-b/media';
 
 export type Position = (typeof POSITIONS)[number];
@@ -42,9 +42,12 @@ export interface WatermarkOptions {
 export const textFilter = (font: string, textFile: string, o: Pick<WatermarkOptions, 'fontSize' | 'opacity' | 'color' | 'position'>) =>
   `drawtext=fontfile=${font}:textfile=${textFile}:fontsize=${o.fontSize}:fontcolor=${hexColor(o.color, '#ffffff')}@${o.opacity.toFixed(2)}:${markPosition(o.position, 'text')}:expansion=none`;
 
-/** The picture mark: made see-through, scaled to a share of the video's width, then laid over it. */
+/**
+ * The picture mark: made see-through, scaled to a share of the video's width, then laid over it. In `scale2ref`, `iw` is
+ * the width of the reference (the video) and `main_w` the one of the picture being scaled; the last step keeps the size even.
+ */
 export const imageGraph = (o: Pick<WatermarkOptions, 'opacity' | 'imageWidth' | 'position'>) =>
-  `[1:v]format=rgba,colorchannelmixer=aa=${o.opacity.toFixed(2)}[wm0];[wm0][0:v]scale2ref=w=main_w*${(o.imageWidth / 100).toFixed(3)}:h=ow/mdar[wm][base];[base][wm]overlay=${markPosition(o.position, 'image')}[v]`;
+  `[1:v]format=rgba,colorchannelmixer=aa=${o.opacity.toFixed(2)}[wm0];[wm0][0:v]scale2ref=w=iw*${(o.imageWidth / 100).toFixed(3)}:h=ow/mdar[wm][base];[base][wm]overlay=${markPosition(o.position, 'image')}[marked];[marked]${evenFilter}[v]`;
 
 export function watermarkVideo(input: File, options: WatermarkOptions, run?: FFmpegOptions): Promise<File> {
   if (options.mode === 'text' && !options.text.trim()) {

@@ -36,7 +36,7 @@ describe('watermark-video', () => {
     await runTool('watermark-video', { file: media('a.mp4') }, { mode: 'image', image: logo(), opacity: 80, imageWidth: 10, position: 'tr' }).result;
     const args = fake.exec[0];
     expect(args.slice(0, 4)).toEqual(['-i', 't1.mp4', '-i', 't3.png']);
-    expect(args[args.indexOf('-filter_complex') + 1]).toBe('[1:v]format=rgba,colorchannelmixer=aa=0.80[wm0];[wm0][0:v]scale2ref=w=main_w*0.100:h=ow/mdar[wm][base];[base][wm]overlay=W-w-24:24[v]');
+    expect(args[args.indexOf('-filter_complex') + 1]).toBe('[1:v]format=rgba,colorchannelmixer=aa=0.80[wm0];[wm0][0:v]scale2ref=w=iw*0.100:h=ow/mdar[wm][base];[base][wm]overlay=W-w-24:24[marked];[marked]crop=trunc(iw/2)*2:trunc(ih/2)*2[v]');
   });
 
   it('asks for the text or the image that the mode needs', async () => {
