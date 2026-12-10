@@ -12191,7 +12191,7 @@ tools:
         todo: "open it in Word, save it again as .docx and try once more."
   html-render:
     title: "HTML to PDF or image"
-    description: "Draws the HTML code of a page as a PDF or a PNG picture. Only the code inside the file is used: pages loaded by link, scripts and pictures from the internet are not supported."
+    description: "Turns the HTML code in a file into a PDF or a PNG picture. Only what is inside the file is used: pages loaded by link, scripts and pictures from the internet are not supported."
     action: "Convert"
     running: "Drawing"
     kind: "file"
@@ -12203,7 +12203,7 @@ tools:
           pdf: "PDF"
     errors:
       render-failed:
-        what: "Virki could not draw this HTML."
+        what: "Virki could not turn this HTML into a picture."
         todo: "check that the file is an HTML page with its own content (no links to other files) and try again."
   font-converter:
     title: "Font converter"
@@ -12234,7 +12234,7 @@ tools:
     errors:
       no-text:
         what: "this PDF has no text to convert. It is probably made of pictures, like a scanned document."
-        todo: "run it through text recognition (OCR PDF) first, then convert the result, or use a PDF whose text you can select."
+        todo: "first turn the pictures into text with the text recognition tool (OCR), then try again, or use a PDF whose text you can select."
       bad-pdf:
         what: "Virki could not read this PDF. It may be damaged or incomplete."
         todo: "open the file to check it, download it again or choose another one."
@@ -12251,7 +12251,7 @@ tools:
         todo: "check that the file is not empty and try again."
       unreadable:
         what: "Virki could not read this file. It may be damaged, or an old Word file (.doc)."
-        todo: "open it in its app, save it again as .docx, .html or .md and try once more."
+        todo: "open the file in the program that made it, save it again as .docx, .html or .md and try once more."
   csv-split:
     title: "Split CSV"
     description: "Cuts a big CSV spreadsheet into smaller files with the number of rows you choose. You get a ZIP with all the parts."

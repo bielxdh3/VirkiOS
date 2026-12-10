@@ -12348,7 +12348,7 @@ tools:
         todo: "abra no Word, salve de novo como .docx e tente outra vez."
   html-render:
     title: "HTML para PDF ou imagem"
-    description: "Desenha o código HTML de uma página como PDF ou como imagem PNG. Só vale o código que está dentro do arquivo: páginas carregadas por link, scripts e imagens da internet não são suportados."
+    description: "Transforma o código HTML de um arquivo em PDF ou em imagem PNG. Só vale o que está dentro do arquivo: páginas carregadas por link, scripts e imagens da internet não são suportados."
     action: "Converter"
     running: "Desenhando"
     kind: "arquivo"
@@ -12360,7 +12360,7 @@ tools:
           pdf: "PDF"
     errors:
       render-failed:
-        what: "o Virki não conseguiu desenhar este HTML."
+        what: "o Virki não conseguiu transformar este HTML em imagem."
         todo: "confira se o arquivo é uma página HTML com conteúdo próprio (sem links para outros arquivos) e tente de novo."
   font-converter:
     title: "Conversor de fontes"
@@ -12391,7 +12391,7 @@ tools:
     errors:
       no-text:
         what: "este PDF não tem texto para converter. Ele provavelmente é feito de imagens, como um documento escaneado."
-        todo: "passe antes pelo reconhecimento de texto (OCR de PDF) e depois converta o resultado, ou use um PDF cujo texto dá para selecionar."
+        todo: "primeiro transforme as imagens em texto com a ferramenta de reconhecimento de texto (OCR) e tente de novo, ou use um PDF cujo texto dá para selecionar."
       bad-pdf:
         what: "o Virki não conseguiu ler este PDF. Ele pode estar danificado ou incompleto."
         todo: "abra o arquivo para conferir, baixe de novo ou escolha outro."
@@ -12408,7 +12408,7 @@ tools:
         todo: "confira se o arquivo não está vazio e tente de novo."
       unreadable:
         what: "o Virki não conseguiu ler este arquivo. Ele pode estar danificado ou ser um arquivo antigo do Word (.doc)."
-        todo: "abra no programa dele, salve de novo como .docx, .html ou .md e tente outra vez."
+        todo: "abra o arquivo no programa que o criou, salve de novo como .docx, .html ou .md e tente outra vez."
   csv-split:
     title: "Dividir CSV"
     description: "Corta uma planilha CSV grande em arquivos menores, com o número de linhas que você escolher. Você recebe um ZIP com todas as partes."
