@@ -10,6 +10,7 @@ import { setup } from '@/virki/templates/parts/test-utils';
 import TemplateArquivos from '@/virki/templates/TemplateArquivos.vue';
 import { engine, runTool } from '../_omni-utils/fake-ffmpeg';
 import './index';
+import { WASM_HEADER } from '@/virki/kit/test-wasm';
 
 vi.mock('@ffmpeg/ffmpeg', () => import('../_omni-utils/fake-ffmpeg'));
 
@@ -84,7 +85,7 @@ describe('audio-converter on screen', () => {
     setup();
     vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
     // The engine download notice runs before the tool.
-    vi.stubGlobal('fetch', async () => new Response(new Uint8Array([0])));
+    vi.stubGlobal('fetch', async () => new Response(WASM_HEADER));
   });
   afterEach(() => {
     w?.unmount();

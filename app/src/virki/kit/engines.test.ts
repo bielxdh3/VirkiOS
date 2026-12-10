@@ -81,6 +81,14 @@ describe('engines', () => {
     expect(await isEngineCached('pandoc')).toBe(true);
   });
 
+  it('does not depend on the URL constructor, which many tests replace with a stub (found in CI after the magic-byte check)', async () => {
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response(stream([[1, 2, 3]]))));
+    expect([...(await loadEngine('qpdf'))]).toEqual([1, 2, 3]);
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response(stream([[0, 97, 115, 109]]))));
+    expect([...(await loadEngine('ffmpeg'))]).toEqual([0, 97, 115, 109]);
+  });
+
   it('downloads with progress the first time and comes from the cache after', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(stream([[1, 2], [3]]), { headers: { 'content-length': '3' } }));
     vi.stubGlobal('fetch', fetchMock);
