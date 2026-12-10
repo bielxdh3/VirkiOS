@@ -44,13 +44,29 @@ function engineInfo(id: EngineId): EngineInfo {
   return ENGINES[id];
 }
 
+/** A wasm file starts with the bytes 00 61 73 6d; a server that answers a missing file with index.html does not. */
+function looksRight(id: EngineId, bytes: Uint8Array): boolean {
+  const isWasm = new URL(ENGINES[id].url, 'http://virki.invalid').pathname.endsWith('.wasm');
+  return !isWasm || (bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6D);
+}
+
 async function fromBrowserCache(id: EngineId): Promise<Uint8Array | null> {
   if (typeof caches === 'undefined') {
     return null;
   }
   try {
-    const hit = await (await caches.open(CACHE_NAME)).match(ENGINES[id].url);
-    return hit ? new Uint8Array(await hit.arrayBuffer()) : null;
+    const cache = await caches.open(CACHE_NAME);
+    const hit = await cache.match(ENGINES[id].url);
+    if (!hit) {
+      return null;
+    }
+    const bytes = new Uint8Array(await hit.arrayBuffer());
+    if (!looksRight(id, bytes)) {
+      // An old run saved a page that is not the engine: forget it, so the real file is downloaded.
+      await cache.delete(ENGINES[id].url).catch(() => {});
+      return null;
+    }
+    return bytes;
   }
   catch (_) {
     return null;
@@ -149,6 +165,9 @@ async function download(
   for (const chunk of chunks) {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
+  }
+  if (!looksRight(id, bytes)) {
+    throw new Error(`engine-${id}-invalid`);
   }
   memory.set(id, bytes);
   await toBrowserCache(id, bytes);
