@@ -205,7 +205,7 @@ function emptyKeyPair() {
       mt-12
       :title="t('tools.api-tester.texts.title-api-call-result')"
     >
-      <TextareaCopyable :value="apiCallResult.result" word-wrap />
+      <TextareaCopyable :value="apiCallResult.result || ''" word-wrap />
     </c-card>
   </div>
 </template>
