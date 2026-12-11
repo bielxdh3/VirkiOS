@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
+import { isSuccessfulHttpStatus } from './api-tester.service';
 
 const { t } = useI18n();
 
@@ -28,27 +29,34 @@ const contentType = useQueryParamOrStorage({
 });
 const body = useQueryParamOrStorage({ name: 'body', storageName: 'api-tester:body', defaultValue: '' });
 const noCORS = ref(false);
-const apiCallResult = ref();
+const apiCallResult = ref<{
+  code: number;
+  error: string;
+  result: string | null;
+  opaque: boolean;
+}>();
 
 const inprogress = ref(false);
 async function callAPI() {
-  const url = new URL(baseUrl.value);
-  for (const kv of queryParams.value) {
-    if (!kv.key) {
-      continue;
-    }
-    url.searchParams.append(kv.key, kv.value || '');
-  }
-  const queryHeaders = [] as [string, string][];
-  for (const kv of headers.value) {
-    if (!kv.key) {
-      continue;
-    }
-    queryHeaders.push([kv.key, kv.value || '']);
-  }
-  queryHeaders.push(['Content-Type', contentType.value || '']);
+  inprogress.value = true;
 
   try {
+    const url = new URL(baseUrl.value);
+    for (const kv of queryParams.value) {
+      if (!kv.key) {
+        continue;
+      }
+      url.searchParams.append(kv.key, kv.value || '');
+    }
+    const queryHeaders = [] as [string, string][];
+    for (const kv of headers.value) {
+      if (!kv.key) {
+        continue;
+      }
+      queryHeaders.push([kv.key, kv.value || '']);
+    }
+    queryHeaders.push(['Content-Type', contentType.value || '']);
+
     const response = await fetch(url, {
       method: method.value,
       headers: queryHeaders,
@@ -62,15 +70,19 @@ async function callAPI() {
     } catch (_) {}
     apiCallResult.value = {
       code: response.status,
-      error: '',
+      error: response.statusText,
       result: responseText,
+      opaque: response.type === 'opaque',
     };
   } catch (err: any) {
     apiCallResult.value = {
       code: -1,
       error: err.toString(),
       result: null,
+      opaque: false,
     };
+  } finally {
+    inprogress.value = false;
   }
 }
 
@@ -169,8 +181,16 @@ function emptyKeyPair() {
       </div>
     </c-card>
     <n-spin v-if="inprogress" size="small" />
+    <n-alert
+      v-if="!inprogress && apiCallResult?.opaque"
+      type="info"
+      mt-12
+      :title="t('tools.api-tester.texts.title-no-cors-response')"
+    >
+      {{ t('tools.api-tester.texts.no-cors-response-description') }}
+    </n-alert>
     <c-alert
-      v-if="!inprogress && apiCallResult && apiCallResult.code !== 200"
+      v-if="!inprogress && apiCallResult && !apiCallResult.opaque && !isSuccessfulHttpStatus(apiCallResult.code)"
       type="error"
       mt-12
       :title="t('tools.api-tester.texts.title-error-while-calling-api')"
@@ -178,10 +198,10 @@ function emptyKeyPair() {
       <p>
         <strong>Status code = {{ apiCallResult.code }}</strong>
       </p>
-      <TextareaCopyable :value="apiCallResult.error" copy-placement="none" />
+      <TextareaCopyable :value="apiCallResult.result || apiCallResult.error || ''" copy-placement="none" />
     </c-alert>
     <c-card
-      v-if="!inprogress && apiCallResult && apiCallResult.code === 200"
+      v-if="!inprogress && apiCallResult && isSuccessfulHttpStatus(apiCallResult.code)"
       mt-12
       :title="t('tools.api-tester.texts.title-api-call-result')"
     >

@@ -10,4 +10,5 @@ export const tool = defineTool({
   icon: defineAsyncComponent(() => import('@vicons/tabler/es/GitCompare')),
   createdAt: new Date('2025-08-15'),
   category: 'Text',
+  externAccessDescription: t('tools.font-compare.externalAccess'),
 });
