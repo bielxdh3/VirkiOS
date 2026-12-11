@@ -58,7 +58,7 @@ describe('nginx pattern', () => {
 
 describe('stripIsolationHeaders (dev server)', () => {
   const make = () => {
-    const set = vi.fn();
+    const set = vi.fn<(name: string, value: unknown) => unknown>();
     return { res: { setHeader: (name: string, value: unknown) => set(name, value) }, set };
   };
   it('drops COOP and COEP on an open route and keeps other headers', () => {
@@ -80,7 +80,7 @@ describe('stripIsolationHeaders (dev server)', () => {
 describe('isolationGuard', () => {
   const START = { path: '/' };
   const make = (standalone = false) => {
-    const assign = vi.fn();
+    const assign = vi.fn<(url: string) => void>();
     const guard = isolationGuard({ start: START, standalone: () => standalone, href: (to) => `/base${to.path}`, assign });
     return { guard, assign };
   };
