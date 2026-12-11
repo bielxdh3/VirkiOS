@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router';
+import { START_LOCATION, createRouter, createWebHashHistory, createWebHistory } from 'vue-router';
 import { type ActiveLoader, useLoading } from 'vue-loading-overlay';
 import { layouts } from './layouts/index';
 import HomePage from './pages/Home.page.vue';
@@ -9,6 +9,7 @@ import { useAppTheme } from './ui/theme/themes';
 import { useRecentTools } from './virki/recent.store';
 import { OMNI_MIGRATED } from './virki/omni/migrated';
 import { isStandalone, standaloneToolPath } from './virki/download/standalone';
+import { isolationGuard } from './virki/isolation';
 
 // Conditional dynamic import: import.meta.env.DEV is statically false in production
 // builds, so the demo gallery (and everything it imports: c-markdown, markdown-it, …)
@@ -85,6 +86,17 @@ const router = createRouter({
     },
   ],
 });
+
+// Adblock and connectivity tests run without cross-origin isolation, everything else with it: moving between the two kinds
+// is a full page load, because the headers belong to the document (src/virki/isolation.ts).
+router.beforeEach(
+  isolationGuard({
+    start: START_LOCATION,
+    standalone: isStandalone,
+    href: (to) => router.resolve(to.path).href,
+    assign: (url) => window.location.assign(url),
+  }),
+);
 
 let loader: ActiveLoader | null = null;
 let loaderTimeoutId: NodeJS.Timeout | null = null;

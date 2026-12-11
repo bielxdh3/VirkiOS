@@ -27,6 +27,7 @@ import Sitemap from 'vite-plugin-sitemap';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { subAppNavigationDenylist } from './src/external-tools/load';
 import { virkiDownloadManifest } from './build/virki-download-plugin';
+import { isolationFreeNavigationDenylist, stripIsolationHeaders } from './src/virki/isolation';
 
 // Where the app will be served from. The build itself is path-agnostic -- `base` below is
 // relative, so every asset URL is resolved against the file that references it -- and this
@@ -122,6 +123,17 @@ export default defineConfig({
       ],
       vueTemplate: true,
     }),
+    // Dev server: the isolation-free routes (src/virki/isolation.ts) get no COOP/COEP, like in nginx.conf.
+    {
+      name: 'virki-isolation-free-routes',
+      configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (n: string, v: unknown) => unknown }, next: () => void) => void) => void } }) {
+        // No return value: vite would run a returned function as a post middleware.
+        server.middlewares.use((req, res, next) => {
+          stripIsolationHeaders(res, (req.url ?? '').split('?')[0]);
+          next();
+        });
+      },
+    },
     Icons({ compiler: 'vue3' }),
     vue({
       include: [/\.vue$/, /\.md$/],
@@ -162,7 +174,7 @@ export default defineConfig({
         // Relative, like every other precache entry: workbox resolves them against the
         // service worker's own URL, so the same sw.js works under any deployment path.
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: subAppPrefixes.map(subAppNavigationDenylist),
+        navigateFallbackDenylist: [...subAppPrefixes.map(subAppNavigationDenylist), ...isolationFreeNavigationDenylist()],
         runtimeCaching: [
           {
             urlPattern: ({ sameOrigin, request }) =>

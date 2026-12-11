@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import nginxConf from '../nginx.conf?raw';
 import packageJson from '../package.json';
+import { isolationFreeNginxPattern } from './virki/isolation';
 
 // Issue #1 items 4 and 34: the portal ships a Content-Security-Policy, keeps cross-origin isolation
 // (COOP/COEP, needed by SharedArrayBuffer / WASM threads) and loads no code from a third-party CDN.
@@ -191,5 +192,32 @@ describe('sub-app wiring', () => {
     expect(inc).toMatch(new RegExp(`http://${name}:8080;`));
     expect(inc).toMatch(/^proxy_pass \$\w+_upstream;$/m);
     expect(inc).toMatch(new RegExp(`^add_header X-Virki-Sub-App ${dir} always;$`, 'm'));
+  });
+});
+
+// Issue #56: the adblock and connectivity tests send no-cors requests, which cross-origin isolation breaks. Their two
+// routes (src/virki/isolation.ts) are served without COOP/COEP; every other route keeps both.
+describe('portal nginx.conf: isolation-free routes', () => {
+  const locationOf = (conf: string) => {
+    const match = /location ~ (\S*\(\?:adblock-test\S*) \{([^}]*)\}/.exec(conf);
+    return match ? { pattern: match[1], body: match[2] } : undefined;
+  };
+  const loc = locationOf(nginxConf);
+
+  it('has a location for exactly the routes in isolation.ts', () => {
+    expect(loc).toBeDefined();
+    expect(loc?.pattern).toBe(isolationFreeNginxPattern('${BASE_URL_REGEX}'));
+  });
+
+  it('sends no COOP or COEP there, and still serves the app shell with the same CSP as the rest', () => {
+    const body = loc?.body ?? '';
+    expect(body).not.toMatch(/Cross-Origin-(Opener|Embedder)-Policy/i);
+    expect(body).toContain('rewrite ^ /index.html break;');
+    expect(header(body, 'Content-Security-Policy')).toBe(header(nginxConf, 'Content-Security-Policy'));
+  });
+
+  it('keeps COOP and COEP for every other route', () => {
+    expect(header(nginxConf, 'Cross-Origin-Opener-Policy')).toBe('same-origin');
+    expect(header(nginxConf, 'Cross-Origin-Embedder-Policy')).toBe('require-corp');
   });
 });

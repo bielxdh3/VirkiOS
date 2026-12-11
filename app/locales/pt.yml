@@ -5919,8 +5919,8 @@ tools:
       cosmetic: "Anúncios na página"
     errors:
       isolated:
-        what: "O portal roda em um modo protegido que impede este teste de ver se os outros sites respondem."
-        todo: "Este teste ainda não consegue dar resultados verdadeiros aqui, por isso ele não roda. Não há nada errado com a sua conexão."
+        what: "Esta página ainda está no modo protegido que esconde se os outros sites respondem."
+        todo: "Recarregue a página (F5) e rode o teste de novo. Se continuar falhando, feche esta aba e abra a ferramenta de novo pelo menu."
       invalid-input:
         what: "O que você digitou não serve para esta ferramenta."
         todo: "Esta ferramenta não tem nada para digitar."
@@ -6061,8 +6061,8 @@ tools:
       summary: "{ok} de {total} sites acessíveis."
     errors:
       isolated:
-        what: "O portal roda em um modo protegido que impede este teste de ver se os outros sites respondem."
-        todo: "Este teste ainda não consegue dar resultados verdadeiros aqui, por isso ele não roda. Não há nada errado com a sua conexão."
+        what: "Esta página ainda está no modo protegido que esconde se os outros sites respondem."
+        todo: "Recarregue a página (F5) e rode o teste de novo. Se continuar falhando, feche esta aba e abra a ferramenta de novo pelo menu."
       invalid-input:
         what: "O que você digitou não serve para esta ferramenta."
         todo: "Digite um site por linha, como exemplo.com.br."

@@ -5978,8 +5978,8 @@ tools:
       cosmetic: "Page ads"
     errors:
       isolated:
-        what: "The portal runs in a protected mode that stops this test from seeing whether other sites answer."
-        todo: "This test cannot give true results here yet, so it does not run. Nothing is wrong with your connection."
+        what: "This page is still in the protected mode that hides whether other sites answer."
+        todo: "Reload the page (F5) and run the test again. If it still fails, close this tab and open the tool again from the menu."
       invalid-input:
         what: "What you typed is not something this tool can use."
         todo: "This tool has nothing to type."
@@ -6120,8 +6120,8 @@ tools:
       summary: "{ok} of {total} sites reachable."
     errors:
       isolated:
-        what: "The portal runs in a protected mode that stops this test from seeing whether other sites answer."
-        todo: "This test cannot give true results here yet, so it does not run. Nothing is wrong with your connection."
+        what: "This page is still in the protected mode that hides whether other sites answer."
+        todo: "Reload the page (F5) and run the test again. If it still fails, close this tab and open the tool again from the menu."
       invalid-input:
         what: "What you typed is not something this tool can use."
         todo: "Type one site per line, such as example.com."
