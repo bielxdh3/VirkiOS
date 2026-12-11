@@ -10,10 +10,49 @@ services:
       # nginx de cada sub-app (apps/<nome>/nginx.conf), incluido pelo portal
       - ./apps:/etc/nginx/apps:ro
     depends_on:
-      - bentopdf
-      - cyberchef
-      - whisper
-      - omnitools
+      bentopdf:
+        condition: service_started
+      cyberchef:
+        condition: service_started
+      whisper:
+        condition: service_started
+      omnitools:
+        condition: service_started
+      virki-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  virki-api:
+    build:
+      context: ./apps/virki-api
+    expose:
+      - "3000"
+    environment:
+      PORT: "3000"
+      RATE_LIMIT_MAX: "120"
+      RATE_LIMIT_WINDOW_MS: "60000"
+      REQUEST_TIMEOUT_MS: "8000"
+      MAX_DOWNLOAD_BYTES: "20971520"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     restart: unless-stopped
 
   # Sub-apps: sem porta publicada, so a rede interna; o portal faz proxy em /<prefixo>/.
