@@ -2,28 +2,22 @@ import { describe, expect, it } from 'vitest';
 import filterRaw from '../../public/tools-filter.json?raw';
 import { tools } from './index';
 
-// Issue #1, item 26: the 22 it-tools tools that need a companion server or a third-party API
-// (docs/inventario/it-tools.md, "server" and "external API") must not be visible in a default
-// deployment. The shipped public/tools-filter.json hides them; the code stays in the repo.
-// Issue #56: the browser-only lookups (DNS over HTTPS, ipinfo, ipify and the like) are open again and no longer listed.
-const serverOrApiToolPaths = [
-  // server (8)
+// Keep server-backed tools and external lookups that are still unavailable hidden by default.
+// Issue #56: the other six browser tools are visible again. ExplainShell's
+// endpoint returned HTTP 403 in the direct probe; browser behavior under COEP could not be verified,
+// so it remains hidden pending browser QA.
+const hiddenToolPaths = [
+  // server (6)
   '/html-to-pdf',
   '/https-tester',
   '/docker-image-downloader',
   '/ping',
   '/tcp-udp-port-tester',
   '/url-redirection-checker',
-  // external API (9 left; json-prettify and yaml-prettify stay visible)
+  // external tools that remain hidden (including ExplainShell while its endpoint is unavailable)
   '/short-urls-expander',
-  '/font-compare',
-  '/api-tester',
-  '/gitignore-generator',
   '/multi-link-downloader',
-  '/websocket-tester',
-  '/currency-converter',
   '/explainshell',
-  '/online-wiktionary',
 ];
 
 const filter = JSON.parse(filterRaw) as {
@@ -31,12 +25,12 @@ const filter = JSON.parse(filterRaw) as {
 };
 const excluded = filter.excludeToolsFilterRegex ? new RegExp(filter.excludeToolsFilterRegex, 'i') : null;
 
-describe('server and external API tools are hidden by default', () => {
-  it('lists 15 distinct tools', () => {
-    expect(new Set(serverOrApiToolPaths).size).toBe(15);
+describe('server and unavailable external tools are hidden by default', () => {
+  it('lists 9 distinct tools', () => {
+    expect(new Set(hiddenToolPaths).size).toBe(9);
   });
 
-  it.each(serverOrApiToolPaths)('%s exists and is excluded by public/tools-filter.json', (path) => {
+  it.each(hiddenToolPaths)('%s exists and is excluded by public/tools-filter.json', (path) => {
     expect(tools.some((tool) => tool.path === path)).toBe(true);
     expect(excluded?.test(path)).toBe(true);
   });
@@ -50,7 +44,32 @@ describe('server and external API tools are hidden by default', () => {
 
   it('hides nothing else', () => {
     const hidden = tools.map((tool) => tool.path).filter((path) => excluded?.test(path));
-    expect(hidden.sort()).toEqual([...serverOrApiToolPaths].sort());
+    expect(hidden.sort()).toEqual([...hiddenToolPaths].sort());
+  });
+});
+
+// Issue #56: remove browser-only public lookups from the exclusion regex. ExplainShell stays
+// hidden until its 403 response and behavior in a COEP browser can be checked by browser QA.
+const issue56ToolPaths = [
+  '/font-compare',
+  '/api-tester',
+  '/gitignore-generator',
+  '/websocket-tester',
+  '/currency-converter',
+  '/explainshell',
+  '/online-wiktionary',
+];
+const issue56VisibleToolPaths = issue56ToolPaths.filter((path) => path !== '/explainshell');
+
+describe('issue 56 miscellaneous tools have the intended portal visibility', () => {
+  it.each(issue56VisibleToolPaths)('%s exists and is visible', (path) => {
+    expect(tools.some((tool) => tool.path === path)).toBe(true);
+    expect(excluded?.test(path)).toBe(false);
+  });
+
+  it('/explainshell exists and remains hidden pending COEP browser validation', () => {
+    expect(tools.some((tool) => tool.path === '/explainshell')).toBe(true);
+    expect(excluded?.test('/explainshell')).toBe(true);
   });
 });
 
