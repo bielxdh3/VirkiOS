@@ -6474,7 +6474,7 @@ tools:
       text:
         failed-to-fetch-linkurl-0: Failed to fetch {0}
         failed-to-fetch-linkurl: Failed to fetch {0}
-    externalAccess: This tool downloads provided URLs in your browser only.
+    externalAccess: The portal downloads up to 10 public internet URLs on its server and returns a file or ZIP archive.
   mic-tester:
     title: Microphone Tester
     description: Replay and Visualize sound from Your microphone, with added one
@@ -9052,9 +9052,8 @@ tools:
       failed: Failed
       no-redirect: No redirect
       expanded: Expanded
-    externalAccess: This tool use a CORS Anywhere instance (by default,
-      https://cors.outils-libre.org) to send HEAD http request (no data
-      downloaded) to get HTTP headers and redirects
+      blocked: "Blocked: destination is not public"
+    externalAccess: The portal sends HEAD requests to public URLs to inspect redirects. Private and local network addresses are blocked.
   copy:
     text:
       copied-to-the-clipboard: Copied to the clipboard
@@ -9497,10 +9496,9 @@ tools:
       tag-0xff61-chr: = 0xFF61 && chr
       tag-0xf8f1-chr: = 0xF8F1 && chr
   tcp-udp-port-tester:
-    title: TCP/UDP Port Tester
-    description: Allows to test TCP/UDP (using a websocket proxy on server side)
-    externalAccess: This tool needs a server side WebSocket server
-      (https://github.com/sharevb/ws-tcp-udp-bridge)
+    title: TCP Port Tester
+    description: Check whether a public TCP port accepts connections.
+    externalAccess: Only public internet hosts and the listed TCP service ports are accepted. Private and local addresses are blocked.
     texts:
       label-tcp: TCP
       label-udp: UDP
@@ -9509,6 +9507,12 @@ tools:
       label-target: "Target:"
       placeholder-target-ip: Target IP
       placeholder-port: Port
+      public-only: "Only public internet hosts and these ports can be checked: 21, 22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 8080, and 8443. Local and private addresses are blocked."
+      tag-check-port: Check TCP port
+      title-result: Result
+      status-open: Open
+      status-closed: Closed
+      status-timeout: Timed out
       placeholder-protocol: Protocol
       title-logs: Logs
       title-payload-builder: Payload Builder
@@ -9539,6 +9543,20 @@ tools:
     text:
       connected: Connected
       disconnected: Disconnected
+  server-api:
+    errors:
+      host-not-found: The host name could not be resolved.
+      download-limit: The request or download exceeds the allowed size.
+      invalid-input: Check the entered values and try again.
+      redirect-failed: The destination returned an invalid redirect.
+      invalid-url: Enter a valid HTTP or HTTPS URL.
+      network: The request could not be completed.
+      rate-limited: Too many requests. Wait a moment and try again.
+      redirect-loop: The destination redirected in a loop.
+      blocked-address: This tool can reach public internet hosts only.
+      timeout: The destination took too long to respond.
+      too-many-redirects: The destination redirected too many times.
+      destination-unavailable: The destination could not be reached.
   volume-flow-rate-converter:
     title: Volume Flow Rate Converter
     description: Convert values between volume flow rate units
@@ -10316,8 +10334,7 @@ tools:
   https-tester:
     title: HTTPS Tester
     description: Validate HTTPS certificate, HSTS and 302 redirection
-    externalAccess: This tool calls your Self Host Network Utilities Service to
-      perform HTTPS/HSTS related tasks.
+    externalAccess: The portal checks public hosts for certificates, HSTS headers, and HTTP-to-HTTPS redirects.
     texts:
       label-network-utilities-service-url: "Network Utilities Service Url:"
       placeholder-http-localhost-3000: http://localhost:3000
@@ -10607,11 +10624,10 @@ tools:
   ping:
     title: Ping
     description: Ping a set of hostname, IPs, CIDR or IP range
-    externalAccess: This tool calls your Self Host Network Utilities Service to
-      perform ICMP pings.
+    externalAccess: The portal sends ICMP pings to public hosts only and accepts up to four targets per run.
     texts:
       label-targets-ips-cidrs-hostnames-one-per-line-or-or: "Targets (IPs/CIDRs/Hostnames, one per line or , or ;):"
-      placeholder-192-168-1-1-10-google-com-10-10-0-0-0-24: 192.168.1.1&#10;google.com&#10;10.0.0.0/24
+      placeholder-192-168-1-1-10-google-com-10-10-0-0-0-24: example.com&#10;1.1.1.1
       label-count: "Count:"
       label-timeout-seconds: "Timeout (seconds):"
       tag-ping-all: Ping All
@@ -10622,6 +10638,7 @@ tools:
       tag-packet-loss: Packet Loss
       tag-error: Error
       cidr-expands-to-hostcount-ips-exceeding-limit-of-max_cidr_ips: CIDR expands to {0} IPs, exceeding limit of {1}
+      too-many-targets: Enter no more than {0} IPs, CIDRs, or host names per run.
       tag-reachable: Reachable
       tag-unreachable: Unreachable
   command-palette:
@@ -10852,7 +10869,7 @@ tools:
   url-redirection-checker:
     title: URL Redirection Checker
     description: Check if a URL redirects to another URL.
-    externalAccess: "null"
+    externalAccess: The portal follows redirects on public HTTP and HTTPS hosts and blocks private or local addresses.
     texts:
       label-get: GET
       label-head: HEAD

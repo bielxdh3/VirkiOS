@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { useNetworkUtilsConfig } from '@/tools/network-utils/network-utils-config';
-import { expandCidr } from 'cidr-tools';
-import { Base64 } from 'js-base64';
+import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api';
 
 const { t } = useI18n();
 
@@ -26,11 +24,6 @@ export interface RedirectChain {
   warnings: string[];
 }
 
-const { serverHost, serverAuth, hasFixedConfig } = useNetworkUtilsConfig({
-  urlStorageKey: 'ping:url',
-  authStorageKey: 'ping:auth',
-});
-
 const url = ref('');
 const method = ref<'GET' | 'HEAD'>('GET');
 const userAgent = ref('Mozilla/5.0 (Copilot Redirect Checker)');
@@ -48,33 +41,16 @@ async function runRedirectChain() {
   loading.value = true;
 
   try {
-    const params = new URLSearchParams({
+    result.value = await postServerApi<RedirectChain>('redirects', {
       url: url.value,
       method: method.value,
       user_agent: userAgent.value,
-      preview_bytes: previewBytes.value.toString(),
-      include_body: includeBody.value.toString(),
-      max_hops: maxHops.value.toString(),
+      preview_bytes: previewBytes.value,
+      include_body: includeBody.value,
+      max_hops: maxHops.value,
     });
-
-    const res = await fetch(
-      `${serverHost.value}/redirect-chain?${params.toString()}`,
-      serverAuth.value
-        ? {
-            method: 'GET',
-            headers: { Authorization: `Basic ${Base64.encode(serverAuth.value)}` },
-          }
-        : undefined,
-    );
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(data.detail || 'Unknown error');
-    }
-
-    result.value = await res.json();
-  } catch (err: any) {
-    error.value = err.toString();
+  } catch (err) {
+    error.value = serverApiErrorMessage(err, t);
   } finally {
     loading.value = false;
   }
@@ -83,37 +59,6 @@ async function runRedirectChain() {
 
 <template>
   <div>
-    <details v-if="!hasFixedConfig" mb-2>
-      <summary>
-        ⚠ {{ t('tools.external-self-hosted-required') }} ⚠ -
-        {{ t('tools.https-tester.texts.tag-network-utilities-service-configuration-self-hosted') }}
-      </summary>
-      <n-card>
-        <NFormItem :label="t('tools.https-tester.texts.label-network-utilities-service-url')" label-placement="top">
-          <NInput
-            v-model:value="serverHost"
-            :placeholder="t('tools.https-tester.texts.placeholder-http-localhost-3000')"
-          />
-        </NFormItem>
-        <NFormItem
-          :label="t('tools.https-tester.texts.label-basic-authentication')"
-          label-placement="left"
-          label-width="auto"
-        >
-          <NInput
-            v-model:value="serverAuth"
-            :placeholder="t('tools.https-tester.texts.placeholder-username-password')"
-          />
-        </NFormItem>
-        <n-p
-          >{{ t('tools.https-tester.texts.tag-you-must-self-host-network-utilities-service-see') }}
-          <c-link href="https://github.com/sharevb/network-utils-ws#running-in-docker" target="_blank"
-            >{{ t('tools.https-tester.texts.tag-network-utilities-service-docker-install') }}
-          </c-link>
-        </n-p>
-      </n-card>
-    </details>
-
     <n-form label-placement="left" label-width="100px" mb-2>
       <n-form-item :label="t('tools.url-redirection-checker.texts.label-url')">
         <n-input
@@ -137,7 +82,7 @@ async function runRedirectChain() {
       </n-form-item>
 
       <n-form-item :label="t('tools.url-redirection-checker.texts.label-max-hops')">
-        <n-input-number v-model:value="maxHops" :min="1" :max="50" />
+        <n-input-number v-model:value="maxHops" :min="1" :max="10" />
       </n-form-item>
 
       <n-space justify="center">
@@ -146,7 +91,7 @@ async function runRedirectChain() {
         </n-form-item>
 
         <n-form-item v-if="includeBody" :label="t('tools.url-redirection-checker.texts.label-preview-bytes')" ml-3>
-          <n-input-number v-model:value="previewBytes" :min="0" :max="50000" />
+          <n-input-number v-model:value="previewBytes" :min="0" :max="4096" />
         </n-form-item>
       </n-space>
     </n-form>

@@ -23,8 +23,7 @@ services:
     restart: unless-stopped
 
   virki-api:
-    build:
-      context: ./apps/virki-api
+    build: ./apps/virki-api
     expose:
       - "3000"
     environment:

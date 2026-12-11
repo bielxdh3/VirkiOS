@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { useNetworkUtilsConfig } from '@/tools/network-utils/network-utils-config';
 import { expandCidr } from 'cidr-tools';
-import { Base64 } from 'js-base64';
+import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api';
 
 const { t } = useI18n();
-
-const { serverHost, serverAuth, hasFixedConfig } = useNetworkUtilsConfig({
-  urlStorageKey: 'ping:url',
-  authStorageKey: 'ping:auth',
-});
 
 interface PingResult {
   target: string;
@@ -21,7 +15,7 @@ interface PingResult {
   ok: boolean;
 }
 
-const MAX_CIDR_IPS = 1024;
+const MAX_PING_TARGETS = 4;
 
 const rawTargets = ref('');
 const count = ref(1);
@@ -33,24 +27,29 @@ const progress = ref(0);
 
 import { getMatch } from 'ip-matching';
 
-function getAllIPs(range: string) {
-  const matchMasks = getMatch(range)?.convertToMasks() || [];
-
-  const subnets = matchMasks
-    .map((mask) => {
-      const subnet = mask.convertToSubnet();
-      if (!subnet) {
-        return { cidr: '', start: '', end: '' };
+function getAllIPs(range: string, limit: number) {
+  const match = getMatch(range);
+  if (!match) {
+    throw new Error('Not an IP address or CIDR range');
+  }
+  const matchMasks = match.convertToMasks();
+  if (matchMasks.length === 0) {
+    throw new Error('Not an IP address or CIDR range');
+  }
+  const ips: string[] = [];
+  for (const mask of matchMasks) {
+    const subnet = mask.convertToSubnet();
+    if (!subnet) {
+      continue;
+    }
+    for (const ip of expandCidr(subnet.toString())) {
+      ips.push(ip);
+      if (ips.length > limit) {
+        return ips;
       }
-      return {
-        cidr: subnet.toString(),
-        start: subnet.getFirst().toString(),
-        end: subnet.getLast().toString(),
-      };
-    })
-    .filter((subnet) => subnet.cidr !== '');
-
-  return subnets.flatMap((s) => [...expandCidr(s.cidr)]);
+    }
+  }
+  return ips;
 }
 
 function parseTargets(): string[] {
@@ -60,60 +59,48 @@ function parseTargets(): string[] {
     .filter((t) => t.length > 0);
 
   const expanded: string[] = [];
+  let limitErrorAdded = false;
 
   for (const v of raw) {
-    try {
-      const ips = [...getAllIPs(v)];
-      const hostCount = ips.length;
-      if (hostCount > MAX_CIDR_IPS) {
-        // Add synthetic error result
+    if (expanded.length >= MAX_PING_TARGETS) {
+      if (!limitErrorAdded) {
         results.value.push({
           ok: false,
           target: v,
           reachable: false,
-          error: t('tools.ping.texts.cidr-expands-to-hostcount-ips-exceeding-limit-of-max_cidr_ips', [
-            hostCount,
-            MAX_CIDR_IPS,
-          ]),
+          error: t('tools.ping.texts.too-many-targets', [MAX_PING_TARGETS]),
         });
+        limitErrorAdded = true;
+      }
+      break;
+    }
+    try {
+      const remaining = MAX_PING_TARGETS - expanded.length;
+      const ips = getAllIPs(v, remaining);
+      if (ips.length > remaining) {
+        results.value.push({
+          ok: false,
+          target: v,
+          reachable: false,
+          error: t('tools.ping.texts.too-many-targets', [MAX_PING_TARGETS]),
+        });
+        limitErrorAdded = true;
         continue;
       }
       expanded.push(...ips);
     } catch (ex: any) {
-      expanded.push(v);
+      if (expanded.length < MAX_PING_TARGETS) {
+        expanded.push(v);
+      }
     }
   }
 
   return expanded;
 }
 
-async function api(path: string, params: Record<string, string | number | boolean> = {}) {
-  const pathParams = new URLSearchParams();
-  Object.entries(params).forEach(([k, v]) => pathParams.append(k, v?.toString() || ''));
-
-  const url = `${serverHost.value}${path}?${pathParams.toString()}`;
-
-  const response = await fetch(
-    url,
-    serverAuth.value
-      ? {
-          method: 'GET',
-          headers: { Authorization: `Basic ${Base64.encode(serverAuth.value)}` },
-        }
-      : undefined,
-  );
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || 'Server error');
-  }
-
-  return await response.json();
-}
-
 async function pingTarget(target: string): Promise<PingResult> {
   try {
-    return await api('/ping', {
+    return await postServerApi<PingResult>('ping', {
       target,
       timeout: timeout.value,
       count: count.value,
@@ -123,7 +110,7 @@ async function pingTarget(target: string): Promise<PingResult> {
       ok: false,
       target,
       reachable: false,
-      error: err.toString(),
+      error: serverApiErrorMessage(err, t),
     };
   }
 }
@@ -142,8 +129,8 @@ async function runPingBatch() {
   const total = targets.length;
   let processed = 0;
 
-  for (const t of targets) {
-    const r = await pingTarget(t);
+  for (const target of targets) {
+    const r = await pingTarget(target);
     results.value.push(r);
     processed++;
     progress.value = Math.round((processed / total) * 100);
@@ -155,37 +142,6 @@ async function runPingBatch() {
 
 <template>
   <div>
-    <details v-if="!hasFixedConfig" mb-2>
-      <summary>
-        ⚠ {{ t('tools.external-self-hosted-required') }} ⚠ -
-        {{ t('tools.https-tester.texts.tag-network-utilities-service-configuration-self-hosted') }}
-      </summary>
-      <n-card>
-        <NFormItem :label="t('tools.https-tester.texts.label-network-utilities-service-url')" label-placement="top">
-          <NInput
-            v-model:value="serverHost"
-            :placeholder="t('tools.https-tester.texts.placeholder-http-localhost-3000')"
-          />
-        </NFormItem>
-        <NFormItem
-          :label="t('tools.https-tester.texts.label-basic-authentication')"
-          label-placement="left"
-          label-width="auto"
-        >
-          <NInput
-            v-model:value="serverAuth"
-            :placeholder="t('tools.https-tester.texts.placeholder-username-password')"
-          />
-        </NFormItem>
-        <n-p
-          >{{ t('tools.https-tester.texts.tag-you-must-self-host-network-utilities-service-see') }}
-          <c-link href="https://github.com/sharevb/network-utils-ws#running-in-docker" target="_blank"
-            >{{ t('tools.https-tester.texts.tag-network-utilities-service-docker-install') }}
-          </c-link>
-        </n-p>
-      </n-card>
-    </details>
-
     <c-input-text
       :label="t('tools.ping.texts.label-targets-ips-cidrs-hostnames-one-per-line-or-or')"
       multiline
@@ -197,10 +153,10 @@ async function runPingBatch() {
 
     <NSpace justify="center" mb-1>
       <NFormItem :label="t('tools.ping.texts.label-count')" label-placement="left">
-        <NInputNumber v-model:value="count" :min="1" :max="10" />
+        <NInputNumber v-model:value="count" :min="1" :max="5" />
       </NFormItem>
       <NFormItem :label="t('tools.ping.texts.label-timeout-seconds')" label-placement="left">
-        <NInputNumber v-model:value="timeout" :min="1" :max="10" />
+        <NInputNumber v-model:value="timeout" :min="1" :max="3" />
       </NFormItem>
     </NSpace>
     <NSpace justify="center">

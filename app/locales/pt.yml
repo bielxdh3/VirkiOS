@@ -6419,7 +6419,7 @@ tools:
       text:
         failed-to-fetch-linkurl-0: Falha ao buscar {0}
         failed-to-fetch-linkurl: Falha ao buscar {0}
-    externalAccess: Esta ferramenta baixa apenas os URLs fornecidos no seu navegador.
+    externalAccess: O portal baixa ate 10 URLs publicas no servidor e retorna um arquivo ou ZIP.
   mic-tester:
     title: Testador de microfone
     description: Reproduza e visualize o som do seu microfone, com um segundo de
@@ -9032,10 +9032,8 @@ tools:
       failed: Fracassado
       no-redirect: Sem redirecionamento
       expanded: Expandido
-    externalAccess: Esta ferramenta utiliza uma instância do CORS Anywhere (por
-      padrão, https://cors.outils-libre.org) para enviar uma requisição HTTP
-      HEAD (sem download de dados) para obter os cabeçalhos HTTP e
-      redirecionamentos.
+      blocked: "Bloqueado: o destino nao e publico"
+    externalAccess: O portal envia requisicoes HEAD para URLs publicas e verifica redirecionamentos. Enderecos privados e locais sao bloqueados.
   amortization-calculator:
     title: Calculadora de Amortização
     description: Calcule tabelas de amortização de empréstimos com detalhamento dos
@@ -9520,10 +9518,9 @@ tools:
       tag-0xff61-chr: = 0xFF61 && chr
       tag-0xf8f1-chr: = 0xF8F1 && chr
   tcp-udp-port-tester:
-    title: Testador de portas TCP/UDP
-    description: Permite testar TCP/UDP (usando um proxy websocket no lado do servidor).
-    externalAccess: Esta ferramenta precisa de um servidor WebSocket do lado do
-      servidor (https://github.com/sharevb/ws-tcp-udp-bridge)
+    title: Testador de portas TCP
+    description: Verifique se uma porta TCP publica aceita conexoes.
+    externalAccess: Apenas hosts publicos e as portas TCP listadas sao aceitos. Enderecos locais e privados sao bloqueados.
     texts:
       label-tcp: TCP
       label-udp: UDP
@@ -9532,6 +9529,12 @@ tools:
       label-target: "Alvo:"
       placeholder-target-ip: IP de destino
       placeholder-port: Porta
+      public-only: "Apenas hosts publicos e estas portas podem ser verificados: 21, 22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 8080 e 8443. Enderecos locais e privados sao bloqueados."
+      tag-check-port: Verificar porta TCP
+      title-result: Resultado
+      status-open: Aberta
+      status-closed: Fechada
+      status-timeout: Tempo esgotado
       placeholder-protocol: Protocolo
       title-logs: Registros
       title-payload-builder: Construtor de Carga Útil
@@ -9564,6 +9567,20 @@ tools:
     text:
       connected: Conectado
       disconnected: Desconectado
+  server-api:
+    errors:
+      host-not-found: Nao foi possivel localizar o host.
+      download-limit: A solicitacao ou o download excede o tamanho permitido.
+      invalid-input: Confira os valores informados e tente novamente.
+      redirect-failed: O destino retornou um redirecionamento invalido.
+      invalid-url: Informe uma URL HTTP ou HTTPS valida.
+      network: Nao foi possivel concluir a solicitacao.
+      rate-limited: Muitas solicitacoes. Aguarde um pouco e tente novamente.
+      redirect-loop: O destino redirecionou em um loop.
+      blocked-address: Esta ferramenta aceita apenas hosts da internet publica.
+      timeout: O destino demorou para responder.
+      too-many-redirects: O destino redirecionou muitas vezes.
+      destination-unavailable: Nao foi possivel acessar o destino.
   volume-flow-rate-converter:
     title: Conversor de taxa de fluxo de volume
     description: Converter valores entre unidades de vazão volumétrica
@@ -10407,8 +10424,7 @@ tools:
   https-tester:
     title: Testador HTTPS
     description: Validar certificado HTTPS, HSTS e redirecionamento 302.
-    externalAccess: Esta ferramenta utiliza o seu serviço de utilitários de rede
-      auto-hospedado para executar tarefas relacionadas a HTTPS/HSTS.
+    externalAccess: O portal verifica certificados, cabeçalhos HSTS e redirecionamentos HTTP para HTTPS em hosts públicos.
     texts:
       label-network-utilities-service-url: "URL do serviço de utilitários de rede:"
       placeholder-http-localhost-3000: http://localhost:3000
@@ -10707,11 +10723,10 @@ tools:
   ping:
     title: Ping
     description: Faça ping em um conjunto de nomes de host, IPs, CIDR ou intervalos de IP.
-    externalAccess: Esta ferramenta utiliza o serviço Self Host Network Utilities
-      para realizar pings ICMP.
+    externalAccess: O portal envia pings ICMP apenas para hosts públicos e aceita até quatro alvos por execução.
     texts:
       label-targets-ips-cidrs-hostnames-one-per-line-or-or: "Alvos (IPs/CIDRs/Nomes de host, um por linha ou , ou ;):"
-      placeholder-192-168-1-1-10-google-com-10-10-0-0-0-24: 192.168.1.1&#10;google.com&#10;10.0.0.0/24
+      placeholder-192-168-1-1-10-google-com-10-10-0-0-0-24: exemplo.com&#10;1.1.1.1
       label-count: "Contar:"
       label-timeout-seconds: "Tempo limite (em segundos):"
       tag-ping-all: Ping All
@@ -10722,6 +10737,7 @@ tools:
       tag-packet-loss: Perda de pacotes
       tag-error: Erro
       cidr-expands-to-hostcount-ips-exceeding-limit-of-max_cidr_ips: O CIDR expande para {0} IPs, excedendo o limite de {1}
+      too-many-targets: Informe no máximo {0} IPs, CIDRs ou nomes de host por execução.
       tag-reachable: Acessível
       tag-unreachable: Inalcançável
   command-palette:
@@ -10969,7 +10985,7 @@ tools:
   url-redirection-checker:
     title: Verificador de redirecionamento de URL
     description: Verifique se um URL redireciona para outro URL.
-    externalAccess: nulo
+    externalAccess: O portal segue redirecionamentos em hosts HTTP e HTTPS públicos e bloqueia endereços privados ou locais.
     texts:
       label-get: PEGAR
       label-head: CABEÇA
