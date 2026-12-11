@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { convertWithRates, currencyRatesUrl, defaultCurrencyApiUrl, fetchCurrencyRates } from './currency-rates';
+import {
+  convertWithRates,
+  currencyApiUrlForDate,
+  currencyRatesUrl,
+  defaultCurrencyApiUrl,
+  fetchCurrencyRates,
+} from './currency-rates';
 
 describe('currency-rates', () => {
   it('builds the jsDelivr URL by default, pinned to a dated release instead of @latest', () => {
@@ -42,6 +48,14 @@ describe('defaultCurrencyApiUrl', () => {
     );
     expect(defaultCurrencyApiUrl(new Date('2026-03-01T23:59:59Z'))).toBe(
       'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2026-02-28/',
+    );
+  });
+});
+
+describe('currencyApiUrlForDate', () => {
+  it('uses the selected local calendar day as the immutable jsDelivr package version', () => {
+    expect(currencyApiUrlForDate(new Date(2026, 11, 10))).toBe(
+      'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@2026-12-10/',
     );
   });
 });

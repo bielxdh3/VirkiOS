@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { code, countries, country } from 'currency-codes-ts';
-import { convertWithRates, defaultCurrencyApiUrl, fetchCurrencyRates } from './currency-rates';
+import {
+  convertWithRates,
+  currencyApiUrlForDate,
+  defaultCurrencyApiDate,
+  fetchCurrencyRates,
+} from './currency-rates';
 import moneysData from './moneys.json';
 import { useQueryParam, useQueryParamOrStorage } from '@/composable/queryParams';
 import { getToolsSettingString, toolsSettings } from '@/tools-settings';
@@ -20,18 +25,19 @@ const currentCurrency = useQueryParamOrStorage<string>({
   defaultValue: 'eur',
 });
 const amount = useQueryParam({ tool: 'currency-conv', name: 'amount', defaultValue: 1 });
-const currentDatetime = ref(Date.now());
+const latestAvailableCurrencyDate = defaultCurrencyApiDate();
+const currentDatetime = ref(latestAvailableCurrencyDate.getTime());
 
 // An intranet mirror of the currency-api files, configured in tools-settings.json
-const currencyApiUrl = getToolsSettingString(toolsSettings, 'currency-converter', 'url') || defaultCurrencyApiUrl();
+const currencyApiMirrorUrl = getToolsSettingString(toolsSettings, 'currency-converter', 'url');
+const currencyApiUrl = computed(() => currencyApiMirrorUrl || currencyApiUrlForDate(new Date(currentDatetime.value)));
 
 const convertedCurrencies = computedAsync<Record<string, number>>(async () => {
   const currentCurrencyValue = currentCurrency.value;
   const amountValue = amount.value;
   const otherCurrenciesValues = otherCurrencies.value;
 
-  // Always the latest rates: currency-exchanger-js, used before, ignored the date too. One fetch covers all targets.
-  const rates = await fetchCurrencyRates(currencyApiUrl, currentCurrencyValue);
+  const rates = await fetchCurrencyRates(currencyApiUrl.value, currentCurrencyValue);
   let result = {};
   for (const targetCurrency of otherCurrenciesValues) {
     result = { ...result, [targetCurrency.name]: convertWithRates(rates, amountValue, targetCurrency.name) };
@@ -63,8 +69,16 @@ const currencyToCountriesOutput = computed(() => code(currencyToCountriesInput.v
       </n-form-item>
 
       <n-form-item :label="t('tools.currency-converter.texts.label-for-date')" label-placement="left" mb-2>
-        <n-date-picker v-model:value="currentDatetime" type="date" />
+        <n-date-picker
+          v-model:value="currentDatetime"
+          type="date"
+          :max="latestAvailableCurrencyDate.getTime()"
+          :disabled="Boolean(currencyApiMirrorUrl)"
+        />
       </n-form-item>
+      <n-p v-if="currencyApiMirrorUrl" depth="3">
+        {{ t('tools.currency-converter.texts.mirror-date-not-supported') }}
+      </n-p>
 
       <c-card :title="t('tools.currency-converter.texts.title-converted-currencies')">
         <n-dynamic-input v-model:value="otherCurrencies" show-sort-button :on-create="() => ({ name: 'eur' })">

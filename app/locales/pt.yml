@@ -1536,8 +1536,9 @@ tools:
       tag-add-a-new-query-parameter: Adicionar um novo parâmetro de consulta
       tag-no-cors: Sem CORS
       tag-call-api: API de chamada
-    externalAccess: Esta ferramenta acessa o endpoint da API que você fornece apenas
-      no seu navegador.
+      title-no-cors-response: Não é possível ler a resposta
+      no-cors-response-description: O navegador enviou uma solicitação sem CORS, mas oculta o status e o corpo da resposta. Use o modo CORS para inspecionar a resposta.
+    externalAccess: Esta ferramenta envia solicitações do seu navegador para o endpoint da API informado. Esse endpoint recebe seu endereço IP e os dados da solicitação.
   area-converter:
     title: Conversor de unidades de área
     description: Converter valores entre unidades de área
@@ -1859,8 +1860,10 @@ tools:
       label-country: País
       title-currencies-to-countries: Moedas para Países
       label-currency: Moeda
-    externalAccess: Esta ferramenta baixa dados monetários atualizados de
-      https://cdn.jsdelivr.net/npm/{'@'}fawazahmed0/currency-api
+      mirror-date-not-supported: O espelho configurado usa uma URL fixa para as taxas, por isso a seleção de data fica indisponível.
+    externalAccess: Seu navegador baixa dados de câmbio da data selecionada de
+      https://cdn.jsdelivr.net/npm/{'@'}fawazahmed0/currency-api (ou do espelho
+      configurado), que recebe seu endereço IP.
   data-storage-unit-converter:
     title: Conversor de unidade de armazenamento de dados
     description: Converter unidades de armazenamento ou transferência de dados
@@ -5342,6 +5345,7 @@ tools:
   websocket-tester:
     title: Teste de websocket
     description: Permite testar conexões WebSocket
+    externalAccess: Seu navegador se conecta diretamente ao servidor WebSocket informado. Ele recebe seu endereço IP, token e as mensagens enviadas. Nada passa pelos servidores do Virki OS.
     texts:
       title-connection: Conexão
       placeholder-enter-url-of-websocket-server-here: Insira a URL do servidor WebSocket aqui
@@ -7769,6 +7773,7 @@ tools:
   font-compare:
     title: Comparar fontes
     description: Comparar com fontes em um determinado texto
+    externalAccess: Seu navegador solicita as URLs de fontes ou CSS informadas, e esses servidores recebem seu endereço IP. Arquivos de fontes carregados ficam no navegador. Nada passa pelos servidores do Virki OS.
     texts:
       label-arial: Arial
       label-verdana: Verdana
@@ -8851,8 +8856,9 @@ tools:
       title-gitignore: .gitignore
       tag-generate: Gerar
       snapshot-used: Usando o snapshot do modelo agrupado de {0}.
-    externalAccess: Esta ferramenta baixa o arquivo .gitignore de
-      https://github.com/github/gitignore usando a API do GitHub.
+    externalAccess: Seu navegador acessa a API do GitHub para obter os modelos
+      .gitignore, então o GitHub recebe seu endereço IP. Nenhum arquivo é enviado.
+      Se o GitHub estiver indisponível, a ferramenta usa um snapshot incluído.
   i-and-l-checker:
     title: Verificador I e L
     description: Confira uma senha ou texto destacando os caracteres 1, l, I, 0 e O.
@@ -9173,8 +9179,9 @@ tools:
       placeholder-select-a-language: Selecione um idioma
       tag-search-on-wiktionary: Pesquisar no Wikcionário
       tag-enter-a-word-and-select-a-language-to-load-wiktionary: Digite uma palavra e selecione um idioma para carregar o Wikcionário.
-    externalAccess: Esta ferramenta pesquisa definições de palavras em
-      https://www.wiktionary.org/ (por idioma) em um iframe.
+    externalAccess: Seu navegador carrega pesquisas no site Wikcionário do idioma
+      escolhido, que recebe seu endereço IP e o termo pesquisado. Nada passa pelos
+      servidores do Virki OS.
   ptr-dns-generator:
     title: Gerador de DNS PTR
     description: Gerar registros DNS PTR
@@ -9389,8 +9396,9 @@ tools:
     title: Explicar o comando Shell
     description: Use o explainshell.com (ou um servidor próprio) para obter
       explicações sobre comandos do shell.
-    externalAccess: Esta ferramenta utiliza o comando shell fornecido em
-      https://explainshell.com (a menos que você a hospede por conta própria).
+    externalAccess: Seu navegador carrega o comando informado do explainshell.com
+      (ou do servidor configurado). Esse servidor recebe seu endereço IP e o comando.
+      Nada passa pelos servidores do Virki OS.
     texts:
       label-custom-explain-shell-url: "URL personalizada do Explain Shell:"
       placeholder-put-your-custom-explainshell-url-here: Insira aqui o URL personalizado do explainshell...

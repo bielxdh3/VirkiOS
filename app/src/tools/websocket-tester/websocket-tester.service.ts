@@ -10,12 +10,13 @@ export interface WebSocketClientOptions {
 const defaultUrl = 'ws://localhost:8080';
 const defaultToken = '*';
 
-// The token is passed as a query parameter, the way the previous client built its url. Unlike it,
-// a trailing slash is trimmed first, so that `ws://host/` does not turn into `ws://host//?token=`.
+// Keep any endpoint path and query parameters, while encoding the token as a query value.
 export function buildWebSocketUrl({ url, token }: { url?: string; token?: string }) {
-  const base = (url || defaultUrl).replace(/\/+$/, '');
+  const socketUrl = new URL(url || defaultUrl);
+  socketUrl.pathname = socketUrl.pathname.replace(/\/{2,}$/, '/');
+  socketUrl.searchParams.set('token', token || defaultToken);
 
-  return `${base}/?token=${token || defaultToken}`;
+  return socketUrl.toString();
 }
 
 /**

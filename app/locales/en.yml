@@ -1549,7 +1549,9 @@ tools:
       tag-add-a-new-query-parameter: Add a new Query Parameter
       tag-no-cors: No CORS
       tag-call-api: Call API
-    externalAccess: This tool calls API endpoint you provide in you browser only.
+      title-no-cors-response: Response cannot be read
+      no-cors-response-description: The browser sent a no-CORS request but hides the response body and status. Use CORS mode to inspect the response.
+    externalAccess: This tool sends requests from your browser to the API endpoint you enter. That endpoint receives your IP address and the request data you provide.
   area-converter:
     title: Area Units Converter
     description: Convert values between area units
@@ -1863,9 +1865,10 @@ tools:
       label-country: Country
       title-currencies-to-countries: Currencies to Countries
       label-currency: Currency
-    externalAccess: This tool downloads fresh currency data from
-      https://cdn.jsdelivr.net/npm/{'@'}fawazahmed0/currency-api (or the
-      configured mirror)
+      mirror-date-not-supported: The configured mirror uses one fixed rates URL, so date selection is unavailable.
+    externalAccess: Your browser downloads date-specific exchange rate data from
+      https://cdn.jsdelivr.net/npm/{'@'}fawazahmed0/currency-api (or the configured
+      mirror), which receives your IP address.
   data-storage-unit-converter:
     title: Data Storage Unit converter
     description: Convert data storage or transfer units (bytes, bibytes, bits, kilobytes...)
@@ -5401,6 +5404,7 @@ tools:
   websocket-tester:
     title: Websocket tester
     description: Allows to test WebSocket connections
+    externalAccess: Your browser connects directly to the WebSocket server you enter. It receives your IP address, token, and any messages you send. Nothing goes through Virki OS servers.
     texts:
       title-connection: Connection
       placeholder-enter-url-of-websocket-server-here: Enter url of WebSocket server here
@@ -7806,6 +7810,7 @@ tools:
   font-compare:
     title: Font Compare
     description: Compare to fonts on a given text
+    externalAccess: Your browser requests remote font or CSS URLs you enter, so those hosts receive your IP address. Uploaded font files stay in your browser. Nothing goes through Virki OS servers.
     texts:
       label-arial: Arial
       label-verdana: Verdana
@@ -8875,9 +8880,9 @@ tools:
       title-gitignore: .gitignore
       tag-generate: Generate
       snapshot-used: Using the bundled template snapshot from {0}.
-    externalAccess: This tool downloads .gitignore templates from
-      https://github.com/github/gitignore using the GitHub API, and falls back
-      to a bundled snapshot when GitHub is unreachable.
+    externalAccess: Your browser calls GitHub's API for .gitignore templates, so
+      GitHub receives your IP address. No files are sent. If GitHub is unavailable,
+      the tool uses a bundled snapshot.
   i-and-l-checker:
     title: I and L Checker
     description: Check a password or text with highlighting of 1, l, I, 0, O
@@ -9168,8 +9173,9 @@ tools:
       placeholder-select-a-language: Select a language
       tag-search-on-wiktionary: Search on Wiktionary
       tag-enter-a-word-and-select-a-language-to-load-wiktionary: Enter a word and select a language to load Wiktionary
-    externalAccess: This tool search words definitions in
-      https://www.wiktionary.org/ (by language) in an iframe.
+    externalAccess: Your browser loads searches from the selected language's
+      Wiktionary site, which receives your IP address and search term. Nothing
+      goes through Virki OS servers.
   ptr-dns-generator:
     title: PTR DNS Generator
     description: Generate DNS PTR records
@@ -9371,8 +9377,9 @@ tools:
   explainshell:
     title: Explain Shell Command
     description: Use explainshell.com (or a self hosted) to explain a shell command
-    externalAccess: This tool calls https://explainshell.com (unless you self host
-      it) this provided shell command.
+    externalAccess: Your browser loads the command you enter from explainshell.com
+      (or your configured server). That server receives your IP address and command.
+      Nothing goes through Virki OS servers.
     texts:
       label-custom-explain-shell-url: "Custom Explain Shell Url:"
       placeholder-put-your-custom-explainshell-url-here: Put your custom explainshell url here...

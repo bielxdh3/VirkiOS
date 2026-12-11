@@ -44,6 +44,12 @@ describe('websocket-tester', () => {
         'ws://example.com/path/?token=abc',
       );
     });
+
+    it('keeps a supplied path and query while safely encoding the token', () => {
+      expect(buildWebSocketUrl({ url: 'wss://example.com/feed?room=updates', token: 'a b&c' })).toBe(
+        'wss://example.com/feed?room=updates&token=a+b%26c',
+      );
+    });
   });
 
   describe('formatWebSocketError', () => {
