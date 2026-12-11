@@ -311,7 +311,7 @@ export async function checkCertificate(host, portInput, { lookup = dnsLookup, ti
       family: address.family,
       port,
       servername: net.isIP(hostname) ? undefined : hostname,
-      rejectUnauthorized: false,
+      rejectUnauthorized: true,
     });
     const timer = setTimeout(() => socket.destroy(timeoutFailure()), timeoutMs);
     timer.unref?.();
