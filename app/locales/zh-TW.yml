@@ -2919,21 +2919,6 @@ tools:
       title-error-while-decoding: 解碼時出錯
       label-your-decoded-text: 解碼後的文字：
       placeholder-your-string-decoded: 解碼後的字串
-  my-ip:
-    title: 我的 IP 位址
-    description: 使用 https://www.ipify.org/ 獲取您的客戶端 IP 位址（IPv4/6）
-    texts:
-      title-your-ipv4-6-address-details: 您的 IPv4/6 位址詳情
-      label-ipv4: IPv4：
-      placeholder-your-ipv4: 您的 IPv4
-      label-ipv6: IPv6：
-      placeholder-your-ipv6: 您的 IPv6
-      label-country: 國家：
-      label-country-name: 國家名稱：
-      label-continent-name: 大洲名稱：
-      tag-refresh: 重新整理
-    externalAccess: 該工具使用 https://www.ipify.org/ 的 API 獲取 IPv4/6 位址，並從
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/ 下載 IP 資訊資料。
   nano-memo:
     title: Nano 速查表
     description: Nano 編輯器速查表
@@ -9037,43 +9022,6 @@ tools:
       title-minify: 壓縮
       placeholder-paste-your-code-to-minify: 貼上您的程式碼進行壓縮……
       label-minified-code: 壓縮後的程式碼
-  dns-propagation-tester:
-    title: DNS 傳播測試器
-    description: 一個用於測試不同伺服器間 DNS 傳播的簡單工具。
-    externalAccess: 該工具呼叫您自託管的網路實用工具服務來執行 DNS 查詢。
-    texts:
-      label-network-utilities-service-url: 網路實用工具服務網址：
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: 基本身份驗證：
-      placeholder-username-password: 使用者名稱:密碼
-      tab-dns-propagation: DNS 傳播
-      label-domain: 網域：
-      placeholder-example-com: example.com
-      label-record-type: 記錄型別：
-      title-resolvers-to-check: 要檢查的解析器
-      title-results: 結果
-      tab-custom-resolvers: 自定義解析器
-      title-add-custom-resolver: 新增自定義解析器
-      label-resolver-name: 解析器名稱：
-      placeholder-resolver-name-e-g-my-dns: 解析器名稱（例如：我的 DNS）
-      label-resolver-ip: 解析器 IP：
-      placeholder-resolver-ip-e-g-10-0-0-1: 解析器 IP 位址（例如 10.0.0.1）
-      title-your-custom-resolvers: 您的自定義解析器
-      tag-network-utilities-service-configuration-self-hosted: 網路實用工具服務設定（自託管）
-      tag-you-must-self-host-network-utilities-service-see: 您必須自行託管網路實用工具服務。請參閱：
-      tag-network-utilities-service-docker-install: 網路實用工具服務 Docker 安裝
-      tag-select-all: 全選
-      tag-deselect-all: 取消全選
-      tag-check-propagation: 檢查傳播
-      tag-resolver: 解析器
-      tag-resolver-ip: 解析器 IP
-      tag-status: 狀態
-      tag-answers: 應答
-      tag-checking: 檢查中……
-      tag-no-answers: 無應答
-      tag-add-resolver: 新增解析器
-      tag-remove: 移除
-      tag-no-custom-resolvers-added-yet: 尚未新增自定義解析器。
   dns-query:
     title: Cloudflare DNS/RDAP 查詢
     description: 使用 Cloudflare DNS/RDAP.org 線上查詢任何網域的 DNS 記錄和 RDAP。
@@ -9099,134 +9047,6 @@ tools:
       tag-name-servers: 名稱伺服器
       tag-domain-status: 網域狀態
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: DNS 測試器
-    description: 一個簡單的工具，用於測試 DNS 解析、whois 查詢和其他 DNS 相關任務。
-    externalAccess: 該工具呼叫您自託管的網路實用工具服務來執行 DNS/Whois 查詢及相關任務。
-    texts:
-      label-a-ipv4-address: A — IPv4 位址
-      label-aaaa-ipv6-address: AAAA — IPv6 位址
-      label-afsdb-afs-database-location: AFSDB — AFS 資料庫位置
-      label-apl-address-prefix-list: APL — 位址字首列表
-      label-caa-certificate-authority-authorization: CAA — 證書頒發機構授權
-      label-cdnskey-child-dnskey: CDNSKEY — 子 DNSKEY
-      label-cds-child-ds: CDS — 子 DS
-      label-cert-certificate-storage: CERT — 證書儲存
-      label-cname-canonical-name: CNAME — 規範名稱
-      label-csync-child-to-parent-sync: CSYNC — 子區到父區同步
-      label-dhcid-dhcp-identifier: DHCID — DHCP 識別符號
-      label-dlv-dnssec-lookaside-validation-obsolete: DLV — DNSSEC Lookaside 驗證（已過時）
-      label-dname-non-terminal-rename: DNAME — 非終端重新命名
-      label-dnskey-dnssec-public-key: DNSKEY — DNSSEC 公鑰
-      label-ds-delegation-signer: DS — 委派簽名者
-      label-eui48-mac-address-48-bit: EUI48 — MAC 位址（48 位）
-      label-eui64-mac-address-64-bit: EUI64 — MAC 位址（64 位）
-      label-hinfo-host-information: HINFO — 主機資訊
-      label-hip-host-identity-protocol: HIP — 主機身份協議
-      label-https-https-service-binding: HTTPS — HTTPS 服務繫結
-      label-ipseckey-ipsec-key: IPSECKEY — IPsec 金鑰
-      label-key-security-key-obsolete: KEY — 安全金鑰（已過時）
-      label-kx-key-exchanger: KX — 金鑰交換器
-      label-loc-geographic-location: LOC — 地理位置
-      label-mx-mail-exchanger: MX — 郵件交換器
-      label-naptr-regex-based-rewrite: NAPTR — 基於正規表示式的重寫
-      label-ns-name-server: NS — 名稱伺服器
-      label-nsec-dnssec-denial-of-existence: NSEC — DNSSEC 否定存在證明
-      label-nsec3-hashed-denial-of-existence: NSEC3 — 雜湊化的否定存在證明
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — NSEC3 引數
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — OpenPGP 公鑰
-      label-ptr-reverse-lookup-pointer: PTR — 反向查詢指標
-      label-rrsig-dnssec-signature: RRSIG — DNSSEC 簽名
-      label-rp-responsible-person: RP — 負責人
-      label-sig-signature-obsolete: SIG — 簽名（已過時）
-      label-smimea-s-mime-cert-association: SMIMEA — S/MIME 證書關聯
-      label-soa-start-of-authority: SOA — 授權起始
-      label-spf-sender-policy-framework-deprecated: SPF — 寄件者策略框架（已棄用）
-      label-srv-service-locator: SRV — 服務定位器
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — SSH 公鑰指紋
-      label-svcb-service-binding: SVCB — 服務繫結
-      label-ta-trust-anchor-experimental: TA — 信任錨（實驗性）
-      label-tkey-secret-key-agreement: TKEY — 金鑰協商
-      label-tlsa-dane-tls-association: TLSA — DANE TLS 關聯
-      label-tsig-transaction-signature: TSIG — 事務簽名
-      label-txt-text-record: TXT — 文字記錄
-      label-uri-uri-template: URI — URI 模板
-      label-zonemd-zone-message-digest: ZONEMD — 區域訊息摘要
-      label-system-default: 系統預設
-      label-custom-dns-resolver: 自定義 DNS 解析器
-      label-google-8-8-8-8: Google 8.8.8.8
-      label-google-8-8-4-4: Google 8.8.4.4
-      label-cloudflare-1-1-1-1: Cloudflare 1.1.1.1
-      label-cloudflare-1-0-0-1: Cloudflare 1.0.0.1
-      label-quad9-9-9-9-9: Quad9 9.9.9.9
-      label-quad9-149-112-112-112: Quad9 149.112.112.112
-      label-opendns-208-67-222-222: OpenDNS 208.67.222.222
-      label-opendns-208-67-220-220: OpenDNS 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: CleanBrowsing 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: CleanBrowsing 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: FreeDNS 37.235.1.174
-      label-freedns-37-235-1-177: FreeDNS 37.235.1.177
-      label-fdn-france-80-67-169-12: FDN 法國 80.67.169.12
-      label-fdn-france-80-67-169-40: FDN 法國 80.67.169.40
-      label-neustar-eu-156-154-70-1: Neustar EU 156.154.70.1
-      label-neustar-eu-156-154-71-1: Neustar EU 156.154.71.1
-      label-level3-209-244-0-3: Level3 209.244.0.3
-      label-level3-209-244-0-4: Level3 209.244.0.4
-      label-comodo-8-26-56-26: Comodo 8.26.56.26
-      label-comodo-8-20-247-20: Comodo 8.20.247.20
-      label-centurylink-205-171-3-65: CenturyLink 205.171.3.65
-      label-centurylink-205-171-2-65: CenturyLink 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: AliDNS 223.5.5.5
-      label-alidns-223-6-6-6: AliDNS 223.6.6.6
-      label-yandex-77-88-8-8: Yandex 77.88.8.8
-      label-yandex-77-88-8-1: Yandex 77.88.8.1
-      label-naver-korea-125-209-222-141: Naver Korea 125.209.222.141
-      label-naver-korea-125-209-249-1: Naver Korea 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS 巴西 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS 巴西 189.38.95.96
-      label-opendns-africa-196-3-132-153: OpenDNS Africa 196.3.132.153
-      label-opendns-africa-196-3-132-154: OpenDNS Africa 196.3.132.154
-      label-network-utilities-service-url: 網路實用工具服務網址：
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: 基本身份驗證：
-      placeholder-username-password: 使用者名稱:密碼
-      label-target-dns-resolver-ip: 目標 DNS 解析器 IP：
-      placeholder-system-default: 系統預設
-      placeholder-e-g-10-0-0-53: 例如：10.0.0.53
-      tab-dns-query: DNS 查詢
-      label-domain: 網域
-      placeholder-example-com: example.com
-      label-dns-record-type: DNS 記錄型別：
-      title-result: 結果
-      label-record-type: 記錄型別
-      title-answers: 應答
-      tab-whois: WHOIS
-      label-raw-whois: 原始 WHOIS
-      label-parsed: 已解析
-      tab-dnssec-validation: DNSSEC 驗證
-      label-validated: 已驗證
-      label-dnskey: DNSKEY
-      label-rrsig: RRSIG
-      tab-reverse-dns-ptr: 反向 DNS（PTR）
-      label-ip-address: IP 位址：
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: IP
-      label-ptr: PTR
-      tab-soa-axfr-test: SOA + AXFR 測試
-      label-soa: SOA
-      label-axfr-allowed: 允許 AXFR
-      label-records: 記錄
-      tag-network-utilities-service-configuration-self-hosted: 網路實用工具服務設定（自託管）
-      tag-you-must-self-host-network-utilities-service-see: 您必須自行託管網路實用工具服務。請參閱：
-      tag-network-utilities-service-docker-install: 網路實用工具服務 Docker 安裝
-      tag-query-dns: 查詢 DNS
-      tag-lookup-whois: 查詢 WHOIS
-      tag-validate-dnssec: 驗證 DNSSEC
-      tag-reverse-lookup: 反向查詢
-      tag-run-soa-axfr: 執行 SOA + AXFR
   dockerfile-label-generator:
     title: Dockerfile 標籤生成器
     description: 一個用於生成 Dockerfile 標籤的簡單工具。

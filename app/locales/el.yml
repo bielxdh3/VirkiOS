@@ -3116,23 +3116,6 @@ tools:
       title-error-while-decoding: Σφάλμα κατά την αποκωδικοποίηση
       label-your-decoded-text: "Το αποκωδικοποιημένο κείμενό σας:"
       placeholder-your-string-decoded: Η συμβολοσειρά σας αποκωδικοποιήθηκε
-  my-ip:
-    title: Η διεύθυνση IP μου
-    description: Λάβετε τη διεύθυνση IP του πελάτη σας (IPv4/6) χρησιμοποιώντας τη
-      διεύθυνση https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Στοιχεία διεύθυνσης IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Το IPv4 σας
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Το IPv6 σας
-      label-country: "Χώρα:"
-      label-country-name: "Όνομα χώρας:"
-      label-continent-name: "Όνομα ηπείρου:"
-      tag-refresh: Φρεσκάρω
-    externalAccess: Αυτό το εργαλείο αποκτά IPv4/6 χρησιμοποιώντας το API του
-      https://www.ipify.org/ και κατεβάζει δεδομένα πληροφοριών IP από το
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Νανο Φύλλο Εξαρτήσεων
     description: Φύλλο ελέγχου Nano Editor
@@ -9700,46 +9683,6 @@ tools:
       title-minify: Σμίκρυνση
       placeholder-paste-your-code-to-minify: Επικολλήστε τον κώδικά σας για ελαχιστοποίηση...
       label-minified-code: Ελαχιστοποιημένος κώδικας
-  dns-propagation-tester:
-    title: Δοκιμαστής διάδοσης DNS
-    description: Ένα απλό εργαλείο για τον έλεγχο της διάδοσης DNS σε διαφορετικούς
-      διακομιστές.
-    externalAccess: Αυτό το εργαλείο καλεί την υπηρεσία Self Host Network Utilities
-      για να εκτελέσει ερωτήματα DNS.
-    texts:
-      label-network-utilities-service-url: "URL υπηρεσίας βοηθητικών προγραμμάτων δικτύου:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Βασικός έλεγχος ταυτότητας:"
-      placeholder-username-password: όνομα χρήστη:κωδικός πρόσβασης
-      tab-dns-propagation: Διάδοση DNS
-      label-domain: "Πεδίο ορισμού:"
-      placeholder-example-com: example.com
-      label-record-type: "Τύπος εγγραφής:"
-      title-resolvers-to-check: Επιλυτές προς έλεγχο
-      title-results: Αποτελέσματα
-      tab-custom-resolvers: Προσαρμοσμένοι Επίλυτες Επιλύσεις
-      title-add-custom-resolver: Προσθήκη προσαρμοσμένου αναλυτή
-      label-resolver-name: "Όνομα Επίλυσης:"
-      placeholder-resolver-name-e-g-my-dns: Όνομα αναλυτή (π.χ. το DNS μου)
-      label-resolver-ip: "IP αναλυτή:"
-      placeholder-resolver-ip-e-g-10-0-0-1: IP αναλυτή (π.χ. 10.0.0.1)
-      title-your-custom-resolvers: Οι Προσαρμοσμένοι Επίλυτές σας
-      tag-network-utilities-service-configuration-self-hosted: Ρύθμιση παραμέτρων
-        υπηρεσίας βοηθητικών προγραμμάτων δικτύου (αυτοφιλοξενείται)
-      tag-you-must-self-host-network-utilities-service-see: "Πρέπει να φιλοξενήσετε μόνοι σας την υπηρεσία Network Utilities. Δείτε:"
-      tag-network-utilities-service-docker-install: Εγκατάσταση της υπηρεσίας βοηθητικών προγραμμάτων δικτύου στο Docker
-      tag-select-all: Επιλογή όλων
-      tag-deselect-all: Αποεπιλογή όλων
-      tag-check-propagation: Έλεγχος Διάδοσης
-      tag-resolver: Λύνω
-      tag-resolver-ip: IP αναλυτή
-      tag-status: Κατάσταση
-      tag-answers: Απαντήσεις
-      tag-checking: Ελεγχος...
-      tag-no-answers: Δεν υπάρχουν απαντήσεις
-      tag-add-resolver: Προσθήκη Resolver
-      tag-remove: Αφαιρώ
-      tag-no-custom-resolvers-added-yet: Δεν έχουν προστεθεί ακόμη προσαρμοσμένοι αναλυτές.
   dns-query:
     title: Ερωτήματα DNS/RDAP του Cloudflare
     description: Υποβάλετε ερωτήματα για εγγραφές DNS και RDAP για οποιοδήποτε όνομα
@@ -9766,137 +9709,6 @@ tools:
       tag-name-servers: Διακομιστές ονομάτων
       tag-domain-status: Κατάσταση τομέα
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: Δοκιμαστής DNS
-    description: Ένα απλό εργαλείο για τον έλεγχο της ανάλυσης DNS, των ερωτημάτων
-      whois και άλλων εργασιών που σχετίζονται με το DNS.
-    externalAccess: Αυτό το εργαλείο καλεί την υπηρεσία Self Host Network Utilities
-      για να εκτελέσει ερωτήματα DNS/Whois και σχετικές εργασίες.
-    texts:
-      label-a-ipv4-address: Α — Διεύθυνση IPv4
-      label-aaaa-ipv6-address: AAAA — Διεύθυνση IPv6
-      label-afsdb-afs-database-location: AFSDB — Τοποθεσία βάσης δεδομένων AFS
-      label-apl-address-prefix-list: APL — Λίστα προθεμάτων διευθύνσεων
-      label-caa-certificate-authority-authorization: CAA — Εξουσιοδότηση Αρχής Πιστοποίησης
-      label-cdnskey-child-dnskey: CDNSKEY — Θυγατρικό DNSKEY
-      label-cds-child-ds: CDS — Παιδικό DS
-      label-cert-certificate-storage: CERT — Αποθήκευση πιστοποιητικών
-      label-cname-canonical-name: CNAME — Κανονικό όνομα
-      label-csync-child-to-parent-sync: CSYNC — Συγχρονισμός από παιδί σε γονέα
-      label-dhcid-dhcp-identifier: DHCID — Αναγνωριστικό DHCP
-      label-dlv-dnssec-lookaside-validation-obsolete: DLV — DNSSEC Lookaside Validation (απαρχαιωμένη)
-      label-dname-non-terminal-rename: DNAME — Μετονομασία μη τερματικού
-      label-dnskey-dnssec-public-key: DNSKEY — Δημόσιο κλειδί DNSSEC
-      label-ds-delegation-signer: DS — Υπογράφων αντιπροσωπείας
-      label-eui48-mac-address-48-bit: EUI48 — Διεύθυνση MAC (48-bit)
-      label-eui64-mac-address-64-bit: EUI64 — Διεύθυνση MAC (64-bit)
-      label-hinfo-host-information: HINFO — Πληροφορίες κεντρικού υπολογιστή
-      label-hip-host-identity-protocol: HIP — Πρωτόκολλο ταυτότητας κεντρικού υπολογιστή
-      label-https-https-service-binding: HTTPS — Σύνδεση υπηρεσίας HTTPS
-      label-ipseckey-ipsec-key: IPSECKEY — Κλειδί IPsec
-      label-key-security-key-obsolete: ΚΛΕΙΔΙ — Κλειδί ασφαλείας (παρωχημένο)
-      label-kx-key-exchanger: KX — Ανταλλακτήρας κλειδιών
-      label-loc-geographic-location: ΤΟΠΟΣ — Γεωγραφική θέση
-      label-mx-mail-exchanger: MX — Ανταλλαγή αλληλογραφίας
-      label-naptr-regex-based-rewrite: NAPTR — Επανεγγραφή βασισμένη σε Regex
-      label-ns-name-server: NS — Διακομιστής ονομάτων
-      label-nsec-dnssec-denial-of-existence: NSEC — Άρνηση ύπαρξης DNSSEC
-      label-nsec3-hashed-denial-of-existence: NSEC3 — Κατακερματισμένη άρνηση ύπαρξης
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — Παράμετροι NSEC3
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — Δημόσιο κλειδί OpenPGP
-      label-ptr-reverse-lookup-pointer: PTR — Δείκτης αντίστροφης αναζήτησης
-      label-rrsig-dnssec-signature: RRSIG — Υπογραφή DNSSEC
-      label-rp-responsible-person: RP — Υπεύθυνο άτομο
-      label-sig-signature-obsolete: SIG — Υπογραφή (παρωχημένη)
-      label-smimea-s-mime-cert-association: SMIMEA — Σύλλογος πιστοποίησης S/MIME
-      label-soa-start-of-authority: SOA — Έναρξη εξουσιοδότησης
-      label-spf-sender-policy-framework-deprecated: SPF — Πλαίσιο πολιτικής αποστολέα (καταργημένο)
-      label-srv-service-locator: SRV — Εντοπιστής υπηρεσιών
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — Δακτυλικό αποτύπωμα δημόσιου κλειδιού SSH
-      label-svcb-service-binding: SVCB — Σύνδεση υπηρεσίας
-      label-ta-trust-anchor-experimental: TA — Άγκυρα εμπιστοσύνης (πειραματικό)
-      label-tkey-secret-key-agreement: TKEY — Συμφωνία μυστικού κλειδιού
-      label-tlsa-dane-tls-association: TLSA — DANE Σύλλογος TLS
-      label-tsig-transaction-signature: TSIG — Υπογραφή συναλλαγής
-      label-txt-text-record: TXT — Εγγραφή κειμένου
-      label-uri-uri-template: URI — πρότυπα URI
-      label-zonemd-zone-message-digest: ZONEMD — Σύνοψη μηνυμάτων ζώνης
-      label-system-default: Προεπιλογή συστήματος
-      label-custom-dns-resolver: Προσαρμοσμένη επίλυση DNS
-      label-google-8-8-8-8: Google 8.8.8.8
-      label-google-8-8-4-4: Google 8.8.4.4
-      label-cloudflare-1-1-1-1: Cloudflare 1.1.1.1
-      label-cloudflare-1-0-0-1: Cloudflare 1.0.0.1
-      label-quad9-9-9-9-9: Quad9 9.9.9.9
-      label-quad9-149-112-112-112: Quad9 149.112.112.112
-      label-opendns-208-67-222-222: OpenDNS 208.67.222.222
-      label-opendns-208-67-220-220: OpenDNS 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: Καθαρή περιήγηση 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: Καθαρή περιήγηση 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: Δωρεάν DNS 37.235.1.174
-      label-freedns-37-235-1-177: Δωρεάν DNS 37.235.1.177
-      label-fdn-france-80-67-169-12: FDN Γαλλία 80.67.169.12
-      label-fdn-france-80-67-169-40: FDN Γαλλία 80.67.169.40
-      label-neustar-eu-156-154-70-1: Neustar EU 156.154.70.1
-      label-neustar-eu-156-154-71-1: Neustar EU 156.154.71.1
-      label-level3-209-244-0-3: Επίπεδο 3 209.244.0.3
-      label-level3-209-244-0-4: Επίπεδο 3 209.244.0.4
-      label-comodo-8-26-56-26: Άνετο 8.26.56.26
-      label-comodo-8-20-247-20: Βολικό 8.20.247.20
-      label-centurylink-205-171-3-65: CenturyLink 205.171.3.65
-      label-centurylink-205-171-2-65: CenturyLink 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: AliDNS 223.5.5.5
-      label-alidns-223-6-6-6: AliDNS 223.6.6.6
-      label-yandex-77-88-8-8: Yandex 77.88.8.8
-      label-yandex-77-88-8-1: Yandex 77.88.8.1
-      label-naver-korea-125-209-222-141: Naver Κορέα 125.209.222.141
-      label-naver-korea-125-209-249-1: Naver Κορέα 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS Βραζιλία 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS Βραζιλία 189.38.95.96
-      label-opendns-africa-196-3-132-153: OpenDNS Αφρική 196.3.132.153
-      label-opendns-africa-196-3-132-154: OpenDNS Αφρική 196.3.132.154
-      label-network-utilities-service-url: "URL υπηρεσίας βοηθητικών προγραμμάτων δικτύου:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Βασικός έλεγχος ταυτότητας:"
-      placeholder-username-password: όνομα χρήστη:κωδικός πρόσβασης
-      label-target-dns-resolver-ip: "IP προγράμματος επίλυσης DNS προορισμού:"
-      placeholder-system-default: Προεπιλογή συστήματος
-      placeholder-e-g-10-0-0-53: π.χ. 10.0.0.53
-      tab-dns-query: Ερώτημα DNS
-      label-domain: Πεδίο ορισμού
-      placeholder-example-com: example.com
-      label-dns-record-type: "Τύπος εγγραφής DNS:"
-      title-result: Αποτέλεσμα
-      label-record-type: Τύπος εγγραφής
-      title-answers: Απαντήσεις
-      tab-whois: WHOIS
-      label-raw-whois: Ακατέργαστο WHOIS
-      label-parsed: Αναλύθηκε
-      tab-dnssec-validation: Επικύρωση DNSSEC
-      label-validated: Επικυρωμένο
-      label-dnskey: DNSKEY
-      label-rrsig: RRSIG
-      tab-reverse-dns-ptr: Αντίστροφο DNS (PTR)
-      label-ip-address: "Διεύθυνση IP:"
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: Πνευματική Ιδιοκτησία
-      label-ptr: PTR
-      tab-soa-axfr-test: Δοκιμή SOA + AXFR
-      label-soa: SOA
-      label-axfr-allowed: Επιτρέπεται το AXFR
-      label-records: Αρχεία
-      tag-network-utilities-service-configuration-self-hosted: Ρύθμιση παραμέτρων
-        υπηρεσίας βοηθητικών προγραμμάτων δικτύου (αυτοφιλοξενείται)
-      tag-you-must-self-host-network-utilities-service-see: "Πρέπει να φιλοξενήσετε μόνοι σας την υπηρεσία Network Utilities. Δείτε:"
-      tag-network-utilities-service-docker-install: Εγκατάσταση της υπηρεσίας βοηθητικών προγραμμάτων δικτύου στο Docker
-      tag-query-dns: Ερώτημα DNS
-      tag-lookup-whois: Αναζήτηση WHOIS
-      tag-validate-dnssec: Επικύρωση DNSSEC
-      tag-reverse-lookup: Αντίστροφη αναζήτηση
-      tag-run-soa-axfr: Εκτέλεση SOA + AXFR
   dockerfile-label-generator:
     title: Γεννήτρια ετικετών Dockerfile
     description: Ένα απλό εργαλείο για τη δημιουργία ετικετών για Dockerfiles.

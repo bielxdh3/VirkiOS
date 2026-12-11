@@ -3559,22 +3559,6 @@ tools:
       title-error-while-decoding: Fout tijdens het decoderen
       label-your-decoded-text: "Uw gedecodeerde tekst:"
       placeholder-your-string-decoded: Uw string gedecodeerd
-  my-ip:
-    title: Mijn IP-adres
-    description: Haal uw client-IP-adres (IPv4/6) op via https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Uw IPv4/6-adresgegevens
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Uw IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Uw IPv6
-      label-country: "Land:"
-      label-country-name: "Landnaam:"
-      label-continent-name: "Naam van het continent:"
-      tag-refresh: Vernieuwen
-    externalAccess: Deze tool verkrijgt IPv4/6-adressen via de API van
-      https://www.ipify.org/ en downloadt IP-infogegevens van
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/.
   nano-memo:
     title: Nano Spiekbriefje
     description: Nano Editor Spiekbriefje
@@ -9442,44 +9426,6 @@ tools:
       title-minify: Kleineren
       placeholder-paste-your-code-to-minify: Plak hier je code om te minimaliseren...
       label-minified-code: Geminificeerde code
-  dns-propagation-tester:
-    title: DNS-propagatietester
-    description: Een eenvoudige tool om DNS-propagatie over verschillende servers te testen.
-    externalAccess: Deze tool roept uw Self Host Network Utilities Service aan om
-      DNS-query's uit te voeren.
-    texts:
-      label-network-utilities-service-url: "URL van de netwerkhulpprogramma'sservice:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Basisverificatie:"
-      placeholder-username-password: gebruikersnaam:wachtwoord
-      tab-dns-propagation: DNS-propagatie
-      label-domain: "Domein:"
-      placeholder-example-com: voorbeeld.com
-      label-record-type: "Recordtype:"
-      title-resolvers-to-check: Oplossingen om te controleren
-      title-results: Resultaten
-      tab-custom-resolvers: Aangepaste resolvers
-      title-add-custom-resolver: Aangepaste resolver toevoegen
-      label-resolver-name: "Naam van de resolver:"
-      placeholder-resolver-name-e-g-my-dns: Resolvernaam (bijv. Mijn DNS)
-      label-resolver-ip: "IP-adres van de resolver:"
-      placeholder-resolver-ip-e-g-10-0-0-1: Resolver IP (bijv. 10.0.0.1)
-      title-your-custom-resolvers: Uw aangepaste resolvers
-      tag-network-utilities-service-configuration-self-hosted: Configuratie van netwerkhulpprogramma's (zelf gehost)
-      tag-you-must-self-host-network-utilities-service-see: "U dient de Network Utilities Service zelf te hosten. Zie:"
-      tag-network-utilities-service-docker-install: Docker-installatie voor de Network Utilities Service
-      tag-select-all: Alles selecteren
-      tag-deselect-all: Alles deselecteren
-      tag-check-propagation: Controleer de propagatie
-      tag-resolver: Oplossen
-      tag-resolver-ip: IP-adres van de resolver
-      tag-status: Status
-      tag-answers: Antwoorden
-      tag-checking: Controleren...
-      tag-no-answers: Geen antwoorden
-      tag-add-resolver: Resolver toevoegen
-      tag-remove: Verwijderen
-      tag-no-custom-resolvers-added-yet: Er zijn nog geen aangepaste resolvers toegevoegd.
   dns-query:
     title: Cloudflare DNS/RDAP-query's
     description: Raadpleeg DNS-records en RDAP voor elke domeinnaam online via
@@ -9506,136 +9452,6 @@ tools:
       tag-name-servers: Naamservers
       tag-domain-status: Domeinstatus
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: DNS-tester
-    description: Een eenvoudige tool voor het testen van DNS-resolutie,
-      whois-query's en andere DNS-gerelateerde taken.
-    externalAccess: Deze tool roept uw Self Host Network Utilities Service aan om
-      DNS/Whois-query's en aanverwante taken uit te voeren.
-    texts:
-      label-a-ipv4-address: A — IPv4-adres
-      label-aaaa-ipv6-address: AAAA — IPv6-adres
-      label-afsdb-afs-database-location: AFSDB — Locatie van de AFS-database
-      label-apl-address-prefix-list: APL — Adresvoorvoegsellijst
-      label-caa-certificate-authority-authorization: CAA — Certificeringsautoriteit Autorisatie
-      label-cdnskey-child-dnskey: CDNSKEY — Kind-DNSKEY
-      label-cds-child-ds: CDS — Kind DS
-      label-cert-certificate-storage: CERT — Certificaatopslag
-      label-cname-canonical-name: CNAME — Canonieke naam
-      label-csync-child-to-parent-sync: CSYNC — Synchronisatie van kind naar ouder
-      label-dhcid-dhcp-identifier: DHCP-identificatiecode
-      label-dlv-dnssec-lookaside-validation-obsolete: DLV — DNSSEC Lookaside-validatie (verouderd)
-      label-dname-non-terminal-rename: DNAME — Niet-terminale hernoeming
-      label-dnskey-dnssec-public-key: DNSKEY — DNSSEC-publieke sleutel
-      label-ds-delegation-signer: DS — Ondertekenaar van de delegatie
-      label-eui48-mac-address-48-bit: EUI48 — MAC-adres (48-bits)
-      label-eui64-mac-address-64-bit: EUI64 — MAC-adres (64-bits)
-      label-hinfo-host-information: HINFO — Hostinformatie
-      label-hip-host-identity-protocol: HIP — Host Identity Protocol
-      label-https-https-service-binding: HTTPS — HTTPS-servicekoppeling
-      label-ipseckey-ipsec-key: IPSECKEY — IPsec-sleutel
-      label-key-security-key-obsolete: SLEUTEL — Beveiligingssleutel (verouderd)
-      label-kx-key-exchanger: KX — Sleutelwisselaar
-      label-loc-geographic-location: LOC — Geografische locatie
-      label-mx-mail-exchanger: MX — Mail exchanger
-      label-naptr-regex-based-rewrite: NAPTR — Regex-gebaseerde herschrijving
-      label-ns-name-server: NS — Naamserver
-      label-nsec-dnssec-denial-of-existence: NSEC — DNSSEC ontkenning van bestaan
-      label-nsec3-hashed-denial-of-existence: NSEC3 — Gehashte ontkenning van het bestaan
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — NSEC3-parameters
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — OpenPGP-publieke sleutel
-      label-ptr-reverse-lookup-pointer: PTR — Omgekeerde opzoekpointer
-      label-rrsig-dnssec-signature: RRSIG — DNSSEC-handtekening
-      label-rp-responsible-person: RP — Verantwoordelijke persoon
-      label-sig-signature-obsolete: SIG — Handtekening (verouderd)
-      label-smimea-s-mime-cert-association: SMIMEA — S/MIME-certificeringsvereniging
-      label-soa-start-of-authority: SOA — Begin van de bevoegdheid
-      label-spf-sender-policy-framework-deprecated: SPF — Sender Policy Framework (verouderd)
-      label-srv-service-locator: SRV — Servicezoeker
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — SSH-openbare sleutelvingerafdruk
-      label-svcb-service-binding: SVCB — Dienstbinding
-      label-ta-trust-anchor-experimental: TA — Vertrouwensanker (experimenteel)
-      label-tkey-secret-key-agreement: TKEY — Geheime sleutelovereenkomst
-      label-tlsa-dane-tls-association: TLSA — DANE TLS-vereniging
-      label-tsig-transaction-signature: TSIG — Transactiehandtekening
-      label-txt-text-record: TXT — Tekstbestand
-      label-uri-uri-template: URI's — URI-sjablonen
-      label-zonemd-zone-message-digest: ZONEMD — Zone-berichtenoverzicht
-      label-system-default: Systeemstandaard
-      label-custom-dns-resolver: Aangepaste DNS-resolver
-      label-google-8-8-8-8: Google 8.8.8.8
-      label-google-8-8-4-4: Google 8.8.4.4
-      label-cloudflare-1-1-1-1: Cloudflare 1.1.1.1
-      label-cloudflare-1-0-0-1: Cloudflare 1.0.0.1
-      label-quad9-9-9-9-9: Quad9 9.9.9.9
-      label-quad9-149-112-112-112: Quad9 149.112.112.112
-      label-opendns-208-67-222-222: OpenDNS 208.67.222.222
-      label-opendns-208-67-220-220: OpenDNS 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: CleanBrowsing 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: CleanBrowsing 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: FreeDNS 37.235.1.174
-      label-freedns-37-235-1-177: FreeDNS 37.235.1.177
-      label-fdn-france-80-67-169-12: FDN Frankrijk 80.67.169.12
-      label-fdn-france-80-67-169-40: FDN Frankrijk 80.67.169.40
-      label-neustar-eu-156-154-70-1: Neustar EU 156.154.70.1
-      label-neustar-eu-156-154-71-1: Neustar EU 156.154.71.1
-      label-level3-209-244-0-3: Niveau 3 209.244.0.3
-      label-level3-209-244-0-4: Niveau 3 209.244.0.4
-      label-comodo-8-26-56-26: Comfortabel 8.26.56.26
-      label-comodo-8-20-247-20: Handig 8.20.247.20
-      label-centurylink-205-171-3-65: CenturyLink 205.171.3.65
-      label-centurylink-205-171-2-65: CenturyLink 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: AliDNS 223.5.5.5
-      label-alidns-223-6-6-6: AliDNS 223.6.6.6
-      label-yandex-77-88-8-8: Yandex 77.88.8.8
-      label-yandex-77-88-8-1: Yandex 77.88.8.1
-      label-naver-korea-125-209-222-141: Naver Korea 125.209.222.141
-      label-naver-korea-125-209-249-1: Naver Korea 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS Brazilië 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS Brazilië 189.38.95.96
-      label-opendns-africa-196-3-132-153: OpenDNS Afrika 196.3.132.153
-      label-opendns-africa-196-3-132-154: OpenDNS Afrika 196.3.132.154
-      label-network-utilities-service-url: "URL van de netwerkhulpprogramma'sservice:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Basisverificatie:"
-      placeholder-username-password: gebruikersnaam:wachtwoord
-      label-target-dns-resolver-ip: "Doel-DNS-resolver-IP-adres:"
-      placeholder-system-default: Systeemstandaard
-      placeholder-e-g-10-0-0-53: bijv. 10.0.0.53
-      tab-dns-query: DNS-query
-      label-domain: Domein
-      placeholder-example-com: voorbeeld.com
-      label-dns-record-type: "DNS-recordtype:"
-      title-result: Resultaat
-      label-record-type: Recordtype
-      title-answers: Antwoorden
-      tab-whois: WHOIS
-      label-raw-whois: Ruwe WHOIS-gegevens
-      label-parsed: Geparseerd
-      tab-dnssec-validation: DNSSEC-validatie
-      label-validated: Gevalideerd
-      label-dnskey: DNS-sleutel
-      label-rrsig: RRSIG
-      tab-reverse-dns-ptr: Reverse DNS (PTR)
-      label-ip-address: "IP-adres:"
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: IP
-      label-ptr: PTR
-      tab-soa-axfr-test: SOA + AXFR-test
-      label-soa: SOA
-      label-axfr-allowed: AXFR toegestaan
-      label-records: Records
-      tag-network-utilities-service-configuration-self-hosted: Configuratie van netwerkhulpprogramma's (zelf gehost)
-      tag-you-must-self-host-network-utilities-service-see: "U dient de Network Utilities Service zelf te hosten. Zie:"
-      tag-network-utilities-service-docker-install: Docker-installatie voor de Network Utilities Service
-      tag-query-dns: DNS-query
-      tag-lookup-whois: WHOIS opzoeken
-      tag-validate-dnssec: DNSSEC valideren
-      tag-reverse-lookup: Omgekeerd opzoeken
-      tag-run-soa-axfr: Voer SOA + AXFR uit
   dockerfile-label-generator:
     title: Dockerfile Label Generator
     description: Een eenvoudige tool voor het genereren van labels voor Dockerfiles.

@@ -3337,22 +3337,6 @@ tools:
       title-error-while-decoding: 디코딩 중 오류 발생
       label-your-decoded-text: "디코딩된 텍스트:"
       placeholder-your-string-decoded: 문자열이 디코딩되었습니다
-  my-ip:
-    title: 내 IP 주소
-    description: https://www.ipify.org/를 사용하여 클라이언트 IP 주소(IPv4/6)를 가져옵니다.
-    texts:
-      title-your-ipv4-6-address-details: IPv4/6 주소 세부 정보
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: 귀하의 IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: 귀하의 IPv6
-      label-country: "국가:"
-      label-country-name: "국가 이름:"
-      label-continent-name: "대륙 이름:"
-      tag-refresh: 새로 고치다
-    externalAccess: 이 도구는 https://www.ipify.org/의 API를 사용하여 IPv4/6 주소를 가져오고
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/에서 IP 정보 데이터를
-      다운로드합니다.
   nano-memo:
     title: 나노 치트시트
     description: 나노 에디터 치트시트
@@ -8959,43 +8943,6 @@ tools:
       title-minify: 작게 하다
       placeholder-paste-your-code-to-minify: 코드를 붙여넣어 최소화하세요...
       label-minified-code: 축소된 코드
-  dns-propagation-tester:
-    title: DNS 전파 테스터
-    description: 서로 다른 서버 간 DNS 전파를 테스트하기 위한 간단한 도구입니다.
-    externalAccess: 이 도구는 DNS 쿼리를 수행하기 위해 자체 호스트 네트워크 유틸리티 서비스를 호출합니다.
-    texts:
-      label-network-utilities-service-url: "네트워크 유틸리티 서비스 URL:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "기본 인증:"
-      placeholder-username-password: 사용자 이름:비밀번호
-      tab-dns-propagation: DNS 전파
-      label-domain: "도메인:"
-      placeholder-example-com: example.com
-      label-record-type: "레코드 유형:"
-      title-resolvers-to-check: 확인해야 할 해결 방법
-      title-results: 결과
-      tab-custom-resolvers: 사용자 지정 리졸버
-      title-add-custom-resolver: 사용자 지정 리졸버 추가
-      label-resolver-name: "리졸버 이름:"
-      placeholder-resolver-name-e-g-my-dns: "리졸버 이름(예: My DNS)"
-      label-resolver-ip: "리졸버 IP:"
-      placeholder-resolver-ip-e-g-10-0-0-1: "리졸버 IP (예: 10.0.0.1)"
-      title-your-custom-resolvers: 사용자 지정 리졸버
-      tag-network-utilities-service-configuration-self-hosted: 네트워크 유틸리티 서비스 구성(자체 호스팅)
-      tag-you-must-self-host-network-utilities-service-see: 네트워크 유틸리티 서비스는 직접 호스팅해야 합니다. 자세한 내용은 다음을 참조하십시오.
-      tag-network-utilities-service-docker-install: 네트워크 유틸리티 서비스 Docker 설치
-      tag-select-all: 모두 선택
-      tag-deselect-all: 모두 선택 해제
-      tag-check-propagation: 전파 확인
-      tag-resolver: 해결하다
-      tag-resolver-ip: 리졸버 IP
-      tag-status: 상태
-      tag-answers: 답변
-      tag-checking: 확인 중...
-      tag-no-answers: 답변 없음
-      tag-add-resolver: 리졸버 추가
-      tag-remove: 제거하다
-      tag-no-custom-resolvers-added-yet: 아직 사용자 지정 리졸버가 추가되지 않았습니다.
   dns-query:
     title: 클라우드플레어 DNS/RDAP 쿼리
     description: Cloudflare DNS/RDAP.org를 사용하여 온라인으로 모든 도메인 이름의 DNS 레코드 및 RDAP를 조회할 수 있습니다.
@@ -9021,134 +8968,6 @@ tools:
       tag-name-servers: 네임 서버
       tag-domain-status: 도메인 상태
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: DNS 테스터
-    description: DNS 확인, whois 쿼리 및 기타 DNS 관련 작업을 테스트하기 위한 간단한 도구입니다.
-    externalAccess: 이 도구는 사용자의 자체 호스트 네트워크 유틸리티 서비스를 호출하여 DNS/Whois 쿼리 및 관련 작업을 수행합니다.
-    texts:
-      label-a-ipv4-address: A — IPv4 주소
-      label-aaaa-ipv6-address: AAAA — IPv6 주소
-      label-afsdb-afs-database-location: AFSDB — AFS 데이터베이스 위치
-      label-apl-address-prefix-list: APL — 주소 접두사 목록
-      label-caa-certificate-authority-authorization: CAA — 인증기관 인가
-      label-cdnskey-child-dnskey: CDNSKEY — 자식 DNSKEY
-      label-cds-child-ds: CDS — 아동 DS
-      label-cert-certificate-storage: CERT — 인증서 저장소
-      label-cname-canonical-name: CNAME — 정식 이름
-      label-csync-child-to-parent-sync: CSYNC — 자식-부모 동기화
-      label-dhcid-dhcp-identifier: DHCP 식별자
-      label-dlv-dnssec-lookaside-validation-obsolete: DLV — DNSSEC Lookaside 검증(구식)
-      label-dname-non-terminal-rename: DNAME — 비터미널 이름 변경
-      label-dnskey-dnssec-public-key: DNSKEY — DNSSEC 공개 키
-      label-ds-delegation-signer: DS — 대표단 서명자
-      label-eui48-mac-address-48-bit: EUI48 — MAC 주소(48비트)
-      label-eui64-mac-address-64-bit: EUI64 — MAC 주소(64비트)
-      label-hinfo-host-information: HINFO — 호스트 정보
-      label-hip-host-identity-protocol: HIP — 호스트 식별 프로토콜
-      label-https-https-service-binding: HTTPS — HTTPS 서비스 바인딩
-      label-ipseckey-ipsec-key: IPSECKEY — IPsec 키
-      label-key-security-key-obsolete: KEY — 보안 키 (더 이상 사용되지 않음)
-      label-kx-key-exchanger: KX — 키 교환기
-      label-loc-geographic-location: LOC — 지리적 위치
-      label-mx-mail-exchanger: MX — 메일 교환기
-      label-naptr-regex-based-rewrite: NAPTR — 정규 표현식 기반 재작성
-      label-ns-name-server: NS — 네임 서버
-      label-nsec-dnssec-denial-of-existence: NSEC — DNSSEC 존재 부인
-      label-nsec3-hashed-denial-of-existence: NSEC3 — 존재 부인을 해시화한 것
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — NSEC3 파라미터
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — OpenPGP 공개 키
-      label-ptr-reverse-lookup-pointer: PTR — 역방향 조회 포인터
-      label-rrsig-dnssec-signature: RRSIG — DNSSEC 서명
-      label-rp-responsible-person: RP — 책임자
-      label-sig-signature-obsolete: SIG — 서명 (구식)
-      label-smimea-s-mime-cert-association: SMIMEA — S/MIME 인증 협회
-      label-soa-start-of-authority: SOA — 권한 시작
-      label-spf-sender-policy-framework-deprecated: SPF — 발신자 정책 프레임워크(더 이상 사용되지 않음)
-      label-srv-service-locator: SRV — 서비스 위치 찾기
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — SSH 공개 키 지문
-      label-svcb-service-binding: SVCB — 서비스 바인딩
-      label-ta-trust-anchor-experimental: TA — 신뢰 앵커(실험적)
-      label-tkey-secret-key-agreement: TKEY — 비밀 키 계약
-      label-tlsa-dane-tls-association: TLSA — 데인 TLS 협회
-      label-tsig-transaction-signature: TSIG — 거래 서명
-      label-txt-text-record: TXT — 텍스트 기록
-      label-uri-uri-template: URI — URI 템플릿
-      label-zonemd-zone-message-digest: ZONEMD — 구역 메시지 요약
-      label-system-default: 시스템 기본값
-      label-custom-dns-resolver: 사용자 지정 DNS 확인자
-      label-google-8-8-8-8: 구글 8.8.8.8
-      label-google-8-8-4-4: 구글 8.8.4.4
-      label-cloudflare-1-1-1-1: 클라우드플레어 1.1.1.1
-      label-cloudflare-1-0-0-1: 클라우드플레어 1.0.0.1
-      label-quad9-9-9-9-9: 쿼드9 9.9.9.9
-      label-quad9-149-112-112-112: 쿼드9 149.112.112.112
-      label-opendns-208-67-222-222: OpenDNS 208.67.222.222
-      label-opendns-208-67-220-220: OpenDNS 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: 클린브라우징 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: 클린브라우징 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: FreeDNS 37.235.1.174
-      label-freedns-37-235-1-177: FreeDNS 37.235.1.177
-      label-fdn-france-80-67-169-12: FDN 프랑스 80.67.169.12
-      label-fdn-france-80-67-169-40: FDN 프랑스 80.67.169.40
-      label-neustar-eu-156-154-70-1: 노이스타 EU 156.154.70.1
-      label-neustar-eu-156-154-71-1: 노이스타 EU 156.154.71.1
-      label-level3-209-244-0-3: 레벨 3 209.244.0.3
-      label-level3-209-244-0-4: 레벨 3 209.244.0.4
-      label-comodo-8-26-56-26: 편안한 8.26.56.26
-      label-comodo-8-20-247-20: 편리한 8.20.247.20
-      label-centurylink-205-171-3-65: 센추리링크 205.171.3.65
-      label-centurylink-205-171-2-65: 센추리링크 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: AliDNS 223.5.5.5
-      label-alidns-223-6-6-6: AliDNS 223.6.6.6
-      label-yandex-77-88-8-8: 얀덱스 77.88.8.8
-      label-yandex-77-88-8-1: 얀덱스 77.88.8.1
-      label-naver-korea-125-209-222-141: 네이버 코리아 125.209.222.141
-      label-naver-korea-125-209-249-1: 네이버 코리아 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS 브라질 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS 브라질 189.38.95.96
-      label-opendns-africa-196-3-132-153: OpenDNS 아프리카 196.3.132.153
-      label-opendns-africa-196-3-132-154: OpenDNS 아프리카 196.3.132.154
-      label-network-utilities-service-url: "네트워크 유틸리티 서비스 URL:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "기본 인증:"
-      placeholder-username-password: 사용자 이름:비밀번호
-      label-target-dns-resolver-ip: "대상 DNS 확인자 IP:"
-      placeholder-system-default: 시스템 기본값
-      placeholder-e-g-10-0-0-53: "예: 10.0.0.53"
-      tab-dns-query: DNS 쿼리
-      label-domain: 도메인
-      placeholder-example-com: example.com
-      label-dns-record-type: "DNS 레코드 유형:"
-      title-result: 결과
-      label-record-type: 레코드 유형
-      title-answers: 답변
-      tab-whois: WHOIS
-      label-raw-whois: Raw WHOIS
-      label-parsed: 파싱됨
-      tab-dnssec-validation: DNSSEC 유효성 검사
-      label-validated: 검증됨
-      label-dnskey: DNSKEY
-      label-rrsig: RRSIG
-      tab-reverse-dns-ptr: 역방향 DNS(PTR)
-      label-ip-address: "IP 주소:"
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: IP
-      label-ptr: 피트리
-      tab-soa-axfr-test: SOA + AXFR 테스트
-      label-soa: SOA
-      label-axfr-allowed: AXFR 허용됨
-      label-records: 기록
-      tag-network-utilities-service-configuration-self-hosted: 네트워크 유틸리티 서비스 구성(자체 호스팅)
-      tag-you-must-self-host-network-utilities-service-see: 네트워크 유틸리티 서비스는 직접 호스팅해야 합니다. 자세한 내용은 다음을 참조하십시오.
-      tag-network-utilities-service-docker-install: 네트워크 유틸리티 서비스 Docker 설치
-      tag-query-dns: DNS 쿼리
-      tag-lookup-whois: WHOIS 조회
-      tag-validate-dnssec: DNSSEC 유효성 검사
-      tag-reverse-lookup: 역방향 조회
-      tag-run-soa-axfr: SOA + AXFR 실행
   dockerfile-label-generator:
     title: Dockerfile 레이블 생성기
     description: Dockerfile용 레이블을 생성하는 간단한 도구입니다.

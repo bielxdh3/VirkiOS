@@ -3195,22 +3195,6 @@ tools:
       title-error-while-decoding: Error while decoding
       label-your-decoded-text: "Your decoded text:"
       placeholder-your-string-decoded: Your string decoded
-  my-ip:
-    title: My IP Address
-    description: Get your client IP Address (IPv4/6) using https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Your IPv4/6 address details
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Your IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Your IPv6
-      label-country: "Country:"
-      label-country-name: "Country Name:"
-      label-continent-name: "Continent Name:"
-      tag-refresh: Refresh
-    externalAccess: This tool get IPv4/6 using API of https://www.ipify.org/ and
-      download IP Info data from
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Nano CheatSheet
     description: Nano Editor Cheatsheet
@@ -5169,7 +5153,7 @@ tools:
     description: Test your keyboard keys and check if all keys are working properly.
       Visual feedback for each key press with support for different keyboard
       layouts.
-    externalAccess: "null"
+    externalAccess: "This tool asks Cloudflare DNS (cloudflare-dns.com) and RDAP (rdap.org) from your browser. Your IP address is sent to them."
   text-to-binary:
     title: Text to UTF-8 binary
     description: Convert text to its UTF-8 binary representation and vice-versa.
@@ -5624,6 +5608,561 @@ tools:
         what: "the cut-out model could not run."
         todo: "check your internet connection for the first download and try again."
   # port-e end
+  # issue56-lookups begin
+  dns-propagation-tester:
+    title: "DNS propagation check"
+    description: "Asks the same question to four public DNS resolvers around the world and shows whether they all give the same answer. Useful after you change a record. Your IP address is sent to Google, Cloudflare, DNS.SB and AliDNS."
+    externalAccess: "This tool calls Google, Cloudflare, DNS.SB and AliDNS from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Check propagation"
+    input:
+      label: "Domain"
+      placeholder: "example.com"
+    output:
+      label: "Result"
+    options:
+      type:
+        label: "Record type"
+        values:
+          "A": "A"
+          "AAAA": "AAAA"
+          "CNAME": "CNAME"
+          "MX": "MX"
+          "NS": "NS"
+          "TXT": "TXT"
+          "SOA": "SOA"
+          "CAA": "CAA"
+    result:
+      agree: "All {n} resolvers give the same answer."
+      differ: "The resolvers give {n} different answers: the change has not reached all of them yet."
+      failed: "could not be reached"
+      empty: "No records of this type."
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type a domain name such as example.com."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  dns-tester:
+    title: "DNS test"
+    description: "Asks one public DNS resolver for a record and shows the status, the time it took, whether the answer is signed (DNSSEC) and the records. For a reverse lookup choose PTR and type an IP address. Your IP address is sent to the DNS resolver you choose (Cloudflare, Google, DNS.SB or AliDNS)."
+    externalAccess: "This tool calls the DNS resolver you choose (Cloudflare, Google, DNS.SB or AliDNS) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Test"
+    input:
+      label: "Domain or IP"
+      placeholder: "example.com"
+    output:
+      label: "Result"
+    options:
+      provider:
+        label: "Resolver"
+        values:
+          "cloudflare": "Cloudflare"
+          "google": "Google"
+          "dnssb": "DNS.SB"
+          "alidns": "AliDNS"
+      type:
+        label: "Record type"
+        values:
+          "A": "A"
+          "AAAA": "AAAA"
+          "CNAME": "CNAME"
+          "MX": "MX"
+          "NS": "NS"
+          "TXT": "TXT"
+          "SOA": "SOA"
+          "CAA": "CAA"
+          "SRV": "SRV"
+          "DS": "DS"
+          "DNSKEY": "DNSKEY"
+          "PTR": "PTR"
+    result:
+      signed: "signed"
+      unsigned: "not signed"
+      empty: "No records of this type."
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type a domain such as example.com, or an IP address when the type is PTR."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  dns-resolver:
+    title: "DNS resolvers by country"
+    description: "Asks public DNS resolvers from different countries about a name and lists each answer with the time it took. Your IP address is sent to Google, Cloudflare, DNS.SB and AliDNS."
+    externalAccess: "This tool calls Google, Cloudflare, DNS.SB and AliDNS from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Ask the resolvers"
+    input:
+      label: "Domain"
+      placeholder: "example.com"
+    output:
+      label: "Answers"
+    options:
+      type:
+        label: "Record type"
+        values:
+          "A": "A"
+          "AAAA": "AAAA"
+          "CNAME": "CNAME"
+          "MX": "MX"
+          "NS": "NS"
+          "TXT": "TXT"
+    result:
+      failed: "could not be reached"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type a domain name such as example.com."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  rdap-whois:
+    title: "Whois lookup (RDAP)"
+    description: "Shows who registered a domain, an IP address or an AS number, with the dates, name servers and contacts the registry makes public. Your IP address is sent to rdap.org and the registry it points to."
+    externalAccess: "This tool calls rdap.org and the registry it points to from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Look up"
+    input:
+      label: "Domain, IP or AS number"
+      placeholder: "example.com, 8.8.8.8 or AS15169"
+    output:
+      label: "Registration"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type a domain (example.com), an IP address (8.8.8.8) or an AS number (AS15169)."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  ipapi-is-lookup:
+    title: "IP lookup (ipapi.is)"
+    description: "Shows where an IP address is, who owns it and whether it is a datacenter, VPN, proxy or Tor address. Leave the box empty to look up your own address. Your IP address is sent to ipapi.is."
+    externalAccess: "This tool calls ipapi.is from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Look up"
+    input:
+      label: "IP address (empty for yours)"
+      placeholder: "8.8.8.8"
+    output:
+      label: "Details"
+    result:
+      yes: "yes"
+      no: "no"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type an IP address such as 8.8.8.8, or leave the box empty."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  asn-history:
+    title: "Network owner history (ASN)"
+    description: "Shows which networks (AS numbers) have announced an IP range on the internet, and when each was first and last seen. Your IP address is sent to RIPEstat (ripe.net)."
+    externalAccess: "This tool calls RIPEstat (ripe.net) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Show history"
+    input:
+      label: "IP address or range"
+      placeholder: "8.8.8.8 or 8.8.8.0/24"
+    output:
+      label: "History"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type an IP address (8.8.8.8) or a range (8.8.8.0/24)."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  globalping-ping:
+    title: "Ping from around the world"
+    description: "Pings a site or IP from computers in other countries, to see how fast and how reliably it answers there. Your IP address is sent to Globalping (globalping.io)."
+    externalAccess: "This tool calls Globalping (globalping.io) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Ping"
+    input:
+      label: "Site or IP"
+      placeholder: "example.com"
+    output:
+      label: "Results by country"
+    options:
+      countries:
+        label: "Countries (2-letter codes)"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type a site name (example.com) or a public IP address."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  globalping-mtr:
+    title: "Route trace from around the world (MTR)"
+    description: "Shows each hop the traffic takes from computers in other countries to a site or IP, with the loss and delay at every step. Your IP address is sent to Globalping (globalping.io)."
+    externalAccess: "This tool calls Globalping (globalping.io) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Trace the route"
+    input:
+      label: "Site or IP"
+      placeholder: "example.com"
+    output:
+      label: "Routes by country"
+    options:
+      countries:
+        label: "Countries (2-letter codes)"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type a site name (example.com) or a public IP address."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  censorship-check:
+    title: "Is this site blocked? (by country)"
+    description: "Opens a site from computers in several countries and shows where it answers and where it does not. A site that answers nowhere may simply be down. Your IP address is sent to Globalping (globalping.io)."
+    externalAccess: "This tool calls Globalping (globalping.io) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Check access"
+    input:
+      label: "Site"
+      placeholder: "example.com"
+    output:
+      label: "Access by country"
+    options:
+      countries:
+        label: "Countries (2-letter codes)"
+    result:
+      reachable: "reachable"
+      error-status: "answers with an error"
+      unreachable: "no answer (blocked or down)"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type a site name such as example.com."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  rule-test:
+    title: "Routing rule test"
+    description: "Visits twelve test sites and shows the IP address and country each one saw. If you use a proxy or VPN with rules, the addresses show which rule each site followed. Your IP address is sent to twelve test sites behind Cloudflare (ipcheck.ing)."
+    externalAccess: "This tool calls twelve test sites behind Cloudflare (ipcheck.ing) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Run the test"
+    output:
+      label: "Result"
+    result:
+      failed: "no answer"
+      unique: "{n} different IP address(es) seen."
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "This tool has nothing to type."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  adblock-test:
+    title: "Ad and tracker blocking test"
+    description: "Tries to reach well-known ad and tracking sites and shows how many your blocker stops, and whether it works in the browser or in the network. Your IP address is sent to about 100 advertising and tracking sites (Google, Meta, Amazon and others)."
+    externalAccess: "This tool calls about 100 advertising and tracking sites (Google, Meta, Amazon and others) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Start the test"
+    output:
+      label: "Result"
+    options:
+      scope:
+        label: "What to test"
+        values:
+          "all": "Everything"
+          "ads": "Ad networks"
+          "analytics": "Analytics"
+          "social": "Social media"
+          "errors": "Error reporting"
+          "oem": "Phone makers"
+          "scripts": "Tracking scripts"
+          "cosmetic": "Page ads (on this page)"
+    result:
+      requests: "Blocked requests: {blocked}. Reached: {open}. No answer: {unknown}. {score}% of the answered ones were blocked."
+      cosmetic: "Ad boxes hidden on this page: {blocked} of {total}."
+      layer-browser: "A blocker in your browser (an extension or built-in) is hiding ads."
+      layer-network: "The blocking happens in the network (DNS, VPN or router), not in the browser."
+      layer-none: "Nothing is being blocked."
+      layer-unknown: "Not enough answers to say where the blocking happens."
+      vendor: "{blocked} of {total} blocked"
+    groups:
+      ads: "Ad networks"
+      analytics: "Analytics"
+      social: "Social media"
+      errors: "Error reporting"
+      oem: "Phone makers"
+      scripts: "Tracking scripts"
+      cosmetic: "Page ads"
+    errors:
+      isolated:
+        what: "This page is still in the protected mode that hides whether other sites answer."
+        todo: "Reload the page (F5) and run the test again. If it still fails, close this tab and open the tool again from the menu."
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "This tool has nothing to type."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  speed-test:
+    title: "Internet speed test"
+    description: "Measures your download and upload speed and the delay to Cloudflare's servers. It downloads and uploads test data, so it uses some of your plan. Your IP address is sent to Cloudflare (speed.cloudflare.com)."
+    externalAccess: "This tool calls Cloudflare (speed.cloudflare.com) from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Start the test"
+    output:
+      label: "Result"
+    options:
+      size:
+        label: "Test size"
+        values:
+          "small": "Small (about 21 MB in total)"
+          "medium": "Medium (about 100 MB in total)"
+          "large": "Large (about 375 MB in total)"
+    result:
+      download: "Download: {v} Mbps"
+      upload: "Upload: {v} Mbps"
+      latency: "Delay: {v} ms"
+      jitter: "Variation in the delay: {v} ms"
+      place: "Seen as: {place}"
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "This tool has nothing to type."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  webrtc-leak-test:
+    title: "WebRTC leak test"
+    description: "Checks which IP address a website can learn through WebRTC and whether it differs from the one you browse with. A different address means a leak around your VPN or proxy. Your IP address is sent to public STUN servers (Google, Cloudflare, Twilio, BlackBerry) and ipify.org."
+    externalAccess: "This tool calls public STUN servers (Google, Cloudflare, Twilio, BlackBerry) and ipify.org from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Run the test"
+    output:
+      label: "Result"
+    result:
+      unavailable: "WebRTC is blocked or missing"
+      timeout: "no answer"
+      webIp: "Address websites see: {ip}"
+      noWebIp: "Could not read the address websites see."
+      local: "Addresses of this device: {ips}"
+    nat:
+      public: "relayed"
+      nat: "behind NAT"
+      symmetric: "symmetric NAT"
+      local: "local"
+      unknown: "unknown"
+    verdict:
+      unavailable: "WebRTC is blocked in this browser, so nothing leaks through it."
+      none: "No STUN server answered, so no address was found."
+      same: "No leak: WebRTC shows {ips}, the same address websites see."
+      leak: "Possible leak: WebRTC shows {ips}, which is not the address websites see."
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "This tool has nothing to type."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  dns-leak-test:
+    title: "DNS leak test (basic)"
+    description: "Finds which DNS servers answer for you, using seven test sites. If you use a VPN, they should belong to the VPN and not to your internet provider. Your IP address is sent to bash.ws, browserleaks.net, ipleak.net, fastly.com, every1dns.net, ip-api.com, myipstack.com and ipapi.is."
+    externalAccess: "This tool calls bash.ws, browserleaks.net, ipleak.net, fastly.com, every1dns.net, ip-api.com, myipstack.com and ipapi.is from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Run the test"
+    output:
+      label: "Result"
+    result:
+      failed: "no answer"
+      summary: "{n} different DNS server(s) seen. Owners: {orgs}."
+    errors:
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "This tool has nothing to type."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  connectivity-test:
+    title: "Site connectivity test"
+    description: "Checks whether you can reach a list of sites and how fast they answer. Leave the box empty to test Google, YouTube, GitHub, Cloudflare, Claude, ChatGPT and WeChat. Your IP address is sent to every site in the list."
+    externalAccess: "This tool calls every site in the list from your browser. Your IP address is sent to it. Nothing goes through our servers."
+    action: "Test access"
+    input:
+      label: "Sites, one per line (empty for the default list)"
+      placeholder: "example.com\nhttps://github.com/favicon.ico"
+    output:
+      label: "Result"
+    options:
+      rounds:
+        label: "Rounds"
+        values:
+          "1": "1"
+          "3": "3"
+          "5": "5"
+    result:
+      ok: "reachable,"
+      failed: "no answer"
+      summary: "{ok} of {total} sites reachable."
+    errors:
+      isolated:
+        what: "This page is still in the protected mode that hides whether other sites answer."
+        todo: "Reload the page (F5) and run the test again. If it still fails, close this tab and open the tool again from the menu."
+      invalid-input:
+        what: "What you typed is not something this tool can use."
+        todo: "Type one site per line, such as example.com."
+      network:
+        what: "Your browser could not reach the site that answers this."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "It may be busy or limiting how many questions you can ask. Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Check what you typed. If it is right, there may be no record of it."
+  my-ip:
+    title: "My IP address"
+    description: "Shows your public IPv4 and IPv6 addresses, the country and the network they belong to. Your IP address is sent to ipify.org and ipapi.is."
+    externalAccess: "This tool asks ipify.org for your addresses and ipapi.is for the place. Your IP address is sent to both. Nothing goes through our servers."
+    action: "Check again"
+    output:
+      label: "Your address"
+    result:
+      none: "not detected"
+    errors:
+      invalid-input:
+        what: "Something in the request is not valid."
+        todo: "Reload the page and try again."
+      network:
+        what: "Your browser could not reach the site that tells your IP address."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Try again in a minute."
+  # issue56-lookups end
   pomodoro-timer:
     title: Pomodoro Timer
     description: Basic Pomodoro Timer
@@ -9716,44 +10255,6 @@ tools:
       title-minify: Minify
       placeholder-paste-your-code-to-minify: Paste your code to minify...
       label-minified-code: Minified code
-  dns-propagation-tester:
-    title: DNS Propagation Tester
-    description: A simple tool for testing DNS propagation across different servers.
-    externalAccess: This tool calls your Self Host Network Utilities Service to
-      perform DNS queries.
-    texts:
-      label-network-utilities-service-url: "Network Utilities Service Url:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Basic Authentication:"
-      placeholder-username-password: username:password
-      tab-dns-propagation: DNS Propagation
-      label-domain: "Domain:"
-      placeholder-example-com: example.com
-      label-record-type: "Record Type:"
-      title-resolvers-to-check: Resolvers to Check
-      title-results: Results
-      tab-custom-resolvers: Custom Resolvers
-      title-add-custom-resolver: Add Custom Resolver
-      label-resolver-name: "Resolver Name:"
-      placeholder-resolver-name-e-g-my-dns: Resolver name (e.g. My DNS)
-      label-resolver-ip: "Resolver IP:"
-      placeholder-resolver-ip-e-g-10-0-0-1: Resolver IP (e.g. 10.0.0.1)
-      title-your-custom-resolvers: Your Custom Resolvers
-      tag-network-utilities-service-configuration-self-hosted: Network Utilities Service Configuration (self hosted)
-      tag-you-must-self-host-network-utilities-service-see: "You must self host Network Utilities Service. See:"
-      tag-network-utilities-service-docker-install: Network Utilities Service docker install
-      tag-select-all: Select All
-      tag-deselect-all: Deselect All
-      tag-check-propagation: Check Propagation
-      tag-resolver: Resolver
-      tag-resolver-ip: Resolver IP
-      tag-status: Status
-      tag-answers: Answers
-      tag-checking: Checking...
-      tag-no-answers: No answers
-      tag-add-resolver: Add Resolver
-      tag-remove: Remove
-      tag-no-custom-resolvers-added-yet: No custom resolvers added yet.
   dns-query:
     title: Cloudflare DNS/RDAP Queries
     description: Query DNS records and RDAP for any domain name online using
@@ -9780,136 +10281,6 @@ tools:
       tag-name-servers: Name Servers
       tag-domain-status: Domain Status
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: DNS Tester
-    description: A simple tool for testing DNS resolution, whois queries, and other
-      DNS-related tasks.
-    externalAccess: This tool calls your Self Host Network Utilities Service to
-      perform DNS/Whois queries and related tasks.
-    texts:
-      label-a-ipv4-address: A — IPv4 address
-      label-aaaa-ipv6-address: AAAA — IPv6 address
-      label-afsdb-afs-database-location: AFSDB — AFS database location
-      label-apl-address-prefix-list: APL — Address prefix list
-      label-caa-certificate-authority-authorization: CAA — Certificate Authority Authorization
-      label-cdnskey-child-dnskey: CDNSKEY — Child DNSKEY
-      label-cds-child-ds: CDS — Child DS
-      label-cert-certificate-storage: CERT — Certificate storage
-      label-cname-canonical-name: CNAME — Canonical name
-      label-csync-child-to-parent-sync: CSYNC — Child-to-parent sync
-      label-dhcid-dhcp-identifier: DHCID — DHCP identifier
-      label-dlv-dnssec-lookaside-validation-obsolete: DLV — DNSSEC Lookaside Validation (obsolete)
-      label-dname-non-terminal-rename: DNAME — Non-terminal rename
-      label-dnskey-dnssec-public-key: DNSKEY — DNSSEC public key
-      label-ds-delegation-signer: DS — Delegation signer
-      label-eui48-mac-address-48-bit: EUI48 — MAC address (48-bit)
-      label-eui64-mac-address-64-bit: EUI64 — MAC address (64-bit)
-      label-hinfo-host-information: HINFO — Host information
-      label-hip-host-identity-protocol: HIP — Host identity protocol
-      label-https-https-service-binding: HTTPS — HTTPS service binding
-      label-ipseckey-ipsec-key: IPSECKEY — IPsec key
-      label-key-security-key-obsolete: KEY — Security key (obsolete)
-      label-kx-key-exchanger: KX — Key exchanger
-      label-loc-geographic-location: LOC — Geographic location
-      label-mx-mail-exchanger: MX — Mail exchanger
-      label-naptr-regex-based-rewrite: NAPTR — Regex-based rewrite
-      label-ns-name-server: NS — Name server
-      label-nsec-dnssec-denial-of-existence: NSEC — DNSSEC denial of existence
-      label-nsec3-hashed-denial-of-existence: NSEC3 — Hashed denial of existence
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — NSEC3 parameters
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — OpenPGP public key
-      label-ptr-reverse-lookup-pointer: PTR — Reverse lookup pointer
-      label-rrsig-dnssec-signature: RRSIG — DNSSEC signature
-      label-rp-responsible-person: RP — Responsible person
-      label-sig-signature-obsolete: SIG — Signature (obsolete)
-      label-smimea-s-mime-cert-association: SMIMEA — S/MIME cert association
-      label-soa-start-of-authority: SOA — Start of authority
-      label-spf-sender-policy-framework-deprecated: SPF — Sender Policy Framework (deprecated)
-      label-srv-service-locator: SRV — Service locator
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — SSH public key fingerprint
-      label-svcb-service-binding: SVCB — Service binding
-      label-ta-trust-anchor-experimental: TA — Trust anchor (experimental)
-      label-tkey-secret-key-agreement: TKEY — Secret key agreement
-      label-tlsa-dane-tls-association: TLSA — DANE TLS association
-      label-tsig-transaction-signature: TSIG — Transaction signature
-      label-txt-text-record: TXT — Text record
-      label-uri-uri-template: URI — URI template
-      label-zonemd-zone-message-digest: ZONEMD — Zone message digest
-      label-system-default: System default
-      label-custom-dns-resolver: Custom DNS Resolver
-      label-google-8-8-8-8: Google 8.8.8.8
-      label-google-8-8-4-4: Google 8.8.4.4
-      label-cloudflare-1-1-1-1: Cloudflare 1.1.1.1
-      label-cloudflare-1-0-0-1: Cloudflare 1.0.0.1
-      label-quad9-9-9-9-9: Quad9 9.9.9.9
-      label-quad9-149-112-112-112: Quad9 149.112.112.112
-      label-opendns-208-67-222-222: OpenDNS 208.67.222.222
-      label-opendns-208-67-220-220: OpenDNS 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: CleanBrowsing 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: CleanBrowsing 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: FreeDNS 37.235.1.174
-      label-freedns-37-235-1-177: FreeDNS 37.235.1.177
-      label-fdn-france-80-67-169-12: FDN France 80.67.169.12
-      label-fdn-france-80-67-169-40: FDN France 80.67.169.40
-      label-neustar-eu-156-154-70-1: Neustar EU 156.154.70.1
-      label-neustar-eu-156-154-71-1: Neustar EU 156.154.71.1
-      label-level3-209-244-0-3: Level3 209.244.0.3
-      label-level3-209-244-0-4: Level3 209.244.0.4
-      label-comodo-8-26-56-26: Comodo 8.26.56.26
-      label-comodo-8-20-247-20: Comodo 8.20.247.20
-      label-centurylink-205-171-3-65: CenturyLink 205.171.3.65
-      label-centurylink-205-171-2-65: CenturyLink 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: AliDNS 223.5.5.5
-      label-alidns-223-6-6-6: AliDNS 223.6.6.6
-      label-yandex-77-88-8-8: Yandex 77.88.8.8
-      label-yandex-77-88-8-1: Yandex 77.88.8.1
-      label-naver-korea-125-209-222-141: Naver Korea 125.209.222.141
-      label-naver-korea-125-209-249-1: Naver Korea 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS Brazil 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS Brazil 189.38.95.96
-      label-opendns-africa-196-3-132-153: OpenDNS Africa 196.3.132.153
-      label-opendns-africa-196-3-132-154: OpenDNS Africa 196.3.132.154
-      label-network-utilities-service-url: "Network Utilities Service Url:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Basic Authentication:"
-      placeholder-username-password: username:password
-      label-target-dns-resolver-ip: "Target DNS Resolver IP:"
-      placeholder-system-default: System default
-      placeholder-e-g-10-0-0-53: e.g. 10.0.0.53
-      tab-dns-query: DNS Query
-      label-domain: Domain
-      placeholder-example-com: example.com
-      label-dns-record-type: "DNS Record type:"
-      title-result: Result
-      label-record-type: Record type
-      title-answers: Answers
-      tab-whois: WHOIS
-      label-raw-whois: Raw WHOIS
-      label-parsed: Parsed
-      tab-dnssec-validation: DNSSEC Validation
-      label-validated: Validated
-      label-dnskey: DNSKEY
-      label-rrsig: RRSIG
-      tab-reverse-dns-ptr: Reverse DNS (PTR)
-      label-ip-address: "IP Address:"
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: IP
-      label-ptr: PTR
-      tab-soa-axfr-test: SOA + AXFR Test
-      label-soa: SOA
-      label-axfr-allowed: AXFR allowed
-      label-records: Records
-      tag-network-utilities-service-configuration-self-hosted: Network Utilities Service Configuration (self hosted)
-      tag-you-must-self-host-network-utilities-service-see: "You must self host Network Utilities Service. See:"
-      tag-network-utilities-service-docker-install: Network Utilities Service docker install
-      tag-query-dns: Query DNS
-      tag-lookup-whois: Lookup WHOIS
-      tag-validate-dnssec: Validate DNSSEC
-      tag-reverse-lookup: Reverse Lookup
-      tag-run-soa-axfr: Run SOA + AXFR
   dockerfile-label-generator:
     title: Dockerfile Label Generator
     description: A simple tool for generating labels for Dockerfiles.
@@ -14919,6 +15290,7 @@ toasts:
   close: Close notice
 vkParts:
   privacy: Processed on your device
+  privacyThirdParty: "Sends your IP address to a third-party site"
   rmbg:
     nonCommercial: "RMBG-1.4 is available for non-commercial use only. Commercial use requires a separate agreement with BRIA."
   why:

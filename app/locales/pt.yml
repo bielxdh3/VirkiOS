@@ -3191,22 +3191,6 @@ tools:
       title-error-while-decoding: Erro ao decodificar
       label-your-decoded-text: "Seu texto decodificado:"
       placeholder-your-string-decoded: Sua string decodificada
-  my-ip:
-    title: Meu endereço IP
-    description: Obtenha o endereço IP do seu cliente (IPv4/6) usando https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Detalhes do seu endereço IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Seu IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Seu IPv6
-      label-country: "País:"
-      label-country-name: "Nome do país:"
-      label-continent-name: "Nome do continente:"
-      tag-refresh: Atualizar
-    externalAccess: Esta ferramenta obtém endereços IPv4/6 usando a API de
-      https://www.ipify.org/ e baixa dados de informações de IP de
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Folha de dicas do Nano
     description: Folha de dicas do Nano Editor
@@ -5565,6 +5549,561 @@ tools:
         what: "o modelo de recorte não conseguiu rodar."
         todo: "confira sua internet para o primeiro download e tente de novo."
   # port-e end
+  # issue56-lookups begin
+  dns-propagation-tester:
+    title: "Verificar propagação do DNS"
+    description: "Faz a mesma pergunta a quatro resolvedores DNS públicos do mundo e mostra se todos dão a mesma resposta. Útil depois de mudar um registro. O seu endereço IP é enviado a Google, Cloudflare, DNS.SB e AliDNS."
+    externalAccess: "Esta ferramenta chama Google, Cloudflare, DNS.SB e AliDNS direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Verificar propagação"
+    input:
+      label: "Domínio"
+      placeholder: "exemplo.com.br"
+    output:
+      label: "Resultado"
+    options:
+      type:
+        label: "Tipo de registro"
+        values:
+          "A": "A"
+          "AAAA": "AAAA"
+          "CNAME": "CNAME"
+          "MX": "MX"
+          "NS": "NS"
+          "TXT": "TXT"
+          "SOA": "SOA"
+          "CAA": "CAA"
+    result:
+      agree: "Os {n} resolvedores dão a mesma resposta."
+      differ: "Os resolvedores dão {n} respostas diferentes: a mudança ainda não chegou a todos."
+      failed: "não respondeu"
+      empty: "Nenhum registro deste tipo."
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite um nome de domínio, como exemplo.com.br."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  dns-tester:
+    title: "Testar DNS"
+    description: "Pede um registro a um resolvedor DNS público e mostra o resultado, o tempo que levou, se a resposta é assinada (DNSSEC) e os registros. Para a busca reversa escolha PTR e digite um endereço IP. O seu endereço IP é enviado a o resolvedor DNS que você escolher (Cloudflare, Google, DNS.SB ou AliDNS)."
+    externalAccess: "Esta ferramenta chama o resolvedor DNS que você escolher (Cloudflare, Google, DNS.SB ou AliDNS) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Testar"
+    input:
+      label: "Domínio ou IP"
+      placeholder: "exemplo.com.br"
+    output:
+      label: "Resultado"
+    options:
+      provider:
+        label: "Resolvedor"
+        values:
+          "cloudflare": "Cloudflare"
+          "google": "Google"
+          "dnssb": "DNS.SB"
+          "alidns": "AliDNS"
+      type:
+        label: "Tipo de registro"
+        values:
+          "A": "A"
+          "AAAA": "AAAA"
+          "CNAME": "CNAME"
+          "MX": "MX"
+          "NS": "NS"
+          "TXT": "TXT"
+          "SOA": "SOA"
+          "CAA": "CAA"
+          "SRV": "SRV"
+          "DS": "DS"
+          "DNSKEY": "DNSKEY"
+          "PTR": "PTR"
+    result:
+      signed: "assinada"
+      unsigned: "sem assinatura"
+      empty: "Nenhum registro deste tipo."
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite um domínio, como exemplo.com.br, ou um endereço IP quando o tipo for PTR."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  dns-resolver:
+    title: "Resolvedores DNS por país"
+    description: "Pergunta a resolvedores DNS públicos de vários países sobre um nome e lista cada resposta com o tempo que levou. O seu endereço IP é enviado a Google, Cloudflare, DNS.SB e AliDNS."
+    externalAccess: "Esta ferramenta chama Google, Cloudflare, DNS.SB e AliDNS direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Perguntar aos resolvedores"
+    input:
+      label: "Domínio"
+      placeholder: "exemplo.com.br"
+    output:
+      label: "Respostas"
+    options:
+      type:
+        label: "Tipo de registro"
+        values:
+          "A": "A"
+          "AAAA": "AAAA"
+          "CNAME": "CNAME"
+          "MX": "MX"
+          "NS": "NS"
+          "TXT": "TXT"
+    result:
+      failed: "não respondeu"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite um nome de domínio, como exemplo.com.br."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  rdap-whois:
+    title: "Consulta Whois (RDAP)"
+    description: "Mostra quem registrou um domínio, um endereço IP ou um número AS, com as datas, os servidores de nomes e os contatos que o registro torna públicos. O seu endereço IP é enviado a rdap.org e o registro para onde ele aponta."
+    externalAccess: "Esta ferramenta chama rdap.org e o registro para onde ele aponta direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Consultar"
+    input:
+      label: "Domínio, IP ou número AS"
+      placeholder: "exemplo.com.br, 8.8.8.8 ou AS15169"
+    output:
+      label: "Registro"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite um domínio (exemplo.com.br), um endereço IP (8.8.8.8) ou um número AS (AS15169)."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  ipapi-is-lookup:
+    title: "Consulta de IP (ipapi.is)"
+    description: "Mostra onde fica um endereço IP, de quem ele é e se é de datacenter, VPN, proxy ou Tor. Deixe a caixa vazia para consultar o seu próprio endereço. O seu endereço IP é enviado a ipapi.is."
+    externalAccess: "Esta ferramenta chama ipapi.is direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Consultar"
+    input:
+      label: "Endereço IP (vazio para o seu)"
+      placeholder: "8.8.8.8"
+    output:
+      label: "Detalhes"
+    result:
+      yes: "sim"
+      no: "não"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite um endereço IP, como 8.8.8.8, ou deixe a caixa vazia."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  asn-history:
+    title: "Histórico do dono da rede (ASN)"
+    description: "Mostra quais redes (números AS) anunciaram uma faixa de IP na internet e quando cada uma foi vista pela primeira e pela última vez. O seu endereço IP é enviado a RIPEstat (ripe.net)."
+    externalAccess: "Esta ferramenta chama RIPEstat (ripe.net) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Mostrar histórico"
+    input:
+      label: "Endereço IP ou faixa"
+      placeholder: "8.8.8.8 ou 8.8.8.0/24"
+    output:
+      label: "Histórico"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite um endereço IP (8.8.8.8) ou uma faixa (8.8.8.0/24)."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  globalping-ping:
+    title: "Ping do mundo todo"
+    description: "Faz ping em um site ou IP a partir de computadores de outros países, para ver a rapidez e a estabilidade da resposta lá. O seu endereço IP é enviado a Globalping (globalping.io)."
+    externalAccess: "Esta ferramenta chama Globalping (globalping.io) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Fazer ping"
+    input:
+      label: "Site ou IP"
+      placeholder: "exemplo.com.br"
+    output:
+      label: "Resultados por país"
+    options:
+      countries:
+        label: "Países (códigos de 2 letras)"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite o nome de um site (exemplo.com.br) ou um endereço IP público."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  globalping-mtr:
+    title: "Rota do mundo todo (MTR)"
+    description: "Mostra cada salto que o tráfego faz, a partir de computadores de outros países, até um site ou IP, com a perda e o atraso em cada passo. O seu endereço IP é enviado a Globalping (globalping.io)."
+    externalAccess: "Esta ferramenta chama Globalping (globalping.io) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Traçar a rota"
+    input:
+      label: "Site ou IP"
+      placeholder: "exemplo.com.br"
+    output:
+      label: "Rotas por país"
+    options:
+      countries:
+        label: "Países (códigos de 2 letras)"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite o nome de um site (exemplo.com.br) ou um endereço IP público."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  censorship-check:
+    title: "Este site está bloqueado? (por país)"
+    description: "Abre um site a partir de computadores de vários países e mostra onde ele responde e onde não. Um site que não responde em lugar nenhum pode estar apenas fora do ar. O seu endereço IP é enviado a Globalping (globalping.io)."
+    externalAccess: "Esta ferramenta chama Globalping (globalping.io) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Verificar acesso"
+    input:
+      label: "Site"
+      placeholder: "exemplo.com.br"
+    output:
+      label: "Acesso por país"
+    options:
+      countries:
+        label: "Países (códigos de 2 letras)"
+    result:
+      reachable: "acessível"
+      error-status: "responde com erro"
+      unreachable: "sem resposta (bloqueado ou fora do ar)"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite o nome de um site, como exemplo.com.br."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  rule-test:
+    title: "Teste de regras de rota"
+    description: "Visita doze sites de teste e mostra o endereço IP e o país que cada um viu. Se você usa proxy ou VPN com regras, os endereços mostram qual regra cada site seguiu. O seu endereço IP é enviado a doze sites de teste atrás da Cloudflare (ipcheck.ing)."
+    externalAccess: "Esta ferramenta chama doze sites de teste atrás da Cloudflare (ipcheck.ing) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Rodar o teste"
+    output:
+      label: "Resultado"
+    result:
+      failed: "sem resposta"
+      unique: "{n} endereço(s) IP diferente(s) visto(s)."
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Esta ferramenta não tem nada para digitar."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  adblock-test:
+    title: "Teste do bloqueio de anúncios e rastreadores"
+    description: "Tenta acessar sites conhecidos de anúncios e rastreamento e mostra quantos o seu bloqueador impede, e se ele age no navegador ou na rede. O seu endereço IP é enviado a cerca de 100 sites de anúncios e rastreamento (Google, Meta, Amazon e outros)."
+    externalAccess: "Esta ferramenta chama cerca de 100 sites de anúncios e rastreamento (Google, Meta, Amazon e outros) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Começar o teste"
+    output:
+      label: "Resultado"
+    options:
+      scope:
+        label: "O que testar"
+        values:
+          "all": "Tudo"
+          "ads": "Redes de anúncios"
+          "analytics": "Estatísticas"
+          "social": "Redes sociais"
+          "errors": "Relatórios de erro"
+          "oem": "Fabricantes de celular"
+          "scripts": "Scripts de rastreamento"
+          "cosmetic": "Anúncios na página (nesta página)"
+    result:
+      requests: "Pedidos bloqueados: {blocked}. Que passaram: {open}. Sem resposta: {unknown}. {score}% dos que responderam foram bloqueados."
+      cosmetic: "Caixas de anúncio escondidas nesta página: {blocked} de {total}."
+      layer-browser: "Um bloqueador no seu navegador (extensão ou do próprio navegador) está escondendo anúncios."
+      layer-network: "O bloqueio acontece na rede (DNS, VPN ou roteador), não no navegador."
+      layer-none: "Nada está sendo bloqueado."
+      layer-unknown: "Não houve respostas suficientes para dizer onde o bloqueio acontece."
+      vendor: "{blocked} de {total} bloqueados"
+    groups:
+      ads: "Redes de anúncios"
+      analytics: "Estatísticas"
+      social: "Redes sociais"
+      errors: "Relatórios de erro"
+      oem: "Fabricantes de celular"
+      scripts: "Scripts de rastreamento"
+      cosmetic: "Anúncios na página"
+    errors:
+      isolated:
+        what: "Esta página ainda está no modo protegido que esconde se os outros sites respondem."
+        todo: "Recarregue a página (F5) e rode o teste de novo. Se continuar falhando, feche esta aba e abra a ferramenta de novo pelo menu."
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Esta ferramenta não tem nada para digitar."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  speed-test:
+    title: "Teste de velocidade da internet"
+    description: "Mede a velocidade de download e de upload e o atraso até os servidores da Cloudflare. Ele baixa e envia dados de teste, então gasta um pouco do seu plano. O seu endereço IP é enviado a Cloudflare (speed.cloudflare.com)."
+    externalAccess: "Esta ferramenta chama Cloudflare (speed.cloudflare.com) direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Começar o teste"
+    output:
+      label: "Resultado"
+    options:
+      size:
+        label: "Tamanho do teste"
+        values:
+          "small": "Pequeno (cerca de 21 MB no total)"
+          "medium": "Médio (cerca de 100 MB no total)"
+          "large": "Grande (cerca de 375 MB no total)"
+    result:
+      download: "Download: {v} Mbps"
+      upload: "Upload: {v} Mbps"
+      latency: "Atraso: {v} ms"
+      jitter: "Variação do atraso: {v} ms"
+      place: "Visto como: {place}"
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Esta ferramenta não tem nada para digitar."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  webrtc-leak-test:
+    title: "Teste de vazamento do WebRTC"
+    description: "Confere qual endereço IP um site consegue descobrir pelo WebRTC e se ele é diferente do que você usa para navegar. Um endereço diferente indica vazamento fora da sua VPN ou proxy. O seu endereço IP é enviado a servidores STUN públicos (Google, Cloudflare, Twilio, BlackBerry) e ipify.org."
+    externalAccess: "Esta ferramenta chama servidores STUN públicos (Google, Cloudflare, Twilio, BlackBerry) e ipify.org direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Rodar o teste"
+    output:
+      label: "Resultado"
+    result:
+      unavailable: "WebRTC bloqueado ou ausente"
+      timeout: "sem resposta"
+      webIp: "Endereço que os sites veem: {ip}"
+      noWebIp: "Não deu para ler o endereço que os sites veem."
+      local: "Endereços deste aparelho: {ips}"
+    nat:
+      public: "retransmitido"
+      nat: "atrás de NAT"
+      symmetric: "NAT simétrico"
+      local: "local"
+      unknown: "desconhecido"
+    verdict:
+      unavailable: "O WebRTC está bloqueado neste navegador, então nada vaza por ele."
+      none: "Nenhum servidor STUN respondeu, então nenhum endereço foi encontrado."
+      same: "Sem vazamento: o WebRTC mostra {ips}, o mesmo endereço que os sites veem."
+      leak: "Possível vazamento: o WebRTC mostra {ips}, que não é o endereço que os sites veem."
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Esta ferramenta não tem nada para digitar."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  dns-leak-test:
+    title: "Teste de vazamento de DNS (básico)"
+    description: "Descobre quais servidores DNS respondem por você, usando sete sites de teste. Se você usa VPN, eles devem ser da VPN e não do seu provedor de internet. O seu endereço IP é enviado a bash.ws, browserleaks.net, ipleak.net, fastly.com, every1dns.net, ip-api.com, myipstack.com e ipapi.is."
+    externalAccess: "Esta ferramenta chama bash.ws, browserleaks.net, ipleak.net, fastly.com, every1dns.net, ip-api.com, myipstack.com e ipapi.is direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Rodar o teste"
+    output:
+      label: "Resultado"
+    result:
+      failed: "sem resposta"
+      summary: "{n} servidor(es) DNS diferente(s) visto(s). Donos: {orgs}."
+    errors:
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Esta ferramenta não tem nada para digitar."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  connectivity-test:
+    title: "Teste de acesso a sites"
+    description: "Confere se você consegue acessar uma lista de sites e com que rapidez eles respondem. Deixe a caixa vazia para testar Google, YouTube, GitHub, Cloudflare, Claude, ChatGPT e WeChat. O seu endereço IP é enviado a todos os sites da lista."
+    externalAccess: "Esta ferramenta chama todos os sites da lista direto do seu navegador. O seu endereço IP é enviado a ele. Nada passa pelos nossos servidores."
+    action: "Testar acesso"
+    input:
+      label: "Sites, um por linha (vazio para a lista padrão)"
+      placeholder: "exemplo.com.br\nhttps://github.com/favicon.ico"
+    output:
+      label: "Resultado"
+    options:
+      rounds:
+        label: "Rodadas"
+        values:
+          "1": "1"
+          "3": "3"
+          "5": "5"
+    result:
+      ok: "acessível,"
+      failed: "sem resposta"
+      summary: "{ok} de {total} sites acessíveis."
+    errors:
+      isolated:
+        what: "Esta página ainda está no modo protegido que esconde se os outros sites respondem."
+        todo: "Recarregue a página (F5) e rode o teste de novo. Se continuar falhando, feche esta aba e abra a ferramenta de novo pelo menu."
+      invalid-input:
+        what: "O que você digitou não serve para esta ferramenta."
+        todo: "Digite um site por linha, como exemplo.com.br."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que responde a isso."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Ele pode estar ocupado ou limitando quantas perguntas você pode fazer. Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  my-ip:
+    title: "Meu endereço IP"
+    description: "Mostra os seus endereços IPv4 e IPv6 públicos, o país e a rede a que pertencem. O seu endereço IP é enviado ao ipify.org e ao ipapi.is."
+    externalAccess: "Esta ferramenta pergunta ao ipify.org os seus endereços e ao ipapi.is o lugar. O seu endereço IP é enviado aos dois. Nada passa pelos nossos servidores."
+    action: "Verificar de novo"
+    output:
+      label: "Seu endereço"
+    result:
+      none: "não detectado"
+    errors:
+      invalid-input:
+        what: "Algo no pedido não é válido."
+        todo: "Recarregue a página e tente de novo."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que informa o seu endereço IP."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Tente de novo daqui a um minuto."
+  # issue56-lookups end
   pomodoro-timer:
     title: Temporizador Pomodoro
     description: Temporizador Pomodoro básico
@@ -8789,7 +9328,7 @@ tools:
   acceleration-converter:
     title: Conversor de aceleração
     description: Converter valores entre unidades de aceleração
-    externalAccess: nulo
+    externalAccess: "Esta ferramenta consulta o DNS do Cloudflare (cloudflare-dns.com) e o RDAP (rdap.org) direto do seu navegador. O seu endereço IP é enviado a eles."
     texts:
       label-g-force: força g
       label-meter-per-second-squared: metro por segundo ao quadrado
@@ -9806,46 +10345,6 @@ tools:
       title-minify: Minificar
       placeholder-paste-your-code-to-minify: Cole seu código para minificá-lo...
       label-minified-code: Código minificado
-  dns-propagation-tester:
-    title: Testador de propagação de DNS
-    description: Uma ferramenta simples para testar a propagação de DNS em
-      diferentes servidores.
-    externalAccess: Esta ferramenta utiliza o seu serviço de utilitários de rede
-      auto-hospedado para realizar consultas de DNS.
-    texts:
-      label-network-utilities-service-url: "URL do serviço de utilitários de rede:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Autenticação básica:"
-      placeholder-username-password: nome de usuário:senha
-      tab-dns-propagation: Propagação de DNS
-      label-domain: "Domínio:"
-      placeholder-example-com: exemplo.com
-      label-record-type: "Tipo de registro:"
-      title-resolvers-to-check: Resolvedores para verificar
-      title-results: Resultados
-      tab-custom-resolvers: Resolvedores personalizados
-      title-add-custom-resolver: Adicionar resolvedor personalizado
-      label-resolver-name: "Nome do resolvedor:"
-      placeholder-resolver-name-e-g-my-dns: "Nome do resolvedor (ex.: Meu DNS)"
-      label-resolver-ip: "Endereço IP do servidor:"
-      placeholder-resolver-ip-e-g-10-0-0-1: "Endereço IP do resolvedor (ex.: 10.0.0.1)"
-      title-your-custom-resolvers: Seus resolvedores personalizados
-      tag-network-utilities-service-configuration-self-hosted: Configuração do serviço de utilitários de rede (hospedado localmente)
-      tag-you-must-self-host-network-utilities-service-see: "Você deve hospedar o
-        serviço de utilitários de rede por conta própria. Consulte:"
-      tag-network-utilities-service-docker-install: Instalação do Docker do serviço de utilitários de rede
-      tag-select-all: Selecionar tudo
-      tag-deselect-all: Desmarcar tudo
-      tag-check-propagation: Verificar propagação
-      tag-resolver: Resolver
-      tag-resolver-ip: IP do resolvedor
-      tag-status: Status
-      tag-answers: Respostas
-      tag-checking: Verificando...
-      tag-no-answers: Sem respostas
-      tag-add-resolver: Adicionar resolvedor
-      tag-remove: Remover
-      tag-no-custom-resolvers-added-yet: Nenhum resolvedor personalizado foi adicionado ainda.
   dns-query:
     title: Consultas DNS/RDAP do Cloudflare
     description: Consulte registros DNS e RDAP para qualquer nome de domínio online
@@ -9872,137 +10371,6 @@ tools:
       tag-name-servers: Servidores de nomes
       tag-domain-status: Status do domínio
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: Testador de DNS
-    description: Uma ferramenta simples para testar a resolução de DNS, consultas
-      whois e outras tarefas relacionadas ao DNS.
-    externalAccess: Esta ferramenta utiliza o seu serviço de utilitários de rede
-      auto-hospedado para realizar consultas DNS/Whois e tarefas relacionadas.
-    texts:
-      label-a-ipv4-address: A — Endereço IPv4
-      label-aaaa-ipv6-address: AAAA — Endereço IPv6
-      label-afsdb-afs-database-location: AFSDB — localização do banco de dados AFS
-      label-apl-address-prefix-list: APL — Lista de prefixos de endereço
-      label-caa-certificate-authority-authorization: CAA — Autorização da Autoridade Certificadora
-      label-cdnskey-child-dnskey: CDNSKEY — Chave DNS filha
-      label-cds-child-ds: CDS — Criança DS
-      label-cert-certificate-storage: CERT — Armazenamento de certificados
-      label-cname-canonical-name: CNAME — Nome canônico
-      label-csync-child-to-parent-sync: CSYNC — Sincronização de filho para pai
-      label-dhcid-dhcp-identifier: DHCID — Identificador DHCP
-      label-dlv-dnssec-lookaside-validation-obsolete: DLV — Validação DNSSEC Lookaside (obsoleto)
-      label-dname-non-terminal-rename: DNAME — Renomear sem ser terminal
-      label-dnskey-dnssec-public-key: DNSKEY — Chave pública DNSSEC
-      label-ds-delegation-signer: DS — Signatário da delegação
-      label-eui48-mac-address-48-bit: EUI48 — Endereço MAC (48 bits)
-      label-eui64-mac-address-64-bit: EUI64 — Endereço MAC (64 bits)
-      label-hinfo-host-information: INFORMAÇÕES IMPORTANTES — Informações do anfitrião
-      label-hip-host-identity-protocol: HIP — Protocolo de identidade do host
-      label-https-https-service-binding: HTTPS — Vinculação de serviço HTTPS
-      label-ipseckey-ipsec-key: IPSECKEY — Chave IPsec
-      label-key-security-key-obsolete: CHAVE — Chave de segurança (obsoleta)
-      label-kx-key-exchanger: KX — Trocador de chaves
-      label-loc-geographic-location: LOC — Localização geográfica
-      label-mx-mail-exchanger: MX — Trocador de correio
-      label-naptr-regex-based-rewrite: NAPTR — Reescrita baseada em expressões regulares
-      label-ns-name-server: NS — Servidor de nomes
-      label-nsec-dnssec-denial-of-existence: NSEC — DNSSEC negação de existência
-      label-nsec3-hashed-denial-of-existence: NSEC3 — Negação de existência em forma de hash
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — Parâmetros NSEC3
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — Chave pública OpenPGP
-      label-ptr-reverse-lookup-pointer: PTR — Ponteiro de pesquisa reversa
-      label-rrsig-dnssec-signature: RRSIG — Assinatura DNSSEC
-      label-rp-responsible-person: RP — Pessoa responsável
-      label-sig-signature-obsolete: SIG — Assinatura (obsoleto)
-      label-smimea-s-mime-cert-association: SMIMEA — Associação de certificação S/MIME
-      label-soa-start-of-authority: SOA — Início da autoridade
-      label-spf-sender-policy-framework-deprecated: SPF — Sender Policy Framework (obsoleto)
-      label-srv-service-locator: SRV — Localizador de serviços
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — Impressão digital da chave pública SSH
-      label-svcb-service-binding: SVCB — Ligação de serviço
-      label-ta-trust-anchor-experimental: TA — Âncora de confiança (experimental)
-      label-tkey-secret-key-agreement: TKEY — Acordo de chave secreta
-      label-tlsa-dane-tls-association: TLSA — Associação DANE TLS
-      label-tsig-transaction-signature: TSIG — Assinatura da transação
-      label-txt-text-record: TXT — Registro de texto
-      label-uri-uri-template: URIs — modelos de URI
-      label-zonemd-zone-message-digest: ZONEMD — Resumo da mensagem da Zona
-      label-system-default: Padrão do sistema
-      label-custom-dns-resolver: Resolvedor DNS personalizado
-      label-google-8-8-8-8: Google 8.8.8.8
-      label-google-8-8-4-4: Google 8.8.4.4
-      label-cloudflare-1-1-1-1: Cloudflare 1.1.1.1
-      label-cloudflare-1-0-0-1: Cloudflare 1.0.0.1
-      label-quad9-9-9-9-9: Quad9 9.9.9.9
-      label-quad9-149-112-112-112: Quad9 149.112.112.112
-      label-opendns-208-67-222-222: OpenDNS 208.67.222.222
-      label-opendns-208-67-220-220: OpenDNS 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: Navegação limpa 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: Navegação limpa 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: FreeDNS 37.235.1.174
-      label-freedns-37-235-1-177: FreeDNS 37.235.1.177
-      label-fdn-france-80-67-169-12: FDN France 80.67.169.12
-      label-fdn-france-80-67-169-40: FDN France 80.67.169.40
-      label-neustar-eu-156-154-70-1: Neustar EU 156.154.70.1
-      label-neustar-eu-156-154-71-1: Neustar EU 156.154.71.1
-      label-level3-209-244-0-3: Nível 3 209.244.0.3
-      label-level3-209-244-0-4: Nível 3 209.244.0.4
-      label-comodo-8-26-56-26: Confortável 8.26.56.26
-      label-comodo-8-20-247-20: Conveniente 8.20.247.20
-      label-centurylink-205-171-3-65: CenturyLink 205.171.3.65
-      label-centurylink-205-171-2-65: CenturyLink 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: AliDNS 223.5.5.5
-      label-alidns-223-6-6-6: AliDNS 223.6.6.6
-      label-yandex-77-88-8-8: Yandex 77.88.8.8
-      label-yandex-77-88-8-1: Yandex 77.88.8.1
-      label-naver-korea-125-209-222-141: Naver Coreia 125.209.222.141
-      label-naver-korea-125-209-249-1: Naver Coreia 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS Brasil 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS Brasil 189.38.95.96
-      label-opendns-africa-196-3-132-153: OpenDNS África 196.3.132.153
-      label-opendns-africa-196-3-132-154: OpenDNS África 196.3.132.154
-      label-network-utilities-service-url: "URL do serviço de utilitários de rede:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Autenticação básica:"
-      placeholder-username-password: nome de usuário:senha
-      label-target-dns-resolver-ip: "Endereço IP do servidor DNS de destino:"
-      placeholder-system-default: Padrão do sistema
-      placeholder-e-g-10-0-0-53: "Exemplo: 10.0.0.53"
-      tab-dns-query: Consulta DNS
-      label-domain: Domínio
-      placeholder-example-com: exemplo.com
-      label-dns-record-type: "Tipo de registro DNS:"
-      title-result: Resultado
-      label-record-type: Tipo de registro
-      title-answers: Respostas
-      tab-whois: QUEM É
-      label-raw-whois: WHOIS bruto
-      label-parsed: Analisado
-      tab-dnssec-validation: Validação DNSSEC
-      label-validated: Validado
-      label-dnskey: Chave DNS
-      label-rrsig: RRSIG
-      tab-reverse-dns-ptr: DNS reverso (PTR)
-      label-ip-address: "Endereço IP:"
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: IP
-      label-ptr: PTR
-      tab-soa-axfr-test: Teste SOA + AXFR
-      label-soa: SOA
-      label-axfr-allowed: AXFR permitido
-      label-records: Registros
-      tag-network-utilities-service-configuration-self-hosted: Configuração do serviço de utilitários de rede (hospedado localmente)
-      tag-you-must-self-host-network-utilities-service-see: "Você deve hospedar o
-        serviço de utilitários de rede por conta própria. Consulte:"
-      tag-network-utilities-service-docker-install: Instalação do Docker do serviço de utilitários de rede
-      tag-query-dns: Consulta de DNS
-      tag-lookup-whois: Consultar WHOIS
-      tag-validate-dnssec: Validar DNSSEC
-      tag-reverse-lookup: Pesquisa reversa
-      tag-run-soa-axfr: Executar SOA + AXFR
   dockerfile-label-generator:
     title: Gerador de rótulos Dockerfile
     description: Uma ferramenta simples para gerar rótulos para Dockerfiles.
@@ -15099,6 +15467,7 @@ toasts:
   close: Fechar aviso
 vkParts:
   privacy: Processado no seu aparelho
+  privacyThirdParty: "Envia o seu endereço IP a um site de terceiros"
   rmbg:
     nonCommercial: "O RMBG-1.4 está disponível apenas para uso não comercial. O uso comercial exige um acordo à parte com a BRIA."
   why:

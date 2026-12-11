@@ -3070,22 +3070,6 @@ tools:
       title-error-while-decoding: Błąd podczas dekodowania
       label-your-decoded-text: "Twój zdekodowany tekst:"
       placeholder-your-string-decoded: Twój ciąg zdekodowany
-  my-ip:
-    title: Mój adres IP
-    description: Uzyskaj adres IP klienta (IPv4/6) za pomocą https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Szczegóły Twojego adresu IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Twój adres IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Twój adres IPv6
-      label-country: "Kraj:"
-      label-country-name: "Nazwa kraju:"
-      label-continent-name: "Nazwa kontynentu:"
-      tag-refresh: Odświeżać
-    externalAccess: To narzędzie pobiera adresy IPv4/6 za pomocą interfejsu API
-      https://www.ipify.org/ i dane informacyjne dotyczące adresu IP z
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Nano CheatSheet
     description: Nano Editor Cheatsheet
@@ -9454,44 +9438,6 @@ tools:
       title-minify: Zminimalizuj
       placeholder-paste-your-code-to-minify: Wklej kod, aby zminimalizować...
       label-minified-code: Zminimalizowany kod
-  dns-propagation-tester:
-    title: Tester propagacji DNS
-    description: Proste narzędzie do testowania propagacji DNS na różnych serwerach.
-    externalAccess: To narzędzie wywołuje usługę Self Host Network Utilities Service
-      w celu wykonywania zapytań DNS.
-    texts:
-      label-network-utilities-service-url: "Adres URL usługi narzędzi sieciowych:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Uwierzytelnianie podstawowe:"
-      placeholder-username-password: nazwa użytkownika:hasło
-      tab-dns-propagation: Propagacja DNS
-      label-domain: "Domena:"
-      placeholder-example-com: example.com
-      label-record-type: "Typ rekordu:"
-      title-resolvers-to-check: Rozwiązywacze do sprawdzenia
-      title-results: Wyniki
-      tab-custom-resolvers: Niestandardowe resolwery
-      title-add-custom-resolver: Dodaj niestandardowy program rozwiązujący
-      label-resolver-name: "Nazwa resolvera:"
-      placeholder-resolver-name-e-g-my-dns: Nazwa resolvera (np. Mój DNS)
-      label-resolver-ip: "Adres IP resolvera:"
-      placeholder-resolver-ip-e-g-10-0-0-1: Adres IP resolvera (np. 10.0.0.1)
-      title-your-custom-resolvers: Twoje niestandardowe rozwiązania
-      tag-network-utilities-service-configuration-self-hosted: Konfiguracja usługi narzędzi sieciowych (hostowanej samodzielnie)
-      tag-you-must-self-host-network-utilities-service-see: "Musisz samodzielnie hostować usługę Network Utilities Service. Zobacz:"
-      tag-network-utilities-service-docker-install: Instalacja dokera usługi narzędzi sieciowych
-      tag-select-all: Zaznacz wszystko
-      tag-deselect-all: Odznacz wszystko
-      tag-check-propagation: Sprawdź propagację
-      tag-resolver: Rozwiązywać
-      tag-resolver-ip: Adres IP resolvera
-      tag-status: Status
-      tag-answers: Odpowiedzi
-      tag-checking: Kontrola...
-      tag-no-answers: Brak odpowiedzi
-      tag-add-resolver: Dodaj program rozwiązujący
-      tag-remove: Usunąć
-      tag-no-custom-resolvers-added-yet: Nie dodano jeszcze żadnych niestandardowych resolverów.
   dns-query:
     title: Zapytania DNS/RDAP Cloudflare
     description: Sprawdź rekordy DNS i RDAP dla dowolnej nazwy domeny online,
@@ -9518,136 +9464,6 @@ tools:
       tag-name-servers: Serwery nazw
       tag-domain-status: Status domeny
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: Tester DNS
-    description: Proste narzędzie do testowania rozpoznawania nazw domen (DNS),
-      zapytań whois i innych zadań związanych z DNS.
-    externalAccess: To narzędzie wywołuje usługę Self Host Network Utilities Service
-      w celu wykonywania zapytań DNS/Whois i wykonywania powiązanych zadań.
-    texts:
-      label-a-ipv4-address: A — adres IPv4
-      label-aaaa-ipv6-address: AAAA — adres IPv6
-      label-afsdb-afs-database-location: AFSDB — lokalizacja bazy danych AFS
-      label-apl-address-prefix-list: APL — lista prefiksów adresów
-      label-caa-certificate-authority-authorization: CAA — Autoryzacja urzędu certyfikacji
-      label-cdnskey-child-dnskey: CDNSKEY — Podrzędny DNSKEY
-      label-cds-child-ds: CDS — Dziecko DS
-      label-cert-certificate-storage: CERT — Przechowywanie certyfikatów
-      label-cname-canonical-name: CNAME — nazwa kanoniczna
-      label-csync-child-to-parent-sync: CSYNC — synchronizacja między dzieckiem a rodzicem
-      label-dhcid-dhcp-identifier: DHCID — identyfikator DHCP
-      label-dlv-dnssec-lookaside-validation-obsolete: DLV — weryfikacja DNSSEC Lookaside (przestarzała)
-      label-dname-non-terminal-rename: DNAME — zmiana nazwy bezterminalna
-      label-dnskey-dnssec-public-key: DNSKEY — klucz publiczny DNSSEC
-      label-ds-delegation-signer: DS — Podpisujący delegację
-      label-eui48-mac-address-48-bit: EUI48 — adres MAC (48-bitowy)
-      label-eui64-mac-address-64-bit: EUI64 — adres MAC (64-bitowy)
-      label-hinfo-host-information: HINFO — Informacje o gospodarzu
-      label-hip-host-identity-protocol: HIP — protokół tożsamości hosta
-      label-https-https-service-binding: HTTPS — powiązanie usługi HTTPS
-      label-ipseckey-ipsec-key: IPSECKEY — klucz IPsec
-      label-key-security-key-obsolete: KEY — klucz bezpieczeństwa (przestarzały)
-      label-kx-key-exchanger: KX — Wymiana kluczy
-      label-loc-geographic-location: LOC — lokalizacja geograficzna
-      label-mx-mail-exchanger: MX — Wymiana poczty
-      label-naptr-regex-based-rewrite: NAPTR — przepisywanie oparte na wyrażeniach regularnych
-      label-ns-name-server: NS — serwer nazw
-      label-nsec-dnssec-denial-of-existence: NSEC — zaprzeczenie istnienia DNSSEC
-      label-nsec3-hashed-denial-of-existence: NSEC3 — Haszowane zaprzeczenie istnienia
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — parametry NSEC3
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — klucz publiczny OpenPGP
-      label-ptr-reverse-lookup-pointer: PTR — wskaźnik wyszukiwania odwrotnego
-      label-rrsig-dnssec-signature: RRSIG — podpis DNSSEC
-      label-rp-responsible-person: RP — Osoba odpowiedzialna
-      label-sig-signature-obsolete: SIG — Signature (przestarzały)
-      label-smimea-s-mime-cert-association: SMIMEA — stowarzyszenie certyfikujące S/MIME
-      label-soa-start-of-authority: SOA — Początek autorytetu
-      label-spf-sender-policy-framework-deprecated: SPF — Sender Policy Framework (przestarzałe)
-      label-srv-service-locator: SRV — lokalizator usług
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — odcisk klucza publicznego SSH
-      label-svcb-service-binding: SVCB — powiązanie usługi
-      label-ta-trust-anchor-experimental: TA — kotwica zaufania (eksperymentalna)
-      label-tkey-secret-key-agreement: TKEY — Uzgodnienie klucza tajnego
-      label-tlsa-dane-tls-association: TLSA — stowarzyszenie DANE TLS
-      label-tsig-transaction-signature: TSIG — Podpis transakcji
-      label-txt-text-record: TXT — rekord tekstowy
-      label-uri-uri-template: URI — szablony URI
-      label-zonemd-zone-message-digest: ZONEMD — streszczenie wiadomości strefy
-      label-system-default: Domyślne ustawienie systemu
-      label-custom-dns-resolver: Niestandardowy resolver DNS
-      label-google-8-8-8-8: Google 8.8.8.8
-      label-google-8-8-4-4: Google 8.8.4.4
-      label-cloudflare-1-1-1-1: Cloudflare 1.1.1.1
-      label-cloudflare-1-0-0-1: Cloudflare 1.0.0.1
-      label-quad9-9-9-9-9: Quad9 9.9.9.9
-      label-quad9-149-112-112-112: Quad9 149.112.112.112
-      label-opendns-208-67-222-222: OpenDNS 208.67.222.222
-      label-opendns-208-67-220-220: OpenDNS 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: Czyste przeglądanie 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: Czyste przeglądanie 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: FreeDNS 37.235.1.174
-      label-freedns-37-235-1-177: FreeDNS 37.235.1.177
-      label-fdn-france-80-67-169-12: FDN Francja 80.67.169.12
-      label-fdn-france-80-67-169-40: FDN Francja 80.67.169.40
-      label-neustar-eu-156-154-70-1: Neustar EU 156.154.70.1
-      label-neustar-eu-156-154-71-1: Neustar EU 156.154.71.1
-      label-level3-209-244-0-3: Poziom 3 209.244.0.3
-      label-level3-209-244-0-4: Poziom 3 209.244.0.4
-      label-comodo-8-26-56-26: Wygodny 8.26.56.26
-      label-comodo-8-20-247-20: Wygodny 8.20.247.20
-      label-centurylink-205-171-3-65: CenturyLink 205.171.3.65
-      label-centurylink-205-171-2-65: CenturyLink 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: AliDNS 223.5.5.5
-      label-alidns-223-6-6-6: AliDNS 223.6.6.6
-      label-yandex-77-88-8-8: Yandex 77.88.8.8
-      label-yandex-77-88-8-1: Yandex 77.88.8.1
-      label-naver-korea-125-209-222-141: Naver Korea 125.209.222.141
-      label-naver-korea-125-209-249-1: Naver Korea 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS Brazylia 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS Brazylia 189.38.95.96
-      label-opendns-africa-196-3-132-153: OpenDNS Afryka 196.3.132.153
-      label-opendns-africa-196-3-132-154: OpenDNS Afryka 196.3.132.154
-      label-network-utilities-service-url: "Adres URL usługi narzędzi sieciowych:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "Uwierzytelnianie podstawowe:"
-      placeholder-username-password: nazwa użytkownika:hasło
-      label-target-dns-resolver-ip: "Docelowy adres IP resolvera DNS:"
-      placeholder-system-default: Domyślne ustawienie systemu
-      placeholder-e-g-10-0-0-53: np. 10.0.0.53
-      tab-dns-query: Zapytanie DNS
-      label-domain: Domena
-      placeholder-example-com: example.com
-      label-dns-record-type: "Typ rekordu DNS:"
-      title-result: Wynik
-      label-record-type: Typ rekordu
-      title-answers: Odpowiedzi
-      tab-whois: WHOIS
-      label-raw-whois: Surowy WHOIS
-      label-parsed: Przeanalizowano
-      tab-dnssec-validation: Walidacja DNSSEC
-      label-validated: Zweryfikowany
-      label-dnskey: Klucz DNS
-      label-rrsig: RRSIG
-      tab-reverse-dns-ptr: Odwrotny DNS (PTR)
-      label-ip-address: "Adres IP:"
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: IP
-      label-ptr: PTR
-      tab-soa-axfr-test: Test SOA + AXFR
-      label-soa: SOA
-      label-axfr-allowed: AXFR dozwolony
-      label-records: Dokumentacja
-      tag-network-utilities-service-configuration-self-hosted: Konfiguracja usługi narzędzi sieciowych (hostowanej samodzielnie)
-      tag-you-must-self-host-network-utilities-service-see: "Musisz samodzielnie hostować usługę Network Utilities Service. Zobacz:"
-      tag-network-utilities-service-docker-install: Instalacja dokera usługi narzędzi sieciowych
-      tag-query-dns: Zapytanie DNS
-      tag-lookup-whois: Wyszukaj WHOIS
-      tag-validate-dnssec: Sprawdź poprawność DNSSEC
-      tag-reverse-lookup: Odwrotne wyszukiwanie
-      tag-run-soa-axfr: Uruchom SOA + AXFR
   dockerfile-label-generator:
     title: Generator etykiet Dockerfile
     description: Proste narzędzie do generowania etykiet dla plików Dockerfile.

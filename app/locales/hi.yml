@@ -3096,24 +3096,6 @@ tools:
       title-error-while-decoding: डिकोडिंग में त्रुटि
       label-your-decoded-text: "आपके द्वारा गूढ़ रूप में प्रस्तुत पाठ:"
       placeholder-your-string-decoded: आपकी स्ट्रिंग डिकोड हो गई
-  my-ip:
-    title: मेरा आईपी पता
-    description: https://www.ipify.org/ का उपयोग करके अपना क्लाइंट आईपी एड्रेस
-      (IPv4/6) प्राप्त करें।
-    texts:
-      title-your-ipv4-6-address-details: आपके IPv4/6 पते का विवरण
-      label-ipv4: "आईपीवी4:"
-      placeholder-your-ipv4: आपका IPv4
-      label-ipv6: "आईपीवी6:"
-      placeholder-your-ipv6: आपका IPv6
-      label-country: "देश:"
-      label-country-name: "देश नाम:"
-      label-continent-name: "महाद्वीप का नाम:"
-      tag-refresh: ताज़ा करना
-    externalAccess: यह टूल https://www.ipify.org/ के API का उपयोग करके IPv4/6
-      प्राप्त करता है और
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/ से IP जानकारी
-      डेटा डाउनलोड करता है।
   nano-memo:
     title: नैनो चीटशीट
     description: नैनो एडिटर चीटशीट
@@ -9514,44 +9496,6 @@ tools:
       title-minify: छोटा करना
       placeholder-paste-your-code-to-minify: मिनिमाइज़ करने के लिए अपना कोड पेस्ट करें...
       label-minified-code: संक्षिप्त कोड
-  dns-propagation-tester:
-    title: डीएनएस प्रसार परीक्षक
-    description: विभिन्न सर्वरों में DNS प्रसार का परीक्षण करने के लिए एक सरल उपकरण।
-    externalAccess: यह टूल DNS क्वेरी करने के लिए आपकी सेल्फ होस्ट नेटवर्क यूटिलिटीज
-      सर्विस को कॉल करता है।
-    texts:
-      label-network-utilities-service-url: "नेटवर्क यूटिलिटीज सेवा यूआरएल:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "बुनियादी प्रमाणीकरण:"
-      placeholder-username-password: प्रयोक्ता नाम पासवर्ड
-      tab-dns-propagation: डीएनएस प्रसार
-      label-domain: "कार्यक्षेत्र:"
-      placeholder-example-com: example.com
-      label-record-type: "रिकॉर्ड प्रकार:"
-      title-resolvers-to-check: जाँच करने के लिए समाधानकर्ता
-      title-results: परिणाम
-      tab-custom-resolvers: कस्टम रिजॉल्वर
-      title-add-custom-resolver: कस्टम रिजॉल्वर जोड़ें
-      label-resolver-name: "रिजॉल्वर का नाम:"
-      placeholder-resolver-name-e-g-my-dns: रिज़ॉल्वर का नाम (उदाहरण के लिए, मेरा DNS)
-      label-resolver-ip: "रिजॉल्वर आईपी:"
-      placeholder-resolver-ip-e-g-10-0-0-1: रिजॉल्वर आईपी (उदाहरण के लिए 10.0.0.1)
-      title-your-custom-resolvers: आपके कस्टम रिजॉल्वर
-      tag-network-utilities-service-configuration-self-hosted: नेटवर्क यूटिलिटीज सेवा कॉन्फ़िगरेशन (स्वयं होस्ट किया गया)
-      tag-you-must-self-host-network-utilities-service-see: "आपको नेटवर्क यूटिलिटीज सर्विस को स्वयं होस्ट करना होगा। देखें:"
-      tag-network-utilities-service-docker-install: नेटवर्क यूटिलिटीज सर्विस डॉकर इंस्टॉल
-      tag-select-all: सबका चयन करें
-      tag-deselect-all: सबको अचयनित करो
-      tag-check-propagation: प्रसार की जाँच करें
-      tag-resolver: हल करना
-      tag-resolver-ip: रिजॉल्वर आईपी
-      tag-status: स्थिति
-      tag-answers: जवाब
-      tag-checking: जाँच चल रही है...
-      tag-no-answers: कोई जवाब नहीं
-      tag-add-resolver: रिज़ॉल्वर जोड़ें
-      tag-remove: निकालना
-      tag-no-custom-resolvers-added-yet: अभी तक कोई कस्टम रिजॉल्वर नहीं जोड़ा गया है।
   dns-query:
     title: क्लाउडफ्लेयर DNS/RDAP क्वेरीज़
     description: Cloudflare DNS/RDAP.org का उपयोग करके किसी भी डोमेन नाम के लिए DNS
@@ -9578,136 +9522,6 @@ tools:
       tag-name-servers: नाम सर्वर
       tag-domain-status: डोमेन स्थिति
       tag-dnssec: DNSSEC
-  dns-tester:
-    title: डीएनएस परीक्षक
-    description: DNS रिजॉल्यूशन, Whois क्वेरी और अन्य DNS-संबंधित कार्यों के परीक्षण
-      के लिए एक सरल टूल।
-    externalAccess: यह टूल DNS/Whois क्वेरी और संबंधित कार्यों को करने के लिए आपकी
-      सेल्फ होस्ट नेटवर्क यूटिलिटीज सर्विस को कॉल करता है।
-    texts:
-      label-a-ipv4-address: A — IPv4 पता
-      label-aaaa-ipv6-address: AAAA — IPv6 पता
-      label-afsdb-afs-database-location: AFSDB — AFS डेटाबेस का स्थान
-      label-apl-address-prefix-list: एपीएल — पता उपसर्ग सूची
-      label-caa-certificate-authority-authorization: सीएए — प्रमाणपत्र प्राधिकरण प्राधिकरण
-      label-cdnskey-child-dnskey: CDNSKEY — चाइल्ड DNSKEY
-      label-cds-child-ds: सीडीएस — चाइल्ड डीएस
-      label-cert-certificate-storage: CERT — प्रमाणपत्र संग्रहण
-      label-cname-canonical-name: CNAME — प्रामाणिक नाम
-      label-csync-child-to-parent-sync: CSYNC — बच्चे से माता-पिता का सिंक्रोनाइज़ेशन
-      label-dhcid-dhcp-identifier: DHCID — DHCP पहचानकर्ता
-      label-dlv-dnssec-lookaside-validation-obsolete: डीएलवी - डीएनएसएसईसी लुकासाइड सत्यापन (अप्रचलित)
-      label-dname-non-terminal-rename: DNAME — गैर-टर्मिनल नाम परिवर्तन
-      label-dnskey-dnssec-public-key: DNSKEY — DNSSEC सार्वजनिक कुंजी
-      label-ds-delegation-signer: डीएस — प्रतिनिधिमंडल हस्ताक्षरकर्ता
-      label-eui48-mac-address-48-bit: EUI48 — मैक एड्रेस (48-बिट)
-      label-eui64-mac-address-64-bit: EUI64 — मैक एड्रेस (64-बिट)
-      label-hinfo-host-information: HINFO — होस्ट की जानकारी
-      label-hip-host-identity-protocol: एचआईपी — होस्ट आइडेंटिटी प्रोटोकॉल
-      label-https-https-service-binding: HTTPS — HTTPS सेवा बाइंडिंग
-      label-ipseckey-ipsec-key: IPSECKEY — IPsec कुंजी
-      label-key-security-key-obsolete: कुंजी — सुरक्षा कुंजी (अप्रचलित)
-      label-kx-key-exchanger: KX — कुंजी विनिमयकर्ता
-      label-loc-geographic-location: LOC — भौगोलिक स्थान
-      label-mx-mail-exchanger: एमएक्स — मेल एक्सचेंजर
-      label-naptr-regex-based-rewrite: NAPTR — रेगुलर एक्सप्रेशन-आधारित पुनर्लेखन
-      label-ns-name-server: एनएस — नाम सर्वर
-      label-nsec-dnssec-denial-of-existence: एनएसईसी — डीएनएसईसी द्वारा अस्तित्व से इनकार
-      label-nsec3-hashed-denial-of-existence: NSEC3 — अस्तित्व से इनकार का हैश्ड संस्करण
-      label-nsec3param-nsec3-parameters: NSEC3PARAM — NSEC3 पैरामीटर
-      label-openpgpkey-openpgp-public-key: OPENPGPKEY — ओपनपीजीपी सार्वजनिक कुंजी
-      label-ptr-reverse-lookup-pointer: पीटीआर — रिवर्स लुकअप पॉइंटर
-      label-rrsig-dnssec-signature: RRSIG — DNSSEC हस्ताक्षर
-      label-rp-responsible-person: आरपी — जिम्मेदार व्यक्ति
-      label-sig-signature-obsolete: SIG — हस्ताक्षर (अप्रचलित)
-      label-smimea-s-mime-cert-association: SMIMEA — S/MIME प्रमाणपत्र एसोसिएशन
-      label-soa-start-of-authority: SOA — अधिकार की शुरुआत
-      label-spf-sender-policy-framework-deprecated: एसपीएफ — प्रेषक नीति ढांचा (अप्रचलित)
-      label-srv-service-locator: एसआरवी — सेवा लोकेटर
-      label-sshfp-ssh-public-key-fingerprint: SSHFP — SSH सार्वजनिक कुंजी फ़िंगरप्रिंट
-      label-svcb-service-binding: एसवीसीबी — सेवा बंधन
-      label-ta-trust-anchor-experimental: टीए — ट्रस्ट एंकर (प्रायोगिक)
-      label-tkey-secret-key-agreement: टीकेई — गुप्त कुंजी समझौता
-      label-tlsa-dane-tls-association: टीएलएसए — डेन टीएलएस एसोसिएशन
-      label-tsig-transaction-signature: टीएसआईजी — लेनदेन हस्ताक्षर
-      label-txt-text-record: TXT — टेक्स्ट रिकॉर्ड
-      label-uri-uri-template: यूआरआई — यूआरआई टेम्पलेट्स
-      label-zonemd-zone-message-digest: ZONEMD — ज़ोन संदेशों का सारांश
-      label-system-default: प्रणालीगत चूक
-      label-custom-dns-resolver: कस्टम डीएनएस रिजॉल्वर
-      label-google-8-8-8-8: गूगल 8.8.8.8
-      label-google-8-8-4-4: गूगल 8.8.4.4
-      label-cloudflare-1-1-1-1: क्लाउडफ्लेयर 1.1.1.1
-      label-cloudflare-1-0-0-1: क्लाउडफ्लेयर 1.0.0.1
-      label-quad9-9-9-9-9: क्वाड9 9.9.9.9
-      label-quad9-149-112-112-112: क्वाड9 149.112.112.112
-      label-opendns-208-67-222-222: ओपनडीएनएस 208.67.222.222
-      label-opendns-208-67-220-220: ओपनडीएनएस 208.67.220.220
-      label-cleanbrowsing-185-228-168-9: क्लीनब्राउजिंग 185.228.168.9
-      label-cleanbrowsing-185-228-169-9: क्लीनब्राउजिंग 185.228.169.9
-      label-dns-watch-84-200-69-80: DNS.Watch 84.200.69.80
-      label-dns-watch-84-200-70-40: DNS.Watch 84.200.70.40
-      label-freedns-37-235-1-174: फ्रीडीएनएस 37.235.1.174
-      label-freedns-37-235-1-177: फ्रीडीएनएस 37.235.1.177
-      label-fdn-france-80-67-169-12: एफडीएन फ्रांस 80.67.169.12
-      label-fdn-france-80-67-169-40: एफडीएन फ्रांस 80.67.169.40
-      label-neustar-eu-156-154-70-1: न्यूस्टार ईयू 156.154.70.1
-      label-neustar-eu-156-154-71-1: न्यूस्टार ईयू 156.154.71.1
-      label-level3-209-244-0-3: स्तर 3 209.244.0.3
-      label-level3-209-244-0-4: स्तर 3 209.244.0.4
-      label-comodo-8-26-56-26: आरामदायक 8.26.56.26
-      label-comodo-8-20-247-20: सुविधाजनक 8.20.247.20
-      label-centurylink-205-171-3-65: सेंचुरीलिंक 205.171.3.65
-      label-centurylink-205-171-2-65: सेंचुरीलिंक 205.171.2.65
-      label-dnspod-119-29-29-29: DNSPod 119.29.29.29
-      label-alidns-223-5-5-5: अलीडीएनएस 223.5.5.5
-      label-alidns-223-6-6-6: अलीडीएनएस 223.6.6.6
-      label-yandex-77-88-8-8: यांडेक्स 77.88.8.8
-      label-yandex-77-88-8-1: यांडेक्स 77.88.8.1
-      label-naver-korea-125-209-222-141: नेवर कोरिया 125.209.222.141
-      label-naver-korea-125-209-249-1: नेवर कोरिया 125.209.249.1
-      label-gigadns-brazil-189-38-95-95: GigaDNS ब्राज़ील 189.38.95.95
-      label-gigadns-brazil-189-38-95-96: GigaDNS ब्राज़ील 189.38.95.96
-      label-opendns-africa-196-3-132-153: ओपनडीएनएस अफ्रीका 196.3.132.153
-      label-opendns-africa-196-3-132-154: ओपनडीएनएस अफ्रीका 196.3.132.154
-      label-network-utilities-service-url: "नेटवर्क यूटिलिटीज सेवा यूआरएल:"
-      placeholder-http-localhost-3000: http://localhost:3000
-      label-basic-authentication: "बुनियादी प्रमाणीकरण:"
-      placeholder-username-password: प्रयोक्ता नाम पासवर्ड
-      label-target-dns-resolver-ip: "लक्ष्य DNS रिजॉल्वर आईपी:"
-      placeholder-system-default: प्रणालीगत चूक
-      placeholder-e-g-10-0-0-53: उदाहरण के लिए 10.0.0.53
-      tab-dns-query: DNS क्वेरी
-      label-domain: कार्यक्षेत्र
-      placeholder-example-com: example.com
-      label-dns-record-type: "DNS रिकॉर्ड प्रकार:"
-      title-result: परिणाम
-      label-record-type: रिकॉर्ड प्रकार
-      title-answers: जवाब
-      tab-whois: कौन है
-      label-raw-whois: रॉ WHOIS
-      label-parsed: पार्स किया गया
-      tab-dnssec-validation: DNSSEC सत्यापन
-      label-validated: मान्य
-      label-dnskey: DNSKEY
-      label-rrsig: आरआरएसआईजी
-      tab-reverse-dns-ptr: रिवर्स डीएनएस (पीटीआर)
-      label-ip-address: "आईपी पता:"
-      placeholder-8-8-8-8: 8.8.8.8
-      label-ip: आई पी
-      label-ptr: पीटीआर
-      tab-soa-axfr-test: SOA + AXFR परीक्षण
-      label-soa: एसओए
-      label-axfr-allowed: AXFR की अनुमति है
-      label-records: अभिलेख
-      tag-network-utilities-service-configuration-self-hosted: नेटवर्क यूटिलिटीज सेवा कॉन्फ़िगरेशन (स्वयं होस्ट किया गया)
-      tag-you-must-self-host-network-utilities-service-see: "आपको नेटवर्क यूटिलिटीज सर्विस को स्वयं होस्ट करना होगा। देखें:"
-      tag-network-utilities-service-docker-install: नेटवर्क यूटिलिटीज सर्विस डॉकर इंस्टॉल
-      tag-query-dns: DNS से क्वेरी करें
-      tag-lookup-whois: WHOIS देखें
-      tag-validate-dnssec: DNSSEC को मान्य करें
-      tag-reverse-lookup: रिवर्स लुकअप
-      tag-run-soa-axfr: SOA + AXFR चलाएँ
   dockerfile-label-generator:
     title: डॉकरफ़ाइल लेबल जनरेटर
     description: डॉकरफाइलों के लिए लेबल उत्पन्न करने का एक सरल उपकरण।
