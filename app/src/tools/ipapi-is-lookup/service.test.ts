@@ -15,6 +15,19 @@ describe('lookupIpapiIs', () => {
     expect(text).toContain('Country: United States (US)');
   });
 
+  it('reads the short answer of the free tier and does not invent flags it did not send (regression: showed VPN: no for 1.1.1.1)', () => {
+    const text = formatIpapiIs({ ip: '1.1.1.1', hostname: 'one.one.one.one', is_bogon: false, company: 'APNIC Research and Development', asn: 'AS13335 Cloudflare, Inc.', city: 'Brisbane', region: 'Queensland', country: 'Australia', lat: -27.46754, lon: 153.02809, timezone: 'Australia/Brisbane' } as never, 'yes', 'no');
+    expect(text).toContain('ASN: AS13335 Cloudflare, Inc.');
+    expect(text).toContain('Company: APNIC Research and Development');
+    expect(text).toContain('Country: Australia');
+    expect(text).toContain('City: Brisbane');
+    expect(text).toContain('Coordinates: -27.46754, 153.02809');
+    expect(text).toContain('Hostname: one.one.one.one');
+    expect(text).toContain('Bogon: no');
+    expect(text).not.toContain('VPN');
+    expect(text).not.toContain('Datacenter');
+  });
+
   it('asks about the visitor when the box is empty', async () => {
     const calls: string[] = [];
     await lookupIpapiIs('  ', { fetchFn: fakeFetch({ 'api.ipapi.is': sample }, calls) });

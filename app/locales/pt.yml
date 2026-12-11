@@ -3191,22 +3191,6 @@ tools:
       title-error-while-decoding: Erro ao decodificar
       label-your-decoded-text: "Seu texto decodificado:"
       placeholder-your-string-decoded: Sua string decodificada
-  my-ip:
-    title: Meu endereço IP
-    description: Obtenha o endereço IP do seu cliente (IPv4/6) usando https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Detalhes do seu endereço IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Seu IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Seu IPv6
-      label-country: "País:"
-      label-country-name: "Nome do país:"
-      label-continent-name: "Nome do continente:"
-      tag-refresh: Atualizar
-    externalAccess: Esta ferramenta obtém endereços IPv4/6 usando a API de
-      https://www.ipify.org/ e baixa dados de informações de IP de
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Folha de dicas do Nano
     description: Folha de dicas do Nano Editor
@@ -5934,6 +5918,9 @@ tools:
       scripts: "Scripts de rastreamento"
       cosmetic: "Anúncios na página"
     errors:
+      isolated:
+        what: "O portal roda em um modo protegido que impede este teste de ver se os outros sites respondem."
+        todo: "Este teste ainda não consegue dar resultados verdadeiros aqui, por isso ele não roda. Não há nada errado com a sua conexão."
       invalid-input:
         what: "O que você digitou não serve para esta ferramenta."
         todo: "Esta ferramenta não tem nada para digitar."
@@ -6073,6 +6060,9 @@ tools:
       failed: "sem resposta"
       summary: "{ok} de {total} sites acessíveis."
     errors:
+      isolated:
+        what: "O portal roda em um modo protegido que impede este teste de ver se os outros sites respondem."
+        todo: "Este teste ainda não consegue dar resultados verdadeiros aqui, por isso ele não roda. Não há nada errado com a sua conexão."
       invalid-input:
         what: "O que você digitou não serve para esta ferramenta."
         todo: "Digite um site por linha, como exemplo.com.br."
@@ -6088,6 +6078,31 @@ tools:
       no-result:
         what: "O site não tinha nada sobre isso."
         todo: "Confira o que você digitou. Se estiver certo, pode não existir registro."
+  my-ip:
+    title: "Meu endereço IP"
+    description: "Mostra os seus endereços IPv4 e IPv6 públicos, o país e a rede a que pertencem. O seu endereço IP é enviado ao ipify.org e ao ipapi.is."
+    externalAccess: "Esta ferramenta pergunta ao ipify.org os seus endereços e ao ipapi.is o lugar. O seu endereço IP é enviado aos dois. Nada passa pelos nossos servidores."
+    action: "Verificar de novo"
+    output:
+      label: "Seu endereço"
+    result:
+      none: "não detectado"
+    errors:
+      invalid-input:
+        what: "Algo no pedido não é válido."
+        todo: "Recarregue a página e tente de novo."
+      network:
+        what: "O seu navegador não conseguiu falar com o site que informa o seu endereço IP."
+        todo: "Veja a sua conexão com a internet. Uma VPN, um bloqueador de anúncios ou um firewall pode estar impedindo: desligue por um instante e tente de novo."
+      timeout:
+        what: "O site demorou demais para responder."
+        todo: "Tente de novo daqui a um minuto."
+      upstream-error:
+        what: "O site respondeu com um erro."
+        todo: "Espere alguns minutos e tente de novo."
+      no-result:
+        what: "O site não tinha nada sobre isso."
+        todo: "Tente de novo daqui a um minuto."
   # issue56-lookups end
   pomodoro-timer:
     title: Temporizador Pomodoro

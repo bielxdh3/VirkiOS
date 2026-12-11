@@ -78,9 +78,18 @@ async function queryDoh(
     provider,
     rcode: RCODES[body.Status] ?? `RCODE${body.Status}`,
     authenticated: Boolean(body.AD),
-    answers: Array.isArray(body.Answer) ? body.Answer : [],
+    answers: onlyAsked(Array.isArray(body.Answer) ? body.Answer : [], type),
     ms: Math.round(performance.now() - started),
   };
+}
+
+/**
+ * Keeps the records of the type asked (and the CNAMEs that lead to them). Some resolvers also send the DNSSEC signatures
+ * (RRSIG...), which would make equal answers look different.
+ */
+function onlyAsked(answers: DohAnswer[], type: string): DohAnswer[] {
+  const wanted = Object.entries(TYPE_NUMBERS).find(([, name]) => name === type)?.[0];
+  return wanted === undefined ? answers : answers.filter((a) => a.type === Number(wanted) || a.type === 5);
 }
 
 /** One line per record: `data (TTL n)`. TXT strings lose the quotes around them. */

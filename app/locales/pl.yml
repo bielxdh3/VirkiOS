@@ -3070,22 +3070,6 @@ tools:
       title-error-while-decoding: Błąd podczas dekodowania
       label-your-decoded-text: "Twój zdekodowany tekst:"
       placeholder-your-string-decoded: Twój ciąg zdekodowany
-  my-ip:
-    title: Mój adres IP
-    description: Uzyskaj adres IP klienta (IPv4/6) za pomocą https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Szczegóły Twojego adresu IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Twój adres IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Twój adres IPv6
-      label-country: "Kraj:"
-      label-country-name: "Nazwa kraju:"
-      label-continent-name: "Nazwa kontynentu:"
-      tag-refresh: Odświeżać
-    externalAccess: To narzędzie pobiera adresy IPv4/6 za pomocą interfejsu API
-      https://www.ipify.org/ i dane informacyjne dotyczące adresu IP z
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Nano CheatSheet
     description: Nano Editor Cheatsheet

@@ -3966,23 +3966,6 @@ tools:
       title-error-while-decoding: Ошибка при декодировании
       label-your-decoded-text: "Ваш расшифрованный текст:"
       placeholder-your-string-decoded: Ваша строка расшифрована
-  my-ip:
-    title: Мой IP-адрес
-    description: Узнайте ваш клиентский IP-адрес (IPv4/6) с использованием
-      https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Данные вашего адреса IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Ваш IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Ваш IPv6
-      label-country: "Страна:"
-      label-country-name: "Название страны:"
-      label-continent-name: "Название континента:"
-      tag-refresh: Обновить
-    externalAccess: Этот инструмент получает IPv4/6, используя API
-      https://www.ipify.org/, и загружает данные IP Info с
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Шпаргалка Nano
     description: Шпаргалка по редактору Nano

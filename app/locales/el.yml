@@ -3116,23 +3116,6 @@ tools:
       title-error-while-decoding: Σφάλμα κατά την αποκωδικοποίηση
       label-your-decoded-text: "Το αποκωδικοποιημένο κείμενό σας:"
       placeholder-your-string-decoded: Η συμβολοσειρά σας αποκωδικοποιήθηκε
-  my-ip:
-    title: Η διεύθυνση IP μου
-    description: Λάβετε τη διεύθυνση IP του πελάτη σας (IPv4/6) χρησιμοποιώντας τη
-      διεύθυνση https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Στοιχεία διεύθυνσης IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Το IPv4 σας
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Το IPv6 σας
-      label-country: "Χώρα:"
-      label-country-name: "Όνομα χώρας:"
-      label-continent-name: "Όνομα ηπείρου:"
-      tag-refresh: Φρεσκάρω
-    externalAccess: Αυτό το εργαλείο αποκτά IPv4/6 χρησιμοποιώντας το API του
-      https://www.ipify.org/ και κατεβάζει δεδομένα πληροφοριών IP από το
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Νανο Φύλλο Εξαρτήσεων
     description: Φύλλο ελέγχου Nano Editor

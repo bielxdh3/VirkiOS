@@ -4,7 +4,7 @@ import { translate as t } from '@/plugins/i18n.plugin';
 import { defineVkTool, type VkToolConfig } from '@/virki/kit/define-vk-tool';
 import type { VkItemResult } from '@/virki/kit/job-runner';
 
-export { NetError, fetchTimeout, fetchJson, errorResult, defineNetTool, isIPv4, isIPv6, isIP, isDomain, NET_ERRORS };
+export { NetError, isIsolated, fetchTimeout, fetchJson, errorResult, defineNetTool, isIPv4, isIPv6, isIP, isDomain, NET_ERRORS };
 export type { FetchLike, NetErrorCode };
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -133,4 +133,13 @@ function normalizeHost(input: string): string | null {
   catch {
     return null;
   }
+}
+
+/**
+ * The portal is cross-origin isolated (COEP require-corp, for WASM threads). In that mode the browser drops the answer of a
+ * `no-cors` request to any site that does not send `Cross-Origin-Resource-Policy`, so a reachable site looks unreachable.
+ * Tests that rely on `no-cors` requests (adblock, connectivity) cannot give true results there.
+ */
+function isIsolated(): boolean {
+  return (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated === true;
 }

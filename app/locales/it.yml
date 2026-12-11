@@ -3086,22 +3086,6 @@ tools:
       title-error-while-decoding: Errore durante la decodifica
       label-your-decoded-text: "Il tuo testo decodificato:"
       placeholder-your-string-decoded: La tua stringa decodificata
-  my-ip:
-    title: Il mio indirizzo IP
-    description: Ottieni l'indirizzo IP client (IPv4/6) usando https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: I dettagli del tuo indirizzo IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Il tuo IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Il tuo IPv6
-      label-country: "Paese:"
-      label-country-name: "Nome del Paese:"
-      label-continent-name: "Nome del continente:"
-      tag-refresh: Aggiorna
-    externalAccess: Questo strumento ottiene l'IPv4/6 usando l'API di
-      https://www.ipify.org/ e scarica i dati delle informazioni IP da
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: CheatSheet Nano
     description: Cheatsheet dell'editor Nano

@@ -3592,23 +3592,6 @@ tools:
       title-error-while-decoding: Lỗi khi giải mã
       label-your-decoded-text: "Văn bản đã giải mã của bạn:"
       placeholder-your-string-decoded: Chuỗi của bạn đã được giải mã
-  my-ip:
-    title: Địa chỉ IP của tôi
-    description: Nhận Địa chỉ IP của khách hàng (IPv4/6) bằng cách sử dụng
-      https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Chi tiết địa chỉ IPv4/6 của bạn
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: IPv4 của bạn
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: IPv6 của bạn
-      label-country: "Quốc gia:"
-      label-country-name: "Tên quốc gia:"
-      label-continent-name: "Tên lục địa:"
-      tag-refresh: Làm cho khỏe lại
-    externalAccess: Công cụ này lấy địa chỉ IPv4/6 bằng API của
-      https://www.ipify.org/ và tải dữ liệu thông tin IP từ
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Nano CheatSheet
     description: Bảng hướng dẫn sử dụng Nano Editor

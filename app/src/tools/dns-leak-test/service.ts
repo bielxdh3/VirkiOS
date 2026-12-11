@@ -133,8 +133,10 @@ async function runDnsLeakTest(ctx: Ctx & { providers?: LeakProvider[] } = {}): P
   }
   await Promise.all([...new Set(rows.map((r) => r.ip).filter(Boolean))].map(async (ip) => {
     try {
-      const d = await getJson<{ asn?: { org?: string }; location?: { country_code?: string } }>(`https://api.ipapi.is/?q=${encodeURIComponent(ip as string)}`, ctx, 6000);
-      rows.filter((r) => r.ip === ip).forEach((r) => { r.org = d.asn?.org; r.country = d.location?.country_code; });
+      // The free tier answers `asn: "AS19281 Quad9"` and `country: "Switzerland"`; the keyed API nests them.
+      const d = await getJson<{ asn?: string | { org?: string }; country?: string; location?: { country_code?: string } }>(`https://api.ipapi.is/?q=${encodeURIComponent(ip as string)}`, ctx, 6000);
+      const org = typeof d.asn === 'string' ? d.asn.replace(/^AS\d+\s*/, '') : d.asn?.org;
+      rows.filter((r) => r.ip === ip).forEach((r) => { r.org = org || undefined; r.country = d.location?.country_code ?? d.country; });
     }
     catch { /* the owner is a bonus */ }
   }));

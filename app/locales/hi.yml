@@ -3096,24 +3096,6 @@ tools:
       title-error-while-decoding: डिकोडिंग में त्रुटि
       label-your-decoded-text: "आपके द्वारा गूढ़ रूप में प्रस्तुत पाठ:"
       placeholder-your-string-decoded: आपकी स्ट्रिंग डिकोड हो गई
-  my-ip:
-    title: मेरा आईपी पता
-    description: https://www.ipify.org/ का उपयोग करके अपना क्लाइंट आईपी एड्रेस
-      (IPv4/6) प्राप्त करें।
-    texts:
-      title-your-ipv4-6-address-details: आपके IPv4/6 पते का विवरण
-      label-ipv4: "आईपीवी4:"
-      placeholder-your-ipv4: आपका IPv4
-      label-ipv6: "आईपीवी6:"
-      placeholder-your-ipv6: आपका IPv6
-      label-country: "देश:"
-      label-country-name: "देश नाम:"
-      label-continent-name: "महाद्वीप का नाम:"
-      tag-refresh: ताज़ा करना
-    externalAccess: यह टूल https://www.ipify.org/ के API का उपयोग करके IPv4/6
-      प्राप्त करता है और
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/ से IP जानकारी
-      डेटा डाउनलोड करता है।
   nano-memo:
     title: नैनो चीटशीट
     description: नैनो एडिटर चीटशीट

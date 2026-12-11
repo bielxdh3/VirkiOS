@@ -3095,22 +3095,6 @@ tools:
       title-error-while-decoding: Terjadi kesalahan saat mendekode
       label-your-decoded-text: 'Teks yang telah Anda dekode:'
       placeholder-your-string-decoded: String Anda telah didekode
-  my-ip:
-    title: Alamat IP Saya
-    description: Dapatkan alamat IP klien Anda (IPv4/6) menggunakan https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Detail alamat IPv4/6 Anda
-      label-ipv4: 'IPv4:'
-      placeholder-your-ipv4: Alamat IPv4 Anda
-      label-ipv6: 'IPv6:'
-      placeholder-your-ipv6: IPv6 Anda
-      label-country: 'Negara:'
-      label-country-name: 'Nama Negara:'
-      label-continent-name: 'Nama Benua:'
-      tag-refresh: Menyegarkan
-    externalAccess: Alat ini mendapatkan IPv4/6 menggunakan API dari
-      https://www.ipify.org/ dan mengunduh data Info IP dari
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Lembar Panduan Nano
     description: Panduan Singkat Nano Editor

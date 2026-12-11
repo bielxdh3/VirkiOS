@@ -23,6 +23,20 @@ describe('checkPropagation', () => {
     expect(formatPropagation(result, label)).toContain('differ{"n":2}');
   });
 
+  it('ignores signature records that only some resolvers add (regression: DNS.SB sent an RRSIG and looked different)', async () => {
+    const withSignature = { ...dohBody(0, ['1.1.1.1']), Answer: [...dohBody(0, ['1.1.1.1']).Answer, { name: 'example.com.', type: 46, TTL: 300, data: 'A 13 2 300 2026 2026 1 example.com. abc' }] };
+    const fetchFn = fakeFetch({ 'dns.google': dohBody(0, ['1.1.1.1']), 'cloudflare-dns': dohBody(0, ['1.1.1.1']), 'dns.sb': withSignature, alidns: dohBody(0, ['1.1.1.1']) });
+    const result = await checkPropagation('example.com', 'A', { fetchFn });
+    expect(result.groups).toBe(1);
+    expect(result.replies.every((r) => r.answers.length === 1)).toBe(true);
+  });
+
+  it('keeps the CNAME in front of the answer', async () => {
+    const reply = { Status: 0, Answer: [{ name: 'www.example.com.', type: 5, TTL: 60, data: 'example.com.' }, { name: 'example.com.', type: 1, TTL: 60, data: '1.1.1.1' }] };
+    const result = await checkPropagation('www.example.com', 'A', { fetchFn: fakeFetch({ 'dns.google': reply }) });
+    expect(result.replies.find((r) => r.provider.id === 'google')!.answers).toHaveLength(2);
+  });
+
   it('keeps going when one resolver is unreachable', async () => {
     const fetchFn = fakeFetch({ 'dns.google': dohBody(0, ['1.1.1.1']), 'cloudflare-dns': dohBody(0, ['1.1.1.1']) });
     const result = await checkPropagation('example.com', 'A', { fetchFn });

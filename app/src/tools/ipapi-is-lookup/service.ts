@@ -2,12 +2,14 @@ import { NetError, fetchTimeout, isIP, normalizeHost, type FetchLike } from '../
 
 export { lookupIpapiIs, formatIpapiIs };
 
+/** The free tier answers a short flat object; the keyed API answers nested ones. Both are read. */
 interface IpapiIs {
-  ip?: string; rir?: string; error?: string;
+  ip?: string; rir?: string; error?: string; hostname?: string; timezone?: string;
   is_bogon?: boolean; is_mobile?: boolean; is_crawler?: boolean; is_datacenter?: boolean; is_tor?: boolean; is_proxy?: boolean; is_vpn?: boolean; is_abuser?: boolean;
-  company?: { name?: string; type?: string; domain?: string; abuser_score?: string };
-  asn?: { asn?: number; org?: string; route?: string; type?: string };
+  company?: string | { name?: string; type?: string; domain?: string; abuser_score?: string };
+  asn?: string | { asn?: number; org?: string; route?: string; type?: string };
   location?: { country?: string; country_code?: string; state?: string; city?: string; zip?: string; timezone?: string; latitude?: number; longitude?: number };
+  city?: string; region?: string; country?: string; lat?: number; lon?: number;
   abuse?: { email?: string; name?: string };
 }
 
@@ -30,21 +32,28 @@ async function lookupIpapiIs(input: string, opts: { fetchFn?: FetchLike; signal?
 }
 
 function formatIpapiIs(d: IpapiIs, yes: string, no: string): string {
-  const flag = (v?: boolean) => (v ? yes : no);
-  const rows: [string, unknown][] = [
+  // A flag the API did not send is left out: "no" would claim something nobody checked.
+  const flag = (v?: boolean) => (v === undefined ? undefined : v ? yes : no);
+  const asn = typeof d.asn === 'string' ? d.asn : d.asn?.asn !== undefined ? `AS${d.asn.asn}` : undefined;
+  const company = typeof d.company === 'string' ? d.company : d.company?.name;
+  const country = d.location?.country ? `${d.location.country} (${d.location.country_code})` : d.country;
+  const lat = d.location?.latitude ?? d.lat;
+  const lon = d.location?.longitude ?? d.lon;
+  const rows: [string, string | undefined][] = [
     ['IP', d.ip],
+    ['Hostname', d.hostname],
     ['RIR', d.rir],
-    ['ASN', d.asn?.asn !== undefined ? `AS${d.asn.asn}` : undefined],
-    ['Organization', d.asn?.org],
-    ['Route', d.asn?.route],
-    ['Network type', d.asn?.type],
-    ['Company', d.company?.name],
-    ['Company type', d.company?.type],
-    ['Country', d.location?.country && `${d.location.country} (${d.location.country_code})`],
-    ['Region', d.location?.state],
-    ['City', d.location?.city],
-    ['Timezone', d.location?.timezone],
-    ['Coordinates', d.location?.latitude !== undefined ? `${d.location.latitude}, ${d.location.longitude}` : undefined],
+    ['ASN', asn],
+    ['Organization', typeof d.asn === 'object' ? d.asn.org : undefined],
+    ['Route', typeof d.asn === 'object' ? d.asn.route : undefined],
+    ['Network type', typeof d.asn === 'object' ? d.asn.type : undefined],
+    ['Company', company],
+    ['Company type', typeof d.company === 'object' ? d.company.type : undefined],
+    ['Country', country],
+    ['Region', d.location?.state ?? d.region],
+    ['City', d.location?.city ?? d.city],
+    ['Timezone', d.location?.timezone ?? d.timezone],
+    ['Coordinates', lat !== undefined && lon !== undefined ? `${lat}, ${lon}` : undefined],
     ['Datacenter', flag(d.is_datacenter)],
     ['VPN', flag(d.is_vpn)],
     ['Proxy', flag(d.is_proxy)],

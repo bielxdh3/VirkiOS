@@ -3986,23 +3986,6 @@ tools:
       title-error-while-decoding: Earráid agus díchódú á dhéanamh
       label-your-decoded-text: "Do théacs díchódaithe:"
       placeholder-your-string-decoded: Do shreangán díchódaithe
-  my-ip:
-    title: Mo Sheoladh IP
-    description: Faigh Seoladh IP do chliaint (IPv4/6) ag baint úsáide as
-      https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Sonraí do sheoladh IPv4/6
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Do IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Do IPv6
-      label-country: "Tír:"
-      label-country-name: "Ainm na Tíre:"
-      label-continent-name: "Ainm na Mór-Roinne:"
-      tag-refresh: Athnuachan
-    externalAccess: Faigheann an uirlis seo IPv4/6 ag baint úsáide as API
-      https://www.ipify.org/ agus íoslódálann sí sonraí IP Info ó
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Bileog Cheat Nano
     description: Bileog Cheat Eagarthóra Nano

@@ -3584,22 +3584,6 @@ tools:
       title-error-while-decoding: خطأ أثناء فك التشفير
       label-your-decoded-text: "نصك المفكوك:"
       placeholder-your-string-decoded: تم فك تشفير سلسلتك
-  my-ip:
-    title: عنوان IP الخاص بي
-    description: احصل على عنوان IP الخاص بالعميل (IPv4/6) باستخدام https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: تفاصيل عنوان IPv4/6 الخاص بك
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: عنوان IPv4 الخاص بك
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: IPv6 الخاص بك
-      label-country: "دولة:"
-      label-country-name: "اسم الدولة:"
-      label-continent-name: "اسم القارة:"
-      tag-refresh: ينعش
-    externalAccess: تستخدم هذه الأداة واجهة برمجة تطبيقات IPv4/6 من
-      https://www.ipify.org/ لتنزيل بيانات IP Info من
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: ورقة الغش نانو
     description: ورقة الغش لمحرر نانو

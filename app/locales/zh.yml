@@ -2924,21 +2924,6 @@ tools:
       title-error-while-decoding: 解码时出错
       label-your-decoded-text: 解码后的文本：
       placeholder-your-string-decoded: 解码后的字符串
-  my-ip:
-    title: 我的 IP 地址
-    description: 使用 https://www.ipify.org/ 获取您的客户端 IP 地址（IPv4/6）
-    texts:
-      title-your-ipv4-6-address-details: 您的 IPv4/6 地址详情
-      label-ipv4: IPv4：
-      placeholder-your-ipv4: 您的 IPv4
-      label-ipv6: IPv6：
-      placeholder-your-ipv6: 您的 IPv6
-      label-country: 国家：
-      label-country-name: 国家名称：
-      label-continent-name: 大洲名称：
-      tag-refresh: 刷新
-    externalAccess: 该工具使用 https://www.ipify.org/ 的 API 获取 IPv4/6 地址，并从
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/ 下载 IP 信息数据。
   nano-memo:
     title: Nano 速查表
     description: Nano 编辑器速查表

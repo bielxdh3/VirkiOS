@@ -3195,22 +3195,6 @@ tools:
       title-error-while-decoding: Error while decoding
       label-your-decoded-text: "Your decoded text:"
       placeholder-your-string-decoded: Your string decoded
-  my-ip:
-    title: My IP Address
-    description: Get your client IP Address (IPv4/6) using https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Your IPv4/6 address details
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Your IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Your IPv6
-      label-country: "Country:"
-      label-country-name: "Country Name:"
-      label-continent-name: "Continent Name:"
-      tag-refresh: Refresh
-    externalAccess: This tool get IPv4/6 using API of https://www.ipify.org/ and
-      download IP Info data from
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Nano CheatSheet
     description: Nano Editor Cheatsheet
@@ -5993,6 +5977,9 @@ tools:
       scripts: "Tracking scripts"
       cosmetic: "Page ads"
     errors:
+      isolated:
+        what: "The portal runs in a protected mode that stops this test from seeing whether other sites answer."
+        todo: "This test cannot give true results here yet, so it does not run. Nothing is wrong with your connection."
       invalid-input:
         what: "What you typed is not something this tool can use."
         todo: "This tool has nothing to type."
@@ -6132,6 +6119,9 @@ tools:
       failed: "no answer"
       summary: "{ok} of {total} sites reachable."
     errors:
+      isolated:
+        what: "The portal runs in a protected mode that stops this test from seeing whether other sites answer."
+        todo: "This test cannot give true results here yet, so it does not run. Nothing is wrong with your connection."
       invalid-input:
         what: "What you typed is not something this tool can use."
         todo: "Type one site per line, such as example.com."
@@ -6147,6 +6137,31 @@ tools:
       no-result:
         what: "The site had nothing for this."
         todo: "Check what you typed. If it is right, there may be no record of it."
+  my-ip:
+    title: "My IP address"
+    description: "Shows your public IPv4 and IPv6 addresses, the country and the network they belong to. Your IP address is sent to ipify.org and ipapi.is."
+    externalAccess: "This tool asks ipify.org for your addresses and ipapi.is for the place. Your IP address is sent to both. Nothing goes through our servers."
+    action: "Check again"
+    output:
+      label: "Your address"
+    result:
+      none: "not detected"
+    errors:
+      invalid-input:
+        what: "Something in the request is not valid."
+        todo: "Reload the page and try again."
+      network:
+        what: "Your browser could not reach the site that tells your IP address."
+        todo: "Check your internet connection. A VPN, an ad blocker or a firewall can block it: turn it off for a moment and try again."
+      timeout:
+        what: "The site took too long to answer."
+        todo: "Try again in a minute."
+      upstream-error:
+        what: "The site answered with an error."
+        todo: "Wait a few minutes and try again."
+      no-result:
+        what: "The site had nothing for this."
+        todo: "Try again in a minute."
   # issue56-lookups end
   pomodoro-timer:
     title: Pomodoro Timer

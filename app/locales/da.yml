@@ -3516,22 +3516,6 @@ tools:
       title-error-while-decoding: Fejl under afkodning
       label-your-decoded-text: "Din afkodede tekst:"
       placeholder-your-string-decoded: Din streng blev afkodet
-  my-ip:
-    title: Min IP-adresse
-    description: Få din klients IP-adresse (IPv4/6) ved hjælp af https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Dine IPv4/6-adresseoplysninger
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Din IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Din IPv6
-      label-country: "Land:"
-      label-country-name: "Landets navn:"
-      label-continent-name: "Kontinentnavn:"
-      tag-refresh: Opfriske
-    externalAccess: Dette værktøj henter IPv4/6 ved hjælp af API'en fra
-      https://www.ipify.org/ og downloader IP-infodata fra
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Nano-snydeark
     description: Nano Editor snydeark

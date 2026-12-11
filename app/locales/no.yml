@@ -3597,22 +3597,6 @@ tools:
       title-error-while-decoding: Feil under dekoding
       label-your-decoded-text: "Din dekodede tekst:"
       placeholder-your-string-decoded: Strengen din ble dekodet
-  my-ip:
-    title: Min IP-adresse
-    description: Få klientens IP-adresse (IPv4/6) ved å bruke https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Dine IPv4/6-adressedetaljer
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Din IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Din IPv6
-      label-country: "Land:"
-      label-country-name: "Landnavn:"
-      label-continent-name: "Kontinentnavn:"
-      tag-refresh: Forfriske
-    externalAccess: Dette verktøyet henter IPv4/6 ved hjelp av API-et til
-      https://www.ipify.org/ og laster ned IP-informasjonsdata fra
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     title: Nano-jukseark
     description: Nano Editor-jukseark

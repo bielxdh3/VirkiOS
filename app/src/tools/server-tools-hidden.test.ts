@@ -24,6 +24,9 @@ const serverOrApiToolPaths = [
   '/currency-converter',
   '/explainshell',
   '/online-wiktionary',
+  // Issue #56: need `no-cors` requests, which the portal's COEP require-corp breaks (see _net-utils/net.ts isIsolated).
+  '/adblock-test',
+  '/connectivity-test',
 ];
 
 const filter = JSON.parse(filterRaw) as {
@@ -32,8 +35,8 @@ const filter = JSON.parse(filterRaw) as {
 const excluded = filter.excludeToolsFilterRegex ? new RegExp(filter.excludeToolsFilterRegex, 'i') : null;
 
 describe('server and external API tools are hidden by default', () => {
-  it('lists 15 distinct tools', () => {
-    expect(new Set(serverOrApiToolPaths).size).toBe(15);
+  it('lists 17 distinct tools', () => {
+    expect(new Set(serverOrApiToolPaths).size).toBe(17);
   });
 
   it.each(serverOrApiToolPaths)('%s exists and is excluded by public/tools-filter.json', (path) => {
@@ -58,7 +61,7 @@ describe('server and external API tools are hidden by default', () => {
 const openLookupPaths = [
   '/dns-propagation-tester', '/dns-tester', '/dns-resolver', '/dns-query', '/dns-queries', '/dnsbl-checker', '/ip-geo-location', '/my-ip',
   '/rdap-whois', '/ipapi-is-lookup', '/asn-history', '/censorship-check',
-  '/globalping-ping', '/globalping-mtr', '/rule-test', '/adblock-test', '/speed-test', '/webrtc-leak-test', '/dns-leak-test', '/connectivity-test',
+  '/globalping-ping', '/globalping-mtr', '/rule-test', '/speed-test', '/webrtc-leak-test', '/dns-leak-test',
 ];
 
 describe('issue 56 lookups are open', () => {

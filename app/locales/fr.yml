@@ -5058,23 +5058,6 @@ tools:
       tag-start-download: Commencer à télécharger
     title: Téléchargeur multi-link
     externalAccess: Cet outil télécharge uniquement les URL fournies dans votre navigateur.
-  my-ip:
-    description: Obtenez l'adresse IP de votre client (IPv4 / 6) à l'aide de
-      https://www.ipify.org/
-    texts:
-      label-continent-name: "Nom du continent :"
-      label-country: "Pays :"
-      label-country-name: "Nom du pays :"
-      label-ipv4: "IPv4 :"
-      label-ipv6: "IPv6 :"
-      placeholder-your-ipv4: Votre IPv4
-      placeholder-your-ipv6: Votre IPv6
-      tag-refresh: Rafraîchir
-      title-your-ipv4-6-address-details: Vos détails d'adresse IPv4 / 6
-    title: Mon adresse IP
-    externalAccess: Cet outil obtient les adresses IPv4/6 via l'API de
-      https://www.ipify.org/ et télécharge les données d'information IP depuis
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/
   nano-memo:
     description: Nano Editor Cheatheet
     title: Nano Cheatheet

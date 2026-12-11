@@ -69,3 +69,18 @@ describe('adblock-test tool', () => {
     expect(config.options[0]).toMatchObject({ key: 'scope', values: ['all', 'ads', 'analytics', 'social', 'errors', 'oem', 'scripts', 'cosmetic'] });
   });
 });
+
+describe('adblock-test in an isolated page (regression: every site looked blocked)', () => {
+  it('refuses to run instead of reporting false blocks', async () => {
+    await import('./index');
+    const config = vkToolConfigs().find((c) => c.id === 'adblock-test')!;
+    (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated = true;
+    try {
+      const result = await config.run({ id: 'texto' }, { scope: 'all' }, { signal: new AbortController().signal, progress: () => {} });
+      expect(result).toMatchObject({ status: 'error', error: { code: 'isolated' } });
+    }
+    finally {
+      delete (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated;
+    }
+  });
+});

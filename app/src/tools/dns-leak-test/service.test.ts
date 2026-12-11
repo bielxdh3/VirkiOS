@@ -32,6 +32,12 @@ describe('runDnsLeakTest', () => {
     expect(summarizeLeaks(rows)).toEqual({ resolvers: ['9.9.9.9'], orgs: ['Quad9'] });
   });
 
+  it('reads the owner from the short free-tier answer of ipapi.is (regression: owners showed as a dash)', async () => {
+    const fetchFn = fakeFetch({ 'api.ipapi.is': { ip: '9.9.9.9', asn: 'AS19281 Quad9', company: 'Quad9', country: 'Switzerland' } });
+    const rows = await runDnsLeakTest({ providers: [ok('a', '9.9.9.9')], fetchFn });
+    expect(rows[0]).toMatchObject({ org: 'Quad9', country: 'Switzerland' });
+  });
+
   it('fails with network when no provider answers', async () => {
     const dead: LeakProvider = { id: 'd', name: 'dead', run: async () => { throw new Error('x'); } };
     await expect(runDnsLeakTest({ providers: [dead], fetchFn: fakeFetch({}) })).rejects.toMatchObject({ code: 'network' });

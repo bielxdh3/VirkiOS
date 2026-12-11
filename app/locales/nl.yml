@@ -3559,22 +3559,6 @@ tools:
       title-error-while-decoding: Fout tijdens het decoderen
       label-your-decoded-text: "Uw gedecodeerde tekst:"
       placeholder-your-string-decoded: Uw string gedecodeerd
-  my-ip:
-    title: Mijn IP-adres
-    description: Haal uw client-IP-adres (IPv4/6) op via https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Uw IPv4/6-adresgegevens
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Uw IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Uw IPv6
-      label-country: "Land:"
-      label-country-name: "Landnaam:"
-      label-continent-name: "Naam van het continent:"
-      tag-refresh: Vernieuwen
-    externalAccess: Deze tool verkrijgt IPv4/6-adressen via de API van
-      https://www.ipify.org/ en downloadt IP-infogegevens van
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/.
   nano-memo:
     title: Nano Spiekbriefje
     description: Nano Editor Spiekbriefje

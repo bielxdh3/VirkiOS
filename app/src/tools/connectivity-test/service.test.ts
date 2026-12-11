@@ -42,3 +42,19 @@ describe('runConnectivity', () => {
     expect(formatConnectivity(results, { ok: 'OK', failed: 'FAIL', summary: (o, n) => `${o}/${n}` }).endsWith('1/2')).toBe(true);
   });
 });
+
+describe('connectivity-test in an isolated page (regression: every site looked unreachable)', () => {
+  it('refuses to run instead of reporting false failures', async () => {
+    const { vkToolConfigs } = await import('@/virki/kit/define-vk-tool');
+    await import('./index');
+    const config = vkToolConfigs().find((c) => c.id === 'connectivity-test')!;
+    (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated = true;
+    try {
+      const result = await config.run({ id: 'texto', text: 'example.com' }, { rounds: '1' }, { signal: new AbortController().signal, progress: () => {} });
+      expect(result).toMatchObject({ status: 'error', error: { code: 'isolated' } });
+    }
+    finally {
+      delete (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated;
+    }
+  });
+});

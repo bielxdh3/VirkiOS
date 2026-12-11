@@ -1,6 +1,6 @@
 import Shield from '~icons/tabler/shield-off';
 import { translate as t } from '@/plugins/i18n.plugin';
-import { defineNetTool, errorResult } from '../_net-utils/net';
+import { defineNetTool, errorResult, isIsolated } from '../_net-utils/net';
 import { ADBLOCK_PROBE_GROUPS } from './probes';
 import { blockingLayer, buildPlan, COSMETIC_BAITS, isBaitHidden, probeRequest, runWithConcurrency, tally, type ProbeStatus } from './service';
 
@@ -33,8 +33,12 @@ export const tool = defineNetTool({
   keywords: ['adblock', 'ads', 'tracker', 'blocker', 'ublock', 'pihole', 'anuncios', 'rastreadores', 'bloqueador'],
   source: { original: 'https://github.com/jason5ng32/MyIP/blob/bca3c668bd3b7fbd11a6d062bee1a10eb1ee28cf/frontend/utils/features/adblock-test.js', license: 'AGPL-3.0' },
   noInput: true,
+  errors: ['isolated'],
   options: [{ kind: 'select', key: 'scope', default: 'all', values: SCOPES }],
   run: async (input, opts, ctx) => {
+    if (isIsolated()) {
+      return { id: input.id, status: 'error', error: { code: 'isolated' } };
+    }
     try {
       const plan = buildPlan(ADBLOCK_PROBE_GROUPS, String(opts.scope ?? 'all'));
       const statuses = new Map<string, ProbeStatus>();

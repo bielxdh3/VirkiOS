@@ -3283,24 +3283,6 @@ tools:
       title-error-while-decoding: Kod çözme sırasında hata oluştu
       label-your-decoded-text: "Şifrelenmiş metniniz:"
       placeholder-your-string-decoded: Diziniz çözüldü
-  my-ip:
-    title: IP Adresim
-    description: İstemci IP Adresinizi (IPv4/6) https://www.ipify.org/ adresini
-      kullanarak alın
-    texts:
-      title-your-ipv4-6-address-details: IPv4/6 adresinizin ayrıntıları
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: IPv4'ünüz
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: IPv6'nız
-      label-country: "Ülke:"
-      label-country-name: "Ülke Adı:"
-      label-continent-name: "Kıta Adı:"
-      tag-refresh: Yenile
-    externalAccess: Bu araç, https://www.ipify.org/ adresinin API'sini kullanarak
-      IPv4/6 adreslerini alır ve
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/ adresinden IP
-      bilgisi verilerini indirir.
   nano-memo:
     title: Nano Hile Sayfası
     description: Nano Editör Hile Sayfası

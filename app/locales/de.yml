@@ -3834,22 +3834,6 @@ tools:
       title-error-while-decoding: Fehler beim Dekodieren
       label-your-decoded-text: "Ihr dekodierter Text:"
       placeholder-your-string-decoded: Ihre Zeichenfolge dekodiert
-  my-ip:
-    title: Meine IP-Adresse
-    description: Holen Sie sich Ihre Client-IP-Adresse (IPv4/6) über https://www.ipify.org/
-    texts:
-      title-your-ipv4-6-address-details: Ihre IPv4/6-Adressdetails
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: Ihre IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: Ihre IPv6
-      label-country: "Land:"
-      label-country-name: "Ländername:"
-      label-continent-name: "Kontinentname:"
-      tag-refresh: Aktualisieren
-    externalAccess: Dieses Tool ermittelt IPv4/6-Adressen mithilfe der API von
-      https://www.ipify.org/ und lädt IP-Informationsdaten von
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/ herunter.
   nano-memo:
     title: Nano-Spickzettel
     description: Nano-Editor-Spickzettel

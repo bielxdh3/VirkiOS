@@ -3337,22 +3337,6 @@ tools:
       title-error-while-decoding: 디코딩 중 오류 발생
       label-your-decoded-text: "디코딩된 텍스트:"
       placeholder-your-string-decoded: 문자열이 디코딩되었습니다
-  my-ip:
-    title: 내 IP 주소
-    description: https://www.ipify.org/를 사용하여 클라이언트 IP 주소(IPv4/6)를 가져옵니다.
-    texts:
-      title-your-ipv4-6-address-details: IPv4/6 주소 세부 정보
-      label-ipv4: "IPv4:"
-      placeholder-your-ipv4: 귀하의 IPv4
-      label-ipv6: "IPv6:"
-      placeholder-your-ipv6: 귀하의 IPv6
-      label-country: "국가:"
-      label-country-name: "국가 이름:"
-      label-continent-name: "대륙 이름:"
-      tag-refresh: 새로 고치다
-    externalAccess: 이 도구는 https://www.ipify.org/의 API를 사용하여 IPv4/6 주소를 가져오고
-      https://cdn.jsdelivr.net/npm/{'@'}iplookup/country-extra/에서 IP 정보 데이터를
-      다운로드합니다.
   nano-memo:
     title: 나노 치트시트
     description: 나노 에디터 치트시트
