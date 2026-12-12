@@ -8,7 +8,7 @@ import CInputText from '../../ui/c-input-text/c-input-text.vue';
 import { downloadLinks } from './multi-link-downloader.service';
 import MultiLinkDownloader from './multi-link-downloader.vue';
 
-vi.mock('./multi-link-downloader.service', () => ({ downloadLinks: vi.fn() }));
+vi.mock('./multi-link-downloader.service', () => ({ downloadLinks: vi.fn<typeof downloadLinks>() }));
 vi.mock('../_server-api/server-api', () => ({
   serverApiErrorMessage: (_error: unknown, translate: (key: string) => string) =>
     translate('tools.server-api.errors.network'),

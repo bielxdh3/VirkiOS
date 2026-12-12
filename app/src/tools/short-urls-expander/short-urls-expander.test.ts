@@ -6,7 +6,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { postServerApi } from '../_server-api/server-api';
 import ShortUrlsExpander from './short-urls-expander.vue';
 
-vi.mock('../_server-api/server-api', () => ({ postServerApi: vi.fn(), serverApiErrorMessage: () => 'API error' }));
+vi.mock('../_server-api/server-api', () => ({ postServerApi: vi.fn<typeof postServerApi>(),serverApiErrorMessage: () => 'API error' }));
 
 const SlotStub = defineComponent({
   setup(_, { slots }) {
