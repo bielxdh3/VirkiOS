@@ -75,6 +75,7 @@ test('retrieves certificate details after strict Node TLS validation stops the h
 
   const result = await network.checkCertificate('public.example', 443, {
     lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    now: () => 0,
     inspectCertificate: async (options) => {
       inspected = options;
       return certificate;
@@ -82,12 +83,13 @@ test('retrieves certificate details after strict Node TLS validation stops the h
   });
 
   assert.equal(connect.mock.calls[0].arguments[0].rejectUnauthorized, true);
+  // One OpenSSL attempt gets a slice of the 8 s budget, so a dropped handshake leaves time to retry.
   assert.deepEqual(inspected, {
     address: '93.184.216.34',
     family: 4,
     hostname: 'public.example',
     port: 443,
-    timeoutMs: 8_000,
+    timeoutMs: 3_200,
   });
   assert.equal(result.ok, false);
   assert.deepEqual(result.subject, { CN: 'public.example' });
@@ -181,6 +183,120 @@ test('keeps the original TLS verification error when certificate details cannot 
   assert.equal(result.subject, null);
   assert.equal(result.issuer, null);
   assert.deepEqual(result.san, []);
+});
+
+// Mock TLS sockets for the retry tests. Each entry scripts one tls.connect call.
+function scriptedTlsConnect(t, script) {
+  const calls = [];
+  const connect = t.mock.method(tls, 'connect', (options) => {
+    calls.push(options);
+    const step = script[Math.min(calls.length - 1, script.length - 1)];
+    const socket = new EventEmitter();
+    socket.getPeerCertificate = () => step.certificate ?? {};
+    socket.end = () => {};
+    socket.destroy = () => {};
+    if (step.event) queueMicrotask(() => socket.emit(step.event, step.error));
+    return socket;
+  });
+  return { connect, calls };
+}
+
+const transient = (code) => Object.assign(new Error(`transient ${code}`), { code });
+const badsslCertificate = {
+  subject: { CN: '*.badssl.com' },
+  issuer: { CN: '*.badssl.com' },
+  valid_from: 'Dec 11 00:00:00 2025 GMT',
+  valid_to: 'Dec 11 00:00:00 2030 GMT',
+  subjectaltname: 'DNS:*.badssl.com, DNS:badssl.com',
+};
+
+test('retries the TLS handshake after a transient connection reset and keeps the certificate details', async (t) => {
+  const verificationError = Object.assign(new Error('self-signed certificate'), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' });
+  const { calls } = scriptedTlsConnect(t, [
+    { event: 'error', error: transient('ECONNRESET') },
+    { event: 'error', error: verificationError, certificate: badsslCertificate },
+  ]);
+
+  const result = await network.checkCertificate('self-signed.badssl.com', 443, {
+    lookup: async () => [{ address: '104.154.89.105', family: 4 }],
+    inspectCertificate: async () => assert.fail('the second handshake already carried the certificate'),
+  });
+
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((options) => options.rejectUnauthorized === true));
+  assert.equal(result.ok, false);
+  assert.equal(result.error, 'TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT');
+  assert.deepEqual(result.subject, { CN: '*.badssl.com' });
+  assert.deepEqual(result.san, ['DNS:*.badssl.com', 'DNS:badssl.com']);
+});
+
+test('retries a stalled TLS handshake instead of timing out the whole check', async (t) => {
+  const { calls } = scriptedTlsConnect(t, [
+    {}, // never answers
+    { event: 'secureConnect', certificate: badsslCertificate },
+  ]);
+  const started = Date.now();
+
+  const result = await network.checkCertificate('public.example', 443, {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    timeoutMs: 2_000,
+    attemptTimeoutMs: 100,
+  });
+
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every((options) => options.rejectUnauthorized === true));
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.subject, { CN: '*.badssl.com' });
+  assert.ok(Date.now() - started < 1_000, 'the stalled attempt is abandoned after its own slice');
+});
+
+test('retries the OpenSSL certificate fallback after a transient failure', async (t) => {
+  const verificationError = Object.assign(new Error('certificate has expired'), { code: 'CERT_HAS_EXPIRED' });
+  const { calls } = scriptedTlsConnect(t, [{ event: 'error', error: verificationError }]);
+  let inspections = 0;
+
+  const result = await network.checkCertificate('expired.badssl.com', 443, {
+    lookup: async () => [{ address: '104.154.89.105', family: 4 }],
+    inspectCertificate: async () => {
+      inspections += 1;
+      if (inspections === 1) throw new ServiceError('UPSTREAM_ERROR', 'unexpected eof while reading', 502);
+      return badsslCertificate;
+    },
+  });
+
+  assert.equal(calls.length, 1, 'a verification error is a real answer, not a transient failure');
+  assert.equal(inspections, 2);
+  assert.equal(result.ok, false);
+  assert.equal(result.error, 'TLS verification failed: CERT_HAS_EXPIRED');
+  assert.deepEqual(result.subject, { CN: '*.badssl.com' });
+});
+
+test('keeps every certificate retry inside the overall timeout', async (t) => {
+  const { calls } = scriptedTlsConnect(t, [{}]); // every attempt stalls
+  const started = Date.now();
+
+  await assert.rejects(
+    network.checkCertificate('public.example', 443, {
+      lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+      timeoutMs: 600,
+      attemptTimeoutMs: 200,
+    }),
+    (error) => error.code === 'TIMEOUT',
+  );
+
+  const elapsed = Date.now() - started;
+  assert.ok(calls.length >= 2 && calls.length <= 3, `bounded attempts, got ${calls.length}`);
+  assert.ok(elapsed < 900, `stays near the 600 ms budget, took ${elapsed} ms`);
+});
+
+test('does not retry a handshake refused for a non-transient reason', async (t) => {
+  const { calls } = scriptedTlsConnect(t, [{ event: 'error', error: transient('ECONNREFUSED') }]);
+
+  await assert.rejects(
+    network.checkCertificate('public.example', 443, { lookup: async () => [{ address: '93.184.216.34', family: 4 }] }),
+    (error) => error.code === 'UPSTREAM_ERROR',
+  );
+  assert.equal(calls.length, 1);
 });
 
 test('rechecks DNS and refuses a redirect to a private address', async () => {

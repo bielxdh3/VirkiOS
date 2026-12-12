@@ -424,16 +424,31 @@ function inspectCertificateWithOpenSsl({ address, hostname, port, timeoutMs }) {
   });
 }
 
-export async function checkCertificate(
-  host,
-  portInput,
-  { lookup = dnsLookup, timeoutMs = DEFAULT_TIMEOUT_MS, inspectCertificate = inspectCertificateWithOpenSsl } = {},
-) {
-  const hostname = normalizeHostname(host);
-  const port = validatePort(portInput);
-  const addresses = await resolvePublicAddresses(hostname, lookup);
-  const address = addresses[0];
+function certificateDetails(hostname, port, certificate, verificationError) {
+  const expiry = Date.parse(certificate?.valid_to ?? '');
+  const daysUntilExpiry = Number.isFinite(expiry) ? Math.floor((expiry - Date.now()) / 86_400_000) : null;
+  const san = typeof certificate?.subjectaltname === 'string'
+    ? certificate.subjectaltname.split(/,\s*/).filter(Boolean)
+    : [];
+  return {
+    ok: !verificationError,
+    hostname,
+    port,
+    not_before: certificate?.valid_from ? new Date(certificate.valid_from).toISOString() : null,
+    not_after: certificate?.valid_to ? new Date(certificate.valid_to).toISOString() : null,
+    days_until_expiry: daysUntilExpiry,
+    subject: certificate?.subject ?? null,
+    issuer: certificate?.issuer ?? null,
+    san,
+    error: verificationError ? `TLS verification failed: ${verificationError.code ?? 'TLS_ERROR'}` : null,
+  };
+}
 
+const hasCertificate = (certificate) => Boolean(certificate) && Object.keys(certificate).length > 0;
+
+// One strict TLS handshake. Resolves { certificate, verificationError } once the server answered
+// (a verification error is an answer), rejects on a network failure or when the attempt runs out of time.
+function tlsHandshake({ address, hostname, port, timeoutMs }) {
   return new Promise((resolve, reject) => {
     const socket = tls.connect({
       host: address.address,
@@ -442,70 +457,98 @@ export async function checkCertificate(
       servername: net.isIP(hostname) ? undefined : hostname,
       rejectUnauthorized: true,
     });
-    const timer = setTimeout(() => socket.destroy(timeoutFailure()), timeoutMs);
-    timer.unref?.();
-    const certificateResult = (
-      verificationError = null,
-      certificate = socket.getPeerCertificate(),
-      allowMissingCertificate = false,
-    ) => {
-      const hasCertificate = certificate && Object.keys(certificate).length > 0;
-      if (!hasCertificate && !allowMissingCertificate) {
-        return null;
-      }
-      const expiry = Date.parse(certificate?.valid_to ?? '');
-      const daysUntilExpiry = Number.isFinite(expiry) ? Math.floor((expiry - Date.now()) / 86_400_000) : null;
-      const san = typeof certificate?.subjectaltname === 'string'
-        ? certificate.subjectaltname.split(/,\s*/).filter(Boolean)
-        : [];
-      return {
-        ok: !verificationError,
-        hostname,
-        port,
-        not_before: certificate?.valid_from ? new Date(certificate.valid_from).toISOString() : null,
-        not_after: certificate?.valid_to ? new Date(certificate.valid_to).toISOString() : null,
-        days_until_expiry: daysUntilExpiry,
-        subject: certificate?.subject ?? null,
-        issuer: certificate?.issuer ?? null,
-        san,
-        error: verificationError ? `TLS verification failed: ${verificationError.code ?? 'TLS_ERROR'}` : null,
-      };
-    };
-    socket.once('secureConnect', () => {
+    let settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
-      const result = certificateResult();
-      if (!result) {
-        socket.destroy();
-        reject(upstreamFailure());
-        return;
-      }
-      resolve(result);
+      callback(value);
+    };
+    // Settle here instead of relying on destroy(error) to emit 'error', so a stalled socket always ends.
+    const timer = setTimeout(() => {
+      finish(reject, timeoutFailure());
+      socket.destroy();
+    }, Math.max(1, timeoutMs));
+    timer.unref?.();
+    socket.once('secureConnect', () => {
+      finish(resolve, { certificate: socket.getPeerCertificate(), verificationError: null });
       socket.end();
     });
     socket.once('error', (error) => {
-      clearTimeout(timer);
-      const result = certificateResult(error);
-      if (result) {
-        resolve(result);
-        socket.destroy();
-        return;
-      }
       if (CERTIFICATE_VERIFICATION_ERRORS.has(error?.code)) {
-        void inspectCertificate({ address: address.address, family: address.family, hostname, port, timeoutMs })
-          .then((certificate) => {
-            const inspectedResult = certificateResult(error, certificate);
-            if (!inspectedResult) {
-              reject(upstreamFailure());
-              return;
-            }
-            resolve(inspectedResult);
-          })
-          .catch(() => resolve(certificateResult(error, null, true)));
-        return;
+        finish(resolve, { certificate: socket.getPeerCertificate(), verificationError: error });
+      } else {
+        finish(reject, error);
       }
-      reject(error instanceof ServiceError ? error : upstreamFailure());
+      socket.destroy();
     });
   });
+}
+
+// Network failures worth another try on a flaky path: a dropped or reset handshake, or an attempt
+// that stalled past its own time slice. A refused connection or a DNS failure is not retried.
+const TRANSIENT_NETWORK_ERRORS = new Set(['ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ECONNABORTED', 'TIMEOUT']);
+const MAX_CERTIFICATE_ATTEMPTS = 3;
+const MIN_ATTEMPT_MS = 250;
+
+export async function checkCertificate(
+  host,
+  portInput,
+  {
+    lookup = dnsLookup,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    attemptTimeoutMs = Math.max(3_000, Math.floor(timeoutMs * 0.4)),
+    now = Date.now,
+    inspectCertificate = inspectCertificateWithOpenSsl,
+  } = {},
+) {
+  const deadline = now() + timeoutMs;
+  const hostname = normalizeHostname(host);
+  const port = validatePort(portInput);
+  const addresses = await resolvePublicAddresses(hostname, lookup);
+  const address = addresses[0];
+  // Every attempt, handshake or OpenSSL, shares one deadline; the last allowed attempt gets all that is left.
+  const sliceFor = (attempt) => {
+    const remaining = deadline - now();
+    return attempt === MAX_CERTIFICATE_ATTEMPTS ? remaining : Math.min(remaining, attemptTimeoutMs);
+  };
+  // Too little budget left for a useful attempt (never demand more than one configured slice).
+  const outOfTime = () => deadline - now() < Math.min(MIN_ATTEMPT_MS, attemptTimeoutMs);
+
+  let handshake;
+  for (let attempt = 1; ; attempt += 1) {
+    const slice = sliceFor(attempt);
+    if (attempt > 1 && outOfTime()) throw timeoutFailure();
+    try {
+      handshake = await tlsHandshake({ address, hostname, port, timeoutMs: slice });
+      break;
+    } catch (error) {
+      const retryable = TRANSIENT_NETWORK_ERRORS.has(error?.code) && attempt < MAX_CERTIFICATE_ATTEMPTS;
+      if (!retryable) {
+        if (error?.code === 'TIMEOUT') throw timeoutFailure();
+        throw error instanceof ServiceError ? error : upstreamFailure();
+      }
+    }
+  }
+
+  const { certificate, verificationError } = handshake;
+  if (hasCertificate(certificate)) return certificateDetails(hostname, port, certificate, verificationError);
+  if (!verificationError) throw upstreamFailure();
+
+  // Strict validation stopped the handshake before Node exposed the certificate: read it with OpenSSL,
+  // retrying a dropped connection, and keep the original verification error either way.
+  for (let attempt = 1; attempt <= MAX_CERTIFICATE_ATTEMPTS; attempt += 1) {
+    const slice = sliceFor(attempt);
+    if (outOfTime()) break;
+    try {
+      const inspected = await inspectCertificate({ address: address.address, family: address.family, hostname, port, timeoutMs: slice });
+      if (!hasCertificate(inspected)) throw upstreamFailure();
+      return certificateDetails(hostname, port, inspected, verificationError);
+    } catch {
+      // Try again while time is left.
+    }
+  }
+  return certificateDetails(hostname, port, null, verificationError);
 }
 
 export async function pingTarget(target, countInput = 1, timeoutInput = 2, { lookup = dnsLookup, execFile: run = execFile } = {}) {
