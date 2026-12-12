@@ -1,3 +1,5 @@
+import { appBaseUrl } from '@/utils/base-url';
+
 export class ServerApiError extends Error {
   constructor(public code: string) {
     super(code);
@@ -52,7 +54,7 @@ function fileNameFrom(response: Response): string | null {
 async function post(route: string, body: unknown): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1/${route}`, {
+    response = await fetch(`${appBaseUrl}api/v1/${route}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),

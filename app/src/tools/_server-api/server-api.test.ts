@@ -18,6 +18,21 @@ describe('server API client', () => {
     });
   });
 
+  it('keeps API requests inside the runtime deployment prefix', async () => {
+    vi.stubGlobal('document', {
+      querySelector: () => ({ getAttribute: () => '/it-tools/' }),
+      URL: 'https://portal.example/it-tools/',
+    });
+    vi.resetModules();
+    const { postServerApi: postUnderBaseUrl } = await import('./server-api');
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(postUnderBaseUrl<{ ok: boolean }>('ping', { target: 'example.com' })).resolves.toEqual({ ok: true });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/it-tools/api/v1/ping');
+  });
+
   it('preserves a structured service error code', async () => {
     vi.stubGlobal(
       'fetch',
