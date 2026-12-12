@@ -221,3 +221,32 @@ describe('portal nginx.conf: isolation-free routes', () => {
     expect(header(nginxConf, 'Cross-Origin-Embedder-Policy')).toBe('require-corp');
   });
 });
+
+describe('portal nginx.conf: shared API routing', () => {
+  it('resolves the API only when a request arrives and returns a JSON service error if it is absent', () => {
+    const lines = activeLines(nginxConf);
+
+    expect(lines).toContain('resolver 127.0.0.11 valid=30s ipv6=off;');
+    expect(lines).toContain('set $api_upstream virki-api:3000;');
+    expect(lines).toContain('proxy_pass http://$api_upstream;');
+    expect(lines).toContain('error_page 502 503 504 =503 @api_unavailable;');
+    expect(lines).toContain('default_type application/json;');
+    expect(lines).toContain(
+      `return 503 '{"error":{"code":"API_UNAVAILABLE","message":"Server tools are temporarily unavailable."}}';`,
+    );
+  });
+
+  it("passes the API's own JSON errors through and maps only nginx's own failures to API_UNAVAILABLE", () => {
+    // With proxy_intercept_errors on, the API's 504 TIMEOUT / 502 UPSTREAM_ERROR answers were replaced by
+    // "Server tools are temporarily unavailable". Without it, error_page only covers errors nginx itself
+    // generates (virki-api unreachable or not resolvable), which is exactly when API_UNAVAILABLE is true.
+    // The block ends at a brace on its own line; `${BASE_URL_REGEX}` inside it also contains braces.
+    const apiLocation = /location ~ \S*\/api\/ \{\n([\s\S]*?)\n\s*\}\n/.exec(nginxConf)?.[1];
+    expect(apiLocation).toBeDefined();
+    const apiLines = activeLines(apiLocation ?? '');
+
+    expect(apiLines.filter((line) => line.startsWith('proxy_intercept_errors'))).not.toContain('proxy_intercept_errors on;');
+    expect(apiLines).toContain('error_page 502 503 504 =503 @api_unavailable;');
+  });
+
+});

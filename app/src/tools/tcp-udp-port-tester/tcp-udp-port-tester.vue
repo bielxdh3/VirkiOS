@@ -1,270 +1,77 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
-import { useNetworkUtilsConfig } from '../network-utils/network-utils-config';
+import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api';
 
 const { t } = useI18n();
 
-const { serverHost: wsUrl, hasFixedConfig } = useNetworkUtilsConfig({
-  urlStorageKey: 'tcp-udp-port-tester:ws',
-  authStorageKey: 'tcp-udp-port-tester:auth',
-  defaultUrl: 'ws://localhost:8080',
-});
-const socket = ref<WebSocket | null>(null);
-const isConnected = ref(false);
-const logs = ref<string[]>([]);
+interface PortCheckResult {
+  host: string;
+  port: number;
+  open: boolean;
+  status: 'open' | 'closed' | 'timeout';
+}
 
 const targetHost = useQueryParamOrStorage({
   name: 'target',
-  storageName: 'tcp-udp-port-tester:t',
-  defaultValue: 'localhost',
+  storageName: 'tcp-port-tester:target',
+  defaultValue: 'example.com',
 });
-const targetPort = useQueryParamOrStorage({ name: 'port', storageName: 'tcp-udp-port-tester:p', defaultValue: 9000 });
-const protocol = useQueryParamOrStorage({ name: 'proto', storageName: 'tcp-udp-port-tester:o', defaultValue: 'tcp' });
+const targetPort = useQueryParamOrStorage({ name: 'port', storageName: 'tcp-port-tester:port', defaultValue: 443 });
+const loading = ref(false);
+const error = ref('');
+const result = ref<PortCheckResult | null>(null);
 
-const protocolOptions = [
-  { label: t('tools.tcp-udp-port-tester.texts.label-tcp'), value: 'tcp' },
-  { label: t('tools.tcp-udp-port-tester.texts.label-udp'), value: 'udp' },
-];
-
-const textPayload = useQueryParamOrStorage({ name: 'text', storageName: 'tcp-udp-port-tester:e', defaultValue: '' });
-const hexPayload = useQueryParamOrStorage({ name: 'hex', storageName: 'tcp-udp-port-tester:h', defaultValue: '' });
-
-function connect() {
-  if (socket.value && isConnected.value) {
-    addLog(t('tools.tcp-udp-port-tester.texts.already-connected'));
-    return;
-  }
-
-  socket.value = new WebSocket(wsUrl.value);
-  socket.value.binaryType = 'arraybuffer';
-
-  socket.value.onopen = () => {
-    isConnected.value = true;
-    addLog(t('tools.tcp-udp-port-tester.texts.connected-to-websocket-bridge'));
-  };
-
-  socket.value.onmessage = (event) => {
-    try {
-      const json = JSON.parse(event.data);
-      if (json.error) {
-        addLog(`${t('tools.tcp-udp-port-tester.texts.error')} ${json.error}`);
-      } else if (json.end) {
-        addLog(`${t('tools.tcp-udp-port-tester.texts.end')} ${json.end}`);
-      }
-    } catch {
-      if (typeof event.data === 'string') {
-        addLog(`${t('tools.tcp-udp-port-tester.texts.text')} ${event.data}`);
-      } else {
-        const buffer = new Uint8Array(event.data);
-        addLog(
-          `${t('tools.tcp-udp-port-tester.texts.binary')} ${Array.from(buffer)
-            .map((b) => b.toString(16).padStart(2, '0'))
-            .join(' ')}`,
-        );
-        try {
-          addLog(`${t('tools.tcp-udp-port-tester.texts.text')} ${new TextDecoder().decode(buffer)}`);
-        } catch {}
-      }
-    }
-  };
-
-  socket.value.onclose = () => {
-    isConnected.value = false;
-    addLog(t('tools.tcp-udp-port-tester.texts.disconnected'));
-  };
-}
-
-function disconnect() {
-  if (!socket.value) {
-    addLog(t('tools.tcp-udp-port-tester.texts.no-active-connection'));
-    return;
-  }
-
-  addLog(t('tools.tcp-udp-port-tester.texts.disconnecting'));
-  socket.value.close();
-  socket.value = null;
-  isConnected.value = false;
-}
-
-function configureTarget() {
-  if (socket.value && isConnected.value) {
-    const config = {
-      type: 'config',
-      protocol: protocol.value,
+async function checkPort() {
+  loading.value = true;
+  error.value = '';
+  result.value = null;
+  try {
+    result.value = await postServerApi<PortCheckResult>('ports/check', {
       host: targetHost.value,
-      port: targetPort.value,
-    };
-    socket.value.send(JSON.stringify(config));
-    addLog(
-      `${t('tools.tcp-udp-port-tester.texts.configured')} ${protocol.value.toUpperCase()} → ${targetHost.value}:${targetPort.value}`,
-    );
+      port: Number(targetPort.value),
+    });
+  } catch (err) {
+    error.value = serverApiErrorMessage(err, t);
+  } finally {
+    loading.value = false;
   }
 }
-
-function sendText() {
-  if (socket.value && isConnected.value && textPayload.value.trim() !== '') {
-    socket.value.send(
-      JSON.stringify({ type: 'send', payload: textPayload.value.replace(/\\n/g, '\n').replace(/\\r/g, '\r') }),
-    );
-    addLog(`${t('tools.tcp-udp-port-tester.texts.sent-text')} ${textPayload.value}`);
-  }
-}
-
-function sendHex() {
-  if (socket.value && isConnected.value) {
-    const buffer = hexStringToBytes(hexPayload.value);
-    socket.value.send(JSON.stringify({ type: 'send', payload: buffer }));
-    addLog(`${t('tools.tcp-udp-port-tester.texts.sent-hex')} ${hexPayload.value}`);
-  }
-}
-
-function hexStringToBytes(hex: string): number[] {
-  return hex.match(/.{1,2}/g)?.map((byte) => Number.parseInt(byte, 16)) ?? [];
-}
-
-function clearLogs() {
-  logs.value = [];
-}
-
-const logsRef = ref<HTMLDivElement | null>(null);
-
-function addLog(entry: string) {
-  logs.value.push(entry);
-  nextTick(() => {
-    if (logsRef.value) {
-      logsRef.value.scrollTop = logsRef.value.scrollHeight;
-    }
-  });
-}
-
-onMounted(() => connect());
-onBeforeUnmount(() => {
-  if (socket.value) {
-    socket.value.close();
-  }
-});
 </script>
 
 <template>
   <div>
-    <div mb-1>
-      <details mb-2 v-if="!hasFixedConfig">
-        <summary mb-1>
-          ⚠ {{ t('tools.external-self-hosted-required') }} ⚠ -
-          {{ t('tools.tcp-udp-port-tester.texts.tag-websocket-tcp-udp-bridge-configuration') }}
-        </summary>
-        <c-input-text
-          v-model:value="wsUrl"
-          :label="t('tools.tcp-udp-port-tester.texts.label-websocket-tcp-udp-bridge-url')"
-          label-position="left"
-          :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-websocket-url')"
-          mb-1
+    <n-alert type="info" mb-2>{{ t('tools.tcp-udp-port-tester.texts.public-only') }}</n-alert>
+    <n-form label-placement="left" label-width="auto" mb-2>
+      <n-form-item :label="t('tools.tcp-udp-port-tester.texts.label-target')">
+        <n-input
+          v-model:value="targetHost"
+          :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-target-ip')"
+          autocomplete="url"
+          mr-1
         />
-        <n-p mb-1>
-          {{
-            t(
-              'tools.tcp-udp-port-tester.texts.tag-to-use-this-tool-you-need-to-host-a-websocket-tcp-udp-bridge-based-on',
-            )
-          }}<c-link
-            target="_blank"
-            href="https://github.com/sharevb/ws-tcp-udp-bridge?tab=readme-ov-file#running-with-it-tools"
-          >
-            {{ t('tools.tcp-udp-port-tester.texts.tag-https-github-com-sharevb-ws-tcp-udp-bridge') }}
-          </c-link>
-        </n-p>
+        <n-input-number
+          v-model:value="targetPort"
+          :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-port')"
+          :min="1"
+          :max="65535"
+          mr-1
+        />
+        <n-button type="primary" :loading="loading" :disabled="!targetHost" @click="checkPort">
+          {{ t('tools.tcp-udp-port-tester.texts.tag-check-port') }}
+        </n-button>
+      </n-form-item>
+    </n-form>
 
-        <n-space justify="center">
-          <n-button type="primary" :disabled="isConnected" @click="connect">
-            {{ t('tools.tcp-udp-port-tester.texts.tag-connect') }}
-          </n-button>
-          <n-button type="error" :disabled="!isConnected" @click="disconnect">
-            {{ t('tools.tcp-udp-port-tester.texts.tag-disconnect') }}
-          </n-button>
-        </n-space>
-      </details>
+    <n-alert v-if="error" type="error" mb-2>{{ error }}</n-alert>
 
-      <n-space justify="center">
-        <n-tag :type="isConnected ? 'success' : 'error'">
-          {{
-            isConnected
-              ? t('tools.tcp-udp-port-tester.text.connected')
-              : t('tools.tcp-udp-port-tester.text.disconnected')
-          }}
+    <n-card v-if="result" :title="t('tools.tcp-udp-port-tester.texts.title-result')">
+      <n-space justify="center" mb-2>
+        <n-tag :type="result.open ? 'success' : result.status === 'timeout' ? 'warning' : 'error'">
+          {{ t(`tools.tcp-udp-port-tester.texts.status-${result.status}`) }}
         </n-tag>
       </n-space>
-    </div>
-
-    <n-form-item :label="t('tools.tcp-udp-port-tester.texts.label-target')" label-placement="left">
-      <n-input
-        v-model:value="targetHost"
-        :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-target-ip')"
-        mr-1
-      />
-      <n-input-number
-        v-model:value="targetPort"
-        :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-port')"
-        style="width: 250px"
-        mr-1
-      />
-
-      <n-select
-        v-model:value="protocol"
-        :options="protocolOptions"
-        :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-protocol')"
-        style="width: 250px"
-        mr-1
-      />
-      <n-button type="primary" :disabled="!isConnected" @click="configureTarget">
-        {{ t('tools.tcp-udp-port-tester.texts.tag-apply-configuration') }}
-      </n-button>
-    </n-form-item>
-
-    <n-card :title="t('tools.tcp-udp-port-tester.texts.title-logs')" mb-1>
-      <n-space justify="center" mb-1>
-        <n-button @click="clearLogs">
-          {{ t('tools.tcp-udp-port-tester.texts.tag-clear-logs') }}
-        </n-button>
-      </n-space>
-      <div ref="logsRef" style="font-size: 0.8em; height: 250px; overflow-y: scroll">
-        <pre v-for="(msg, idx) in logs" :key="idx" style="white-space: pre-wrap">{{ msg }}</pre>
-      </div>
-    </n-card>
-
-    <n-card :title="t('tools.tcp-udp-port-tester.texts.title-payload-builder')" mb-1>
-      <n-form-item
-        :label="t('tools.tcp-udp-port-tester.texts.label-send-text-payload-can-add-r-n')"
-        label-placement="left"
-      >
-        <n-input
-          v-model:value="textPayload"
-          :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-text-payload')"
-          mr-1
-        />
-        <n-button :disabled="!isConnected" @click="sendText">
-          {{ t('tools.tcp-udp-port-tester.texts.tag-send') }}
-        </n-button>
-      </n-form-item>
-
-      <n-form-item :label="t('tools.tcp-udp-port-tester.texts.label-send-hex-payload')" label-placement="left">
-        <n-input
-          v-model:value="hexPayload"
-          :placeholder="t('tools.tcp-udp-port-tester.texts.placeholder-hex-payload-e-g-48656c6c6f')"
-          mr-1
-        />
-        <n-button :disabled="!isConnected" @click="sendHex">
-          {{ t('tools.tcp-udp-port-tester.texts.tag-send') }}
-        </n-button>
-      </n-form-item>
+      <input-copyable :label="t('tools.tcp-udp-port-tester.texts.label-target')" :value="`${result.host}:${result.port}`" />
     </n-card>
   </div>
 </template>
-
-<style scoped>
-.log {
-  margin-top: 20px;
-  background: #f4f4f4;
-  padding: 10px;
-  border-radius: 6px;
-}
-</style>

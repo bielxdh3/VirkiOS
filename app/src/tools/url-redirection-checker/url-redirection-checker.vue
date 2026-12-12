@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { useNetworkUtilsConfig } from '@/tools/network-utils/network-utils-config';
-import { expandCidr } from 'cidr-tools';
-import { Base64 } from 'js-base64';
+import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api';
 
 const { t } = useI18n();
 
@@ -24,12 +22,8 @@ export interface RedirectChain {
   hop_count: number;
   chain: Hop[];
   warnings: string[];
+  https_fallback?: boolean;
 }
-
-const { serverHost, serverAuth, hasFixedConfig } = useNetworkUtilsConfig({
-  urlStorageKey: 'ping:url',
-  authStorageKey: 'ping:auth',
-});
 
 const url = ref('');
 const method = ref<'GET' | 'HEAD'>('GET');
@@ -37,6 +31,7 @@ const userAgent = ref('Mozilla/5.0 (Copilot Redirect Checker)');
 const previewBytes = ref(512);
 const includeBody = ref(false);
 const maxHops = ref(10);
+const includeBodyLabelId = useId();
 
 const loading = ref(false);
 const error = ref<string | null>(null);
@@ -48,33 +43,16 @@ async function runRedirectChain() {
   loading.value = true;
 
   try {
-    const params = new URLSearchParams({
+    result.value = await postServerApi<RedirectChain>('redirects', {
       url: url.value,
       method: method.value,
       user_agent: userAgent.value,
-      preview_bytes: previewBytes.value.toString(),
-      include_body: includeBody.value.toString(),
-      max_hops: maxHops.value.toString(),
+      preview_bytes: previewBytes.value,
+      include_body: includeBody.value,
+      max_hops: maxHops.value,
     });
-
-    const res = await fetch(
-      `${serverHost.value}/redirect-chain?${params.toString()}`,
-      serverAuth.value
-        ? {
-            method: 'GET',
-            headers: { Authorization: `Basic ${Base64.encode(serverAuth.value)}` },
-          }
-        : undefined,
-    );
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(data.detail || 'Unknown error');
-    }
-
-    result.value = await res.json();
-  } catch (err: any) {
-    error.value = err.toString();
+  } catch (err) {
+    error.value = serverApiErrorMessage(err, t);
   } finally {
     loading.value = false;
   }
@@ -83,37 +61,6 @@ async function runRedirectChain() {
 
 <template>
   <div>
-    <details v-if="!hasFixedConfig" mb-2>
-      <summary>
-        ⚠ {{ t('tools.external-self-hosted-required') }} ⚠ -
-        {{ t('tools.https-tester.texts.tag-network-utilities-service-configuration-self-hosted') }}
-      </summary>
-      <n-card>
-        <NFormItem :label="t('tools.https-tester.texts.label-network-utilities-service-url')" label-placement="top">
-          <NInput
-            v-model:value="serverHost"
-            :placeholder="t('tools.https-tester.texts.placeholder-http-localhost-3000')"
-          />
-        </NFormItem>
-        <NFormItem
-          :label="t('tools.https-tester.texts.label-basic-authentication')"
-          label-placement="left"
-          label-width="auto"
-        >
-          <NInput
-            v-model:value="serverAuth"
-            :placeholder="t('tools.https-tester.texts.placeholder-username-password')"
-          />
-        </NFormItem>
-        <n-p
-          >{{ t('tools.https-tester.texts.tag-you-must-self-host-network-utilities-service-see') }}
-          <c-link href="https://github.com/sharevb/network-utils-ws#running-in-docker" target="_blank"
-            >{{ t('tools.https-tester.texts.tag-network-utilities-service-docker-install') }}
-          </c-link>
-        </n-p>
-      </n-card>
-    </details>
-
     <n-form label-placement="left" label-width="100px" mb-2>
       <n-form-item :label="t('tools.url-redirection-checker.texts.label-url')">
         <n-input
@@ -137,18 +84,20 @@ async function runRedirectChain() {
       </n-form-item>
 
       <n-form-item :label="t('tools.url-redirection-checker.texts.label-max-hops')">
-        <n-input-number v-model:value="maxHops" :min="1" :max="50" />
+        <n-input-number v-model:value="maxHops" :min="1" :max="10" />
       </n-form-item>
 
-      <n-space justify="center">
-        <n-form-item :label="t('tools.url-redirection-checker.texts.label-include-body-preview')" label-width="auto">
-          <n-switch v-model:value="includeBody" />
-        </n-form-item>
+      <div flex flex-wrap items-center justify-center gap-x-6 gap-y-2>
+        <!-- Own row instead of an n-form-item label: the fixed label box let long (pt) text run under the switch. -->
+        <div flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0 mb-6>
+          <span :id="includeBodyLabelId" min-w-0>{{ t('tools.url-redirection-checker.texts.label-include-body-preview') }}</span>
+          <n-switch v-model:value="includeBody" :aria-labelledby="includeBodyLabelId" flex-shrink-0 />
+        </div>
 
-        <n-form-item v-if="includeBody" :label="t('tools.url-redirection-checker.texts.label-preview-bytes')" ml-3>
-          <n-input-number v-model:value="previewBytes" :min="0" :max="50000" />
+        <n-form-item v-if="includeBody" :label="t('tools.url-redirection-checker.texts.label-preview-bytes')">
+          <n-input-number v-model:value="previewBytes" :min="0" :max="4096" />
         </n-form-item>
-      </n-space>
+      </div>
     </n-form>
 
     <n-space justify="center" mb-2>
@@ -163,13 +112,14 @@ async function runRedirectChain() {
 
     <!-- Warnings -->
     <n-alert
-      v-if="result?.warnings?.length"
+      v-if="result?.https_fallback || result?.warnings?.length"
       type="warning"
       :title="t('tools.url-redirection-checker.texts.title-warnings')"
       mb-2
     >
       <ul>
-        <li v-for="w in result.warnings" :key="w">{{ w }}</li>
+        <li v-if="result?.https_fallback">{{ t('tools.url-redirection-checker.texts.warning-https-fallback') }}</li>
+        <li v-for="w in result?.warnings ?? []" :key="w">{{ w }}</li>
       </ul>
     </n-alert>
 
@@ -197,63 +147,66 @@ async function runRedirectChain() {
     </c-card>
 
     <c-card :title="t('tools.url-redirection-checker.texts.title-redirect-chain')" v-if="result" mb-2>
-      <n-table :bordered="true">
-        <thead>
-          <tr>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-url') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-status') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-duration') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-redirect') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-location') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <template v-for="hop in result.chain" :key="hop.index">
+      <!-- Only the table scrolls sideways on narrow screens, not the whole tool. -->
+      <div overflow-x-auto max-w-full>
+        <n-table :bordered="true">
+          <thead>
             <tr>
-              <td>{{ hop.index }}</td>
-              <td>{{ hop.url }}</td>
-              <td>
-                <n-tag
-                  :type="
-                    hop.status_code >= 400
-                      ? 'error'
-                      : hop.status_code >= 300 && hop.status_code < 400
-                        ? 'warning'
-                        : 'success'
-                  "
-                >
-                  {{ hop.status_code }}
-                </n-tag>
-              </td>
-              <td>{{ hop.duration_ms }} ms</td>
-              <td>{{ hop.is_redirect ? 'Yes' : 'No' }}</td>
-              <td>{{ hop.location || '-' }}</td>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-url') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-status') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-duration') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-redirect') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-location') }}</th>
             </tr>
-            <tr>
-              <td colspan="6">
-                <details>
-                  <summary>{{ t('tools.url-redirection-checker.texts.tag-headers-body-preview') }}</summary>
-                  <textarea-copyable
-                    v-if="hop.headers"
-                    word-wrap
-                    :value="JSON.stringify(hop.headers, null, 2)"
-                    language="json"
-                    mb-1
-                  />
-                  <textarea-copyable v-if="hop.body_preview" word-wrap :value="hop.body_preview" mb-1 />
-                  <span v-else>{{ t('tools.url-redirection-checker.texts.tag-') }}</span>
-                  <n-space justify="center">
-                    <n-tag v-if="hop.body_truncated" type="warning">{{
-                      t('tools.url-redirection-checker.texts.tag-truncated')
-                    }}</n-tag>
-                  </n-space>
-                </details>
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </n-table>
+          </thead>
+          <tbody>
+            <template v-for="hop in result.chain" :key="hop.index">
+              <tr>
+                <td>{{ hop.index }}</td>
+                <td>{{ hop.url }}</td>
+                <td>
+                  <n-tag
+                    :type="
+                      hop.status_code >= 400
+                        ? 'error'
+                        : hop.status_code >= 300 && hop.status_code < 400
+                          ? 'warning'
+                          : 'success'
+                    "
+                  >
+                    {{ hop.status_code }}
+                  </n-tag>
+                </td>
+                <td>{{ hop.duration_ms }} ms</td>
+                <td>{{ t(hop.is_redirect ? 'tools.url-redirection-checker.texts.label-yes' : 'tools.url-redirection-checker.texts.label-no') }}</td>
+                <td>{{ hop.location || '-' }}</td>
+              </tr>
+              <tr>
+                <td colspan="6">
+                  <details>
+                    <summary>{{ t('tools.url-redirection-checker.texts.tag-headers-body-preview') }}</summary>
+                    <textarea-copyable
+                      v-if="hop.headers"
+                      word-wrap
+                      :value="JSON.stringify(hop.headers, null, 2)"
+                      language="json"
+                      mb-1
+                    />
+                    <textarea-copyable v-if="hop.body_preview" word-wrap :value="hop.body_preview" mb-1 />
+                    <span v-else>{{ t('tools.url-redirection-checker.texts.tag-') }}</span>
+                    <n-space justify="center">
+                      <n-tag v-if="hop.body_truncated" type="warning">{{
+                        t('tools.url-redirection-checker.texts.tag-truncated')
+                      }}</n-tag>
+                    </n-space>
+                  </details>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </n-table>
+      </div>
     </c-card>
   </div>
 </template>

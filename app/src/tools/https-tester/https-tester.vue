@@ -1,45 +1,19 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
-import { useNetworkUtilsConfig } from '@/tools/network-utils/network-utils-config';
-import { Base64 } from 'js-base64';
-
-const { serverHost, serverAuth, hasFixedConfig } = useNetworkUtilsConfig({
-  urlStorageKey: 'https-tester:url',
-  authStorageKey: 'https-tester:auth',
-});
+import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api';
 
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-async function api(path: string, params: Record<string, string | number | boolean> = {}) {
+async function api<T>(route: string, body: unknown): Promise<T | undefined> {
   error.value = null;
   loading.value = true;
 
   try {
-    const pathParams = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => pathParams.append(k, v?.toString() || ''));
-
-    const url = `${serverHost.value}${path}?${pathParams.toString()}`;
-
-    const response = await fetch(
-      url,
-      serverAuth.value
-        ? {
-            method: 'GET',
-            headers: { Authorization: `Basic ${Base64.encode(serverAuth.value)}` },
-          }
-        : undefined,
-    );
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(text || 'Server error');
-    }
-
-    return await response.json();
-  } catch (err: any) {
-    error.value = err.toString();
+    return await postServerApi<T>(route, body);
+  } catch (err) {
+    error.value = serverApiErrorMessage(err, t);
   } finally {
     loading.value = false;
   }
@@ -75,6 +49,7 @@ interface RedirectCheckResult {
   ok: boolean;
   http_url: string;
   redirected: boolean;
+  https_fallback?: boolean;
   final_url?: string | null;
   status_code?: number | null;
   redirect_chain?: { status_code: number; url: string; headers: Record<string, string> }[] | null;
@@ -109,18 +84,18 @@ const redirectResult = ref<RedirectCheckResult | null>(null);
 
 // -------------------- Actions --------------------
 async function runCertificate() {
-  certResult.value = await api('/check-certificate', {
+  certResult.value = (await api<CertificateCheckResult>('https/certificate', {
     host: certHost.value,
     port: certPort.value,
-  });
+  })) ?? null;
 }
 
 async function runHsts() {
-  hstsResult.value = await api('/check-hsts', { url: hstsUrl.value });
+  hstsResult.value = (await api<HSTSCheckResult>('https/hsts', { url: hstsUrl.value })) ?? null;
 }
 
 async function runRedirect() {
-  redirectResult.value = await api('/check-redirect', { domain: redirectDomain.value });
+  redirectResult.value = (await api<RedirectCheckResult>('https/redirect', { domain: redirectDomain.value })) ?? null;
 }
 
 const labelProps = {
@@ -131,37 +106,6 @@ const labelProps = {
 
 <template>
   <div>
-    <details v-if="!hasFixedConfig" mb-2>
-      <summary>
-        ⚠ {{ t('tools.external-self-hosted-required') }} ⚠ -
-        {{ t('tools.https-tester.texts.tag-network-utilities-service-configuration-self-hosted') }}
-      </summary>
-      <n-card>
-        <NFormItem :label="t('tools.https-tester.texts.label-network-utilities-service-url')" label-placement="top">
-          <NInput
-            v-model:value="serverHost"
-            :placeholder="t('tools.https-tester.texts.placeholder-http-localhost-3000')"
-          />
-        </NFormItem>
-        <NFormItem
-          :label="t('tools.https-tester.texts.label-basic-authentication')"
-          label-placement="left"
-          label-width="auto"
-        >
-          <NInput
-            v-model:value="serverAuth"
-            :placeholder="t('tools.https-tester.texts.placeholder-username-password')"
-          />
-        </NFormItem>
-        <n-p
-          >{{ t('tools.https-tester.texts.tag-you-must-self-host-network-utilities-service-see')
-          }}<c-link href="https://github.com/sharevb/network-utils-ws#running-in-docker" target="_blank">{{
-            t('tools.https-tester.texts.tag-network-utilities-service-docker-install')
-          }}</c-link>
-        </n-p>
-      </n-card>
-    </details>
-
     <n-tabs type="line" animated>
       <n-tab-pane name="cert" :tab="t('tools.https-tester.texts.tab-certificate')">
         <c-input-text
@@ -290,7 +234,7 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-hsts-present')"
             v-bind="labelProps"
-            :value="hstsResult.hsts_present ? 'Yes' : 'No'"
+            :value="hstsResult.hsts_present ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
@@ -305,14 +249,14 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-inc-subdomains')"
             v-bind="labelProps"
-            :value="hstsResult.include_subdomains ? 'Yes' : 'No'"
+            :value="hstsResult.include_subdomains ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
           <input-copyable
             :label="t('tools.https-tester.texts.label-preload')"
             v-bind="labelProps"
-            :value="hstsResult.preload ? 'Yes' : 'No'"
+            :value="hstsResult.preload ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
@@ -365,10 +309,14 @@ const labelProps = {
             mb-1
           />
 
+          <n-alert v-if="redirectResult.https_fallback" type="warning" :bordered="false" show-icon mb-1>
+            {{ t('tools.https-tester.texts.warning-https-fallback') }}
+          </n-alert>
+
           <input-copyable
             :label="t('tools.https-tester.texts.label-redirected')"
             v-bind="labelProps"
-            :value="redirectResult.redirected ? 'Yes' : 'No'"
+            :value="redirectResult.redirected ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
