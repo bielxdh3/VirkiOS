@@ -171,31 +171,34 @@ async function runPingBatch() {
 
     <NDivider />
 
-    <NTable v-if="results.length">
-      <thead>
-        <tr>
-          <th>{{ t('tools.ping.texts.tag-target') }}</th>
-          <th>{{ t('tools.ping.texts.tag-ip') }}</th>
-          <th>{{ t('tools.ping.texts.tag-status') }}</th>
-          <th>{{ t('tools.ping.texts.tag-avg-rtt-ms') }}</th>
-          <th>{{ t('tools.ping.texts.tag-packet-loss') }}</th>
-          <th>{{ t('tools.ping.texts.tag-error') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in results" :key="r.target">
-          <td>{{ r.target }}</td>
-          <td>{{ r.ip ?? '-' }}</td>
-          <td>
-            <NTag :type="r.reachable ? 'success' : 'error'">
-              {{ r.reachable ? t('tools.ping.texts.tag-reachable') : t('tools.ping.texts.tag-unreachable') }}
-            </NTag>
-          </td>
-          <td>{{ r.avg_rtt_ms ?? '-' }}</td>
-          <td>{{ r.packet_loss ?? '-' }}</td>
-          <td>{{ r.error ?? '-' }}</td>
-        </tr>
-      </tbody>
-    </NTable>
+    <!-- Only the table scrolls sideways on narrow screens, not the whole tool. -->
+    <div v-if="results.length" overflow-x-auto max-w-full>
+      <NTable>
+        <thead>
+          <tr>
+            <th>{{ t('tools.ping.texts.tag-target') }}</th>
+            <th>{{ t('tools.ping.texts.tag-ip') }}</th>
+            <th>{{ t('tools.ping.texts.tag-status') }}</th>
+            <th>{{ t('tools.ping.texts.tag-avg-rtt-ms') }}</th>
+            <th>{{ t('tools.ping.texts.tag-packet-loss') }}</th>
+            <th>{{ t('tools.ping.texts.tag-error') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in results" :key="r.target">
+            <td>{{ r.target }}</td>
+            <td>{{ r.ip ?? '-' }}</td>
+            <td>
+              <NTag :type="r.reachable ? 'success' : 'error'">
+                {{ r.reachable ? t('tools.ping.texts.tag-reachable') : t('tools.ping.texts.tag-unreachable') }}
+              </NTag>
+            </td>
+            <td>{{ r.avg_rtt_ms ?? '-' }}</td>
+            <td>{{ r.packet_loss ?? '-' }}</td>
+            <td>{{ r.error ?? '-' }}</td>
+          </tr>
+        </tbody>
+      </NTable>
+    </div>
   </div>
 </template>

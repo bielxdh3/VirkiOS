@@ -92,28 +92,31 @@ function downloadCsv() {
             {{ t('tools.short-urls-expander.texts.tag-download-resuls-as-csv') }}
           </NButton>
         </n-space>
-        <n-table>
-          <thead>
-            <tr>
-              <th width="30%">{{ t('tools.short-urls-expander.texts.tag-short-url') }}</th>
-              <th width="45%">{{ t('tools.short-urls-expander.texts.tag-expanded-url') }}</th>
-              <th>{{ t('tools.short-urls-expander.texts.tag-link') }}</th>
-              <th>{{ t('tools.short-urls-expander.texts.tag-status') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(url, index) of results" :key="index">
-              <td>{{ url.short }}</td>
-              <td><input-copyable :value="url.expanded ?? ''" /></td>
-              <td>
-                <n-a v-if="url.expanded" :href="url.expanded" target="_blank" rel="noopener noreferrer">
-                  {{ t('tools.short-urls-expander.texts.tag-open-url') }}
-                </n-a>
-              </td>
-              <td :style="{ color: url.ok ? 'green' : 'red' }">{{ url.status }}</td>
-            </tr>
-          </tbody>
-        </n-table>
+        <!-- Only the table scrolls sideways on narrow screens, not the whole tool. -->
+        <div overflow-x-auto max-w-full>
+          <n-table>
+            <thead>
+              <tr>
+                <th width="30%">{{ t('tools.short-urls-expander.texts.tag-short-url') }}</th>
+                <th width="45%">{{ t('tools.short-urls-expander.texts.tag-expanded-url') }}</th>
+                <th>{{ t('tools.short-urls-expander.texts.tag-link') }}</th>
+                <th>{{ t('tools.short-urls-expander.texts.tag-status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(url, index) of results" :key="index">
+                <td>{{ url.short }}</td>
+                <td><input-copyable :value="url.expanded ?? ''" /></td>
+                <td>
+                  <n-a v-if="url.expanded" :href="url.expanded" target="_blank" rel="noopener noreferrer">
+                    {{ t('tools.short-urls-expander.texts.tag-open-url') }}
+                  </n-a>
+                </td>
+                <td :style="{ color: url.ok ? 'green' : 'red' }">{{ url.status }}</td>
+              </tr>
+            </tbody>
+          </n-table>
+        </div>
       </c-card>
 
       <NAlert v-if="error" type="error">{{ error }}</NAlert>

@@ -147,63 +147,66 @@ async function runRedirectChain() {
     </c-card>
 
     <c-card :title="t('tools.url-redirection-checker.texts.title-redirect-chain')" v-if="result" mb-2>
-      <n-table :bordered="true">
-        <thead>
-          <tr>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-url') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-status') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-duration') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-redirect') }}</th>
-            <th>{{ t('tools.url-redirection-checker.texts.tag-location') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <template v-for="hop in result.chain" :key="hop.index">
+      <!-- Only the table scrolls sideways on narrow screens, not the whole tool. -->
+      <div overflow-x-auto max-w-full>
+        <n-table :bordered="true">
+          <thead>
             <tr>
-              <td>{{ hop.index }}</td>
-              <td>{{ hop.url }}</td>
-              <td>
-                <n-tag
-                  :type="
-                    hop.status_code >= 400
-                      ? 'error'
-                      : hop.status_code >= 300 && hop.status_code < 400
-                        ? 'warning'
-                        : 'success'
-                  "
-                >
-                  {{ hop.status_code }}
-                </n-tag>
-              </td>
-              <td>{{ hop.duration_ms }} ms</td>
-              <td>{{ t(hop.is_redirect ? 'tools.url-redirection-checker.texts.label-yes' : 'tools.url-redirection-checker.texts.label-no') }}</td>
-              <td>{{ hop.location || '-' }}</td>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-url') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-status') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-duration') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-redirect') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-location') }}</th>
             </tr>
-            <tr>
-              <td colspan="6">
-                <details>
-                  <summary>{{ t('tools.url-redirection-checker.texts.tag-headers-body-preview') }}</summary>
-                  <textarea-copyable
-                    v-if="hop.headers"
-                    word-wrap
-                    :value="JSON.stringify(hop.headers, null, 2)"
-                    language="json"
-                    mb-1
-                  />
-                  <textarea-copyable v-if="hop.body_preview" word-wrap :value="hop.body_preview" mb-1 />
-                  <span v-else>{{ t('tools.url-redirection-checker.texts.tag-') }}</span>
-                  <n-space justify="center">
-                    <n-tag v-if="hop.body_truncated" type="warning">{{
-                      t('tools.url-redirection-checker.texts.tag-truncated')
-                    }}</n-tag>
-                  </n-space>
-                </details>
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </n-table>
+          </thead>
+          <tbody>
+            <template v-for="hop in result.chain" :key="hop.index">
+              <tr>
+                <td>{{ hop.index }}</td>
+                <td>{{ hop.url }}</td>
+                <td>
+                  <n-tag
+                    :type="
+                      hop.status_code >= 400
+                        ? 'error'
+                        : hop.status_code >= 300 && hop.status_code < 400
+                          ? 'warning'
+                          : 'success'
+                    "
+                  >
+                    {{ hop.status_code }}
+                  </n-tag>
+                </td>
+                <td>{{ hop.duration_ms }} ms</td>
+                <td>{{ t(hop.is_redirect ? 'tools.url-redirection-checker.texts.label-yes' : 'tools.url-redirection-checker.texts.label-no') }}</td>
+                <td>{{ hop.location || '-' }}</td>
+              </tr>
+              <tr>
+                <td colspan="6">
+                  <details>
+                    <summary>{{ t('tools.url-redirection-checker.texts.tag-headers-body-preview') }}</summary>
+                    <textarea-copyable
+                      v-if="hop.headers"
+                      word-wrap
+                      :value="JSON.stringify(hop.headers, null, 2)"
+                      language="json"
+                      mb-1
+                    />
+                    <textarea-copyable v-if="hop.body_preview" word-wrap :value="hop.body_preview" mb-1 />
+                    <span v-else>{{ t('tools.url-redirection-checker.texts.tag-') }}</span>
+                    <n-space justify="center">
+                      <n-tag v-if="hop.body_truncated" type="warning">{{
+                        t('tools.url-redirection-checker.texts.tag-truncated')
+                      }}</n-tag>
+                    </n-space>
+                  </details>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </n-table>
+      </div>
     </c-card>
   </div>
 </template>

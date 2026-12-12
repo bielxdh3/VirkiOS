@@ -97,4 +97,35 @@ describe('short-urls-expander HTTPS fallback', () => {
     expect(wrapper.text()).not.toContain('Expanded');
     wrapper.unmount();
   });
+
+  it('scrolls the results table inside its own wrapper, not the whole tool', async () => {
+    vi.mocked(postServerApi).mockResolvedValueOnce({
+      results: [{ short: 'https://short.example/a', expanded: 'https://example.com/long', ok: true, status: 'expanded' }],
+    });
+    const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false } as never);
+    const wrapper = mount(ShortUrlsExpander, {
+      global: {
+        plugins: [i18n],
+        stubs: {
+          NAlert: SlotStub,
+          NButton: ButtonStub,
+          Table: defineComponent({ setup: (_, { slots }) => () => h('table', slots.default?.()) }),
+          NSpace: SlotStub,
+          A: SlotStub,
+          CCard: SlotStub,
+          CInputText: InputStub,
+          InputCopyable: ValueStub,
+        },
+      },
+    });
+
+    await wrapper.get('textarea').setValue('https://short.example/a');
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    const scroller = wrapper.get('table').element.parentElement;
+    expect(scroller?.hasAttribute('overflow-x-auto')).toBe(true);
+    expect(scroller?.hasAttribute('max-w-full')).toBe(true);
+    wrapper.unmount();
+  });
 });

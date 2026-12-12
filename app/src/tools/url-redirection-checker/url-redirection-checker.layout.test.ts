@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { defineComponent, h } from 'vue';
-import { mount } from '@vue/test-utils';
-import type { postServerApi } from '../_server-api/server-api';
+import { flushPromises, mount } from '@vue/test-utils';
+import { postServerApi } from '../_server-api/server-api';
 import UrlRedirectionChecker from './url-redirection-checker.vue';
 
 vi.mock('../_server-api/server-api', () => ({
@@ -122,6 +122,37 @@ describe('url-redirection-checker layout', () => {
     // Label and switch share a wrapping flex row, so a long label wraps instead of running under the switch.
     expect(label.element.parentElement).toBe(toggle.element.parentElement);
     expect(label.element.parentElement?.hasAttribute('flex-wrap')).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('scrolls the redirect chain table inside its own wrapper, not the whole tool', async () => {
+    vi.mocked(postServerApi).mockResolvedValueOnce({
+      input_url: 'http://example.com/',
+      final_url: 'https://example.com/a-very-long-final-url-that-does-not-fit-on-a-phone-screen',
+      hop_count: 1,
+      warnings: [],
+      chain: [
+        {
+          index: 0,
+          url: 'http://example.com/',
+          status_code: 301,
+          duration_ms: 12,
+          headers: {},
+          is_redirect: true,
+          location: 'https://example.com/a-very-long-final-url-that-does-not-fit-on-a-phone-screen',
+          body_truncated: false,
+        },
+      ],
+    });
+    const wrapper = mountChecker();
+
+    await wrapper.get('input').setValue('http://example.com/');
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+
+    const scroller = wrapper.get('table').element.parentElement;
+    expect(scroller?.hasAttribute('overflow-x-auto')).toBe(true);
+    expect(scroller?.hasAttribute('max-w-full')).toBe(true);
     wrapper.unmount();
   });
 });
