@@ -228,8 +228,9 @@ export async function followRedirectChain(
     }
     const statusCode = Number(response.statusCode) || 0;
     const headers = safeHeaders(response.headers);
+    const rawLocation = typeof response.headers?.location === 'string' ? response.headers.location : null;
     const location = typeof headers.location === 'string' ? headers.location : null;
-    const isRedirect = statusCode >= 300 && statusCode < 400 && Boolean(location);
+    const isRedirect = statusCode >= 300 && statusCode < 400 && Boolean(rawLocation);
     const hop = {
       index: index + 1,
       url: current.href,
@@ -247,7 +248,7 @@ export async function followRedirectChain(
       disposeBody(response.body);
       let next;
       try {
-        next = new URL(location, current);
+        next = new URL(rawLocation, current);
       } catch {
         throw new ServiceError('INVALID_REDIRECT', 'The destination returned an invalid redirect.', 502);
       }

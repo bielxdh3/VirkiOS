@@ -232,6 +232,32 @@ test('uses the address checked by DNS for the outbound request', async () => {
   assert.equal(response.chain[0].status_code, 200);
 });
 
+test('follows the full Location value while limiting only its displayed copy', async () => {
+  const longLocation = `https://next.example/?token=${'a'.repeat(600)}`;
+  const requested = [];
+  const response = await network.followRedirectChain(
+    'https://start.example/',
+    {},
+    {
+      lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+      request: async (url) => {
+        requested.push(url.href);
+        return {
+          statusCode: requested.length === 1 ? 302 : 200,
+          headers: requested.length === 1 ? { location: longLocation } : {},
+          body: Readable.from([]),
+          durationMs: 1,
+        };
+      },
+    },
+  );
+
+  assert.deepEqual(requested, ['https://start.example/', longLocation]);
+  assert.equal(response.final_url, longLocation);
+  assert.equal(response.chain[0].location.length, 512);
+  assert.equal(response.chain[0].headers.location.length, 512);
+});
+
 test('runs ping from PATH and parses the ICMP result', async () => {
   const invocations = [];
   const result = await network.pingTarget('1.1.1.1', 1, 2, {
