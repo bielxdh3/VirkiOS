@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { Readable } from 'node:stream';
 import test from 'node:test';
 import tls from 'node:tls';
@@ -90,6 +93,57 @@ test('retrieves certificate details after strict Node TLS validation stops the h
   assert.deepEqual(result.subject, { CN: 'public.example' });
   assert.deepEqual(result.issuer, { CN: 'test-ca' });
   assert.match(result.error, /TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT/);
+});
+
+test('returns certificate details when OpenSSL receives EOF on stdin', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'virki-openssl-'));
+  const certificatePath = join(directory, 'certificate.pem');
+  const opensslPath = join(directory, 'openssl');
+  const previousPath = process.env.PATH;
+  const previousCertificatePath = process.env.VIRKI_TEST_CERTIFICATE;
+
+  t.after(async () => {
+    if (previousPath === undefined) delete process.env.PATH;
+    else process.env.PATH = previousPath;
+    if (previousCertificatePath === undefined) delete process.env.VIRKI_TEST_CERTIFICATE;
+    else process.env.VIRKI_TEST_CERTIFICATE = previousCertificatePath;
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await writeFile(certificatePath, tls.rootCertificates[0]);
+  await writeFile(
+    opensslPath,
+    '#!/bin/sh\nfor argument in "$@"; do\n  if [ "$argument" = "-ign_eof" ]; then\n    cat "$VIRKI_TEST_CERTIFICATE"\n    exit 0\n  fi\ndone\nexit 1\n',
+    { mode: 0o755 },
+  );
+  await chmod(opensslPath, 0o755);
+  process.env.PATH = `${directory}${delimiter}${previousPath ?? ''}`;
+  process.env.VIRKI_TEST_CERTIFICATE = certificatePath;
+
+  const verificationError = Object.assign(new Error('self-signed certificate'), {
+    code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
+  });
+  const socket = new EventEmitter();
+  socket.getPeerCertificate = () => ({});
+  socket.end = () => {};
+  socket.destroy = () => {};
+  const connect = t.mock.method(tls, 'connect', (options) => {
+    queueMicrotask(() => {
+      assert.equal(options.rejectUnauthorized, true);
+      socket.emit('error', verificationError);
+    });
+    return socket;
+  });
+
+  const result = await network.checkCertificate('public.example', 443, {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+  });
+  assert.equal(connect.mock.calls[0].arguments[0].rejectUnauthorized, true);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT/);
+  assert.ok(result.subject);
+  assert.ok(result.issuer);
+  assert.ok(Array.isArray(result.san));
 });
 
 test('rechecks DNS and refuses a redirect to a private address', async () => {

@@ -361,7 +361,7 @@ function parseOpenSslCertificate(pem) {
 
 function inspectCertificateWithOpenSsl({ address, hostname, port, timeoutMs }) {
   const connectAddress = address.includes(':') ? `[${address}]:${port}` : `${address}:${port}`;
-  const args = ['s_client', '-connect', connectAddress, '-showcerts', '-verify', '10', '-verify_return_error'];
+  const args = ['s_client', '-connect', connectAddress, '-showcerts', '-verify', '10', '-verify_return_error', '-ign_eof'];
   if (net.isIP(hostname)) {
     args.push('-verify_ip', hostname);
   } else {
