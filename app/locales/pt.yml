@@ -6419,7 +6419,7 @@ tools:
       text:
         failed-to-fetch-linkurl-0: Falha ao buscar {0}
         failed-to-fetch-linkurl: Falha ao buscar {0}
-    externalAccess: O portal baixa ate 10 URLs publicas no servidor e retorna um arquivo ou ZIP.
+    externalAccess: O portal baixa até 10 URLs públicas no servidor e retorna um arquivo ou ZIP.
   mic-tester:
     title: Testador de microfone
     description: Reproduza e visualize o som do seu microfone, com um segundo de
@@ -9033,8 +9033,8 @@ tools:
       no-redirect: Sem redirecionamento
       https-fallback: A conexão HTTP expirou; o HTTPS foi verificado diretamente.
       expanded: Expandido
-      blocked: "Bloqueado: o destino nao e publico"
-    externalAccess: O portal envia requisicoes HEAD para URLs publicas e verifica redirecionamentos. Enderecos privados e locais sao bloqueados.
+      blocked: "Bloqueado: o destino não é público"
+    externalAccess: O portal envia requisições HEAD para URLs públicas e verifica redirecionamentos. Endereços privados e locais são bloqueados.
   amortization-calculator:
     title: Calculadora de Amortização
     description: Calcule tabelas de amortização de empréstimos com detalhamento dos
@@ -9520,8 +9520,8 @@ tools:
       tag-0xf8f1-chr: = 0xF8F1 && chr
   tcp-udp-port-tester:
     title: Testador de portas TCP
-    description: Verifique se uma porta TCP publica aceita conexoes.
-    externalAccess: Apenas hosts publicos e as portas TCP listadas sao aceitos. Enderecos locais e privados sao bloqueados.
+    description: Verifique se uma porta TCP pública aceita conexões.
+    externalAccess: Apenas hosts públicos e as portas TCP listadas são aceitos. Endereços locais e privados são bloqueados.
     texts:
       label-tcp: TCP
       label-udp: UDP
@@ -9530,7 +9530,7 @@ tools:
       label-target: "Alvo:"
       placeholder-target-ip: IP de destino
       placeholder-port: Porta
-      public-only: "Apenas hosts publicos e estas portas podem ser verificados: 21, 22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 8080 e 8443. Enderecos locais e privados sao bloqueados."
+      public-only: "Apenas hosts públicos e estas portas podem ser verificados: 21, 22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 8080 e 8443. Endereços locais e privados são bloqueados."
       tag-check-port: Verificar porta TCP
       title-result: Resultado
       status-open: Aberta
@@ -9570,18 +9570,18 @@ tools:
       disconnected: Desconectado
   server-api:
     errors:
-      host-not-found: Nao foi possivel localizar o host.
-      download-limit: A solicitacao ou o download excede o tamanho permitido.
+      host-not-found: Não foi possível localizar o host.
+      download-limit: A solicitação ou o download excede o tamanho permitido.
       invalid-input: Confira os valores informados e tente novamente.
-      redirect-failed: O destino retornou um redirecionamento invalido.
-      invalid-url: Informe uma URL HTTP ou HTTPS valida.
-      network: Nao foi possivel concluir a solicitacao.
-      rate-limited: Muitas solicitacoes. Aguarde um pouco e tente novamente.
+      redirect-failed: O destino retornou um redirecionamento inválido.
+      invalid-url: Informe uma URL HTTP ou HTTPS válida.
+      network: Não foi possível concluir a solicitação.
+      rate-limited: Muitas solicitações. Aguarde um pouco e tente novamente.
       redirect-loop: O destino redirecionou em um loop.
-      blocked-address: Esta ferramenta aceita apenas hosts da internet publica.
+      blocked-address: Esta ferramenta aceita apenas hosts da internet pública.
       timeout: O destino demorou para responder.
       too-many-redirects: O destino redirecionou muitas vezes.
-      destination-unavailable: Nao foi possivel acessar o destino.
+      destination-unavailable: Não foi possível acessar o destino.
   volume-flow-rate-converter:
     title: Conversor de taxa de fluxo de volume
     description: Converter valores entre unidades de vazão volumétrica
@@ -10989,7 +10989,7 @@ tools:
   url-redirection-checker:
     title: Verificador de redirecionamento de URL
     description: Verifique se um URL redireciona para outro URL.
-    externalAccess: O portal segue redirecionamentos em hosts HTTP e HTTPS públicos e bloqueia endereços privados ou locais.
+    externalAccess: O portal envia requisições GET (padrão) ou HEAD para hosts HTTP e HTTPS públicos e segue os redirecionamentos. Endereços privados e locais são bloqueados.
     texts:
       label-get: GET
       label-head: HEAD

@@ -10873,7 +10873,7 @@ tools:
   url-redirection-checker:
     title: URL Redirection Checker
     description: Check if a URL redirects to another URL.
-    externalAccess: The portal follows redirects on public HTTP and HTTPS hosts and blocks private or local addresses.
+    externalAccess: The portal sends GET (default) or HEAD requests to public HTTP and HTTPS hosts and follows their redirects. Private and local addresses are blocked.
     texts:
       label-get: GET
       label-head: HEAD
