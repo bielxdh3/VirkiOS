@@ -10458,6 +10458,7 @@ tools:
       label-domain: "Domínio:"
       label-http-url: URL HTTP
       label-redirected: Redirecionado
+      warning-https-fallback: A conexão HTTP expirou. O HTTPS foi testado diretamente; isso não confirma um redirecionamento.
       label-final-url: URL final
       label-status-code: Código de status
       label-redirect-chain: Cadeia de redirecionamento

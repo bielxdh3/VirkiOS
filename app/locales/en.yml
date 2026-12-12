@@ -10368,6 +10368,7 @@ tools:
       label-domain: "Domain:"
       label-http-url: HTTP URL
       label-redirected: Redirected
+      warning-https-fallback: The HTTP request timed out. HTTPS was checked directly; this does not confirm a redirect.
       label-final-url: Final URL
       label-status-code: Status code
       label-redirect-chain: Redirect chain

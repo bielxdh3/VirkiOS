@@ -309,6 +309,10 @@ const labelProps = {
             mb-1
           />
 
+          <n-alert v-if="redirectResult.https_fallback" type="warning" :bordered="false" show-icon mb-1>
+            {{ t('tools.https-tester.texts.warning-https-fallback') }}
+          </n-alert>
+
           <input-copyable
             :label="t('tools.https-tester.texts.label-redirected')"
             v-bind="labelProps"
