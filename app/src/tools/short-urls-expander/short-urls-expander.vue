@@ -4,7 +4,13 @@ import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api'
 
 const { t } = useI18n();
 const inputUrls = ref('');
-const results = ref<{ short: string; expanded: string | null; ok: boolean; status: string }[]>([]);
+const results = ref<{
+  short: string;
+  expanded: string | null;
+  ok: boolean;
+  status: string;
+  https_fallback?: boolean;
+}[]>([]);
 const error = ref('');
 const loading = ref(false);
 
@@ -19,11 +25,17 @@ async function expandUrls() {
 
   try {
     const response = await postServerApi<{
-      results: { short: string; expanded: string | null; ok: boolean; status: string }[];
+      results: {
+        short: string;
+        expanded: string | null;
+        ok: boolean;
+        status: string;
+        https_fallback?: boolean;
+      }[];
     }>('short-urls/expand', { urls });
     results.value = response.results.map((result) => ({
       ...result,
-      status: t(`tools.short-urls-expander.texts.${result.status.replace('_', '-')}`),
+      status: t(`tools.short-urls-expander.texts.${result.https_fallback ? 'https-fallback' : result.status.replace('_', '-')}`),
     }));
   } catch (err) {
     error.value = serverApiErrorMessage(err, t);

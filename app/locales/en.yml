@@ -9051,6 +9051,7 @@ tools:
       failed-to-expand-some-urls: Failed to expand some URLs.
       failed: Failed
       no-redirect: No redirect
+      https-fallback: HTTP timed out; HTTPS was checked directly.
       expanded: Expanded
       blocked: "Blocked: destination is not public"
     externalAccess: The portal sends HEAD requests to public URLs to inspect redirects. Private and local network addresses are blocked.

@@ -49,6 +49,7 @@ interface RedirectCheckResult {
   ok: boolean;
   http_url: string;
   redirected: boolean;
+  https_fallback?: boolean;
   final_url?: string | null;
   status_code?: number | null;
   redirect_chain?: { status_code: number; url: string; headers: Record<string, string> }[] | null;

@@ -384,6 +384,43 @@ test('does not apply the HTTPS fallback after a redirect response', async () => 
   assert.deepEqual(requested, ['http://start.example/', 'http://next.example/']);
 });
 
+test('does not report an HTTPS redirect as an HTTP-to-HTTPS redirect after timeout fallback', async () => {
+  const response = await network.checkHttpRedirect('public.example', {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async (url) => {
+      if (url.protocol === 'http:') {
+        throw new ServiceError('TIMEOUT', 'The request timed out.', 504);
+      }
+      return {
+        statusCode: url.hostname === 'public.example' ? 302 : 200,
+        headers: url.hostname === 'public.example' ? { location: 'https://final.example/' } : {},
+        body: Readable.from([]),
+        durationMs: 1,
+      };
+    },
+  });
+
+  assert.equal(response.redirected, false);
+  assert.equal(response.https_fallback, true);
+  assert.equal(response.final_url, 'https://final.example/');
+});
+
+test('does not count an HTTPS timeout fallback as a short URL expansion', async () => {
+  const results = await network.expandShortUrls(['http://short.example/'], {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async (url) => {
+      if (url.protocol === 'http:') {
+        throw new ServiceError('TIMEOUT', 'The request timed out.', 504);
+      }
+      return { statusCode: 200, headers: {}, body: Readable.from([]), durationMs: 1 };
+    },
+  });
+
+  assert.deepEqual(results, [
+    { short: 'http://short.example/', expanded: null, ok: true, status: 'no_redirect', https_fallback: true },
+  ]);
+});
+
 test('limits TCP checks to the documented public service ports', () => {
   assert.equal(network.validateTcpPort(443), 443);
   assert.throws(() => network.validateTcpPort(3306), (error) => error.code === 'INVALID_INPUT');

@@ -9031,6 +9031,7 @@ tools:
       failed-to-expand-some-urls: Não foi possível expandir alguns URLs.
       failed: Fracassado
       no-redirect: Sem redirecionamento
+      https-fallback: A conexão HTTP expirou; o HTTPS foi verificado diretamente.
       expanded: Expandido
       blocked: "Bloqueado: o destino nao e publico"
     externalAccess: O portal envia requisicoes HEAD para URLs publicas e verifica redirecionamentos. Enderecos privados e locais sao bloqueados.

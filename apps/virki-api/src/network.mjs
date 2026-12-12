@@ -285,13 +285,15 @@ export async function checkHttpRedirect(domain, dependencies = {}) {
   const result = await followRedirectChain(`http://${host}/`, { method: 'HEAD', maxHops: 8 }, dependencies);
   const final = new URL(result.final_url);
   const lastHop = result.chain.at(-1);
+  const httpsFallback = result.https_fallback === true;
   return {
     ok: true,
     http_url: `http://${host}/`,
-    redirected: result.chain.length > 1 && final.protocol === 'https:',
+    redirected: !httpsFallback && result.chain.length > 1 && final.protocol === 'https:',
     final_url: result.final_url,
     status_code: lastHop.status_code,
     redirect_chain: result.chain.map(({ status_code, url, headers }) => ({ status_code, url, headers })),
+    https_fallback: httpsFallback,
   };
 }
 
@@ -566,8 +568,14 @@ export async function expandShortUrls(urls, dependencies = {}) {
             { method: 'HEAD', maxHops: 8, deadlineMs: 15_000 },
             { ...dependencies, timeoutMs: Math.min(dependencies.timeoutMs ?? DEFAULT_TIMEOUT_MS, 3_000) },
           );
-          const expanded = result.final_url !== result.input_url ? result.final_url : null;
-          return { short: value, expanded, ok: true, status: expanded ? 'expanded' : 'no_redirect' };
+          const expanded = result.chain.some((hop) => hop.is_redirect) ? result.final_url : null;
+          return {
+            short: value,
+            expanded,
+            ok: true,
+            status: expanded ? 'expanded' : 'no_redirect',
+            https_fallback: result.https_fallback === true,
+          };
         } catch (error) {
           return { short: value, expanded: null, ok: false, status: error?.code === 'SSRF_BLOCKED' ? 'blocked' : 'failed' };
         }
