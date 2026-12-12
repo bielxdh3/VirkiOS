@@ -593,6 +593,52 @@ test('does not apply the HTTPS fallback after a redirect response', async () => 
   assert.deepEqual(requested, ['http://start.example/', 'http://next.example/']);
 });
 
+test('keeps an HSTS header as diagnostics but does not count it from a final HTTP response', async () => {
+  const rawHeader = 'max-age=31536000; includeSubDomains; preload';
+  const result = await network.checkHsts('http://public.example/', {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async () => ({
+      statusCode: 200,
+      headers: { 'strict-transport-security': rawHeader },
+      body: Readable.from([]),
+      durationMs: 1,
+    }),
+  });
+
+  assert.deepEqual(result, {
+    ok: true,
+    url: 'http://public.example/',
+    hsts_present: false,
+    max_age: null,
+    include_subdomains: false,
+    preload: false,
+    raw_header: rawHeader,
+  });
+});
+
+test('parses an HSTS policy from a final HTTPS response', async () => {
+  const rawHeader = 'max-age=31536000; includeSubDomains; preload';
+  const result = await network.checkHsts('https://public.example/', {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async () => ({
+      statusCode: 200,
+      headers: { 'strict-transport-security': rawHeader },
+      body: Readable.from([]),
+      durationMs: 1,
+    }),
+  });
+
+  assert.deepEqual(result, {
+    ok: true,
+    url: 'https://public.example/',
+    hsts_present: true,
+    max_age: 31536000,
+    include_subdomains: true,
+    preload: true,
+    raw_header: rawHeader,
+  });
+});
+
 test('does not report an HTTPS redirect as an HTTP-to-HTTPS redirect after timeout fallback', async () => {
   const response = await network.checkHttpRedirect('public.example', {
     lookup: async () => [{ address: '93.184.216.34', family: 4 }],

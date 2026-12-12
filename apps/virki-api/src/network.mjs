@@ -325,14 +325,15 @@ export async function checkHsts(input, dependencies = {}) {
   const result = await followRedirectChain(input, { method: 'HEAD', maxHops: 8 }, dependencies);
   const finalHop = result.chain.at(-1);
   const rawHeader = finalHop.headers['strict-transport-security'] ?? null;
-  const maxAge = rawHeader?.match(/(?:^|;)\s*max-age=(\d+)/i)?.[1];
+  const policyHeader = new URL(result.final_url).protocol === 'https:' ? rawHeader : null;
+  const maxAge = policyHeader?.match(/(?:^|;)\s*max-age=(\d+)/i)?.[1];
   return {
     ok: true,
     url: result.final_url,
-    hsts_present: Boolean(rawHeader),
+    hsts_present: Boolean(policyHeader),
     max_age: maxAge ? Number(maxAge) : null,
-    include_subdomains: Boolean(rawHeader?.match(/(?:^|;)\s*includeSubDomains(?:;|$)/i)),
-    preload: Boolean(rawHeader?.match(/(?:^|;)\s*preload(?:;|$)/i)),
+    include_subdomains: Boolean(policyHeader?.match(/(?:^|;)\s*includeSubDomains(?:;|$)/i)),
+    preload: Boolean(policyHeader?.match(/(?:^|;)\s*preload(?:;|$)/i)),
     raw_header: rawHeader,
   };
 }
