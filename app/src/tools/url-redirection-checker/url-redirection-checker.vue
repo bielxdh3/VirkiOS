@@ -31,6 +31,7 @@ const userAgent = ref('Mozilla/5.0 (Copilot Redirect Checker)');
 const previewBytes = ref(512);
 const includeBody = ref(false);
 const maxHops = ref(10);
+const includeBodyLabelId = useId();
 
 const loading = ref(false);
 const error = ref<string | null>(null);
@@ -86,15 +87,17 @@ async function runRedirectChain() {
         <n-input-number v-model:value="maxHops" :min="1" :max="10" />
       </n-form-item>
 
-      <n-space justify="center">
-        <n-form-item :label="t('tools.url-redirection-checker.texts.label-include-body-preview')" label-width="auto">
-          <n-switch v-model:value="includeBody" />
-        </n-form-item>
+      <div flex flex-wrap items-center justify-center gap-x-6 gap-y-2>
+        <!-- Own row instead of an n-form-item label: the fixed label box let long (pt) text run under the switch. -->
+        <div flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0 mb-6>
+          <span :id="includeBodyLabelId" min-w-0>{{ t('tools.url-redirection-checker.texts.label-include-body-preview') }}</span>
+          <n-switch v-model:value="includeBody" :aria-labelledby="includeBodyLabelId" flex-shrink-0 />
+        </div>
 
-        <n-form-item v-if="includeBody" :label="t('tools.url-redirection-checker.texts.label-preview-bytes')" ml-3>
+        <n-form-item v-if="includeBody" :label="t('tools.url-redirection-checker.texts.label-preview-bytes')">
           <n-input-number v-model:value="previewBytes" :min="0" :max="4096" />
         </n-form-item>
-      </n-space>
+      </div>
     </n-form>
 
     <n-space justify="center" mb-2>
