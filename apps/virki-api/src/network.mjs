@@ -361,7 +361,7 @@ function parseOpenSslCertificate(pem) {
 
 function inspectCertificateWithOpenSsl({ address, hostname, port, timeoutMs }) {
   const connectAddress = address.includes(':') ? `[${address}]:${port}` : `${address}:${port}`;
-  const args = ['s_client', '-connect', connectAddress, '-showcerts', '-verify', '10', '-verify_return_error', '-ign_eof'];
+  const args = ['s_client', '-connect', connectAddress, '-showcerts', '-verify', '10'];
   if (net.isIP(hostname)) {
     args.push('-verify_ip', hostname);
   } else {
@@ -369,17 +369,31 @@ function inspectCertificateWithOpenSsl({ address, hostname, port, timeoutMs }) {
   }
 
   return new Promise((resolve, reject) => {
-    const child = spawn('openssl', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('openssl', args, { stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let outputBytes = 0;
     let settled = false;
+    let timer;
     const finish = (callback, value) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       callback(value);
     };
-    const timer = setTimeout(() => {
+    const collectCertificate = () => {
+      const pem = stdout.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)?.[0];
+      if (!pem) return false;
+      try {
+        const certificate = parseOpenSslCertificate(pem);
+        child.kill();
+        finish(resolve, certificate);
+      } catch {
+        child.kill();
+        finish(reject, upstreamFailure());
+      }
+      return true;
+    };
+    timer = setTimeout(() => {
       child.kill();
       finish(reject, timeoutFailure());
     }, timeoutMs);
@@ -394,21 +408,14 @@ function inspectCertificateWithOpenSsl({ address, hostname, port, timeoutMs }) {
         return;
       }
       stdout += chunk;
+      collectCertificate();
     });
     child.stderr.resume();
     child.once('error', () => finish(reject, upstreamFailure()));
     child.once('close', () => {
-      const pem = stdout.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)?.[0];
-      if (!pem) {
-        finish(reject, upstreamFailure());
-        return;
-      }
-      try {
-        finish(resolve, parseOpenSslCertificate(pem));
-      } catch {
-        finish(reject, upstreamFailure());
-      }
+      if (!collectCertificate()) finish(reject, upstreamFailure());
     });
+    child.stdin.end();
   });
 }
 
@@ -432,24 +439,29 @@ export async function checkCertificate(
     });
     const timer = setTimeout(() => socket.destroy(timeoutFailure()), timeoutMs);
     timer.unref?.();
-    const certificateResult = (verificationError = null, certificate = socket.getPeerCertificate()) => {
-      if (!certificate || Object.keys(certificate).length === 0) {
+    const certificateResult = (
+      verificationError = null,
+      certificate = socket.getPeerCertificate(),
+      allowMissingCertificate = false,
+    ) => {
+      const hasCertificate = certificate && Object.keys(certificate).length > 0;
+      if (!hasCertificate && !allowMissingCertificate) {
         return null;
       }
-      const expiry = Date.parse(certificate.valid_to);
+      const expiry = Date.parse(certificate?.valid_to ?? '');
       const daysUntilExpiry = Number.isFinite(expiry) ? Math.floor((expiry - Date.now()) / 86_400_000) : null;
-      const san = typeof certificate.subjectaltname === 'string'
+      const san = typeof certificate?.subjectaltname === 'string'
         ? certificate.subjectaltname.split(/,\s*/).filter(Boolean)
         : [];
       return {
         ok: !verificationError,
         hostname,
         port,
-        not_before: certificate.valid_from ? new Date(certificate.valid_from).toISOString() : null,
-        not_after: certificate.valid_to ? new Date(certificate.valid_to).toISOString() : null,
+        not_before: certificate?.valid_from ? new Date(certificate.valid_from).toISOString() : null,
+        not_after: certificate?.valid_to ? new Date(certificate.valid_to).toISOString() : null,
         days_until_expiry: daysUntilExpiry,
-        subject: certificate.subject ?? null,
-        issuer: certificate.issuer ?? null,
+        subject: certificate?.subject ?? null,
+        issuer: certificate?.issuer ?? null,
         san,
         error: verificationError ? `TLS verification failed: ${verificationError.code ?? 'TLS_ERROR'}` : null,
       };
@@ -483,7 +495,7 @@ export async function checkCertificate(
             }
             resolve(inspectedResult);
           })
-          .catch(() => reject(upstreamFailure()));
+          .catch(() => resolve(certificateResult(error, null, true)));
         return;
       }
       reject(error instanceof ServiceError ? error : upstreamFailure());

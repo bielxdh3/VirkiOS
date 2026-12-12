@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -95,30 +95,35 @@ test('retrieves certificate details after strict Node TLS validation stops the h
   assert.match(result.error, /TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT/);
 });
 
-test('returns certificate details when OpenSSL receives EOF on stdin', async (t) => {
+test('returns certificate details without waiting for OpenSSL to close its connection', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'virki-openssl-'));
   const certificatePath = join(directory, 'certificate.pem');
   const opensslPath = join(directory, 'openssl');
+  const argsPath = join(directory, 'args.txt');
   const previousPath = process.env.PATH;
   const previousCertificatePath = process.env.VIRKI_TEST_CERTIFICATE;
+  const previousArgsPath = process.env.VIRKI_TEST_ARGS;
 
   t.after(async () => {
     if (previousPath === undefined) delete process.env.PATH;
     else process.env.PATH = previousPath;
     if (previousCertificatePath === undefined) delete process.env.VIRKI_TEST_CERTIFICATE;
     else process.env.VIRKI_TEST_CERTIFICATE = previousCertificatePath;
+    if (previousArgsPath === undefined) delete process.env.VIRKI_TEST_ARGS;
+    else process.env.VIRKI_TEST_ARGS = previousArgsPath;
     await rm(directory, { recursive: true, force: true });
   });
 
   await writeFile(certificatePath, tls.rootCertificates[0]);
   await writeFile(
     opensslPath,
-    '#!/bin/sh\nfor argument in "$@"; do\n  if [ "$argument" = "-ign_eof" ]; then\n    cat "$VIRKI_TEST_CERTIFICATE"\n    exit 0\n  fi\ndone\nexit 1\n',
+    '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$VIRKI_TEST_ARGS"\nfor argument in "$@"; do\n  if [ "$argument" = "-verify_return_error" ] || [ "$argument" = "-ign_eof" ]; then exit 1; fi\ndone\ncat >/dev/null\ncat "$VIRKI_TEST_CERTIFICATE"\nexec sleep 30\n',
     { mode: 0o755 },
   );
   await chmod(opensslPath, 0o755);
   process.env.PATH = `${directory}${delimiter}${previousPath ?? ''}`;
   process.env.VIRKI_TEST_CERTIFICATE = certificatePath;
+  process.env.VIRKI_TEST_ARGS = argsPath;
 
   const verificationError = Object.assign(new Error('self-signed certificate'), {
     code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
@@ -137,13 +142,45 @@ test('returns certificate details when OpenSSL receives EOF on stdin', async (t)
 
   const result = await network.checkCertificate('public.example', 443, {
     lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    timeoutMs: 1_500,
   });
+  const args = await readFile(argsPath, 'utf8');
+  assert.doesNotMatch(args, /-verify_return_error|-ign_eof/);
   assert.equal(connect.mock.calls[0].arguments[0].rejectUnauthorized, true);
   assert.equal(result.ok, false);
   assert.match(result.error, /TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT/);
   assert.ok(result.subject);
   assert.ok(result.issuer);
   assert.ok(Array.isArray(result.san));
+});
+
+test('keeps the original TLS verification error when certificate details cannot be collected', async (t) => {
+  const verificationError = Object.assign(new Error('certificate has expired'), { code: 'CERT_HAS_EXPIRED' });
+  const socket = new EventEmitter();
+  socket.getPeerCertificate = () => ({});
+  socket.end = () => {};
+  socket.destroy = () => {};
+  const connect = t.mock.method(tls, 'connect', (options) => {
+    queueMicrotask(() => {
+      assert.equal(options.rejectUnauthorized, true);
+      socket.emit('error', verificationError);
+    });
+    return socket;
+  });
+
+  const result = await network.checkCertificate('public.example', 443, {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    inspectCertificate: async () => {
+      throw new Error('OpenSSL could not collect the certificate');
+    },
+  });
+
+  assert.equal(connect.mock.calls[0].arguments[0].rejectUnauthorized, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.error, 'TLS verification failed: CERT_HAS_EXPIRED');
+  assert.equal(result.subject, null);
+  assert.equal(result.issuer, null);
+  assert.deepEqual(result.san, []);
 });
 
 test('rechecks DNS and refuses a redirect to a private address', async () => {
