@@ -10997,6 +10997,7 @@ tools:
       label-include-body-preview: Incluir pré-visualização do corpo
       label-preview-bytes: "Pré-visualização em bytes:"
       title-warnings: Avisos
+      warning-https-fallback: A conexão HTTP expirou. O HTTPS foi testado diretamente; isso não confirma um redirecionamento.
       title-summary: Resumo
       label-input-url: "URL de entrada:"
       label-final-url: "URL final:"

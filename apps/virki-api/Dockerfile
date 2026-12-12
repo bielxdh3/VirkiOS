@@ -1,6 +1,6 @@
 FROM node:24-alpine
 
-RUN apk add --no-cache iputils
+RUN apk add --no-cache ca-certificates iputils openssl
 
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app

@@ -1,8 +1,96 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
 import test from 'node:test';
+import tls from 'node:tls';
+import { ServiceError } from '../src/errors.mjs';
 
 const network = await import('../src/network.mjs').catch(() => ({}));
+
+test('reports self-signed certificate details while keeping TLS verification enabled', async (t) => {
+  const certificate = {
+    subject: { CN: 'public.example' },
+    issuer: { CN: 'public.example' },
+    valid_from: 'Dec 11 00:00:00 2025 GMT',
+    valid_to: 'Dec 11 00:00:00 2030 GMT',
+    subjectaltname: 'DNS:public.example',
+  };
+  const verificationError = Object.assign(new Error('self-signed certificate'), {
+    code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
+  });
+  const socket = new EventEmitter();
+  socket.getPeerCertificate = () => certificate;
+  socket.end = () => {};
+  socket.destroy = () => {};
+  const connect = t.mock.method(tls, 'connect', (options) => {
+    queueMicrotask(() => {
+      if (options.rejectUnauthorized) {
+        socket.emit('error', verificationError);
+      } else {
+        socket.emit('secureConnect');
+      }
+    });
+    return socket;
+  });
+
+  const result = await network.checkCertificate('public.example', 443, {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+  });
+
+  assert.equal(connect.mock.calls[0].arguments[0].rejectUnauthorized, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.hostname, 'public.example');
+  assert.deepEqual(result.subject, { CN: 'public.example' });
+  assert.deepEqual(result.issuer, { CN: 'public.example' });
+  assert.deepEqual(result.san, ['DNS:public.example']);
+  assert.match(result.error, /TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT/);
+});
+
+test('retrieves certificate details after strict Node TLS validation stops the handshake', async (t) => {
+  const certificate = {
+    subject: { CN: 'public.example' },
+    issuer: { CN: 'test-ca' },
+    valid_from: 'Dec 11 00:00:00 2025 GMT',
+    valid_to: 'Dec 11 00:00:00 2030 GMT',
+    subjectaltname: 'DNS:public.example',
+  };
+  const verificationError = Object.assign(new Error('self-signed certificate'), {
+    code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
+  });
+  const socket = new EventEmitter();
+  socket.getPeerCertificate = () => ({});
+  socket.end = () => {};
+  socket.destroy = () => {};
+  const connect = t.mock.method(tls, 'connect', (options) => {
+    queueMicrotask(() => {
+      assert.equal(options.rejectUnauthorized, true);
+      socket.emit('error', verificationError);
+    });
+    return socket;
+  });
+  let inspected;
+
+  const result = await network.checkCertificate('public.example', 443, {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    inspectCertificate: async (options) => {
+      inspected = options;
+      return certificate;
+    },
+  });
+
+  assert.equal(connect.mock.calls[0].arguments[0].rejectUnauthorized, true);
+  assert.deepEqual(inspected, {
+    address: '93.184.216.34',
+    family: 4,
+    hostname: 'public.example',
+    port: 443,
+    timeoutMs: 8_000,
+  });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.subject, { CN: 'public.example' });
+  assert.deepEqual(result.issuer, { CN: 'test-ca' });
+  assert.match(result.error, /TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT/);
+});
 
 test('rechecks DNS and refuses a redirect to a private address', async () => {
   assert.equal(typeof network.followRedirectChain, 'function', 'redirect checker is not implemented yet');
@@ -51,6 +139,132 @@ test('uses the address checked by DNS for the outbound request', async () => {
   assert.equal(requestedAddress, '93.184.216.34');
   assert.equal(response.final_url, 'https://public.example/');
   assert.equal(response.chain[0].status_code, 200);
+});
+
+test('runs ping from PATH and parses the ICMP result', async () => {
+  const invocations = [];
+  const result = await network.pingTarget('1.1.1.1', 1, 2, {
+    lookup: async () => [{ address: '1.1.1.1', family: 4 }],
+    execFile: async (command, args, options) => {
+      invocations.push({ command, args, options });
+      return {
+        stdout: '1 packets transmitted, 1 received, 0% packet loss\nrtt min/avg/max/mdev = 0.100/0.200/0.300/0.050 ms',
+        stderr: '',
+      };
+    },
+  });
+
+  assert.deepEqual(invocations, [
+    {
+      command: 'ping',
+      args: ['-n', '-q', '-c', '1', '-W', '2', '1.1.1.1'],
+      options: { timeout: 4_000, maxBuffer: 16 * 1024 },
+    },
+  ]);
+  assert.deepEqual(result, {
+    ok: true,
+    target: '1.1.1.1',
+    ip: '1.1.1.1',
+    reachable: true,
+    avg_rtt_ms: 0.2,
+    packet_loss: 0,
+    error: null,
+  });
+});
+
+test('checks HTTPS after the initial HTTP request times out and identifies the fallback', async () => {
+  const lookups = [];
+  const requests = [];
+  const response = await network.followRedirectChain(
+    'http://public.example/',
+    { method: 'HEAD' },
+    {
+      lookup: async (hostname) => {
+        lookups.push(hostname);
+        return [{ address: '93.184.216.34', family: 4 }];
+      },
+      request: async (url, options) => {
+        requests.push({ url: url.href, address: options.addresses[0].address });
+        if (url.protocol === 'http:') {
+          throw new ServiceError('TIMEOUT', 'The request timed out.', 504);
+        }
+        return {
+          statusCode: 200,
+          headers: { 'strict-transport-security': 'max-age=31536000' },
+          body: Readable.from([]),
+          durationMs: 3,
+        };
+      },
+    },
+  );
+
+  assert.deepEqual(requests, [
+    { url: 'http://public.example/', address: '93.184.216.34' },
+    { url: 'https://public.example/', address: '93.184.216.34' },
+  ]);
+  assert.deepEqual(lookups, ['public.example', 'public.example']);
+  assert.equal(response.input_url, 'http://public.example/');
+  assert.equal(response.final_url, 'https://public.example/');
+  assert.equal(response.hop_count, 1);
+  assert.equal(response.chain[0].url, 'https://public.example/');
+  assert.equal(response.chain[0].status_code, 200);
+  assert.equal(response.chain[0].is_redirect, false);
+  assert.equal(response.https_fallback, true);
+});
+
+test('rechecks the HTTPS destination before using the timeout fallback', async () => {
+  let lookups = 0;
+  let requests = 0;
+
+  await assert.rejects(
+    network.followRedirectChain(
+      'http://public.example/',
+      { method: 'HEAD' },
+      {
+        lookup: async () => {
+          lookups += 1;
+          return [{ address: lookups === 1 ? '93.184.216.34' : '127.0.0.1', family: 4 }];
+        },
+        request: async () => {
+          requests += 1;
+          throw new ServiceError('TIMEOUT', 'The request timed out.', 504);
+        },
+      },
+    ),
+    (error) => error.code === 'SSRF_BLOCKED',
+  );
+
+  assert.equal(lookups, 2);
+  assert.equal(requests, 1);
+});
+
+test('does not apply the HTTPS fallback after a redirect response', async () => {
+  const requested = [];
+
+  await assert.rejects(
+    network.followRedirectChain(
+      'http://start.example/',
+      { method: 'HEAD' },
+      {
+        lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+        request: async (url) => {
+          requested.push(url.href);
+          if (requested.length === 1) {
+            return {
+              statusCode: 302,
+              headers: { location: 'http://next.example/' },
+              body: Readable.from([]),
+              durationMs: 1,
+            };
+          }
+          throw new ServiceError('TIMEOUT', 'The request timed out.', 504);
+        },
+      },
+    ),
+    (error) => error.code === 'TIMEOUT',
+  );
+
+  assert.deepEqual(requested, ['http://start.example/', 'http://next.example/']);
 });
 
 test('limits TCP checks to the documented public service ports', () => {

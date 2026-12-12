@@ -10881,6 +10881,7 @@ tools:
       label-include-body-preview: Include Body Preview
       label-preview-bytes: "Preview Bytes:"
       title-warnings: Warnings
+      warning-https-fallback: The HTTP request timed out. HTTPS was checked directly; this does not confirm a redirect.
       title-summary: Summary
       label-input-url: "Input URL:"
       label-final-url: "Final URL:"

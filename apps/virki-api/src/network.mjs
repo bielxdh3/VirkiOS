@@ -1,4 +1,5 @@
-import { execFile as execFileCallback } from 'node:child_process';
+import { execFile as execFileCallback, spawn } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
@@ -11,6 +12,18 @@ import { normalizeHostname, parseExternalUrl, resolvePublicAddresses } from './s
 const execFile = promisify(execFileCallback);
 const DEFAULT_TIMEOUT_MS = 8_000;
 const MAX_REDIRECTS = 10;
+const MAX_CERTIFICATE_OUTPUT_BYTES = 1024 * 1024;
+const CERTIFICATE_VERIFICATION_ERRORS = new Set([
+  'CERT_HAS_EXPIRED',
+  'CERT_NOT_YET_VALID',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'ERR_TLS_CERT_SIGNATURE_FAILURE',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+]);
 const ALLOWED_TCP_PORTS = new Set([21, 22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 8080, 8443]);
 const SAFE_RESPONSE_HEADERS = [
   'cache-control',
@@ -168,6 +181,7 @@ export async function followRedirectChain(
   const visited = new Set();
   const chain = [];
   let current = startUrl;
+  let httpsFallbackUsed = false;
 
   for (let index = 0; index < maxHops; index++) {
     if (visited.has(current.href)) {
@@ -180,13 +194,38 @@ export async function followRedirectChain(
     if (remainingMs <= 0) {
       throw timeoutFailure();
     }
-    const startedAt = now();
-    const response = await request(current, {
-      addresses,
-      method,
-      userAgent,
-      timeoutMs: Math.min(timeoutMs, remainingMs),
-    });
+    let startedAt = now();
+    let response;
+    try {
+      response = await request(current, {
+        addresses,
+        method,
+        userAgent,
+        timeoutMs: Math.min(timeoutMs, remainingMs),
+      });
+    } catch (error) {
+      if (index !== 0 || current.protocol !== 'http:' || current.port || error?.code !== 'TIMEOUT') {
+        throw error;
+      }
+
+      const httpsUrl = new URL(current.href);
+      httpsUrl.protocol = 'https:';
+      const httpsAddresses = await resolvePublicAddresses(hostnameOf(httpsUrl), lookup);
+      const fallbackRemainingMs = deadline - now();
+      if (fallbackRemainingMs <= 0) {
+        throw timeoutFailure();
+      }
+
+      current = httpsUrl;
+      httpsFallbackUsed = true;
+      startedAt = now();
+      response = await request(current, {
+        addresses: httpsAddresses,
+        method,
+        userAgent,
+        timeoutMs: Math.min(timeoutMs, fallbackRemainingMs),
+      });
+    }
     const statusCode = Number(response.statusCode) || 0;
     const headers = safeHeaders(response.headers);
     const location = typeof headers.location === 'string' ? headers.location : null;
@@ -233,6 +272,7 @@ export async function followRedirectChain(
       hop_count: chain.length,
       chain,
       warnings: statusCode >= 400 ? [`The destination returned HTTP ${statusCode}.`] : [],
+      ...(httpsFallbackUsed ? { https_fallback: true } : {}),
     };
   }
 
@@ -299,7 +339,84 @@ export async function checkTcpPort(host, portInput, { lookup = dnsLookup, connec
   });
 }
 
-export async function checkCertificate(host, portInput, { lookup = dnsLookup, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+function parseDistinguishedName(value = '') {
+  return Object.fromEntries(
+    value.split('\n').flatMap((line) => {
+      const separator = line.indexOf('=');
+      return separator > 0 ? [[line.slice(0, separator), line.slice(separator + 1)]] : [];
+    }),
+  );
+}
+
+function parseOpenSslCertificate(pem) {
+  const certificate = new X509Certificate(pem);
+  return {
+    subject: parseDistinguishedName(certificate.subject),
+    issuer: parseDistinguishedName(certificate.issuer),
+    valid_from: certificate.validFrom,
+    valid_to: certificate.validTo,
+    subjectaltname: certificate.subjectAltName ?? '',
+  };
+}
+
+function inspectCertificateWithOpenSsl({ address, hostname, port, timeoutMs }) {
+  const connectAddress = address.includes(':') ? `[${address}]:${port}` : `${address}:${port}`;
+  const args = ['s_client', '-connect', connectAddress, '-showcerts', '-verify', '10', '-verify_return_error'];
+  if (net.isIP(hostname)) {
+    args.push('-verify_ip', hostname);
+  } else {
+    args.push('-servername', hostname, '-verify_hostname', hostname);
+  }
+
+  return new Promise((resolve, reject) => {
+    const child = spawn('openssl', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let outputBytes = 0;
+    let settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      callback(value);
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(reject, timeoutFailure());
+    }, timeoutMs);
+    timer.unref?.();
+
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => {
+      outputBytes += Buffer.byteLength(chunk);
+      if (outputBytes > MAX_CERTIFICATE_OUTPUT_BYTES) {
+        child.kill();
+        finish(reject, upstreamFailure());
+        return;
+      }
+      stdout += chunk;
+    });
+    child.stderr.resume();
+    child.once('error', () => finish(reject, upstreamFailure()));
+    child.once('close', () => {
+      const pem = stdout.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/)?.[0];
+      if (!pem) {
+        finish(reject, upstreamFailure());
+        return;
+      }
+      try {
+        finish(resolve, parseOpenSslCertificate(pem));
+      } catch {
+        finish(reject, upstreamFailure());
+      }
+    });
+  });
+}
+
+export async function checkCertificate(
+  host,
+  portInput,
+  { lookup = dnsLookup, timeoutMs = DEFAULT_TIMEOUT_MS, inspectCertificate = inspectCertificateWithOpenSsl } = {},
+) {
   const hostname = normalizeHostname(host);
   const port = validatePort(portInput);
   const addresses = await resolvePublicAddresses(hostname, lookup);
@@ -311,25 +428,21 @@ export async function checkCertificate(host, portInput, { lookup = dnsLookup, ti
       family: address.family,
       port,
       servername: net.isIP(hostname) ? undefined : hostname,
-      rejectUnauthorized: false,
+      rejectUnauthorized: true,
     });
     const timer = setTimeout(() => socket.destroy(timeoutFailure()), timeoutMs);
     timer.unref?.();
-    socket.once('secureConnect', () => {
-      clearTimeout(timer);
-      const certificate = socket.getPeerCertificate();
+    const certificateResult = (verificationError = null, certificate = socket.getPeerCertificate()) => {
       if (!certificate || Object.keys(certificate).length === 0) {
-        socket.destroy();
-        reject(upstreamFailure());
-        return;
+        return null;
       }
       const expiry = Date.parse(certificate.valid_to);
       const daysUntilExpiry = Number.isFinite(expiry) ? Math.floor((expiry - Date.now()) / 86_400_000) : null;
       const san = typeof certificate.subjectaltname === 'string'
         ? certificate.subjectaltname.split(/,\s*/).filter(Boolean)
         : [];
-      resolve({
-        ok: true,
+      return {
+        ok: !verificationError,
         hostname,
         port,
         not_before: certificate.valid_from ? new Date(certificate.valid_from).toISOString() : null,
@@ -338,17 +451,47 @@ export async function checkCertificate(host, portInput, { lookup = dnsLookup, ti
         subject: certificate.subject ?? null,
         issuer: certificate.issuer ?? null,
         san,
-      });
+        error: verificationError ? `TLS verification failed: ${verificationError.code ?? 'TLS_ERROR'}` : null,
+      };
+    };
+    socket.once('secureConnect', () => {
+      clearTimeout(timer);
+      const result = certificateResult();
+      if (!result) {
+        socket.destroy();
+        reject(upstreamFailure());
+        return;
+      }
+      resolve(result);
       socket.end();
     });
     socket.once('error', (error) => {
       clearTimeout(timer);
+      const result = certificateResult(error);
+      if (result) {
+        resolve(result);
+        socket.destroy();
+        return;
+      }
+      if (CERTIFICATE_VERIFICATION_ERRORS.has(error?.code)) {
+        void inspectCertificate({ address: address.address, family: address.family, hostname, port, timeoutMs })
+          .then((certificate) => {
+            const inspectedResult = certificateResult(error, certificate);
+            if (!inspectedResult) {
+              reject(upstreamFailure());
+              return;
+            }
+            resolve(inspectedResult);
+          })
+          .catch(() => reject(upstreamFailure()));
+        return;
+      }
       reject(error instanceof ServiceError ? error : upstreamFailure());
     });
   });
 }
 
-export async function pingTarget(target, countInput = 1, timeoutInput = 2, { lookup = dnsLookup } = {}) {
+export async function pingTarget(target, countInput = 1, timeoutInput = 2, { lookup = dnsLookup, execFile: run = execFile } = {}) {
   const count = Number(countInput);
   const timeout = Number(timeoutInput);
   if (!Number.isInteger(count) || count < 1 || count > 5 || !Number.isInteger(timeout) || timeout < 1 || timeout > 3) {
@@ -361,7 +504,7 @@ export async function pingTarget(target, countInput = 1, timeoutInput = 2, { loo
   const deadline = (count * timeout + 2) * 1_000;
 
   try {
-    const { stdout } = await execFile('/usr/bin/ping', [...familyArgs, '-n', '-q', '-c', String(count), '-W', String(timeout), address.address], {
+    const { stdout } = await run('ping', [...familyArgs, '-n', '-q', '-c', String(count), '-W', String(timeout), address.address], {
       timeout: deadline,
       maxBuffer: 16 * 1024,
     });

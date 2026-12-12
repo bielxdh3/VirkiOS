@@ -22,6 +22,7 @@ export interface RedirectChain {
   hop_count: number;
   chain: Hop[];
   warnings: string[];
+  https_fallback?: boolean;
 }
 
 const url = ref('');
@@ -108,13 +109,14 @@ async function runRedirectChain() {
 
     <!-- Warnings -->
     <n-alert
-      v-if="result?.warnings?.length"
+      v-if="result?.https_fallback || result?.warnings?.length"
       type="warning"
       :title="t('tools.url-redirection-checker.texts.title-warnings')"
       mb-2
     >
       <ul>
-        <li v-for="w in result.warnings" :key="w">{{ w }}</li>
+        <li v-if="result?.https_fallback">{{ t('tools.url-redirection-checker.texts.warning-https-fallback') }}</li>
+        <li v-for="w in result?.warnings ?? []" :key="w">{{ w }}</li>
       </ul>
     </n-alert>
 
