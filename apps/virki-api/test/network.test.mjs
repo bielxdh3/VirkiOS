@@ -109,6 +109,39 @@ test('reports self-signed certificate details while keeping TLS verification ena
   assert.match(result.error, /TLS verification failed: DEPTH_ZERO_SELF_SIGNED_CERT/);
 });
 
+test('destroys a successful TLS socket and bounds the wait for it to close', async (t) => {
+  const certificate = {
+    subject: { CN: 'public.example' },
+    issuer: { CN: 'test-ca' },
+    valid_from: 'Dec 11 00:00:00 2025 GMT',
+    valid_to: 'Dec 11 00:00:00 2030 GMT',
+    subjectaltname: 'DNS:public.example',
+  };
+  const socket = new EventEmitter();
+  let destroyCalls = 0;
+  socket.getPeerCertificate = () => certificate;
+  socket.end = () => {};
+  socket.destroy = () => { destroyCalls += 1; };
+  const connect = t.mock.method(tls, 'connect', (options) => {
+    queueMicrotask(() => {
+      assert.equal(options.rejectUnauthorized, true);
+      socket.emit('secureConnect');
+    });
+    return socket;
+  });
+
+  const result = await network.checkCertificate('public.example', 443, {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    timeoutMs: 100,
+    attemptTimeoutMs: 100,
+  });
+  await new Promise((resolve) => setTimeout(resolve, 125));
+
+  assert.equal(connect.mock.calls.length, 1);
+  assert.equal(result.ok, true);
+  assert.equal(destroyCalls, 2);
+});
+
 test('retrieves certificate details after strict Node TLS validation stops the handshake', async (t) => {
   const certificate = {
     subject: { CN: 'public.example' },

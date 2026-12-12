@@ -483,18 +483,18 @@ function tlsHandshake({ address, hostname, port, timeoutMs }) {
     const finish = (callback, value) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
       callback(value);
     };
-    // Settle here instead of relying on destroy(error) to emit 'error', so a stalled socket always ends.
+    // Keep the bound armed after settling until the socket actually closes.
     const timer = setTimeout(() => {
       finish(reject, timeoutFailure());
       socket.destroy();
     }, Math.max(1, timeoutMs));
     timer.unref?.();
+    socket.once('close', () => clearTimeout(timer));
     socket.once('secureConnect', () => {
       finish(resolve, { certificate: socket.getPeerCertificate(), verificationError: null });
-      socket.end();
+      socket.destroy();
     });
     socket.once('error', (error) => {
       if (CERTIFICATE_VERIFICATION_ERRORS.has(error?.code)) {
