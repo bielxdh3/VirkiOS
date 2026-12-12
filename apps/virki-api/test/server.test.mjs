@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
 import test from 'node:test';
 
 const serverModule = await import('../src/server.mjs').catch(() => ({}));
@@ -77,5 +78,84 @@ test('bounds DNS lookups and returns a structured timeout', async () => {
     });
     assert.equal(response.status, 504);
     assert.equal((await response.json()).error.code, 'TIMEOUT');
+  });
+});
+
+test('aborts a pending next file request when the client cancels a ZIP download', async () => {
+  let notifySecondRequest;
+  const secondRequestStarted = new Promise((resolve) => { notifySecondRequest = resolve; });
+  let notifyAbort;
+  const abortObserved = new Promise((resolve) => { notifyAbort = resolve; });
+  let secondSignal;
+  const request = async (url, options) => {
+    if (url.pathname === '/first.txt') {
+      return { statusCode: 200, headers: {}, body: Readable.from(['first']), durationMs: 1 };
+    }
+
+    secondSignal = options.signal;
+    notifySecondRequest();
+    return new Promise((resolve, reject) => {
+      secondSignal?.addEventListener('abort', () => {
+        notifyAbort();
+        reject(new Error('upstream request aborted'));
+      }, { once: true });
+    });
+  };
+
+  await withServer({ lookup: async () => [{ address: '93.184.216.34', family: 4 }], request }, async (baseUrl) => {
+    const clientAbort = new AbortController();
+    const response = await fetch(`${baseUrl}/api/v1/downloads`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ urls: ['https://public.example/first.txt', 'https://public.example/second.txt'] }),
+      signal: clientAbort.signal,
+    });
+    assert.equal(response.status, 200);
+    await secondRequestStarted;
+
+    const reader = response.body.getReader();
+    await reader.read();
+    clientAbort.abort();
+
+    const didAbort = await Promise.race([
+      abortObserved.then(() => true),
+      new Promise((resolve) => setTimeout(() => resolve(false), 100)),
+    ]);
+    assert.equal(didAbort, true);
+    assert.equal(secondSignal.aborted, true);
+  });
+});
+
+test('destroys the active upstream body when the client cancels a single-file download', async () => {
+  let emitted = false;
+  const body = new Readable({
+    read() {
+      if (!emitted) {
+        emitted = true;
+        this.push('first');
+      }
+    },
+  });
+  let signal;
+  const request = async (_url, options) => {
+    signal = options.signal;
+    return { statusCode: 200, headers: {}, body, durationMs: 1 };
+  };
+
+  await withServer({ lookup: async () => [{ address: '93.184.216.34', family: 4 }], request }, async (baseUrl) => {
+    const clientAbort = new AbortController();
+    const response = await fetch(`${baseUrl}/api/v1/downloads`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ urls: ['https://public.example/file.bin'] }),
+      signal: clientAbort.signal,
+    });
+    assert.equal(response.status, 200);
+    await response.body.getReader().read();
+    clientAbort.abort();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    assert.equal(signal?.aborted, true);
+    assert.equal(body.destroyed, true);
   });
 });

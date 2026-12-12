@@ -159,12 +159,18 @@ function uniqueFileName(name, used) {
 async function writeSingleDownload(body, response, maxBytes) {
   let total = 0;
   for await (const value of body) {
+    if (response.destroyed || response.writableEnded) {
+      throw new Error('The download stream closed.');
+    }
     const chunk = Buffer.from(value);
     total += chunk.length;
     if (total > maxBytes) {
       throw new ServiceError('DOWNLOAD_LIMIT', 'The download is larger than the allowed size.', 413);
     }
     if (!response.write(chunk)) {
+      if (response.destroyed || response.writableEnded) {
+        throw new Error('The download stream closed.');
+      }
       await new Promise((resolve, reject) => {
         const onDrain = () => {
           cleanup();
@@ -186,10 +192,11 @@ async function writeSingleDownload(body, response, maxBytes) {
         response.once('drain', onDrain);
         response.once('close', onClose);
         response.once('error', onError);
+        if (response.destroyed || response.writableEnded) onClose();
       });
     }
   }
-  response.end();
+  if (!response.destroyed && !response.writableEnded) response.end();
 }
 
 function sendFileHeaders(response, { contentType, fileName }) {
@@ -205,38 +212,66 @@ async function handleDownload(body, response, dependencies, maxBytes, maxFileByt
   const urls = normalizeDownloadUrls(body.urls, MAX_DOWNLOAD_FILES);
   const totalLimit = maxBytes;
   const fileLimit = Math.min(maxFileBytes, totalLimit);
-  const first = await openDownloadUrl(urls[0], dependencies);
-  const firstName = safeFileName(first.finalUrl);
-  const declaredLength = Number(first.headers['content-length']);
-  if (Number.isFinite(declaredLength) && declaredLength > fileLimit) {
-    first.body.destroy?.();
-    throw new ServiceError('DOWNLOAD_LIMIT', 'The download is larger than the allowed size.', 413);
-  }
+  const controller = new AbortController();
+  let clientClosed = response.destroyed || response.writableEnded;
+  let activeBody;
+  const onClose = () => {
+    clientClosed = true;
+    controller.abort();
+    activeBody?.destroy?.();
+  };
+  const isClientClosed = () => clientClosed || response.destroyed || response.writableEnded;
+  response.once('close', onClose);
 
-  if (urls.length === 1) {
-    sendFileHeaders(response, { contentType: 'application/octet-stream', fileName: firstName });
-    await writeSingleDownload(first.body, response, fileLimit);
-    return;
-  }
-
-  const usedNames = new Set();
-  const firstEntry = { name: uniqueFileName(firstName, usedNames), body: first.body };
-  async function* entries() {
-    yield firstEntry;
-    for (const url of urls.slice(1)) {
-      const opened = await openDownloadUrl(url, dependencies);
-      const filename = uniqueFileName(safeFileName(opened.finalUrl), usedNames);
-      const length = Number(opened.headers['content-length']);
-      if (Number.isFinite(length) && length > fileLimit) {
+  try {
+    const open = async (url) => {
+      if (isClientClosed()) throw new Error('The download stream closed.');
+      const opened = await openDownloadUrl(url, { ...dependencies, signal: controller.signal });
+      if (isClientClosed()) {
         opened.body.destroy?.();
-        throw new ServiceError('DOWNLOAD_LIMIT', 'The download is larger than the allowed size.', 413);
+        throw new Error('The download stream closed.');
       }
-      yield { name: filename, body: opened.body };
-    }
-  }
+      activeBody = opened.body;
+      return opened;
+    };
 
-  sendFileHeaders(response, { contentType: 'application/zip', fileName: 'downloaded_files.zip' });
-  await writeZip(entries(), response, { maxBytes: totalLimit, maxFileBytes: fileLimit });
+    const first = await open(urls[0]);
+    const firstName = safeFileName(first.finalUrl);
+    const declaredLength = Number(first.headers['content-length']);
+    if (Number.isFinite(declaredLength) && declaredLength > fileLimit) {
+      first.body.destroy?.();
+      throw new ServiceError('DOWNLOAD_LIMIT', 'The download is larger than the allowed size.', 413);
+    }
+
+    if (urls.length === 1) {
+      sendFileHeaders(response, { contentType: 'application/octet-stream', fileName: firstName });
+      await writeSingleDownload(first.body, response, fileLimit);
+      return;
+    }
+
+    const usedNames = new Set();
+    const firstEntry = { name: uniqueFileName(firstName, usedNames), body: first.body };
+    async function* entries() {
+      yield firstEntry;
+      for (const url of urls.slice(1)) {
+        if (isClientClosed()) throw new Error('The download stream closed.');
+        const opened = await open(url);
+        const filename = uniqueFileName(safeFileName(opened.finalUrl), usedNames);
+        const length = Number(opened.headers['content-length']);
+        if (Number.isFinite(length) && length > fileLimit) {
+          opened.body.destroy?.();
+          throw new ServiceError('DOWNLOAD_LIMIT', 'The download is larger than the allowed size.', 413);
+        }
+        yield { name: filename, body: opened.body };
+      }
+    }
+
+    sendFileHeaders(response, { contentType: 'application/zip', fileName: 'downloaded_files.zip' });
+    await writeZip(entries(), response, { maxBytes: totalLimit, maxFileBytes: fileLimit });
+  } finally {
+    response.off('close', onClose);
+    if (isClientClosed()) activeBody?.destroy?.();
+  }
 }
 
 export function createApiServer({

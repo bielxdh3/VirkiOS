@@ -96,8 +96,14 @@ function endOfCentralDirectory(fileCount, directorySize, directoryOffset) {
 }
 
 async function writeChunk(output, chunk) {
+  if (output.destroyed || output.writableEnded) {
+    throw new Error('The download stream closed.');
+  }
   if (output.write(chunk)) {
     return;
+  }
+  if (output.destroyed || output.writableEnded) {
+    throw new Error('The download stream closed.');
   }
   await new Promise((resolve, reject) => {
     const cleanup = () => {
@@ -120,6 +126,7 @@ async function writeChunk(output, chunk) {
     output.once('drain', onDrain);
     output.once('close', onClose);
     output.once('error', onError);
+    if (output.destroyed || output.writableEnded) onClose();
   });
 }
 

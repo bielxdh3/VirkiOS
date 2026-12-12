@@ -96,10 +96,13 @@ export function validateTcpPort(value) {
   return port;
 }
 
-export function requestExternal(input, { addresses, method = 'GET', userAgent = 'Virki API', timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export function requestExternal(input, { addresses, method = 'GET', userAgent = 'Virki API', timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {}) {
   const url = input instanceof URL ? input : parseExternalUrl(input);
   if (!Array.isArray(addresses) || addresses.length === 0) {
     return Promise.reject(blockedAddress());
+  }
+  if (signal?.aborted) {
+    return Promise.reject(signal.reason ?? new Error('The request was aborted.'));
   }
   const hostname = hostnameOf(url);
   const address = addresses[0];
@@ -109,15 +112,27 @@ export function requestExternal(input, { addresses, method = 'GET', userAgent = 
     const startedAt = Date.now();
     let settled = false;
     let timer;
+    let responseBody;
+    let request;
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    };
     const finishError = (error) => {
       if (settled) {
         return;
       }
       settled = true;
-      clearTimeout(timer);
+      cleanup();
       reject(error instanceof ServiceError ? error : upstreamFailure());
     };
-    const request = transport.request(
+    const onAbort = () => {
+      request.destroy();
+      responseBody?.destroy();
+      if (settled) cleanup();
+      else finishError(signal.reason ?? new Error('The request was aborted.'));
+    };
+    request = transport.request(
       {
         protocol: url.protocol,
         hostname,
@@ -136,8 +151,14 @@ export function requestExternal(input, { addresses, method = 'GET', userAgent = 
         servername: net.isIP(hostname) ? undefined : hostname,
       },
       (response) => {
-        response.once('end', () => clearTimeout(timer));
-        response.once('close', () => clearTimeout(timer));
+        responseBody = response;
+        response.once('end', cleanup);
+        response.once('close', cleanup);
+        if (signal?.aborted) {
+          response.destroy();
+          finishError(signal.reason ?? new Error('The request was aborted.'));
+          return;
+        }
         settled = true;
         resolve({
           statusCode: response.statusCode ?? 0,
@@ -148,6 +169,7 @@ export function requestExternal(input, { addresses, method = 'GET', userAgent = 
       },
     );
     request.once('error', finishError);
+    signal?.addEventListener('abort', onAbort, { once: true });
     timer = setTimeout(() => request.destroy(timeoutFailure()), Math.max(1, timeoutMs));
     timer.unref?.();
     request.end();
@@ -633,13 +655,14 @@ export async function expandShortUrls(urls, dependencies = {}) {
 
 export async function openDownloadUrl(
   input,
-  { lookup = dnsLookup, request = requestExternal, deadlineMs = 30_000, timeoutMs = DEFAULT_TIMEOUT_MS } = {},
+  { lookup = dnsLookup, request = requestExternal, deadlineMs = 30_000, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {},
 ) {
   const original = parseExternalUrl(input);
   const deadline = Date.now() + deadlineMs;
   const visited = new Set();
   let current = original;
   for (let index = 0; index < 8; index++) {
+    if (signal?.aborted) throw signal.reason ?? new Error('The request was aborted.');
     if (visited.has(current.href)) {
       throw new ServiceError('REDIRECT_LOOP', 'The destination redirected in a loop.', 422);
     }
@@ -654,6 +677,7 @@ export async function openDownloadUrl(
       method: 'GET',
       userAgent: 'Virki Downloader',
       timeoutMs: Math.min(timeoutMs, remainingMs),
+      signal,
     });
     const location = response.headers?.location;
     if (response.statusCode >= 300 && response.statusCode < 400 && typeof location === 'string') {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createServer } from 'node:http';
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -9,6 +10,65 @@ import tls from 'node:tls';
 import { ServiceError } from '../src/errors.mjs';
 
 const network = await import('../src/network.mjs').catch(() => ({}));
+
+test('aborts an external request that has not received response headers', async (t) => {
+  const server = createServer(() => {});
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  let notifyRequest;
+  const requestReceived = new Promise((resolve) => { notifyRequest = resolve; });
+  server.once('request', notifyRequest);
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  const controller = new AbortController();
+  const request = network.requestExternal(`http://public.example:${address.port}/`, {
+    addresses: [{ address: '127.0.0.1', family: 4 }],
+    signal: controller.signal,
+    timeoutMs: 5_000,
+  }).then(() => true, () => true);
+  await requestReceived;
+  controller.abort();
+
+  const settledPromptly = await Promise.race([
+    request,
+    new Promise((resolve) => setTimeout(() => resolve(false), 100)),
+  ]);
+  assert.equal(settledPromptly, true);
+});
+
+test('destroys an external response body when its request signal is aborted', async (t) => {
+  const server = createServer((_request, response) => {
+    response.writeHead(200);
+    response.write('first');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  });
+
+  const controller = new AbortController();
+  const result = await network.requestExternal(`http://public.example:${address.port}/`, {
+    addresses: [{ address: '127.0.0.1', family: 4 }],
+    signal: controller.signal,
+    timeoutMs: 5_000,
+  });
+  controller.abort();
+
+  const closedPromptly = await Promise.race([
+    new Promise((resolve) => {
+      if (result.body.destroyed) resolve(true);
+      else result.body.once('close', () => resolve(true));
+    }),
+    new Promise((resolve) => setTimeout(() => resolve(false), 100)),
+  ]);
+  assert.equal(closedPromptly, true);
+  assert.equal(result.body.destroyed, true);
+});
 
 test('reports self-signed certificate details while keeping TLS verification enabled', async (t) => {
   const certificate = {
