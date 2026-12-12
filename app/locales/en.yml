@@ -10358,6 +10358,8 @@ tools:
       label-url: URL
       placeholder-https-example-com: https://example.com
       label-hsts-present: HSTS present
+      label-yes: Yes
+      label-no: No
       label-max-age: Max-Age
       label-inc-subdomains: Inc. subdomains
       label-preload: Preload
@@ -10874,6 +10876,8 @@ tools:
     texts:
       label-get: GET
       label-head: HEAD
+      label-yes: Yes
+      label-no: No
       label-url: "URL:"
       placeholder-https-example-com: https://example.com
       label-method: "Method:"

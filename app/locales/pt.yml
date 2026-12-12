@@ -10448,6 +10448,8 @@ tools:
       label-url: URL
       placeholder-https-example-com: https://example.com
       label-hsts-present: HSTS presente
+      label-yes: Sim
+      label-no: Não
       label-max-age: Idade máxima
       label-inc-subdomains: Subdomínios da Inc.
       label-preload: Pré-carga
@@ -10988,8 +10990,10 @@ tools:
     description: Verifique se um URL redireciona para outro URL.
     externalAccess: O portal segue redirecionamentos em hosts HTTP e HTTPS públicos e bloqueia endereços privados ou locais.
     texts:
-      label-get: PEGAR
-      label-head: CABEÇA
+      label-get: GET
+      label-head: HEAD
+      label-yes: Sim
+      label-no: Não
       label-url: "URL:"
       placeholder-https-example-com: https://example.com
       label-method: "Método:"

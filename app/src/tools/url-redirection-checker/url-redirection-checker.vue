@@ -174,7 +174,7 @@ async function runRedirectChain() {
                 </n-tag>
               </td>
               <td>{{ hop.duration_ms }} ms</td>
-              <td>{{ hop.is_redirect ? 'Yes' : 'No' }}</td>
+              <td>{{ t(hop.is_redirect ? 'tools.url-redirection-checker.texts.label-yes' : 'tools.url-redirection-checker.texts.label-no') }}</td>
               <td>{{ hop.location || '-' }}</td>
             </tr>
             <tr>

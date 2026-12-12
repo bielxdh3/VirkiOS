@@ -234,7 +234,7 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-hsts-present')"
             v-bind="labelProps"
-            :value="hstsResult.hsts_present ? 'Yes' : 'No'"
+            :value="hstsResult.hsts_present ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
@@ -249,14 +249,14 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-inc-subdomains')"
             v-bind="labelProps"
-            :value="hstsResult.include_subdomains ? 'Yes' : 'No'"
+            :value="hstsResult.include_subdomains ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
           <input-copyable
             :label="t('tools.https-tester.texts.label-preload')"
             v-bind="labelProps"
-            :value="hstsResult.preload ? 'Yes' : 'No'"
+            :value="hstsResult.preload ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
@@ -312,7 +312,7 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-redirected')"
             v-bind="labelProps"
-            :value="redirectResult.redirected ? 'Yes' : 'No'"
+            :value="redirectResult.redirected ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
