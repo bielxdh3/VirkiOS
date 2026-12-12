@@ -28,7 +28,9 @@ function clearInput() {
 
 <template>
   <c-card>
-    <c-alert v-if="error" type="error" mb-2>{{ error }}</c-alert>
+    <div role="alert" aria-live="assertive" aria-atomic="true">
+      <c-alert v-if="error" type="error" mb-2>{{ error }}</c-alert>
+    </div>
     <div class="mb-4 flex justify-between">
       <n-button class="mr-2" :disabled="!links.trim() || loading" :loading="loading" @click="downloadMultiLinks">
         {{ t('tools.multi-link-downloader.texts.tag-start-download') }}
