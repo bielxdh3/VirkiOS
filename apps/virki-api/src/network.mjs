@@ -282,13 +282,15 @@ export async function followRedirectChain(
 
 export async function checkHttpRedirect(domain, dependencies = {}) {
   const host = normalizeHostname(domain);
-  const result = await followRedirectChain(`http://${host}/`, { method: 'HEAD', maxHops: 8 }, dependencies);
+  const urlHost = host.includes(':') ? `[${host}]` : host;
+  const httpUrl = `http://${urlHost}/`;
+  const result = await followRedirectChain(httpUrl, { method: 'HEAD', maxHops: 8 }, dependencies);
   const final = new URL(result.final_url);
   const lastHop = result.chain.at(-1);
   const httpsFallback = result.https_fallback === true;
   return {
     ok: true,
-    http_url: `http://${host}/`,
+    http_url: httpUrl,
     redirected: !httpsFallback && result.chain.length > 1 && final.protocol === 'https:',
     final_url: result.final_url,
     status_code: lastHop.status_code,

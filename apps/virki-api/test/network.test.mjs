@@ -421,6 +421,20 @@ test('does not count an HTTPS timeout fallback as a short URL expansion', async 
   ]);
 });
 
+test('brackets IPv6 literals when checking HTTP redirects', async () => {
+  const requested = [];
+  const response = await network.checkHttpRedirect('[2606:4700:4700::1111]', {
+    lookup: async () => [{ address: '2606:4700:4700::1111', family: 6 }],
+    request: async (url) => {
+      requested.push(url.href);
+      return { statusCode: 200, headers: {}, body: Readable.from([]), durationMs: 1 };
+    },
+  });
+
+  assert.deepEqual(requested, ['http://[2606:4700:4700::1111]/']);
+  assert.equal(response.http_url, 'http://[2606:4700:4700::1111]/');
+});
+
 test('limits TCP checks to the documented public service ports', () => {
   assert.equal(network.validateTcpPort(443), 443);
   assert.throws(() => network.validateTcpPort(3306), (error) => error.code === 'INVALID_INPUT');
