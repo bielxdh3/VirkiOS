@@ -677,6 +677,18 @@ for (const { name, rawHeader, active, maxAge, includeSubdomains, preload } of [
   { name: 'a duplicated includeSubDomains as an invalid policy', rawHeader: 'max-age=300; includeSubDomains; includeSubDomains', active: false, maxAge: null, includeSubdomains: false, preload: false },
   { name: 'a malformed max-age as an invalid policy', rawHeader: 'max-age=abc; includeSubDomains', active: false, maxAge: null, includeSubdomains: false, preload: false },
   { name: 'an unknown extension directive while ignoring it', rawHeader: 'max-age=300; foo=bar; includeSubDomains', active: true, maxAge: 300, includeSubdomains: true, preload: false },
+  { name: 'a quoted semicolon inside an extension value', rawHeader: 'max-age=31536000; foo="a;max-age=0"; includeSubDomains', active: true, maxAge: 31536000, includeSubdomains: true, preload: false },
+  { name: 'max-age text inside a quoted extension value without revoking the policy', rawHeader: 'max-age=300; foo="max-age=0"', active: true, maxAge: 300, includeSubdomains: false, preload: false },
+  { name: 'an escaped quote inside an extension value', rawHeader: 'max-age=300; foo="a\\"b;max-age=0"; preload', active: true, maxAge: 300, includeSubdomains: false, preload: true },
+  { name: 'a comma inside a quoted extension value', rawHeader: 'max-age=300; foo="a, b"', active: true, maxAge: 300, includeSubdomains: false, preload: false },
+  { name: 'an unterminated quote as an invalid policy', rawHeader: 'max-age=300; foo="abc', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'only the first of several joined header fields', rawHeader: 'max-age=300; includeSubDomains, max-age=0', active: true, maxAge: 300, includeSubdomains: true, preload: false },
+  { name: 'text after a closing quote as an invalid policy', rawHeader: 'max-age="300"x', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'an empty max-age value as an invalid policy', rawHeader: 'max-age=', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'an empty quoted max-age as an invalid policy', rawHeader: 'max-age=""; includeSubDomains', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'a directive name that is not a token as an invalid policy', rawHeader: 'max-age=300; fo o', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'empty directives and tab whitespace', rawHeader: 'max-age=300;;\tincludeSubDomains;', active: true, maxAge: 300, includeSubdomains: true, preload: false },
+  { name: 'an enormous max-age capped at the largest safe integer', rawHeader: `max-age=${'9'.repeat(30)}`, active: true, maxAge: Number.MAX_SAFE_INTEGER, includeSubdomains: false, preload: false },
 ]) {
   test(`parses ${name} in an HSTS policy`, async () => {
     const result = await network.checkHsts('https://public.example/', {

@@ -321,33 +321,106 @@ export async function checkHttpRedirect(domain, dependencies = {}) {
   };
 }
 
-// RFC 6797 6.1: directive names are case-insensitive, whitespace may surround "=" and ";",
-// max-age takes a (possibly quoted) number, includeSubDomains takes no value, and each directive
-// may appear only once. A header that breaks these rules is not a valid policy: nothing from it counts.
-// Unknown extension directives are ignored (6.1).
+const HTTP_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+
+// Tokenizes one Strict-Transport-Security header field (RFC 6797 6.1, quoted-string from RFC 7230 3.2.6):
+//   directive *( OWS ";" OWS directive ), directive = name [ "=" ( token / quoted-string ) ]
+// A ";" or "," inside a quoted-string is part of the value; "\" escapes the next character there.
+// A top-level "," ends the field: when a response carries several STS fields Node joins them with ", "
+// and only the first one counts (6.1). Returns null when the header does not match the grammar.
+function tokenizeHsts(header) {
+  const directives = [];
+  const length = header.length;
+  let i = 0;
+  const skipSpace = () => {
+    while (i < length && (header[i] === ' ' || header[i] === '\t')) {
+      i += 1;
+    }
+  };
+
+  for (;;) {
+    skipSpace();
+    let name = '';
+    while (i < length && !';=,'.includes(header[i])) {
+      name += header[i];
+      i += 1;
+    }
+    name = name.trim();
+    let value = null;
+    if (header[i] === '=') {
+      i += 1;
+      skipSpace();
+      if (header[i] === '"') {
+        i += 1;
+        value = '';
+        for (;;) {
+          if (i >= length) {
+            return null;
+          }
+          const char = header[i];
+          i += 1;
+          if (char === '\\') {
+            if (i >= length) {
+              return null;
+            }
+            value += header[i];
+            i += 1;
+          } else if (char === '"') {
+            break;
+          } else {
+            value += char;
+          }
+        }
+        skipSpace();
+        if (i < length && header[i] !== ';' && header[i] !== ',') {
+          return null;
+        }
+      } else {
+        let token = '';
+        while (i < length && header[i] !== ';' && header[i] !== ',') {
+          token += header[i];
+          i += 1;
+        }
+        value = token.trim();
+        if (!HTTP_TOKEN.test(value)) {
+          return null;
+        }
+      }
+    }
+    if (name !== '' || value !== null) {
+      if (!HTTP_TOKEN.test(name)) {
+        return null;
+      }
+      directives.push({ name: name.toLowerCase(), value });
+    }
+    if (i >= length || header[i] === ',') {
+      return directives;
+    }
+    i += 1; // the ";"
+  }
+}
+
+// includeSubDomains takes no value, max-age takes a number, each may appear once, and max-age is required;
+// otherwise the header is not a valid policy and nothing from it counts. Unknown directives are ignored.
 function parseHstsPolicy(header) {
   const invalid = { maxAge: null, includeSubdomains: false, preload: false };
+  const directives = tokenizeHsts(String(header ?? ''));
+  if (!directives) {
+    return invalid;
+  }
   let maxAge = null;
   let includeSubdomains = false;
   let preload = false;
-  let seenIncludeSubdomains = false;
-  for (const directive of String(header ?? '').split(';')) {
-    if (directive.trim() === '') {
-      continue;
-    }
-    const equals = directive.indexOf('=');
-    const name = (equals === -1 ? directive : directive.slice(0, equals)).trim().toLowerCase();
-    const value = equals === -1 ? null : directive.slice(equals + 1).trim().replace(/^"(.*)"$/, '$1');
+  for (const { name, value } of directives) {
     if (name === 'max-age') {
       if (maxAge !== null || value === null || !/^\d+$/.test(value)) {
         return invalid;
       }
-      maxAge = Number(value);
+      maxAge = Math.min(Number(value), Number.MAX_SAFE_INTEGER);
     } else if (name === 'includesubdomains') {
-      if (seenIncludeSubdomains || value !== null) {
+      if (includeSubdomains || value !== null) {
         return invalid;
       }
-      seenIncludeSubdomains = true;
       includeSubdomains = true;
     } else if (name === 'preload' && value === null) {
       preload = true;
