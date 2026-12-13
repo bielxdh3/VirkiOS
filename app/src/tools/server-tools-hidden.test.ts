@@ -2,21 +2,12 @@ import { describe, expect, it } from 'vitest';
 import filterRaw from '../../public/tools-filter.json?raw';
 import { tools } from './index';
 
-// Keep server-backed tools and external lookups that are still unavailable hidden by default.
-// Issue #56: the other six browser tools are visible again. ExplainShell's
-// endpoint returned HTTP 403 in the direct probe; browser behavior under COEP could not be verified,
-// so it remains hidden pending browser QA.
+// Keep tools outside issue #56 and ExplainShell hidden until they are available.
 const hiddenToolPaths = [
-  // server (6)
+  // left out of issue #56
   '/html-to-pdf',
-  '/https-tester',
   '/docker-image-downloader',
-  '/ping',
-  '/tcp-udp-port-tester',
-  '/url-redirection-checker',
-  // external tools that remain hidden (including ExplainShell while its endpoint is unavailable)
-  '/short-urls-expander',
-  '/multi-link-downloader',
+  // ExplainShell returned HTTP 403 and remains hidden pending browser QA.
   '/explainshell',
 ];
 
@@ -26,8 +17,8 @@ const filter = JSON.parse(filterRaw) as {
 const excluded = filter.excludeToolsFilterRegex ? new RegExp(filter.excludeToolsFilterRegex, 'i') : null;
 
 describe('server and unavailable external tools are hidden by default', () => {
-  it('lists 9 distinct tools', () => {
-    expect(new Set(hiddenToolPaths).size).toBe(9);
+  it('lists 3 distinct tools', () => {
+    expect(new Set(hiddenToolPaths).size).toBe(3);
   });
 
   it.each(hiddenToolPaths)('%s exists and is excluded by public/tools-filter.json', (path) => {
@@ -45,6 +36,22 @@ describe('server and unavailable external tools are hidden by default', () => {
   it('hides nothing else', () => {
     const hidden = tools.map((tool) => tool.path).filter((path) => excluded?.test(path));
     expect(hidden.sort()).toEqual([...hiddenToolPaths].sort());
+  });
+});
+
+const issue56ServerToolPaths = [
+  '/ping',
+  '/https-tester',
+  '/tcp-udp-port-tester',
+  '/url-redirection-checker',
+  '/short-urls-expander',
+  '/multi-link-downloader',
+];
+
+describe('issue 56 server tools are visible', () => {
+  it.each(issue56ServerToolPaths)('%s exists and is not excluded', (path) => {
+    expect(tools.some((tool) => tool.path === path)).toBe(true);
+    expect(excluded?.test(path)).toBe(false);
   });
 });
 

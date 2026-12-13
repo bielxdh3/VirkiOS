@@ -42,6 +42,10 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: API tests
+        run: node --test
+        working-directory: apps/virki-api
+
       - name: Typecheck
         run: pnpm typecheck
 

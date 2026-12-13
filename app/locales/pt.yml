@@ -6414,12 +6414,13 @@ tools:
     texts:
       placeholder-add-links-separated-by-new-lines: Adicione links separados por novas linhas...
       tag-start-download: Iniciar download
-      tag-clear: Claro
+      tag-clear: "Limpar"
+      announcement-started: "Download iniciado."
     service:
       text:
         failed-to-fetch-linkurl-0: Falha ao buscar {0}
         failed-to-fetch-linkurl: Falha ao buscar {0}
-    externalAccess: Esta ferramenta baixa apenas os URLs fornecidos no seu navegador.
+    externalAccess: O portal baixa até 10 URLs públicas no servidor e retorna um arquivo ou ZIP.
   mic-tester:
     title: Testador de microfone
     description: Reproduza e visualize o som do seu microfone, com um segundo de
@@ -9029,13 +9030,13 @@ tools:
       expanded-url: URL expandida
       short-url: URL curta
       failed-to-expand-some-urls: Não foi possível expandir alguns URLs.
-      failed: Fracassado
+      failed: "Falhou: não foi possível expandir esta URL."
       no-redirect: Sem redirecionamento
+      https-fallback: A conexão HTTP expirou; o HTTPS foi verificado diretamente.
       expanded: Expandido
-    externalAccess: Esta ferramenta utiliza uma instância do CORS Anywhere (por
-      padrão, https://cors.outils-libre.org) para enviar uma requisição HTTP
-      HEAD (sem download de dados) para obter os cabeçalhos HTTP e
-      redirecionamentos.
+      blocked: "Bloqueado: o destino não é público"
+      announcement-complete: "Expansão concluída."
+    externalAccess: O portal envia requisições HEAD para URLs públicas e verifica redirecionamentos. Endereços privados e locais são bloqueados.
   amortization-calculator:
     title: Calculadora de Amortização
     description: Calcule tabelas de amortização de empréstimos com detalhamento dos
@@ -9520,10 +9521,9 @@ tools:
       tag-0xff61-chr: = 0xFF61 && chr
       tag-0xf8f1-chr: = 0xF8F1 && chr
   tcp-udp-port-tester:
-    title: Testador de portas TCP/UDP
-    description: Permite testar TCP/UDP (usando um proxy websocket no lado do servidor).
-    externalAccess: Esta ferramenta precisa de um servidor WebSocket do lado do
-      servidor (https://github.com/sharevb/ws-tcp-udp-bridge)
+    title: Testador de portas TCP
+    description: Verifique se uma porta TCP pública aceita conexões.
+    externalAccess: Apenas hosts públicos e as portas TCP listadas são aceitos. Endereços locais e privados são bloqueados.
     texts:
       label-tcp: TCP
       label-udp: UDP
@@ -9532,6 +9532,12 @@ tools:
       label-target: "Alvo:"
       placeholder-target-ip: IP de destino
       placeholder-port: Porta
+      public-only: "Apenas hosts públicos e estas portas podem ser verificados: 21, 22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 8080 e 8443. Endereços locais e privados são bloqueados."
+      tag-check-port: Verificar porta TCP
+      title-result: Resultado
+      status-open: Aberta
+      status-closed: Fechada
+      status-timeout: Tempo esgotado
       placeholder-protocol: Protocolo
       title-logs: Registros
       title-payload-builder: Construtor de Carga Útil
@@ -9561,9 +9567,24 @@ tools:
       end: "🛑 Fim:"
       text: "📩 Texto:"
       binary: "📩 Binário:"
+      port-not-allowed: "Esta porta não pode ser verificada. Use uma das portas listadas acima."
     text:
       connected: Conectado
       disconnected: Desconectado
+  server-api:
+    errors:
+      host-not-found: Não foi possível localizar o host.
+      download-limit: A solicitação ou o download excede o tamanho permitido.
+      invalid-input: Confira os valores informados e tente novamente.
+      redirect-failed: O destino retornou um redirecionamento inválido.
+      invalid-url: Informe uma URL HTTP ou HTTPS válida.
+      network: Não foi possível concluir a solicitação.
+      rate-limited: Muitas solicitações. Aguarde um pouco e tente novamente.
+      redirect-loop: O destino redirecionou em um loop.
+      blocked-address: Esta ferramenta aceita apenas hosts da internet pública.
+      timeout: O destino demorou para responder.
+      too-many-redirects: O destino redirecionou muitas vezes.
+      destination-unavailable: Não foi possível acessar o destino.
   volume-flow-rate-converter:
     title: Conversor de taxa de fluxo de volume
     description: Converter valores entre unidades de vazão volumétrica
@@ -10406,16 +10427,15 @@ tools:
       title-generated-label-block: Bloco de RÓTULO gerado
   https-tester:
     title: Testador HTTPS
-    description: Validar certificado HTTPS, HSTS e redirecionamento 302.
-    externalAccess: Esta ferramenta utiliza o seu serviço de utilitários de rede
-      auto-hospedado para executar tarefas relacionadas a HTTPS/HSTS.
+    description: Validar certificado HTTPS, HSTS e o redirecionamento de HTTP para HTTPS.
+    externalAccess: O portal verifica certificados, cabeçalhos HSTS e redirecionamentos HTTP para HTTPS em hosts públicos.
     texts:
       label-network-utilities-service-url: "URL do serviço de utilitários de rede:"
       placeholder-http-localhost-3000: http://localhost:3000
       label-basic-authentication: "Autenticação básica:"
       placeholder-username-password: nome de usuário:senha
       tab-certificate: Certificado
-      label-host: "Hospedar:"
+      label-host: "Host:"
       placeholder-example-com: exemplo.com
       label-port: "Porta:"
       placeholder-443: "443"
@@ -10426,22 +10446,32 @@ tools:
       label-days-until-expiry: "Dias até o vencimento:"
       label-subject: "Assunto:"
       label-issuer: "Emissor:"
-      label-sub-alt-name: "Subnome alternativo:"
+      label-sub-alt-name: "Nome alternativo (SAN):"
       tab-hsts: HSTS
       label-url: URL
       placeholder-https-example-com: https://example.com
       label-hsts-present: HSTS presente
-      label-max-age: Idade máxima
-      label-inc-subdomains: Subdomínios da Inc.
-      label-preload: Pré-carga
+      label-hsts-active: HSTS ativo
+      label-hsts-absent: HSTS inativo
+      label-hsts-revoked: Política HSTS revogada
+      announcement-certificate-ok: Verificação do certificado concluída com sucesso.
+      announcement-certificate-failed: Falha na verificação do certificado.
+      announcement-redirect-detected: Foi detectado um redirecionamento de HTTP para HTTPS.
+      announcement-no-redirect: Nenhum redirecionamento de HTTP para HTTPS foi detectado.
+      label-yes: Sim
+      label-no: Não
+      label-max-age: "Validade máxima (max-age)"
+      label-inc-subdomains: "Inclui subdomínios"
+      label-preload: "Preload"
       label-raw-header: Cabeçalho bruto
       tab-http-https-redirect: Redirecionamento HTTP → HTTPS
       label-domain: "Domínio:"
       label-http-url: URL HTTP
       label-redirected: Redirecionado
+      warning-https-fallback: A conexão HTTP expirou. O HTTPS foi testado diretamente; isso não confirma um redirecionamento.
       label-final-url: URL final
       label-status-code: Código de status
-      label-redirect-chain: Cadeia de redirecionamento
+      label-redirect-chain: "Sequência de saltos"
       title-redirect-chain-details: Detalhes da cadeia de redirecionamento
       tag-network-utilities-service-configuration-self-hosted: Configuração do serviço de utilitários de rede (hospedado localmente)
       tag-you-must-self-host-network-utilities-service-see: "Você deve hospedar o
@@ -10450,6 +10480,9 @@ tools:
       tag-check-certificate: Verificar certificado
       tag-check-hsts: Verifique o HSTS
       tag-check-redirect: Verificar redirecionamento
+      label-status-ok: "Concluído"
+      label-status-failed: "Falhou"
+      tab-http-https-redirect-short: "HTTP → HTTPS"
   k6-script-generator:
     title: Gerador de scripts de teste de carga K6
     description: Gere scripts de teste de carga k6 com configurações predefinidas comuns.
@@ -10707,14 +10740,13 @@ tools:
   ping:
     title: Ping
     description: Faça ping em um conjunto de nomes de host, IPs, CIDR ou intervalos de IP.
-    externalAccess: Esta ferramenta utiliza o serviço Self Host Network Utilities
-      para realizar pings ICMP.
+    externalAccess: O portal envia pings ICMP apenas para hosts públicos e aceita até quatro alvos por execução.
     texts:
       label-targets-ips-cidrs-hostnames-one-per-line-or-or: "Alvos (IPs/CIDRs/Nomes de host, um por linha ou , ou ;):"
-      placeholder-192-168-1-1-10-google-com-10-10-0-0-0-24: 192.168.1.1&#10;google.com&#10;10.0.0.0/24
+      placeholder-192-168-1-1-10-google-com-10-10-0-0-0-24: exemplo.com&#10;1.1.1.1
       label-count: "Contar:"
       label-timeout-seconds: "Tempo limite (em segundos):"
-      tag-ping-all: Ping All
+      tag-ping-all: "Verificar todos"
       tag-target: Alvo
       tag-ip: IP
       tag-status: Status
@@ -10722,8 +10754,11 @@ tools:
       tag-packet-loss: Perda de pacotes
       tag-error: Erro
       cidr-expands-to-hostcount-ips-exceeding-limit-of-max_cidr_ips: O CIDR expande para {0} IPs, excedendo o limite de {1}
+      too-many-targets: Informe no máximo {0} IPs, CIDRs ou nomes de host por execução.
       tag-reachable: Acessível
       tag-unreachable: Inalcançável
+      announcement-complete: "Verificação de ping concluída."
+      announcement-errors: "Verificação de ping concluída com erros."
   command-palette:
     store:
       texts:
@@ -10969,18 +11004,21 @@ tools:
   url-redirection-checker:
     title: Verificador de redirecionamento de URL
     description: Verifique se um URL redireciona para outro URL.
-    externalAccess: nulo
+    externalAccess: O portal envia requisições GET (padrão) ou HEAD para hosts HTTP e HTTPS públicos e segue os redirecionamentos. Endereços privados e locais são bloqueados.
     texts:
-      label-get: PEGAR
-      label-head: CABEÇA
+      label-get: GET
+      label-head: HEAD
+      label-yes: Sim
+      label-no: Não
       label-url: "URL:"
       placeholder-https-example-com: https://example.com
       label-method: "Método:"
       label-user-agent: "Agente do usuário:"
-      label-max-hops: "Max Hops:"
+      label-max-hops: "Máx. de saltos:"
       label-include-body-preview: Incluir pré-visualização do corpo
       label-preview-bytes: "Pré-visualização em bytes:"
       title-warnings: Avisos
+      warning-https-fallback: A conexão HTTP expirou. O HTTPS foi testado diretamente; isso não confirma um redirecionamento.
       title-summary: Resumo
       label-input-url: "URL de entrada:"
       label-final-url: "URL final:"
@@ -10996,6 +11034,8 @@ tools:
       tag-300-hop-status-code: = 300 && hop.status_code
       tag-headers-body-preview: Pré-visualização do cabeçalho e do corpo do texto
       tag-truncated: Truncado
+      tag-hop-number: "Nº"
+      announcement-complete: "Cadeia de redirecionamento verificada."
   fraction-decimal-converter:
     texts:
       label-fraction-decimal: Fração → Decimal

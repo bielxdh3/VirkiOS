@@ -1,45 +1,22 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
-import { useNetworkUtilsConfig } from '@/tools/network-utils/network-utils-config';
-import { Base64 } from 'js-base64';
-
-const { serverHost, serverAuth, hasFixedConfig } = useNetworkUtilsConfig({
-  urlStorageKey: 'https-tester:url',
-  authStorageKey: 'https-tester:auth',
-});
+import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api';
 
 const loading = ref(false);
 const error = ref<string | null>(null);
+const announcement = ref('');
 
-async function api(path: string, params: Record<string, string | number | boolean> = {}) {
+async function api<T>(route: string, body: unknown): Promise<T | undefined> {
   error.value = null;
+  announcement.value = '';
   loading.value = true;
 
   try {
-    const pathParams = new URLSearchParams();
-    Object.entries(params).forEach(([k, v]) => pathParams.append(k, v?.toString() || ''));
-
-    const url = `${serverHost.value}${path}?${pathParams.toString()}`;
-
-    const response = await fetch(
-      url,
-      serverAuth.value
-        ? {
-            method: 'GET',
-            headers: { Authorization: `Basic ${Base64.encode(serverAuth.value)}` },
-          }
-        : undefined,
-    );
-
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(text || 'Server error');
-    }
-
-    return await response.json();
-  } catch (err: any) {
-    error.value = err.toString();
+    return await postServerApi<T>(route, body);
+  } catch (err) {
+    error.value = serverApiErrorMessage(err, t);
+    announcement.value = error.value;
   } finally {
     loading.value = false;
   }
@@ -64,6 +41,7 @@ interface HSTSCheckResult {
   ok: boolean;
   url: string;
   hsts_present: boolean;
+  hsts_active: boolean;
   max_age?: number | null;
   include_subdomains: boolean;
   preload: boolean;
@@ -75,6 +53,7 @@ interface RedirectCheckResult {
   ok: boolean;
   http_url: string;
   redirected: boolean;
+  https_fallback?: boolean;
   final_url?: string | null;
   status_code?: number | null;
   redirect_chain?: { status_code: number; url: string; headers: Record<string, string> }[] | null;
@@ -97,6 +76,23 @@ function formatDate(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? value : d.toISOString();
 }
 
+function statusText(ok: boolean): string {
+  return t(ok ? 'tools.https-tester.texts.label-status-ok' : 'tools.https-tester.texts.label-status-failed');
+}
+
+function hstsStatusText(result: HSTSCheckResult): string {
+  if (result.hsts_active) {
+    return t('tools.https-tester.texts.label-hsts-active');
+  }
+  if (result.hsts_present && result.max_age === 0) {
+    return t('tools.https-tester.texts.label-hsts-revoked');
+  }
+  return t('tools.https-tester.texts.label-hsts-absent');
+}
+
+// Which pane is open, so the tab buttons can say so (aria-pressed).
+const activeTab = ref('cert');
+
 const certHost = ref('');
 const certPort = ref('443');
 const certResult = ref<CertificateCheckResult | null>(null);
@@ -109,18 +105,38 @@ const redirectResult = ref<RedirectCheckResult | null>(null);
 
 // -------------------- Actions --------------------
 async function runCertificate() {
-  certResult.value = await api('/check-certificate', {
+  const result = await api<CertificateCheckResult>('https/certificate', {
     host: certHost.value,
     port: certPort.value,
   });
+  certResult.value = result ?? null;
+  if (result) {
+    announcement.value = result.error ?? t(
+      result.ok
+        ? 'tools.https-tester.texts.announcement-certificate-ok'
+        : 'tools.https-tester.texts.announcement-certificate-failed',
+    );
+  }
 }
 
 async function runHsts() {
-  hstsResult.value = await api('/check-hsts', { url: hstsUrl.value });
+  const result = await api<HSTSCheckResult>('https/hsts', { url: hstsUrl.value });
+  hstsResult.value = result ?? null;
+  if (result) {
+    announcement.value = result.error ?? hstsStatusText(result);
+  }
 }
 
 async function runRedirect() {
-  redirectResult.value = await api('/check-redirect', { domain: redirectDomain.value });
+  const result = await api<RedirectCheckResult>('https/redirect', { domain: redirectDomain.value });
+  redirectResult.value = result ?? null;
+  if (result) {
+    announcement.value = result.error ?? (result.https_fallback
+      ? t('tools.https-tester.texts.warning-https-fallback')
+      : t(result.redirected
+        ? 'tools.https-tester.texts.announcement-redirect-detected'
+        : 'tools.https-tester.texts.announcement-no-redirect'));
+  }
 }
 
 const labelProps = {
@@ -131,39 +147,12 @@ const labelProps = {
 
 <template>
   <div>
-    <details v-if="!hasFixedConfig" mb-2>
-      <summary>
-        ⚠ {{ t('tools.external-self-hosted-required') }} ⚠ -
-        {{ t('tools.https-tester.texts.tag-network-utilities-service-configuration-self-hosted') }}
-      </summary>
-      <n-card>
-        <NFormItem :label="t('tools.https-tester.texts.label-network-utilities-service-url')" label-placement="top">
-          <NInput
-            v-model:value="serverHost"
-            :placeholder="t('tools.https-tester.texts.placeholder-http-localhost-3000')"
-          />
-        </NFormItem>
-        <NFormItem
-          :label="t('tools.https-tester.texts.label-basic-authentication')"
-          label-placement="left"
-          label-width="auto"
-        >
-          <NInput
-            v-model:value="serverAuth"
-            :placeholder="t('tools.https-tester.texts.placeholder-username-password')"
-          />
-        </NFormItem>
-        <n-p
-          >{{ t('tools.https-tester.texts.tag-you-must-self-host-network-utilities-service-see')
-          }}<c-link href="https://github.com/sharevb/network-utils-ws#running-in-docker" target="_blank">{{
-            t('tools.https-tester.texts.tag-network-utilities-service-docker-install')
-          }}</c-link>
-        </n-p>
-      </n-card>
-    </details>
-
-    <n-tabs type="line" animated>
-      <n-tab-pane name="cert" :tab="t('tools.https-tester.texts.tab-certificate')">
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
+    <n-tabs v-model:value="activeTab" type="line" animated>
+      <n-tab-pane name="cert">
+        <template #tab>
+          <button type="button" class="tab-trigger" :aria-pressed="activeTab === 'cert'"><span class="tab-long">{{ t('tools.https-tester.texts.tab-certificate') }}</span></button>
+        </template>
         <c-input-text
           v-model:value="certHost"
           :label="t('tools.https-tester.texts.label-host')"
@@ -178,7 +167,7 @@ const labelProps = {
           :placeholder="t('tools.https-tester.texts.placeholder-443')"
           mb-1
         />
-        <div mb-2 flex justify-center>
+        <div class="mt-2" mb-2 flex justify-center>
           <n-button type="primary" :loading="loading" @click="runCertificate">{{
             t('tools.https-tester.texts.tag-check-certificate')
           }}</n-button>
@@ -187,7 +176,7 @@ const labelProps = {
         <n-card v-if="certResult" :title="t('tools.https-tester.texts.title-result')">
           <n-space justify="center" mb-1>
             <n-tag :type="certResult.ok ? 'success' : 'error'" size="small">
-              {{ certResult.ok ? 'OK' : 'FAILED' }}
+              {{ statusText(certResult.ok) }}
             </n-tag>
           </n-space>
 
@@ -259,7 +248,10 @@ const labelProps = {
       </n-tab-pane>
 
       <!-- HSTS -->
-      <n-tab-pane name="hsts" :tab="t('tools.https-tester.texts.tab-hsts')">
+      <n-tab-pane name="hsts">
+        <template #tab>
+          <button type="button" class="tab-trigger" :aria-pressed="activeTab === 'hsts'"><span class="tab-long">{{ t('tools.https-tester.texts.tab-hsts') }}</span></button>
+        </template>
         <c-input-text
           v-model:value="hstsUrl"
           :label="t('tools.https-tester.texts.label-url')"
@@ -267,7 +259,7 @@ const labelProps = {
           :placeholder="t('tools.https-tester.texts.placeholder-https-example-com')"
           mb-1
         />
-        <div mb-2 flex justify-center>
+        <div class="mt-2" mb-2 flex justify-center>
           <n-button type="primary" :loading="loading" @click="runHsts">{{
             t('tools.https-tester.texts.tag-check-hsts')
           }}</n-button>
@@ -276,7 +268,7 @@ const labelProps = {
         <n-card v-if="hstsResult" :title="t('tools.https-tester.texts.title-result')">
           <n-space justify="center" mb-1>
             <n-tag :type="hstsResult.ok ? 'success' : 'error'" size="small" mb-1>
-              {{ hstsResult.ok ? 'OK' : 'FAILED' }}
+              {{ statusText(hstsResult.ok) }}
             </n-tag>
           </n-space>
 
@@ -290,7 +282,7 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-hsts-present')"
             v-bind="labelProps"
-            :value="hstsResult.hsts_present ? 'Yes' : 'No'"
+            :value="hstsStatusText(hstsResult)"
             mb-1
           />
 
@@ -305,14 +297,14 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-inc-subdomains')"
             v-bind="labelProps"
-            :value="hstsResult.include_subdomains ? 'Yes' : 'No'"
+            :value="hstsResult.include_subdomains ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
           <input-copyable
             :label="t('tools.https-tester.texts.label-preload')"
             v-bind="labelProps"
-            :value="hstsResult.preload ? 'Yes' : 'No'"
+            :value="hstsResult.preload ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
@@ -335,7 +327,13 @@ const labelProps = {
       </n-tab-pane>
 
       <!-- REDIRECT -->
-      <n-tab-pane name="redirect" :tab="t('tools.https-tester.texts.tab-http-https-redirect')">
+      <n-tab-pane name="redirect">
+        <template #tab>
+          <button type="button" class="tab-trigger" :aria-pressed="activeTab === 'redirect'">
+            <span class="tab-long tab-long--has-short">{{ t('tools.https-tester.texts.tab-http-https-redirect') }}</span>
+            <span class="tab-short">{{ t('tools.https-tester.texts.tab-http-https-redirect-short') }}</span>
+          </button>
+        </template>
         <n-form>
           <c-input-text
             v-model:value="redirectDomain"
@@ -344,7 +342,7 @@ const labelProps = {
             :placeholder="t('tools.https-tester.texts.placeholder-example-com')"
             mb-1
           />
-          <div mb-2 flex justify-center>
+          <div class="mt-2" mb-2 flex justify-center>
             <n-button type="primary" :loading="loading" @click="runRedirect">{{
               t('tools.https-tester.texts.tag-check-redirect')
             }}</n-button>
@@ -354,7 +352,7 @@ const labelProps = {
         <n-card v-if="redirectResult" :title="t('tools.https-tester.texts.title-result')">
           <n-space justify="center" mb-1>
             <n-tag :type="redirectResult.ok ? 'success' : 'error'" size="small" mb-1>
-              {{ redirectResult.ok ? 'OK' : 'FAILED' }}
+              {{ statusText(redirectResult.ok) }}
             </n-tag>
           </n-space>
 
@@ -365,10 +363,14 @@ const labelProps = {
             mb-1
           />
 
+          <n-alert v-if="redirectResult.https_fallback" type="warning" :bordered="false" show-icon mb-1>
+            {{ t('tools.https-tester.texts.warning-https-fallback') }}
+          </n-alert>
+
           <input-copyable
             :label="t('tools.https-tester.texts.label-redirected')"
             v-bind="labelProps"
-            :value="redirectResult.redirected ? 'Yes' : 'No'"
+            :value="redirectResult.redirected ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
             mb-1
           />
 
@@ -415,3 +417,36 @@ const labelProps = {
     </n-tabs>
   </div>
 </template>
+
+<style scoped>
+.tab-trigger {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.tab-short {
+  display: none;
+}
+
+/* On a phone the long redirect label does not fit next to the other two tabs. */
+@media (max-width: 480px) {
+  .tab-long--has-short {
+    display: none;
+  }
+
+  .tab-short {
+    display: inline;
+  }
+}
+
+.tab-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+</style>
