@@ -8,6 +8,7 @@ import { useRoute } from 'vue-router';
 import ToolRail from '@/virki/ToolRail.vue';
 import VirkiSidebar from '@/virki/VirkiSidebar.vue';
 import PrefsDrawer from '@/virki/kit/PrefsDrawer.vue';
+import SiteFooter from '@/virki/kit/SiteFooter.vue';
 import { config } from '@/config';
 import { useStyleStore } from '@/stores/style.store';
 import { isStandalone } from '@/virki/download/standalone';
@@ -41,6 +42,7 @@ const { locale } = useI18n();
       <div class="page-content">
         <slot />
       </div>
+      <SiteFooter />
     </div>
   </div>
   <MenuLayout v-else class="menu-layout" :class="{ isNarrowLayout: styleStore.isNarrowLayout }">
@@ -95,6 +97,7 @@ const { locale } = useI18n();
       <div class="page-content">
         <slot />
       </div>
+      <SiteFooter />
     </template>
   </MenuLayout>
   <PrefsDrawer v-if="!standalone" v-model:show="styleStore.isPrefsOpen" />
