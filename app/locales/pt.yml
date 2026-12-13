@@ -10424,7 +10424,7 @@ tools:
       title-generated-label-block: Bloco de RÓTULO gerado
   https-tester:
     title: Testador HTTPS
-    description: Validar certificado HTTPS, HSTS e redirecionamento 302.
+    description: Validar certificado HTTPS, HSTS e o redirecionamento de HTTP para HTTPS.
     externalAccess: O portal verifica certificados, cabeçalhos HSTS e redirecionamentos HTTP para HTTPS em hosts públicos.
     texts:
       label-network-utilities-service-url: "URL do serviço de utilitários de rede:"
@@ -10432,7 +10432,7 @@ tools:
       label-basic-authentication: "Autenticação básica:"
       placeholder-username-password: nome de usuário:senha
       tab-certificate: Certificado
-      label-host: "Hospedar:"
+      label-host: "Host:"
       placeholder-example-com: exemplo.com
       label-port: "Porta:"
       placeholder-443: "443"
@@ -10443,7 +10443,7 @@ tools:
       label-days-until-expiry: "Dias até o vencimento:"
       label-subject: "Assunto:"
       label-issuer: "Emissor:"
-      label-sub-alt-name: "Subnome alternativo:"
+      label-sub-alt-name: "Nome alternativo (SAN):"
       tab-hsts: HSTS
       label-url: URL
       placeholder-https-example-com: https://example.com
@@ -10457,9 +10457,9 @@ tools:
       announcement-no-redirect: Nenhum redirecionamento de HTTP para HTTPS foi detectado.
       label-yes: Sim
       label-no: Não
-      label-max-age: Idade máxima
-      label-inc-subdomains: Subdomínios da Inc.
-      label-preload: Pré-carga
+      label-max-age: "Validade máxima (max-age)"
+      label-inc-subdomains: "Inclui subdomínios"
+      label-preload: "Preload"
       label-raw-header: Cabeçalho bruto
       tab-http-https-redirect: Redirecionamento HTTP → HTTPS
       label-domain: "Domínio:"
@@ -10468,7 +10468,7 @@ tools:
       warning-https-fallback: A conexão HTTP expirou. O HTTPS foi testado diretamente; isso não confirma um redirecionamento.
       label-final-url: URL final
       label-status-code: Código de status
-      label-redirect-chain: Cadeia de redirecionamento
+      label-redirect-chain: "Sequência de saltos"
       title-redirect-chain-details: Detalhes da cadeia de redirecionamento
       tag-network-utilities-service-configuration-self-hosted: Configuração do serviço de utilitários de rede (hospedado localmente)
       tag-you-must-self-host-network-utilities-service-see: "Você deve hospedar o
@@ -10477,6 +10477,8 @@ tools:
       tag-check-certificate: Verificar certificado
       tag-check-hsts: Verifique o HSTS
       tag-check-redirect: Verificar redirecionamento
+      label-status-ok: "Concluído"
+      label-status-failed: "Falhou"
   k6-script-generator:
     title: Gerador de scripts de teste de carga K6
     description: Gere scripts de teste de carga k6 com configurações predefinidas comuns.

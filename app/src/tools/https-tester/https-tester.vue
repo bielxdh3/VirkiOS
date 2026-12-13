@@ -76,6 +76,10 @@ function formatDate(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? value : d.toISOString();
 }
 
+function statusText(ok: boolean): string {
+  return t(ok ? 'tools.https-tester.texts.label-status-ok' : 'tools.https-tester.texts.label-status-failed');
+}
+
 function hstsStatusText(result: HSTSCheckResult): string {
   if (result.hsts_active) {
     return t('tools.https-tester.texts.label-hsts-active');
@@ -142,7 +146,10 @@ const labelProps = {
   <div>
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
     <n-tabs type="line" animated>
-      <n-tab-pane name="cert" :tab="t('tools.https-tester.texts.tab-certificate')">
+      <n-tab-pane name="cert">
+        <template #tab>
+          <button type="button" class="tab-trigger">{{ t('tools.https-tester.texts.tab-certificate') }}</button>
+        </template>
         <c-input-text
           v-model:value="certHost"
           :label="t('tools.https-tester.texts.label-host')"
@@ -157,7 +164,7 @@ const labelProps = {
           :placeholder="t('tools.https-tester.texts.placeholder-443')"
           mb-1
         />
-        <div mb-2 flex justify-center>
+        <div class="mt-2" mb-2 flex justify-center>
           <n-button type="primary" :loading="loading" @click="runCertificate">{{
             t('tools.https-tester.texts.tag-check-certificate')
           }}</n-button>
@@ -166,7 +173,7 @@ const labelProps = {
         <n-card v-if="certResult" :title="t('tools.https-tester.texts.title-result')">
           <n-space justify="center" mb-1>
             <n-tag :type="certResult.ok ? 'success' : 'error'" size="small">
-              {{ certResult.ok ? 'OK' : 'FAILED' }}
+              {{ statusText(certResult.ok) }}
             </n-tag>
           </n-space>
 
@@ -238,7 +245,10 @@ const labelProps = {
       </n-tab-pane>
 
       <!-- HSTS -->
-      <n-tab-pane name="hsts" :tab="t('tools.https-tester.texts.tab-hsts')">
+      <n-tab-pane name="hsts">
+        <template #tab>
+          <button type="button" class="tab-trigger">{{ t('tools.https-tester.texts.tab-hsts') }}</button>
+        </template>
         <c-input-text
           v-model:value="hstsUrl"
           :label="t('tools.https-tester.texts.label-url')"
@@ -246,7 +256,7 @@ const labelProps = {
           :placeholder="t('tools.https-tester.texts.placeholder-https-example-com')"
           mb-1
         />
-        <div mb-2 flex justify-center>
+        <div class="mt-2" mb-2 flex justify-center>
           <n-button type="primary" :loading="loading" @click="runHsts">{{
             t('tools.https-tester.texts.tag-check-hsts')
           }}</n-button>
@@ -255,7 +265,7 @@ const labelProps = {
         <n-card v-if="hstsResult" :title="t('tools.https-tester.texts.title-result')">
           <n-space justify="center" mb-1>
             <n-tag :type="hstsResult.ok ? 'success' : 'error'" size="small" mb-1>
-              {{ hstsResult.ok ? 'OK' : 'FAILED' }}
+              {{ statusText(hstsResult.ok) }}
             </n-tag>
           </n-space>
 
@@ -314,7 +324,10 @@ const labelProps = {
       </n-tab-pane>
 
       <!-- REDIRECT -->
-      <n-tab-pane name="redirect" :tab="t('tools.https-tester.texts.tab-http-https-redirect')">
+      <n-tab-pane name="redirect">
+        <template #tab>
+          <button type="button" class="tab-trigger">{{ t('tools.https-tester.texts.tab-http-https-redirect') }}</button>
+        </template>
         <n-form>
           <c-input-text
             v-model:value="redirectDomain"
@@ -323,7 +336,7 @@ const labelProps = {
             :placeholder="t('tools.https-tester.texts.placeholder-example-com')"
             mb-1
           />
-          <div mb-2 flex justify-center>
+          <div class="mt-2" mb-2 flex justify-center>
             <n-button type="primary" :loading="loading" @click="runRedirect">{{
               t('tools.https-tester.texts.tag-check-redirect')
             }}</n-button>
@@ -333,7 +346,7 @@ const labelProps = {
         <n-card v-if="redirectResult" :title="t('tools.https-tester.texts.title-result')">
           <n-space justify="center" mb-1>
             <n-tag :type="redirectResult.ok ? 'success' : 'error'" size="small" mb-1>
-              {{ redirectResult.ok ? 'OK' : 'FAILED' }}
+              {{ statusText(redirectResult.ok) }}
             </n-tag>
           </n-space>
 
@@ -398,3 +411,21 @@ const labelProps = {
     </n-tabs>
   </div>
 </template>
+
+<style scoped>
+.tab-trigger {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.tab-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+</style>

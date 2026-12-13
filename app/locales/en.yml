@@ -10334,7 +10334,7 @@ tools:
       title-generated-label-block: Generated LABEL block
   https-tester:
     title: HTTPS Tester
-    description: Validate HTTPS certificate, HSTS and 302 redirection
+    description: Validate the HTTPS certificate, HSTS and the HTTP-to-HTTPS redirect.
     externalAccess: The portal checks public hosts for certificates, HSTS headers, and HTTP-to-HTTPS redirects.
     texts:
       label-network-utilities-service-url: "Network Utilities Service Url:"
@@ -10386,6 +10386,8 @@ tools:
       tag-check-certificate: Check Certificate
       tag-check-hsts: Check HSTS
       tag-check-redirect: Check Redirect
+      label-status-ok: "Passed"
+      label-status-failed: "Failed"
   k6-script-generator:
     title: K6 Load Testing Script Generator
     description: Generate k6 load testing scripts with common presets
