@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Checks docker-compose.yml without building anything: resource limits on every service, the configurable
+BentoPDF origin and the proxy settings. Usage: python3 scripts/test_compose_config.py"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+failures = []
+
+
+def compose(**env):
+    full = {k: v for k, v in os.environ.items() if not k.startswith("VIRKI_")}
+    full.update(env)
+    out = subprocess.run(
+        ["docker", "compose", "-f", str(ROOT / "docker-compose.yml"), "config", "--format", "json"],
+        capture_output=True, text=True, env=full, cwd=ROOT,
+    )
+    if out.returncode != 0:
+        print(out.stderr)
+        sys.exit(2)
+    return json.loads(out.stdout)["services"]
+
+
+def check(label, ok):
+    print(("ok   " if ok else "FAIL ") + label)
+    if not ok:
+        failures.append(label)
+
+
+def to_bytes(value):
+    return int(value) if value is not None else None
+
+
+default = compose()
+for name, service in default.items():
+    mem = to_bytes(service.get("mem_limit"))
+    cpus = service.get("cpus")
+    check(f"{name}: memory limit set ({mem})", bool(mem) and mem > 0)
+    check(f"{name}: cpu limit set ({cpus})", bool(cpus) and float(cpus) > 0)
+
+check("portal default limit is 512 MiB", to_bytes(default["virki-os"].get("mem_limit")) == 512 * 1024 * 1024)
+check("api default limit is 256 MiB", to_bytes(default["virki-api"].get("mem_limit")) == 256 * 1024 * 1024)
+
+bento = lambda services: services["bentopdf"]["build"]["args"]["WASM_ORIGIN"]
+check("WASM_ORIGIN defaults to the local port", bento(default) == "http://127.0.0.1:8473")
+check("WASM_ORIGIN follows VIRKI_PORT", bento(compose(VIRKI_PORT="9000")) == "http://127.0.0.1:9000")
+check("WASM_ORIGIN can be set to a public origin",
+      bento(compose(VIRKI_WASM_ORIGIN="https://util.example.test")) == "https://util.example.test")
+
+tuned = compose(VIRKI_OS_MEM_LIMIT="1g", VIRKI_API_CPUS="2")
+check("portal memory limit is overridable", to_bytes(tuned["virki-os"].get("mem_limit")) == 1024 * 1024 * 1024)
+check("api cpu limit is overridable", float(tuned["virki-api"].get("cpus") or 0) == 2.0)
+
+portal_env = default["virki-os"].get("environment", {})
+check("portal trusts no proxy by default", portal_env.get("TRUSTED_PROXY_CIDR", "") == "")
+check("API believes the portal's X-Real-IP", default["virki-api"]["environment"].get("TRUSTED_PROXY") == "1")
+proxied = compose(VIRKI_TRUSTED_PROXY_CIDR="172.18.0.0/16")["virki-os"]["environment"]
+check("trusted proxy range reaches the portal", proxied.get("TRUSTED_PROXY_CIDR") == "172.18.0.0/16")
+
+if failures:
+    print(f"{len(failures)} compose check(s) failed")
+    sys.exit(1)
+print("all compose checks passed")

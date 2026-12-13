@@ -13,3 +13,4 @@ proxy_read_timeout 300s;
 # O container whisper manda os proprios COOP/COEP (same-origin / require-corp), que passam como
 # vierem. Declarar um add_header aqui impede o location de herdar os do portal (cabecalhos duplicados).
 add_header X-Virki-Sub-App whisper always;
+include /etc/nginx/apps/_common/security-headers.inc;

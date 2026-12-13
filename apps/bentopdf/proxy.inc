@@ -10,3 +10,4 @@ proxy_set_header X-Forwarded-For $remote_addr;
 # como vierem. Declarar um add_header aqui impede o location de herdar os do portal
 # (COEP require-corp), evitando cabecalhos duplicados.
 add_header X-Virki-Sub-App bentopdf always;
+include /etc/nginx/apps/_common/security-headers.inc;
