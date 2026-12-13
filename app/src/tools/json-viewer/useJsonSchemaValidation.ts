@@ -2,7 +2,7 @@ import { type Schema, Validator } from 'jsonschema';
 import { isRef, onBeforeMount, ref, watch } from 'vue';
 import { type MaybeRef, get } from '@vueuse/core';
 import { type SchemaStore, fetchSchemaCatalog, resolveSchemaCatalogUrl } from './schema-catalog';
-import { isOfflineMode, toolsSettings } from '@/tools-settings';
+import { toolsSettings } from '@/tools-settings';
 
 export function useJsonSchemaValidation({
   json,
@@ -18,7 +18,7 @@ export function useJsonSchemaValidation({
   const errors = ref<string[]>([]);
 
   // Offline without a configured catalog mirror there is no catalog to pick from: only custom or user-entered schemas
-  const catalogUrl = resolveSchemaCatalogUrl(toolsSettings, isOfflineMode);
+  const catalogUrl = resolveSchemaCatalogUrl(toolsSettings);
   const catalogAvailable = catalogUrl !== '';
 
   onBeforeMount(async () => {

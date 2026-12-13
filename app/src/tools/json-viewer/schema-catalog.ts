@@ -8,15 +8,13 @@ export interface SchemaStore {
   versions?: string[];
 }
 
-export const DEFAULT_SCHEMA_CATALOG_URL = 'https://www.schemastore.org/api/json/catalog.json';
-
 /**
  * The schema catalog to list in the schema picker: `"json-schemas": { "catalog-url": "..." }` from tools-settings.json
- * (e.g. an intranet mirror of schemastore.org), else schemastore.org itself, except in offline mode where there is
- * no catalog ('') and only custom or user-entered schemas are available.
+ * (e.g. an intranet mirror of schemastore.org), else none. There is no default third-party catalog: the portal does
+ * not call schemastore.org on its own (owner's decision, issue #56), so only custom or user-entered schemas are offered.
  */
-export function resolveSchemaCatalogUrl(settings: ToolsSettings, offline: boolean): string {
-  return getToolsSettingString(settings, 'json-schemas', 'catalog-url') || (offline ? '' : DEFAULT_SCHEMA_CATALOG_URL);
+export function resolveSchemaCatalogUrl(settings: ToolsSettings): string {
+  return getToolsSettingString(settings, 'json-schemas', 'catalog-url') || '';
 }
 
 export async function fetchSchemaCatalog(catalogUrl: string): Promise<SchemaStore[]> {
