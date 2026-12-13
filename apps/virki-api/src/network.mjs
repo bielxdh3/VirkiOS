@@ -42,6 +42,22 @@ function hostnameOf(url) {
   return url.hostname.replace(/^\[|\]$/g, '');
 }
 
+// Separate Strict-Transport-Security field values of a hop, kept out of the public hop object.
+// Node joins repeated fields with ", ", which cannot be told apart from one malformed field.
+const stsFieldsByHop = new WeakMap();
+
+function stsFieldsOf(rawHeaders) {
+  const fields = [];
+  if (Array.isArray(rawHeaders)) {
+    for (let i = 0; i + 1 < rawHeaders.length; i += 2) {
+      if (String(rawHeaders[i]).toLowerCase() === 'strict-transport-security') {
+        fields.push(String(rawHeaders[i + 1]));
+      }
+    }
+  }
+  return fields;
+}
+
 function safeHeaders(headers = {}) {
   const result = {};
   for (const name of SAFE_RESPONSE_HEADERS) {
@@ -163,6 +179,7 @@ export function requestExternal(input, { addresses, method = 'GET', userAgent = 
         resolve({
           statusCode: response.statusCode ?? 0,
           headers: response.headers,
+          rawHeaders: response.rawHeaders,
           body: response,
           durationMs: Date.now() - startedAt,
         });
@@ -264,6 +281,7 @@ export async function followRedirectChain(
       body_preview: null,
       body_truncated: false,
     };
+    stsFieldsByHop.set(hop, stsFieldsOf(response.rawHeaders));
     chain.push(hop);
 
     if (isRedirect) {
@@ -326,8 +344,8 @@ const HTTP_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 // Tokenizes one Strict-Transport-Security header field (RFC 6797 6.1, quoted-string from RFC 7230 3.2.6):
 //   directive *( OWS ";" OWS directive ), directive = name [ "=" ( token / quoted-string ) ]
 // A ";" or "," inside a quoted-string is part of the value; "\" escapes the next character there.
-// A top-level "," ends the field: when a response carries several STS fields Node joins them with ", "
-// and only the first one counts (6.1). Returns null when the header does not match the grammar.
+// A "," outside quotes is not valid in one field. The caller passes a single field value, taken from
+// the raw headers, so several fields are never mistaken for one. Returns null when the grammar is broken.
 function tokenizeHsts(header) {
   const directives = [];
   const length = header.length;
@@ -341,7 +359,7 @@ function tokenizeHsts(header) {
   for (;;) {
     skipSpace();
     let name = '';
-    while (i < length && !';=,'.includes(header[i])) {
+    while (i < length && !';='.includes(header[i])) {
       name += header[i];
       i += 1;
     }
@@ -372,12 +390,12 @@ function tokenizeHsts(header) {
           }
         }
         skipSpace();
-        if (i < length && header[i] !== ';' && header[i] !== ',') {
+        if (i < length && header[i] !== ';') {
           return null;
         }
       } else {
         let token = '';
-        while (i < length && header[i] !== ';' && header[i] !== ',') {
+        while (i < length && header[i] !== ';') {
           token += header[i];
           i += 1;
         }
@@ -393,7 +411,7 @@ function tokenizeHsts(header) {
       }
       directives.push({ name: name.toLowerCase(), value });
     }
-    if (i >= length || header[i] === ',') {
+    if (i >= length) {
       return directives;
     }
     i += 1; // the ";"
@@ -434,7 +452,9 @@ export async function checkHsts(input, dependencies = {}) {
   const finalHop = result.chain.at(-1);
   const rawHeader = finalHop.headers['strict-transport-security'] ?? null;
   const policyHeader = new URL(result.final_url).protocol === 'https:' ? rawHeader : null;
-  const policy = parseHstsPolicy(policyHeader);
+  // RFC 6797 8.1: with several STS fields only the first one is processed.
+  const fields = stsFieldsByHop.get(finalHop) ?? [];
+  const policy = parseHstsPolicy(policyHeader && fields.length > 0 ? fields[0] : policyHeader);
   const maxAgeSeconds = policy.maxAge;
   return {
     ok: true,

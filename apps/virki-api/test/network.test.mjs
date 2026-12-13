@@ -682,7 +682,7 @@ for (const { name, rawHeader, active, maxAge, includeSubdomains, preload } of [
   { name: 'an escaped quote inside an extension value', rawHeader: 'max-age=300; foo="a\\"b;max-age=0"; preload', active: true, maxAge: 300, includeSubdomains: false, preload: true },
   { name: 'a comma inside a quoted extension value', rawHeader: 'max-age=300; foo="a, b"', active: true, maxAge: 300, includeSubdomains: false, preload: false },
   { name: 'an unterminated quote as an invalid policy', rawHeader: 'max-age=300; foo="abc', active: false, maxAge: null, includeSubdomains: false, preload: false },
-  { name: 'only the first of several joined header fields', rawHeader: 'max-age=300; includeSubDomains, max-age=0', active: true, maxAge: 300, includeSubdomains: true, preload: false },
+  { name: 'a single field with a stray comma as an invalid policy', rawHeader: 'max-age=31536000, garbage=', active: false, maxAge: null, includeSubdomains: false, preload: false },
   { name: 'text after a closing quote as an invalid policy', rawHeader: 'max-age="300"x', active: false, maxAge: null, includeSubdomains: false, preload: false },
   { name: 'an empty max-age value as an invalid policy', rawHeader: 'max-age=', active: false, maxAge: null, includeSubdomains: false, preload: false },
   { name: 'an empty quoted max-age as an invalid policy', rawHeader: 'max-age=""; includeSubDomains', active: false, maxAge: null, includeSubdomains: false, preload: false },
@@ -709,6 +709,57 @@ for (const { name, rawHeader, active, maxAge, includeSubdomains, preload } of [
     assert.equal(result.raw_header, rawHeader);
   });
 }
+
+test('uses only the first of several separate Strict-Transport-Security fields', async () => {
+  const result = await network.checkHsts('https://public.example/', {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async () => ({
+      statusCode: 200,
+      headers: { 'strict-transport-security': 'max-age=300; includeSubDomains, max-age=0' },
+      rawHeaders: ['Content-Type', 'text/html', 'Strict-Transport-Security', 'max-age=300; includeSubDomains', 'strict-transport-security', 'max-age=0'],
+      body: Readable.from([]),
+      durationMs: 1,
+    }),
+  });
+
+  assert.equal(result.hsts_active, true);
+  assert.equal(result.max_age, 300);
+  assert.equal(result.include_subdomains, true);
+  assert.equal(result.raw_header, 'max-age=300; includeSubDomains, max-age=0');
+});
+
+test('treats one field that contains a comma outside quotes as invalid, not as two fields', async () => {
+  const result = await network.checkHsts('https://public.example/', {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async () => ({
+      statusCode: 200,
+      headers: { 'strict-transport-security': 'max-age=31536000, garbage=' },
+      rawHeaders: ['Strict-Transport-Security', 'max-age=31536000, garbage='],
+      body: Readable.from([]),
+      durationMs: 1,
+    }),
+  });
+
+  assert.equal(result.hsts_present, true);
+  assert.equal(result.hsts_active, false);
+  assert.equal(result.max_age, null);
+});
+
+test('keeps a comma inside a quoted value of a single field valid', async () => {
+  const result = await network.checkHsts('https://public.example/', {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async () => ({
+      statusCode: 200,
+      headers: { 'strict-transport-security': 'max-age=300; foo="a, b"' },
+      rawHeaders: ['Strict-Transport-Security', 'max-age=300; foo="a, b"'],
+      body: Readable.from([]),
+      durationMs: 1,
+    }),
+  });
+
+  assert.equal(result.hsts_active, true);
+  assert.equal(result.max_age, 300);
+});
 
 test('does not report an HTTPS redirect as an HTTP-to-HTTPS redirect after timeout fallback', async () => {
   const response = await network.checkHttpRedirect('public.example', {
