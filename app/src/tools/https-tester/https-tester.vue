@@ -234,7 +234,7 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-hsts-present')"
             v-bind="labelProps"
-            :value="hstsResult.hsts_present ? t('tools.https-tester.texts.label-yes') : t('tools.https-tester.texts.label-no')"
+            :value="hstsResult.hsts_present ? t('tools.https-tester.texts.label-hsts-active') : t('tools.https-tester.texts.label-hsts-absent')"
             mb-1
           />
 

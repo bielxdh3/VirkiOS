@@ -10448,6 +10448,8 @@ tools:
       label-url: URL
       placeholder-https-example-com: https://example.com
       label-hsts-present: HSTS presente
+      label-hsts-active: HSTS ativo
+      label-hsts-absent: HSTS ausente
       label-yes: Sim
       label-no: Não
       label-max-age: Idade máxima

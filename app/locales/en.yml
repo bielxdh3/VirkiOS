@@ -10358,6 +10358,8 @@ tools:
       label-url: URL
       placeholder-https-example-com: https://example.com
       label-hsts-present: HSTS present
+      label-hsts-active: HSTS active
+      label-hsts-absent: HSTS absent
       label-yes: Yes
       label-no: No
       label-max-age: Max-Age

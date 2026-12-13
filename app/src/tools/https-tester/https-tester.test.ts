@@ -103,3 +103,81 @@ describe('https-tester HTTPS fallback', () => {
     wrapper.unmount();
   });
 });
+
+describe('https-tester HSTS status labels', () => {
+  afterEach(() => vi.clearAllMocks());
+
+  it.each([
+    { locale: 'pt', check: 'Verificar HSTS', active: 'HSTS ativo', absent: 'HSTS ausente' },
+    { locale: 'en', check: 'Check HSTS', active: 'HSTS active', absent: 'HSTS absent' },
+  ])('shows localized active and absent states in $locale', async ({ locale, check, active, absent }) => {
+    const policy = {
+      ok: true,
+      url: 'https://example.com/',
+      hsts_present: true,
+      max_age: 31536000,
+      include_subdomains: false,
+      preload: false,
+      raw_header: 'max-age=31536000',
+    };
+    vi.mocked(postServerApi)
+      .mockResolvedValueOnce(policy)
+      .mockResolvedValueOnce({ ...policy, hsts_present: false, max_age: null, raw_header: null });
+
+    const i18n = createI18n({
+      legacy: false,
+      locale,
+      messages: {
+        [locale]: {
+          tools: {
+            'https-tester': {
+              texts: {
+                'tag-check-hsts': check,
+                'label-url': 'URL',
+                'title-result': 'Result',
+                'label-hsts-present': 'HSTS status',
+                'label-hsts-active': active,
+                'label-hsts-absent': absent,
+              },
+            },
+          },
+        },
+      },
+      missingWarn: false,
+      fallbackWarn: false,
+    } as never);
+    const wrapper = mount(HttpsTester, {
+      global: {
+        plugins: [i18n],
+        stubs: {
+          Tabs: SlotStub,
+          TabPane: SlotStub,
+          NAlert: SlotStub,
+          NButton: ButtonStub,
+          NCard: SlotStub,
+          NSpace: SlotStub,
+          NTag: SlotStub,
+          NForm: SlotStub,
+          NCollapse: SlotStub,
+          NCollapseItem: SlotStub,
+          CInputText: InputStub,
+          InputCopyable: ValueStub,
+          TextareaCopyable: ValueStub,
+          CAlert: SlotStub,
+        },
+      },
+    });
+
+    const hstsButton = wrapper.findAll('button').find(button => button.text() === check);
+    expect(hstsButton).toBeDefined();
+
+    await hstsButton!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain(`HSTS status ${active}`);
+
+    await hstsButton!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain(`HSTS status ${absent}`);
+    wrapper.unmount();
+  });
+});
