@@ -10482,6 +10482,7 @@ tools:
       tag-check-redirect: Verificar redirecionamento
       label-status-ok: "Concluído"
       label-status-failed: "Falhou"
+      tab-http-https-redirect-short: "HTTP → HTTPS"
   k6-script-generator:
     title: Gerador de scripts de teste de carga K6
     description: Gere scripts de teste de carga k6 com configurações predefinidas comuns.

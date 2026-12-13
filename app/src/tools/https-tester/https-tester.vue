@@ -148,7 +148,7 @@ const labelProps = {
     <n-tabs type="line" animated>
       <n-tab-pane name="cert">
         <template #tab>
-          <button type="button" class="tab-trigger">{{ t('tools.https-tester.texts.tab-certificate') }}</button>
+          <button type="button" class="tab-trigger"><span class="tab-long">{{ t('tools.https-tester.texts.tab-certificate') }}</span></button>
         </template>
         <c-input-text
           v-model:value="certHost"
@@ -247,7 +247,7 @@ const labelProps = {
       <!-- HSTS -->
       <n-tab-pane name="hsts">
         <template #tab>
-          <button type="button" class="tab-trigger">{{ t('tools.https-tester.texts.tab-hsts') }}</button>
+          <button type="button" class="tab-trigger"><span class="tab-long">{{ t('tools.https-tester.texts.tab-hsts') }}</span></button>
         </template>
         <c-input-text
           v-model:value="hstsUrl"
@@ -326,7 +326,10 @@ const labelProps = {
       <!-- REDIRECT -->
       <n-tab-pane name="redirect">
         <template #tab>
-          <button type="button" class="tab-trigger">{{ t('tools.https-tester.texts.tab-http-https-redirect') }}</button>
+          <button type="button" class="tab-trigger">
+            <span class="tab-long tab-long--has-short">{{ t('tools.https-tester.texts.tab-http-https-redirect') }}</span>
+            <span class="tab-short">{{ t('tools.https-tester.texts.tab-http-https-redirect-short') }}</span>
+          </button>
         </template>
         <n-form>
           <c-input-text
@@ -422,6 +425,21 @@ const labelProps = {
   color: inherit;
   cursor: pointer;
   border-radius: 4px;
+}
+
+.tab-short {
+  display: none;
+}
+
+/* On a phone the long redirect label does not fit next to the other two tabs. */
+@media (max-width: 480px) {
+  .tab-long--has-short {
+    display: none;
+  }
+
+  .tab-short {
+    display: inline;
+  }
 }
 
 .tab-trigger:focus-visible {

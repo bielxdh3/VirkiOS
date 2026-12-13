@@ -67,10 +67,18 @@ describe('https-tester keyboard access and translated status', () => {
   afterEach(() => vi.clearAllMocks());
 
   it('renders every tab header as a real button so Tab can reach it', () => {
-    const wrapper = mountTester({ 'tab-certificate': 'Certificate', 'tab-hsts': 'HSTS', 'tab-http-https-redirect': 'Redirect' });
+    const wrapper = mountTester({ 'tab-certificate': 'Certificate', 'tab-hsts': 'HSTS', 'tab-http-https-redirect': 'Redirect', 'tab-http-https-redirect-short': 'Short' });
     const headers = wrapper.findAll('.tab-header button');
-    expect(headers.map(button => button.text())).toEqual(['Certificate', 'HSTS', 'Redirect']);
+    expect(headers.map(button => button.find('.tab-long').text())).toEqual(['Certificate', 'HSTS', 'Redirect']);
     expect(headers.every(button => button.attributes('type') === 'button')).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('offers a short label for the longest tab so all three fit a 375 px tab bar', () => {
+    const wrapper = mountTester({ 'tab-certificate': 'Certificate', 'tab-hsts': 'HSTS', 'tab-http-https-redirect': 'Long redirect label', 'tab-http-https-redirect-short': 'Short' });
+    const redirect = wrapper.findAll('.tab-header button')[2]!;
+    expect(redirect.find('.tab-long').text()).toBe('Long redirect label');
+    expect(redirect.find('.tab-short').text()).toBe('Short');
     wrapper.unmount();
   });
 
@@ -112,6 +120,12 @@ describe('https-tester locale texts', () => {
     expect(pt.texts['label-preload']).toBe('Preload');
     expect(pt.texts['label-max-age']).toBe('Validade máxima (max-age)');
     expect(pt.texts['label-redirect-chain']).toBe('Sequência de saltos');
+  });
+
+  it('has a short redirect tab label in both languages', () => {
+    for (const texts of [pt.texts, en.texts]) {
+      expect(texts['tab-http-https-redirect-short']).toBe('HTTP → HTTPS');
+    }
   });
 
   it('describes the redirect check without the wrong 302 promise', () => {

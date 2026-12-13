@@ -10391,6 +10391,7 @@ tools:
       tag-check-redirect: Check Redirect
       label-status-ok: "Passed"
       label-status-failed: "Failed"
+      tab-http-https-redirect-short: "HTTP → HTTPS"
   k6-script-generator:
     title: K6 Load Testing Script Generator
     description: Generate k6 load testing scripts with common presets
