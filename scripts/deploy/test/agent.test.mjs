@@ -30,7 +30,7 @@ function harness({ pointer = pointerFor(), state = null, onMain = true, failOn =
     now: () => Date.parse('2026-12-13T12:00:00Z'),
     log: (entry) => logs.push(entry),
   };
-  const fullEnv = { VIRKIOS_AUTOMATED_DEPLOY_ENABLED: 'true', GHCR_READ_TOKEN: TOKEN, GHCR_USER: 'bielxdh3', VIRKIOS_COMPOSE_FILE: '/srv/virkios/docker-compose.prod.yml', VIRKIOS_COMPOSE_PROJECT: 'virkios', ...env };
+  const fullEnv = { VIRKIOS_AUTOMATED_DEPLOY_ENABLED: 'true', GHCR_READ_TOKEN: TOKEN, GHCR_USER: 'bielxdh3', VIRKIOS_COMPOSE_FILE: '/srv/virkios/docker-compose.prod.yml', VIRKIOS_COMPOSE_PROJECT: 'virkios', VIRKIOS_SOURCE_DIR: '/srv/virkios', ...env };
   return { deps, env: fullEnv, commands, files, logs, state: () => saved, writes };
 }
 
@@ -60,7 +60,9 @@ test('deploys a new pointer: backup, login, pull, up --wait, health, then record
   const names = h.commands.map((c) => (c.command === 'backup' ? 'backup' : `${c.command} ${c.args.slice(0, 14).join(' ')}`));
   assert.equal(names[0], 'backup');
   assert.match(names[1], /^docker login ghcr\.io/);
-  assert.ok(names.some((n) => /compose .*pull/.test(n)), 'pull');
+  const checkout = names.findIndex((n) => n.startsWith(`git -C /srv/virkios checkout --quiet --detach ${sha}`));
+  assert.ok(checkout > 0, 'the host checkout moves to the approved commit (the nginx configs of the sub-apps come from it)');
+  assert.ok(names.findIndex((n) => /compose .*pull/.test(n)) > checkout, 'pull after checkout');
   assert.ok(names.some((n) => /compose .*up -d --wait/.test(n)), 'up --wait');
   assert.deepEqual(h.state().deployed.sha, sha);
   assert.equal(h.state().attempted, undefined);

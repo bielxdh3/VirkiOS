@@ -47,6 +47,13 @@ export async function runAgent({ env, deps }) {
     if (deps.backupConfig) await deps.backupConfig();
     const login = await run('docker', ['login', 'ghcr.io', '-u', env.GHCR_USER, '--password-stdin'], { input: env.GHCR_READ_TOKEN });
     if (login.code !== 0) throw new Error('registry login failed');
+    if (env.VIRKIOS_SOURCE_DIR) {
+      // The sub-app nginx configs are mounted from this checkout, so it must be exactly the approved commit.
+      const fetch = await run('git', ['-C', env.VIRKIOS_SOURCE_DIR, 'fetch', '--quiet', 'origin']);
+      if (fetch.code !== 0) throw new Error('git fetch failed');
+      const checkout = await run('git', ['-C', env.VIRKIOS_SOURCE_DIR, 'checkout', '--quiet', '--detach', pointer.sha]);
+      if (checkout.code !== 0) throw new Error('git checkout failed');
+    }
     const pull = await run('docker', composeArgs(env, envFile, 'pull'));
     if (pull.code !== 0) throw new Error('image pull failed');
     const up = await run('docker', composeArgs(env, envFile, 'up', '-d', '--wait', '--wait-timeout', '300', '--remove-orphans'));
@@ -95,6 +102,7 @@ async function main(env) {
   const statePath = join(stateDir, 'state.json');
   const repo = env.VIRKIOS_REPO || 'bielxdh3/VirkiOS';
   const port = env.VIRKI_PORT || '8473';
+  if (!env.VIRKIOS_SOURCE_DIR || !env.VIRKIOS_COMPOSE_FILE) throw new Error('VIRKIOS_SOURCE_DIR and VIRKIOS_COMPOSE_FILE are required');
   const gh = async (path) => {
     const result = await exec('gh', ['api', path]);
     if (result.code !== 0) throw new Error(`gh api failed: ${path}`);

@@ -1,0 +1,72 @@
+name: Approve release
+
+# Manual, owner only. Turns the digests of a successful "Publish images" run on main into an approval pointer
+# (pointer.json on the `deploy-approval` branch). It never reaches the server: a pull agent on the host reads the
+# pointer, checks it again and applies it (scripts/deploy/approval-agent.mjs). Approving is NOT a deployment.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run id of the successful "Publish images" run for the commit you are approving'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+  packages: read
+  attestations: read
+
+concurrency:
+  group: virkios-release-approval
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+      TARGET_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the publish run
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::run_id must be a number"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          jq -e --arg sha "$TARGET_SHA" '.path == ".github/workflows/publish-images.yml" and .head_sha == $sha and .event == "push" and .head_branch == "main" and .conclusion == "success"' run.json \
+            || { echo "::error::Run $RUN_ID is not a successful Publish images run of the current main commit"; exit 1; }
+
+      - name: Download the digests
+        run: gh run download "$RUN_ID" --name release-digests --dir digests
+
+      - name: Verify the attestation of every image
+        run: |
+          for service in portal api bentopdf cyberchef omnitools whisper; do
+            digest=$(jq -r ".${service}" digests/digests.json)
+            gh attestation verify "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/virkios-${service}@${digest}" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-images.yml"
+          done
+
+      - name: Build the pointer
+        run: node scripts/deploy/make-pointer.mjs --sha "$TARGET_SHA" --run-id "$RUN_ID" --digests digests/digests.json --out pointer.json
+
+      - name: Publish the pointer on the deploy-approval branch
+        run: |
+          cp pointer.json "$RUNNER_TEMP/pointer.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin deploy-approval >/dev/null 2>&1; then
+            git fetch origin deploy-approval
+            git checkout -f -B deploy-approval origin/deploy-approval
+          else
+            git checkout --orphan deploy-approval
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          cp "$RUNNER_TEMP/pointer.json" pointer.json
+          git add pointer.json
+          git commit -m "Approve release $TARGET_SHA (publish run $RUN_ID)"
+          git push origin deploy-approval

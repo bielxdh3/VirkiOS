@@ -1,0 +1,16 @@
+[Unit]
+Description=Virki OS release agent (applies the approved release pointer)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=virkios
+EnvironmentFile=/etc/virkios/agent.env
+# flock: a run that is still going never overlaps with the next timer tick.
+ExecStart=/usr/bin/flock -n /run/lock/virkios-agent.lock /usr/bin/node /srv/virkios/scripts/deploy/approval-agent.mjs
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/virkios /srv/virkios
