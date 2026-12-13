@@ -6470,6 +6470,7 @@ tools:
       placeholder-add-links-separated-by-new-lines: Add links separated by new lines...
       tag-start-download: Start Download
       tag-clear: Clear
+      announcement-started: "Download started."
     service:
       text:
         failed-to-fetch-linkurl-0: Failed to fetch {0}

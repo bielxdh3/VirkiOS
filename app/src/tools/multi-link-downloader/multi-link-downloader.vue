@@ -7,12 +7,15 @@ const { t } = useI18n();
 const links = ref('');
 const loading = ref(false);
 const error = ref('');
+const announcement = ref('');
 
 async function downloadMultiLinks() {
   loading.value = true;
   error.value = '';
+  announcement.value = '';
   try {
     await downloadLinks(links.value);
+    announcement.value = t('tools.multi-link-downloader.texts.announcement-started');
   } catch (err) {
     error.value = serverApiErrorMessage(err, t);
   } finally {
@@ -23,11 +26,13 @@ async function downloadMultiLinks() {
 function clearInput() {
   links.value = '';
   error.value = '';
+  announcement.value = '';
 }
 </script>
 
 <template>
   <c-card>
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
     <div role="alert" aria-live="assertive" aria-atomic="true">
       <c-alert v-if="error" type="error" mb-2>{{ error }}</c-alert>
     </div>

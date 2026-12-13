@@ -6414,7 +6414,8 @@ tools:
     texts:
       placeholder-add-links-separated-by-new-lines: Adicione links separados por novas linhas...
       tag-start-download: Iniciar download
-      tag-clear: Claro
+      tag-clear: "Limpar"
+      announcement-started: "Download iniciado."
     service:
       text:
         failed-to-fetch-linkurl-0: Falha ao buscar {0}
