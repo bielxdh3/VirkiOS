@@ -9033,7 +9033,7 @@ tools:
       placeholder-enter-short-urls-one-per-line: Enter short URLs (one per line)
       title-result: Result
       tag-expand-all: Expand All
-      tag-download-resuls-as-csv: Download resuls as CSV
+      tag-download-resuls-as-csv: "Download results as CSV"
       tag-short-url: Short Url
       tag-expanded-url: Expanded Url
       tag-link: Link
@@ -9049,11 +9049,12 @@ tools:
       expanded-url: Expanded URL
       short-url: Short URL
       failed-to-expand-some-urls: Failed to expand some URLs.
-      failed: Failed
+      failed: "Failed: this URL could not be expanded."
       no-redirect: No redirect
       https-fallback: HTTP timed out; HTTPS was checked directly.
       expanded: Expanded
       blocked: "Blocked: destination is not public"
+      announcement-complete: "Expansion finished."
     externalAccess: The portal sends HEAD requests to public URLs to inspect redirects. Private and local network addresses are blocked.
   copy:
     text:

@@ -9029,11 +9029,12 @@ tools:
       expanded-url: URL expandida
       short-url: URL curta
       failed-to-expand-some-urls: Não foi possível expandir alguns URLs.
-      failed: Fracassado
+      failed: "Falhou: não foi possível expandir esta URL."
       no-redirect: Sem redirecionamento
       https-fallback: A conexão HTTP expirou; o HTTPS foi verificado diretamente.
       expanded: Expandido
       blocked: "Bloqueado: o destino não é público"
+      announcement-complete: "Expansão concluída."
     externalAccess: O portal envia requisições HEAD para URLs públicas e verifica redirecionamentos. Endereços privados e locais são bloqueados.
   amortization-calculator:
     title: Calculadora de Amortização

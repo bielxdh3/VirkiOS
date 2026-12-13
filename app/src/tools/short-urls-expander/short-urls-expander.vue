@@ -13,10 +13,12 @@ const results = ref<{
 }[]>([]);
 const error = ref('');
 const loading = ref(false);
+const announcement = ref('');
 
 async function expandUrls() {
   results.value = [];
   error.value = '';
+  announcement.value = '';
   loading.value = true;
   const urls = inputUrls.value
     .split('\n')
@@ -37,8 +39,10 @@ async function expandUrls() {
       ...result,
       status: t(`tools.short-urls-expander.texts.${result.https_fallback ? 'https-fallback' : result.status.replace('_', '-')}`),
     }));
+    announcement.value = t('tools.short-urls-expander.texts.announcement-complete');
   } catch (err) {
     error.value = serverApiErrorMessage(err, t);
+    announcement.value = error.value;
   } finally {
     loading.value = false;
   }
@@ -70,6 +74,7 @@ function downloadCsv() {
 
 <template>
   <div>
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
     <NSpace vertical>
       <c-input-text
         v-model:value="inputUrls"
