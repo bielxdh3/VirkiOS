@@ -74,18 +74,24 @@ Lido dos arquivos do repo; nada disso foi testado contra um scanner de seguranç
 | Código fixado | SHAs, `--frozen-lockfile`, sha256 do `gs-worker.wasm` | Evita mudar o código sem um commit. |
 | Telemetria desligada por padrão | `app/src/config.ts` (`VITE_TRACKER_ENABLED` padrão `false`) | O tracker do Plausible só liga se a variável e o domínio forem definidos no build. |
 | Sem workflow de deploy | `.github/workflows/ci.yml` | O CI só faz typecheck, lint, testes e build. |
+| CSP e cabeçalhos do navegador | `app/nginx.conf` | CSP (permissiva), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Permitted-Cross-Domain-Policies`, `Cross-Origin-Resource-Policy`, COOP e COEP, todos com `always`; testados em `scripts/test-nginx-config.sh`. |
+| HSTS só quando veio por HTTPS | `app/nginx.conf`, `docker-entrypoint.d/17-resolve-trusted-proxy.envsh` | Ver a seção 8. A origem continua HTTP. |
+| IP real do cliente | `app/nginx.conf` (`real_ip`), `apps/virki-api/src/server.mjs` | Só de um proxy confiável configurado (seção 8). |
+| Log estruturado da API | `apps/virki-api/src/server.mjs` | Uma linha JSON por requisição de ferramenta, sem corpo (seção 8). |
+| Limites de CPU e memória | `docker-compose.yml` (`mem_limit`, `cpus`) | Em todos os serviços; ajustáveis por variável (seção 8). |
+| Endurecimento da API | `docker-compose.yml` | `read_only`, `cap_drop ALL` (só `NET_RAW`), `no-new-privileges`, `pids_limit`. |
 
 ## 4. O que ainda falta no hardening
 
 **Pendente**: nada abaixo foi feito.
 
-- **CSP (Content-Security-Policy) não está ativa no portal.** A linha existe em `app/nginx.conf`, mas está **comentada**, junto de `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Permitted-Cross-Domain-Policies` e `Cross-Origin-Resource-Policy`. Só COOP e COEP estão ativos. A CSP comentada também é permissiva (`unsafe-inline`, `unsafe-eval`, `https:`), então ativá-la como está não restringiria as chamadas externas; uma CSP restrita exige antes hospedar localmente o que hoje vem de CDN (ver [wasm-cdn.md](wasm-cdn.md)).
+- **A CSP do portal é permissiva** (`unsafe-inline`, `unsafe-eval` e `https:` em quase tudo). Uma CSP restrita exige antes hospedar localmente o que hoje vem de CDN (ver [wasm-cdn.md](wasm-cdn.md)).
 - Chamadas externas feitas **pelo navegador** continuam abertas: modelos do Hugging Face, dados de OCR e `@latest` de câmbio pelo jsDelivr, unpkg (Leaflet no CyberChef), `api.iconify.design` e iframe do GitHub no OmniTools, consultas DNS/RDAP de ferramentas do it-tools. Detalhes por sub-app em cada `UPSTREAM.md`.
-- Sem testes de isolamento, de CSP nem de cabeçalhos no CI.
+- Os cabeçalhos do portal têm teste (`app/src/nginx-headers.test.ts` e `scripts/test-nginx-config.sh`, no CI); os sub-apps não têm teste de cabeçalhos.
 - Sem restrição de rede dos contêineres (nenhuma rede `internal`, nenhum bloqueio de saída): é o padrão do Docker.
-- Sem endurecimento do contêiner no `docker-compose.yml`: nada de `read_only: true`, `cap_drop`, `no-new-privileges`, limites de CPU/memória.
+- Só a API tem endurecimento de contêiner (`read_only`, `cap_drop`, `no-new-privileges`); os sub-apps e o portal só têm limites de CPU e memória.
 - Imagens base por tag (não por digest), exceto o `node` do `app/Dockerfile`.
-- Sem HTTPS na origem: a porta é HTTP em loopback. WebCrypto, service worker e `SharedArrayBuffer` funcionam em `127.0.0.1` por ser contexto seguro; qualquer acesso por outro host exige HTTPS (ver seção 6).
+- **Sem HTTPS na origem, de propósito**: a porta é HTTP em loopback e o TLS fica no túnel ou proxy na frente (seção 8). WebCrypto, service worker e `SharedArrayBuffer` funcionam em `127.0.0.1` por ser contexto seguro; qualquer acesso por outro host exige HTTPS.
 - O `app/public/tools-settings.json` padrão é `{}`: as 24 ferramentas do it-tools que dependem de servidor continuam visíveis (ver [estudos-servidor.md](estudos-servidor.md)).
 
 ## 5. Rollback
@@ -120,7 +126,7 @@ Pontos específicos:
 
 ### Pré-requisitos no código (não feitos)
 
-- O `WASM_ORIGIN` do BentoPDF (build arg do `docker-compose.yml`) hoje é `http://127.0.0.1:${VIRKI_PORT}`. Para servir em `https://util.biel.dev.br` seria preciso reconstruir o `bentopdf` com a origem pública (hoje o compose a deriva da porta, então haveria que torná-la configurável). Sem isso, os WASM do BentoPDF não carregam pelo domínio.
+- O `WASM_ORIGIN` do BentoPDF agora é configurável (`VIRKI_WASM_ORIGIN`, seção 8): para servir em `https://util.biel.dev.br`, definir a variável e reconstruir o `bentopdf`. O padrão continua `http://127.0.0.1:<porta>`.
 - Decidir a CSP e os cabeçalhos pendentes (seção 4) antes de expor a terceiros.
 - Decidir como apontar para o código-fonte exato dos componentes AGPL (ver nota de AGPL em [licenças-terceiros.md](licencas-terceiros.md#nota-sobre-agpl)).
 - Decidir sobre as ferramentas de servidor visíveis por padrão e sobre as chamadas externas listadas na seção 4.
@@ -142,3 +148,54 @@ Pontos específicos:
 - O compose continua publicando só em `127.0.0.1`; o proxy ou o túnel fica **na frente**, não no lugar.
 - Rollback do domínio: desligar o túnel ou o proxy volta o portal a ser só local; o rollback do código segue a seção 5.
 - Antes de qualquer exposição: CSP e cabeçalhos ativos e testados, `WASM_ORIGIN` ajustado, revisão das chamadas externas e decisão do dono por escrito na issue #1.
+
+## 8. Atrás de TLS: variáveis, HSTS, IP real, logs e limites
+
+Tudo aqui é configuração do `docker compose`; o padrão (nenhuma variável definida) se comporta como antes, exceto pelos cabeçalhos extras e pelos limites de recursos. Nada disso faz deploy: só prepara o portal para ficar atrás de um túnel ou proxy que o dono escolher (seção 7).
+
+### 8.1 TLS na frente e HSTS
+
+- **A origem fala só HTTP** (`8080` dentro do contêiner, `127.0.0.1:8473` no host). O TLS **tem de ser terminado na frente**: Cloudflare Tunnel (opção A) ou proxy reverso com certificado (opção B). Sem isso, nada do que está aqui vale.
+- O portal envia `Strict-Transport-Security` **somente** quando a requisição veio de um proxy confiável **e** esse proxy mandou `X-Forwarded-Proto: https`. Numa resposta HTTP simples o navegador ignoraria o cabeçalho, então ele nunca sai da origem sozinho.
+- O proxy da frente **precisa** enviar `X-Forwarded-Proto` (Cloudflare Tunnel e Caddy/nginx/Traefik enviam por padrão ou com uma linha de configuração) e o endereço dele tem de estar em `VIRKI_TRUSTED_PROXY_CIDR`.
+- `VIRKI_HSTS_MAX_AGE` (segundos, padrão `31536000`, um ano). Sem `includeSubDomains` nem `preload`: isso é decisão do dono, porque afeta o domínio inteiro. Para testar com cuidado, começar com um valor baixo (por exemplo `600`).
+
+### 8.2 IP real do cliente
+
+| Variável (no `.env` ou no ambiente do compose) | Padrão | Efeito |
+|---|---|---|
+| `VIRKI_TRUSTED_PROXY_CIDR` | vazio | Lista separada por vírgula de IPs/CIDRs dos proxies confiáveis, por exemplo `172.18.0.0/16,::1`. Vazio = não confiar em ninguém: nada de `real_ip`, nada de HSTS. |
+| `VIRKI_TRUSTED_PROXY_HEADER` | `X-Forwarded-For` | Cabeçalho de onde o nginx lê o IP real (com `real_ip_recursive on`). No Cloudflare Tunnel o conector costuma chegar de dentro do Docker; conferir o IP de origem nos logs antes de fixar o CIDR. |
+
+- Com um proxy confiável configurado, o nginx troca `$remote_addr` pelo IP real e o repassa à API em `X-Real-IP`; o limite de taxa da API passa a ser por usuário e não por proxy.
+- A API só acredita em `X-Real-IP` quando `TRUSTED_PROXY=1` (o compose já define isso para o contêiner `virki-api`, que só o nginx do portal alcança). Fora do compose, o padrão é ignorar o cabeçalho e usar o endereço do socket.
+- Não use `0.0.0.0/0` em produção: qualquer cliente poderia forjar o IP e o HSTS.
+
+### 8.3 Logs da API
+
+- A API escreve uma linha JSON por requisição de ferramenta em `stdout` (`docker compose logs virki-api`): `{"ts","level","event":"access","method","path","status","duration_ms","client"}`. Eventos extras: `rate_limited` e `blocked` (alvo privado, `SSRF_BLOCKED`) em nível `warn`, e `error` (falha do servidor ou do destino) em nível `error`.
+- **Nunca** entram corpo da requisição (alvos, URLs, hosts), query string nem mensagem de erro. O `health` não é registrado. O campo `client` é um IP: trate o log como dado pessoal e limite a retenção.
+- O Docker guarda esses logs sem rotação por padrão; para um deploy, configurar `logging.options.max-size` no compose ou no `daemon.json`.
+
+### 8.4 BentoPDF por domínio
+
+- `VIRKI_WASM_ORIGIN` (padrão `http://127.0.0.1:<VIRKI_PORT>`) é gravado no JS do BentoPDF **no build**. Para o domínio público: `VIRKI_WASM_ORIGIN=https://util.biel.dev.br docker compose up -d --build bentopdf`. Trocar o valor exige reconstruir o `bentopdf`.
+
+### 8.5 Limites de CPU e memória
+
+| Serviço | Memória (padrão) | CPU (padrão) | Variáveis |
+|---|---|---|---|
+| `virki-os` (portal) | `512m` | `1.0` | `VIRKI_OS_MEM_LIMIT`, `VIRKI_OS_CPUS` |
+| `virki-api` | `256m` | `0.5` | `VIRKI_API_MEM_LIMIT`, `VIRKI_API_CPUS` |
+| `bentopdf` | `256m` | `0.5` | `VIRKI_BENTOPDF_MEM_LIMIT`, `VIRKI_BENTOPDF_CPUS` |
+| `cyberchef` | `256m` | `0.5` | `VIRKI_CYBERCHEF_MEM_LIMIT`, `VIRKI_CYBERCHEF_CPUS` |
+| `whisper` | `256m` | `0.5` | `VIRKI_WHISPER_MEM_LIMIT`, `VIRKI_WHISPER_CPUS` |
+| `omnitools` | `256m` | `0.5` | `VIRKI_OMNITOOLS_MEM_LIMIT`, `VIRKI_OMNITOOLS_CPUS` |
+
+Os valores são para servir arquivos estáticos e proxy; o trabalho pesado roda no navegador do usuário. Se algum serviço for morto por falta de memória (`docker inspect` mostra `OOMKilled`), subir o limite dele.
+
+### 8.6 Como conferir
+
+- `python3 scripts/test_compose_config.py`: limites, `VIRKI_WASM_ORIGIN` e variáveis de proxy no compose (não constrói nada).
+- `sh scripts/test-nginx-config.sh`: sobe só o nginx do portal com a configuração real e confere cabeçalhos, HSTS e IP real (precisa de Docker e da imagem `nginx/nginx-unprivileged:alpine`).
+- Os dois rodam no CI (`.github/workflows/ci.yml`). Não foram validados atrás de um túnel ou proxy real: isso só pode ser feito no deploy.

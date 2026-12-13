@@ -46,6 +46,14 @@ jobs:
         run: node --test
         working-directory: apps/virki-api
 
+      - name: Compose config test
+        run: python3 scripts/test_compose_config.py
+        working-directory: .
+
+      - name: Portal nginx config test
+        run: sh scripts/test-nginx-config.sh
+        working-directory: .
+
       - name: Typecheck
         run: pnpm typecheck
 
