@@ -10451,6 +10451,10 @@ tools:
       label-hsts-active: HSTS ativo
       label-hsts-absent: HSTS inativo
       label-hsts-revoked: Política HSTS revogada
+      announcement-certificate-ok: Verificação do certificado concluída com sucesso.
+      announcement-certificate-failed: Falha na verificação do certificado.
+      announcement-redirect-detected: Foi detectado um redirecionamento de HTTP para HTTPS.
+      announcement-no-redirect: Nenhum redirecionamento de HTTP para HTTPS foi detectado.
       label-yes: Sim
       label-no: Não
       label-max-age: Idade máxima

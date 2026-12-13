@@ -5,15 +5,18 @@ import { postServerApi, serverApiErrorMessage } from '../_server-api/server-api'
 
 const loading = ref(false);
 const error = ref<string | null>(null);
+const announcement = ref('');
 
 async function api<T>(route: string, body: unknown): Promise<T | undefined> {
   error.value = null;
+  announcement.value = '';
   loading.value = true;
 
   try {
     return await postServerApi<T>(route, body);
   } catch (err) {
     error.value = serverApiErrorMessage(err, t);
+    announcement.value = error.value;
   } finally {
     loading.value = false;
   }
@@ -73,6 +76,16 @@ function formatDate(value: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? value : d.toISOString();
 }
 
+function hstsStatusText(result: HSTSCheckResult): string {
+  if (result.hsts_active) {
+    return t('tools.https-tester.texts.label-hsts-active');
+  }
+  if (result.hsts_present && result.max_age === 0) {
+    return t('tools.https-tester.texts.label-hsts-revoked');
+  }
+  return t('tools.https-tester.texts.label-hsts-absent');
+}
+
 const certHost = ref('');
 const certPort = ref('443');
 const certResult = ref<CertificateCheckResult | null>(null);
@@ -85,18 +98,38 @@ const redirectResult = ref<RedirectCheckResult | null>(null);
 
 // -------------------- Actions --------------------
 async function runCertificate() {
-  certResult.value = (await api<CertificateCheckResult>('https/certificate', {
+  const result = await api<CertificateCheckResult>('https/certificate', {
     host: certHost.value,
     port: certPort.value,
-  })) ?? null;
+  });
+  certResult.value = result ?? null;
+  if (result) {
+    announcement.value = result.error ?? t(
+      result.ok
+        ? 'tools.https-tester.texts.announcement-certificate-ok'
+        : 'tools.https-tester.texts.announcement-certificate-failed',
+    );
+  }
 }
 
 async function runHsts() {
-  hstsResult.value = (await api<HSTSCheckResult>('https/hsts', { url: hstsUrl.value })) ?? null;
+  const result = await api<HSTSCheckResult>('https/hsts', { url: hstsUrl.value });
+  hstsResult.value = result ?? null;
+  if (result) {
+    announcement.value = result.error ?? hstsStatusText(result);
+  }
 }
 
 async function runRedirect() {
-  redirectResult.value = (await api<RedirectCheckResult>('https/redirect', { domain: redirectDomain.value })) ?? null;
+  const result = await api<RedirectCheckResult>('https/redirect', { domain: redirectDomain.value });
+  redirectResult.value = result ?? null;
+  if (result) {
+    announcement.value = result.error ?? (result.https_fallback
+      ? t('tools.https-tester.texts.warning-https-fallback')
+      : t(result.redirected
+        ? 'tools.https-tester.texts.announcement-redirect-detected'
+        : 'tools.https-tester.texts.announcement-no-redirect'));
+  }
 }
 
 const labelProps = {
@@ -107,6 +140,7 @@ const labelProps = {
 
 <template>
   <div>
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
     <n-tabs type="line" animated>
       <n-tab-pane name="cert" :tab="t('tools.https-tester.texts.tab-certificate')">
         <c-input-text
@@ -235,13 +269,7 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-hsts-present')"
             v-bind="labelProps"
-            :value="
-              hstsResult.hsts_active
-                ? t('tools.https-tester.texts.label-hsts-active')
-                : hstsResult.hsts_present && hstsResult.max_age === 0
-                  ? t('tools.https-tester.texts.label-hsts-revoked')
-                  : t('tools.https-tester.texts.label-hsts-absent')
-            "
+            :value="hstsStatusText(hstsResult)"
             mb-1
           />
 

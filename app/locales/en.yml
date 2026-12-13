@@ -10361,6 +10361,10 @@ tools:
       label-hsts-active: HSTS active
       label-hsts-absent: HSTS inactive
       label-hsts-revoked: HSTS policy revoked
+      announcement-certificate-ok: Certificate check succeeded.
+      announcement-certificate-failed: Certificate check failed.
+      announcement-redirect-detected: An HTTP-to-HTTPS redirect was detected.
+      announcement-no-redirect: No HTTP-to-HTTPS redirect was detected.
       label-yes: Yes
       label-no: No
       label-max-age: Max-Age
