@@ -10740,7 +10740,7 @@ tools:
       placeholder-192-168-1-1-10-google-com-10-10-0-0-0-24: exemplo.com&#10;1.1.1.1
       label-count: "Contar:"
       label-timeout-seconds: "Tempo limite (em segundos):"
-      tag-ping-all: Ping All
+      tag-ping-all: "Verificar todos"
       tag-target: Alvo
       tag-ip: IP
       tag-status: Status
@@ -10751,6 +10751,8 @@ tools:
       too-many-targets: Informe no máximo {0} IPs, CIDRs ou nomes de host por execução.
       tag-reachable: Acessível
       tag-unreachable: Inalcançável
+      announcement-complete: "Verificação de ping concluída."
+      announcement-errors: "Verificação de ping concluída com erros."
   command-palette:
     store:
       texts:

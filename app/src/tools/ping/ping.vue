@@ -24,6 +24,7 @@ const timeout = ref(2);
 const loading = ref(false);
 const results = ref<PingResult[]>([]);
 const progress = ref(0);
+const announcement = ref('');
 
 import { getMatch } from 'ip-matching';
 
@@ -124,6 +125,7 @@ async function runPingBatch() {
   }
 
   loading.value = true;
+  announcement.value = '';
   progress.value = 0;
 
   const total = targets.length;
@@ -137,11 +139,15 @@ async function runPingBatch() {
   }
 
   loading.value = false;
+  announcement.value = results.value.some(r => !r.ok || !r.reachable)
+    ? t('tools.ping.texts.announcement-errors')
+    : t('tools.ping.texts.announcement-complete');
 }
 </script>
 
 <template>
   <div>
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
     <c-input-text
       :label="t('tools.ping.texts.label-targets-ips-cidrs-hostnames-one-per-line-or-or')"
       multiline

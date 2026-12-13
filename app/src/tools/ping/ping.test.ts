@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { defineComponent, h } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
+import { parse } from 'yaml';
 import { postServerApi } from '../_server-api/server-api';
 import Ping from './ping.vue';
+
+const { readFileSync } = globalThis.process.getBuiltinModule('node:fs');
+const pt = parse(readFileSync(`${import.meta.dirname}/../../../locales/pt.yml`, 'utf8'));
 
 vi.mock('../_server-api/server-api', () => ({
   postServerApi: vi.fn<typeof postServerApi>(),
@@ -44,6 +48,75 @@ const ButtonStub = defineComponent({
 
 describe('ping layout', () => {
   afterEach(() => vi.clearAllMocks());
+
+  it('announces completed checks and checks with errors', async () => {
+    const i18n = createI18n({
+      legacy: false,
+      locale: 'en',
+      messages: {
+        en: {
+          tools: {
+            ping: {
+              texts: {
+                'tag-ping-all': 'Ping all',
+                'announcement-complete': 'Ping checks complete.',
+                'announcement-errors': 'Ping checks completed with errors.',
+              },
+            },
+          },
+        },
+      },
+      missingWarn: false,
+      fallbackWarn: false,
+    } as never);
+    const wrapper = mount(Ping, {
+      global: {
+        plugins: [i18n],
+        stubs: {
+          CInputText: InputStub,
+          Space: SlotStub,
+          FormItem: SlotStub,
+          InputNumber: SlotStub,
+          Button: ButtonStub,
+          Progress: SlotStub,
+          Divider: SlotStub,
+          Table: TableStub,
+          Tag: SlotStub,
+        },
+      },
+    });
+    const announcement = wrapper.get('[role="status"]');
+    expect(announcement.attributes('aria-live')).toBe('polite');
+
+    await wrapper.get('textarea').setValue('1.1.1.1');
+    vi.mocked(postServerApi).mockResolvedValueOnce({ target: '1.1.1.1', reachable: true, ok: true });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(announcement.text()).toBe('Ping checks complete.');
+
+    vi.mocked(postServerApi).mockResolvedValueOnce({
+      target: '1.1.1.1',
+      reachable: false,
+      ok: false,
+      error: 'API error',
+    });
+    await wrapper.get('button').trigger('click');
+    await flushPromises();
+    expect(announcement.text()).toBe('Ping checks completed with errors.');
+    wrapper.unmount();
+  });
+
+  it('uses Portuguese for the run-all action', () => {
+    expect(pt.tools.ping.texts['tag-ping-all']).toBe('Verificar todos');
+  });
+
+  it('has the announcement texts in both languages', () => {
+    const en = parse(readFileSync(`${import.meta.dirname}/../../../locales/en.yml`, 'utf8'));
+    for (const texts of [pt.tools.ping.texts, en.tools.ping.texts]) {
+      expect(texts['announcement-complete']).toBeTruthy();
+      expect(texts['announcement-errors']).toBeTruthy();
+    }
+  });
 
   it('scrolls the results table inside its own wrapper, not the whole tool', async () => {
     vi.mocked(postServerApi).mockResolvedValueOnce({

@@ -10652,6 +10652,8 @@ tools:
       too-many-targets: Enter no more than {0} IPs, CIDRs, or host names per run.
       tag-reachable: Reachable
       tag-unreachable: Unreachable
+      announcement-complete: "Ping checks complete."
+      announcement-errors: "Ping checks completed with errors."
   command-palette:
     store:
       texts:
