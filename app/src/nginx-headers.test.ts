@@ -250,3 +250,45 @@ describe('portal nginx.conf: shared API routing', () => {
   });
 
 });
+
+// Deploy blockers: the browser-hardening headers are on, HSTS is conditional, and the routes that set their own
+// add_header (nginx does not inherit then) repeat them.
+describe('portal nginx.conf: security headers', () => {
+  const expected: [name: string, value: string][] = [
+    ['X-Frame-Options', 'SAMEORIGIN'],
+    ['X-Content-Type-Options', 'nosniff'],
+    ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+    ['X-Permitted-Cross-Domain-Policies', 'none'],
+    ['Cross-Origin-Resource-Policy', 'same-site'],
+  ];
+  const adblock = /location ~ (\S*\(\?:adblock-test\S*) \{([^}]*)\}/.exec(nginxConf)?.[2] ?? '';
+
+  it.each(expected)('sends %s: %s on every portal response', (name, value) => {
+    expect(header(nginxConf, name)).toBe(value);
+  });
+
+  it.each(expected)('repeats %s in the isolation-free route', (name, value) => {
+    expect(header(adblock, name)).toBe(value);
+  });
+
+  it('sends HSTS only through the trusted-proxy map, never as a fixed value', () => {
+    expect(header(nginxConf, 'Strict-Transport-Security')).toBe('$hsts_header');
+    expect(header(adblock, 'Strict-Transport-Security')).toBe('$hsts_header');
+    expect(nginxConf).toMatch(/map "\$from_trusted_proxy:\$http_x_forwarded_proto" \$hsts_header \{[^}]*"1:https"/);
+  });
+
+  it('gives sub-app proxies the HSTS header through the shared include', () => {
+    const appsDir = new URL('../../apps/', import.meta.url);
+    if (!existsSync(appsDir)) {
+      return;
+    }
+    const common = readFileSync(new URL('_common/security-headers.inc', appsDir), 'utf8');
+    expect(header(common, 'Strict-Transport-Security')).toBe('$hsts_header');
+    for (const name of readdirSync(appsDir)) {
+      const inc = new URL(`${name}/proxy.inc`, appsDir);
+      if (existsSync(inc)) {
+        expect(activeLines(readFileSync(inc, 'utf8'))).toContain('include /etc/nginx/apps/_common/security-headers.inc;');
+      }
+    }
+  });
+});

@@ -1,0 +1,56 @@
+# vim:sw=4:ts=4:et
+#
+# The portal is meant to sit behind something that terminates TLS (a Cloudflare Tunnel or a reverse
+# proxy). Two things depend on knowing which peers that something is:
+#
+#   - the real client address (rate limiting in the API, nginx logs): nginx `real_ip` takes it from
+#     TRUSTED_PROXY_HEADER (default X-Forwarded-For) but only when the connection comes from one of
+#     TRUSTED_PROXY_CIDR;
+#   - HSTS: Strict-Transport-Security is sent only when such a trusted peer says the request came over
+#     HTTPS (X-Forwarded-Proto: https). The origin itself stays plain HTTP.
+#
+# TRUSTED_PROXY_CIDR is a comma separated list of IPs or CIDRs (for example `172.18.0.0/16,::1`). Empty
+# (the default) trusts nobody: no real_ip rewriting and no HSTS, exactly as before. HSTS_MAX_AGE is in seconds.
+#
+# Renders the pieces nginx.conf interpolates. Sourced, not executed, so the exports reach envsubst.
+
+_trusted_cidrs=$(printf '%s' "${TRUSTED_PROXY_CIDR:-}" | tr -d ' \t')
+_trusted_header="${TRUSTED_PROXY_HEADER:-X-Forwarded-For}"
+_hsts_max_age="${HSTS_MAX_AGE:-31536000}"
+
+case "$_trusted_cidrs" in
+    *[!0-9A-Fa-f:./,]*)
+        echo "17-resolve-trusted-proxy.envsh: error: TRUSTED_PROXY_CIDR='$TRUSTED_PROXY_CIDR' has characters that are not allowed, trusting no proxy" >&2
+        _trusted_cidrs=
+        ;;
+esac
+case "$_trusted_header" in
+    '' | *[!A-Za-z0-9-]*)
+        echo "17-resolve-trusted-proxy.envsh: error: TRUSTED_PROXY_HEADER='$TRUSTED_PROXY_HEADER' is not a header name, using X-Forwarded-For" >&2
+        _trusted_header=X-Forwarded-For
+        ;;
+esac
+case "$_hsts_max_age" in
+    '' | *[!0-9]*)
+        echo "17-resolve-trusted-proxy.envsh: error: HSTS_MAX_AGE='$HSTS_MAX_AGE' is not a number of seconds, using 31536000" >&2
+        _hsts_max_age=31536000
+        ;;
+esac
+
+REAL_IP_DIRECTIVES=
+TRUSTED_PROXY_GEO=
+if [ -n "$_trusted_cidrs" ]; then
+    _old_ifs=$IFS
+    IFS=,
+    for _cidr in $_trusted_cidrs; do
+        [ -n "$_cidr" ] || continue
+        REAL_IP_DIRECTIVES="$REAL_IP_DIRECTIVES set_real_ip_from $_cidr;"
+        TRUSTED_PROXY_GEO="$TRUSTED_PROXY_GEO $_cidr 1;"
+    done
+    IFS=$_old_ifs
+    if [ -n "$REAL_IP_DIRECTIVES" ]; then
+        REAL_IP_DIRECTIVES="$REAL_IP_DIRECTIVES real_ip_header $_trusted_header; real_ip_recursive on;"
+    fi
+fi
+HSTS_MAX_AGE="$_hsts_max_age"
+export REAL_IP_DIRECTIVES TRUSTED_PROXY_GEO HSTS_MAX_AGE
