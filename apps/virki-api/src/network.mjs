@@ -322,22 +322,38 @@ export async function checkHttpRedirect(domain, dependencies = {}) {
 }
 
 // RFC 6797 6.1: directive names are case-insensitive, whitespace may surround "=" and ";",
-// and a directive value may be a quoted-string (max-age="31536000").
+// max-age takes a (possibly quoted) number, includeSubDomains takes no value, and each directive
+// may appear only once. A header that breaks these rules is not a valid policy: nothing from it counts.
+// Unknown extension directives are ignored (6.1).
 function parseHstsPolicy(header) {
-  const policy = { maxAge: null, includeSubdomains: false, preload: false };
+  const invalid = { maxAge: null, includeSubdomains: false, preload: false };
+  let maxAge = null;
+  let includeSubdomains = false;
+  let preload = false;
+  let seenIncludeSubdomains = false;
   for (const directive of String(header ?? '').split(';')) {
-    const [rawName, ...rawValue] = directive.split('=');
-    const name = rawName.trim().toLowerCase();
-    const value = rawValue.join('=').trim().replace(/^"(.*)"$/, '$1');
-    if (name === 'max-age' && policy.maxAge === null && /^\d+$/.test(value)) {
-      policy.maxAge = Number(value);
+    if (directive.trim() === '') {
+      continue;
+    }
+    const equals = directive.indexOf('=');
+    const name = (equals === -1 ? directive : directive.slice(0, equals)).trim().toLowerCase();
+    const value = equals === -1 ? null : directive.slice(equals + 1).trim().replace(/^"(.*)"$/, '$1');
+    if (name === 'max-age') {
+      if (maxAge !== null || value === null || !/^\d+$/.test(value)) {
+        return invalid;
+      }
+      maxAge = Number(value);
     } else if (name === 'includesubdomains') {
-      policy.includeSubdomains = true;
-    } else if (name === 'preload') {
-      policy.preload = true;
+      if (seenIncludeSubdomains || value !== null) {
+        return invalid;
+      }
+      seenIncludeSubdomains = true;
+      includeSubdomains = true;
+    } else if (name === 'preload' && value === null) {
+      preload = true;
     }
   }
-  return policy;
+  return maxAge === null ? invalid : { maxAge, includeSubdomains, preload };
 }
 
 export async function checkHsts(input, dependencies = {}) {

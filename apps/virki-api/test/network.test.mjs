@@ -670,7 +670,13 @@ for (const { name, rawHeader, active, maxAge, includeSubdomains, preload } of [
   { name: 'a quoted zero max-age as revoked', rawHeader: 'max-age="0"', active: false, maxAge: 0, includeSubdomains: false, preload: false },
   { name: 'case-insensitive names with spaces around = and ;', rawHeader: 'MAX-AGE = "600" ; IncludeSubDomains ; PRELOAD', active: true, maxAge: 600, includeSubdomains: true, preload: true },
   { name: 'an unquoted max-age after other directives', rawHeader: 'includeSubDomains; max-age=300', active: true, maxAge: 300, includeSubdomains: true, preload: false },
-  { name: 'a header without max-age as present but inactive', rawHeader: 'includeSubDomains', active: false, maxAge: null, includeSubdomains: true, preload: false },
+  { name: 'a header without max-age as present but invalid', rawHeader: 'includeSubDomains', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'includeSubDomains with a value as an invalid policy', rawHeader: 'max-age=300; includeSubDomains=foo', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'includeSubDomains with a quoted value as an invalid policy', rawHeader: 'max-age=300; includeSubDomains="x"; preload', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'a duplicated max-age as an invalid policy', rawHeader: 'max-age=300; max-age=600', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'a duplicated includeSubDomains as an invalid policy', rawHeader: 'max-age=300; includeSubDomains; includeSubDomains', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'a malformed max-age as an invalid policy', rawHeader: 'max-age=abc; includeSubDomains', active: false, maxAge: null, includeSubdomains: false, preload: false },
+  { name: 'an unknown extension directive while ignoring it', rawHeader: 'max-age=300; foo=bar; includeSubDomains', active: true, maxAge: 300, includeSubdomains: true, preload: false },
 ]) {
   test(`parses ${name} in an HSTS policy`, async () => {
     const result = await network.checkHsts('https://public.example/', {
