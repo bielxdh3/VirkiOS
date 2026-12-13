@@ -284,11 +284,12 @@ describe('portal nginx.conf: security headers', () => {
     }
     const common = readFileSync(new URL('_common/security-headers.inc', appsDir), 'utf8');
     expect(header(common, 'Strict-Transport-Security')).toBe('$hsts_header');
-    for (const name of readdirSync(appsDir)) {
-      const inc = new URL(`${name}/proxy.inc`, appsDir);
-      if (existsSync(inc)) {
-        expect(activeLines(readFileSync(inc, 'utf8'))).toContain('include /etc/nginx/apps/_common/security-headers.inc;');
-      }
+    const proxyIncs = readdirSync(appsDir)
+      .map((name) => new URL(`${name}/proxy.inc`, appsDir))
+      .filter((inc) => existsSync(inc));
+    expect(proxyIncs.length).toBeGreaterThan(0);
+    for (const inc of proxyIncs) {
+      expect(activeLines(readFileSync(inc, 'utf8'))).toContain('include /etc/nginx/apps/_common/security-headers.inc;');
     }
   });
 });
