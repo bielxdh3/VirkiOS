@@ -43,6 +43,14 @@ check_header() { # label headers name expected
   [ "$got" = "$4" ] && pass "$1: $3 = $4" || fail "$1: $3 expected '$4', got '$got'"
 }
 
+echo "== entrypoint scripts"
+# The official nginx entrypoint silently ignores an .envsh/.sh file without the executable bit, and a Windows
+# checkout cannot show that, so check the mode git records.
+if command -v git >/dev/null 2>&1 && git -C "$root" rev-parse --git-dir >/dev/null 2>&1; then
+  notexec=$(git -C "$root" ls-files --stage app/docker-entrypoint.d | grep -v '^100755' || true)
+  [ -z "$notexec" ] && pass "all docker-entrypoint.d scripts are executable in git" || fail "not executable in git: $notexec"
+fi
+
 echo "== default: trusts nobody"
 if start; then
   h=$(headers "http://127.0.0.1:$port/")
