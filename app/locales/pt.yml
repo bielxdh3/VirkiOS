@@ -10449,7 +10449,8 @@ tools:
       placeholder-https-example-com: https://example.com
       label-hsts-present: HSTS presente
       label-hsts-active: HSTS ativo
-      label-hsts-absent: HSTS ausente
+      label-hsts-absent: HSTS inativo
+      label-hsts-revoked: Política HSTS revogada
       label-yes: Sim
       label-no: Não
       label-max-age: Idade máxima

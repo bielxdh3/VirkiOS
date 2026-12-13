@@ -609,6 +609,7 @@ test('keeps an HSTS header as diagnostics but does not count it from a final HTT
     ok: true,
     url: 'http://public.example/',
     hsts_present: false,
+    hsts_active: false,
     max_age: null,
     include_subdomains: false,
     preload: false,
@@ -632,9 +633,34 @@ test('parses an HSTS policy from a final HTTPS response', async () => {
     ok: true,
     url: 'https://public.example/',
     hsts_present: true,
+    hsts_active: true,
     max_age: 31536000,
     include_subdomains: true,
     preload: true,
+    raw_header: rawHeader,
+  });
+});
+
+test('keeps a zero-age HSTS header diagnostic while reporting the policy inactive', async () => {
+  const rawHeader = 'max-age=0';
+  const result = await network.checkHsts('https://public.example/', {
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request: async () => ({
+      statusCode: 200,
+      headers: { 'strict-transport-security': rawHeader },
+      body: Readable.from([]),
+      durationMs: 1,
+    }),
+  });
+
+  assert.deepEqual(result, {
+    ok: true,
+    url: 'https://public.example/',
+    hsts_present: true,
+    hsts_active: false,
+    max_age: 0,
+    include_subdomains: false,
+    preload: false,
     raw_header: rawHeader,
   });
 });

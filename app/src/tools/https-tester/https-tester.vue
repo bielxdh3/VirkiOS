@@ -38,6 +38,7 @@ interface HSTSCheckResult {
   ok: boolean;
   url: string;
   hsts_present: boolean;
+  hsts_active: boolean;
   max_age?: number | null;
   include_subdomains: boolean;
   preload: boolean;
@@ -234,7 +235,13 @@ const labelProps = {
           <input-copyable
             :label="t('tools.https-tester.texts.label-hsts-present')"
             v-bind="labelProps"
-            :value="hstsResult.hsts_present ? t('tools.https-tester.texts.label-hsts-active') : t('tools.https-tester.texts.label-hsts-absent')"
+            :value="
+              hstsResult.hsts_active
+                ? t('tools.https-tester.texts.label-hsts-active')
+                : hstsResult.hsts_present && hstsResult.max_age === 0
+                  ? t('tools.https-tester.texts.label-hsts-revoked')
+                  : t('tools.https-tester.texts.label-hsts-absent')
+            "
             mb-1
           />
 

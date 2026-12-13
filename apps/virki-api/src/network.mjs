@@ -327,11 +327,13 @@ export async function checkHsts(input, dependencies = {}) {
   const rawHeader = finalHop.headers['strict-transport-security'] ?? null;
   const policyHeader = new URL(result.final_url).protocol === 'https:' ? rawHeader : null;
   const maxAge = policyHeader?.match(/(?:^|;)\s*max-age=(\d+)/i)?.[1];
+  const maxAgeSeconds = maxAge === undefined ? null : Number(maxAge);
   return {
     ok: true,
     url: result.final_url,
     hsts_present: Boolean(policyHeader),
-    max_age: maxAge ? Number(maxAge) : null,
+    hsts_active: Boolean(policyHeader) && maxAgeSeconds !== null && maxAgeSeconds > 0,
+    max_age: maxAgeSeconds,
     include_subdomains: Boolean(policyHeader?.match(/(?:^|;)\s*includeSubDomains(?:;|$)/i)),
     preload: Boolean(policyHeader?.match(/(?:^|;)\s*preload(?:;|$)/i)),
     raw_header: rawHeader,

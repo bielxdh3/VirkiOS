@@ -108,13 +108,26 @@ describe('https-tester HSTS status labels', () => {
   afterEach(() => vi.clearAllMocks());
 
   it.each([
-    { locale: 'pt', check: 'Verificar HSTS', active: 'HSTS ativo', absent: 'HSTS ausente' },
-    { locale: 'en', check: 'Check HSTS', active: 'HSTS active', absent: 'HSTS absent' },
-  ])('shows localized active and absent states in $locale', async ({ locale, check, active, absent }) => {
+    {
+      locale: 'pt',
+      check: 'Verificar HSTS',
+      active: 'HSTS ativo',
+      inactive: 'HSTS inativo',
+      revoked: 'Política HSTS revogada',
+    },
+    {
+      locale: 'en',
+      check: 'Check HSTS',
+      active: 'HSTS active',
+      inactive: 'HSTS inactive',
+      revoked: 'HSTS policy revoked',
+    },
+  ])('shows localized active, inactive and revoked states in $locale', async ({ locale, check, active, inactive, revoked }) => {
     const policy = {
       ok: true,
       url: 'https://example.com/',
       hsts_present: true,
+      hsts_active: true,
       max_age: 31536000,
       include_subdomains: false,
       preload: false,
@@ -122,7 +135,19 @@ describe('https-tester HSTS status labels', () => {
     };
     vi.mocked(postServerApi)
       .mockResolvedValueOnce(policy)
-      .mockResolvedValueOnce({ ...policy, hsts_present: false, max_age: null, raw_header: null });
+      .mockResolvedValueOnce({
+        ...policy,
+        hsts_active: false,
+        max_age: 0,
+        raw_header: 'max-age=0',
+      })
+      .mockResolvedValueOnce({
+        ...policy,
+        hsts_present: false,
+        hsts_active: false,
+        max_age: null,
+        raw_header: null,
+      });
 
     const i18n = createI18n({
       legacy: false,
@@ -137,7 +162,8 @@ describe('https-tester HSTS status labels', () => {
                 'title-result': 'Result',
                 'label-hsts-present': 'HSTS status',
                 'label-hsts-active': active,
-                'label-hsts-absent': absent,
+                'label-hsts-absent': inactive,
+                'label-hsts-revoked': revoked,
               },
             },
           },
@@ -177,7 +203,11 @@ describe('https-tester HSTS status labels', () => {
 
     await hstsButton!.trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain(`HSTS status ${absent}`);
+    expect(wrapper.text()).toContain(`HSTS status ${revoked}`);
+
+    await hstsButton!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain(`HSTS status ${inactive}`);
     wrapper.unmount();
   });
 });
