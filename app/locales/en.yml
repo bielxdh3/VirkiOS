@@ -9543,6 +9543,7 @@ tools:
       end: "🛑 End:"
       text: "📩 Text:"
       binary: "📩 Binary:"
+      port-not-allowed: "This port cannot be checked. Use one of the ports listed above."
     text:
       connected: Connected
       disconnected: Disconnected

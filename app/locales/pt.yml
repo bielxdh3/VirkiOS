@@ -9567,6 +9567,7 @@ tools:
       end: "🛑 Fim:"
       text: "📩 Texto:"
       binary: "📩 Binário:"
+      port-not-allowed: "Esta porta não pode ser verificada. Use uma das portas listadas acima."
     text:
       connected: Conectado
       disconnected: Desconectado
