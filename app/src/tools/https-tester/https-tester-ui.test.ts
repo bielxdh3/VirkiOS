@@ -27,6 +27,15 @@ const TabPaneStub = defineComponent({
   },
 });
 
+// Mirrors n-tabs: v-model:value holds the active pane name.
+const TabsStub = defineComponent({
+  props: { value: { type: String, default: '' } },
+  emits: ['update:value'],
+  setup(_, { slots }) {
+    return () => h('div', slots.default?.());
+  },
+});
+
 const InputStub = defineComponent({
   props: { value: { type: String, default: '' } },
   emits: ['update:value'],
@@ -56,7 +65,7 @@ function mountTester(texts: Record<string, string>) {
     global: {
       plugins: [i18n],
       stubs: {
-        Tabs: SlotStub, TabPane: TabPaneStub, NAlert: SlotStub, NButton: ButtonStub, NCard: SlotStub, NSpace: SlotStub,
+        Tabs: TabsStub, TabPane: TabPaneStub, NAlert: SlotStub, NButton: ButtonStub, NCard: SlotStub, NSpace: SlotStub,
         NTag: SlotStub, NForm: SlotStub, CInputText: InputStub, InputCopyable: ValueStub, TextareaCopyable: ValueStub, CAlert: SlotStub,
       },
     },
@@ -92,6 +101,21 @@ describe('https-tester keyboard access and translated status', () => {
     await flushPromises();
     expect(wrapper.text()).toContain(text);
     expect(wrapper.text()).not.toMatch(/\bOK\b|\bFAILED\b/);
+    wrapper.unmount();
+  });
+
+  it('tells assistive technology which tab is selected through aria-pressed', async () => {
+    const wrapper = mountTester({ 'tab-certificate': 'Certificate', 'tab-hsts': 'HSTS', 'tab-http-https-redirect': 'Redirect', 'tab-http-https-redirect-short': 'Short' });
+    const pressed = () => wrapper.findAll('.tab-header button').map(button => button.attributes('aria-pressed'));
+    expect(pressed()).toEqual(['true', 'false', 'false']);
+
+    wrapper.findComponent(TabsStub).vm.$emit('update:value', 'hsts');
+    await flushPromises();
+    expect(pressed()).toEqual(['false', 'true', 'false']);
+
+    wrapper.findComponent(TabsStub).vm.$emit('update:value', 'redirect');
+    await flushPromises();
+    expect(pressed()).toEqual(['false', 'false', 'true']);
     wrapper.unmount();
   });
 

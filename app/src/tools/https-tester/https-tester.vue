@@ -90,6 +90,9 @@ function hstsStatusText(result: HSTSCheckResult): string {
   return t('tools.https-tester.texts.label-hsts-absent');
 }
 
+// Which pane is open, so the tab buttons can say so (aria-pressed).
+const activeTab = ref('cert');
+
 const certHost = ref('');
 const certPort = ref('443');
 const certResult = ref<CertificateCheckResult | null>(null);
@@ -145,10 +148,10 @@ const labelProps = {
 <template>
   <div>
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
-    <n-tabs type="line" animated>
+    <n-tabs v-model:value="activeTab" type="line" animated>
       <n-tab-pane name="cert">
         <template #tab>
-          <button type="button" class="tab-trigger"><span class="tab-long">{{ t('tools.https-tester.texts.tab-certificate') }}</span></button>
+          <button type="button" class="tab-trigger" :aria-pressed="activeTab === 'cert'"><span class="tab-long">{{ t('tools.https-tester.texts.tab-certificate') }}</span></button>
         </template>
         <c-input-text
           v-model:value="certHost"
@@ -247,7 +250,7 @@ const labelProps = {
       <!-- HSTS -->
       <n-tab-pane name="hsts">
         <template #tab>
-          <button type="button" class="tab-trigger"><span class="tab-long">{{ t('tools.https-tester.texts.tab-hsts') }}</span></button>
+          <button type="button" class="tab-trigger" :aria-pressed="activeTab === 'hsts'"><span class="tab-long">{{ t('tools.https-tester.texts.tab-hsts') }}</span></button>
         </template>
         <c-input-text
           v-model:value="hstsUrl"
@@ -326,7 +329,7 @@ const labelProps = {
       <!-- REDIRECT -->
       <n-tab-pane name="redirect">
         <template #tab>
-          <button type="button" class="tab-trigger">
+          <button type="button" class="tab-trigger" :aria-pressed="activeTab === 'redirect'">
             <span class="tab-long tab-long--has-short">{{ t('tools.https-tester.texts.tab-http-https-redirect') }}</span>
             <span class="tab-short">{{ t('tools.https-tester.texts.tab-http-https-redirect-short') }}</span>
           </button>
