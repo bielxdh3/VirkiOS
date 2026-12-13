@@ -10897,7 +10897,7 @@ tools:
       placeholder-https-example-com: https://example.com
       label-method: "Method:"
       label-user-agent: "User Agent:"
-      label-max-hops: "Max Hops:"
+      label-max-hops: "Max hops:"
       label-include-body-preview: Include Body Preview
       label-preview-bytes: "Preview Bytes:"
       title-warnings: Warnings
@@ -10917,6 +10917,8 @@ tools:
       tag-300-hop-status-code: = 300 && hop.status_code
       tag-headers-body-preview: Headers & Body Preview
       tag-truncated: Truncated
+      tag-hop-number: "#"
+      announcement-complete: "Redirect chain inspected."
   fraction-decimal-converter:
     texts:
       label-fraction-decimal: Fraction → Decimal

@@ -36,9 +36,11 @@ const includeBodyLabelId = useId();
 const loading = ref(false);
 const error = ref<string | null>(null);
 const result = ref<RedirectChain | null>(null);
+const announcement = ref('');
 
 async function runRedirectChain() {
   error.value = null;
+  announcement.value = '';
   result.value = null;
   loading.value = true;
 
@@ -51,8 +53,10 @@ async function runRedirectChain() {
       include_body: includeBody.value,
       max_hops: maxHops.value,
     });
+    announcement.value = t('tools.url-redirection-checker.texts.announcement-complete');
   } catch (err) {
     error.value = serverApiErrorMessage(err, t);
+    announcement.value = error.value;
   } finally {
     loading.value = false;
   }
@@ -61,6 +65,7 @@ async function runRedirectChain() {
 
 <template>
   <div>
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</div>
     <n-form label-placement="left" label-width="100px" mb-2>
       <n-form-item :label="t('tools.url-redirection-checker.texts.label-url')">
         <n-input
@@ -152,7 +157,7 @@ async function runRedirectChain() {
         <n-table :bordered="true">
           <thead>
             <tr>
-              <th>{{ t('tools.url-redirection-checker.texts.tag-') }}</th>
+              <th>{{ t('tools.url-redirection-checker.texts.tag-hop-number') }}</th>
               <th>{{ t('tools.url-redirection-checker.texts.tag-url') }}</th>
               <th>{{ t('tools.url-redirection-checker.texts.tag-status') }}</th>
               <th>{{ t('tools.url-redirection-checker.texts.tag-duration') }}</th>

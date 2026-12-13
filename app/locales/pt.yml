@@ -11013,7 +11013,7 @@ tools:
       placeholder-https-example-com: https://example.com
       label-method: "Método:"
       label-user-agent: "Agente do usuário:"
-      label-max-hops: "Max Hops:"
+      label-max-hops: "Máx. de saltos:"
       label-include-body-preview: Incluir pré-visualização do corpo
       label-preview-bytes: "Pré-visualização em bytes:"
       title-warnings: Avisos
@@ -11033,6 +11033,8 @@ tools:
       tag-300-hop-status-code: = 300 && hop.status_code
       tag-headers-body-preview: Pré-visualização do cabeçalho e do corpo do texto
       tag-truncated: Truncado
+      tag-hop-number: "Nº"
+      announcement-complete: "Cadeia de redirecionamento verificada."
   fraction-decimal-converter:
     texts:
       label-fraction-decimal: Fração → Decimal
