@@ -6,9 +6,18 @@ services:
     ports:
       # Porta no host: VIRKI_PORT (padrao 8473). O BentoPDF grava a origem no build, por isso o mesmo valor vai como build arg.
       - "127.0.0.1:${VIRKI_PORT:-8473}:8080"
+    environment:
+      # Reverse proxy / tunnel in front (see docs/operacao.md): peers allowed to tell the real client address
+      # and the original scheme (HSTS). Empty = trust nobody.
+      TRUSTED_PROXY_CIDR: ${VIRKI_TRUSTED_PROXY_CIDR:-}
+      TRUSTED_PROXY_HEADER: ${VIRKI_TRUSTED_PROXY_HEADER:-X-Forwarded-For}
+      HSTS_MAX_AGE: ${VIRKI_HSTS_MAX_AGE:-31536000}
     volumes:
       # nginx de cada sub-app (apps/<nome>/nginx.conf), incluido pelo portal
       - ./apps:/etc/nginx/apps:ro
+    # Resource limits: a runaway tool cannot starve the PC. Raise them with VIRKI_OS_MEM_LIMIT / VIRKI_OS_CPUS.
+    mem_limit: ${VIRKI_OS_MEM_LIMIT:-512m}
+    cpus: ${VIRKI_OS_CPUS:-1.0}
     depends_on:
       bentopdf:
         condition: service_started
@@ -32,6 +41,12 @@ services:
       RATE_LIMIT_WINDOW_MS: "60000"
       REQUEST_TIMEOUT_MS: "8000"
       MAX_DOWNLOAD_BYTES: "20971520"
+      # Only the portal nginx can reach this service and it overwrites X-Real-IP with the client address it
+      # validated, so the API may believe that header (outside Compose the default is to ignore it).
+      TRUSTED_PROXY: "1"
+    # Resource limits: a runaway tool cannot starve the PC. Raise them with VIRKI_API_MEM_LIMIT / VIRKI_API_CPUS.
+    mem_limit: ${VIRKI_API_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_API_CPUS:-0.5}
     cap_drop:
       - ALL
     cap_add:
@@ -57,26 +72,40 @@ services:
   # Sub-apps: sem porta publicada, so a rede interna; o portal faz proxy em /<prefixo>/.
   bentopdf:
     container_name: virki-bentopdf
+    # Resource limits: a runaway tool cannot starve the PC. Raise them with VIRKI_BENTOPDF_MEM_LIMIT / VIRKI_BENTOPDF_CPUS.
+    mem_limit: ${VIRKI_BENTOPDF_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_BENTOPDF_CPUS:-0.5}
     build:
       context: ./apps/bentopdf
       args:
-        WASM_ORIGIN: http://127.0.0.1:${VIRKI_PORT:-8473}
+        # Origin the BentoPDF WASM files are fetched from, baked in at build time. Default: the local port.
+        # Behind a domain set VIRKI_WASM_ORIGIN=https://your.domain and rebuild bentopdf (docs/operacao.md).
+        WASM_ORIGIN: ${VIRKI_WASM_ORIGIN:-http://127.0.0.1:${VIRKI_PORT:-8473}}
     restart: unless-stopped
 
   cyberchef:
     container_name: virki-cyberchef
+    # Resource limits: a runaway tool cannot starve the PC. Raise them with VIRKI_CYBERCHEF_MEM_LIMIT / VIRKI_CYBERCHEF_CPUS.
+    mem_limit: ${VIRKI_CYBERCHEF_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_CYBERCHEF_CPUS:-0.5}
     build:
       context: ./apps/cyberchef
     restart: unless-stopped
 
   whisper:
     container_name: virki-whisper
+    # Resource limits: a runaway tool cannot starve the PC. Raise them with VIRKI_WHISPER_MEM_LIMIT / VIRKI_WHISPER_CPUS.
+    mem_limit: ${VIRKI_WHISPER_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_WHISPER_CPUS:-0.5}
     build:
       context: ./apps/whisper
     restart: unless-stopped
 
   omnitools:
     container_name: virki-omnitools
+    # Resource limits: a runaway tool cannot starve the PC. Raise them with VIRKI_OMNITOOLS_MEM_LIMIT / VIRKI_OMNITOOLS_CPUS.
+    mem_limit: ${VIRKI_OMNITOOLS_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_OMNITOOLS_CPUS:-0.5}
     build:
       context: ./apps/omnitools
     restart: unless-stopped
