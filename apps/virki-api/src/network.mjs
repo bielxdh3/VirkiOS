@@ -321,21 +321,40 @@ export async function checkHttpRedirect(domain, dependencies = {}) {
   };
 }
 
+// RFC 6797 6.1: directive names are case-insensitive, whitespace may surround "=" and ";",
+// and a directive value may be a quoted-string (max-age="31536000").
+function parseHstsPolicy(header) {
+  const policy = { maxAge: null, includeSubdomains: false, preload: false };
+  for (const directive of String(header ?? '').split(';')) {
+    const [rawName, ...rawValue] = directive.split('=');
+    const name = rawName.trim().toLowerCase();
+    const value = rawValue.join('=').trim().replace(/^"(.*)"$/, '$1');
+    if (name === 'max-age' && policy.maxAge === null && /^\d+$/.test(value)) {
+      policy.maxAge = Number(value);
+    } else if (name === 'includesubdomains') {
+      policy.includeSubdomains = true;
+    } else if (name === 'preload') {
+      policy.preload = true;
+    }
+  }
+  return policy;
+}
+
 export async function checkHsts(input, dependencies = {}) {
   const result = await followRedirectChain(input, { method: 'HEAD', maxHops: 8 }, dependencies);
   const finalHop = result.chain.at(-1);
   const rawHeader = finalHop.headers['strict-transport-security'] ?? null;
   const policyHeader = new URL(result.final_url).protocol === 'https:' ? rawHeader : null;
-  const maxAge = policyHeader?.match(/(?:^|;)\s*max-age=(\d+)/i)?.[1];
-  const maxAgeSeconds = maxAge === undefined ? null : Number(maxAge);
+  const policy = parseHstsPolicy(policyHeader);
+  const maxAgeSeconds = policy.maxAge;
   return {
     ok: true,
     url: result.final_url,
     hsts_present: Boolean(policyHeader),
     hsts_active: Boolean(policyHeader) && maxAgeSeconds !== null && maxAgeSeconds > 0,
     max_age: maxAgeSeconds,
-    include_subdomains: Boolean(policyHeader?.match(/(?:^|;)\s*includeSubDomains(?:;|$)/i)),
-    preload: Boolean(policyHeader?.match(/(?:^|;)\s*preload(?:;|$)/i)),
+    include_subdomains: policy.includeSubdomains,
+    preload: policy.preload,
     raw_header: rawHeader,
   };
 }

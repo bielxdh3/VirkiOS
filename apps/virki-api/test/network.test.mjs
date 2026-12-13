@@ -665,6 +665,33 @@ test('keeps a zero-age HSTS header diagnostic while reporting the policy inactiv
   });
 });
 
+for (const { name, rawHeader, active, maxAge, includeSubdomains, preload } of [
+  { name: 'a quoted positive max-age', rawHeader: 'max-age="31536000"', active: true, maxAge: 31536000, includeSubdomains: false, preload: false },
+  { name: 'a quoted zero max-age as revoked', rawHeader: 'max-age="0"', active: false, maxAge: 0, includeSubdomains: false, preload: false },
+  { name: 'case-insensitive names with spaces around = and ;', rawHeader: 'MAX-AGE = "600" ; IncludeSubDomains ; PRELOAD', active: true, maxAge: 600, includeSubdomains: true, preload: true },
+  { name: 'an unquoted max-age after other directives', rawHeader: 'includeSubDomains; max-age=300', active: true, maxAge: 300, includeSubdomains: true, preload: false },
+  { name: 'a header without max-age as present but inactive', rawHeader: 'includeSubDomains', active: false, maxAge: null, includeSubdomains: true, preload: false },
+]) {
+  test(`parses ${name} in an HSTS policy`, async () => {
+    const result = await network.checkHsts('https://public.example/', {
+      lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+      request: async () => ({
+        statusCode: 200,
+        headers: { 'strict-transport-security': rawHeader },
+        body: Readable.from([]),
+        durationMs: 1,
+      }),
+    });
+
+    assert.equal(result.hsts_present, true);
+    assert.equal(result.hsts_active, active);
+    assert.equal(result.max_age, maxAge);
+    assert.equal(result.include_subdomains, includeSubdomains);
+    assert.equal(result.preload, preload);
+    assert.equal(result.raw_header, rawHeader);
+  });
+}
+
 test('does not report an HTTPS redirect as an HTTP-to-HTTPS redirect after timeout fallback', async () => {
   const response = await network.checkHttpRedirect('public.example', {
     lookup: async () => [{ address: '93.184.216.34', family: 4 }],
