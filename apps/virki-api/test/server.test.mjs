@@ -159,3 +159,106 @@ test('destroys the active upstream body when the client cancels a single-file do
     assert.equal(body.destroyed, true);
   });
 });
+
+const publicLookup = async () => [{ address: '93.184.216.34', family: 4 }];
+
+function postJson(baseUrl, path, body, headers = {}) {
+  return fetch(`${baseUrl}${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+const blockedPing = { target: '10.1.2.3', count: 1, timeout: 1 };
+
+test('ignores X-Real-IP unless a trusted proxy is configured', async () => {
+  await withServer({ rateLimitMax: 1, rateLimitWindowMs: 60_000 }, async (baseUrl) => {
+    const first = await postJson(baseUrl, '/api/v1/ping', blockedPing, { 'x-real-ip': '198.51.100.1' });
+    assert.equal(first.status, 403);
+    const second = await postJson(baseUrl, '/api/v1/ping', blockedPing, { 'x-real-ip': '198.51.100.2' });
+    assert.equal(second.status, 429, 'a spoofed header must not give the caller a fresh rate-limit bucket');
+  });
+});
+
+test('uses X-Real-IP as the caller when a trusted proxy is configured', async () => {
+  await withServer({ rateLimitMax: 1, rateLimitWindowMs: 60_000, trustedProxy: true }, async (baseUrl) => {
+    const first = await postJson(baseUrl, '/api/v1/ping', blockedPing, { 'x-real-ip': '198.51.100.1' });
+    const other = await postJson(baseUrl, '/api/v1/ping', blockedPing, { 'x-real-ip': '198.51.100.2' });
+    const again = await postJson(baseUrl, '/api/v1/ping', blockedPing, { 'x-real-ip': '198.51.100.1' });
+    assert.deepEqual([first.status, other.status, again.status], [403, 403, 429]);
+  });
+});
+
+test('falls back to the socket address when the trusted header is not an IP address', async () => {
+  await withServer({ rateLimitMax: 1, rateLimitWindowMs: 60_000, trustedProxy: true }, async (baseUrl) => {
+    const first = await postJson(baseUrl, '/api/v1/ping', blockedPing, { 'x-real-ip': 'not-an-ip' });
+    const second = await postJson(baseUrl, '/api/v1/ping', blockedPing, { 'x-real-ip': 'also-not-an-ip' });
+    assert.deepEqual([first.status, second.status], [403, 429]);
+  });
+});
+
+test('reads TRUSTED_PROXY as an explicit on switch only', () => {
+  const { parseTrustedProxy } = serverModule;
+  assert.equal(typeof parseTrustedProxy, 'function');
+  for (const on of ['1', 'true', 'TRUE', 'yes']) assert.equal(parseTrustedProxy(on), true, on);
+  for (const off of [undefined, '', '0', 'false', 'no', 'maybe']) assert.equal(parseTrustedProxy(off), false, String(off));
+});
+
+test('logs one structured access entry per tool request without the request body', async () => {
+  const entries = [];
+  await withServer({ logger: (entry) => entries.push(entry) }, async (baseUrl) => {
+    await fetch(`${baseUrl}/api/health`);
+    const response = await postJson(baseUrl, '/api/v1/ping', blockedPing);
+    assert.equal(response.status, 403);
+  });
+  const access = entries.filter((entry) => entry.event === 'access');
+  assert.equal(access.length, 1, 'health checks are not logged');
+  assert.equal(access[0].method, 'POST');
+  assert.equal(access[0].path, '/api/v1/ping');
+  assert.equal(access[0].status, 403);
+  assert.equal(access[0].level, 'info');
+  assert.equal(typeof access[0].duration_ms, 'number');
+  assert.equal(typeof access[0].client, 'string');
+  assert.doesNotMatch(JSON.stringify(entries), /10\.1\.2\.3/, 'request bodies must not be logged');
+});
+
+test('logs blocked destinations and rate limiting as warnings', async () => {
+  const entries = [];
+  await withServer({ rateLimitMax: 1, rateLimitWindowMs: 60_000, logger: (entry) => entries.push(entry) }, async (baseUrl) => {
+    await postJson(baseUrl, '/api/v1/ping', blockedPing);
+    await postJson(baseUrl, '/api/v1/ping', blockedPing);
+  });
+  const blocked = entries.find((entry) => entry.event === 'blocked');
+  assert.deepEqual([blocked?.level, blocked?.code, blocked?.path], ['warn', 'SSRF_BLOCKED', '/api/v1/ping']);
+  const limited = entries.find((entry) => entry.event === 'rate_limited');
+  assert.deepEqual([limited?.level, limited?.path], ['warn', '/api/v1/ping']);
+  assert.equal(typeof limited?.client, 'string');
+  assert.equal(entries.filter((entry) => entry.event === 'access').at(-1).status, 429);
+});
+
+test('logs server-side failures as errors without the underlying message', async () => {
+  const entries = [];
+  await withServer({
+    lookup: publicLookup,
+    request: async () => { throw new TypeError('secret-internal-detail'); },
+    logger: (entry) => entries.push(entry),
+  }, async (baseUrl) => {
+    const response = await postJson(baseUrl, '/api/v1/redirects', { url: 'https://public.example/' });
+    assert.ok(response.status >= 500);
+  });
+  const failure = entries.find((entry) => entry.event === 'error');
+  assert.equal(failure?.level, 'error');
+  assert.ok(failure?.status >= 500);
+  assert.equal(typeof failure?.code, 'string');
+  assert.doesNotMatch(JSON.stringify(entries), /secret-internal-detail|public\.example/);
+});
+
+test('writes JSON lines to stdout by default', async () => {
+  const { createJsonLogger } = serverModule;
+  assert.equal(typeof createJsonLogger, 'function');
+  const lines = [];
+  const log = createJsonLogger((line) => lines.push(line), () => 1_700_000_000_000);
+  log({ level: 'info', event: 'access', status: 200 });
+  assert.deepEqual(JSON.parse(lines[0]), { ts: '2023-11-14T22:13:20.000Z', level: 'info', event: 'access', status: 200 });
+});

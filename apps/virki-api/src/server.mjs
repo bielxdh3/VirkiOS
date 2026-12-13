@@ -89,12 +89,25 @@ function requiredString(body, key, maxLength = 2048) {
   return value.trim();
 }
 
-function clientAddress(request) {
+// TRUSTED_PROXY=1 says a reverse proxy we control (the portal nginx, which overwrites X-Real-IP from
+// its own trusted real_ip chain) sits in front of this API. Only then is X-Real-IP believed;
+// otherwise any caller that can reach the API could pick its own rate-limit bucket.
+export function parseTrustedProxy(value) {
+  return ['1', 'true', 'yes'].includes(String(value ?? '').trim().toLowerCase());
+}
+
+function clientAddress(request, trustedProxy) {
   const forwardedAddress = request.headers['x-real-ip'];
-  if (typeof forwardedAddress === 'string' && net.isIP(forwardedAddress.trim())) {
+  if (trustedProxy && typeof forwardedAddress === 'string' && net.isIP(forwardedAddress.trim())) {
     return forwardedAddress.trim();
   }
   return request.socket.remoteAddress || 'unknown';
+}
+
+// One JSON object per line on stdout, for `docker logs` and any log shipper. Entries carry a timestamp,
+// a level and an event name plus a few scalar fields; request bodies and error messages are never added.
+export function createJsonLogger(write = (line) => process.stdout.write(`${line}\n`), now = Date.now) {
+  return (entry) => write(JSON.stringify({ ts: new Date(now()).toISOString(), ...entry }));
 }
 
 function createRateLimiter(maxRequests, windowMs, now) {
@@ -283,6 +296,8 @@ export function createApiServer({
   requestTimeoutMs = boundedInteger(process.env.REQUEST_TIMEOUT_MS, 8_000, 1_000, 15_000),
   maxDownloadBytes = boundedInteger(process.env.MAX_DOWNLOAD_BYTES, DEFAULT_DOWNLOAD_BYTES, 1_024, 50 * 1024 * 1024),
   maxDownloadFileBytes = 5 * 1024 * 1024,
+  trustedProxy = parseTrustedProxy(process.env.TRUSTED_PROXY),
+  logger = () => {},
 } = {}) {
   const allowRequest = createRateLimiter(rateLimitMax, rateLimitWindowMs, now);
   const dependencies = {
@@ -292,6 +307,15 @@ export function createApiServer({
   };
 
   return createServer(async (requestMessage, response) => {
+    const startedAt = now();
+    const client = clientAddress(requestMessage, trustedProxy);
+    const path = String(requestMessage.url ?? '/').split('?')[0].slice(0, 200);
+    const isHealth = requestMessage.method === 'GET' && path === '/api/health';
+    response.once('close', () => {
+      if (!isHealth) {
+        logger({ level: 'info', event: 'access', method: requestMessage.method, path, status: response.statusCode, duration_ms: now() - startedAt, client });
+      }
+    });
     try {
       const url = new URL(requestMessage.url ?? '/', 'http://virki-api.local');
       if (url.search) {
@@ -304,7 +328,8 @@ export function createApiServer({
       if (requestMessage.method !== 'POST' || !url.pathname.startsWith('/api/v1/')) {
         throw new ServiceError('NOT_FOUND', 'This API endpoint was not found.', 404);
       }
-      if (!allowRequest(clientAddress(requestMessage))) {
+      if (!allowRequest(client)) {
+        logger({ level: 'warn', event: 'rate_limited', path, client });
         throw new ServiceError('RATE_LIMITED', 'You have reached the request limit. Wait and try again.', 429);
       }
 
@@ -353,6 +378,13 @@ export function createApiServer({
       }
       jsonResponse(response, 200, result);
     } catch (error) {
+      const code = error instanceof ServiceError ? error.code : 'INTERNAL_ERROR';
+      const status = error instanceof ServiceError ? error.statusCode : 500;
+      if (code === 'SSRF_BLOCKED') {
+        logger({ level: 'warn', event: 'blocked', path, code, client });
+      } else if (status >= 500) {
+        logger({ level: 'error', event: 'error', path, code, status, client, ...(error instanceof ServiceError ? {} : { name: error?.name }) });
+      }
       errorResponse(response, error);
     }
   });
@@ -360,7 +392,7 @@ export function createApiServer({
 
 export function startServer() {
   const port = boundedInteger(process.env.PORT, 3000, 1, 65_535);
-  const server = createApiServer();
+  const server = createApiServer({ logger: createJsonLogger() });
   server.listen(port, '0.0.0.0');
 }
 
