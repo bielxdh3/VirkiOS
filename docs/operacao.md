@@ -225,7 +225,7 @@ Segue o modelo do Virki (ponteiro de aprovação + agente puxador no servidor, s
 
 ### 9.4 Backup e restauração da configuração
 
-- O backup da configuração precisa incluir o `.env.production` e `docker-compose.prod.yml` do checkout, `/etc/virkios/agent.env` (todos os valores `VIRKI_*` e `VIRKIOS_*`, incluindo o client ID OIDC, mais `GHCR_READ_TOKEN` e `GH_TOKEN`), os arquivos de segredo `oidc_client_secret`, `db_password` e `rp_encryption_key` em `/etc/virkios/secrets`, as cópias instaladas dos units `virkios-agent.service` e `virkios-agent.timer`, e `/var/lib/virkios/state.json`. O código, os units versionados e as imagens/digests publicados têm cópia no GitHub; `state.json` preserva o estado local do agente.
+- O backup da configuração precisa incluir o `.env.production` e `docker-compose.prod.yml` do checkout, `/etc/virkios/agent.env` (todos os valores `VIRKI_*` e `VIRKIOS_*`, incluindo o client ID OIDC, mais `GHCR_READ_TOKEN` e `GH_TOKEN`), os arquivos de segredo `oidc_client_secret`, `db_password`, `rp_encryption_key` e `stats_database_url` em `/etc/virkios/secrets`, as cópias instaladas dos units `virkios-agent.service` e `virkios-agent.timer`, e `/var/lib/virkios/state.json`. O código, os units versionados e as imagens/digests publicados têm cópia no GitHub; `state.json` preserva o estado local do agente.
 - Configure `VIRKIOS_BACKUP_COMMAND` em `/etc/virkios/agent.env` para executar a lista completa abaixo; um comando que inclui só `.env.production` e `docker-compose.prod.yml` não cobre a recuperação do agente nem do serviço de autenticação. Confirme que o usuário do agente pode ler os arquivos selecionados, sem afrouxar as permissões do diretório de segredos.
 - Para incluir caminhos de diretórios diferentes, execute a ferramenta com `/` como raiz e liste caminhos relativos à raiz. Exemplo de backup manual como root:
 
@@ -239,6 +239,7 @@ Segue o modelo do Virki (ponteiro de aprovação + agente puxador no servidor, s
     etc/virkios/agent.env \
     etc/virkios/secrets/oidc_client_secret \
     etc/virkios/secrets/db_password \
+    etc/virkios/secrets/stats_database_url \
     etc/virkios/secrets/rp_encryption_key \
     etc/systemd/system/virkios-agent.service \
     etc/systemd/system/virkios-agent.timer \
@@ -256,9 +257,9 @@ Segue o modelo do Virki (ponteiro de aprovação + agente puxador no servidor, s
   Confira o conteúdo restaurado em `/var/tmp/virkios-restore` e copie os arquivos para os caminhos absolutos só depois de revisar a configuração.
 
 - O arquivo `.vkbak` usa AES-256-GCM com chave derivada por scrypt e modo `600`; a senha vem de `VIRKIOS_BACKUP_PASSPHRASE_FILE` (arquivo `chmod 600`, mínimo 12 caracteres), nunca da linha de comando. O agente deve executar esse conjunto completo antes de cada deploy (`VIRKIOS_BACKUP_COMMAND`). Os tokens de leitura do GitHub ficam apenas no backup cifrado; se forem perdidos, emita tokens novos com os mesmos escopos mínimos. Não inclua o arquivo da senha do backup no próprio arquivo cifrado.
-- PostgreSQL não é copiado: o banco contém apenas transações de login e sessões de curta duração. Depois de restaurar a configuração, inicie um banco vazio; usuários fazem login novamente. Não inclua volume, dump, transações ou sessões no backup.
+- O volume e os dumps PostgreSQL ficam fora deste backup de configuração. `virki_os_auth` contém transações de login e sessões de curta duração e pode ser recriado vazio; usuários fazem login novamente. O dump separado de `virki_stats` é opcional e pode ser feito quando se deseja preservar as contagens, conforme a seção 11. Não inclua transações ou sessões de autenticação no backup de configuração.
 - A seção 7 descreve o Cloudflare Tunnel como externo ao stack do VirkiOS e ainda sujeito a decisão; o repositório não define um caminho canônico para o token ou a configuração. Mantenha no gerenciador de senhas do dono o nome/ID do túnel, hostname, conta e referência/local do arquivo de configuração; guarde o token ou arquivo de credenciais em backup cifrado separado. Se o `cloudflared` for instalado no mesmo host, acrescente o caminho relativo exato do arquivo de configuração/credencial à lista acima. Nunca registre o token em Git, documentação pública ou testes.
-- Para restaurar, copie o `.vkbak` e o arquivo externo da senha para um host controlado. Restaure primeiro em uma pasta vazia para inspecionar os caminhos e permissões; em seguida, como root, copie os arquivos para seus caminhos absolutos, recrie `/etc/virkios/secrets` com modo `700` e os modos dos três arquivos conforme a seção 10.3, e restaure os units para `/etc/systemd/system/`. Reponha o `.env.production` e os secrets antes de iniciar o Compose; restaure dono e modo `700` de `/var/lib/virkios` e `/var/backups/virkios`, execute `systemctl daemon-reload` e reative o timer do agente só depois de conferir `state.json`. A senha fica fora do servidor e o `.vkbak` deve ser copiado para armazenamento cifrado fora da máquina.
+- Para restaurar, copie o `.vkbak` e o arquivo externo da senha para um host controlado. Restaure primeiro em uma pasta vazia para inspecionar os caminhos e permissões; em seguida, como root, copie os arquivos para seus caminhos absolutos, recrie `/etc/virkios/secrets` com modo `700` e os modos dos secrets conforme as seções 10.3 e 11, e restaure os units para `/etc/systemd/system/`. Reponha o `.env.production` e os secrets antes de iniciar o Compose; restaure dono e modo `700` de `/var/lib/virkios` e `/var/backups/virkios`, execute `systemctl daemon-reload` e reative o timer do agente só depois de conferir `state.json`. A senha fica fora do servidor e o `.vkbak` deve ser copiado para armazenamento cifrado fora da máquina.
 
 ### 9.5 Monitoramento (uptime)
 
@@ -279,17 +280,17 @@ Só uma ferramenta exige conta hoje: o conversor de ebooks (Calibre), que ainda 
 
 ### 10.2 Banco de dados próprio
 
-- PostgreSQL exclusivo do VirkiOS (`virki-db`, `postgres:17-alpine` por digest), **separado do banco do Virki**. Fica numa rede `auth-db` interna (sem rota para fora), **sem porta publicada**, com volume nomeado `virki-db-data` (persistente).
-- Senha do banco só por arquivo (secret do Docker). Ele guarda apenas fluxos de login, logins pendentes e sessões (tudo de vida curta e cifrado onde importa).
-- Limpeza: o serviço apaga as linhas vencidas das três tabelas ao iniciar e a cada 10 minutos (os três `DELETE` do SDK, pelo relógio do banco).
-- **Backup**: não há dado a guardar, então o backup é **só o esquema, sem sessões nem transações**: `sh scripts/deploy/backup-auth-db.sh virki-db virki_os_auth virki_os_auth > auth-schema.sql`. Restaurar = banco vazio + esse arquivo (ou só iniciar o serviço, que cria as tabelas): **todo mundo entra de novo**. `scripts/test-auth-db-backup.sh` prova isso (sem dados no dump; restaurado, as tabelas ficam vazias). As senhas e chaves ficam no backup de configuração (seção 9.4).
+- PostgreSQL exclusivo do VirkiOS (`virki-db`, `postgres:17-alpine` por digest), **separado do banco do Virki**. Ele atende dois bancos lógicos separados: `virki_os_auth` na rede interna `auth-db` e `virki_stats` na rede interna `stats-db`. Nenhum publica porta; ambos usam o volume persistente `virki-db-data`.
+- Senhas e URLs do banco só por arquivos secret do Docker. `virki_os_auth` guarda fluxos de login, logins pendentes e sessões (de vida curta e cifrados onde importa); `virki_stats` guarda somente contagens diárias anônimas (seção 11).
+- Limpeza: o serviço de autenticação apaga as linhas vencidas das três tabelas de `virki_os_auth` ao iniciar e a cada 10 minutos (os três `DELETE` do SDK, pelo relógio do banco). As contagens de `virki_stats` não têm expurgo automático.
+- **Backup de autenticação**: continua sendo só o esquema, sem sessões nem transações: `sh scripts/deploy/backup-auth-db.sh virki-db virki_os_auth virki_os_auth > auth-schema.sql`. Restaurar = banco vazio + esse arquivo (ou só iniciar o serviço, que cria as tabelas): **todo mundo entra de novo**. `scripts/test-auth-db-backup.sh` prova isso. Esse backup não inclui as contagens; para copiá-las, siga a seção 11. As senhas e chaves ficam no backup de configuração (seção 9.4).
 
 ### 10.3 Registrar o VirkiOS no Virki (uma vez, feito pelo ADMIN)
 
 1. Hub do Virki > **Conexões** > nova conexão: nome `Virki OS`, origem canônica `https://util.biel.dev.br`, lista exata de callbacks com **uma** entrada: `https://util.biel.dev.br/auth/callback`, habilitada.
 2. Copiar o **client id** e o **client secret** (o secret aparece só uma vez; rotacionar gera outro).
 3. Hub > **Acessos**: liberar cada conta que pode usar as ferramentas com login. Sem liberação, o emissor nega.
-4. No servidor, criar os três arquivos em `/etc/virkios/secrets` (diretório `0700`, arquivos `0444`): `oidc_client_secret` (o secret do passo 2), `db_password` (`openssl rand -hex 24`), `rp_encryption_key` (64 hex: `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`).
+4. No servidor, criar os três arquivos de autenticação em `/etc/virkios/secrets` (diretório `0700`, arquivos `0444`): `oidc_client_secret` (o secret do passo 2), `db_password` (`openssl rand -hex 24`) e `rp_encryption_key` (64 hex: `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`). Para o contador também é necessário `stats_database_url`, no formato descrito na seção 11; ele usa uma senha aleatória própria, distinta de `db_password`.
 5. Em `/etc/virkios/agent.env`: `VIRKI_PUBLIC_ORIGIN=https://util.biel.dev.br`, `VIRKI_OIDC_ISSUER=https://portal.biel.dev.br`, `VIRKI_OIDC_CLIENT_ID=<client id>`, `VIRKI_SECRETS_DIR=/etc/virkios/secrets` (modelo em `deploy/env.production.example` e `.env.example`).
 6. Nunca colocar esses valores no repositório, em logs ou no navegador. Rotação do secret: gerar outro no Hub, trocar o arquivo, `docker compose ... up -d virki-auth`.
 
@@ -302,3 +303,55 @@ O serviço só aceita origem `https` exata, então **o login só funciona com o 
 - "O login está indisponível": o serviço `virki-auth` ou o banco estão fora (`docker compose ps`, `docker compose logs virki-auth`); as ferramentas abertas continuam funcionando.
 - Volta com "peça a liberação": a conta não foi liberada em Hub > Acessos para a conexão do VirkiOS.
 - Volta sem entrar, sem mensagem: callback diferente do registrado (a lista tem de ser exata) ou relógio do servidor fora de hora.
+
+## 11. Contador anônimo de ferramentas
+
+O portal pode registrar aberturas para ordenar a lista de ferramentas mais usadas. `POST /api/v1/stats/tool-open` recebe um `toolId` que corresponde a um caminho do catálogo e responde `204`. `GET /api/v1/stats/top?limit=8` retorna `{ "tools": [{ "toolId": "/json-prettify", "count": 42 }] }`: soma as contagens dos últimos 30 dias UTC, incluindo hoje, usa limite padrão 8 (intervalo permitido de 1 a 20) e mantém o top 20 em cache por cinco minutos.
+
+O banco `virki_stats`, no mesmo servidor PostgreSQL `virki-db`, usa o papel `virki_stats` e guarda somente caminho da ferramenta, dia UTC e contagem agregada. Não guarda IP, user-agent, cookie nem outro identificador. O POST usa o limitador por IP já existente, mas o endereço é usado só durante a requisição e não é gravado nem registrado nos logs das rotas de estatísticas. `DNT: 1` ou `Sec-GPC: 1` faz o POST responder `204` sem gravar. Se a URL secreta estiver vazia ou o banco estiver indisponível, o POST continua respondendo `204` sem contagem; o GET responde `503` com erro genérico. A indisponibilidade do contador não derruba a API nem o healthcheck.
+
+### Ativar no desenvolvimento
+
+O `virki-db` fica no perfil `auth`, pois atende tanto o banco de login quanto o de estatísticas. Para habilitar a gravação, crie uma URL secreta e indique seu caminho no `.env`:
+
+```sh
+mkdir -p secrets
+chmod 700 secrets
+(umask 077; printf 'postgresql://virki_stats:%s@virki-db:5432/virki_stats\n' "$(openssl rand -hex 24)" > secrets/stats_database_url)
+chmod 0444 secrets/stats_database_url
+```
+
+Defina `VIRKI_STATS_DATABASE_URL_FILE=./secrets/stats_database_url` no `.env` (copie `.env.example` como base). Depois, suba o banco e a API:
+
+```sh
+docker compose --profile auth up -d virki-db
+docker compose up -d virki-api
+```
+
+Sem `VIRKI_STATS_DATABASE_URL_FILE`, o Compose usa o placeholder vazio `apps/virki-api/db/unconfigured-stats-url`: o restante da API funciona, mas o contador fica desativado.
+
+### Produção, segredo e migração
+
+Em produção, `VIRKI_STATS_DATABASE_URL_FILE` pode apontar para outro arquivo; por padrão, o Compose lê `${VIRKI_SECRETS_DIR}/stats_database_url` (normalmente `/etc/virkios/secrets/stats_database_url`). Crie o diretório de segredos com modo `0700`, o arquivo com modo `0444`, e use uma URL no formato `postgresql://virki_stats:<48 caracteres hexadecimais minúsculos>@virki-db:5432/virki_stats`. Gere os 48 caracteres com `openssl rand -hex 24`; não coloque a URL no Git nem em variável de ambiente com o valor do segredo. O Compose monta o arquivo como secret para a API e para o banco; no contêiner da API o caminho é `/run/secrets/virki_stats_database_url` (`STATS_DATABASE_URL_FILE`).
+
+No primeiro bootstrap de um volume novo, `10-tool-stats.sh` cria ou atualiza o papel e o banco, revoga acesso público ao banco de estatísticas e aplica `20-tool-stats.sql`. Os scripts são idempotentes. Em uma instalação que já tenha o volume `virki-db-data`, o entrypoint oficial do PostgreSQL **não** executa novamente os arquivos de `docker-entrypoint-initdb.d`; depois de atualizar o Compose e criar o secret, rode a migração uma vez, sem apagar o volume:
+
+```sh
+# Desenvolvimento
+docker compose --profile auth exec virki-db sh /docker-entrypoint-initdb.d/10-tool-stats.sh
+
+# Produção (carregue o mesmo arquivo de ambiente usado no Compose)
+docker compose --env-file .env.production -f docker-compose.prod.yml exec virki-db sh /docker-entrypoint-initdb.d/10-tool-stats.sh
+```
+
+O banco não tem porta publicada. `virki-api` alcança `virki-db` pela rede interna `stats-db`; o serviço de autenticação usa a rede interna separada `auth-db`. As duas bases compartilham o servidor e o volume persistente, mas têm papéis e bancos distintos.
+
+### Backup e retenção
+
+O backup de configuração e o backup de esquema do login não incluem as contagens. Se for necessário preservá-las, faça um dump separado; ele contém somente o esquema e os agregados de ferramenta/dia, sem dados pessoais:
+
+```sh
+docker compose --profile auth exec -T virki-db pg_dump --format=custom -U virki_stats -d virki_stats > virki-stats.dump
+```
+
+As contagens diárias são mantidas no banco; não há expurgo automático. O endpoint público soma somente os últimos 30 dias UTC. Apagar um dump elimina a cópia de backup; apagar o volume elimina o histórico guardado no servidor.

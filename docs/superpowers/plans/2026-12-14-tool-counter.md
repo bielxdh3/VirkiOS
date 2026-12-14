@@ -85,8 +85,8 @@
 - [x] **Step 2: Run focused store tests and confirm failures before implementation.**
 - [x] **Step 3: Add the `pg` dependency, idempotent database/role migration, least-privilege stats schema, and bounded Postgres store.** Use the secret URL file for both the API and migration script; keep the stats database on its own internal network with no published port.
 - [x] **Step 4: Wire API startup to the store without making API availability depend on Postgres.** Update the API Docker image and CI install command for the new runtime dependency.
-- [x] **Step 5: Run unit tests plus the Postgres integration test using throwaway containers/network, then run Compose configuration checks.**
-- [ ] **Step 6: Commit and push this checkpoint.**
+- [ ] **Step 5: Run unit tests plus the Postgres integration test using throwaway containers/network, then run Compose configuration checks.** The focused source-safe bootstrap test passes, but the post-fix Postgres suite failed twice because the disposable server refused connections; further retries are stopped.
+- [x] **Step 6: Commit and push this checkpoint.** The source-safe optional bootstrap correction is on the draft PR; Task 3 integration validation remains blocked as recorded in the progress ledger.
 
 ### Task 4: Document operation and privacy
 
@@ -95,8 +95,8 @@
 - Modify: `docs/limites-de-confianca.md`
 - Modify: `apps/virki-api/README.md`
 
-- [ ] **Step 1: Document endpoints, secret file/environment setting, database profile and migration for existing volumes, five-minute cache, 30-day counts, backup scope, and the absence of personal data.**
-- [ ] **Step 2: Review the prose and changed-file diff for accuracy; no application build is needed for prose.**
+- [x] **Step 1: Document endpoints, secret file/environment setting, database profile and migration for existing volumes, five-minute cache, 30-day counts, backup scope, and the absence of personal data.**
+- [x] **Step 2: Review the prose and changed-file diff for accuracy; no application build is needed for prose.**
 - [ ] **Step 3: Commit and push this checkpoint.**
 - [ ] **Step 4: Run one bounded final verification, wait for hosted checks, then mark the PR ready and post the requested `/orcauditor review` comment with an `Adendo:`.**
 - [ ] **Step 5: Write the final milestone and, only when checks are green, `READY TO MERGE #<number> head <sha>` to the requested status file. Do not merge.**
