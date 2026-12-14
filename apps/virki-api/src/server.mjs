@@ -3,9 +3,11 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 import { checkCertificate, checkHsts, checkHttpRedirect, checkTcpPort, expandShortUrls, followRedirectChain, openDownloadUrl, pingTarget } from './network.mjs';
 import { invalidInput, ServiceError, timeoutFailure } from './errors.mjs';
 import { parseExternalUrl } from './security.mjs';
+import { createPostgresStatsStore } from './stats-store.mjs';
 import { writeZip } from './zip.mjs';
 
 const MAX_REQUEST_BYTES = 64 * 1024;
@@ -478,8 +480,40 @@ export function createApiServer({
 
 export function startServer() {
   const port = boundedInteger(process.env.PORT, 3000, 1, 65_535);
-  const server = createApiServer({ logger: createJsonLogger() });
+  let pool;
+  let statsStore;
+  try {
+    const file = process.env.STATS_DATABASE_URL_FILE;
+    const connectionString = file ? readFileSync(file, 'utf8').trim() : '';
+    if (connectionString) {
+      const url = new URL(connectionString);
+      if (
+        url.protocol !== 'postgresql:'
+        || url.hostname !== 'virki-db'
+        || url.port !== '5432'
+        || url.pathname !== '/virki_stats'
+        || url.username !== 'virki_stats'
+        || !/^[a-f0-9]{48}$/u.test(url.password)
+        || url.search
+        || url.hash
+      ) {
+        throw new Error('Invalid stats database URL.');
+      }
+      pool = new pg.Pool({ connectionString, max: 5, connectionTimeoutMillis: 1_500, idleTimeoutMillis: 10_000 });
+      pool.on('error', () => {});
+      statsStore = createPostgresStatsStore(pool);
+    }
+  } catch {
+    pool = undefined;
+    statsStore = undefined;
+  }
+
+  const server = createApiServer({ logger: createJsonLogger(), statsStore });
   server.listen(port, '0.0.0.0');
+  const close = () => server.close(() => { if (pool) void pool.end(); });
+  process.once('SIGINT', close);
+  process.once('SIGTERM', close);
+  return server;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

@@ -4,8 +4,9 @@ RUN apk add --no-cache ca-certificates iputils openssl
 
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
 COPY src ./src
-COPY package.json ./package.json
 
 USER node
 EXPOSE 3000

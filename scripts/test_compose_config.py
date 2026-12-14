@@ -43,6 +43,12 @@ for name, service in default.items():
 
 check("portal default limit is 512 MiB", to_bytes(default["virki-os"].get("mem_limit")) == 512 * 1024 * 1024)
 check("api default limit is 256 MiB", to_bytes(default["virki-api"].get("mem_limit")) == 256 * 1024 * 1024)
+api_stats = default["virki-api"]
+check("API reads the stats database URL from a secret file",
+      api_stats.get("environment", {}).get("STATS_DATABASE_URL_FILE") == "/run/secrets/virki_stats_database_url"
+      and any(secret.get("source") == "virki_stats_database_url" for secret in api_stats.get("secrets", [])))
+check("API reaches stats PostgreSQL only on the default and internal stats networks",
+      set(api_stats.get("networks", {})) == {"default", "stats-db"})
 
 bento = lambda services: services["bentopdf"]["build"]["args"]["WASM_ORIGIN"]
 check("WASM_ORIGIN defaults to the local port", bento(default) == "http://127.0.0.1:8473")
@@ -93,9 +99,19 @@ for name in ("virki-auth", "virki-db"):
           bool(service.get("mem_limit")) and bool(service.get("cpus")) and bool(service.get("healthcheck", {}).get("test"))
           and bool((service.get("logging") or {}).get("options", {}).get("max-size")))
 db = auth["virki-db"]
-check("database only on the internal network", list(db.get("networks", {})) == ["auth-db"] and auth["virki-auth"].get("networks") and "auth-db" in auth["virki-auth"]["networks"])
+check("auth service uses auth-db while virki-db also joins stats-db",
+      set(db.get("networks", {})) == {"auth-db", "stats-db"}
+      and "auth-db" in auth["virki-auth"].get("networks", {}))
+check("stats database shares virki-db on a separate internal network",
+      set(db.get("networks", {})) == {"auth-db", "stats-db"}
+      and "auth-db" not in api_stats.get("networks", {}))
 check("database data lives in a named volume", any(v.get("type") == "volume" and v.get("target") == "/var/lib/postgresql/data" for v in db.get("volumes", [])))
+check("database mounts the idempotent stats bootstrap and schema",
+      {"/docker-entrypoint-initdb.d/10-tool-stats.sh", "/docker-entrypoint-initdb.d/20-tool-stats.sql.template"}
+      <= {v.get("target") for v in db.get("volumes", [])})
 check("database password comes from a secret file", "POSTGRES_PASSWORD_FILE" in db.get("environment", {}) and "POSTGRES_PASSWORD" not in db.get("environment", {}))
+check("stats database URL is a secret in both API and database containers",
+      all(any(secret.get("source") == "virki_stats_database_url" for secret in auth[name].get("secrets", [])) for name in ("virki-api", "virki-db")))
 check("database image is pinned by digest", "@sha256:" in db["image"])
 env = auth["virki-auth"]["environment"]
 check("auth secrets come from files, never from plain variables",
@@ -106,11 +122,18 @@ check("the issuer defaults to the main Virki", env.get("OIDC_ISSUER") == "https:
 raw = subprocess.run(["docker", "compose", "--profile", "auth", "-f", str(ROOT / "docker-compose.yml"), "config"], capture_output=True, text=True, cwd=ROOT,
                      env={**{k: v for k, v in os.environ.items() if not k.startswith("VIRKI_")}, **SECRETS}).stdout
 check("auth-db network is declared internal", "auth-db:" in raw and "internal: true" in raw)
+check("stats-db network is declared internal", "stats-db:" in raw and "internal: true" in raw)
 
 prod_auth = prod_with_auth = compose("docker-compose.prod.yml", **{**digests, "VIRKI_AUTH_DIGEST": "sha256:" + "9" * 64, **SECRETS})
 check("production stack has auth and database too", {"virki-auth", "virki-db"} <= set(prod_with_auth))
 check("production auth image is pinned by digest and nothing is built", "@sha256:" in prod_with_auth["virki-auth"]["image"] and "build" not in prod_with_auth["virki-auth"])
-check("production database has no published port and is internal", not prod_with_auth["virki-db"].get("ports") and list(prod_with_auth["virki-db"].get("networks", {})) == ["auth-db"])
+check("production database has no published port and uses auth-db plus stats-db",
+      not prod_with_auth["virki-db"].get("ports")
+      and set(prod_with_auth["virki-db"].get("networks", {})) == {"auth-db", "stats-db"})
+check("production stats API and database use the separate internal stats network",
+      set(prod_with_auth["virki-api"].get("networks", {})) == {"default", "stats-db"}
+      and set(prod_with_auth["virki-db"].get("networks", {})) == {"auth-db", "stats-db"}
+      and any(secret.get("source") == "virki_stats_database_url" for secret in prod_with_auth["virki-api"].get("secrets", [])))
 check("the portal CSP is told the issuer origin (dev and production)",
       auth["virki-os"]["environment"].get("OIDC_ISSUER_ORIGIN") == "https://portal.biel.dev.br"
       and prod_with_auth["virki-os"]["environment"].get("OIDC_ISSUER_ORIGIN") == "https://portal.biel.dev.br")

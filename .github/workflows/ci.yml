@@ -61,7 +61,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: API tests
-        run: node --test
+        run: npm ci --ignore-scripts && npm test
         working-directory: apps/virki-api
 
       - name: Sign-in service tests (mock issuer, real PostgreSQL)

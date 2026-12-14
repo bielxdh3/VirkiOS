@@ -62,8 +62,8 @@
 - [x] **Step 1: Write failing tests** for GET default limit 8, explicit limit, 20 maximum, malformed limits, generic 503 on store failure, and response shape.
 - [x] **Step 2: Run the focused tests and confirm the expected missing-route failures.**
 - [x] **Step 3: Implement GET query parsing and response handling.** Permit the `limit` query only on this route; keep existing route behavior elsewhere.
-- [ ] **Step 4: Run the focused tests and API suite in the Node 24 container.**
-- [ ] **Step 5: Commit and push this checkpoint.**
+- [x] **Step 4: Run the focused tests and API suite in the Node 24 container.**
+- [x] **Step 5: Commit and push this checkpoint.**
 
 ### Task 3: Add isolated PostgreSQL storage and Compose wiring
 
@@ -81,11 +81,11 @@
 - `createPostgresStatsStore(pool, now)` implements `recordToolOpen(toolId, utcDay)` and `getTopTools(limit)`.
 - The pool reads `STATS_DATABASE_URL_FILE`; it is bounded and lazy so the API remains available when the DB is offline.
 
-- [ ] **Step 1: Write failing store tests** for daily upserts, aggregation window, deterministic ranking, and five-minute caching; write a Postgres integration test that skips unless `STATS_TEST_DATABASE_URL` is provided.
-- [ ] **Step 2: Run focused store tests and confirm failures before implementation.**
-- [ ] **Step 3: Add the `pg` dependency, idempotent database/role migration, least-privilege stats schema, and bounded Postgres store.** Use the secret URL file for both the API and migration script; keep the stats database on its own internal network with no published port.
-- [ ] **Step 4: Wire API startup to the store without making API availability depend on Postgres.** Update the API Docker image and CI install command for the new runtime dependency.
-- [ ] **Step 5: Run unit tests plus the Postgres integration test using throwaway containers/network, then run Compose configuration checks.**
+- [x] **Step 1: Write failing store tests** for daily upserts, aggregation window, deterministic ranking, and five-minute caching; write a Postgres integration test that skips unless `STATS_TEST_DATABASE_URL` is provided.
+- [x] **Step 2: Run focused store tests and confirm failures before implementation.**
+- [x] **Step 3: Add the `pg` dependency, idempotent database/role migration, least-privilege stats schema, and bounded Postgres store.** Use the secret URL file for both the API and migration script; keep the stats database on its own internal network with no published port.
+- [x] **Step 4: Wire API startup to the store without making API availability depend on Postgres.** Update the API Docker image and CI install command for the new runtime dependency.
+- [x] **Step 5: Run unit tests plus the Postgres integration test using throwaway containers/network, then run Compose configuration checks.**
 - [ ] **Step 6: Commit and push this checkpoint.**
 
 ### Task 4: Document operation and privacy
