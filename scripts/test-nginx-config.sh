@@ -178,6 +178,25 @@ if start --network "$net" -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
     done
     body=$(curl -s --max-time 10 -H 'Cookie: ok=1' "http://127.0.0.1:$port/util/api/v1/private/ebooks/convert")
     printf '%s' "$body" | grep -q '"subject":"stub-user"' && pass "private API auth still works below BASE_URL" || fail "prefixed private route failed: $body"
+    docker rm -f "virki-stub-virki-api-$$" >/dev/null 2>&1
+    sleep 1
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/util/api/v1/stats/error-probe?source=base")
+    [ "$code" = 503 ] && pass "prefixed stats proxy failure stays generic (503)" || fail "prefixed stats proxy failure answered $code"
+    docker logs "$name" 2>&1 | grep -Fq 'request: "GET /util/api/v1/stats/error-probe?source=base HTTP/1.1"' && fail "prefixed stats proxy failure reached the Nginx error log" || pass "prefixed stats proxy failure is omitted from the Nginx error log"
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/util/api/v1/log-probe?source=base-down")
+    [ "$code" = 503 ] && pass "ordinary prefixed API failure stays generic (503)" || fail "ordinary API proxy failure answered $code"
+    docker logs "$name" 2>&1 | grep -Fq 'request: "GET /util/api/v1/log-probe?source=base-down HTTP/1.1"' && pass "ordinary prefixed API proxy failure remains in the Nginx error log" || fail "ordinary API proxy failure was not logged"
+    echo "== root stats proxy error logging"
+    if start --network "$net" -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/api/v1/stats/error-probe?source=root-failure")
+      [ "$code" = 503 ] && pass "root stats proxy failure stays generic (503)" || fail "root stats proxy failure answered $code"
+      docker logs "$name" 2>&1 | grep -Fq 'request: "GET /api/v1/stats/error-probe?source=root-failure HTTP/1.1"' && fail "root stats proxy failure reached the Nginx error log" || pass "root stats proxy failure is omitted from the Nginx error log"
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/api/v1/log-probe?source=root-down")
+      [ "$code" = 503 ] && pass "ordinary root API failure stays generic (503)" || fail "ordinary root API proxy failure answered $code"
+      docker logs "$name" 2>&1 | grep -Fq 'request: "GET /api/v1/log-probe?source=root-down HTTP/1.1"' && pass "ordinary root API proxy failure remains in the Nginx error log" || fail "ordinary root API proxy failure was not logged"
+    else
+      fail "root error-log container did not start"
+    fi
   else
     fail "subpath gate container did not start"
   fi
