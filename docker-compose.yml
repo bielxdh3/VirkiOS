@@ -1,3 +1,18 @@
+# Log rotation for every service: without it Docker keeps container logs forever.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${VIRKI_LOG_MAX_SIZE:-10m}
+    max-file: ${VIRKI_LOG_MAX_FILE:-3}
+
+# The static nginx services answer on 8080 inside their container.
+x-static-health: &static-health
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+  interval: 15s
+  timeout: 5s
+  retries: 3
+  start_period: 10s
+
 services:
   virki-os:
     container_name: virki-os
@@ -29,6 +44,8 @@ services:
         condition: service_started
       virki-api:
         condition: service_healthy
+    healthcheck: *static-health
+    logging: *logging
     restart: unless-stopped
 
   virki-api:
@@ -67,6 +84,7 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+    logging: *logging
     restart: unless-stopped
 
   # Sub-apps: sem porta publicada, so a rede interna; o portal faz proxy em /<prefixo>/.
@@ -81,6 +99,8 @@ services:
         # Origin the BentoPDF WASM files are fetched from, baked in at build time. Default: the local port.
         # Behind a domain set VIRKI_WASM_ORIGIN=https://your.domain and rebuild bentopdf (docs/operacao.md).
         WASM_ORIGIN: ${VIRKI_WASM_ORIGIN:-http://127.0.0.1:${VIRKI_PORT:-8473}}
+    healthcheck: *static-health
+    logging: *logging
     restart: unless-stopped
 
   cyberchef:
@@ -90,6 +110,8 @@ services:
     cpus: ${VIRKI_CYBERCHEF_CPUS:-0.5}
     build:
       context: ./apps/cyberchef
+    healthcheck: *static-health
+    logging: *logging
     restart: unless-stopped
 
   whisper:
@@ -99,6 +121,8 @@ services:
     cpus: ${VIRKI_WHISPER_CPUS:-0.5}
     build:
       context: ./apps/whisper
+    healthcheck: *static-health
+    logging: *logging
     restart: unless-stopped
 
   omnitools:
@@ -108,4 +132,6 @@ services:
     cpus: ${VIRKI_OMNITOOLS_CPUS:-0.5}
     build:
       context: ./apps/omnitools
+    healthcheck: *static-health
+    logging: *logging
     restart: unless-stopped

@@ -11,11 +11,11 @@ ROOT = Path(__file__).resolve().parent.parent
 failures = []
 
 
-def compose(**env):
+def compose(file="docker-compose.yml", **env):
     full = {k: v for k, v in os.environ.items() if not k.startswith("VIRKI_")}
     full.update(env)
     out = subprocess.run(
-        ["docker", "compose", "-f", str(ROOT / "docker-compose.yml"), "config", "--format", "json"],
+        ["docker", "compose", "-f", str(ROOT / file), "config", "--format", "json"],
         capture_output=True, text=True, env=full, cwd=ROOT,
     )
     if out.returncode != 0:
@@ -59,6 +59,27 @@ check("portal trusts no proxy by default", portal_env.get("TRUSTED_PROXY_CIDR", 
 check("API believes the portal's X-Real-IP", default["virki-api"]["environment"].get("TRUSTED_PROXY") == "1")
 proxied = compose(VIRKI_TRUSTED_PROXY_CIDR="172.18.0.0/16")["virki-os"]["environment"]
 check("trusted proxy range reaches the portal", proxied.get("TRUSTED_PROXY_CIDR") == "172.18.0.0/16")
+
+for name, service in default.items():
+    check(f"{name}: healthcheck defined", bool(service.get("healthcheck", {}).get("test")))
+    options = (service.get("logging") or {}).get("options", {})
+    check(f"{name}: log rotation configured", bool(options.get("max-size")) and bool(options.get("max-file")))
+
+digests = {f"VIRKI_{n}_DIGEST": "sha256:" + str(i) * 64 for i, n in enumerate(["PORTAL", "API", "BENTOPDF", "CYBERCHEF", "OMNITOOLS", "WHISPER"])}
+prod = compose("docker-compose.prod.yml", **digests)
+check("production compose has the six services", sorted(prod) == sorted(default))
+for name, service in prod.items():
+    image = service.get("image", "")
+    check(f"{name} (prod): image pinned by digest", "@sha256:" in image and ":latest" not in image)
+    check(f"{name} (prod): nothing is built", "build" not in service)
+    check(f"{name} (prod): healthcheck, log rotation and limits",
+          bool(service.get("healthcheck", {}).get("test")) and bool((service.get("logging") or {}).get("options", {}).get("max-size"))
+          and bool(service.get("mem_limit")) and bool(service.get("cpus")))
+check("production portal stays on loopback", prod["virki-os"]["ports"][0].get("host_ip") == "127.0.0.1")
+missing = subprocess.run(["docker", "compose", "-f", str(ROOT / "docker-compose.prod.yml"), "config", "--quiet"],
+                         capture_output=True, text=True, cwd=ROOT,
+                         env={k: v for k, v in os.environ.items() if not k.startswith("VIRKI_")})
+check("production compose refuses to start without digests", missing.returncode != 0)
 
 if failures:
     print(f"{len(failures)} compose check(s) failed")

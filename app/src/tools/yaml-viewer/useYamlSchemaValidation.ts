@@ -6,7 +6,7 @@ import Ajv from 'ajv';
 import AjvErrors from 'ajv-errors';
 import { yamlParse } from 'composeverter';
 import { type SchemaStore, fetchSchemaCatalog, resolveSchemaCatalogUrl } from '../json-viewer/schema-catalog';
-import { isOfflineMode, toolsSettings } from '@/tools-settings';
+import { toolsSettings } from '@/tools-settings';
 
 interface NodeWithRange {
   range?: number[];
@@ -26,7 +26,7 @@ export function useYamlSchemaValidation({
   const errors = ref<string[]>([]);
 
   // Offline without a configured catalog mirror there is no catalog to pick from: only custom or user-entered schemas
-  const catalogUrl = resolveSchemaCatalogUrl(toolsSettings, isOfflineMode);
+  const catalogUrl = resolveSchemaCatalogUrl(toolsSettings);
   const catalogAvailable = catalogUrl !== '';
 
   onBeforeMount(async () => {
