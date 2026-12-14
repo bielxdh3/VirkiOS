@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
-const { readFileSync, readdirSync } = globalThis.process.getBuiltinModule('node:fs');
-const { join, resolve } = globalThis.process.getBuiltinModule('node:path');
-const appRoot = resolve(__dirname, '../../..');
+const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const nativeToolRoot = resolve(appRoot, 'src/tools');
 const externalToolRoot = resolve(appRoot, 'src/external-tools');
 const en = parse(readFileSync(resolve(appRoot, 'locales/en.yml'), 'utf8')) as { tools: Record<string, { title?: unknown; description?: unknown }> };
@@ -20,7 +21,7 @@ function phrases(path: string, keywords: string[], locale: typeof en): string[] 
 
 function sourceTools() {
   return readdirSync(nativeToolRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && existsSync(join(nativeToolRoot, entry.name, 'index.ts')))
     .map((entry) => {
       const source = readFileSync(join(nativeToolRoot, entry.name, 'index.ts'), 'utf8');
       const route = source.match(/^\s*path:\s*(['"`])(\/[^'"`]+)\1/m)?.[2];
