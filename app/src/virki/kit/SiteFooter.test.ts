@@ -20,7 +20,9 @@ describe('site footer', () => {
     expect(wrapper.get('[data-test="licenses-link"]').attributes('href')).toContain('/docs/licencas-terceiros.md');
     expect(wrapper.get('[data-test="agpl-notice"]').text()).toMatch(/AGPL/);
     const credits = wrapper.get('[data-test="credits"]').text();
-    for (const name of ['it-tools', 'CyberChef', 'BentoPDF', 'OmniTools', 'whisper.cpp', 'MyIP']) expect(credits).toContain(name);
+    for (const name of ['it-tools', 'CyberChef', 'BentoPDF', 'OmniTools', 'whisper.cpp', 'MyIP']) {
+      expect(credits).toContain(name);
+    }
     expect(wrapper.text()).not.toContain('siteFooter.');
   });
 
