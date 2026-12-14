@@ -26,7 +26,7 @@ RUN pnpm build \
         -exec gzip -9 -n -k {} +
 
 # pandoc engine: the official pandoc.wasm, checked against its published SHA-256 and served from the app's own origin.
-FROM --platform=$BUILDPLATFORM alpine:3.21 AS pandoc-wasm
+FROM --platform=$BUILDPLATFORM alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab AS pandoc-wasm
 ARG PANDOC_VERSION=3.14
 ARG PANDOC_WASM_ZIP_SHA256=84e1023db1892cfdeb9ee518b8d95e6f6c667bbde7c99f24ec889a2099367ee5
 RUN apk add --no-cache curl unzip \
@@ -36,7 +36,7 @@ RUN apk add --no-cache curl unzip \
     && gzip -9 -n -k /out/pandoc.wasm
 
 # production stage
-FROM nginx/nginx-unprivileged:alpine AS production-stage
+FROM nginx/nginx-unprivileged:alpine@sha256:49e1d0154e09907c0042c8ac6c48b760c3f1a36d0859bbe29be7738134d794b8 AS production-stage
 
 LABEL maintainer="ShareVB <sharevb@gmail.com>" \
       org.opencontainers.image.authors="ShareVB <sharevb@gmail.com>"
