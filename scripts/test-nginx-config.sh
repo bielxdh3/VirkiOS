@@ -140,6 +140,11 @@ stub virki-auth 3100 "$AUTH_JS"
 stub virki-api 3000 "$API_JS"
 sleep 2
 if start --network "$net" -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
+  body=$(curl -s --max-time 10 "http://127.0.0.1:$port/api/v1/stats/top?limit=7")
+  printf '%s' "$body" | grep -Fq '"path":"/api/v1/stats/top?limit=7"' && pass "root stats route reaches the API" || fail "root stats route was not proxied correctly: $body"
+  docker logs "$name" 2>&1 | grep -Fq 'GET /api/v1/stats/top?limit=7 HTTP/1.1' && fail "root stats request reached the access log" || pass "root stats request is omitted from the access log"
+  curl -s --max-time 10 "http://127.0.0.1:$port/api/v1/log-probe?source=root" >/dev/null
+  docker logs "$name" 2>&1 | grep -Fq 'GET /api/v1/log-probe?source=root HTTP/1.1' && pass "ordinary root API request remains in the access log" || fail "ordinary root API request was not logged"
   body=$(curl -s --max-time 10 "http://127.0.0.1:$port/api/v1/private/ebooks/convert")
   printf '%s' "$body" | grep -q '"LOGIN_REQUIRED"' && pass "private API route without a session: LOGIN_REQUIRED" || fail "private route did not ask for login: $body"
   printf '%s' "$body" | grep -q reached && fail "the API was reached without a session" || pass "the API is not reached without a session"
@@ -160,6 +165,11 @@ if start --network "$net" -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
   done
   echo "== sign-in routes under BASE_URL=/util/"
   if start --network "$net" -e BASE_URL=/util/ -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
+    body=$(curl -s --max-time 10 "http://127.0.0.1:$port/util/api/v1/stats/top?limit=8")
+    printf '%s' "$body" | grep -Fq '"path":"/api/v1/stats/top?limit=8"' && pass "prefixed stats route reaches the API without its deployment prefix" || fail "prefixed stats route was not proxied correctly: $body"
+    docker logs "$name" 2>&1 | grep -Fq 'GET /util/api/v1/stats/top?limit=8 HTTP/1.1' && fail "prefixed stats request reached the access log" || pass "prefixed stats request is omitted from the access log"
+    curl -s --max-time 10 "http://127.0.0.1:$port/util/api/v1/log-probe?source=base" >/dev/null
+    docker logs "$name" 2>&1 | grep -Fq 'GET /util/api/v1/log-probe?source=base HTTP/1.1' && pass "ordinary prefixed API request remains in the access log" || fail "ordinary prefixed API request was not logged"
     body=$(curl -s --max-time 10 "http://127.0.0.1:$port/util/auth/session")
     printf '%s' "$body" | grep -q '"path":"/auth/session"' && pass "prefixed auth routes reach the auth service without the deployment prefix" || fail "prefixed auth route fell through or kept its prefix: $body"
     for p in /util/auth/verify /util/auth/health; do

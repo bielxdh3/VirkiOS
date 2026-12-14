@@ -4,7 +4,8 @@ import test from 'node:test';
 const databaseUrl = process.env.STATS_TEST_DATABASE_URL;
 
 async function waitForStatsSchema(pool) {
-  const deadline = Date.now() + 30_000;
+  // A fresh PostgreSQL 17 data directory can still be in initdb after the app test container starts.
+  const deadline = Date.now() + 90_000;
   let lastError;
   while (Date.now() < deadline) {
     try {
@@ -15,7 +16,7 @@ async function waitForStatsSchema(pool) {
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error('Stats database schema was not ready within 30 seconds.', { cause: lastError });
+  throw new Error('Stats database schema was not ready within 90 seconds.', { cause: lastError });
 }
 
 test('PostgreSQL persists daily tool opens and ranks only the latest 30 UTC dates', { skip: !databaseUrl }, async (t) => {

@@ -85,8 +85,8 @@
 - [x] **Step 2: Run focused store tests and confirm failures before implementation.**
 - [x] **Step 3: Add the `pg` dependency, idempotent database/role migration, least-privilege stats schema, and bounded Postgres store.** Use the secret URL file for both the API and migration script; keep the stats database on its own internal network with no published port.
 - [x] **Step 4: Wire API startup to the store without making API availability depend on Postgres.** Update the API Docker image and CI install command for the new runtime dependency.
-- [ ] **Step 5: Run unit tests plus the Postgres integration test using throwaway containers/network, then run Compose configuration checks.** The focused source-safe bootstrap test passes, but the post-fix Postgres suite failed twice because the disposable server refused connections; further retries are stopped.
-- [x] **Step 6: Commit and push this checkpoint.** The source-safe optional bootstrap correction is on the draft PR; Task 3 integration validation remains blocked as recorded in the progress ledger.
+- [x] **Step 5: Run unit tests plus the Postgres integration test using throwaway containers/network, then run Compose configuration checks.** The final Node 24 run passed 92/92 with PostgreSQL enabled; the idempotent migration rerun, Nginx access-log harness, and Compose configuration checks passed.
+- [x] **Step 6: Commit and push this checkpoint.** The source-safe optional bootstrap correction is on the draft PR; the final DB-backed validation later passed 92/92 with no skipped tests.
 
 ### Task 4: Document operation and privacy
 
@@ -98,5 +98,5 @@
 - [x] **Step 1: Document endpoints, secret file/environment setting, database profile and migration for existing volumes, five-minute cache, 30-day counts, backup scope, and the absence of personal data.**
 - [x] **Step 2: Review the prose and changed-file diff for accuracy; no application build is needed for prose.**
 - [x] **Step 3: Commit and push this checkpoint.**
-- [ ] **Step 4: Run one bounded final verification, wait for hosted checks, then mark the PR ready and post the requested `/orcauditor review` comment with an `Adendo:`.** Still blocked: post-fix local PostgreSQL integration failed twice at startup, and the portal Nginx access log may record client identifiers. The brief assigns `app/` to the frontend worker, so this branch documents the ingress gap and leaves the PR draft until that owner addresses it or the scope is explicitly changed.
+- [ ] **Step 4: Run one bounded final verification, wait for hosted checks, then mark the PR ready and post the requested `/orcauditor review` comment with an `Adendo:`.** Local PostgreSQL integration and the root/prefixed Nginx access-log checks now pass; wait for hosted checks on the updated head before changing PR state.
 - [ ] **Step 5: Write the final milestone and, only when checks are green, `READY TO MERGE #<number> head <sha>` to the requested status file. Do not merge.**
