@@ -113,6 +113,12 @@ Open **http://127.0.0.1:8473**.
 > [!TIP]
 > Another port: `VIRKI_PORT=9000 docker compose up -d --build`
 
+## Production
+
+Deploy the published container images by digest with the production Compose configuration. Set each service's required `VIRKI_<SERVICE>_DIGEST` value and any runtime settings in the environment file; keep secrets out of version control.
+
+To update, deploy the digest set for a release. To roll back, restore the previous known-good digest set and redeploy. See the [production operations guide](docs/operacao.md) for required variables and the update and rollback procedure.
+
 ## Credits
 
 Built on well-established open source projects, each with its license preserved.

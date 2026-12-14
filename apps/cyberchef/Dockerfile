@@ -1,6 +1,6 @@
 # Sub-app CyberChef servido em /cyberchef/ (ver UPSTREAM.md). Nada do codigo fonte vive neste repo:
 # o Dockerfile busca o commit fixado em CYBERCHEF_SHA e builda o CyberChef a partir do fonte.
-ARG NODE_IMAGE=node:24-alpine
+ARG NODE_IMAGE=node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
 
 # source: CyberChef no SHA fixado
 FROM ${NODE_IMAGE} AS source
@@ -32,7 +32,7 @@ RUN npm run postinstall && npm run build \
     && ! grep -rq "unpkg.com" build/prod
 
 # production
-FROM nginxinc/nginx-unprivileged:alpine-slim
+FROM nginxinc/nginx-unprivileged:alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
 LABEL org.opencontainers.image.source="https://github.com/gchq/CyberChef"
 USER root
 RUN apk upgrade --no-cache

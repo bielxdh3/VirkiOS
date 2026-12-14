@@ -1,6 +1,6 @@
 # Sub-app OmniTools servido em /omni/ (ver UPSTREAM.md). Nada do codigo fonte vive neste repo:
 # o Dockerfile busca o commit fixado em OMNI_SHA e aplica patch.mjs.
-ARG NODE_IMAGE=node:22-alpine
+ARG NODE_IMAGE=node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
 
 # source: OmniTools no SHA fixado
 FROM ${NODE_IMAGE} AS source
@@ -50,7 +50,7 @@ ENV BASE_URL=${BASE_URL} NODE_OPTIONS=--max-old-space-size=3072
 RUN node /patch.mjs "$(echo "$OMNI_SHA" | cut -c1-7)" && npm run build
 
 # production
-FROM quay.io/nginx/nginx-unprivileged:alpine-slim
+FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc
 LABEL org.opencontainers.image.source="https://github.com/iib0011/omni-tools"
 USER root
 RUN apk upgrade --no-cache

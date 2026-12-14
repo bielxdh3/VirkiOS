@@ -1,6 +1,6 @@
 # Sub-app whisper.cpp (exemplo whisper.wasm) servido em /whisper/ (ver UPSTREAM.md). Nada do codigo
 # fonte vive neste repo: o Dockerfile busca o commit fixado em WHISPER_SHA e compila com emscripten.
-ARG EMSDK_IMAGE=emscripten/emsdk:4.0.10
+ARG EMSDK_IMAGE=emscripten/emsdk:4.0.10@sha256:90b757eb11fa9a0e3ce4d2d9f76d932a56018e4accc37b5a28b2783751e60eb7
 
 # build: whisper.cpp no SHA fixado, exemplo whisper.wasm (README do exemplo: emcmake cmake .. && make)
 # (so o alvo libmain: whisper.wasm e apenas configure_file; evita compilar os demais exemplos)
@@ -25,7 +25,7 @@ RUN mkdir /site \
     && ! grep -q huggingface.co /site/index.html
 
 # models: ggml baixados no build. Nomes como no huggingface (tiny, base, tiny-q5_1, base-q5_1, ...)
-FROM alpine:3.22 AS models
+FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS models
 ARG WHISPER_MODELS="tiny base"
 ARG MODELS_BASE_URL=https://huggingface.co/ggerganov/whisper.cpp/resolve/main
 RUN apk add --no-cache curl
@@ -35,7 +35,7 @@ RUN set -eu; for m in $WHISPER_MODELS; do \
     done; ls -l
 
 # production
-FROM quay.io/nginx/nginx-unprivileged:alpine-slim
+FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc
 LABEL org.opencontainers.image.source="https://github.com/ggml-org/whisper.cpp"
 USER root
 RUN apk upgrade --no-cache
