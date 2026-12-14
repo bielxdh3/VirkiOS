@@ -13,7 +13,7 @@ vi.mock('@/utils/base-url', () => ({ appBaseUrl: '/' }));
 let calls = 0;
 const sessionAnswer = (status: number, body: unknown = { signedIn: false }) => {
   calls = 0;
-  globalThis.fetch = vi.fn(async () => { calls += 1; return new Response(JSON.stringify(body), { status }); }) as never;
+  globalThis.fetch = vi.fn<typeof fetch>(async () => { calls += 1; return new Response(JSON.stringify(body), { status }); }) as never;
 };
 
 const Tool = defineComponent({ setup() { return () => h('div', { 'data-test': 'the-tool' }, 'tool is running'); } });
@@ -50,7 +50,7 @@ describe('LoginGate', () => {
   });
 
   it('does not render the tool while it is still checking', async () => {
-    globalThis.fetch = vi.fn(() => new Promise(() => {})) as never;
+    globalThis.fetch = vi.fn<typeof fetch>(() => new Promise(() => {})) as never;
     const wrapper = await render('pt');
     expect(wrapper.find('[data-test="the-tool"]').exists()).toBe(false);
     expect(wrapper.get('[data-test="checking"]').text()).toBe('Verificando o seu acesso...');
