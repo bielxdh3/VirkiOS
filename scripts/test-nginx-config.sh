@@ -109,5 +109,47 @@ else
   fail "invalid proxy settings broke nginx"
 fi
 
+
+echo "== sign-in gate (stub auth service and stub API on a private network)"
+net=virki-nginx-net-$$
+docker network create "$net" >/dev/null 2>&1
+stub() { # alias port script
+  docker run -d --name "virki-stub-$1-$$" --network "$net" --network-alias "$1" node:22-alpine node -e "$3" >/dev/null
+}
+AUTH_JS="require('http').createServer((q,r)=>{if(q.url==='/auth/verify'){if((q.headers.cookie||'').includes('ok=1')){r.writeHead(204,{'X-Virki-Subject':'stub-user'});return r.end()}r.writeHead(401);return r.end()}r.writeHead(200,{'content-type':'application/json'});r.end(JSON.stringify({path:q.url,proto:q.headers['x-virki-proto'],ip:q.headers['x-real-ip'],host:q.headers.host}))}).listen(3100)"
+API_JS="require('http').createServer((q,r)=>{r.writeHead(200,{'content-type':'application/json'});r.end(JSON.stringify({reached:true,path:q.url,subject:q.headers['x-virki-subject']||''}))}).listen(3000)"
+stub virki-auth 3100 "$AUTH_JS"
+stub virki-api 3000 "$API_JS"
+sleep 2
+if start --network "$net" -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
+  body=$(curl -s --max-time 10 "http://127.0.0.1:$port/api/v1/private/ebooks/convert")
+  printf '%s' "$body" | grep -q '"LOGIN_REQUIRED"' && pass "private API route without a session: LOGIN_REQUIRED" || fail "private route did not ask for login: $body"
+  printf '%s' "$body" | grep -q reached && fail "the API was reached without a session" || pass "the API is not reached without a session"
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/api/v1/private/ebooks/convert")
+  [ "$code" = 401 ] && pass "401 status for an anonymous caller" || fail "expected 401, got $code"
+  body=$(curl -s --max-time 10 -H 'Cookie: ok=1' "http://127.0.0.1:$port/api/v1/private/ebooks/convert")
+  printf '%s' "$body" | grep -q '"subject":"stub-user"' && pass "a signed-in caller reaches the API with the verified subject" || fail "signed-in call failed: $body"
+  body=$(curl -s --max-time 10 -H 'Cookie: ok=1' -H 'X-Virki-Subject: forged' "http://127.0.0.1:$port/api/v1/ping")
+  printf '%s' "$body" | grep -q '"subject":""' && pass "a forged X-Virki-Subject never reaches the API on public routes" || fail "forged subject reached the API: $body"
+  body=$(curl -s --max-time 10 -H 'X-Forwarded-Proto: https' -H 'X-Virki-Proto: https' -H 'X-Forwarded-For: 203.0.113.50' "http://127.0.0.1:$port/auth/session")
+  printf '%s' "$body" | grep -q '"proto":"https"' && pass "/auth/* is proxied and told HTTPS by the trusted proxy path" || fail "auth proxy answer: $body"
+  printf '%s' "$body" | grep -q '"ip":"203.0.113.50"' && pass "the auth service gets the real client address" || fail "auth did not get the real IP: $body"
+  body=$(curl -s --max-time 10 -H 'X-Virki-Proto: https' "http://127.0.0.1:$port/auth/session")
+  printf '%s' "$body" | grep -q '"proto":"http"' && pass "a browser cannot claim HTTPS through X-Virki-Proto" || fail "forged X-Virki-Proto accepted: $body"
+  for p in /auth/verify /auth/health; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port$p")
+    [ "$code" = 404 ] && pass "$p is not public" || fail "$p answered $code"
+  done
+  docker rm -f "virki-stub-virki-auth-$$" >/dev/null 2>&1
+  sleep 1
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -H 'Cookie: ok=1' "http://127.0.0.1:$port/api/v1/private/ebooks/convert")
+  [ "$code" = 503 ] && pass "private routes fail closed (503) when the auth service is down" || fail "private route with the auth service down answered $code"
+  body=$(curl -s --max-time 15 "http://127.0.0.1:$port/auth/session")
+  printf '%s' "$body" | grep -q '"AUTH_UNAVAILABLE"' && pass "/auth/* says AUTH_UNAVAILABLE when the service is down" || fail "auth-down answer: $body"
+else
+  fail "gate container did not start"
+fi
+docker rm -f "virki-stub-virki-auth-$$" "virki-stub-virki-api-$$" >/dev/null 2>&1
+docker network rm "$net" >/dev/null 2>&1
 docker rm -f "$name" >/dev/null 2>&1
 [ $failures -eq 0 ] && echo "all nginx config checks passed" || { echo "$failures nginx config check(s) failed"; exit 1; }
