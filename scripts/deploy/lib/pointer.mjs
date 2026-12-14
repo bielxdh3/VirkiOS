@@ -1,6 +1,6 @@
 // The approval pointer: what the owner approved (a commit and the exact image digests built from it).
 // Both the workflow that writes it and the host agent that reads it validate it with the same code.
-export const SERVICES = ['portal', 'api', 'bentopdf', 'cyberchef', 'omnitools', 'whisper'];
+export const SERVICES = ['portal', 'api', 'auth', 'bentopdf', 'cyberchef', 'omnitools', 'whisper'];
 
 const SHA = /^[0-9a-f]{40}$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;

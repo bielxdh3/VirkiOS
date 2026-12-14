@@ -46,7 +46,7 @@ jobs:
 
       - name: Verify the attestation of every image
         run: |
-          for service in portal api bentopdf cyberchef omnitools whisper; do
+          for service in portal api auth bentopdf cyberchef omnitools whisper; do
             digest=$(jq -r ".${service}" digests/digests.json)
             gh attestation verify "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/virkios-${service}@${digest}" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish-images.yml"
           done

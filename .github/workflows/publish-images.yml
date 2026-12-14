@@ -12,6 +12,7 @@ on:
       - 'docker-compose.prod.yml'
       - 'app/Dockerfile'
       - 'apps/**/Dockerfile'
+      - 'apps/virki-auth/**'
   workflow_dispatch:
 
 concurrency:
@@ -44,6 +45,8 @@ jobs:
             context: app
           - name: api
             context: apps/virki-api
+          - name: auth
+            context: apps/virki-auth
           - name: bentopdf
             context: apps/bentopdf
             wasm: true
@@ -116,9 +119,9 @@ jobs:
 
       - name: Assemble digests.json
         run: |
-          jq -n --arg portal "$(cat digests/portal)" --arg api "$(cat digests/api)" --arg bentopdf "$(cat digests/bentopdf)" \
+          jq -n --arg portal "$(cat digests/portal)" --arg api "$(cat digests/api)" --arg auth "$(cat digests/auth)" --arg bentopdf "$(cat digests/bentopdf)" \
             --arg cyberchef "$(cat digests/cyberchef)" --arg omnitools "$(cat digests/omnitools)" --arg whisper "$(cat digests/whisper)" \
-            '{portal:$portal, api:$api, bentopdf:$bentopdf, cyberchef:$cyberchef, omnitools:$omnitools, whisper:$whisper}' > digests.json
+            '{portal:$portal, api:$api, auth:$auth, bentopdf:$bentopdf, cyberchef:$cyberchef, omnitools:$omnitools, whisper:$whisper}' > digests.json
           cat digests.json
 
       - uses: actions/upload-artifact@v4
