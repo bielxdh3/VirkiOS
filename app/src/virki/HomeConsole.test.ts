@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
@@ -136,6 +137,12 @@ describe('HomeConsole', () => {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
     }));
+  });
+
+  it('allows long home-card titles to wrap inside narrow card tracks', () => {
+    const source = readFileSync(new URL('./HomeConsole.vue', import.meta.url), 'utf8');
+    const cardNameRule = source.match(/\.card-name\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(cardNameRule).toMatch(/overflow-wrap\s*:\s*anywhere\s*;/);
   });
 
   it('"/" focuses the field and lists categories; Enter opens /c/<id>', async () => {

@@ -354,7 +354,7 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .group-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .card { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--vk-surface); border-radius: 10px; text-decoration: none; color: var(--vk-text); }
 .card-text { min-width: 0; }
-.card-name { font-size: 14px; font-weight: 500; }
+.card-name { overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
 .card-sub { font-size: 12px; color: var(--vk-text-2); }
 .empty { color: var(--vk-text-2); }
 .search-empty { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px; }
