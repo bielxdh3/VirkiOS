@@ -27,6 +27,7 @@ vi.mock('@/virki/auth/session', () => ({ useVirkiSession: () => ({ state: ref('a
 import HomeConsole from './HomeConsole.vue';
 
 const { readFileSync } = globalThis.process.getBuiltinModule('node:fs') as typeof import('node:fs');
+const { resolve } = globalThis.process.getBuiltinModule('node:path') as typeof import('node:path');
 
 async function render(locale = 'pt') {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] });
@@ -141,7 +142,7 @@ describe('HomeConsole', () => {
   });
 
   it('allows long home-card titles to wrap inside narrow card tracks', () => {
-    const source = readFileSync(new URL('./HomeConsole.vue', import.meta.url), 'utf8');
+    const source = readFileSync(resolve(globalThis.process.cwd(), 'src/virki/HomeConsole.vue'), 'utf8');
     const cardNameRule = source.match(/\.card-name\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(cardNameRule).toMatch(/overflow-wrap\s*:\s*anywhere\s*;/);
   });
