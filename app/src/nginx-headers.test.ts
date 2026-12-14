@@ -64,6 +64,11 @@ describe('portal nginx.conf: Content-Security-Policy', () => {
     expect(policy.get('worker-src')).toEqual(expect.arrayContaining(["'self'", 'blob:']));
   });
 
+  it('allows the optional Plausible API origin in connect-src on both portal routes', () => {
+    expect(policy.get('connect-src')).toContain('${PLAUSIBLE_API_HOST}');
+    expect(nginxConf.match(/\$\{PLAUSIBLE_API_HOST\}/g) ?? []).toHaveLength(2);
+  });
+
   it('has no wildcard or host sources in script-src', () => {
     for (const source of policy.get('script-src') ?? []) {
       expect(source).not.toContain('*');

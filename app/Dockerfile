@@ -19,6 +19,12 @@ COPY . .
 # on the production stage below.
 ARG VITE_AVAILABLE_LOCALES
 ENV VITE_AVAILABLE_LOCALES=${VITE_AVAILABLE_LOCALES}
+ARG VITE_TRACKER_ENABLED=false
+ARG VITE_PLAUSIBLE_DOMAIN=
+ARG VITE_PLAUSIBLE_API_HOST=
+ENV VITE_TRACKER_ENABLED=${VITE_TRACKER_ENABLED}
+ENV VITE_PLAUSIBLE_DOMAIN=${VITE_PLAUSIBLE_DOMAIN}
+ENV VITE_PLAUSIBLE_API_HOST=${VITE_PLAUSIBLE_API_HOST}
 ENV VITE_VERCEL_ENV=production
 # Precompress hashed assets once instead of compressing each response at runtime.
 RUN pnpm build \
@@ -51,6 +57,8 @@ ENV VITE_VERCEL_ENV=production
 # for a subpath. See docker-entrypoint.d/18-resolve-base-url.envsh and nginx.conf.
 ARG BASE_URL=/
 ENV BASE_URL=${BASE_URL}
+ARG VITE_PLAUSIBLE_API_HOST=
+ENV PLAUSIBLE_API_HOST=${VITE_PLAUSIBLE_API_HOST}
 
 COPY --from=build-stage /app/dist /usr/share/nginx/html
 COPY --from=pandoc-wasm /out/ /usr/share/nginx/html/wasm/pandoc/
@@ -76,7 +84,7 @@ ENV NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE=1
 # validated exactly the way a runtime one would be.
 RUN . /docker-entrypoint.d/17-resolve-trusted-proxy.envsh \
     && . /docker-entrypoint.d/18-resolve-base-url.envsh \
-    && envsubst '${PORT} ${BASE_URL} ${BASE_URL_REGEX} ${BASE_URL_NO_SLASH_REGEX} ${REAL_IP_DIRECTIVES} ${TRUSTED_PROXY_GEO} ${HSTS_MAX_AGE} ${OIDC_ISSUER_ORIGIN}' \
+    && envsubst '${PORT} ${BASE_URL} ${BASE_URL_REGEX} ${BASE_URL_NO_SLASH_REGEX} ${REAL_IP_DIRECTIVES} ${TRUSTED_PROXY_GEO} ${HSTS_MAX_AGE} ${OIDC_ISSUER_ORIGIN} ${PLAUSIBLE_API_HOST}' \
       < /etc/nginx/templates/default.conf.template \
       > /etc/nginx/conf.d/default.conf
 

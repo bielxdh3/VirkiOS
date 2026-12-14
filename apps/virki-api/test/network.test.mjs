@@ -817,6 +817,20 @@ test('limits TCP checks to the documented public service ports', () => {
   assert.throws(() => network.validateTcpPort(3306), (error) => error.code === 'INVALID_INPUT');
 });
 
+test('rejects unsupported certificate ports before resolving the host', async () => {
+  let lookupCalled = false;
+  await assert.rejects(
+    network.checkCertificate('public.example', 3306, {
+      lookup: async () => {
+        lookupCalled = true;
+        throw new Error('DNS lookup should not run for a denied port');
+      },
+    }),
+    (error) => error.code === 'INVALID_INPUT',
+  );
+  assert.equal(lookupCalled, false);
+});
+
 test('streams a standards-compliant ZIP with files and a central directory', async () => {
   const zip = await import('../src/zip.mjs').catch(() => ({}));
   assert.equal(typeof zip.writeZip, 'function', 'streaming ZIP writer is not implemented yet');

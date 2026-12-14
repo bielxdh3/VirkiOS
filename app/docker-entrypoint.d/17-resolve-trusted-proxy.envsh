@@ -54,6 +54,27 @@ case "$_issuer_origin" in
 esac
 OIDC_ISSUER_ORIGIN="$_issuer_origin"
 
+# CSP host sources are interpolated at container start. Accept only an https origin authority so
+# repository build variables cannot inject directives, paths, credentials, or a wildcard.
+_plausible_api_host="${PLAUSIBLE_API_HOST:-}"
+case "$_plausible_api_host" in
+    '') ;;
+    https://*)
+        _plausible_api_authority=${_plausible_api_host#https://}
+        case "$_plausible_api_authority" in
+            '' | *..* | *: | *[!A-Za-z0-9.:-]*)
+                echo "17-resolve-trusted-proxy.envsh: error: PLAUSIBLE_API_HOST must be a plain https origin; omitting it from CSP" >&2
+                _plausible_api_host=
+                ;;
+        esac
+        ;;
+    *)
+        echo "17-resolve-trusted-proxy.envsh: error: PLAUSIBLE_API_HOST must be a plain https origin; omitting it from CSP" >&2
+        _plausible_api_host=
+        ;;
+esac
+PLAUSIBLE_API_HOST="$_plausible_api_host"
+
 REAL_IP_DIRECTIVES=
 TRUSTED_PROXY_GEO=
 if [ -n "$_trusted_cidrs" ]; then
@@ -70,4 +91,4 @@ if [ -n "$_trusted_cidrs" ]; then
     fi
 fi
 HSTS_MAX_AGE="$_hsts_max_age"
-export REAL_IP_DIRECTIVES TRUSTED_PROXY_GEO HSTS_MAX_AGE OIDC_ISSUER_ORIGIN
+export REAL_IP_DIRECTIVES TRUSTED_PROXY_GEO HSTS_MAX_AGE OIDC_ISSUER_ORIGIN PLAUSIBLE_API_HOST

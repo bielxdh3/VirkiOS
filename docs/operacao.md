@@ -208,6 +208,7 @@ Segue o modelo do Virki (ponteiro de aprovação + agente puxador no servidor, s
 
 - `.github/workflows/publish-images.yml` constrói as seis imagens (`virkios-portal`, `-api`, `-bentopdf`, `-cyberchef`, `-omnitools`, `-whisper`) em `ghcr.io/bielxdh3/`. Em **pull request** só constrói (ensaio: sem login, sem push, sem atestado). Em `main` empurra com a tag `sha-<commit>`, gera o **atestado de proveniência** e guarda os digests no artefato `release-digests`.
 - O BentoPDF grava a origem pública no build: `WASM_ORIGIN` vem da variável do repositório `VIRKI_PUBLIC_ORIGIN` (padrão `https://util.biel.dev.br`). Se o domínio mudar, mudar a variável e publicar de novo.
+- O Plausible do portal usa variáveis de **Settings → Secrets and variables → Actions → Variables** (não Secrets): `VITE_TRACKER_ENABLED` (`false` quando ausente), `VITE_PLAUSIBLE_DOMAIN` (por exemplo `util.biel.dev.br`) e `VITE_PLAUSIBLE_API_HOST` (origem HTTPS, sem caminho, por exemplo `https://stats.example.com`). Para ativar, definir `VITE_TRACKER_ENABLED=true` e os dois valores de domínio/API. Sem as variáveis, o tracker fica desligado; a CSP inclui a origem Plausible como fonte explícita somente quando ela é configurada e validada. `connect-src` mantém as fontes gerais `http:` e `https:` necessárias às ferramentas que consultam destinos escolhidos pelo usuário. A mudança entra na próxima imagem `portal` publicada.
 - Os pacotes devem ser **privados**; o servidor lê com um token só de leitura (abaixo).
 
 ### 9.2 Compose de produção
@@ -224,11 +225,40 @@ Segue o modelo do Virki (ponteiro de aprovação + agente puxador no servidor, s
 
 ### 9.4 Backup e restauração da configuração
 
-- O portal não guarda dados, então o que importa guardar é a **configuração do deploy**: `.env.production`, `docker-compose.prod.yml` e o `agent.env`. O que está no GitHub (código, imagens, ponteiro) já tem cópia.
-- `node scripts/deploy/backup-config.mjs backup /srv/virkios /var/backups/virkios/config-latest.vkbak .env.production docker-compose.prod.yml` cifra tudo com AES-256-GCM (chave derivada por scrypt). A senha vem de `VIRKIOS_BACKUP_PASSPHRASE_FILE` (arquivo `chmod 600`, mínimo 12 caracteres), nunca da linha de comando. O arquivo sai com permissão `600`; nada fica em texto claro.
-- Restaurar: `node scripts/deploy/backup-config.mjs restore <arquivo.vkbak> <pasta-destino>` (não sobrescreve sem `--force`; senha errada ou arquivo adulterado não escreve nada).
-- Guarde a **senha do backup fora do servidor** (gerenciador de senhas do dono) e copie o `.vkbak` para fora da máquina. Teste a restauração em uma pasta vazia depois da primeira cópia.
-- O agente roda o backup antes de cada deploy (`VIRKIOS_BACKUP_COMMAND`).
+- O backup da configuração precisa incluir o `.env.production` e `docker-compose.prod.yml` do checkout, `/etc/virkios/agent.env` (todos os valores `VIRKI_*` e `VIRKIOS_*`, incluindo o client ID OIDC, mais `GHCR_READ_TOKEN` e `GH_TOKEN`), os arquivos de segredo `oidc_client_secret`, `db_password` e `rp_encryption_key` em `/etc/virkios/secrets`, as cópias instaladas dos units `virkios-agent.service` e `virkios-agent.timer`, e `/var/lib/virkios/state.json`. O código, os units versionados e as imagens/digests publicados têm cópia no GitHub; `state.json` preserva o estado local do agente.
+- Configure `VIRKIOS_BACKUP_COMMAND` em `/etc/virkios/agent.env` para executar a lista completa abaixo; um comando que inclui só `.env.production` e `docker-compose.prod.yml` não cobre a recuperação do agente nem do serviço de autenticação. Confirme que o usuário do agente pode ler os arquivos selecionados, sem afrouxar as permissões do diretório de segredos.
+- Para incluir caminhos de diretórios diferentes, execute a ferramenta com `/` como raiz e liste caminhos relativos à raiz. Exemplo de backup manual como root:
+
+  ```sh
+  cd /srv/virkios
+  sudo env VIRKIOS_BACKUP_PASSPHRASE_FILE=/etc/virkios/backup.pass \
+    node scripts/deploy/backup-config.mjs backup / \
+    /var/backups/virkios/config-latest.vkbak \
+    srv/virkios/.env.production \
+    srv/virkios/docker-compose.prod.yml \
+    etc/virkios/agent.env \
+    etc/virkios/secrets/oidc_client_secret \
+    etc/virkios/secrets/db_password \
+    etc/virkios/secrets/rp_encryption_key \
+    etc/systemd/system/virkios-agent.service \
+    etc/systemd/system/virkios-agent.timer \
+    var/lib/virkios/state.json
+  ```
+
+- Para validar ou restaurar em um host novo, copie a senha para um arquivo externo com modo `600` e restaure primeiro em uma pasta vazia:
+
+  ```sh
+  sudo env VIRKIOS_BACKUP_PASSPHRASE_FILE=/root/restore.pass \
+    node scripts/deploy/backup-config.mjs restore \
+    /var/backups/virkios/config-latest.vkbak /var/tmp/virkios-restore
+  ```
+
+  Confira o conteúdo restaurado em `/var/tmp/virkios-restore` e copie os arquivos para os caminhos absolutos só depois de revisar a configuração.
+
+- O arquivo `.vkbak` usa AES-256-GCM com chave derivada por scrypt e modo `600`; a senha vem de `VIRKIOS_BACKUP_PASSPHRASE_FILE` (arquivo `chmod 600`, mínimo 12 caracteres), nunca da linha de comando. O agente deve executar esse conjunto completo antes de cada deploy (`VIRKIOS_BACKUP_COMMAND`). Os tokens de leitura do GitHub ficam apenas no backup cifrado; se forem perdidos, emita tokens novos com os mesmos escopos mínimos. Não inclua o arquivo da senha do backup no próprio arquivo cifrado.
+- PostgreSQL não é copiado: o banco contém apenas transações de login e sessões de curta duração. Depois de restaurar a configuração, inicie um banco vazio; usuários fazem login novamente. Não inclua volume, dump, transações ou sessões no backup.
+- A seção 7 descreve o Cloudflare Tunnel como externo ao stack do VirkiOS e ainda sujeito a decisão; o repositório não define um caminho canônico para o token ou a configuração. Mantenha no gerenciador de senhas do dono o nome/ID do túnel, hostname, conta e referência/local do arquivo de configuração; guarde o token ou arquivo de credenciais em backup cifrado separado. Se o `cloudflared` for instalado no mesmo host, acrescente o caminho relativo exato do arquivo de configuração/credencial à lista acima. Nunca registre o token em Git, documentação pública ou testes.
+- Para restaurar, copie o `.vkbak` e o arquivo externo da senha para um host controlado. Restaure primeiro em uma pasta vazia para inspecionar os caminhos e permissões; em seguida, como root, copie os arquivos para seus caminhos absolutos, recrie `/etc/virkios/secrets` com modo `700` e os modos dos três arquivos conforme a seção 10.3, e restaure os units para `/etc/systemd/system/`. Reponha o `.env.production` e os secrets antes de iniciar o Compose; restaure dono e modo `700` de `/var/lib/virkios` e `/var/backups/virkios`, execute `systemctl daemon-reload` e reative o timer do agente só depois de conferir `state.json`. A senha fica fora do servidor e o `.vkbak` deve ser copiado para armazenamento cifrado fora da máquina.
 
 ### 9.5 Monitoramento (uptime)
 

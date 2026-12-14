@@ -10,6 +10,7 @@ import { writeZip } from './zip.mjs';
 const MAX_REQUEST_BYTES = 64 * 1024;
 const MAX_DOWNLOAD_FILES = 10;
 const DEFAULT_DOWNLOAD_BYTES = 20 * 1024 * 1024;
+const DEFAULT_MAX_CONCURRENT_REQUESTS = 8;
 
 function boundedInteger(value, fallback, min, max) {
   const parsed = Number(value);
@@ -134,6 +135,20 @@ function createRateLimiter(maxRequests, windowMs, now) {
     }
     current.count++;
     return true;
+  };
+}
+
+function createConcurrencyLimiter(maxConcurrentRequests) {
+  let active = 0;
+  return () => {
+    if (active >= maxConcurrentRequests) return null;
+    active += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      active -= 1;
+    };
   };
 }
 
@@ -296,10 +311,12 @@ export function createApiServer({
   requestTimeoutMs = boundedInteger(process.env.REQUEST_TIMEOUT_MS, 8_000, 1_000, 15_000),
   maxDownloadBytes = boundedInteger(process.env.MAX_DOWNLOAD_BYTES, DEFAULT_DOWNLOAD_BYTES, 1_024, 50 * 1024 * 1024),
   maxDownloadFileBytes = 5 * 1024 * 1024,
+  maxConcurrentRequests = DEFAULT_MAX_CONCURRENT_REQUESTS,
   trustedProxy = parseTrustedProxy(process.env.TRUSTED_PROXY),
   logger = () => {},
 } = {}) {
   const allowRequest = createRateLimiter(rateLimitMax, rateLimitWindowMs, now);
+  const acquireConcurrency = createConcurrencyLimiter(maxConcurrentRequests);
   const dependencies = {
     lookup: createTimedLookup(lookup ?? dnsLookup, Math.min(2_000, requestTimeoutMs)),
     ...(request ? { request } : {}),
@@ -334,54 +351,64 @@ export function createApiServer({
       }
 
       const body = await readJson(requestMessage);
-      let result;
-      switch (url.pathname) {
-        case '/api/v1/ping':
-          result = await pingTarget(requiredString(body, 'target', 253), body.count ?? 1, body.timeout ?? 2, dependencies);
-          break;
-        case '/api/v1/ports/check':
-          result = await checkTcpPort(requiredString(body, 'host', 253), body.port, {
-            lookup: dependencies.lookup,
-            connectTimeoutMs: Math.min(3_000, requestTimeoutMs),
-          });
-          break;
-        case '/api/v1/https/certificate':
-          result = await checkCertificate(requiredString(body, 'host', 253), body.port ?? 443, {
-            lookup: dependencies.lookup,
-            timeoutMs: requestTimeoutMs,
-          });
-          break;
-        case '/api/v1/https/hsts':
-          result = await checkHsts(requiredString(body, 'url'), dependencies);
-          break;
-        case '/api/v1/https/redirect':
-          result = await checkHttpRedirect(requiredString(body, 'domain', 253), dependencies);
-          break;
-        case '/api/v1/redirects':
-          result = await followRedirectChain(requiredString(body, 'url'), {
-            method: body.method ?? 'GET',
-            userAgent: body.user_agent ?? 'Virki Redirect Checker',
-            previewBytes: body.preview_bytes ?? 0,
-            includeBody: body.include_body === true,
-            maxHops: body.max_hops ?? 8,
-            deadlineMs: requestTimeoutMs * 2,
-          }, dependencies);
-          break;
-        case '/api/v1/short-urls/expand':
-          result = { results: await expandShortUrls(body.urls, dependencies) };
-          break;
-        case '/api/v1/downloads':
-          await handleDownload(body, response, dependencies, maxDownloadBytes, maxDownloadFileBytes);
-          return;
-        default:
-          throw new ServiceError('NOT_FOUND', 'This API endpoint was not found.', 404);
+      const releaseConcurrency = acquireConcurrency();
+      if (!releaseConcurrency) {
+        throw new ServiceError('CONCURRENCY_LIMITED', 'The service is handling too many requests. Try again shortly.', 503);
       }
-      jsonResponse(response, 200, result);
+      try {
+        let result;
+        switch (url.pathname) {
+          case '/api/v1/ping':
+            result = await pingTarget(requiredString(body, 'target', 253), body.count ?? 1, body.timeout ?? 2, dependencies);
+            break;
+          case '/api/v1/ports/check':
+            result = await checkTcpPort(requiredString(body, 'host', 253), body.port, {
+              lookup: dependencies.lookup,
+              connectTimeoutMs: Math.min(3_000, requestTimeoutMs),
+            });
+            break;
+          case '/api/v1/https/certificate':
+            result = await checkCertificate(requiredString(body, 'host', 253), body.port ?? 443, {
+              lookup: dependencies.lookup,
+              timeoutMs: requestTimeoutMs,
+            });
+            break;
+          case '/api/v1/https/hsts':
+            result = await checkHsts(requiredString(body, 'url'), dependencies);
+            break;
+          case '/api/v1/https/redirect':
+            result = await checkHttpRedirect(requiredString(body, 'domain', 253), dependencies);
+            break;
+          case '/api/v1/redirects':
+            result = await followRedirectChain(requiredString(body, 'url'), {
+              method: body.method ?? 'GET',
+              userAgent: body.user_agent ?? 'Virki Redirect Checker',
+              previewBytes: body.preview_bytes ?? 0,
+              includeBody: body.include_body === true,
+              maxHops: body.max_hops ?? 8,
+              deadlineMs: requestTimeoutMs * 2,
+            }, dependencies);
+            break;
+          case '/api/v1/short-urls/expand':
+            result = { results: await expandShortUrls(body.urls, dependencies) };
+            break;
+          case '/api/v1/downloads':
+            await handleDownload(body, response, dependencies, maxDownloadBytes, maxDownloadFileBytes);
+            return;
+          default:
+            throw new ServiceError('NOT_FOUND', 'This API endpoint was not found.', 404);
+        }
+        jsonResponse(response, 200, result);
+      } finally {
+        releaseConcurrency();
+      }
     } catch (error) {
       const code = error instanceof ServiceError ? error.code : 'INTERNAL_ERROR';
       const status = error instanceof ServiceError ? error.statusCode : 500;
       if (code === 'SSRF_BLOCKED') {
         logger({ level: 'warn', event: 'blocked', path, code, client });
+      } else if (code === 'CONCURRENCY_LIMITED') {
+        logger({ level: 'warn', event: 'concurrency_limited', path, code, client });
       } else if (status >= 500) {
         logger({ level: 'error', event: 'error', path, code, status, client, ...(error instanceof ServiceError ? {} : { name: error?.name }) });
       }
