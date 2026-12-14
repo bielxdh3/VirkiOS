@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
@@ -26,6 +25,8 @@ vi.mock('./recent.store', () => ({ useRecentTools: () => reactive({
 vi.mock('@/virki/auth/session', () => ({ useVirkiSession: () => ({ state: ref('anonymous'), refresh: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) }) }));
 
 import HomeConsole from './HomeConsole.vue';
+
+const { readFileSync } = globalThis.process.getBuiltinModule('node:fs') as typeof import('node:fs');
 
 async function render(locale = 'pt') {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] });
