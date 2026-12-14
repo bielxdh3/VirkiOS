@@ -1,0 +1,50 @@
+name: Refresh dependency map
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Regenerate dependency map
+        run: node scripts/deps/generate-map.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Check generator and map
+        run: |
+          node --check scripts/deps/generate-map.mjs
+          node --test scripts/deps/test/*.test.mjs
+          test -s docs/dependencies.md
+
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          branch: automation/dependency-map
+          delete-branch: true
+          add-paths: docs/dependencies.md
+          commit-message: 'docs(dependencies): refresh dependency map'
+          title: 'docs(dependencies): refresh dependency map'
+          body: |
+            Refresh the generated dependency map with current upstream refs, package releases, container digests, and advisory results.
+
+            Lookups that could not be verified are marked INCONCLUSIVE with a reason. This PR updates documentation only and is never auto-merged.

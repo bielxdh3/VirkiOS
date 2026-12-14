@@ -1,0 +1,83 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": [
+    "npm",
+    "dockerfile",
+    "docker-compose",
+    "github-actions",
+    "custom.regex"
+  ],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "schedule": ["every weekend"],
+  "timezone": "America/Cuiaba",
+  "automerge": false,
+  "platformAutomerge": false,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security"],
+    "groupName": null,
+    "prCreation": "immediate",
+    "automerge": false
+  },
+  "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the pinned BentoPDF source commit",
+      "managerFilePatterns": ["/^apps\\/bentopdf\\/Dockerfile$/"],
+      "matchStrings": ["ARG BENTOPDF_SHA=(?<currentDigest>[a-f0-9]{40})"],
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "alam00000/bentopdf",
+      "packageNameTemplate": "https://github.com/alam00000/bentopdf",
+      "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the pinned CyberChef source commit",
+      "managerFilePatterns": ["/^apps\\/cyberchef\\/Dockerfile$/"],
+      "matchStrings": ["ARG CYBERCHEF_SHA=(?<currentDigest>[a-f0-9]{40})"],
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "gchq/CyberChef",
+      "packageNameTemplate": "https://github.com/gchq/CyberChef",
+      "currentValueTemplate": "master"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the pinned OmniTools source commit",
+      "managerFilePatterns": ["/^apps\\/omnitools\\/Dockerfile$/"],
+      "matchStrings": ["ARG OMNI_SHA=(?<currentDigest>[a-f0-9]{40})"],
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "iib0011/omni-tools",
+      "packageNameTemplate": "https://github.com/iib0011/omni-tools",
+      "currentValueTemplate": "main"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the pinned whisper.cpp source commit",
+      "managerFilePatterns": ["/^apps\\/whisper\\/Dockerfile$/"],
+      "matchStrings": ["ARG WHISPER_SHA=(?<currentDigest>[a-f0-9]{40})"],
+      "datasourceTemplate": "git-refs",
+      "depNameTemplate": "ggml-org/whisper.cpp",
+      "packageNameTemplate": "https://github.com/ggml-org/whisper.cpp",
+      "currentValueTemplate": "master"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Group routine dependency and Docker digest updates",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "groupName": "non-security updates",
+      "automerge": false
+    },
+    {
+      "description": "Keep major upgrades separate and labelled",
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "labels": ["major"],
+      "automerge": false
+    }
+  ]
+}
