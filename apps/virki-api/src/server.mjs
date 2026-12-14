@@ -352,6 +352,9 @@ export function createApiServer({
       const isToolOpen = requestMessage.method === 'POST' && url.pathname === '/api/v1/stats/tool-open';
       const isTopTools = requestMessage.method === 'GET' && url.pathname === '/api/v1/stats/top';
       if (isToolOpen && (requestMessage.headers.dnt === '1' || requestMessage.headers['sec-gpc'] === '1')) {
+        if (!allowRequest(client)) {
+          throw new ServiceError('RATE_LIMITED', 'You have reached the request limit. Wait and try again.', 429);
+        }
         noContentResponse(response);
         return;
       }

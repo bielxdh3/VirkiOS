@@ -97,6 +97,6 @@
 
 - [x] **Step 1: Document endpoints, secret file/environment setting, database profile and migration for existing volumes, five-minute cache, 30-day counts, backup scope, and the absence of personal data.**
 - [x] **Step 2: Review the prose and changed-file diff for accuracy; no application build is needed for prose.**
-- [ ] **Step 3: Commit and push this checkpoint.**
-- [ ] **Step 4: Run one bounded final verification, wait for hosted checks, then mark the PR ready and post the requested `/orcauditor review` comment with an `Adendo:`.**
+- [x] **Step 3: Commit and push this checkpoint.**
+- [ ] **Step 4: Run one bounded final verification, wait for hosted checks, then mark the PR ready and post the requested `/orcauditor review` comment with an `Adendo:`.** Still blocked: post-fix local PostgreSQL integration failed twice at startup, and the portal Nginx access log may record client identifiers. The brief assigns `app/` to the frontend worker, so this branch documents the ingress gap and leaves the PR draft until that owner addresses it or the scope is explicitly changed.
 - [ ] **Step 5: Write the final milestone and, only when checks are green, `READY TO MERGE #<number> head <sha>` to the requested status file. Do not merge.**

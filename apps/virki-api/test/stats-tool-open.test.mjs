@@ -81,6 +81,25 @@ test('keeps the existing per-client POST rate limit for tool opens', async () =>
   assert.deepEqual(logEntries, [], 'stats requests must not leave identifying request or rate-limit logs');
 });
 
+test('applies the per-client POST rate limit to opt-out requests without recording or logging them', async () => {
+  const recorded = [];
+  const logEntries = [];
+  await withServer({
+    rateLimitMax: 1,
+    logger: (entry) => logEntries.push(entry),
+    statsStore: { recordToolOpen: async (...values) => recorded.push(values) },
+  }, async (baseUrl) => {
+    const first = await postOpen(baseUrl, '{', { dnt: '1' });
+    assert.equal(first.status, 204);
+
+    const limited = await postOpen(baseUrl, '{', { 'sec-gpc': '1' });
+    assert.equal(limited.status, 429);
+    assert.equal((await limited.json()).error.code, 'RATE_LIMITED');
+  });
+  assert.deepEqual(recorded, []);
+  assert.deepEqual(logEntries, [], 'stats opt-out requests must not leave client-identifying logs');
+});
+
 test('returns 204 silently when the stats database write fails', async () => {
   const logEntries = [];
   await withServer({
