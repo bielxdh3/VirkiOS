@@ -81,3 +81,14 @@ test('the hardened agent unit can write everywhere the env example tells it to',
   assert.ok(writable.includes('/srv/virkios'), 'the source checkout is writable');
   assert.match(env, /^VIRKIOS_STACK_ENV_FILE=\/srv\/virkios\/\.env\.production$/m);
 });
+
+test('the production env example lists every variable the agent reads', () => {
+  const agent = read('scripts/deploy/approval-agent.mjs');
+  const example = read('deploy/env.production.example');
+  const used = new Set([...agent.matchAll(/\benv\.([A-Z][A-Z0-9_]+)/g)].map((match) => match[1]));
+  used.add('GH_TOKEN'); // read by the gh CLI the agent runs
+  assert.ok(used.size >= 10, 'found the variables the agent reads');
+  for (const name of [...used].sort()) {
+    assert.match(example, new RegExp(`^#?\\s*${name}=`, 'm'), `${name} is missing from deploy/env.production.example`);
+  }
+});
