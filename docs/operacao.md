@@ -235,3 +235,40 @@ Segue o modelo do Virki (ponteiro de aprovação + agente puxador no servidor, s
 - Cada serviço tem healthcheck do Docker (`docker compose ps` mostra `healthy`).
 - Monitor externo (UptimeRobot, Uptime Kuma ou verificação de saúde da Cloudflare): `GET https://util.biel.dev.br/` (esperado 200) e `GET https://util.biel.dev.br/api/health` (esperado 200 com `{"status":"ok"}`), a cada 1 a 5 minutos, alerta depois de 2 falhas seguidas, para o e-mail ou Telegram do dono. Não use ferramentas de servidor (ping, portas) como verificação.
 - Logs: `docker compose logs virki-api` (JSON, seção 8.3) e `journalctl -u virkios-agent` para o agente.
+
+## 10. Entrar com o Virki (ferramentas que exigem conta)
+
+Só uma ferramenta exige conta hoje: o conversor de ebooks (Calibre), que ainda não foi construído (a página já existe e mostra "ainda não está disponível" depois do login). **Todas as outras ferramentas continuam abertas e não fazem nenhuma chamada ao serviço de login.** A escolha de quem exige conta é do dono (planilha da issue #56, ver `virki-auth-policy.md` no AI-Memory).
+
+### 10.1 Como funciona
+
+- O Virki (`https://portal.biel.dev.br`) é o provedor de identidade. O VirkiOS **não tem sistema de usuários próprio**: o serviço `virki-auth` (`apps/virki-auth/`, ver `UPSTREAM.md`) é um cliente OIDC confidencial (Authorization Code + PKCE S256, `client_secret_basic`, ID token ES256), copiado do SDK `@virki/oidc-node` e do exemplo do Virki (`docs/sso-node-sdk.md` no repositório do Virki).
+- **Quem entra:** só as contas que o ADMIN liberar no Hub do Virki (Hub > Acessos) para a conexão do VirkiOS. Conta sem liberação volta para a página com a mensagem "peça a liberação ao administrador".
+- O navegador só recebe o cookie `__Host-virki-rp-session` (identificador aleatório, `Secure`, `HttpOnly`, `SameSite=Lax`, sem `Domain`). Nenhum token vai para o navegador, nenhuma sessão é compartilhada com o Virki. A sessão local dura 8 horas.
+- No nginx: `/auth/*` vai para o serviço; `/auth/verify` e `/auth/health` são internos. As rotas de servidor de ferramentas com login ficam em `/api/v1/private/` e só abrem depois que o serviço confirma uma sessão viva (`auth_request`); se o serviço estiver fora, respondem 503 (falham fechadas). Na página, a ferramenta marcada `requiresLogin` só é montada depois da confirmação.
+
+### 10.2 Banco de dados próprio
+
+- PostgreSQL exclusivo do VirkiOS (`virki-db`, `postgres:17-alpine` por digest), **separado do banco do Virki**. Fica numa rede `auth-db` interna (sem rota para fora), **sem porta publicada**, com volume nomeado `virki-db-data` (persistente).
+- Senha do banco só por arquivo (secret do Docker). Ele guarda apenas fluxos de login, logins pendentes e sessões (tudo de vida curta e cifrado onde importa).
+- Limpeza: o serviço apaga as linhas vencidas das três tabelas ao iniciar e a cada 10 minutos (os três `DELETE` do SDK, pelo relógio do banco).
+- **Backup**: não há dado a guardar, então o backup é **só o esquema, sem sessões nem transações**: `sh scripts/deploy/backup-auth-db.sh virki-db virki_os_auth virki_os_auth > auth-schema.sql`. Restaurar = banco vazio + esse arquivo (ou só iniciar o serviço, que cria as tabelas): **todo mundo entra de novo**. `scripts/test-auth-db-backup.sh` prova isso (sem dados no dump; restaurado, as tabelas ficam vazias). As senhas e chaves ficam no backup de configuração (seção 9.4).
+
+### 10.3 Registrar o VirkiOS no Virki (uma vez, feito pelo ADMIN)
+
+1. Hub do Virki > **Conexões** > nova conexão: nome `Virki OS`, origem canônica `https://util.biel.dev.br`, lista exata de callbacks com **uma** entrada: `https://util.biel.dev.br/auth/callback`, habilitada.
+2. Copiar o **client id** e o **client secret** (o secret aparece só uma vez; rotacionar gera outro).
+3. Hub > **Acessos**: liberar cada conta que pode usar as ferramentas com login. Sem liberação, o emissor nega.
+4. No servidor, criar os três arquivos em `/etc/virkios/secrets` (diretório `0700`, arquivos `0444`): `oidc_client_secret` (o secret do passo 2), `db_password` (`openssl rand -hex 24`), `rp_encryption_key` (64 hex: `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`).
+5. Em `/etc/virkios/agent.env`: `VIRKI_PUBLIC_ORIGIN=https://util.biel.dev.br`, `VIRKI_OIDC_ISSUER=https://portal.biel.dev.br`, `VIRKI_OIDC_CLIENT_ID=<client id>`, `VIRKI_SECRETS_DIR=/etc/virkios/secrets` (modelo em `deploy/env.production.example` e `.env.example`).
+6. Nunca colocar esses valores no repositório, em logs ou no navegador. Rotação do secret: gerar outro no Hub, trocar o arquivo, `docker compose ... up -d virki-auth`.
+
+### 10.4 Rodando localmente
+
+O serviço só aceita origem `https` exata, então **o login só funciona com o domínio público** (ou um túnel HTTPS de teste). Localmente o perfil `auth` do compose (`docker compose --profile auth up`) sobe o banco e o serviço, mas sem um cliente registrado o serviço não inicia (falha com mensagem genérica) e as ferramentas com login ficam travadas ("login indisponível"). Os testes do fluxo completo usam um emissor falso local e um PostgreSQL de teste (`apps/virki-auth/test/flow.integration.test.mjs`).
+
+### 10.5 Problemas comuns
+
+- "O login está indisponível": o serviço `virki-auth` ou o banco estão fora (`docker compose ps`, `docker compose logs virki-auth`); as ferramentas abertas continuam funcionando.
+- Volta com "peça a liberação": a conta não foi liberada em Hub > Acessos para a conexão do VirkiOS.
+- Volta sem entrar, sem mensagem: callback diferente do registrado (a lista tem de ser exata) ou relógio do servidor fora de hora.
