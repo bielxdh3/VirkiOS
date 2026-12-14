@@ -363,11 +363,12 @@ export function createApiServer({
       if (isTopTools) {
         const parameters = [...url.searchParams];
         const limits = url.searchParams.getAll('limit');
-        if (parameters.some(([key]) => key !== 'limit') || limits.length > 1) {
-          throw invalidInput('Enter one limit between 1 and 20.');
-        }
         const rawLimit = limits[0];
-        if (rawLimit !== undefined && !/^(?:[1-9]|1\d|20)$/.test(rawLimit)) {
+        if (
+          parameters.some(([key]) => key !== 'limit')
+          || limits.length > 1
+          || (rawLimit !== undefined && !/^(?:[1-9]|1\d|20)$/.test(rawLimit))
+        ) {
           throw invalidInput('Enter one limit between 1 and 20.');
         }
         if (!statsStore || typeof statsStore.getTopTools !== 'function') {

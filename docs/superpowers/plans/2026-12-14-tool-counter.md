@@ -48,7 +48,7 @@
 - [x] **Step 2: Run the focused tests and confirm the expected missing-route/registry failures.**
 - [x] **Step 3: Implement registry validation and the POST route.** Apply the existing POST rate limiter; make stats routes omit the client address from access, rate-limit, and error logs. Catch storage failure and return silent 204.
 - [x] **Step 4: Run the focused tests, then the API suite in the required Node 24 container.**
-- [ ] **Step 5: Commit and push this checkpoint; open the draft PR on this first push.**
+- [x] **Step 5: Commit and push this checkpoint; open the draft PR on this first push.**
 
 ### Task 2: Serve cached top tools
 
@@ -59,9 +59,9 @@
 **Interfaces:**
 - `statsStore.getTopTools(limit)` returns `[{ toolId, count }]`; the HTTP body is `{ tools: [...] }`.
 
-- [ ] **Step 1: Write failing tests** for GET default limit 8, explicit limit, 20 maximum, malformed limits, generic 503 on store failure, and response shape.
-- [ ] **Step 2: Run the focused tests and confirm the expected missing-route failures.**
-- [ ] **Step 3: Implement GET query parsing and response handling.** Permit the `limit` query only on this route; keep existing route behavior elsewhere.
+- [x] **Step 1: Write failing tests** for GET default limit 8, explicit limit, 20 maximum, malformed limits, generic 503 on store failure, and response shape.
+- [x] **Step 2: Run the focused tests and confirm the expected missing-route failures.**
+- [x] **Step 3: Implement GET query parsing and response handling.** Permit the `limit` query only on this route; keep existing route behavior elsewhere.
 - [ ] **Step 4: Run the focused tests and API suite in the Node 24 container.**
 - [ ] **Step 5: Commit and push this checkpoint.**
 
