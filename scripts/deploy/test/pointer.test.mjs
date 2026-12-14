@@ -7,8 +7,8 @@ const digest = (n) => `sha256:${String(n).repeat(64).slice(0, 64)}`;
 const images = Object.fromEntries(SERVICES.map((service, index) => [service, digest(index)]));
 const good = () => ({ version: 1, sha, run_id: 42, approved_at: '2026-12-13T10:00:00.000Z', images: { ...images } });
 
-test('lists the six published services', () => {
-  assert.deepEqual([...SERVICES].sort(), ['api', 'bentopdf', 'cyberchef', 'omnitools', 'portal', 'whisper']);
+test('lists the seven published services', () => {
+  assert.deepEqual([...SERVICES].sort(), ['api', 'auth', 'bentopdf', 'cyberchef', 'omnitools', 'portal', 'whisper']);
 });
 
 test('accepts a well-formed pointer', () => {

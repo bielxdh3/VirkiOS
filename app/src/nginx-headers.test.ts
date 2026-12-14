@@ -37,6 +37,11 @@ function directives(csp: string): Map<string, string[]> {
   );
 }
 
+function isolationFreeLocation(conf: string) {
+  const match = /location ~ (\S*\(\?:adblock-test\S*) \{([\s\S]*?)\n[ \t]*\}/.exec(conf);
+  return match ? { pattern: match[1], body: match[2] } : undefined;
+}
+
 describe('portal nginx.conf: Content-Security-Policy', () => {
   const csp = header(nginxConf, 'Content-Security-Policy');
   const policy = directives(csp ?? '');
@@ -49,7 +54,9 @@ describe('portal nginx.conf: Content-Security-Policy', () => {
     expect(policy.get('default-src')).toEqual(["'self'"]);
     expect(policy.get('object-src')).toEqual(["'none'"]);
     expect(policy.get('base-uri')).toEqual(["'self'"]);
-    expect(policy.get('form-action')).toEqual(["'self'"]);
+    // The sign-in form posts to this origin, then the browser follows its redirect to the Virki issuer: form-action covers
+    // redirects too, so the issuer (a placeholder rendered from OIDC_ISSUER_ORIGIN) must be allowed.
+    expect(policy.get('form-action')).toEqual(["'self'", '${OIDC_ISSUER_ORIGIN}']);
   });
 
   it('allows what the app needs: WASM, blob workers', () => {
@@ -198,11 +205,7 @@ describe('sub-app wiring', () => {
 // Issue #56: the adblock and connectivity tests send no-cors requests, which cross-origin isolation breaks. Their two
 // routes (src/virki/isolation.ts) are served without COOP/COEP; every other route keeps both.
 describe('portal nginx.conf: isolation-free routes', () => {
-  const locationOf = (conf: string) => {
-    const match = /location ~ (\S*\(\?:adblock-test\S*) \{([^}]*)\}/.exec(conf);
-    return match ? { pattern: match[1], body: match[2] } : undefined;
-  };
-  const loc = locationOf(nginxConf);
+  const loc = isolationFreeLocation(nginxConf);
 
   it('has a location for exactly the routes in isolation.ts', () => {
     expect(loc).toBeDefined();
@@ -261,7 +264,7 @@ describe('portal nginx.conf: security headers', () => {
     ['X-Permitted-Cross-Domain-Policies', 'none'],
     ['Cross-Origin-Resource-Policy', 'same-site'],
   ];
-  const adblock = /location ~ (\S*\(\?:adblock-test\S*) \{([^}]*)\}/.exec(nginxConf)?.[2] ?? '';
+  const adblock = isolationFreeLocation(nginxConf)?.body ?? '';
 
   it.each(expected)('sends %s: %s on every portal response', (name, value) => {
     expect(header(nginxConf, name)).toBe(value);

@@ -24,6 +24,8 @@ services:
       TRUSTED_PROXY_CIDR: ${VIRKI_TRUSTED_PROXY_CIDR:-}
       TRUSTED_PROXY_HEADER: ${VIRKI_TRUSTED_PROXY_HEADER:-X-Forwarded-For}
       HSTS_MAX_AGE: ${VIRKI_HSTS_MAX_AGE:-31536000}
+      # Where the sign-in form may redirect the browser (CSP form-action): the Virki issuer's origin.
+      OIDC_ISSUER_ORIGIN: ${VIRKI_OIDC_ISSUER:-https://portal.biel.dev.br}
     volumes:
       - ./apps:/etc/nginx/apps:ro
     depends_on:
@@ -109,3 +111,93 @@ services:
     healthcheck: *static-health
     logging: *logging
     restart: unless-stopped
+
+  # ---- Sign-in with Virki (only users the ADMIN granted in the Virki Hub). Its own PostgreSQL, never the Virki one. ----
+  virki-db:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    networks:
+      - auth-db
+    environment:
+      POSTGRES_DB: virki_os_auth
+      POSTGRES_USER: virki_os_auth
+      POSTGRES_PASSWORD_FILE: /run/secrets/virki_db_password
+    secrets:
+      - virki_db_password
+    volumes:
+      - virki-db-data:/var/lib/postgresql/data
+    mem_limit: ${VIRKI_DB_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_DB_CPUS:-0.5}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U virki_os_auth -d virki_os_auth"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging: *logging
+    restart: unless-stopped
+
+  virki-auth:
+    image: ${VIRKI_IMAGE_REPO:-ghcr.io/bielxdh3}/virkios-auth@${VIRKI_AUTH_DIGEST:?set VIRKI_AUTH_DIGEST}
+    expose:
+      - "3100"
+    networks:
+      - default
+      - auth-db
+    environment:
+      PORT: "3100"
+      RP_ORIGIN: ${VIRKI_PUBLIC_ORIGIN:?set VIRKI_PUBLIC_ORIGIN}
+      OIDC_ISSUER: ${VIRKI_OIDC_ISSUER:-https://portal.biel.dev.br}
+      OIDC_CLIENT_ID: ${VIRKI_OIDC_CLIENT_ID:?set VIRKI_OIDC_CLIENT_ID}
+      OIDC_REDIRECT_URI: ${VIRKI_PUBLIC_ORIGIN:?set VIRKI_PUBLIC_ORIGIN}/auth/callback
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/virki_oidc_client_secret
+      RP_ENCRYPTION_KEY_HEX_FILE: /run/secrets/virki_rp_encryption_key
+      RP_DB_HOST: virki-db
+      RP_DB_NAME: virki_os_auth
+      RP_DB_USER: virki_os_auth
+      RP_DB_PASSWORD_FILE: /run/secrets/virki_db_password
+    secrets:
+      - virki_db_password
+      - virki_oidc_client_secret
+      - virki_rp_encryption_key
+    depends_on:
+      virki-db:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${VIRKI_AUTH_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_AUTH_CPUS:-0.5}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3100/auth/health', {headers: {host: new URL(process.env.RP_ORIGIN).host, 'x-virki-proto': 'https'}}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging: *logging
+    restart: unless-stopped
+
+networks:
+  # No route out: only the auth service and its database are on it.
+  auth-db:
+    internal: true
+
+volumes:
+  virki-db-data:
+
+secrets:
+  # One file per secret, owner-only on the host (chmod 600). Never commit real values: see .env.example.
+  virki_db_password:
+    file: ${VIRKI_SECRETS_DIR:-/etc/virkios/secrets}/db_password
+  virki_oidc_client_secret:
+    file: ${VIRKI_SECRETS_DIR:-/etc/virkios/secrets}/oidc_client_secret
+  virki_rp_encryption_key:
+    file: ${VIRKI_SECRETS_DIR:-/etc/virkios/secrets}/rp_encryption_key

@@ -1,0 +1,22 @@
+{
+  "name": "virki-auth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sign-in service for Virki OS: a confidential OIDC client of the main Virki (identity provider), with its own PostgreSQL for sessions.",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test sdk/dist/client.test.js sdk/dist/real-protocol.test.js sdk/dist/store.test.js test/*.test.mjs",
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "openid-client": "6.9.1",
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/pg": "8.11.10",
+    "typescript": "5.7.2"
+  }
+}

@@ -22,6 +22,16 @@ jobs:
     name: Typecheck, lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Throwaway PostgreSQL for the sign-in flow test (mock issuer + real database). CI-only password, not a secret.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+        ports:
+          - 5432:5432
     env:
       CI: true
       # vite.config.ts reads HOSTNAME as the public site URL; the runner's own host name must not leak into the build.
@@ -53,6 +63,17 @@ jobs:
       - name: API tests
         run: node --test
         working-directory: apps/virki-api
+
+      - name: Sign-in service tests (mock issuer, real PostgreSQL)
+        run: npm ci --ignore-scripts && npm test
+        working-directory: apps/virki-auth
+        env:
+          RP_TEST_DB_HOST: 127.0.0.1
+          RP_TEST_DB_PASSWORD: ci-only-password
+
+      - name: Sign-in database backup test
+        run: sh scripts/test-auth-db-backup.sh
+        working-directory: .
 
       - name: Deploy packaging tests
         run: node --test scripts/deploy/test/*.test.mjs

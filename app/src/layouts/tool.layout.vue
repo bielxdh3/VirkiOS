@@ -18,6 +18,7 @@ import NavbarButtons from '@/components/NavbarButtons.vue';
 import type { Tool } from '@/tools/tools.types';
 import CategoryIcon from '@/virki/CategoryIcon.vue';
 import DownloadButton from '@/virki/download/DownloadButton.vue';
+import LoginGate from '@/virki/auth/LoginGate.vue';
 import CodeLinks from '@/virki/kit/CodeLinks.vue';
 import { isStandalone } from '@/virki/download/standalone';
 import { categoryById, classifyTool, slugify } from '@/virki/taxonomy';
@@ -163,7 +164,12 @@ const linkTheme = useTheme();
       </div>
 
       <div class="tool-content">
-        <Suspense>
+        <LoginGate v-if="route.meta.requiresLogin">
+          <Suspense>
+            <slot />
+          </Suspense>
+        </LoginGate>
+        <Suspense v-else>
           <slot />
         </Suspense>
       </div>

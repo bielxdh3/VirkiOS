@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const root = new URL('../../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
-const SERVICES = ['portal', 'api', 'bentopdf', 'cyberchef', 'omnitools', 'whisper'];
+const SERVICES = ['portal', 'api', 'auth', 'bentopdf', 'cyberchef', 'omnitools', 'whisper'];
 
 test('publish workflow: builds on pull requests without pushing, publishes only from main', () => {
   const wf = read('.github/workflows/publish-images.yml');
@@ -17,6 +17,7 @@ test('publish workflow: builds on pull requests without pushing, publishes only 
   assert.match(wf, /push-to-registry: true/);
   for (const service of SERVICES) assert.ok(wf.includes(`name: ${service}`), service);
   assert.match(wf, /WASM_ORIGIN=/);
+  assert.ok(wf.includes('name: auth'), 'auth image');
   assert.doesNotMatch(wf, /:latest/, 'no mutable tags');
   assert.doesNotMatch(wf, /secrets\.(?!GITHUB_TOKEN)/, 'only the built-in token');
 });
@@ -33,17 +34,20 @@ test('approve workflow: manual, owner-only, production environment, writes the p
   assert.match(wf, /scripts\/deploy\/make-pointer\.mjs/);
 });
 
-test('production compose: images by digest only, healthchecks, log rotation, limits, loopback port', () => {
+test('production compose: images by digest only, healthchecks, log rotation, limits, loopback port, private database', () => {
   const text = read('docker-compose.prod.yml');
   assert.doesNotMatch(text, /^\s+build:/m, 'production never builds');
   for (const service of SERVICES) {
     assert.match(text, new RegExp(`virkios-${service}@\\$\\{VIRKI_${service.toUpperCase()}_DIGEST:\\?`), `${service} image by required digest`);
   }
-  assert.equal((text.match(/^\s+healthcheck:/gm) ?? []).length, 6);
+  assert.equal((text.match(/^\s+healthcheck:/gm) ?? []).length, 8);
   assert.match(text, /max-size: \$\{VIRKI_LOG_MAX_SIZE:-10m\}/);
-  assert.equal((text.match(/^\s+logging: \*logging/gm) ?? []).length, 6);
-  assert.equal((text.match(/^\s+mem_limit:/gm) ?? []).length, 6);
+  assert.equal((text.match(/^\s+logging: \*logging/gm) ?? []).length, 8);
+  assert.equal((text.match(/^\s+mem_limit:/gm) ?? []).length, 8);
   assert.match(text, /127\.0\.0\.1:\$\{VIRKI_PORT:-8473\}:8080/);
+  assert.match(text, /auth-db:\s*\n\s+internal: true/);
+  assert.match(text, /postgres:17-alpine@sha256:[0-9a-f]{64}/);
+  assert.doesNotMatch(text.slice(text.indexOf('virki-db:'), text.indexOf('virki-auth:')), /ports:/, 'the database publishes no port');
 });
 
 test('systemd units: the agent runs under flock on a timer and is hardened', () => {

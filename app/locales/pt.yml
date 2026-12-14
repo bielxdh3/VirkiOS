@@ -10737,6 +10737,12 @@ tools:
     description: Uma ferramenta simples para criar e testar patches JSON de acordo
       com a RFC 6902. E listar os caminhos de um objeto JSON.
     externalAccess: nulo
+  ebook-converter:
+    title: Conversor de ebooks (Calibre)
+    description: Converte livros digitais (EPUB, MOBI, AZW3). Exige entrar com a conta Virki.
+    externalAccess: Exige entrar com a conta Virki. O conversor ainda não está disponível.
+    texts:
+      coming-soon: O conversor de ebooks ainda não está disponível. Você já está conectado com a sua conta Virki e será avisado aqui quando ele chegar.
   ping:
     title: Ping
     description: Faça ping em um conjunto de nomes de host, IPs, CIDR ou intervalos de IP.
@@ -15720,3 +15726,13 @@ siteFooter:
   source: Código-fonte
   licenses: Licenças e créditos
   credits: 'Construído sobre:'
+virkiAuth:
+  checking: Verificando o seu acesso...
+  lockedTitle: Esta ferramenta exige a sua conta Virki
+  lockedBody: Entre com o Virki para usar. As outras ferramentas continuam abertas, sem conta.
+  signIn: Entrar com Virki
+  unavailableTitle: Não foi possível verificar o acesso
+  unavailable: O login está indisponível agora. Tente de novo em instantes.
+  retry: Tentar de novo
+  denied: A sua conta Virki ainda não tem acesso a esta ferramenta. Peça a liberação ao administrador.
+  failed: Não foi possível entrar. Tente de novo.
