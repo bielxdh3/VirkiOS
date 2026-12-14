@@ -158,6 +158,19 @@ if start --network "$net" -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
     code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port$p")
     [ "$code" = 404 ] && pass "$p is not public" || fail "$p answered $code"
   done
+  echo "== sign-in routes under BASE_URL=/util/"
+  if start --network "$net" -e BASE_URL=/util/ -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0; then
+    body=$(curl -s --max-time 10 "http://127.0.0.1:$port/util/auth/session")
+    printf '%s' "$body" | grep -q '"path":"/auth/session"' && pass "prefixed auth routes reach the auth service without the deployment prefix" || fail "prefixed auth route fell through or kept its prefix: $body"
+    for p in /util/auth/verify /util/auth/health; do
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port$p")
+      [ "$code" = 404 ] && pass "$p is not public" || fail "$p answered $code"
+    done
+    body=$(curl -s --max-time 10 -H 'Cookie: ok=1' "http://127.0.0.1:$port/util/api/v1/private/ebooks/convert")
+    printf '%s' "$body" | grep -q '"subject":"stub-user"' && pass "private API auth still works below BASE_URL" || fail "prefixed private route failed: $body"
+  else
+    fail "subpath gate container did not start"
+  fi
   docker rm -f "virki-stub-virki-auth-$$" >/dev/null 2>&1
   sleep 1
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -H 'Cookie: ok=1' "http://127.0.0.1:$port/api/v1/private/ebooks/convert")

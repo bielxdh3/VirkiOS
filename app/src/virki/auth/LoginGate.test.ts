@@ -8,7 +8,8 @@ import en from '../../../locales/en.yml';
 import pt from '../../../locales/pt.yml';
 import LoginGate from './LoginGate.vue';
 
-vi.mock('@/utils/base-url', () => ({ appBaseUrl: '/' }));
+const baseUrl = vi.hoisted(() => ({ value: '/' }));
+vi.mock('@/utils/base-url', () => ({ get appBaseUrl() { return baseUrl.value; } }));
 
 let calls = 0;
 const sessionAnswer = (status: number, body: unknown = { signedIn: false }) => {
@@ -27,7 +28,10 @@ async function render(locale: 'pt' | 'en', path = '/ebook-converter') {
   return wrapper;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  baseUrl.value = '/';
+});
 
 describe('LoginGate', () => {
   it.each([['pt', 'Entrar com Virki'], ['en', 'Sign in with Virki']] as const)('locks the tool for an anonymous visitor in %s and offers a sign-in form', async (locale, label) => {
@@ -40,6 +44,15 @@ describe('LoginGate', () => {
     expect(form.attributes('action')).toBe('/auth/login');
     expect((form.get('input[name="return_to"]').element as HTMLInputElement).value).toBe('/ebook-converter');
     expect(wrapper.text()).not.toContain('virkiAuth.');
+  });
+
+  it('returns to the tool under a non-root deployment base after sign-in', async () => {
+    baseUrl.value = '/util/';
+    sessionAnswer(200, { signedIn: false });
+    const wrapper = await render('en');
+    const form = wrapper.get('form[data-test="login-form"]');
+    expect(form.attributes('action')).toBe('/util/auth/login');
+    expect((form.get('input[name="return_to"]').element as HTMLInputElement).value).toBe('/util/ebook-converter');
   });
 
   it('shows the tool only for a signed-in visitor', async () => {

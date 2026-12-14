@@ -10,7 +10,7 @@ const { t } = useI18n();
 const route = useRoute();
 const { state, refresh } = useVirkiSession();
 const loginAction = `${appBaseUrl}auth/login`;
-const returnTo = computed(() => route.path);
+const returnTo = computed(() => `${appBaseUrl}${route.path.replace(/^\/+/, '')}`);
 const refusal = computed(() => (route.query.login === 'denied' ? 'denied' : route.query.login === 'failed' ? 'failed' : null));
 
 onMounted(refresh);
@@ -59,7 +59,7 @@ onMounted(refresh);
   padding: 0 20px;
   font: inherit;
   font-weight: 600;
-  color: #0e0f14;
+  color: var(--vk-brand-on);
   background: var(--vk-brand);
   border: 0;
   border-radius: 10px;
