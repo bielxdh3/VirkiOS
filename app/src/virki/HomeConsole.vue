@@ -89,13 +89,17 @@ function getSeenRandomToolPaths(): string[] {
 
 function rollRandomTool() {
   const eligible = toolStore.tools.filter((tool) => !tool.requiresLogin || session.state.value === 'signedIn');
-  if (!eligible.length) return;
+  if (!eligible.length) {
+    return;
+  }
 
   const eligiblePaths = new Set(eligible.map(({ path }) => path));
   const seen = new Set(getSeenRandomToolPaths().filter((path) => eligiblePaths.has(path)));
   const unseen = eligible.filter((tool) => !seen.has(tool.path));
   const pool = unseen.length ? unseen : eligible;
-  if (!unseen.length) seen.clear();
+  if (!unseen.length) {
+    seen.clear();
+  }
 
   const index = Math.min(pool.length - 1, Math.floor(Math.random() * pool.length));
   const next = pool[index];
@@ -108,7 +112,9 @@ function rollRandomTool() {
   }
 
   isDiceRolling.value = true;
-  if (diceAnimationTimer) clearTimeout(diceAnimationTimer);
+  if (diceAnimationTimer) {
+    clearTimeout(diceAnimationTimer);
+  }
   diceAnimationTimer = setTimeout(() => {
     isDiceRolling.value = false;
   }, 480);
@@ -122,7 +128,9 @@ onMounted(() => {
   });
 });
 onBeforeUnmount(() => {
-  if (diceAnimationTimer) clearTimeout(diceAnimationTimer);
+  if (diceAnimationTimer) {
+    clearTimeout(diceAnimationTimer);
+  }
 });
 
 function onKeydown(e: KeyboardEvent) {

@@ -50,8 +50,12 @@ for (const group of synonymGroups) {
 
 function editDistance(left: string, right: string): number {
   const matrix = Array.from({ length: left.length + 1 }, () => Array<number>(right.length + 1).fill(0));
-  for (let i = 0; i <= left.length; i++) matrix[i][0] = i;
-  for (let j = 0; j <= right.length; j++) matrix[0][j] = j;
+  for (let i = 0; i <= left.length; i++) {
+    matrix[i][0] = i;
+  }
+  for (let j = 0; j <= right.length; j++) {
+    matrix[0][j] = j;
+  }
 
   for (let i = 1; i <= left.length; i++) {
     for (let j = 1; j <= right.length; j++) {
@@ -71,9 +75,15 @@ function editDistance(left: string, right: string): number {
 }
 
 function tokenMatchScore(queryToken: string, candidate: string): number {
-  if (queryToken === candidate) return 1;
-  if (queryToken.length >= 3 && candidate.startsWith(queryToken)) return 0.78;
-  if (candidate.length >= 3 && queryToken.startsWith(candidate)) return 0.65;
+  if (queryToken === candidate) {
+    return 1;
+  }
+  if (queryToken.length >= 3 && candidate.startsWith(queryToken)) {
+    return 0.78;
+  }
+  if (candidate.length >= 3 && queryToken.startsWith(candidate)) {
+    return 0.65;
+  }
 
   const distance = editDistance(queryToken, candidate);
   const maxDistance = queryToken.length >= 8 ? 2 : queryToken.length >= 4 ? 2 : 0;
@@ -97,7 +107,9 @@ function fieldTokens(tool: SearchableTool): { tokens: string[]; phrase: string; 
 export function searchToolsByIntent<T extends SearchableTool>(query: string, tools: T[]): T[] {
   const normalizedQuery = normalize(query).trim();
   const queryTokens = [...new Set(tokenize(query).filter((token) => !stopWords.has(token)))];
-  if (!normalizedQuery || queryTokens.length === 0) return [];
+  if (!normalizedQuery || queryTokens.length === 0) {
+    return [];
+  }
 
   return tools
     .map((tool, index) => {
@@ -114,12 +126,16 @@ export function searchToolsByIntent<T extends SearchableTool>(query: string, too
             }
           }
         }
-        if (best === 0) return { tool, index, score: 0 };
+        if (best === 0) {
+          return { tool, index, score: 0 };
+        }
         score += best;
       }
 
       for (const field of fields) {
-        if (field.phrase.includes(normalizedQuery)) score += field.weight * 2;
+        if (field.phrase.includes(normalizedQuery)) {
+          score += field.weight * 2;
+        }
       }
 
       return { tool, index, score };

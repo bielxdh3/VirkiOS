@@ -43,11 +43,15 @@ export function hasAnalyticsOptOut(signals: PrivacySignals = currentPrivacySigna
 
 function resolvePath(id: string, tools: ToolPath[]): string | undefined {
   const normalizedId = id.trim().replace(/\/+$/, '');
-  if (!normalizedId) return undefined;
+  if (!normalizedId) {
+    return undefined;
+  }
   const withoutLeadingSlash = normalizedId.replace(/^\/+/, '');
   const exact = tools.find((tool) => tool.path.replace(/\/+$/, '') === normalizedId
     || tool.path.replace(/^\/+/, '').replace(/\/+$/, '') === withoutLeadingSlash);
-  if (exact) return exact.path;
+  if (exact) {
+    return exact.path;
+  }
 
   const suffixMatches = tools.filter((tool) => tool.path.split('/').filter(Boolean).at(-1) === withoutLeadingSlash);
   return suffixMatches.length === 1 ? suffixMatches[0].path : undefined;
@@ -62,8 +66,12 @@ function fallbackPaths(tools: ToolPath[], limit: number): string[] {
 }
 
 function topToolIds(body: unknown): string[] {
-  if (Array.isArray(body)) return body.map(readToolId).filter((id): id is string => Boolean(id));
-  if (typeof body !== 'object' || body === null) return [];
+  if (Array.isArray(body)) {
+    return body.map(readToolId).filter((id): id is string => Boolean(id));
+  }
+  if (typeof body !== 'object' || body === null) {
+    return [];
+  }
 
   const record = body as Record<string, unknown>;
   const rows = [record.tools, record.top, record.items, record.results].find(Array.isArray);
@@ -71,11 +79,17 @@ function topToolIds(body: unknown): string[] {
 }
 
 function readToolId(value: unknown): string | undefined {
-  if (typeof value === 'string') return value;
-  if (typeof value !== 'object' || value === null) return undefined;
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
   const row = value as Record<string, unknown>;
   for (const key of ['toolId', 'tool_id', 'id', 'path']) {
-    if (typeof row[key] === 'string') return row[key] as string;
+    if (typeof row[key] === 'string') {
+      return row[key] as string;
+    }
   }
 }
 
@@ -86,7 +100,9 @@ export async function fetchMostUsedToolPaths(
   limit = MOST_USED_LIMIT,
 ): Promise<string[]> {
   const fallback = fallbackPaths(tools, limit);
-  if (hasAnalyticsOptOut(signals)) return fallback;
+  if (hasAnalyticsOptOut(signals)) {
+    return fallback;
+  }
 
   try {
     const response = await fetcher(`/api/v1/stats/top?limit=${limit}`, {
@@ -95,7 +111,9 @@ export async function fetchMostUsedToolPaths(
       referrerPolicy: 'no-referrer',
       headers: { accept: 'application/json' },
     });
-    if (!response.ok) return fallback;
+    if (!response.ok) {
+      return fallback;
+    }
 
     const paths = topToolIds(await response.json())
       .map((id) => resolvePath(id, tools))
@@ -112,7 +130,9 @@ export async function reportToolOpen(
   fetcher: typeof fetch = fetch,
   signals: PrivacySignals = currentPrivacySignals(),
 ): Promise<void> {
-  if (hasAnalyticsOptOut(signals)) return;
+  if (hasAnalyticsOptOut(signals)) {
+    return;
+  }
 
   try {
     await fetcher('/api/v1/stats/tool-open', {

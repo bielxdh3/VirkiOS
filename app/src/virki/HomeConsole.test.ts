@@ -22,7 +22,7 @@ vi.mock('./recent.store', () => ({ useRecentTools: () => reactive({
   recentTools: computed(() => recent.value),
   clearRecent: () => { recent.value = []; },
 }) }));
-vi.mock('@/virki/auth/session', () => ({ useVirkiSession: () => ({ state: ref('anonymous'), refresh: vi.fn() }) }));
+vi.mock('@/virki/auth/session', () => ({ useVirkiSession: () => ({ state: ref('anonymous'), refresh: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) }) }));
 
 import HomeConsole from './HomeConsole.vue';
 
@@ -83,7 +83,9 @@ describe('HomeConsole', () => {
     const button = w.find('[data-test="random-tool"]');
     try {
       expect(button.exists()).toBe(true);
-      if (!button.exists()) return;
+      if (!button.exists()) {
+        return;
+      }
       await button.trigger('click');
       await button.trigger('click');
       await button.trigger('click');
