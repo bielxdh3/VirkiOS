@@ -79,6 +79,10 @@ jobs:
         run: node --test scripts/deploy/test/*.test.mjs
         working-directory: .
 
+      - name: Dependency map generator tests
+        run: node --test scripts/deps/test/*.test.mjs
+        working-directory: .
+
       - name: Compose config test
         run: python3 scripts/test_compose_config.py
         working-directory: .
