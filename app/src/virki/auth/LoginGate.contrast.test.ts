@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+const { readFileSync } = globalThis.process.getBuiltinModule('node:fs');
 const component = readFileSync(new URL('./LoginGate.vue', import.meta.url), 'utf8');
 const tokens = readFileSync(new URL('../tokens.css', import.meta.url), 'utf8');
 
