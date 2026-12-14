@@ -22,6 +22,7 @@ home:
     downloadAll: "Baixar todas as ferramentas ({count})"
     shortcutSearch: "buscar"
     shortcutCategories: "filtrar categoria"
+    mostUsedTitle: "Mais usadas por todos"
   categories:
     newestTools: Novas ferramentas
     favoriteTools: Suas ferramentas favoritas

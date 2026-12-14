@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -38,6 +38,10 @@ describe('HomeConsole', () => {
   beforeEach(() => {
     recent.value = [];
     sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('searches and opens the first result on Enter', async () => {
@@ -115,6 +119,21 @@ describe('HomeConsole', () => {
     expect(w.text()).toContain('PDF merge');
     await w.find('[data-test="clear-recents"]').trigger('click');
     expect(recent.value).toEqual([]);
+  });
+
+  it('renders the most-used tools returned by the stats API', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue({
+      ok: true,
+      json: async () => ({ tools: [{ toolId: '/image-compress', opens: 18 }] }),
+    } as Response);
+    vi.stubGlobal('fetch', fetcher);
+    const { w } = await render('en');
+
+    await vi.waitFor(() => expect(w.find('[data-test="most-used"]').text()).toContain('Image compression'));
+    expect(fetcher).toHaveBeenCalledWith('/api/v1/stats/top?limit=8', expect.objectContaining({
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    }));
   });
 
   it('"/" focuses the field and lists categories; Enter opens /c/<id>', async () => {

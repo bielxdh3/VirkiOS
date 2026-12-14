@@ -8,6 +8,7 @@ import { CATEGORIES, type CategoryId, categoryById, classifyTool } from './taxon
 import { useTaxonomyLabels } from './taxonomy-labels';
 import { useRecentTools } from './recent.store';
 import { searchToolsByIntent } from './search-intents';
+import { fetchMostUsedToolPaths } from './tool-stats';
 import { useToolStore } from '@/tools/tools.store';
 import { showcaseApps } from '@/external-tools';
 import IconExternalLink from '~icons/tabler/external-link';
@@ -33,6 +34,10 @@ const recentStore = useRecentTools();
 const session = useVirkiSession();
 const recentTools = computed(() => recentStore.recentTools);
 const favoriteTools = computed(() => toolStore.favoriteTools.slice(0, 6));
+const mostUsedPaths = ref<string[]>([]);
+const mostUsedTools = computed(() => mostUsedPaths.value
+  .map((path) => toolStore.tools.find((tool) => tool.path === path))
+  .filter((tool): tool is (typeof toolStore.tools)[number] => Boolean(tool)));
 const isDiceRolling = ref(false);
 const seenRandomToolsKey = 'virkiDiscoverySeenRandomTools';
 let diceAnimationTimer: ReturnType<typeof setTimeout> | undefined;
@@ -112,6 +117,9 @@ function rollRandomTool() {
 
 onMounted(() => {
   void session.refresh();
+  void fetchMostUsedToolPaths(toolStore.tools).then((paths) => {
+    mostUsedPaths.value = paths;
+  });
 });
 onBeforeUnmount(() => {
   if (diceAnimationTimer) clearTimeout(diceAnimationTimer);
@@ -281,6 +289,19 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
     </div>
     <p v-else class="empty">{{ t('home.discovery.emptyRecent') }}</p>
 
+    <section v-if="mostUsedTools.length" class="most-used" data-test="most-used">
+      <h2>{{ t('home.discovery.mostUsedTitle') }}</h2>
+      <div class="most-used-list">
+        <router-link v-for="tool in mostUsedTools" :key="tool.path" :to="tool.path" class="card">
+          <CategoryIcon :category="classifyTool(tool).category" :size="30" solid />
+          <div class="card-text">
+            <div class="card-name">{{ tool.name }}</div>
+            <div class="card-sub">{{ subOf(tool) }}</div>
+          </div>
+        </router-link>
+      </div>
+    </section>
+
     <template v-if="showcaseApps.length">
       <h2>{{ t('home.discovery.showcaseTitle') }}</h2>
       <div class="showcase">
@@ -346,6 +367,9 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .clear-recent-button { border: 0; padding: 7px 10px; border-radius: 8px; background: transparent; color: var(--vk-text-2); font: inherit; font-size: 13px; cursor: pointer; }
 .clear-recent-button:hover { color: var(--vk-text); background: var(--vk-surface-active); }
 .clear-recent-button:focus-visible { outline: 3px solid color-mix(in srgb, var(--vk-brand) 65%, transparent); outline-offset: 2px; }
+.most-used { margin-top: 32px; }
+.most-used h2 { margin-top: 0; }
+.most-used-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .shortcuts { display: flex; gap: 20px; margin-top: 32px; font-size: 12px; color: var(--vk-text-2); }
 .shortcuts kbd { margin-right: 6px; }
 @media (max-width: 600px) { .chip, .shortcuts { display: none; } input { font-size: 16px; } }

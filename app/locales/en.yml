@@ -104,6 +104,7 @@ home:
     downloadAll: "Download all tools ({count})"
     shortcutSearch: "search"
     shortcutCategories: "filter categories"
+    mostUsedTitle: "Most used by people"
   categories:
     newestTools: Newest tools
     favoriteTools: Your favorite tools
