@@ -43,6 +43,10 @@ jobs:
         run: python3 scripts/check-dockerfile-digests.py
         working-directory: .
 
+      - name: Portal image security headers
+        run: sh scripts/test-portal-image-headers.sh
+        working-directory: .
+
       - name: Install
         run: pnpm install --frozen-lockfile
 
