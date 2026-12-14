@@ -63,3 +63,17 @@ test('production env example lists the variables and no secrets', () => {
   for (const name of ['VIRKI_PORT', 'VIRKI_TRUSTED_PROXY_CIDR', 'VIRKIOS_AUTOMATED_DEPLOY_ENABLED', 'GHCR_READ_TOKEN']) assert.ok(text.includes(name), name);
   assert.doesNotMatch(text, /ghp_[A-Za-z0-9]{10}|github_pat_|eyJ[A-Za-z0-9]{20}/);
 });
+
+test('the hardened agent unit can write everywhere the env example tells it to', () => {
+  const service = read('deploy/systemd/virkios-agent.service');
+  const env = read('deploy/env.production.example');
+  const writable = (service.match(/^ReadWritePaths=(.*)$/m)?.[1] ?? '').split(/\s+/);
+  const backupCommand = env.match(/^VIRKIOS_BACKUP_COMMAND=(.*)$/m)?.[1] ?? '';
+  const backupFile = backupCommand.match(/(\/var\/backups\/[^\s]+)/)?.[1];
+  assert.ok(backupFile, 'the example names a backup file');
+  assert.ok(writable.some((dir) => backupFile.startsWith(`${dir}/`)), `ReadWritePaths (${writable.join(' ')}) covers ${backupFile}`);
+  const stateDir = env.match(/^VIRKIOS_STATE_DIR=(.*)$/m)?.[1];
+  assert.ok(writable.includes(stateDir), 'the state directory is writable');
+  assert.ok(writable.includes('/srv/virkios'), 'the source checkout is writable');
+  assert.match(env, /^VIRKIOS_STACK_ENV_FILE=\/srv\/virkios\/\.env\.production$/m);
+});

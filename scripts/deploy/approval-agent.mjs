@@ -10,8 +10,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { envFileFor, validatePointer } from './lib/pointer.mjs';
 
+// The stack's own settings (VIRKIOS_STACK_ENV_FILE, for example /srv/virkios/.env.production) come first and the release
+// digests file last: with several --env-file flags the later file wins, so the approved digests can never be overridden.
 function composeArgs(env, envFile, ...rest) {
-  return ['compose', '-p', env.VIRKIOS_COMPOSE_PROJECT || 'virkios', '-f', env.VIRKIOS_COMPOSE_FILE, '--env-file', envFile, ...rest];
+  const files = [env.VIRKIOS_STACK_ENV_FILE, envFile].filter(Boolean).flatMap((file) => ['--env-file', file]);
+  return ['compose', '-p', env.VIRKIOS_COMPOSE_PROJECT || 'virkios', '-f', env.VIRKIOS_COMPOSE_FILE, ...files, ...rest];
 }
 
 export async function runAgent({ env, deps }) {
@@ -62,6 +65,10 @@ export async function runAgent({ env, deps }) {
   } catch (error) {
     let rolledBack = false;
     if (previousEnv) {
+      // The sub-app nginx configs are mounted from the checkout, so it goes back to the previous commit first.
+      if (env.VIRKIOS_SOURCE_DIR && state.deployed?.sha) {
+        await run('git', ['-C', env.VIRKIOS_SOURCE_DIR, 'checkout', '--quiet', '--detach', state.deployed.sha]);
+      }
       const back = await run('docker', composeArgs(env, previousEnv, 'up', '-d', '--wait', '--wait-timeout', '300', '--remove-orphans'));
       rolledBack = back.code === 0;
     }

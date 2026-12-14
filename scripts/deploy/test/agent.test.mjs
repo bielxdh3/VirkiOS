@@ -126,3 +126,36 @@ test('marks the attempt in the state before any command runs', async () => {
   await runAgent({ env: h.env, deps: h.deps });
   assert.equal(h.writes[0].attempted.sha, sha);
 });
+
+test('a rollback also moves the host checkout back to the previous commit before compose up', async () => {
+  const previous = harness();
+  await runAgent({ env: previous.env, deps: previous.deps });
+  const newer = 'c'.repeat(40);
+  const h = harness({ pointer: pointerFor(newer, 3), state: previous.state(), healthFails: true });
+  await runAgent({ env: h.env, deps: h.deps });
+  const lines = h.commands.map((c) => (c.command === 'backup' ? 'backup' : `${c.command} ${c.args.join(' ')}`));
+  const rollbackUp = lines.findLastIndex((line) => /docker compose .* up /.test(line));
+  const restore = lines.findLastIndex((line) => line.startsWith(`git -C /srv/virkios checkout --quiet --detach ${sha}`));
+  assert.ok(restore > -1, 'the checkout returns to the previous commit');
+  assert.ok(restore < rollbackUp, 'before the rollback compose up');
+  const forward = lines.findIndex((line) => line.startsWith(`git -C /srv/virkios checkout --quiet --detach ${newer}`));
+  assert.ok(forward > -1 && forward < restore, 'it had moved to the new commit first');
+});
+
+test('the stack env file and the release digests both reach docker compose, digests last so they win', async () => {
+  const h = harness({ env: { VIRKIOS_STACK_ENV_FILE: '/srv/virkios/.env.production' } });
+  await runAgent({ env: h.env, deps: h.deps });
+  const composeCalls = h.commands.filter((c) => c.command === 'docker' && c.args[0] === 'compose');
+  assert.ok(composeCalls.length >= 2);
+  for (const call of composeCalls) {
+    const files = call.args.flatMap((arg, i) => (arg === '--env-file' ? [call.args[i + 1]] : []));
+    assert.deepEqual(files, ['/srv/virkios/.env.production', `/state/${sha}.env`]);
+  }
+});
+
+test('without a stack env file only the digests file is passed', async () => {
+  const h = harness();
+  await runAgent({ env: h.env, deps: h.deps });
+  const call = h.commands.find((c) => c.command === 'docker' && c.args[0] === 'compose');
+  assert.equal(call.args.filter((arg) => arg === '--env-file').length, 1);
+});
