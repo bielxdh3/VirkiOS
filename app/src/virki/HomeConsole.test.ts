@@ -34,6 +34,7 @@ async function render(locale = 'pt') {
 describe('HomeConsole', () => {
   beforeEach(() => {
     recent.value = [];
+    sessionStorage.clear();
   });
 
   it('searches and opens the first result on Enter', async () => {

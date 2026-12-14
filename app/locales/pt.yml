@@ -13,6 +13,7 @@ home:
     searchPlaceholder: "Ex.: juntar PDF ou deixar foto menor"
     noResults: "Nenhuma ferramenta encontrada para essa busca."
     searchHint: "Descreva a tarefa, como juntar um PDF ou reduzir uma imagem."
+    randomTools: "Ferramentas aleatórias"
   categories:
     newestTools: Novas ferramentas
     favoriteTools: Suas ferramentas favoritas

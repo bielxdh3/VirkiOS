@@ -95,6 +95,7 @@ home:
     searchPlaceholder: "Try “merge a PDF” or “shrink an image”"
     noResults: "No tools matched that search."
     searchHint: "Describe the task, such as merging a PDF or shrinking an image."
+    randomTools: "Random tools"
   categories:
     newestTools: Newest tools
     favoriteTools: Your favorite tools

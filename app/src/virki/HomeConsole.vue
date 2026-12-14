@@ -11,8 +11,10 @@ import { searchToolsByIntent } from './search-intents';
 import { useToolStore } from '@/tools/tools.store';
 import { showcaseApps } from '@/external-tools';
 import IconExternalLink from '~icons/tabler/external-link';
+import IconDice from '~icons/tabler/dice-5';
 import { useI18n } from 'vue-i18n';
-import { shallowRef } from 'vue';
+import { onBeforeUnmount, onMounted, shallowRef } from 'vue';
+import { useVirkiSession } from '@/virki/auth/session';
 import enMessages from '../../locales/en.yml';
 
 type ToolLocalePhrases = { title?: string; description?: string };
@@ -28,8 +30,12 @@ const { t } = useI18n({ useScope: 'global' });
 const router = useRouter();
 const toolStore = useToolStore();
 const recentStore = useRecentTools();
+const session = useVirkiSession();
 const recentTools = computed(() => recentStore.recentTools);
 const favoriteTools = computed(() => toolStore.favoriteTools.slice(0, 6));
+const isDiceRolling = ref(false);
+const seenRandomToolsKey = 'virkiDiscoverySeenRandomTools';
+let diceAnimationTimer: ReturnType<typeof setTimeout> | undefined;
 
 const query = ref('');
 const activeIndex = ref(0);
@@ -65,6 +71,51 @@ watch(query, () => {
 function open(path: string) {
   router.push(path);
 }
+
+function getSeenRandomToolPaths(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(seenRandomToolsKey) ?? '[]');
+    return Array.isArray(parsed) ? parsed.filter((path): path is string => typeof path === 'string') : [];
+  }
+  catch {
+    return [];
+  }
+}
+
+function rollRandomTool() {
+  const eligible = toolStore.tools.filter((tool) => !tool.requiresLogin || session.state.value === 'signedIn');
+  if (!eligible.length) return;
+
+  const eligiblePaths = new Set(eligible.map(({ path }) => path));
+  const seen = new Set(getSeenRandomToolPaths().filter((path) => eligiblePaths.has(path)));
+  const unseen = eligible.filter((tool) => !seen.has(tool.path));
+  const pool = unseen.length ? unseen : eligible;
+  if (!unseen.length) seen.clear();
+
+  const index = Math.min(pool.length - 1, Math.floor(Math.random() * pool.length));
+  const next = pool[index];
+  seen.add(next.path);
+  try {
+    sessionStorage.setItem(seenRandomToolsKey, JSON.stringify([...seen]));
+  }
+  catch {
+    // Random selection still works when this browser blocks session storage.
+  }
+
+  isDiceRolling.value = true;
+  if (diceAnimationTimer) clearTimeout(diceAnimationTimer);
+  diceAnimationTimer = setTimeout(() => {
+    isDiceRolling.value = false;
+  }, 480);
+  router.push(next.path);
+}
+
+onMounted(() => {
+  void session.refresh();
+});
+onBeforeUnmount(() => {
+  if (diceAnimationTimer) clearTimeout(diceAnimationTimer);
+});
 
 function onKeydown(e: KeyboardEvent) {
   const count = results.value.length;
@@ -169,6 +220,20 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
       <span>{{ t('home.discovery.searchHint') }}</span>
     </p>
 
+    <div class="discovery-actions">
+      <button
+        type="button"
+        class="dice-button"
+        :class="{ rolling: isDiceRolling }"
+        :aria-label="t('home.discovery.randomTools')"
+        data-test="random-tool"
+        @click="rollRandomTool"
+      >
+        <IconDice class="dice-icon" aria-hidden="true" />
+        <span>{{ t('home.discovery.randomTools') }}</span>
+      </button>
+    </div>
+
     <template v-if="favoriteTools.length">
       <h2>Favoritas</h2>
       <div class="favorites">
@@ -253,6 +318,14 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .card-sub { font-size: 12px; color: var(--vk-text-2); }
 .empty { color: var(--vk-text-2); }
 .search-empty { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px; }
+.discovery-actions { display: flex; gap: 10px; margin-top: 14px; }
+.dice-button { display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1px solid var(--vk-border); border-radius: 11px; color: var(--vk-text); background: var(--vk-surface); font: inherit; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.dice-button:hover { background: var(--vk-surface-active); border-color: var(--vk-brand); transform: translateY(-1px); }
+.dice-button:focus-visible { outline: 3px solid color-mix(in srgb, var(--vk-brand) 65%, transparent); outline-offset: 2px; }
+.dice-icon { width: 20px; height: 20px; color: var(--vk-brand); }
+.dice-button.rolling .dice-icon { animation: dice-roll 480ms cubic-bezier(.2,.8,.25,1); }
+@keyframes dice-roll { 0% { transform: rotate(0) scale(1); } 42% { transform: rotate(135deg) scale(1.22); } 72% { transform: rotate(285deg) scale(.94); } 100% { transform: rotate(360deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .dice-button { transition: none; } .dice-button.rolling .dice-icon { animation: none; } }
 .showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .showcase-card { border: 1px dashed var(--vk-border); }
 .showcase-card .card-sub { white-space: normal; }
