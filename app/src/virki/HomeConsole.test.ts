@@ -18,7 +18,10 @@ const favorites = { value: [] as typeof tools };
 
 vi.mock('@/tools/tools.store', () => ({ useToolStore: () => ({ tools, favoriteTools: favorites.value }) }));
 vi.mock('@/external-tools', () => ({ showcaseApps: [{ name: 'CyberChef', description: 'Receitas de dados', url: '/cyberchef/' }] }));
-vi.mock('./recent.store', () => ({ useRecentTools: () => reactive({ recentTools: computed(() => recent.value) }) }));
+vi.mock('./recent.store', () => ({ useRecentTools: () => reactive({
+  recentTools: computed(() => recent.value),
+  clearRecent: () => { recent.value = []; },
+}) }));
 vi.mock('@/virki/auth/session', () => ({ useVirkiSession: () => ({ state: ref('anonymous'), refresh: vi.fn() }) }));
 
 import HomeConsole from './HomeConsole.vue';
@@ -110,6 +113,8 @@ describe('HomeConsole', () => {
     expect(w.text()).toContain('Most used by people');
     expect(w.find('[data-test="clear-recents"]').exists()).toBe(true);
     expect(w.text()).toContain('PDF merge');
+    await w.find('[data-test="clear-recents"]').trigger('click');
+    expect(recent.value).toEqual([]);
   });
 
   it('"/" focuses the field and lists categories; Enter opens /c/<id>', async () => {

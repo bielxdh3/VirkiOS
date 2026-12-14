@@ -163,7 +163,7 @@ const groups = computed(() => {
     }
     map.set(category, list);
   }
-  return [...map.entries()].slice(0, 3).flatMap(([id, items]) => {
+  return [...map.entries()].flatMap(([id, items]) => {
     return [{ category: categoryById(id as CategoryId), items }];
   });
 });
@@ -235,7 +235,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
     </div>
 
     <template v-if="favoriteTools.length">
-      <h2>Favoritas</h2>
+      <h2>{{ t('home.discovery.favoritesTitle') }}</h2>
       <div class="favorites">
         <router-link v-for="tool in favoriteTools" :key="tool.path" :to="tool.path" class="card">
           <CategoryIcon :category="classifyTool(tool).category" :size="30" solid />
@@ -247,8 +247,19 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
       </div>
     </template>
 
-    <h2>Recentes</h2>
-    <div v-if="groups.length" class="groups">
+    <div class="section-heading">
+      <h2>{{ t('home.discovery.recentTitle') }}</h2>
+      <button
+        v-if="recentTools.length"
+        type="button"
+        class="clear-recent-button"
+        data-test="clear-recents"
+        @click="recentStore.clearRecent()"
+      >
+        {{ t('home.discovery.clearRecent') }}
+      </button>
+    </div>
+    <div v-if="groups.length" class="groups" data-test="recent-tools">
       <section
         v-for="g in groups"
         :key="g.category.id"
@@ -268,10 +279,10 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         </router-link>
       </section>
     </div>
-    <p v-else class="empty">Comece pela busca acima</p>
+    <p v-else class="empty">{{ t('home.discovery.emptyRecent') }}</p>
 
     <template v-if="showcaseApps.length">
-      <h2>Outras ferramentas legais</h2>
+      <h2>{{ t('home.discovery.showcaseTitle') }}</h2>
       <div class="showcase">
         <a v-for="app in showcaseApps" :key="app.url" :href="app.url" class="card showcase-card">
           <span class="showcase-icon"><IconExternalLink /></span>
@@ -283,11 +294,11 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
       </div>
     </template>
 
-    <DownloadButton :label="`Baixar todas as ferramentas (${nativeCount})`" :tools="toolStore.tools" zip-name="virki-os-ferramentas.zip" />
+    <DownloadButton :label="t('home.discovery.downloadAll', { count: nativeCount })" :tools="toolStore.tools" zip-name="virki-os-ferramentas.zip" />
 
     <div class="shortcuts">
-      <span><kbd>Ctrl K</kbd> buscar</span>
-      <span><kbd>/</kbd> filtrar categoria</span>
+      <span><kbd>Ctrl K</kbd> {{ t('home.discovery.shortcutSearch') }}</span>
+      <span><kbd>/</kbd> {{ t('home.discovery.shortcutCategories') }}</span>
     </div>
   </div>
 </template>
@@ -330,6 +341,11 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .showcase-card { border: 1px dashed var(--vk-border); }
 .showcase-card .card-sub { white-space: normal; }
 .showcase-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--vk-brand); background: color-mix(in srgb, var(--vk-brand) 16%, transparent); }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 12px; }
+.section-heading h2 { margin: 0; }
+.clear-recent-button { border: 0; padding: 7px 10px; border-radius: 8px; background: transparent; color: var(--vk-text-2); font: inherit; font-size: 13px; cursor: pointer; }
+.clear-recent-button:hover { color: var(--vk-text); background: var(--vk-surface-active); }
+.clear-recent-button:focus-visible { outline: 3px solid color-mix(in srgb, var(--vk-brand) 65%, transparent); outline-offset: 2px; }
 .shortcuts { display: flex; gap: 20px; margin-top: 32px; font-size: 12px; color: var(--vk-text-2); }
 .shortcuts kbd { margin-right: 6px; }
 @media (max-width: 600px) { .chip, .shortcuts { display: none; } input { font-size: 16px; } }

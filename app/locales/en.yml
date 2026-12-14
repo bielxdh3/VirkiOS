@@ -96,6 +96,14 @@ home:
     noResults: "No tools matched that search."
     searchHint: "Describe the task, such as merging a PDF or shrinking an image."
     randomTools: "Random tools"
+    favoritesTitle: "Favorites"
+    recentTitle: "Recently used"
+    clearRecent: "Clear"
+    emptyRecent: "Start with the search above"
+    showcaseTitle: "More useful tools"
+    downloadAll: "Download all tools ({count})"
+    shortcutSearch: "search"
+    shortcutCategories: "filter categories"
   categories:
     newestTools: Newest tools
     favoriteTools: Your favorite tools
