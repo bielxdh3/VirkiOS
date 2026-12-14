@@ -73,7 +73,7 @@ Lido dos arquivos do repo; nada disso foi testado contra um scanner de seguranç
 | Pacotes do sistema atualizados no build | `apk upgrade --no-cache` nos Dockerfiles | Torna o build **menos** reproduzível (ver [licenças-terceiros.md](licencas-terceiros.md#3-versões-que-não-estão-fixadas)). |
 | Código fixado | SHAs, `--frozen-lockfile`, sha256 do `gs-worker.wasm` | Evita mudar o código sem um commit. |
 | Telemetria desligada por padrão | `app/src/config.ts` (`VITE_TRACKER_ENABLED` padrão `false`) | O tracker do Plausible só liga se a variável e o domínio forem definidos no build. |
-| Sem workflow de deploy | `.github/workflows/ci.yml` | O CI só faz typecheck, lint, testes e build. |
+| Nenhum deploy automático sem aprovação do dono | `.github/workflows/publish-images.yml`, `approve-release.yml` | O CI publica imagens só em `main`; quem aprova é o dono, por um workflow manual; a aplicação no servidor é feita por um agente no próprio servidor (seção 9). Nada chega ao servidor sozinho. |
 | CSP e cabeçalhos do navegador | `app/nginx.conf` | CSP (permissiva), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Permitted-Cross-Domain-Policies`, `Cross-Origin-Resource-Policy`, COOP e COEP, todos com `always`; testados em `scripts/test-nginx-config.sh`. |
 | HSTS só quando veio por HTTPS | `app/nginx.conf`, `docker-entrypoint.d/17-resolve-trusted-proxy.envsh` | Ver a seção 8. A origem continua HTTP. |
 | IP real do cliente | `app/nginx.conf` (`real_ip`), `apps/virki-api/src/server.mjs` | Só de um proxy confiável configurado (seção 8). |
@@ -106,7 +106,7 @@ O repo usa **merge commit** (sem squash), então cada PR mergeado é um único c
 Pontos específicos:
 
 - **Sub-apps (CyberChef, BentoPDF, OmniTools, whisper)**: o rollback é voltar o SHA anterior (`git revert` da troca de SHA). O SHA antigo continua no histórico do Dockerfile. Para uma emergência local: `docker compose build --build-arg <NOME_DO_SHA>=<sha anterior> <serviço>`, depois registrar o mesmo valor no Dockerfile.
-- **Imagens**: o repo **não publica imagens em registry**; não há tag de imagem para puxar. Se a imagem anterior ainda estiver no cache do Docker, dá para reutilizá-la com `docker tag`, mas o caminho confiável é reconstruir a partir do SHA.
+- **Imagens**: a partir da seção 9 o CI publica as imagens no GitHub Packages (GHCR), por digest, só em `main`. O rollback em produção volta para o ponteiro/digests anteriores (o agente faz isso sozinho quando uma versão nova falha). A frase seguinte vale para o ambiente local: Se a imagem anterior ainda estiver no cache do Docker, dá para reutilizá-la com `docker tag`, mas o caminho confiável é reconstruir a partir do SHA.
 - **Reprodutibilidade do rollback não é total**: `apk upgrade`, imagens base por tag e `resolve/main` do Hugging Face (ver [licenças-terceiros.md](licencas-terceiros.md#3-versões-que-não-estão-fixadas)) podem fazer a reconstrução diferir do que rodava antes. O código do upstream, esse sim, é idêntico.
 - **Parar tudo**: `docker compose down`. Os sub-apps não têm volumes nem estado: não há dados a restaurar. O estado do usuário (por exemplo o progresso do checklist) fica, em geral, no `localStorage` do navegador, não no servidor (não auditado ferramenta por ferramenta).
 
@@ -199,3 +199,39 @@ Os valores são para servir arquivos estáticos e proxy; o trabalho pesado roda 
 - `python3 scripts/test_compose_config.py`: limites, `VIRKI_WASM_ORIGIN` e variáveis de proxy no compose (não constrói nada).
 - `sh scripts/test-nginx-config.sh`: sobe só o nginx do portal com a configuração real e confere cabeçalhos, HSTS e IP real (precisa de Docker e da imagem `nginx/nginx-unprivileged:alpine`).
 - Os dois rodam no CI (`.github/workflows/ci.yml`). Não foram validados atrás de um túnel ou proxy real: isso só pode ser feito no deploy.
+
+## 9. Empacotamento, atualização automática, backup e monitoramento
+
+Segue o modelo do Virki (ponteiro de aprovação + agente puxador no servidor, sem SSH vindo do GitHub). **Nada disso faz deploy por si só**: o workflow de publicação só empurra imagens depois do merge em `main`, e o agente vem desligado.
+
+### 9.1 Imagens no GitHub Packages
+
+- `.github/workflows/publish-images.yml` constrói as seis imagens (`virkios-portal`, `-api`, `-bentopdf`, `-cyberchef`, `-omnitools`, `-whisper`) em `ghcr.io/bielxdh3/`. Em **pull request** só constrói (ensaio: sem login, sem push, sem atestado). Em `main` empurra com a tag `sha-<commit>`, gera o **atestado de proveniência** e guarda os digests no artefato `release-digests`.
+- O BentoPDF grava a origem pública no build: `WASM_ORIGIN` vem da variável do repositório `VIRKI_PUBLIC_ORIGIN` (padrão `https://util.biel.dev.br`). Se o domínio mudar, mudar a variável e publicar de novo.
+- Os pacotes devem ser **privados**; o servidor lê com um token só de leitura (abaixo).
+
+### 9.2 Compose de produção
+
+`docker-compose.prod.yml`: os mesmos seis serviços, mas só com `image: ...@sha256:<digest>` (variáveis `VIRKI_<SERVIÇO>_DIGEST`, obrigatórias; sem `build:`), healthcheck em todos, rotação de logs (`VIRKI_LOG_MAX_SIZE`, `VIRKI_LOG_MAX_FILE`, padrão 10m x 3) e limites de CPU/memória (seção 8.5). O `docker-compose.yml` de desenvolvimento também ganhou healthchecks e rotação de logs.
+
+### 9.3 Aprovar e aplicar
+
+1. Depois do merge, o workflow **Publish images** roda em `main`. O dono abre **Actions -> Approve release**, informa o `run_id` dessa execução e aprova (ambiente `production`, só o dono, só em `main`). O workflow confere que a execução é do commit atual, baixa os digests, **verifica o atestado de cada imagem** e grava o ponteiro `pointer.json` na branch `deploy-approval`.
+2. No servidor, o **agente** (`scripts/deploy/approval-agent.mjs`, timer do systemd a cada 5 minutos, com `flock`) lê o ponteiro, confere o formato (commit de 40 hex, só digests `sha256`), confere que o commit está em `main`, faz o backup da configuração, atualiza o checkout do repo para o commit aprovado (os `nginx.conf` dos sub-apps vêm dele), faz `docker login` (token pelo stdin), `compose pull`, `compose up -d --wait` e testa `/` e `/api/health`.
+3. Se algo falhar, o agente **volta para a versão anterior**, registra a falha e **não tenta de novo** o mesmo ponteiro. Uma tentativa que morreu no meio (estado `attempted`) **bloqueia** as próximas até um operador olhar e limpar `attempted` em `state.json`.
+4. Instalação (uma vez, no servidor Linux): usuário `virkios`; checkout em `/srv/virkios`; copiar `deploy/env.production.example` para `/etc/virkios/agent.env` (`chmod 600`) e preencher; `mkdir /var/lib/virkios /var/backups/virkios` (`chmod 700`, dono `virkios`; o serviço systemd só escreve nesses dois diretórios e em `/srv/virkios`, então os dois precisam existir); copiar `deploy/systemd/virkios-agent.{service,timer}` para `/etc/systemd/system/`; `systemctl enable --now virkios-agent.timer`. Começar com `VIRKIOS_AUTOMATED_DEPLOY_ENABLED=false`, rodar o agente à mão uma vez (ele deve recusar), e só então ligar.
+5. Tokens: `GHCR_READ_TOKEN` = PAT clássico **só** com `read:packages`; `GH_TOKEN` = token fino com Contents e Actions somente leitura. Ficam só em `/etc/virkios/agent.env`.
+
+### 9.4 Backup e restauração da configuração
+
+- O portal não guarda dados, então o que importa guardar é a **configuração do deploy**: `.env.production`, `docker-compose.prod.yml` e o `agent.env`. O que está no GitHub (código, imagens, ponteiro) já tem cópia.
+- `node scripts/deploy/backup-config.mjs backup /srv/virkios /var/backups/virkios/config-latest.vkbak .env.production docker-compose.prod.yml` cifra tudo com AES-256-GCM (chave derivada por scrypt). A senha vem de `VIRKIOS_BACKUP_PASSPHRASE_FILE` (arquivo `chmod 600`, mínimo 12 caracteres), nunca da linha de comando. O arquivo sai com permissão `600`; nada fica em texto claro.
+- Restaurar: `node scripts/deploy/backup-config.mjs restore <arquivo.vkbak> <pasta-destino>` (não sobrescreve sem `--force`; senha errada ou arquivo adulterado não escreve nada).
+- Guarde a **senha do backup fora do servidor** (gerenciador de senhas do dono) e copie o `.vkbak` para fora da máquina. Teste a restauração em uma pasta vazia depois da primeira cópia.
+- O agente roda o backup antes de cada deploy (`VIRKIOS_BACKUP_COMMAND`).
+
+### 9.5 Monitoramento (uptime)
+
+- Cada serviço tem healthcheck do Docker (`docker compose ps` mostra `healthy`).
+- Monitor externo (UptimeRobot, Uptime Kuma ou verificação de saúde da Cloudflare): `GET https://util.biel.dev.br/` (esperado 200) e `GET https://util.biel.dev.br/api/health` (esperado 200 com `{"status":"ok"}`), a cada 1 a 5 minutos, alerta depois de 2 falhas seguidas, para o e-mail ou Telegram do dono. Não use ferramentas de servidor (ping, portas) como verificação.
+- Logs: `docker compose logs virki-api` (JSON, seção 8.3) e `journalctl -u virkios-agent` para o agente.

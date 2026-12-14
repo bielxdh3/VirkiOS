@@ -15538,3 +15538,8 @@ vkGallery:
     visual: Visual
     dados: Data
     visualizador: Viewer
+siteFooter:
+  notice: 'Virki OS is free software (GPL-3.0) and includes components under AGPL-3.0. The corresponding source code, with our modifications, is available to everyone who uses this service:'
+  source: Source code
+  licenses: Licenses and credits
+  credits: 'Built on:'

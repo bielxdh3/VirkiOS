@@ -1,0 +1,111 @@
+# Production stack: the same six services as docker-compose.yml, but from the images published to GitHub
+# Packages, pinned by digest (VIRKI_<SERVICE>_DIGEST). Nothing is built on the server.
+# The host agent (scripts/deploy/approval-agent.mjs) writes the digests env file; see docs/operacao.md section 9.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${VIRKI_LOG_MAX_SIZE:-10m}
+    max-file: ${VIRKI_LOG_MAX_FILE:-3}
+
+x-static-health: &static-health
+  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+  interval: 15s
+  timeout: 5s
+  retries: 3
+  start_period: 10s
+
+services:
+  virki-os:
+    container_name: virki-os
+    image: ${VIRKI_IMAGE_REPO:-ghcr.io/bielxdh3}/virkios-portal@${VIRKI_PORTAL_DIGEST:?set VIRKI_PORTAL_DIGEST}
+    ports:
+      - "127.0.0.1:${VIRKI_PORT:-8473}:8080"
+    environment:
+      TRUSTED_PROXY_CIDR: ${VIRKI_TRUSTED_PROXY_CIDR:-}
+      TRUSTED_PROXY_HEADER: ${VIRKI_TRUSTED_PROXY_HEADER:-X-Forwarded-For}
+      HSTS_MAX_AGE: ${VIRKI_HSTS_MAX_AGE:-31536000}
+    volumes:
+      - ./apps:/etc/nginx/apps:ro
+    depends_on:
+      bentopdf: { condition: service_healthy }
+      cyberchef: { condition: service_healthy }
+      whisper: { condition: service_healthy }
+      omnitools: { condition: service_healthy }
+      virki-api: { condition: service_healthy }
+    mem_limit: ${VIRKI_OS_MEM_LIMIT:-512m}
+    cpus: ${VIRKI_OS_CPUS:-1.0}
+    healthcheck: *static-health
+    logging: *logging
+    restart: unless-stopped
+
+  virki-api:
+    image: ${VIRKI_IMAGE_REPO:-ghcr.io/bielxdh3}/virkios-api@${VIRKI_API_DIGEST:?set VIRKI_API_DIGEST}
+    expose:
+      - "3000"
+    environment:
+      PORT: "3000"
+      RATE_LIMIT_MAX: "120"
+      RATE_LIMIT_WINDOW_MS: "60000"
+      REQUEST_TIMEOUT_MS: "8000"
+      MAX_DOWNLOAD_BYTES: "20971520"
+      TRUSTED_PROXY: "1"
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_RAW
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${VIRKI_API_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_API_CPUS:-0.5}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging: *logging
+    restart: unless-stopped
+
+  bentopdf:
+    container_name: virki-bentopdf
+    image: ${VIRKI_IMAGE_REPO:-ghcr.io/bielxdh3}/virkios-bentopdf@${VIRKI_BENTOPDF_DIGEST:?set VIRKI_BENTOPDF_DIGEST}
+    mem_limit: ${VIRKI_BENTOPDF_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_BENTOPDF_CPUS:-0.5}
+    healthcheck: *static-health
+    logging: *logging
+    restart: unless-stopped
+
+  cyberchef:
+    container_name: virki-cyberchef
+    image: ${VIRKI_IMAGE_REPO:-ghcr.io/bielxdh3}/virkios-cyberchef@${VIRKI_CYBERCHEF_DIGEST:?set VIRKI_CYBERCHEF_DIGEST}
+    mem_limit: ${VIRKI_CYBERCHEF_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_CYBERCHEF_CPUS:-0.5}
+    healthcheck: *static-health
+    logging: *logging
+    restart: unless-stopped
+
+  whisper:
+    container_name: virki-whisper
+    image: ${VIRKI_IMAGE_REPO:-ghcr.io/bielxdh3}/virkios-whisper@${VIRKI_WHISPER_DIGEST:?set VIRKI_WHISPER_DIGEST}
+    mem_limit: ${VIRKI_WHISPER_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_WHISPER_CPUS:-0.5}
+    healthcheck: *static-health
+    logging: *logging
+    restart: unless-stopped
+
+  omnitools:
+    container_name: virki-omnitools
+    image: ${VIRKI_IMAGE_REPO:-ghcr.io/bielxdh3}/virkios-omnitools@${VIRKI_OMNITOOLS_DIGEST:?set VIRKI_OMNITOOLS_DIGEST}
+    mem_limit: ${VIRKI_OMNITOOLS_MEM_LIMIT:-256m}
+    cpus: ${VIRKI_OMNITOOLS_CPUS:-0.5}
+    healthcheck: *static-health
+    logging: *logging
+    restart: unless-stopped
