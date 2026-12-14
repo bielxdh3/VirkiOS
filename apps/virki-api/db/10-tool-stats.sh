@@ -4,7 +4,7 @@ set -eu
 url=$(cat /run/secrets/virki_stats_database_url)
 if [ -z "$url" ]; then
   echo 'Stats database URL is not configured; skipping stats database bootstrap.' >&2
-  exit 0
+  return 0 2>/dev/null || exit 0
 fi
 
 prefix='postgresql://virki_stats:'
