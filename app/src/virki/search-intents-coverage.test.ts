@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
+const nodeProcess = globalThis.process;
+const { existsSync, readFileSync, readdirSync } = nodeProcess.getBuiltinModule('node:fs') as typeof import('node:fs');
+const { dirname, join, resolve } = nodeProcess.getBuiltinModule('node:path') as typeof import('node:path');
+const { fileURLToPath } = nodeProcess.getBuiltinModule('node:url') as typeof import('node:url');
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const nativeToolRoot = resolve(appRoot, 'src/tools');
 const externalToolRoot = resolve(appRoot, 'src/external-tools');

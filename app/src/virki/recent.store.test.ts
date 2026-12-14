@@ -51,7 +51,7 @@ describe('recent store', () => {
       s.clearRecent();
     }
     expect(s.recentPaths).toEqual([]);
-    expect(localStorage.getItem('virkiRecentTools')).toBe('[]');
+    expect(localStorage.getItem('virkiRecentTools')).toBeNull();
   });
 
   it('drops unknown paths from recentTools', () => {

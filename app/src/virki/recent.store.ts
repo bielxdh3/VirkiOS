@@ -32,6 +32,14 @@ export const useRecentTools = defineStore('virkiRecentTools', () => {
 
   function clearRecent() {
     recentPaths.value = [];
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem('virkiRecentTools');
+      }
+    }
+    catch {
+      // The in-memory list is still cleared when browser storage is unavailable.
+    }
   }
 
   const recentTools = computed<ToolWithCategory[]>(() =>
