@@ -54,6 +54,54 @@ test('rate limits tool requests by caller', async () => {
   });
 });
 
+test('bounds concurrent network requests and releases capacity after completion', async () => {
+  let notifyFirstRequest;
+  const firstRequestStarted = new Promise((resolve) => { notifyFirstRequest = resolve; });
+  let releaseFirstRequest;
+  const firstRequestGate = new Promise((resolve) => { releaseFirstRequest = resolve; });
+  const logEntries = [];
+  let upstreamRequests = 0;
+  const request = async () => {
+    upstreamRequests += 1;
+    if (upstreamRequests === 1) {
+      notifyFirstRequest();
+      await firstRequestGate;
+    }
+    return { statusCode: 200, headers: {}, body: Readable.from([]), durationMs: 1 };
+  };
+
+  await withServer({
+    maxConcurrentRequests: 1,
+    lookup: async () => [{ address: '93.184.216.34', family: 4 }],
+    request,
+    logger: (entry) => logEntries.push(entry),
+  }, async (baseUrl) => {
+    const options = {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ domain: 'public.example' }),
+    };
+    let first;
+    try {
+      first = fetch(`${baseUrl}/api/v1/https/redirect`, options);
+      await firstRequestStarted;
+      const limited = await fetch(`${baseUrl}/api/v1/https/redirect`, options);
+      assert.equal(limited.status, 503);
+      assert.equal((await limited.json()).error.code, 'CONCURRENCY_LIMITED');
+    } finally {
+      releaseFirstRequest();
+    }
+
+    assert.equal((await first).status, 200);
+    const afterRelease = await fetch(`${baseUrl}/api/v1/https/redirect`, options);
+    assert.equal(afterRelease.status, 200);
+    await afterRelease.json();
+  });
+
+  assert.equal(upstreamRequests, 2, 'the saturated request must not reach the destination');
+  assert.ok(logEntries.some((entry) => entry.event === 'concurrency_limited' && entry.level === 'warn'));
+});
+
 test('rejects malformed JSON with a structured error', async () => {
   await withServer({}, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/api/v1/ping`, {

@@ -76,7 +76,11 @@ jobs:
           context: ${{ matrix.context }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/${{ github.repository_owner }}/virkios-${{ matrix.name }}:sha-${{ github.sha }}
-          build-args: ${{ matrix.wasm && format('WASM_ORIGIN={0}', env.PUBLIC_ORIGIN) || '' }}
+          build-args: |
+            ${{ matrix.wasm && format('WASM_ORIGIN={0}', env.PUBLIC_ORIGIN) || '' }}
+            ${{ matrix.name == 'portal' && format('VITE_TRACKER_ENABLED={0}', vars.VITE_TRACKER_ENABLED || 'false') || '' }}
+            ${{ matrix.name == 'portal' && format('VITE_PLAUSIBLE_DOMAIN={0}', vars.VITE_PLAUSIBLE_DOMAIN || '') || '' }}
+            ${{ matrix.name == 'portal' && format('VITE_PLAUSIBLE_API_HOST={0}', vars.VITE_PLAUSIBLE_API_HOST || '') || '' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           provenance: false

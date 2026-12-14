@@ -657,7 +657,7 @@ export async function checkCertificate(
 ) {
   const deadline = now() + timeoutMs;
   const hostname = normalizeHostname(host);
-  const port = validatePort(portInput);
+  const port = validateTcpPort(portInput);
   const addresses = await resolvePublicAddresses(hostname, lookup);
   const address = addresses[0];
   // Every attempt, handshake or OpenSSL, shares one deadline; the last allowed attempt gets all that is left.
