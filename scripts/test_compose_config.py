@@ -111,6 +111,11 @@ prod_auth = prod_with_auth = compose("docker-compose.prod.yml", **{**digests, "V
 check("production stack has auth and database too", {"virki-auth", "virki-db"} <= set(prod_with_auth))
 check("production auth image is pinned by digest and nothing is built", "@sha256:" in prod_with_auth["virki-auth"]["image"] and "build" not in prod_with_auth["virki-auth"])
 check("production database has no published port and is internal", not prod_with_auth["virki-db"].get("ports") and list(prod_with_auth["virki-db"].get("networks", {})) == ["auth-db"])
+check("the portal CSP is told the issuer origin (dev and production)",
+      auth["virki-os"]["environment"].get("OIDC_ISSUER_ORIGIN") == "https://portal.biel.dev.br"
+      and prod_with_auth["virki-os"]["environment"].get("OIDC_ISSUER_ORIGIN") == "https://portal.biel.dev.br")
+check("a custom issuer reaches the portal CSP setting",
+      compose(profiles=["auth"], VIRKI_OIDC_ISSUER="https://portal.example.test", **SECRETS)["virki-os"]["environment"].get("OIDC_ISSUER_ORIGIN") == "https://portal.example.test")
 
 if failures:
     print(f"{len(failures)} compose check(s) failed")

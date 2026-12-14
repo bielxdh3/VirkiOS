@@ -49,7 +49,9 @@ describe('portal nginx.conf: Content-Security-Policy', () => {
     expect(policy.get('default-src')).toEqual(["'self'"]);
     expect(policy.get('object-src')).toEqual(["'none'"]);
     expect(policy.get('base-uri')).toEqual(["'self'"]);
-    expect(policy.get('form-action')).toEqual(["'self'"]);
+    // The sign-in form posts to this origin, then the browser follows its redirect to the Virki issuer: form-action covers
+    // redirects too, so the issuer (a placeholder rendered from OIDC_ISSUER_ORIGIN) must be allowed.
+    expect(policy.get('form-action')).toEqual(["'self'", '${OIDC_ISSUER_ORIGIN}']);
   });
 
   it('allows what the app needs: WASM, blob workers', () => {

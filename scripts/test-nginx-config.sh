@@ -62,6 +62,8 @@ if start; then
   check_header "/" "$h" Cross-Origin-Opener-Policy same-origin
   check_header "/" "$h" Cross-Origin-Embedder-Policy require-corp
   has "$h" Content-Security-Policy && pass "/: CSP present" || fail "/: CSP missing"
+  csp=$(value "$h" Content-Security-Policy)
+  printf '%s' "$csp" | grep -q "form-action 'self' https://portal.biel.dev.br;" && pass "CSP lets the sign-in form go to the main Virki (default issuer)" || fail "form-action does not allow the issuer: $csp"
   h=$(headers -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$port/")
   has "$h" Strict-Transport-Security && fail "untrusted peer must not get HSTS" || pass "no HSTS when no proxy is trusted"
   curl -s --max-time 10 -H 'X-Forwarded-For: 203.0.113.9' "http://127.0.0.1:$port/" >/dev/null
@@ -92,6 +94,22 @@ if start -e TRUSTED_PROXY_CIDR=0.0.0.0/0,::/0 -e HSTS_MAX_AGE=600; then
   docker logs "$name" 2>&1 | grep -q '^203\.0\.113\.9 ' && pass "real client address taken from X-Forwarded-For" || fail "real client address not used"
 else
   fail "trusted-proxy container did not start"
+fi
+
+echo "== a configured issuer, and an invalid one"
+if start -e OIDC_ISSUER_ORIGIN=https://portal.example.test; then
+  csp=$(value "$(headers "http://127.0.0.1:$port/")" Content-Security-Policy)
+  printf '%s' "$csp" | grep -q "form-action 'self' https://portal.example.test;" && pass "form-action follows OIDC_ISSUER_ORIGIN" || fail "issuer not in form-action: $csp"
+  csp=$(value "$(headers "http://127.0.0.1:$port/adblock-test")" Content-Security-Policy)
+  printf '%s' "$csp" | grep -q "form-action 'self' https://portal.example.test;" && pass "the isolation-free route has the same form-action" || fail "adblock route CSP differs: $csp"
+else
+  fail "issuer container did not start"
+fi
+if start -e 'OIDC_ISSUER_ORIGIN=https://evil.example.test; script-src *'; then
+  csp=$(value "$(headers "http://127.0.0.1:$port/")" Content-Security-Policy)
+  printf '%s' "$csp" | grep -q "evil.example" && fail "an invalid issuer reached the CSP: $csp" || pass "an invalid issuer value is ignored (default used)"
+else
+  fail "invalid-issuer container did not start"
 fi
 
 echo "== a proxy range that does not contain the caller"

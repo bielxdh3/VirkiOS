@@ -37,6 +37,23 @@ case "$_hsts_max_age" in
         ;;
 esac
 
+# The Virki issuer the sign-in form sends the browser to. Content-Security-Policy `form-action` also governs the redirect
+# that follows a form POST, so the issuer's origin must be allowed there (see nginx.conf). Only a plain https origin is
+# accepted: anything else falls back to the default instead of reaching the policy header.
+_issuer_origin="${OIDC_ISSUER_ORIGIN:-https://portal.biel.dev.br}"
+case "$_issuer_origin" in
+    https://*[!A-Za-z0-9.:-]* | https://)
+        echo "17-resolve-trusted-proxy.envsh: error: OIDC_ISSUER_ORIGIN='$OIDC_ISSUER_ORIGIN' is not a plain https origin, using https://portal.biel.dev.br" >&2
+        _issuer_origin=https://portal.biel.dev.br
+        ;;
+    https://*) ;;
+    *)
+        echo "17-resolve-trusted-proxy.envsh: error: OIDC_ISSUER_ORIGIN='$OIDC_ISSUER_ORIGIN' is not a plain https origin, using https://portal.biel.dev.br" >&2
+        _issuer_origin=https://portal.biel.dev.br
+        ;;
+esac
+OIDC_ISSUER_ORIGIN="$_issuer_origin"
+
 REAL_IP_DIRECTIVES=
 TRUSTED_PROXY_GEO=
 if [ -n "$_trusted_cidrs" ]; then
@@ -53,4 +70,4 @@ if [ -n "$_trusted_cidrs" ]; then
     fi
 fi
 HSTS_MAX_AGE="$_hsts_max_age"
-export REAL_IP_DIRECTIVES TRUSTED_PROXY_GEO HSTS_MAX_AGE
+export REAL_IP_DIRECTIVES TRUSTED_PROXY_GEO HSTS_MAX_AGE OIDC_ISSUER_ORIGIN

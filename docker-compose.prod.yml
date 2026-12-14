@@ -24,6 +24,8 @@ services:
       TRUSTED_PROXY_CIDR: ${VIRKI_TRUSTED_PROXY_CIDR:-}
       TRUSTED_PROXY_HEADER: ${VIRKI_TRUSTED_PROXY_HEADER:-X-Forwarded-For}
       HSTS_MAX_AGE: ${VIRKI_HSTS_MAX_AGE:-31536000}
+      # Where the sign-in form may redirect the browser (CSP form-action): the Virki issuer's origin.
+      OIDC_ISSUER_ORIGIN: ${VIRKI_OIDC_ISSUER:-https://portal.biel.dev.br}
     volumes:
       - ./apps:/etc/nginx/apps:ro
     depends_on:
