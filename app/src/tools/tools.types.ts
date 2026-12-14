@@ -20,6 +20,11 @@ export interface Tool {
    */
   requiresInternet?: boolean | ((settings: ToolsSettings) => boolean);
   footer?: string;
+  /**
+   * The tool needs a Virki sign-in: the page renders it only for a signed-in visitor (virki/auth/LoginGate.vue) and its
+   * server routes live under /api/v1/private/, which nginx only opens for a live session.
+   */
+  requiresLogin?: boolean;
   category: string;
   externalHTMLContent?: string;
   /** Tool served by another app on the same origin (a sub-app): opening it navigates away from the SPA. */
