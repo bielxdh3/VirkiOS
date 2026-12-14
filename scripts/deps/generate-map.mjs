@@ -155,7 +155,7 @@ function retryAfterMilliseconds(response) {
 }
 
 export async function queryNpmLatest(name, { fetchImpl = globalThis.fetch, wait = sleep, beforeRequest = async () => {} } = {}) {
-  const encoded = name.replace('/', '%2f');
+  const encoded = encodeURIComponent(name).replace(/^%40/i, '@');
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
       await beforeRequest();

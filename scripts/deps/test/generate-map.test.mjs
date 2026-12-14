@@ -117,6 +117,19 @@ test('npm registry network errors remain inconclusive instead of being called up
   assert.doesNotMatch(formatOutcome(result), /up.to.date/i);
 });
 
+test('npm registry URL encodes every package-name path separator', async () => {
+  let requestedUrl = '';
+  const result = await queryNpmLatest('@scope/pkg/child', {
+    fetchImpl: async (url) => {
+      requestedUrl = url;
+      return { ok: true, json: async () => ({ version: '1.2.3' }) };
+    },
+  });
+
+  assert.equal(requestedUrl, 'https://registry.npmjs.org/@scope%2Fpkg%2Fchild/latest');
+  assert.equal(result.value, '1.2.3');
+});
+
 test('npm latest lookup retries one rate-limit response before using the latest result', async () => {
   let calls = 0;
   const waits = [];
