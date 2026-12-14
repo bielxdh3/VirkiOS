@@ -47,7 +47,9 @@ describe('recent store', () => {
     const s = useRecentTools();
     s.recordVisit('a');
     expect(s.clearRecent).toBeTypeOf('function');
-    if (typeof s.clearRecent === 'function') s.clearRecent();
+    if (typeof s.clearRecent === 'function') {
+      s.clearRecent();
+    }
     expect(s.recentPaths).toEqual([]);
     expect(localStorage.getItem('virkiRecentTools')).toBe('[]');
   });
