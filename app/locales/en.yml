@@ -89,6 +89,12 @@ textareaCopyable:
 locale-selector:
   select-a-language: Select a language
 home:
+  discovery:
+    title: "What do you need?"
+    searchLabel: "Search tools"
+    searchPlaceholder: "Try “merge a PDF” or “shrink an image”"
+    noResults: "No tools matched that search."
+    searchHint: "Describe the task, such as merging a PDF or shrinking an image."
   categories:
     newestTools: Newest tools
     favoriteTools: Your favorite tools

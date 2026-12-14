@@ -7,12 +7,24 @@ import DownloadButton from './download/DownloadButton.vue';
 import { CATEGORIES, type CategoryId, categoryById, classifyTool } from './taxonomy';
 import { useTaxonomyLabels } from './taxonomy-labels';
 import { useRecentTools } from './recent.store';
+import { searchToolsByIntent } from './search-intents';
 import { useToolStore } from '@/tools/tools.store';
-import { useFlexSearch } from '@/composable/flexSearch';
 import { showcaseApps } from '@/external-tools';
 import IconExternalLink from '~icons/tabler/external-link';
+import { useI18n } from 'vue-i18n';
+import { shallowRef } from 'vue';
+import enMessages from '../../locales/en.yml';
+
+type ToolLocalePhrases = { title?: string; description?: string };
+type LocaleMessages = { tools?: Record<string, ToolLocalePhrases> };
+const enToolPhrases = (enMessages as LocaleMessages).tools ?? {};
+const ptToolPhrases = shallowRef<Record<string, ToolLocalePhrases>>({});
+void import('../../locales/pt.yml').then(({ default: messages }) => {
+  ptToolPhrases.value = (messages as LocaleMessages).tools ?? {};
+}).catch(() => {});
 
 const { categoryLabel, subLabel } = useTaxonomyLabels();
+const { t } = useI18n({ useScope: 'global' });
 const router = useRouter();
 const toolStore = useToolStore();
 const recentStore = useRecentTools();
@@ -23,16 +35,19 @@ const query = ref('');
 const activeIndex = ref(0);
 const input = ref<HTMLInputElement>();
 
-// Same FlexSearch configuration as the command palette (tools only).
-const { searchResult } = useFlexSearch({
-  search: query,
-  data: toolStore.tools.map((tool) => ({ ...tool, keywords: (tool as { keywords?: string[] }).keywords })),
-  options: { keys: [{ name: 'name', weight: 2 }, 'description', 'keywords'] },
-});
+const searchableTools = computed(() => toolStore.tools.map((tool) => {
+  const key = tool.path.replace(/\//g, '');
+  const en = enToolPhrases[key];
+  const pt = ptToolPhrases.value[key];
+  return {
+    ...tool,
+    searchTerms: [en?.title, en?.description, pt?.title, pt?.description].filter((term): term is string => Boolean(term)),
+  };
+}));
 
 const nativeCount = computed(() => toolStore.tools.filter((tool) => !(tool as { externalUrl?: string }).externalUrl).length);
 const categoryMode = ref(false);
-const toolResults = computed(() => searchResult.value.slice(0, 6));
+const toolResults = computed(() => searchToolsByIntent(query.value, searchableTools.value).slice(0, 6));
 const categoryResults = computed(() => {
   const q = query.value.trim().toLowerCase();
   return CATEGORIES.filter((c) => !q || categoryLabel(c.id).toLowerCase().includes(q));
@@ -109,7 +124,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
 
 <template>
   <div class="console">
-    <h1>O que você quer fazer hoje?</h1>
+    <h1>{{ t('home.discovery.title') }}</h1>
 
     <div class="field">
       <IconSearch class="search-icon" />
@@ -117,19 +132,28 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         ref="input"
         v-model="query"
         type="text"
-        placeholder="Buscar ferramenta ou comando"
-        aria-label="Buscar ferramenta"
+        :placeholder="t('home.discovery.searchPlaceholder')"
+        :aria-label="t('home.discovery.searchLabel')"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="home-search-results"
+        :aria-expanded="Boolean(results.length)"
+        :aria-activedescendant="results.length ? `home-search-result-${activeIndex}` : undefined"
         @keydown="onKeydown"
       >
       <span class="chip">Ctrl K</span>
     </div>
 
-    <div v-if="(categoryMode || query) && results.length" class="results">
+    <div v-if="(categoryMode || query) && results.length" id="home-search-results" class="results" role="listbox">
       <router-link
         v-for="(r, i) in results"
         :key="r.key"
+        :id="`home-search-result-${i}`"
         :to="r.to"
         class="result-link"
+        tabindex="-1"
+        role="option"
+        :aria-selected="i === activeIndex"
         @mouseenter="activeIndex = i"
       >
         <ToolRow v-if="r.tool" :tool="r.tool" :active="i === activeIndex" />
@@ -140,6 +164,10 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         </div>
       </router-link>
     </div>
+    <p v-if="query.trim() && !toolResults.length && !categoryMode" class="empty search-empty" role="status">
+      <strong>{{ t('home.discovery.noResults') }}</strong>
+      <span>{{ t('home.discovery.searchHint') }}</span>
+    </p>
 
     <template v-if="favoriteTools.length">
       <h2>Favoritas</h2>
@@ -224,6 +252,7 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .card-name { font-size: 14px; font-weight: 500; }
 .card-sub { font-size: 12px; color: var(--vk-text-2); }
 .empty { color: var(--vk-text-2); }
+.search-empty { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px; }
 .showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .showcase-card { border: 1px dashed var(--vk-border); }
 .showcase-card .card-sub { white-space: normal; }

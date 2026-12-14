@@ -38,7 +38,7 @@ describe('HomeConsole', () => {
 
   it('searches and opens the first result on Enter', async () => {
     const { w, push } = await render();
-    expect(w.text()).toContain('O que você quer fazer hoje?');
+    expect(w.text()).toContain('O que você precisa?');
     await w.find('input').setValue('json');
     await vi.waitFor(() => expect(w.text()).toContain('JSON prettify'));
     expect(w.text()).toContain('Dev e dados');
@@ -60,6 +60,13 @@ describe('HomeConsole', () => {
     await vi.waitFor(() => expect(w.text()).toContain('Image compression'));
     await w.find('input').setValue('mreg pdf');
     await vi.waitFor(() => expect(w.text()).toContain('PDF merge'));
+  });
+
+  it('suggests useful search phrases when there are no matches', async () => {
+    const { w } = await render('en');
+    await w.find('input').setValue('imaginarytask');
+    await vi.waitFor(() => expect(w.text()).toContain('No tools matched that search.'));
+    expect(w.text()).toContain('Describe the task');
   });
 
   it('offers a random tool, skips login-gated tools for an anonymous visitor, and avoids repeats until exhausted', async () => {
