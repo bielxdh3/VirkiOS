@@ -17,6 +17,6 @@ const checkJob = checkJobStart < 0
 test('required CI check runs the API test suite from apps/virki-api', () => {
   assert.match(
     checkJob,
-    /^      - name: API tests\r?\n        run: node --test\r?\n        working-directory: apps\/virki-api\s*$/m,
+    /^      - name: API tests\r?\n        run: npm ci --ignore-scripts && npm test\r?\n        working-directory: apps\/virki-api\s*$/m,
   );
 });

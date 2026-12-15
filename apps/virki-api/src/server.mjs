@@ -1,16 +1,20 @@
 import { createServer } from 'node:http';
 import { lookup as dnsLookup } from 'node:dns/promises';
+import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 import { checkCertificate, checkHsts, checkHttpRedirect, checkTcpPort, expandShortUrls, followRedirectChain, openDownloadUrl, pingTarget } from './network.mjs';
 import { invalidInput, ServiceError, timeoutFailure } from './errors.mjs';
 import { parseExternalUrl } from './security.mjs';
+import { createPostgresStatsStore } from './stats-store.mjs';
 import { writeZip } from './zip.mjs';
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 const MAX_DOWNLOAD_FILES = 10;
 const DEFAULT_DOWNLOAD_BYTES = 20 * 1024 * 1024;
 const DEFAULT_MAX_CONCURRENT_REQUESTS = 8;
+const TOOL_IDS = new Set(JSON.parse(readFileSync(new URL('./tool-registry.json', import.meta.url), 'utf8')));
 
 function boundedInteger(value, fallback, min, max) {
   const parsed = Number(value);
@@ -38,6 +42,14 @@ function jsonResponse(response, statusCode, body) {
     'x-content-type-options': 'nosniff',
   });
   response.end(JSON.stringify(body));
+}
+
+function noContentResponse(response) {
+  if (response.destroyed || response.writableEnded) {
+    return;
+  }
+  response.writeHead(204, { 'cache-control': 'no-store' });
+  response.end();
 }
 
 function errorResponse(response, error) {
@@ -313,6 +325,7 @@ export function createApiServer({
   maxDownloadFileBytes = 5 * 1024 * 1024,
   maxConcurrentRequests = DEFAULT_MAX_CONCURRENT_REQUESTS,
   trustedProxy = parseTrustedProxy(process.env.TRUSTED_PROXY),
+  statsStore,
   logger = () => {},
 } = {}) {
   const allowRequest = createRateLimiter(rateLimitMax, rateLimitWindowMs, now);
@@ -328,25 +341,60 @@ export function createApiServer({
     const client = clientAddress(requestMessage, trustedProxy);
     const path = String(requestMessage.url ?? '/').split('?')[0].slice(0, 200);
     const isHealth = requestMessage.method === 'GET' && path === '/api/health';
-    response.once('close', () => {
-      if (!isHealth) {
+    const isStatsPath = path.startsWith('/api/v1/stats/');
+    if (!isHealth && !isStatsPath) {
+      response.once('close', () => {
         logger({ level: 'info', event: 'access', method: requestMessage.method, path, status: response.statusCode, duration_ms: now() - startedAt, client });
-      }
-    });
+      });
+    }
     try {
       const url = new URL(requestMessage.url ?? '/', 'http://virki-api.local');
-      if (url.search) {
+      const isToolOpen = requestMessage.method === 'POST' && url.pathname === '/api/v1/stats/tool-open';
+      const isTopTools = requestMessage.method === 'GET' && url.pathname === '/api/v1/stats/top';
+      if (isToolOpen && (requestMessage.headers.dnt === '1' || requestMessage.headers['sec-gpc'] === '1')) {
+        if (!allowRequest(client)) {
+          throw new ServiceError('RATE_LIMITED', 'You have reached the request limit. Wait and try again.', 429);
+        }
+        noContentResponse(response);
+        return;
+      }
+      if (url.search && !isTopTools) {
         throw invalidInput('Send tool options in the JSON request body.');
       }
       if (requestMessage.method === 'GET' && url.pathname === '/api/health') {
         jsonResponse(response, 200, { status: 'ok' });
         return;
       }
+      if (isTopTools) {
+        const parameters = [...url.searchParams];
+        const limits = url.searchParams.getAll('limit');
+        const rawLimit = limits[0];
+        if (
+          parameters.some(([key]) => key !== 'limit')
+          || limits.length > 1
+          || (rawLimit !== undefined && !/^(?:[1-9]|1\d|20)$/.test(rawLimit))
+        ) {
+          throw invalidInput('Enter one limit between 1 and 20.');
+        }
+        if (!statsStore || typeof statsStore.getTopTools !== 'function') {
+          throw new ServiceError('STATS_UNAVAILABLE', 'Tool statistics are temporarily unavailable.', 503);
+        }
+        let tools;
+        try {
+          tools = await statsStore.getTopTools(rawLimit === undefined ? 8 : Number(rawLimit));
+        } catch {
+          throw new ServiceError('STATS_UNAVAILABLE', 'Tool statistics are temporarily unavailable.', 503);
+        }
+        jsonResponse(response, 200, { tools });
+        return;
+      }
       if (requestMessage.method !== 'POST' || !url.pathname.startsWith('/api/v1/')) {
         throw new ServiceError('NOT_FOUND', 'This API endpoint was not found.', 404);
       }
       if (!allowRequest(client)) {
-        logger({ level: 'warn', event: 'rate_limited', path, client });
+        if (!isStatsPath) {
+          logger({ level: 'warn', event: 'rate_limited', path, client });
+        }
         throw new ServiceError('RATE_LIMITED', 'You have reached the request limit. Wait and try again.', 429);
       }
 
@@ -358,6 +406,20 @@ export function createApiServer({
       try {
         let result;
         switch (url.pathname) {
+          case '/api/v1/stats/tool-open': {
+            const toolId = requiredString(body, 'toolId', 256);
+            if (!TOOL_IDS.has(toolId)) {
+              throw invalidInput('Enter a registered tool ID.');
+            }
+            try {
+              await statsStore?.recordToolOpen(toolId, new Date(now()).toISOString().slice(0, 10));
+            } catch {
+              noContentResponse(response);
+              return;
+            }
+            noContentResponse(response);
+            return;
+          }
           case '/api/v1/ping':
             result = await pingTarget(requiredString(body, 'target', 253), body.count ?? 1, body.timeout ?? 2, dependencies);
             break;
@@ -405,7 +467,9 @@ export function createApiServer({
     } catch (error) {
       const code = error instanceof ServiceError ? error.code : 'INTERNAL_ERROR';
       const status = error instanceof ServiceError ? error.statusCode : 500;
-      if (code === 'SSRF_BLOCKED') {
+      if (isStatsPath) {
+        // Stats routes deliberately leave no request or client-identifying log.
+      } else if (code === 'SSRF_BLOCKED') {
         logger({ level: 'warn', event: 'blocked', path, code, client });
       } else if (code === 'CONCURRENCY_LIMITED') {
         logger({ level: 'warn', event: 'concurrency_limited', path, code, client });
@@ -419,8 +483,40 @@ export function createApiServer({
 
 export function startServer() {
   const port = boundedInteger(process.env.PORT, 3000, 1, 65_535);
-  const server = createApiServer({ logger: createJsonLogger() });
+  let pool;
+  let statsStore;
+  try {
+    const file = process.env.STATS_DATABASE_URL_FILE;
+    const connectionString = file ? readFileSync(file, 'utf8').trim() : '';
+    if (connectionString) {
+      const url = new URL(connectionString);
+      if (
+        url.protocol !== 'postgresql:'
+        || url.hostname !== 'virki-db'
+        || url.port !== '5432'
+        || url.pathname !== '/virki_stats'
+        || url.username !== 'virki_stats'
+        || !/^[a-f0-9]{48}$/u.test(url.password)
+        || url.search
+        || url.hash
+      ) {
+        throw new Error('Invalid stats database URL.');
+      }
+      pool = new pg.Pool({ connectionString, max: 5, connectionTimeoutMillis: 1_500, idleTimeoutMillis: 10_000 });
+      pool.on('error', () => {});
+      statsStore = createPostgresStatsStore(pool);
+    }
+  } catch {
+    pool = undefined;
+    statsStore = undefined;
+  }
+
+  const server = createApiServer({ logger: createJsonLogger(), statsStore });
   server.listen(port, '0.0.0.0');
+  const close = () => server.close(() => { if (pool) void pool.end(); });
+  process.once('SIGINT', close);
+  process.once('SIGTERM', close);
+  return server;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

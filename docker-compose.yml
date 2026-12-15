@@ -63,6 +63,12 @@ services:
       # Only the portal nginx can reach this service and it overwrites X-Real-IP with the client address it
       # validated, so the API may believe that header (outside Compose the default is to ignore it).
       TRUSTED_PROXY: "1"
+      STATS_DATABASE_URL_FILE: /run/secrets/virki_stats_database_url
+    secrets:
+      - virki_stats_database_url
+    networks:
+      - default
+      - stats-db
     # Resource limits: a runaway tool cannot starve the PC. Raise them with VIRKI_API_MEM_LIMIT / VIRKI_API_CPUS.
     mem_limit: ${VIRKI_API_MEM_LIMIT:-256m}
     cpus: ${VIRKI_API_CPUS:-0.5}
@@ -144,14 +150,18 @@ services:
     image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     networks:
       - auth-db
+      - stats-db
     environment:
       POSTGRES_DB: virki_os_auth
       POSTGRES_USER: virki_os_auth
       POSTGRES_PASSWORD_FILE: /run/secrets/virki_db_password
     secrets:
       - virki_db_password
+      - virki_stats_database_url
     volumes:
       - virki-db-data:/var/lib/postgresql/data
+      - ./apps/virki-api/db/10-tool-stats.sh:/docker-entrypoint-initdb.d/10-tool-stats.sh:ro
+      - ./apps/virki-api/db/20-tool-stats.sql:/docker-entrypoint-initdb.d/20-tool-stats.sql.template:ro
     mem_limit: ${VIRKI_DB_MEM_LIMIT:-256m}
     cpus: ${VIRKI_DB_CPUS:-0.5}
     healthcheck:
@@ -217,6 +227,9 @@ networks:
   # No route out: only the auth service and its database are on it.
   auth-db:
     internal: true
+  # The API can reach only its separate stats database on this internal network.
+  stats-db:
+    internal: true
 
 volumes:
   virki-db-data:
@@ -225,6 +238,8 @@ secrets:
   # One file per secret, owner-only on the host (chmod 600). Never commit real values: see .env.example.
   virki_db_password:
     file: ${VIRKI_SECRETS_DIR:-./secrets}/db_password
+  virki_stats_database_url:
+    file: ${VIRKI_STATS_DATABASE_URL_FILE:-./apps/virki-api/db/unconfigured-stats-url}
   virki_oidc_client_secret:
     file: ${VIRKI_SECRETS_DIR:-./secrets}/oidc_client_secret
   virki_rp_encryption_key:
