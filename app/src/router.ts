@@ -7,6 +7,7 @@ import { tools } from './tools';
 import { config } from './config';
 import { useAppTheme } from './ui/theme/themes';
 import { useRecentTools } from './virki/recent.store';
+import { reportToolOpen } from './virki/tool-stats';
 import { OMNI_MIGRATED } from './virki/omni/migrated';
 import { isStandalone, standaloneToolPath } from './virki/download/standalone';
 import { isolationGuard } from './virki/isolation';
@@ -26,6 +27,7 @@ const toolsRoutes = tools.map(({ path, name, component, ...config }) => ({
   beforeEnter: config.externalUrl
     ? () => {
         useRecentTools().recordVisit(path);
+        void reportToolOpen(path);
         window.location.assign(config.externalUrl as string);
         return false;
       }
@@ -121,6 +123,7 @@ router.beforeEach((to, from) => {
 router.afterEach((to) => {
   if (to.meta.isTool && !to.meta.externalUrl) {
     useRecentTools().recordVisit(to.path);
+    void reportToolOpen(to.path);
   }
   if (loaderTimeoutId) {
     clearTimeout(loaderTimeoutId);

@@ -7,6 +7,22 @@
     text:
       page-not-found-it-tools: Página não encontrada - Virki OS
 home:
+  discovery:
+    title: "O que você precisa?"
+    searchLabel: "Pesquisar ferramentas"
+    searchPlaceholder: "Ex.: juntar PDF ou deixar foto menor"
+    noResults: "Nenhuma ferramenta encontrada para essa busca."
+    searchHint: "Descreva a tarefa, como juntar um PDF ou reduzir uma imagem."
+    randomTools: "Ferramentas aleatórias"
+    favoritesTitle: "Favoritas"
+    recentTitle: "Usadas recentemente"
+    clearRecent: "Limpar"
+    emptyRecent: "Comece pela busca acima"
+    showcaseTitle: "Outras ferramentas legais"
+    downloadAll: "Baixar todas as ferramentas ({count})"
+    shortcutSearch: "buscar"
+    shortcutCategories: "filtrar categoria"
+    mostUsedTitle: "Mais usadas por todos"
   categories:
     newestTools: Novas ferramentas
     favoriteTools: Suas ferramentas favoritas

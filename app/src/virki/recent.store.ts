@@ -5,7 +5,7 @@ import { useToolStore } from '@/tools/tools.store';
 import type { ToolWithCategory } from '@/tools/tools.types';
 import { migratePath } from './omni/migrated';
 
-const MAX_RECENT = 12;
+const MAX_RECENT = 8;
 
 export const useRecentTools = defineStore('virkiRecentTools', () => {
   const toolStore = useToolStore();
@@ -30,11 +30,23 @@ export const useRecentTools = defineStore('virkiRecentTools', () => {
     recentPaths.value = [path, ...recentPaths.value.filter((p) => p !== path)].slice(0, MAX_RECENT);
   }
 
+  function clearRecent() {
+    recentPaths.value = [];
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem('virkiRecentTools');
+      }
+    }
+    catch {
+      // The in-memory list is still cleared when browser storage is unavailable.
+    }
+  }
+
   const recentTools = computed<ToolWithCategory[]>(() =>
     recentPaths.value
       .map((path) => toolStore.tools.find((tool) => tool.path === path))
       .filter((tool): tool is ToolWithCategory => Boolean(tool)),
   );
 
-  return { recentPaths, recordVisit, recentTools };
+  return { recentPaths, recordVisit, clearRecent, recentTools };
 });

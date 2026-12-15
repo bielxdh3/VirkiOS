@@ -33,13 +33,25 @@ describe('recent store', () => {
     expect(JSON.parse(localStorage.getItem('virkiRecentTools') as string)[0]).toBe('/a');
   });
 
-  it('caps at 12', () => {
+  it('keeps the eight most recently used paths', () => {
     const s = useRecentTools();
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 9; i++) {
       s.recordVisit(`/t${i}`);
     }
-    expect(s.recentPaths).toHaveLength(12);
-    expect(s.recentPaths[0]).toBe('/t12');
+    expect(s.recentPaths).toHaveLength(8);
+    expect(s.recentPaths[0]).toBe('/t8');
+    expect(s.recentPaths.at(-1)).toBe('/t1');
+  });
+
+  it('clears only this browser’s recent tool list', () => {
+    const s = useRecentTools();
+    s.recordVisit('a');
+    expect(s.clearRecent).toBeTypeOf('function');
+    if (typeof s.clearRecent === 'function') {
+      s.clearRecent();
+    }
+    expect(s.recentPaths).toEqual([]);
+    expect(localStorage.getItem('virkiRecentTools')).toBeNull();
   });
 
   it('drops unknown paths from recentTools', () => {
