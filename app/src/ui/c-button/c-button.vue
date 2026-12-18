@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import type { RouteLocationRaw } from 'vue-router';
-import { useAppTheme } from '../theme/themes';
 import { useTheme } from './c-button.theme';
 
 const props = withDefaults(
@@ -46,8 +45,6 @@ const tag = computed(() => {
   }
   return 'button';
 });
-const appTheme = useAppTheme();
-
 const size = computed(() => theme.value.size[sizeName.value]);
 </script>
 
@@ -67,18 +64,20 @@ const size = computed(() => theme.value.size[sizeName.value]);
 <style lang="less" scoped>
 .c-button {
   line-height: 1;
-  font-family: inherit;
+  font-family: var(--vk-font);
   font-size: v-bind('size.fontSize');
   border: none;
   text-align: center;
   cursor: pointer;
   text-decoration: none;
-  height: v-bind('size.width');
-  font-weight: 400;
+  height: v-bind('size.height');
+  font-weight: 600;
   color: v-bind('variantTheme.textColor');
   padding: 0 14px;
-  border-radius: 4px;
-  transition: background-color cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
+  border-radius: 10px;
+  transition: background-color var(--vk-motion-fast) var(--vk-motion-ease-out),
+    color var(--vk-motion-fast) var(--vk-motion-ease-out),
+    transform var(--vk-motion-fast) var(--vk-motion-ease-out);
 
   background-color: v-bind('variantTheme.backgroundColor');
   display: inline-flex;
@@ -93,8 +92,8 @@ const size = computed(() => theme.value.size[sizeName.value]);
   }
 
   &.circle {
-    border-radius: v-bind('size.width');
-    width: v-bind('size.width');
+    border-radius: 50%;
+    width: v-bind('size.height');
     padding: 0;
   }
 
@@ -104,21 +103,31 @@ const size = computed(() => theme.value.size[sizeName.value]);
     @media (hover: hover) {
       &:hover {
         background-color: v-bind('variantTheme.hover.backgroundColor');
+        transform: translateY(-1px);
       }
     }
 
     &:active {
       background-color: v-bind('variantTheme.pressed.backgroundColor');
+      transform: scale(0.98);
     }
   }
 
-  &:focus {
-    outline: 1px solid v-bind('appTheme.primary.color');
+  &:focus-visible {
+    outline: 2px solid var(--vk-brand);
+    outline-offset: 2px;
   }
 
   &.disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+}
+
+@media (max-width: 640px) {
+  .c-button {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 </style>

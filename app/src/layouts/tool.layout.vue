@@ -131,7 +131,9 @@ const linkTheme = useTheme();
         <!-- A Virki-made tool (route meta vk) draws its own header in its template, like the approved sketch: one title, not two. -->
         <div v-if="!route.meta.vk" class="tool-header">
           <div class="header-row">
-            <CategoryIcon :category="classified.category" :size="34" solid />
+            <span class="tool-icon-tile" aria-hidden="true">
+              <CategoryIcon :category="classified.category" :size="28" solid />
+            </span>
             <div class="header-main">
               <n-h1>
                 {{ toolTitle }}
@@ -294,21 +296,37 @@ const linkTheme = useTheme();
   .tool-header {
     padding: 32px 0 24px;
     width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
 
     .header-row {
       display: flex;
       flex-wrap: nowrap;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .tool-icon-tile {
+      display: inline-flex;
       align-items: center;
-      gap: 14px;
+      justify-content: center;
+      flex: none;
+      width: 52px;
+      height: 52px;
+      border: 1px solid var(--vk-border);
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--vk-brand) 12%, var(--vk-surface));
     }
 
     .header-main {
       flex: 1;
       min-width: 0;
+      padding-top: 2px;
     }
 
     .n-h1 {
       color: var(--vk-text);
+      font-family: var(--vk-font);
       font-size: 24px;
       font-weight: 700;
       margin: 0;
@@ -316,8 +334,9 @@ const linkTheme = useTheme();
     }
 
     .description {
-      margin: 10px 0 0;
+      margin: 8px 0 0 68px;
       color: var(--vk-text-2);
+      line-height: 1.6;
     }
   }
 }

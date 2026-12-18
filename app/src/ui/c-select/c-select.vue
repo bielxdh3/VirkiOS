@@ -150,10 +150,9 @@ function onSearchInput() {
         flex-nowrap
         cursor-pointer
         items-center
-        :class="{ 'is-open': isOpen, 'important:border-primary': isOpen }"
+        :class="{ 'is-open': isOpen }"
         class="c-select-input"
         tabindex="0"
-        hover:important:border-primary
         @click="toggleOpen"
         @keydown="handleKeydown"
       >
@@ -233,12 +232,23 @@ function onSearchInput() {
   .c-select-input {
     background-color: v-bind('theme.backgroundColor');
     border: 1px solid v-bind('theme.borderColor');
-    border-radius: 4px;
+    border-radius: 10px;
     padding: 0 12px;
     font-family: inherit;
     font-size: v-bind('size.fontSize');
     height: v-bind('size.height');
-    transition: border-color 0.2s ease-in-out;
+    transition: border-color var(--vk-motion-fast) var(--vk-motion-ease-out), box-shadow var(--vk-motion-fast) var(--vk-motion-ease-out);
+
+    &:hover,
+    &:focus-visible,
+    &.is-open {
+      border-color: var(--vk-brand);
+    }
+
+    &:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--vk-brand) 55%, transparent);
+      outline-offset: 2px;
+    }
 
     .placeholder,
     .chevron {
@@ -248,7 +258,7 @@ function onSearchInput() {
 
   .c-select-dropdown {
     background-color: v-bind('theme.backgroundColor');
-    border-radius: 4px;
+    border-radius: 10px;
     // box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px;
     box-shadow: v-bind('theme.dropdownShadow');
     font-family: inherit;
@@ -277,19 +287,23 @@ function onSearchInput() {
 .dropdown-enter-active,
 .dropdown-leave-active {
   transition:
-    opacity 0.2s,
-    transform 0.2s;
+    opacity var(--vk-motion-standard) var(--vk-motion-ease-out),
+    transform var(--vk-motion-standard) var(--vk-motion-ease-out);
 }
 
 .dropdown-enter-from,
 .dropdown-leave-to {
   opacity: 0;
-  transform: translateY(-10px);
+  transform: translateY(-4px);
 }
 
 .dropdown-enter-to,
 .dropdown-leave-from {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (max-width: 640px) {
+  .c-select-input { min-height: 44px; }
 }
 </style>

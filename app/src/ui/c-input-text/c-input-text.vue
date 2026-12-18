@@ -371,6 +371,8 @@ defineExpose({
     flex: 0 0 v-bind('labelWidth');
     text-align: v-bind('labelAlign');
     padding-right: 12px;
+    font-family: var(--vk-font);
+    color: var(--vk-text);
   }
 
   .feedback-wrapper {
@@ -385,9 +387,10 @@ defineExpose({
     background-color: v-bind('theme.backgroundColor');
     color: transparent;
     border: 1px solid v-bind('theme.borderColor');
-    border-radius: 4px;
+    min-height: 42px;
+    border-radius: 10px;
     padding: 0 4px 0 12px;
-    transition: border-color 0.2s ease-in-out;
+    transition: border-color var(--vk-motion-fast) var(--vk-motion-ease-out), background-color var(--vk-motion-fast) var(--vk-motion-ease-out);
 
     .multiline& {
       resize: vertical;
@@ -422,10 +425,11 @@ defineExpose({
         font-feature-settings: 'liga' off;
         text-rendering: optimizeQuality;
         line-height: 1.2;
-        color: v-bind('appTheme.text.baseColor');
+        font-family: var(--vk-font), system-ui, 'Noto Color Emoji', 'Apple Color Emoji', sans-serif;
+        color: var(--vk-text);
 
         &::placeholder {
-          color: v-bind('appTheme.text.mutedColor');
+          color: var(--vk-text-2);
         }
       }
     }
@@ -462,19 +466,20 @@ defineExpose({
       font-feature-settings: 'liga' off;
       text-rendering: optimizeQuality;
       line-height: 1.2;
-      color: v-bind('appTheme.text.baseColor');
+      font-family: var(--vk-font), system-ui, 'Noto Color Emoji', 'Apple Color Emoji', sans-serif;
+      color: var(--vk-text);
 
       &::placeholder {
-        color: v-bind('appTheme.text.mutedColor');
+        color: var(--vk-text-2);
       }
     }
 
     &:hover {
-      border-color: v-bind('appTheme.primary.color');
+      border-color: var(--vk-brand);
     }
 
     &:focus-within {
-      border-color: v-bind('appTheme.primary.color');
+      border-color: var(--vk-brand);
 
       background-color: v-bind('theme.focus.backgroundColor');
     }
@@ -505,5 +510,9 @@ defineExpose({
       cursor: not-allowed;
     }
   }
+}
+
+@media (max-width: 640px) {
+  .input-wrapper { min-height: 44px; }
 }
 </style>
