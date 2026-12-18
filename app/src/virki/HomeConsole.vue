@@ -117,7 +117,7 @@ function rollRandomTool() {
   }
   diceAnimationTimer = setTimeout(() => {
     isDiceRolling.value = false;
-  }, 480);
+  }, 260);
   router.push(next.path);
 }
 
@@ -211,7 +211,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
       <span class="chip">Ctrl K</span>
     </div>
 
-    <div v-if="(categoryMode || query) && results.length" id="home-search-results" class="results" role="listbox">
+    <TransitionGroup v-if="(categoryMode || query) && results.length" id="home-search-results" name="vk-list" tag="div" class="results" role="listbox">
       <router-link
         v-for="(r, i) in results"
         :key="r.key"
@@ -230,7 +230,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
           <span v-if="i === activeIndex" class="vk-enter">Enter</span>
         </div>
       </router-link>
-    </div>
+    </TransitionGroup>
     <p v-if="query.trim() && !toolResults.length && !categoryMode" class="empty search-empty" role="status">
       <strong>{{ t('home.discovery.noResults') }}</strong>
       <span>{{ t('home.discovery.searchHint') }}</span>
@@ -252,7 +252,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
 
     <template v-if="favoriteTools.length">
       <h2>{{ t('home.discovery.favoritesTitle') }}</h2>
-      <div class="favorites">
+      <TransitionGroup name="vk-list" tag="div" class="favorites">
         <router-link v-for="tool in favoriteTools" :key="tool.path" :to="tool.path" class="card">
           <CategoryIcon :category="classifyTool(tool).category" :size="30" solid />
           <div class="card-text">
@@ -260,7 +260,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
             <div class="card-sub">{{ subOf(tool) }}</div>
           </div>
         </router-link>
-      </div>
+      </TransitionGroup>
     </template>
 
     <div class="section-heading">
@@ -275,7 +275,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         {{ t('home.discovery.clearRecent') }}
       </button>
     </div>
-    <div v-if="groups.length" class="groups" data-test="recent-tools">
+    <TransitionGroup v-if="groups.length" name="vk-list" tag="div" class="groups" data-test="recent-tools">
       <section
         v-for="g in groups"
         :key="g.category.id"
@@ -294,7 +294,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
           </div>
         </router-link>
       </section>
-    </div>
+    </TransitionGroup>
     <p v-else class="empty">{{ t('home.discovery.emptyRecent') }}</p>
 
     <section v-if="mostUsedTools.length" class="most-used" data-test="most-used">
@@ -341,14 +341,16 @@ h2 { font-size: 16px; font-weight: 600; margin: 32px 0 12px; }
 .search-icon { width: 22px; height: 22px; color: var(--vk-brand); flex: none; }
 input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--vk-text); font: 18px 'JetBrains Mono', monospace; }
 .chip, kbd { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--vk-text-2); background: var(--vk-surface-active); border: 1px solid var(--vk-border); border-radius: 6px; padding: 3px 8px; }
-.results { margin-top: 8px; padding: 6px; background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 12px; }
+.results { position: relative; margin-top: 8px; padding: 6px; background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 12px; }
 .result-link { display: block; text-decoration: none; }
 .cat-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; color: var(--vk-text); }
 .cat-row.active { background: var(--vk-surface-active); }
 .cat-name { flex: 1; font-size: 15px; font-weight: 500; }
-.favorites { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.favorites { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.favorites .card, .groups .card { transition: transform var(--vk-motion-fast) var(--vk-motion-ease-out), background-color var(--vk-motion-fast) var(--vk-motion-ease-out); }
+@media (hover: hover) { .favorites .card:hover, .groups .card:hover { background: var(--vk-surface-active); transform: translateY(-1px); } }
 @media (max-width: 900px) { .favorites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.groups { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 900px) { .groups { grid-template-columns: 1fr; } }
 .group { padding: 12px; border: 1px solid; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; }
 .group-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -359,12 +361,12 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .empty { color: var(--vk-text-2); }
 .search-empty { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px; }
 .discovery-actions { display: flex; gap: 10px; margin-top: 14px; }
-.dice-button { display: inline-flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1px solid var(--vk-border); border-radius: 11px; color: var(--vk-text); background: var(--vk-surface); font: inherit; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease; }
+.dice-button { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--vk-border); border-radius: 11px; color: var(--vk-text); background: var(--vk-surface); font: inherit; cursor: pointer; transition: background-color var(--vk-motion-fast) var(--vk-motion-ease-out), border-color var(--vk-motion-fast) var(--vk-motion-ease-out), transform var(--vk-motion-fast) var(--vk-motion-ease-out); }
 .dice-button:hover { background: var(--vk-surface-active); border-color: var(--vk-brand); transform: translateY(-1px); }
 .dice-button:focus-visible { outline: 3px solid color-mix(in srgb, var(--vk-brand) 65%, transparent); outline-offset: 2px; }
 .dice-icon { width: 20px; height: 20px; color: var(--vk-brand); }
-.dice-button.rolling .dice-icon { animation: dice-roll 480ms cubic-bezier(.2,.8,.25,1); }
-@keyframes dice-roll { 0% { transform: rotate(0) scale(1); } 42% { transform: rotate(135deg) scale(1.22); } 72% { transform: rotate(285deg) scale(.94); } 100% { transform: rotate(360deg) scale(1); } }
+.dice-button.rolling .dice-icon { animation: dice-roll 240ms var(--vk-motion-ease-out); }
+@keyframes dice-roll { 0% { transform: rotate(0) scale(1); } 42% { transform: rotate(135deg) scale(1.08); } 72% { transform: rotate(285deg) scale(.98); } 100% { transform: rotate(360deg) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .dice-button { transition: none; } .dice-button.rolling .dice-icon { animation: none; } }
 .showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .showcase-card { border: 1px dashed var(--vk-border); }

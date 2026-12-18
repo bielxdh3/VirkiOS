@@ -11,7 +11,13 @@
   --vk-sidebar-width: 248px;
   --vk-font: 'Sora', system-ui, sans-serif;
   --vk-fs: 14px;
-  --vk-ease: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --vk-motion-fast: 150ms;
+  --vk-motion-standard: 200ms;
+  --vk-motion-enter: 240ms;
+  --vk-motion-leave: 160ms;
+  --vk-motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --vk-motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --vk-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --vk-ok: #5FD38D;
   --vk-warn: #F0A35E;
   --vk-surface-2: #30343F;
@@ -55,8 +61,9 @@ body {
 html.vk-motion-reduzidas *,
 html.vk-motion-reduzidas *::before,
 html.vk-motion-reduzidas *::after {
+  transition-property: opacity !important;
   transition-duration: 0.15s !important;
-  animation-duration: 0.15s !important;
+  animation: none !important;
   scroll-behavior: auto !important;
 }
 
@@ -71,12 +78,68 @@ html.vk-motion-reduzidas [data-vk-particles] {
   display: none !important;
 }
 
+html.vk-motion-reduzidas .vk-fade-enter-active,
+html.vk-motion-reduzidas .vk-fade-leave-active,
+html.vk-motion-reduzidas .vk-page-enter-active,
+html.vk-motion-reduzidas .vk-page-leave-active,
+html.vk-motion-reduzidas .vk-list-enter-active,
+html.vk-motion-reduzidas .vk-list-leave-active,
+html.vk-motion-reduzidas .vk-list-move {
+  transform: none !important;
+}
+
 html.vk-motion-desligadas *,
 html.vk-motion-desligadas *::before,
 html.vk-motion-desligadas *::after {
   transition: none !important;
   animation: none !important;
   scroll-behavior: auto !important;
+}
+
+.vk-fade-enter-active,
+.vk-fade-leave-active {
+  transition: opacity var(--vk-motion-standard) var(--vk-motion-ease-out);
+}
+
+.vk-fade-enter-from,
+.vk-fade-leave-to {
+  opacity: 0;
+}
+
+.vk-page-enter-active {
+  transition:
+    opacity var(--vk-motion-enter) var(--vk-motion-ease-out),
+    transform var(--vk-motion-enter) var(--vk-motion-ease-out);
+}
+
+.vk-page-leave-active {
+  transition:
+    opacity var(--vk-motion-leave) var(--vk-motion-ease-in),
+    transform var(--vk-motion-leave) var(--vk-motion-ease-in);
+}
+
+.vk-page-enter-from,
+.vk-page-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.vk-list-enter-active,
+.vk-list-leave-active,
+.vk-list-move {
+  transition:
+    opacity var(--vk-motion-standard) var(--vk-motion-ease-out),
+    transform var(--vk-motion-standard) var(--vk-motion-ease-out);
+}
+
+.vk-list-enter-from,
+.vk-list-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.vk-list-leave-active {
+  position: absolute;
 }
 
 /* Select option with a secondary text on the right (see virki/kit/select-label.ts) */
@@ -97,6 +160,93 @@ html.vk-motion-desligadas *::after {
 /* Select menus (naive-ui) get the strong border of the approved sketch; the popover is teleported, so it is global. */
 .n-base-select-menu {
   border: 1px solid var(--vk-surface-2);
+}
+
+/* Legacy Naive UI controls share the same type, borders and focus color as the Virki-made tools. */
+.n-radio,
+.n-radio__label,
+.n-checkbox__label,
+.n-color-picker-trigger,
+.n-input,
+.n-button {
+  font-family: var(--vk-font) !important;
+}
+
+.n-radio__label,
+.n-checkbox__label {
+  color: var(--vk-text) !important;
+}
+
+.n-radio .n-radio__dot {
+  border-color: var(--vk-border) !important;
+  transition: border-color var(--vk-motion-fast) var(--vk-motion-ease-out), box-shadow var(--vk-motion-fast) var(--vk-motion-ease-out);
+}
+
+.n-radio.n-radio--checked .n-radio__dot {
+  border-color: var(--vk-brand) !important;
+}
+
+.n-radio.n-radio--checked .n-radio__dot::after {
+  background-color: var(--vk-brand) !important;
+}
+
+.n-radio:focus-within .n-radio__dot,
+.n-checkbox:focus-within .n-checkbox-box {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vk-brand) 24%, transparent) !important;
+}
+
+.n-color-picker-trigger {
+  min-height: 36px;
+  min-width: 44px;
+  overflow: hidden;
+  background-color: var(--vk-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--vk-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+.n-color-picker-trigger__fill {
+  background-image: none !important;
+  border-radius: 5px;
+}
+
+.n-color-picker-trigger:focus-visible,
+input[type='color']:focus-visible {
+  outline: 2px solid var(--vk-brand);
+  outline-offset: 2px;
+}
+
+input[type='color'] {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 3px;
+  background: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-radius: 8px;
+}
+
+input[type='color']::-webkit-color-swatch,
+input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 5px;
+}
+
+@media (max-width: 640px) {
+  .n-color-picker-trigger,
+  input[type='color'] {
+    min-height: 44px;
+  }
+
+  .n-radio,
+  .n-checkbox {
+    min-height: 44px;
+    align-items: center;
+  }
+}
+
+.n-input .n-input__textarea-el {
+  font-family: var(--vk-font), system-ui, 'Noto Color Emoji', 'Apple Color Emoji', sans-serif;
 }
 
 /* Soft entrance (kit/entrance.ts): blocks marked .vk-a rise in one after the other. The animation is decoration only:

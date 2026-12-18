@@ -95,11 +95,11 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
   border: 1px solid var(--vk-surface-2);
   border-radius: 12px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
-  animation: vk-toast-in 0.38s var(--vk-ease);
+  animation: vk-toast-in var(--vk-motion-enter) var(--vk-motion-ease-out);
 }
 
 .vk-toast-leaving {
-  animation: vk-toast-out 0.28s ease-in forwards;
+  animation: vk-toast-out var(--vk-motion-leave) var(--vk-motion-ease-in) forwards;
   pointer-events: none;
 }
 

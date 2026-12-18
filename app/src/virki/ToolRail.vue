@@ -130,17 +130,19 @@ onUnmounted(() => {
           </template>
           {{ categoryLabel(category.id) }}
         </n-tooltip>
-        <template v-if="open && activeCategory === category.id">
-          <RouterLink
-            v-for="sub in subs"
-            :key="sub.slug"
-            :to="`/c/${category.id}/${sub.slug}`"
-            class="it sub"
-            :class="{ on: activeSub === sub.slug }"
-          >
-            {{ subLabel(sub.name) }}
-          </RouterLink>
-        </template>
+        <Transition name="vk-fade">
+          <div v-if="open && activeCategory === category.id" :key="category.id" class="rail-subs">
+            <RouterLink
+              v-for="sub in subs"
+              :key="sub.slug"
+              :to="`/c/${category.id}/${sub.slug}`"
+              class="it sub"
+              :class="{ on: activeSub === sub.slug }"
+            >
+              {{ subLabel(sub.name) }}
+            </RouterLink>
+          </div>
+        </Transition>
       </template>
     </template>
 
@@ -175,7 +177,7 @@ onUnmounted(() => {
   overflow-y: auto;
   background: var(--vk-sidebar);
   border-right: 1px solid var(--vk-border);
-  transition: width 0.25s var(--vk-ease), box-shadow 0.25s;
+  transition: width var(--vk-motion-enter) var(--vk-motion-ease-out), box-shadow var(--vk-motion-enter) var(--vk-motion-ease-out);
   font-family: var(--vk-font);
 }
 .vk-rail.open { width: 248px; box-shadow: 14px 0 34px rgba(0, 0, 0, 0.4); }
@@ -200,14 +202,15 @@ onUnmounted(() => {
   white-space: nowrap;
   cursor: pointer;
 }
+.it { transition: background-color var(--vk-motion-fast) var(--vk-motion-ease-out), color var(--vk-motion-fast) var(--vk-motion-ease-out); }
 .it:hover { background: var(--vk-surface-active); color: var(--vk-text); }
 .it.on { color: var(--vk-brand); background: rgba(79, 168, 255, 0.08); }
 .it:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: 2px; }
 .ic { width: 26px; font-size: 20px; flex-shrink: 0; display: inline-flex; justify-content: center; }
-.lab { opacity: 0; transition: opacity 0.15s; }
+.lab { opacity: 0; transition: opacity var(--vk-motion-fast) var(--vk-motion-ease-out); }
 .open .lab { opacity: 1; }
-.sub { display: none; height: 34px; padding-left: 51px; font-size: 12.5px; }
-.open .sub { display: flex; }
+.rail-subs { display: flex; flex-direction: column; }
+.sub { height: 34px; padding-left: 51px; font-size: 12.5px; }
 .spc { flex: 1; }
 .prefs { margin-bottom: 0; position: sticky; bottom: 0; padding-bottom: 10px; height: 52px; background: var(--vk-sidebar); box-shadow: 0 -6px 8px var(--vk-sidebar); }
 

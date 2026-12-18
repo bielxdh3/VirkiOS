@@ -41,9 +41,8 @@ const lightPalette: Palette = {
   shadow: '0 12px 30px rgba(15, 23, 42, 0.14)',
 };
 
-// The --vk-ease token (soft overshoot). naive-ui enters with EaseOut and leaves with EaseIn/InOut, so only the
-// enter gets the overshoot; exits and collapses keep a plain ease.
-const EASE = 'cubic-bezier(0.22, 1.15, 0.36, 1)';
+// Keep Naive UI entrances aligned with the shared motion token. Exits keep the library's plain EaseIn curve.
+const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 function controlOverrides(p: Palette): GlobalThemeOverrides {
   return {
@@ -177,6 +176,11 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     itemHeight: '32px',
   },
 
+  Card: {
+    color: '#F8FAFC',
+    borderColor: '#E2E8F0',
+  },
+
   Layout: { color: '#f1f5f9' },
 
   AutoComplete: {
@@ -222,7 +226,7 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
 
   Card: {
     color: '#16181F',
-    borderColor: '#282828',
+    borderColor: '#23262E',
   },
 
   Table: {
