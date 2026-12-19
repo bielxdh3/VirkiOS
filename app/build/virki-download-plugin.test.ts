@@ -1,11 +1,87 @@
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fileSizes, localeChunks, missingStartupChunks, toolClosure } from './virki-download-plugin';
+import { fileSizes, localeChunks, missingStartupChunks, toolClosure, virkiDownloadManifest } from './virki-download-plugin';
 
 type Bundle = Parameters<typeof toolClosure>[0];
 
 const chunk = (code: string, extra: Record<string, unknown> = {}) =>
   ({ type: 'chunk', code, imports: [], dynamicImports: [], viteMetadata: undefined, ...extra }) as unknown as Bundle[string];
 const asset = (source: string | Uint8Array) => ({ type: 'asset', source }) as unknown as Bundle[string];
+
+function outputFixture(root: string, omit?: string) {
+  const toolsDir = join(root, 'tools');
+  mkdirSync(join(toolsDir, 'sample'), { recursive: true });
+  writeFileSync(
+    join(toolsDir, 'sample', 'index.ts'),
+    "export const tool = defineTool({ path: '/sample', component: () => import('./sample.vue') });",
+  );
+
+  const bundle: Bundle = {
+    'assets/index.js': chunk('entry', {
+      isEntry: true,
+      dynamicImports: ['assets/tools-settings-a.js', 'assets/VueMarkdown-b.js'],
+    }),
+    'assets/tools-settings-a.js': chunk('settings'),
+    'assets/VueMarkdown-b.js': chunk('markdown'),
+    'assets/i18n.js': chunk(
+      'const m={"../../locales/pt.yml":()=>a(()=>import("./virtual_intlify-i18n-pt.js").then(e=>e.default),[],import.meta.url)};',
+    ),
+    'assets/virtual_intlify-i18n-pt.js': chunk('locale'),
+    'assets/sample.js': chunk('tool', {
+      facadeModuleId: '/repo/src/tools/sample/sample.vue',
+      dynamicImports: ['assets/worker.mjs'],
+    }),
+    'assets/worker.mjs': asset('self.onmessage=()=>{}'),
+  };
+  const outputDir = join(root, 'dist');
+  for (const [file, entry] of Object.entries(bundle)) {
+    if (file === omit) continue;
+    const path = resolve(outputDir, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, entry.type === 'chunk' ? entry.code ?? '' : entry.source ?? '');
+  }
+  return { outputDir, toolsDir, bundle };
+}
+
+function writeBundleHandler(plugin: ReturnType<typeof virkiDownloadManifest>) {
+  const hook = plugin.writeBundle;
+  return typeof hook === 'function' ? hook : hook?.handler;
+}
+
+describe('virkiDownloadManifest final output', () => {
+  it('writes the manifest after Vite output files exist', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-final-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const plugin = virkiDownloadManifest(toolsDir);
+      const handler = writeBundleHandler(plugin);
+      expect(handler).toBeTypeOf('function');
+      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/sample'].files).toContain('assets/worker.mjs');
+      expect(manifest.tools['/sample'].packable).toBe(false);
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('fails the build if a file in the final manifest is absent from disk', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-missing-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root, 'assets/worker.mjs');
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      expect(handler).toBeTypeOf('function');
+      expect(() => handler?.call({} as never, { dir: outputDir } as never, bundle as never)).toThrow('assets/worker.mjs');
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('fileSizes', () => {
   it('measures each listed file and skips unknown ones', () => {

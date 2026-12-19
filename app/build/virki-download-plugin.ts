@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { STANDALONE_LOCALE } from '../src/virki/download/standalone';
@@ -142,8 +142,13 @@ function readToolComponents(toolsDir: string): Map<string, string> {
 export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '../src/tools')): Plugin {
   return {
     name: 'virki:download-manifest',
+    enforce: 'post',
     apply: 'build',
-    generateBundle(_options, rawBundle) {
+    writeBundle(outputOptions, rawBundle) {
+      const outputDir = outputOptions.dir;
+      if (!outputDir) {
+        throw new Error('virki:download-manifest: Vite did not provide the final output directory');
+      }
       const bundle = rawBundle as unknown as Bundle;
       const entryFile = Object.keys(bundle).find((f) => bundle[f].type === 'chunk' && bundle[f].isEntry);
       if (!entryFile) throw new Error('virki:download-manifest: no entry chunk in the bundle');
@@ -184,7 +189,12 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
 
       const listed = new Set<string>([...core.files, ...Object.values(tools).flatMap((t) => t.files), ...Object.values(locales).flatMap((l) => l.files)]);
       const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales, sizes: fileSizes(bundle, listed) };
-      this.emitFile({ type: 'asset', fileName: 'virki-download.json', source: JSON.stringify(manifest) });
+      const missing = [...new Set([...listed, entryFile])].filter((file) => !existsSync(resolve(outputDir, file)));
+      if (missing.length) {
+        throw new Error(`virki:download-manifest: final Vite output is missing manifest file(s): ${missing.join(', ')}`);
+      }
+      // Write after Rollup/Rolldown has flushed its final assets so this manifest cannot point at a stale bundle graph.
+      writeFileSync(resolve(outputDir, 'virki-download.json'), JSON.stringify(manifest));
     },
   };
 }

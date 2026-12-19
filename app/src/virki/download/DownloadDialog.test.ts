@@ -5,6 +5,9 @@ import buttonSource from './DownloadButton.vue?raw';
 import DownloadButton from './DownloadButton.vue';
 import DownloadDialog from './DownloadDialog.vue';
 import { formatSize, resetDownloadManifest, summarize } from './summary';
+import { translate } from '@/plugins/i18n.plugin';
+import en from '../../../locales/en.yml';
+import pt from '../../../locales/pt.yml';
 
 const manifest = {
   core: { files: [], bytes: 5 * 1024 * 1024, entry: 'a.js' },
@@ -87,6 +90,33 @@ describe('DownloadDialog', () => {
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
     expect(w.get('[data-test=file-reason]').text()).toBe('Usa WebAssembly (.wasm) carregado por URL.');
     expect(w.get('[data-test=offline-button]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('shows a friendly localized message when a file asset is missing', async () => {
+    const missingAssetManifest = {
+      core: { files: [], bytes: 0, entry: 'assets/index.js' },
+      tools: { '/a': { files: ['assets/missing.js'], bytes: 0, packable: true } },
+      locales: { pt: { files: [], bytes: 0 } },
+    };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).endsWith('virki-download.json')
+        ? new Response(JSON.stringify(missingAssetManifest))
+        : new Response(null, { status: 404 }),
+    ));
+
+    const w = await mountDialog([{ path: '/a' }]);
+    await w.get('[data-test=file-button]').trigger('click');
+    await flushPromises();
+
+    const message = w.get('[data-test=failure]').text();
+    expect(message).toBe(translate('virkiDownload.errors.buildFailed'));
+    expect(message).not.toContain('Could not download');
+    expect(message).not.toContain('assets/missing.js');
+  });
+
+  it('provides the friendly file error in Portuguese and English', () => {
+    expect(pt.virkiDownload.errors.buildFailed).toBe('Não foi possível preparar o arquivo. Verifique sua conexão e tente novamente.');
+    expect(en.virkiDownload.errors.buildFailed).toBe('Could not prepare the file. Check your connection and try again.');
   });
 
   it('says how many tools stay out of the file', async () => {

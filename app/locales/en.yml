@@ -88,6 +88,9 @@ textareaCopyable:
   download: Download
 locale-selector:
   select-a-language: Select a language
+virkiDownload:
+  errors:
+    buildFailed: "Could not prepare the file. Check your connection and try again."
 home:
   discovery:
     title: "What do you need?"

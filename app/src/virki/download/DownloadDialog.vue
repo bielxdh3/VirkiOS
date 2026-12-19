@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { translate as t } from '@/plugins/i18n.plugin';
 import { canUseOffline, offlinePaths, saveOffline } from './offline';
 import { packMany, packTool, slugFor } from './pack';
 import { type DownloadManifest, type ToolRef, formatSize, loadDownloadManifest, saveBlob, summarize } from './summary';
@@ -72,7 +73,7 @@ async function run(kind: 'file' | 'offline') {
       message.value = 'Cancelado';
     }
     else {
-      failure.value = `Não deu certo: ${(error as Error).message}`;
+      failure.value = t('virkiDownload.errors.buildFailed');
     }
   }
   finally {
