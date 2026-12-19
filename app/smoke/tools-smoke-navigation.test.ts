@@ -28,4 +28,17 @@ describe('main document navigation tracking', () => {
     expect(isMainDocumentNavigationRequest(resourceRequest, mainFrame)).toBe(false);
     expect(isMainDocumentNavigationRequest(childNavigationRequest, mainFrame)).toBe(false);
   });
+
+  it('accepts a document title when the page has no h1', async () => {
+    const smokeNavigation = await import('./tools-smoke-navigation').catch(() => undefined);
+    const hasSmokePageLabel = Reflect.get(smokeNavigation ?? {}, 'hasSmokePageLabel') as
+      | ((title: string, headings: readonly string[]) => boolean)
+      | undefined;
+    expect(hasSmokePageLabel, 'hasSmokePageLabel should recognize title-only documents').toBeTypeOf('function');
+    if (!hasSmokePageLabel) return;
+
+    expect(hasSmokePageLabel(' Whisper ', [])).toBe(true);
+    expect(hasSmokePageLabel('', ['  Tool title  '])).toBe(true);
+    expect(hasSmokePageLabel('', [])).toBe(false);
+  });
 });

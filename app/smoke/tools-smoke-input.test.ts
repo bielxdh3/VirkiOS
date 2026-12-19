@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { smokeInputValue } from './tools-smoke-input';
 
@@ -46,5 +47,17 @@ describe('tool smoke input samples', () => {
     const secret = smokeInputValue('/jwt-parser', 'Secret or public key');
 
     expect(createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url')).toBe(signature);
+  });
+
+  it('uses the accepted image fixture for an image-to-PDF route', async () => {
+    const smokeInput = await import('./tools-smoke-input').catch(() => undefined);
+    const smokeFileFixture = Reflect.get(smokeInput ?? {}, 'smokeFileFixture') as
+      | ((accept: string, path: string, fixtureDir: string) => string | undefined)
+      | undefined;
+    expect(smokeFileFixture, 'smokeFileFixture should select a safe input fixture').toBeTypeOf('function');
+    if (!smokeFileFixture) return;
+
+    expect(smokeFileFixture('image/png,image/*', '/pdf/image-to-pdf', 'fixtures'))
+      .toBe(resolve('fixtures', 'face.png'));
   });
 });

@@ -56,3 +56,42 @@ describe('withDeadline', () => {
     expect(closeContext).toHaveBeenCalledOnce();
   });
 });
+
+describe('closeSmokeContext', () => {
+  it('waits for the browser context close promise before returning', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    const closeSmokeContext = Reflect.get(smokeDownload ?? {}, 'closeSmokeContext') as
+      | ((close: () => Promise<void>, timeoutMs: number) => Promise<void>)
+      | undefined;
+    expect(closeSmokeContext, 'closeSmokeContext should await context cleanup').toBeTypeOf('function');
+    if (!closeSmokeContext) return;
+
+    let finishClose!: () => void;
+    const close = vi.fn(() => new Promise<void>((resolve) => {
+      finishClose = resolve;
+    }));
+    let finished = false;
+    const pending = closeSmokeContext(close, 50).then(() => {
+      finished = true;
+    });
+
+    await Promise.resolve();
+    expect(close).toHaveBeenCalledOnce();
+    expect(finished).toBe(false);
+    finishClose();
+    await pending;
+    expect(finished).toBe(true);
+  });
+
+  it('rejects when context closure cannot be confirmed before its own deadline', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    const closeSmokeContext = Reflect.get(smokeDownload ?? {}, 'closeSmokeContext') as
+      | ((close: () => Promise<void>, timeoutMs: number) => Promise<void>)
+      | undefined;
+    expect(closeSmokeContext, 'closeSmokeContext should bound context cleanup').toBeTypeOf('function');
+    if (!closeSmokeContext) return;
+
+    await expect(closeSmokeContext(() => new Promise<void>(() => undefined), 5))
+      .rejects.toThrow('Browser context failed to close within 5ms.');
+  });
+});
