@@ -17,6 +17,8 @@ function outputFixture(root: string, omit?: string) {
     join(toolsDir, 'sample', 'index.ts'),
     "export const tool = defineTool({ path: '/sample', component: () => import('./sample.vue') });",
   );
+  mkdirSync(join(toolsDir, 'pdf-to-epub'), { recursive: true });
+  writeFileSync(join(toolsDir, 'pdf-to-epub', 'index.ts'), "export const tool = defineVkTool({ id: 'pdf-to-epub' });");
 
   const bundle: Bundle = {
     'assets/index.js': chunk('entry', {
@@ -32,6 +34,9 @@ function outputFixture(root: string, omit?: string) {
     'assets/sample.js': chunk('tool', {
       facadeModuleId: '/repo/src/tools/sample/sample.vue',
       dynamicImports: ['assets/worker.mjs'],
+    }),
+    'assets/pdf-to-epub.js': chunk('pdf to epub', {
+      facadeModuleId: '/repo/src/tools/pdf-to-epub/index.ts',
     }),
     'assets/worker.mjs': asset('self.onmessage=()=>{}'),
   };
@@ -51,6 +56,21 @@ function writeBundleHandler(plugin: ReturnType<typeof virkiDownloadManifest>) {
 }
 
 describe('virkiDownloadManifest final output', () => {
+  it('includes PDF to EPUB declared via defineVkTool as packable', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-epub-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/pdf-to-epub']?.packable).toBe(true);
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('writes the manifest after Vite output files exist', () => {
     const root = mkdtempSync(join(tmpdir(), 'virki-download-final-'));
     try {
