@@ -101,6 +101,8 @@ const code: Record<string, string> = {
   'assets/worker-wasm.mjs': 'fetch(new URL("sample.wasm", import.meta.url)); self.postMessage("worker ready");',
   'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
   'assets/worker-wasm-tool.js': 'new Worker(new URL("worker-wasm.mjs", import.meta.url), { type: "module" });',
+  'assets/url-worker-tool.js': 'const workerSource="/assets/browser-image-compression.js";new Worker(workerSource);',
+  'assets/browser-image-compression.js': 'self.onmessage=()=>self.postMessage("image worker ready");',
   'assets/sample.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
   'assets/config.json': '{"locale":"pt"}',
 };
@@ -114,11 +116,13 @@ const manifest = {
     '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
     '/worker-wasm': { files: ['assets/worker-wasm-tool.js', 'assets/worker-wasm.mjs', 'assets/sample.wasm'], bytes: 1, packable: true },
+    '/url-worker': { files: ['assets/url-worker-tool.js', 'assets/browser-image-compression.js'], bytes: 1, packable: true },
     '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/json': { files: ['assets/json-tool.js', 'assets/config.json'], bytes: 1, packable: true },
     '/server': { files: [], bytes: 1, packable: false, reason: { type: 'serverService' } },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
+  moduleFiles: Object.keys(code).filter((file) => file.endsWith('.js') && file !== 'assets/browser-image-compression.js'),
 };
 
 function installFetch(overrides: Record<string, () => Response> = {}) {
@@ -240,6 +244,22 @@ describe('packTool', () => {
     expect(worker.options).toEqual({ type: 'module' });
     expect(blobs[0].type).toBe('text/javascript');
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
+  });
+
+  it('inlines a JavaScript asset imported with ?url for a classic worker', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/url-worker', vi.fn()));
+    const module = decodeModule(importMapOf(html)['vk:url-worker-tool.js']);
+    const dataUrl = module.match(/"(data:text\/javascript;base64,[^"]+)"/)?.[1];
+    expect(dataUrl).toBeDefined();
+    expect(module).not.toContain('browser-image-compression.js');
+
+    const { blobs, window } = runAssetBootstrap(html);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options?: WorkerOptions) => { url: string | URL };
+    const worker = new WorkerConstructor(dataUrl!);
+
+    expect(worker.url).toBe('blob:asset-0');
+    expect(await blobs[0].text()).toBe(code['assets/browser-image-compression.js']);
   });
 
   it('inlines runtime assets used from inside a module worker', async () => {

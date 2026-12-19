@@ -26,6 +26,7 @@ export function verifyDownloadManifest(outputDir = resolve(import.meta.dirname, 
     ...manifest.core.files,
     ...Object.values(manifest.tools).flatMap((tool) => tool.files),
     ...Object.values(manifest.locales ?? {}).flatMap((locale) => locale.files),
+    ...(manifest.moduleFiles ?? []),
   ]);
   const missing = [...files].filter((file) => !existsSync(resolve(outputDir, file)));
   if (missing.length) {

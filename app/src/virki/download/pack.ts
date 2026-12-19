@@ -16,6 +16,8 @@ const CORE_SCRIPT = 'virki-core.js';
 const SHARED_SCRIPT = 'virki-shared.js';
 
 const MIME: Record<string, string> = {
+  js: 'text/javascript',
+  mjs: 'text/javascript',
   wasm: 'application/wasm',
   json: 'application/json',
   pdf: 'application/pdf',
@@ -296,7 +298,8 @@ class Packer {
     const isShared = (file: string) => (uses.get(file) ?? 0) > 1;
     const everything = new Set([...coreFiles, ...[...toolFiles.values()].flat()]);
     const workerFiles = new Set([...everything].filter(isWorkerFile));
-    const jsFiles = [...everything].filter((file) => isJs(file) && !workerFiles.has(file));
+    const moduleFiles = new Set(manifest.moduleFiles ?? [...everything].filter(isJs));
+    const jsFiles = [...everything].filter((file) => moduleFiles.has(file) && isJs(file) && !workerFiles.has(file));
     const cssFiles = [...everything].filter(isCss);
 
     // CSS first: the fonts it really uses decide how many files this run has to fetch.
@@ -314,7 +317,7 @@ class Packer {
       }
     }
 const runtimeFiles = [...everything].filter((file) => {
-      if (isCss(file) || (isJs(file) && !workerFiles.has(file)) || assetUrls.has(new URL(file, this.root).href)) {
+      if (isCss(file) || (moduleFiles.has(file) && !workerFiles.has(file)) || assetUrls.has(new URL(file, this.root).href)) {
         return false;
       }
       // Alternate font formats are trimmed from CSS above, so do not fetch or embed their unused files.

@@ -38,6 +38,8 @@ export interface DownloadManifest {
   tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } }>;
   /** Extra files per locale (core excluded): a standalone page ships these so its UI is not English. */
   locales: Record<string, { files: string[]; bytes: number }>;
+  /** Bundle chunks are modules; JS assets emitted for `?url` imports must be embedded as runtime assets instead. */
+  moduleFiles: string[];
   /** Size in bytes of every file listed above: lets the UI add up the UNION of files without double counting. */
   sizes: Record<string, number>;
 }
@@ -257,7 +259,8 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       }
 
       const listed = new Set<string>([...core.files, ...Object.values(tools).flatMap((t) => t.files), ...Object.values(locales).flatMap((l) => l.files)]);
-      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales, sizes: fileSizes(bundle, listed) };
+      const moduleFiles = [...listed].filter((file) => bundle[file].type === 'chunk');
+      const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales, moduleFiles, sizes: fileSizes(bundle, listed) };
       const missingOutputFiles = [...new Set([...listed, entryFile])].filter((file) => !existsSync(resolve(outputDir, file)));
       if (missingOutputFiles.length) {
         throw new Error(`virki:download-manifest: final Vite output is missing manifest file(s): ${missingOutputFiles.join(', ')}`);

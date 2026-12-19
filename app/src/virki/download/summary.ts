@@ -6,6 +6,8 @@ export interface DownloadManifest {
   core: { files: string[]; bytes: number; entry: string };
   tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: DownloadReason }>;
   locales?: Record<string, { files: string[]; bytes: number }>;
+  /** Build chunks are modules; JavaScript assets imported with `?url` need a runtime data URL. */
+  moduleFiles?: string[];
   /** Size of every file, so shared files are counted once. */
   sizes?: Record<string, number>;
 }

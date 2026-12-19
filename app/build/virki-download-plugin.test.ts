@@ -35,9 +35,10 @@ function outputFixture(root: string, omit?: string) {
       'const m={"../../locales/pt.yml":()=>a(()=>import("./virtual_intlify-i18n-pt.js").then(e=>e.default),[],import.meta.url)};',
     ),
     'assets/virtual_intlify-i18n-pt.js': chunk('locale'),
-    'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";', {
+    'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";const library="/assets/library.js";', {
       facadeModuleId: '/repo/src/tools/sample/sample.vue',
       dynamicImports: ['assets/worker.mjs'],
+      viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/library.js']) },
     }),
     'assets/pdf-to-epub.js': chunk('pdf to epub', {
       facadeModuleId: '/repo/src/tools/pdf-to-epub/index.ts',
@@ -49,6 +50,7 @@ function outputFixture(root: string, omit?: string) {
       facadeModuleId: '/repo/src/tools/ping/ping.vue',
     }),
     'assets/worker.mjs': asset('self.onmessage=()=>{}'),
+    'assets/library.js': asset('self.onmessage=()=>{}'),
   };
   const outputDir = join(root, 'dist');
   for (const [file, entry] of Object.entries(bundle)) {
@@ -97,6 +99,9 @@ describe('virkiDownloadManifest final output', () => {
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/sample'].files).toContain('assets/worker.mjs');
+      expect(manifest.moduleFiles).toContain('assets/sample.js');
+      expect(manifest.moduleFiles).not.toContain('assets/worker.mjs');
+      expect(manifest.moduleFiles).not.toContain('assets/library.js');
       expect(manifest.tools['/sample'].files).toContain('age-wasm/age.wasm');
       expect(manifest.tools['/sample'].files).toContain('age-wasm/wasm_exec.js');
       expect(manifest.sizes['age-wasm/age.wasm']).toBe(4);
