@@ -149,7 +149,9 @@ const importMapOf = (html: string) => JSON.parse(html.match(/<script type="impor
 
 function runAssetBootstrap(html: string) {
   const script = html.match(/<script data-virki-assets>([\s\S]*?)<\/script>/)?.[1];
-  if (!script) throw new Error('standalone asset bootstrap is missing');
+  if (!script) {
+    throw new Error('standalone asset bootstrap is missing');
+  }
   const blobs: Blob[] = [];
   class CapturedURL extends URL {
     static createObjectURL(blob: Blob) {
@@ -160,7 +162,7 @@ function runAssetBootstrap(html: string) {
   class FakeWorker {
     constructor(public url: string | URL, public options?: WorkerOptions) {}
   }
-  const fetch = vi.fn(async (url: string) => new Response(url));
+  const fetch = vi.fn<(url: string) => Promise<Response>>(async (url) => new Response(url));
   const window = { Worker: FakeWorker, fetch };
   runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, atob, location: { href: 'file:///downloads/tool.html' }, Request });
   return { blobs, fetch, window };
