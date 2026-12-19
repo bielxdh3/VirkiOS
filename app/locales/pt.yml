@@ -661,15 +661,6 @@ tools:
   omniimage-genericsplit-to-pages:
     title: Dividir imagem em páginas
     description: Divida uma imagem grande em várias páginas PDF.
-  omitimecheck-leap-years:
-    title: Verificar anos bissextos
-    description: Verifique se um ano é bissexto.
-  omitimediscord-timestamp:
-    title: Gerador de timestamp do Discord
-    description: Gere timestamps do Discord a partir de datas.
-  omitimetruncate-clock-time:
-    title: Arredondar horário
-    description: Arredonde o horário para a precisão especificada.
   omnitimecheck-leap-years:
     title: "Verificar anos bissextos"
     description: "Confira se o ano escolhido é bissexto."

@@ -10639,6 +10639,7 @@ tools:
         function-must-set-messages: Function must set messages
   dead-pixel-tester:
     title: Dead Pixel Tester
+    description: Test your display for stuck or dead pixels using full-screen colors.
   gif-to-mp4:
     title: GIF to MP4
     description: Convert GIF to MP4 using ffmpeg

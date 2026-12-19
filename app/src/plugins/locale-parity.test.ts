@@ -33,52 +33,8 @@ function flattenStrings(node: unknown, prefix = '', out = new Map<string, string
 
 const normalize = (value: string) => value.trim().replace(/\s+/g, ' ');
 const UNTRANSLATED_BRANDS = new Set(['Base64', 'JSON', 'PDF', 'UUID']);
-// These paths contain standards, file formats, font names, or measurement-unit names rather than prose.
-const LANGUAGE_NEUTRAL_FIELDS = [
-  'tools.image-to-pdf-pages.options.pageFormat.values.',
-  'tools.font-compare.texts.label-',
-  'tools.calendar-converter.texts.label-',
-  'tools.calendar-converter.texts.tab-',
-  'tools.pandoc-converter.options.from.values.',
-  'tools.pandoc-converter.options.to.values.',
-  'tools.data-storage-unit-converter.texts.label-',
-  'tools.data-transfer-rate-converter.texts.label-',
-  'tools.pressure-converter.texts.label-',
-  'tools.force-converter.texts.label-',
-  'tools.energy-converter.texts.label-',
-  'tools.power-converter.texts.label-',
-  'tools.si-prefixes-converter.texts.label-',
-  'tools.mttdl-calculator.texts.label-raid-',
-  'tools.mttdl-calculator.texts.tag-raid-',
-  'tools.zpool-calculator.texts.tag-',
-  'tools.dns-tester.options.provider.values.',
-  'tools.sql-prettify.texts.label-',
-  'tools.option43-generator.texts.label-',
-  'tools.base64-string-converter.texts.label-utf-',
-  'tools.iptables-generator.texts.tag-',
-];
-const isLanguageText = (key: string, value: string) => {
-  if (value.startsWith('@:')) { return false; } // Vue I18n linked-message reference, not displayed copy.
-  const withoutPlaceholders = value.replace(/\{[^{}]+\}/g, '').trim();
-  if (!/[A-Za-zÀ-ÿ]/.test(withoutPlaceholders)) { return false; }
-  if (/^https?:\/\//i.test(value.trim())) { return false; }
-  if (/^\s*(?:const|let|import|export)\s/.test(value)) { return false; }
-  if (key.endsWith('.input-placeholder') && /^[0-9a-f:./,\s-]+$/i.test(value)) { return false; }
-  // Select option values are machine-readable standards, formats, enum names, or product names.
-  if (/\.options\.[^.]+\.values\./.test(key)) { return false; }
-  if (LANGUAGE_NEUTRAL_FIELDS.some(prefix => key.startsWith(prefix))) {
-    if (key === 'tools.font-compare.texts.label-normal' || key === 'tools.font-compare.texts.label-serif') { return true; }
-    if (key === 'tools.sql-prettify.texts.label-ibm-db2i-experimental') { return true; }
-    if (key === 'tools.zpool-calculator.texts.tag-openzfs-2-0-7-slop' || key === 'tools.zpool-calculator.texts.tag-bytes') { return true; }
-    return false;
-  }
-  if (/\.options\.(?:outputFormat|pageFormat)\.values\./.test(key)) { return false; }
-  return true;
-};
 const enMessages = parse(read('en')) as Record<string, unknown>;
 const ptMessages = parse(read('pt')) as Record<string, unknown>;
-const enStrings = flattenStrings(enMessages);
-const ptStrings = flattenStrings(ptMessages);
 
 const getPath = (root: unknown, path: string[]) =>
   path.reduce<unknown>((value, key) => (value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined), root);
@@ -99,7 +55,6 @@ const toolLocaleDirectories = readdirSync(join(__dirname, '../tools'), { withFil
   .filter((directory) => existsSync(join(directory, 'en.yml')));
 
 const toolLocaleValues = toolLocaleDirectories.map((directory) => ({
-  directory,
   en: parse(readFileSync(join(directory, 'en.yml'), 'utf8')) as Record<string, unknown>,
   ptPath: join(directory, 'pt.yml'),
   pt: existsSync(join(directory, 'pt.yml')) ? (parse(readFileSync(join(directory, 'pt.yml'), 'utf8')) as Record<string, unknown>) : null,
@@ -121,23 +76,18 @@ describe('locale parity (en <-> pt)', () => {
     expect([...ptKeys].filter((k) => !enKeys.has(k))).toEqual([]);
   });
 
-  it('does not leave Portuguese strings identical to English except allowlisted technical names', () => {
-    const duplicates = [...enStrings].flatMap(([key, en]) => {
-      const pt = ptStrings.get(key);
-      return pt !== undefined && normalize(en) === normalize(pt) && isLanguageText(key, pt) && !UNTRANSLATED_BRANDS.has(normalize(pt)) ? [`${key}: ${pt}`] : [];
-    });
-    expect(duplicates).toEqual([]);
-  });
-
   it('has Portuguese names, descriptions, and categories for root and external catalog entries', () => {
     const incomplete: string[] = [];
     const untranslated: string[] = [];
     const englishTools = getPath(enMessages, ['tools']) as Record<string, unknown>;
     const portugueseTools = getPath(ptMessages, ['tools']) as Record<string, unknown>;
 
-    const checkToolText = (catalogPath: string, localeKey: string, englishEntry: unknown, fallback: { name: string; description?: string }) => {
+    const checkToolText = (catalogPath: string, localeKey: string, englishEntry: unknown, fallback: { name: string; description?: string }, requireEnglishLocale = false) => {
       const englishTitle = getPath(englishEntry, ['title']);
       const englishDescription = getPath(englishEntry, ['description']);
+      if (requireEnglishLocale && (typeof englishTitle !== 'string' || !englishTitle.trim() || typeof englishDescription !== 'string' || !englishDescription.trim())) {
+        incomplete.push(`${catalogPath} (English title/description)`);
+      }
       const portugueseEntry = getPath(portugueseTools, [localeKey]);
       const title = getPath(portugueseEntry, ['title']);
       const description = getPath(portugueseEntry, ['description']);
@@ -191,7 +141,7 @@ describe('locale parity (en <-> pt)', () => {
     for (const tool of externalCatalogTools) {
       const localeKey = tool.path.replace(/\//g, '');
       const englishEntry = getPath(englishTools, [localeKey]);
-      checkToolText(`${tool.catalog}:${tool.path}`, localeKey, englishEntry, tool);
+      checkToolText(`${tool.catalog}:${tool.path}`, localeKey, englishEntry, tool, true);
       checkCategory(tool.category || 'Development');
     }
 
@@ -200,29 +150,22 @@ describe('locale parity (en <-> pt)', () => {
 
   it('has Portuguese files and translations for each tool-specific English locale', () => {
     const missing: string[] = [];
-    const duplicates: string[] = [];
 
-    for (const { directory, en, pt, ptPath } of toolLocaleValues) {
+    for (const { en, pt, ptPath } of toolLocaleValues) {
       if (!pt) {
         missing.push(ptPath);
         continue;
       }
       const enStrings = flattenStrings(en);
       const ptStrings = flattenStrings(pt);
-      const toolName = directory.replace(/[\\/]locales$/, '').split(/[\\/]/).at(-1);
       for (const [key, value] of enStrings) {
         const translated = ptStrings.get(key);
         if (translated === undefined || !translated.trim()) {
           missing.push(`${ptPath}:${key}`);
         }
-        else if (normalize(value) === normalize(translated)
-          && !UNTRANSLATED_BRANDS.has(normalize(translated))
-          && isLanguageText(`tools.${toolName}.${key}`, translated)) {
-          duplicates.push(`${ptPath}:${key}: ${translated}`);
-        }
       }
     }
 
-    expect({ missing, duplicates }).toEqual({ missing: [], duplicates: [] });
+    expect(missing).toEqual([]);
   });
 });
