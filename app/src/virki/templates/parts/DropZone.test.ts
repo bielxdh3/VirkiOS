@@ -144,7 +144,7 @@ describe('DropZone', () => {
     const pasted = (w.emitted('files')?.[0]?.[0] as File[] | undefined)?.[0];
     expect(read).toHaveBeenCalledOnce();
     expect(pasted).toBeInstanceOf(File);
-    expect(pasted.type).toBe('image/png');
+    expect(pasted?.type).toBe('image/png');
     expect(w.find('[aria-live="polite"]').text().toLowerCase()).toContain('clipboard');
     w.unmount();
   });
@@ -153,8 +153,8 @@ describe('DropZone', () => {
     const w = mountIt({ accept: { mime: ['text/plain'], ext: ['.txt'] } });
     await pasteOn(document.body, { text: 'clipboard text' });
     const sent = (w.emitted('files')?.[0]?.[0] as File[] | undefined)?.[0];
-    expect(sent.name).toBe('pasted.txt');
-    expect(sent.size).toBe(14);
+    expect(sent?.name).toBe('pasted.txt');
+    expect(sent?.size).toBe(14);
     w.unmount();
   });
 
@@ -209,7 +209,7 @@ describe('DropZone', () => {
     const sent = (w.emitted('files')?.[0]?.[0] as File[] | undefined)?.[0];
     expect(sent).toBeInstanceOf(File);
     expect(readText).toHaveBeenCalledOnce();
-    expect(sent.name).toBe('pasted.txt');
+    expect(sent?.name).toBe('pasted.txt');
     w.unmount();
   });
 
