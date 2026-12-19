@@ -87,6 +87,10 @@ The transcription results will be displayed in the text area below.<br><br>
     assert.ok(chrome.includes('locale'));
     for (const locale of ['pt', 'en']) {
       const translated = locale === 'pt' ? 'Transcrever' : 'Transcribe';
+      const languageOptions = [
+        { value: 'en', textContent: 'English' },
+        { value: 'fr', textContent: 'French' },
+      ];
       const localizedElements = [{
         getAttribute: (name) => ({ 'data-vk-en': 'Transcribe', 'data-vk-pt': 'Transcrever' })[name],
         textContent: 'Transcribe',
@@ -104,16 +108,31 @@ The transcription results will be displayed in the text area below.<br><br>
         querySelectorAll(selector) {
           if (selector === '[data-vk-en][data-vk-pt]') return localizedElements;
           if (selector === '[data-vk-locale]') return blocks;
+          if (selector === '#language option') return languageOptions;
           return [];
         },
         querySelector: () => ({ textContent: 'Audio transcription' }),
       };
-      runInNewContext(chrome, { document: doc, localStorage: { getItem: () => locale }, navigator: { language: 'en-US' } });
+      runInNewContext(chrome, {
+        document: doc,
+        localStorage: { getItem: () => locale },
+        navigator: { language: 'en-US' },
+        Intl,
+      });
       assert.equal(doc.documentElement.lang, locale === 'pt' ? 'pt-BR' : 'en');
       assert.equal(doc.title, 'Audio transcription | Virki OS');
       assert.equal(localizedElements[0].textContent, translated);
       assert.equal(blocks.find((block) => block.locale === locale).hidden, false);
       assert.equal(blocks.find((block) => block.locale !== locale).hidden, true);
+      if (locale === 'pt') {
+        const languageNames = new Intl.DisplayNames(['pt-BR'], { type: 'language' });
+        assert.deepEqual(languageOptions.map(({ textContent }) => textContent), [
+          languageNames.of('en'),
+          languageNames.of('fr'),
+        ]);
+      } else {
+        assert.deepEqual(languageOptions.map(({ textContent }) => textContent), ['English', 'French']);
+      }
     }
     assert.ok(readFileSync(path.join(site, 'fonts', 'SORA-OFL.txt'), 'utf8').includes('SIL OPEN FONT LICENSE'));
   }

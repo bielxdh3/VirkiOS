@@ -23,6 +23,13 @@
     element.hidden = blockLocale !== language;
     element.setAttribute('lang', blockLocale === 'pt' ? 'pt-BR' : 'en');
   });
+  if (language === 'pt') {
+    const languageNames = new Intl.DisplayNames(['pt-BR'], { type: 'language' });
+    document.querySelectorAll('#language option').forEach((option) => {
+      const translated = languageNames.of(option.value);
+      if (translated) option.textContent = translated;
+    });
+  }
   const title = document.querySelector('.vk-subapp-current-tool')?.textContent?.trim() || 'Audio transcription';
   document.title = `${title} | Virki OS`;
 })();
