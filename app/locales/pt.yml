@@ -16,6 +16,7 @@ virkiDownload:
   size:
     warning: "Este arquivo pode demorar para baixar e abrir."
     tooLarge: "O arquivo ultrapassa o limite de 128 MB."
+    zipEstimate: "Estimativa antes da compactação; o limite vale para o ZIP final."
 home:
   discovery:
     title: "O que você precisa?"

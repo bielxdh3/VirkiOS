@@ -134,6 +134,18 @@ describe('summarize', () => {
     expect(summarize(largeButSupported, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
   });
 
+  it('does not apply the standalone HTML hard cap estimate to a ZIP selection', () => {
+    const zipManifest = {
+      ...manifest,
+      core: { ...manifest.core, bytes: 100 * MB },
+    };
+    const summary = summarize(zipManifest, [{ path: '/a' }, { path: '/b' }]);
+
+    expect(summary.fileBytes).toBeGreaterThan(128 * MB);
+    expect(summary.fileWarning).toBe(true);
+    expect(summary.fileTooLarge).toBe(false);
+  });
+
   it('does not count a shared runtime asset payload twice', () => {
     const runtimeAssetManifest = {
       core: { files: ['assets/index.js', 'assets/preload.js', 'assets/engine.wasm'], bytes: 42 * MB, entry: 'assets/index.js' },
@@ -160,6 +172,20 @@ describe('DownloadDialog', () => {
     expect(w.get('[data-test=option-file]').text()).toContain(formatSize(estimatePackedSize(7.5 * MB)));
     expect(w.text()).toContain('Usar offline neste navegador');
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('keeps a ZIP enabled when its pre-compression estimate exceeds the hard limit', async () => {
+    const zipManifest = {
+      ...manifest,
+      core: { ...manifest.core, bytes: 100 * MB },
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(zipManifest))));
+
+    const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
+
+    expect(w.get('[data-test=file-button]').attributes('disabled')).toBeUndefined();
+    expect(w.find('[data-test=file-too-large]').exists()).toBe(false);
+    expect(w.get('[data-test=option-file]').text()).toContain(translate('virkiDownload.size.zipEstimate'));
   });
 
   it('disables the file option with the manifest reason for an unpackable tool', async () => {

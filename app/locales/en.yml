@@ -98,6 +98,7 @@ virkiDownload:
   size:
     warning: "This file may take a while to download and open."
     tooLarge: "The file exceeds the 128 MB limit."
+    zipEstimate: "Estimate before compression; the limit applies to the final ZIP."
 home:
   discovery:
     title: "What do you need?"

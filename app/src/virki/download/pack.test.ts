@@ -437,6 +437,35 @@ describe('packTool', () => {
 });
 
 describe('packMany', () => {
+  it('checks the compressed ZIP size instead of rejecting it with the standalone HTML estimate', async () => {
+    const originalBytes = manifest.core.bytes;
+    manifest.core.bytes = 100 * 1024 * 1024 + 1;
+    installFetch();
+
+    try {
+      const zip = await packMany(['/a', '/b'], vi.fn());
+
+      expect(zip.type).toContain('application/zip');
+      expect(zip.size).toBeLessThan(128 * 1024 * 1024);
+    }
+    finally {
+      manifest.core.bytes = originalBytes;
+    }
+  });
+
+  it('uses a typed error when the finished ZIP exceeds the hard size limit', async () => {
+    const NativeBlob = Blob;
+    class OversizedBlob extends NativeBlob {
+      override get size() {
+        return 128 * 1024 * 1024 + 1;
+      }
+    }
+    vi.stubGlobal('Blob', OversizedBlob);
+    installFetch();
+
+    await expect(packMany(['/a', '/b'], vi.fn())).rejects.toBeInstanceOf(FileSizeLimitError);
+  });
+
   it('zips virki-core.js once plus one html per tool, with no core file repeated', async () => {
     installFetch();
     const progress = vi.fn<(done: number, total: number) => void>();

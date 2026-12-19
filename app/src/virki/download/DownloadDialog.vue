@@ -120,6 +120,7 @@ function close() {
             <div class="muted">
               {{ summary.packable.length > 1 ? 'Um .zip com uma página por ferramenta.' : 'Um único .html que abre direto do disco.' }}
               <template v-if="summary.packable.length">Tamanho aprox.: {{ formatSize(summary.fileBytes) }}.</template>
+              <template v-if="summary.packable.length > 1"> {{ t('virkiDownload.size.zipEstimate') }}</template>
             </div>
             <div v-for="item in summary.excludedReasons" :key="item.path" class="reason" data-test="file-reason">{{ item.path }}: {{ item.reason }}</div>
             <div v-if="summary.fileWarning" class="reason" data-test="file-size-warning">{{ t('virkiDownload.size.warning') }}</div>

@@ -326,7 +326,7 @@ class Packer {
     return (await res.json()) as DownloadManifest;
   }
 
-  async build(paths: string[]): Promise<Built> {
+  async build(paths: string[], format: 'html' | 'zip' = 'html'): Promise<Built> {
     const manifest = await this.loadManifest();
 
     for (const path of paths) {
@@ -339,7 +339,7 @@ class Packer {
       }
     }
     const estimate = expectedFileSize(manifest, paths);
-    if (estimate > MAX_FILE_BYTES) {
+    if (format === 'html' && estimate > MAX_FILE_BYTES) {
       throw new FileSizeLimitError(`The downloaded file would exceed the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
     }
 
@@ -642,7 +642,7 @@ const zipAsync = (files: Record<string, Uint8Array>) =>
 
 export async function packMany(paths: string[], onProgress: Progress, signal?: AbortSignal): Promise<Blob> {
   const packer = new Packer(signal, onProgress);
-  const built = await packer.build(paths);
+  const built = await packer.build(paths, 'zip');
   const used = new Set<string>();
   const files: Record<string, Uint8Array> = { [CORE_SCRIPT]: strToU8(coreScript(built.core, built.assets)) };
   if (Object.keys(built.shared.imports).length > 0 || Object.keys(built.shared.css).length > 0) {
