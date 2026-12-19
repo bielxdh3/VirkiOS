@@ -9,7 +9,7 @@ import {
 } from './tools-smoke-report';
 import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
 import { smokeInputValue } from './tools-smoke-input';
-import { waitForDownload } from './tools-smoke-download';
+import { waitForDownload, withDeadline } from './tools-smoke-download';
 
 type CatalogRoute = {
   url: string;
@@ -50,6 +50,7 @@ const sameOrigin = base.origin;
 const sourceTools = resolve(appRoot, 'src/tools');
 const publicDir = resolve(appRoot, 'public');
 const observationWindowMs = 10_000;
+const toolCheckTimeoutMs = 60_000;
 const actionPattern = /generate|create|convert|calculate|run|process|start|apply|encode|decode|translate|format|compress|merge|split|search|check|transcribe|rotate|resize|add bars|pad|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
 const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
 const nonActionPattern = /choose|select file|browse|upload file|pick file|close|cancel|back|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
@@ -539,11 +540,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   }
 }
 
-async function checkTool(browser: Browser, route: CatalogRoute, index: number): Promise<ToolResult> {
-  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
-  const blockedWrites = new Set<string>();
-  await makeReadOnly(context, blockedWrites);
-  const page = await context.newPage();
+async function inspectTool(page: Page, route: CatalogRoute, index: number, blockedWrites: Set<string>): Promise<ToolResult> {
   const errors: string[] = [];
   const failedRequests: string[] = [];
   const navigations: number[] = [];
@@ -627,7 +624,6 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
     } catch {}
   }
 
-  await context.close().catch(() => undefined);
   return {
     path: route.path,
     url: route.url,
@@ -638,6 +634,25 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
     subApp: route.subApp,
     functional,
   };
+}
+
+async function checkTool(browser: Browser, route: CatalogRoute, index: number): Promise<ToolResult> {
+  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
+  const blockedWrites = new Set<string>();
+  await makeReadOnly(context, blockedWrites);
+  const page = await context.newPage();
+  let deadlineExpired = false;
+
+  try {
+    return await withDeadline(inspectTool(page, route, index, blockedWrites), toolCheckTimeoutMs, () => {
+      deadlineExpired = true;
+      void context.close().catch(() => undefined);
+    });
+  } finally {
+    if (!deadlineExpired) {
+      await withDeadline(context.close(), 5_000, () => undefined).catch(() => undefined);
+    }
+  }
 }
 
 test('discovers and smoke-tests every tool in the catalog', async ({ browser }, testInfo) => {
