@@ -21,6 +21,8 @@
     ['Favorites', 'Favoritos'],
     ['Favourites', 'Favoritos'],
     ['Recipe', 'Receita'],
+    ['Save recipe', 'Salvar receita'],
+    ['Load recipe', 'Carregar receita'],
     ['Input', 'Entrada'],
     ['Output', 'Saída'],
     ['Step', 'Etapa'],
@@ -158,8 +160,8 @@
     const maximiseOutput = document.querySelector('#maximise-output');
     if (maximiseOutput) {
       const label = document.body.classList.contains('output-maximised')
-        ? 'Restaurar painel de saÃ­da'
-        : 'Maximizar painel de saÃ­da';
+        ? 'Restaurar painel de saída'
+        : 'Maximizar painel de saída';
       if (maximiseOutput.getAttribute('aria-label') !== label) maximiseOutput.setAttribute('aria-label', label);
     }
     for (const [selector, label] of PANE_LABELS) {

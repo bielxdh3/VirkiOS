@@ -160,6 +160,7 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
     ['#auto-bake-label', [autoBake]],
     ['#categories', [categories]],
     ['#IO', [io]],
+    ['#save-modal, #load-modal', [saveModal, loadModal]],
     ['#save-modal', [saveModal]],
     ['#load-modal', [loadModal]],
     ['[aria-label], [title], [placeholder], [data-help-title]', [search, save]],

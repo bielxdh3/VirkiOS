@@ -81,6 +81,9 @@ const ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES = new Set([
   'global',
   'total',
 ]);
+const isUntranslatedToolLocaleValue = (english: string, translated: string) =>
+  normalizeLocaleValue(english) === normalizeLocaleValue(translated)
+  && !ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES.has(normalizeLocaleValue(translated));
 const SUBAPP_PREFIXES = new Set(['/pdf/', '/cyberchef/', '/omni/', '/whisper/']);
 const enMessages = parse(read('en')) as Record<string, unknown>;
 const ptMessages = parse(read('pt')) as Record<string, unknown>;
@@ -122,6 +125,11 @@ describe('locale parity (en <-> pt)', () => {
   it('detects catalog copy that differs only by case or spacing while allowing brand names', () => {
     expect(isUntranslatedCatalogCopy('PDF Multi Tool', ' pdf   multi tool ')).toBe(true);
     expect(isUntranslatedCatalogCopy('cyberchef', 'CyberChef')).toBe(false);
+  });
+
+  it('detects case-only tool locale copies and permits explicit unchanged terms', () => {
+    expect(isUntranslatedToolLocaleValue('Mount filesystem as read-only.', ' mount FILESYSTEM as read-only.')).toBe(true);
+    expect(isUntranslatedToolLocaleValue('Hexadecimal', ' HEXADECIMAL ')).toBe(false);
   });
 
   it('every en key exists in pt', () => {
@@ -220,10 +228,7 @@ describe('locale parity (en <-> pt)', () => {
         const translated = ptStrings.get(key);
         if (translated === undefined || !translated.trim()) {
           missing.push(`${ptPath}:${key}`);
-        } else if (
-          normalizeLocaleValue(english) === normalizeLocaleValue(translated)
-          && !ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES.has(normalizeLocaleValue(translated))
-        ) {
+        } else if (isUntranslatedToolLocaleValue(english, translated)) {
           untranslated.push(`${ptPath}:${key}: ${translated}`);
         }
       }
