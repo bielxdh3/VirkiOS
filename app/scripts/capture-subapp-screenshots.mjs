@@ -378,6 +378,14 @@ try {
           content.scrollLeft = 0;
         }
       });
+      if (tool.name === 'whisper' && size.name === 'mobile-375x812') {
+        const topbar = page.locator('#vk-subapp-header');
+        await topbar.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+        await page.waitForFunction(() => {
+          const bounds = document.getElementById('vk-subapp-header')?.getBoundingClientRect();
+          return Boolean(bounds && bounds.top >= 0 && bounds.bottom <= window.innerHeight);
+        }, undefined, { timeout: 10_000 });
+      }
       if (tool.name === 'cyberchef' && size.name === 'mobile-375x812') {
         const viewportLayout = await page.evaluate(() => {
           const topbar = document.getElementById('vk-subapp-header')?.getBoundingClientRect();
