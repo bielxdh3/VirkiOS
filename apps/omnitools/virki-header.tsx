@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { tools } from '../tools';
 import './VirkiHeader.css';
 
 const getPortalLanguage = () => {
@@ -22,18 +23,24 @@ export default function VirkiHeader() {
     } catch {
       // The application can still use its browser language if storage is blocked.
     }
-    void i18n.changeLanguage(language);
-
     const updateToolName = () => {
-      const heading = Array.from(document.querySelectorAll('h1, h2, h3'))
+      const basePath = new URL(import.meta.env.BASE_URL, window.location.origin).pathname;
+      const routePath = window.location.pathname.slice(basePath.length).replace(/^\/+|\/+$/g, '');
+      const activeTool = tools.find((tool) => tool.path === routePath);
+      const routeName = activeTool ? i18n.t(activeTool.name) : '';
+      const heading = Array.from(document.querySelectorAll('main h1, h1, h2, h3'))
         .find((element) => !element.closest('.vk-subapp-topbar'))
         ?.textContent
         ?.replace(/\s+/g, ' ')
         .trim();
-      if (heading) setToolName(heading);
+      const name = routeName && routeName !== activeTool?.name
+        ? routeName
+        : heading || (portuguese ? 'Ferramenta online' : 'Online tool');
+      setToolName((current) => current === name ? current : name);
     };
 
     updateToolName();
+    void i18n.changeLanguage(language).then(updateToolName);
     const observer = new MutationObserver(updateToolName);
     observer.observe(document.body, { subtree: true, childList: true, characterData: true });
     return () => observer.disconnect();

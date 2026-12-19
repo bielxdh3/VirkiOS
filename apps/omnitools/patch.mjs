@@ -33,6 +33,74 @@ const patches = {
       '',
     ],
   ],
+  'src/components/ToolHeader.tsx': [
+    ["import ToolBreadcrumb from './ToolBreadcrumb';\n", ''],
+    ["import { capitalizeFirstLetter } from '../utils/string';\n", ''],
+    ["import { getToolsByCategory } from '@tools/index';\n", ''],
+    ["import { ToolCategory } from '@tools/defineTool';\n", ''],
+    ['  type: string;\n', ''],
+    ['  type,\n', ''],
+    [
+      `      <ToolBreadcrumb
+        items={[
+          { title: 'All tools', link: '/' },
+          {
+            title: getToolsByCategory([], t).find(
+              (category) => category.type === type
+            )!.rawTitle,
+            link: '/categories/' + type
+          },
+          { title }
+        ]}
+      />`,
+      '',
+    ],
+    ['  const { t } = useTranslation();', '  const { t, i18n } = useTranslation();'],
+    ['            Use This Tool', "            {i18n.language.toLowerCase().startsWith('pt') ? 'Usar esta ferramenta' : 'Use This Tool'}'],
+  ],
+  'src/components/ToolLayout.tsx': [
+    ["import Separator from './Separator';\n", ''],
+    ["import AllTools from './allTools/AllTools';\n", ''],
+    ["import { getToolsByCategory } from '@tools/index';\n", ''],
+    [
+      `import {
+  capitalizeFirstLetter,
+  getI18nNamespaceFromToolCategory
+} from '../utils/string';`,
+      "import { getI18nNamespaceFromToolCategory } from '../utils/string';",
+    ],
+    [
+      `  const otherCategoryTools =
+    getToolsByCategory([], t)
+      .find((category) => category.type === type)
+      ?.tools.filter((tool) => t(tool.name) !== toolTitle)
+      .map((tool) => ({
+        title: tool.name,
+        description: tool.shortDescription,
+        link: '/' + tool.path,
+        icon: tool.icon
+      })) ?? [];
+
+`,
+      '',
+    ],
+    ['          type={type}\n', ''],
+    [
+      `        <Separator backgroundColor="#5581b5" margin="50px" />
+        <AllTools
+          title={t('translation:toolLayout.allToolsTitle', '', {
+            type: capitalizeFirstLetter(
+              getToolsByCategory([], t).find(
+                (category) => category.type === type
+              )!.title
+            )
+          })}
+          toolCards={otherCategoryTools}
+        />
+`,
+      '',
+    ],
+  ],
   // arquivos publicos referenciados por caminho absoluto
   'src/i18n/index.ts': [
     [
@@ -51,6 +119,20 @@ i18n
   ],
   'src/pages/home/index.tsx': [
     ['url(/assets/${', 'url(${import.meta.env.BASE_URL}assets/${'],
+  ],
+  'src/pages/tools/image/generic/editor/index.tsx': [
+    [
+      "import { ToolComponentProps } from '@tools/defineTool';\n",
+      "import { ToolComponentProps } from '@tools/defineTool';\nimport { useTranslation } from 'react-i18next';\n",
+    ],
+    [
+      'export default function ImageEditor({ title }: ToolComponentProps) {\n',
+      'export default function ImageEditor({ title }: ToolComponentProps) {\n  const { i18n } = useTranslation();\n',
+    ],
+    [
+      'title="Upload Image to Edit"',
+      "title={i18n.language.toLowerCase().startsWith('pt') ? 'Carregue uma imagem para editar' : 'Upload Image to Edit'}",
+    ],
   ],
   // CDNs fixos no codigo -> assets locais (baixados no Dockerfile para /omni/wasm/)
   'src/lib/ffmpeg.ts': [

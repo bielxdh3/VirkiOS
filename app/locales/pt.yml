@@ -16150,6 +16150,11 @@ vkParts:
     addedOne: "Arquivo adicionado: {name}"
     addedMany: "{n} arquivos adicionados"
     tooMany: "Esta ferramenta aceita até {max} arquivos de uma vez. Os outros foram ignorados."
+  fileUpload:
+    title: Arraste e solte arquivos aqui ou clique para selecionar
+    separator: ou
+    browse: Selecionar arquivos
+    pasteImage: Cole uma imagem da área de transferência
   locked:
     tag: protegido por senha
     wrong: senha incorreta

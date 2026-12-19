@@ -116,24 +116,44 @@ body,
 
 @media (max-width: 640px) {
   .vk-subapp-topbar {
-    height: 56px;
-    gap: 8px;
-    padding: 0 12px;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas:
+      "back title"
+      "links links";
+    align-items: center;
+    height: auto;
+    gap: 6px 8px;
+    padding: 8px 12px;
   }
 
   .vk-subapp-back {
+    grid-area: back;
     height: 44px;
     gap: 4px;
-    padding: 0 8px;
-    font-size: 11px;
-  }
-
-  .vk-subapp-current-tool {
+    padding: 0 10px;
     font-size: 12px;
   }
 
+  .vk-subapp-current-tool {
+    grid-area: title;
+    overflow: visible;
+    font-size: 12px;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .vk-subapp-links {
-    gap: 6px;
+    grid-area: links;
+    justify-content: space-between;
+    margin-left: 0;
+    gap: 8px;
     font-size: 11px;
+    white-space: normal;
+  }
+
+  .vk-subapp-links a {
+    min-height: 44px;
   }
 }

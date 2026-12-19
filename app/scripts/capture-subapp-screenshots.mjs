@@ -11,8 +11,8 @@ const tools = [
   { name: 'pdf-multi-tool', path: '/pdf/pdf-multi-tool', title: 'Organizador de PDF', pageTitle: 'Organizador de PDF - Virki OS' },
   { name: 'pdf-merge', path: '/pdf/merge-pdf', title: 'Juntar PDF', expectedPath: '/pdf-concat' },
   { name: 'whisper', path: '/whisper/', title: 'Transcrição de áudio' },
-  { name: 'cyberchef', path: '/cyberchef/' },
-  { name: 'omnitools-image-editor', path: '/omni/image-generic/editor' },
+  { name: 'cyberchef', path: '/cyberchef/', title: 'CyberChef' },
+  { name: 'omnitools-image-editor', path: '/omni/image-generic/editor', title: 'Editor de imagens' },
 ];
 const viewports = [
   { name: 'desktop-1280x800', viewport: { width: 1280, height: 800 } },
@@ -55,6 +55,11 @@ try {
           0,
           `${tool.name} should not show BentoPDF site navigation`,
         );
+        if (tool.name === 'pdf-merge') {
+          const uploadText = (await page.locator('[data-test="file-upload"]').innerText()).replace(/\s+/g, ' ');
+          assert.match(uploadText, /Selecionar arquivos/, 'the native PDF upload action should be localized');
+          assert.doesNotMatch(uploadText, /\bBrowse files\b|\bor\b/i, 'the native PDF upload action should not show English labels');
+        }
       } else {
         const header = page.locator('#vk-subapp-header');
         await header.waitFor({ state: 'visible', timeout: 60_000 });
@@ -68,6 +73,36 @@ try {
         if (tool.pageTitle) {
           await page.waitForFunction((expected) => document.title === expected, tool.pageTitle, { timeout: 60_000 });
           assert.equal(await page.title(), tool.pageTitle, `${tool.name} document title should be localized`);
+        }
+        if (tool.name === 'cyberchef') {
+          await page.waitForFunction(() => {
+            const categories = document.getElementById('categories');
+            const panes = ['operations', 'recipe', 'input', 'output'].map((id) => document.getElementById(id));
+            return categories?.children.length > 0 && (window.innerWidth <= 640 || panes.every((pane) => {
+              const bounds = pane?.getBoundingClientRect();
+              return bounds && bounds.width > 80 && bounds.height > 80;
+            }));
+          }, undefined, { timeout: 60_000 });
+        }
+        if (tool.name === 'cyberchef' || tool.name === 'omnitools-image-editor') {
+          const title = header.locator('.vk-subapp-current-tool');
+          await title.waitFor({ state: 'visible' });
+          assert.ok((await title.innerText()).trim(), `${tool.name} should show a Virki tool name`);
+          if (size.name === 'mobile-375x812') {
+            assert.equal(
+              await title.evaluate((element) => element.scrollWidth <= element.clientWidth),
+              true,
+              `${tool.name} Virki tool name should remain fully visible on mobile`,
+            );
+          }
+        }
+        if (tool.name === 'omnitools-image-editor') {
+          const pageText = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+          if (size.name === 'mobile-375x812') {
+            assert.match(pageText, /Usar esta ferramenta/, 'OmniTools should localize the mobile tool action');
+          }
+          assert.match(pageText, /Carregue uma imagem para editar/, 'OmniTools should localize the image upload prompt');
+          assert.doesNotMatch(pageText, /\bAll tools\b|\bUse This Tool\b|\bUpload Image to Edit\b/i, 'OmniTools should not expose upstream navigation or English labels');
         }
         if (tool.name === 'whisper' && size.name === 'mobile-375x812') {
           const title = page.locator('#vk-subapp-current-tool');

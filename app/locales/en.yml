@@ -15974,6 +15974,11 @@ vkParts:
     addedOne: "File added: {name}"
     addedMany: "{n} files added"
     tooMany: "This tool takes up to {max} files at once. The others were skipped."
+  fileUpload:
+    title: Drag and drop files here, or click to select files
+    separator: or
+    browse: Browse files
+    pasteImage: Paste an image from clipboard
   locked:
     tag: password protected
     wrong: wrong password

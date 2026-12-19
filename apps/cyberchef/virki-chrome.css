@@ -53,9 +53,16 @@ body :not(.material-icons):not(code):not(pre) {
 }
 
 #content-wrapper {
-  flex: 1 1 auto;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  flex: 1 1 0;
   height: auto !important;
   min-height: 0;
+}
+
+#workspace-wrapper {
+  top: 0 !important;
 }
 
 #edit-favourites {
@@ -140,25 +147,45 @@ body :not(.material-icons):not(code):not(pre) {
 
 @media (max-width: 640px) {
   .vk-subapp-topbar {
-    flex-basis: 56px;
-    height: 56px;
-    gap: 8px;
-    padding: 0 12px;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas:
+      "back title"
+      "links links";
+    align-items: center;
+    flex: 0 0 auto;
+    height: auto;
+    gap: 6px 8px;
+    padding: 8px 12px;
   }
 
   .vk-subapp-back {
-    min-height: 44px;
+    grid-area: back;
+    height: 44px;
     gap: 4px;
     padding: 0 8px;
-    font-size: 11px;
-  }
-
-  .vk-subapp-current-tool {
     font-size: 12px;
   }
 
+  .vk-subapp-current-tool {
+    grid-area: title;
+    overflow: visible;
+    font-size: 12px;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .vk-subapp-links {
-    gap: 6px;
+    grid-area: links;
+    justify-content: space-between;
+    margin-left: 0;
+    gap: 8px;
     font-size: 11px;
+    white-space: normal;
+  }
+
+  .vk-subapp-links a {
+    min-height: 44px;
   }
 }
