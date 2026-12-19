@@ -2,6 +2,11 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { basename, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  markdownReport,
+  type SmokeFunctionalResult as FunctionalResult,
+  type SmokeToolResult as ToolResult,
+} from './tools-smoke-report';
 
 type CatalogRoute = {
   url: string;
@@ -31,23 +36,6 @@ type ToolFilters = {
 type RepositoryTool = { path: string; category?: string };
 
 class CatalogAccessDenied extends Error {}
-
-type FunctionalResult = {
-  kind: string;
-  status: 'passed' | 'failed' | 'skipped';
-  error?: string;
-};
-
-type ToolResult = {
-  path: string;
-  url: string;
-  kind: string;
-  status: 'passed' | 'failed';
-  error?: string;
-  screenshot?: string;
-  subApp?: string;
-  functional: FunctionalResult;
-};
 
 const appRoot = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const sourceSubApps = resolve(appRoot, 'src/external-tools');
@@ -577,47 +565,6 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
   };
 }
 
-function markdownReport(
-  results: ToolResult[],
-  discoveryError?: string,
-  catalogSource: CatalogDiscovery['source'] | 'unavailable' = 'live',
-  discoveryWarning?: string,
-): string {
-  const passed = results.filter((result) => result.status === 'passed').length;
-  const failed = results.filter((result) => result.status === 'failed').length;
-  const skipped = results.filter((result) => result.functional.status === 'skipped').length;
-  const lines = [
-    '# VirkiOS tool smoke report',
-    '',
-    `- Base URL: ${baseUrl}`,
-    `- Catalog source: ${catalogSource}`,
-    `- Tested: ${results.length}`,
-    `- Passing: ${passed}`,
-    `- Failing: ${failed}`,
-    `- Functional checks skipped: ${skipped}`,
-    '',
-  ];
-  if (discoveryError) lines.push('## Catalog discovery failure', '', discoveryError, '');
-  if (discoveryWarning) lines.push('## Catalog discovery note', '', discoveryWarning, '');
-  const failures = results.filter((result) => result.status === 'failed');
-  lines.push('## Failures', '');
-  if (failures.length === 0) {
-    lines.push('- None', '');
-  } else {
-    for (const result of failures) {
-      lines.push(`- \`${result.path}\` (${result.kind}): ${result.error ?? 'unknown error'}${result.screenshot ? ` — screenshot: \`${result.screenshot}\`` : ''}`);
-    }
-    lines.push('');
-  }
-  const skippedResults = results.filter((result) => result.functional.status === 'skipped');
-  if (skippedResults.length) {
-    lines.push('## Functional checks skipped', '');
-    for (const result of skippedResults) lines.push(`- \`${result.path}\` (${result.functional.kind}): ${result.functional.error ?? 'not available'}`);
-    lines.push('');
-  }
-  return lines.join('\n');
-}
-
 test('discovers and smoke-tests every tool in the catalog', async ({ browser }, testInfo) => {
   mkdirSync(outputDir, { recursive: true });
   const startedAt = new Date().toISOString();
@@ -673,7 +620,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
   const jsonPath = resolve(outputDir, 'tool-smoke.json');
   const markdownPath = resolve(outputDir, 'tool-smoke.md');
   writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
-  writeFileSync(markdownPath, markdownReport(results, discoveryError, catalogSource, discoveryWarning));
+  writeFileSync(markdownPath, markdownReport(baseUrl, results, discoveryError, catalogSource, discoveryWarning));
   await testInfo.attach('tool-smoke.json', { path: jsonPath, contentType: 'application/json' });
   await testInfo.attach('tool-smoke.md', { path: markdownPath, contentType: 'text/markdown' });
 
