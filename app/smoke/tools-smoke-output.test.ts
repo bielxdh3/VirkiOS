@@ -62,4 +62,16 @@ describe('tool smoke output detection', () => {
 
     expect(smokeOutput.hasSmokeOutput('{"text":"","values":[]}', '{"text":"converted","values":[]}')).toBe(true);
   });
+
+  it('recognizes a computed number in another unit field after changing the source field', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    const hasChangedPeerValue = Reflect.get(smokeOutput ?? {}, 'hasChangedPeerValue') as
+      | ((before: readonly string[], after: readonly string[], sourceIndex?: number) => boolean)
+      | undefined;
+    expect(hasChangedPeerValue, 'hasChangedPeerValue should detect computed peer fields').toBeTypeOf('function');
+    if (!hasChangedPeerValue) return;
+
+    expect(hasChangedPeerValue(['0', '0'], ['2', '4.28'], 0)).toBe(true);
+    expect(hasChangedPeerValue(['0', '0'], ['2', '0'], 0)).toBe(false);
+  });
 });

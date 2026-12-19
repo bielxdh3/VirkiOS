@@ -36,6 +36,11 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/ansible-vault-crypt-decrypt', 'Encryption password')).toBe('Virki-smoke-secret-42!');
   });
 
+  it('uses valid samples for both sides of the base64-to-hex converter', () => {
+    expect(smokeInputValue('/base64-hex-converter', 'Hex Array to encode')).toBe('2a');
+    expect(smokeInputValue('/base64-hex-converter', 'Base64 Hex Array to decode')).toBe('NDI=');
+  });
+
   it('pairs the JWT parser sample with its verification secret', () => {
     const [header, payload, signature] = smokeInputValue('/jwt-parser', 'JWT to decode').split('.');
     const secret = smokeInputValue('/jwt-parser', 'Secret or public key');
