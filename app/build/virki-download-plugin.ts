@@ -260,7 +260,7 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       if (!outputDir) {
         throw new Error('virki:download-manifest: Vite did not provide the final output directory');
       }
-      const bundle = rawBundle as unknown as Bundle;
+      const bundle: Bundle = { ...(rawBundle as unknown as Bundle) };
       const entryFile = Object.keys(bundle).find((f) => bundle[f].type === 'chunk' && bundle[f].isEntry);
       if (!entryFile) throw new Error('virki:download-manifest: no entry chunk in the bundle');
 

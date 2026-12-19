@@ -139,6 +139,24 @@ describe('virkiDownloadManifest final output', () => {
     }
   });
 
+  it('adds runtime assets without mutating Rolldown output bundle', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-readonly-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      expect(handler).toBeTypeOf('function');
+      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, Object.freeze(bundle) as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/sample'].files).toContain('age-wasm/age.wasm');
+      expect(manifest.tools['/image-compress'].files).toContain('assets/browser-image-compression.js');
+      expect(Object.keys(bundle)).not.toContain('age-wasm/age.wasm');
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('leaves Docker-only engines un-packable with a specific runtime asset reason', () => {
     const root = mkdtempSync(join(tmpdir(), 'virki-download-engine-'));
     try {
