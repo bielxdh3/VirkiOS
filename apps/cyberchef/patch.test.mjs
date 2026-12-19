@@ -95,6 +95,8 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   const output = makeElement();
   const inputTitle = makeTextNode('Input');
   const outputTitle = makeTextNode('Output');
+  const inputStatus = makeTextNode('Raw Bytes');
+  const outputStatus = makeTextNode('Raw Bytes');
   const step = makeElement('Step');
   const bakeText = makeElement('Bake!');
   const autoBake = makeElement('Auto Bake');
@@ -111,7 +113,7 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
     'data-original-title': 'Maximise output pane',
   });
   const userInput = makeTextNode('Raw Bytes', {
-    closest: (selector) => selector.split(',').some((candidate) => candidate.trim() === '#input-text'),
+    closest: (selector) => selector.split(',').some((candidate) => candidate.trim() === '#input-text .cm-content'),
   });
   const inExcludedUserContent = (selector) =>
     selector.split(',').some((candidate) => candidate.trim() === '#load-name' || candidate.trim() === '#load-text');
@@ -119,7 +121,7 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   const pastedRecipe = makeTextNode('Recipe name', { closest: inExcludedUserContent });
   input.textNodes.push(inputTitle, userInput);
   output.textNodes.push(outputTitle);
-  io.textNodes.push(inputTitle, outputTitle, userInput);
+  io.textNodes.push(inputTitle, inputStatus, outputTitle, outputStatus, userInput);
   const saveModal = makeElement();
   for (const text of [
     'Save recipe',
@@ -204,6 +206,8 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   assert.equal(recipeTitle.textNodes[0].nodeValue, 'Receita');
   assert.equal(input.textNodes[0].nodeValue, 'Entrada');
   assert.equal(output.textNodes[0].nodeValue, 'Saída');
+  assert.equal(inputStatus.nodeValue, 'Bytes brutos');
+  assert.equal(outputStatus.nodeValue, 'Bytes brutos');
   assert.equal(userInput.nodeValue, 'Raw Bytes');
   assert.equal(search.getAttribute('placeholder'), 'Pesquisar...');
   assert.equal(search.getAttribute('aria-label'), 'Pesquisar operações');

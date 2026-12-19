@@ -94,9 +94,23 @@ try {
           assert.equal(await page.locator('#search').getAttribute('placeholder'), 'Pesquisar...');
           assert.equal(await page.locator('#search').getAttribute('aria-label'), 'Pesquisar operações');
           assert.match(await page.locator('#auto-bake-label').innerText(), /Processamento automático/);
-          const workspaceText = await page.locator('#IO').innerText();
-          assert.match(workspaceText, /Bytes brutos/);
-          assert.doesNotMatch(workspaceText, /\bRaw Bytes\b/);
+          await page.waitForFunction(() =>
+            document.querySelector('#input-text .cm-status-bar')?.textContent?.includes('Bytes brutos')
+              && document.querySelector('#output-text .cm-status-bar')?.textContent?.includes('Bytes brutos'),
+          undefined,
+          { timeout: 30_000 });
+          const inputStatusBar = page.locator('#input-text .cm-status-bar');
+          const outputStatusBar = page.locator('#output-text .cm-status-bar');
+          assert.match(await inputStatusBar.innerText(), /Bytes brutos/);
+          assert.doesNotMatch(await inputStatusBar.innerText(), /\bRaw Bytes\b/);
+          assert.match(await outputStatusBar.innerText(), /Bytes brutos/);
+          assert.doesNotMatch(await outputStatusBar.innerText(), /\bRaw Bytes\b/);
+          if (size.name === 'desktop-1280x800') {
+            const inputEditor = page.locator('#input-text .cm-content');
+            await inputEditor.fill('Raw Bytes');
+            assert.equal((await inputEditor.innerText()).trim(), 'Raw Bytes', 'literal editor content should not be translated');
+            await inputEditor.fill('');
+          }
           for (const accessibleName of [
             'Abrir arquivo como entrada',
             'Salvar receita',

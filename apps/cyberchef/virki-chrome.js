@@ -110,7 +110,7 @@
       const current = node.nodeValue || '';
       const label = current.trim();
       const translated = TEXT_TRANSLATIONS.get(label);
-      if (!node.parentElement?.closest('#input-text, #output-text, #load-name, #load-text, #save-name, #save-text-chef, #save-text-clean, #save-text-compact, #save-link, input, textarea, [contenteditable="true"]') && translated && label !== translated) {
+      if (!node.parentElement?.closest('#input-text .cm-content, #output-text .cm-content, #load-name, #load-text, #save-name, #save-text-chef, #save-text-clean, #save-text-compact, #save-link, input, textarea, [contenteditable="true"]') && translated && label !== translated) {
         const leading = current.length - current.trimStart().length;
         const trailing = current.length - current.trimEnd().length;
         node.nodeValue = `${current.slice(0, leading)}${translated}${current.slice(current.length - trailing)}`;
