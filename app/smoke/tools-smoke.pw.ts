@@ -8,6 +8,7 @@ import {
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
 import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
+import { smokeInputValue } from './tools-smoke-input';
 
 type CatalogRoute = {
   url: string;
@@ -48,7 +49,7 @@ const sameOrigin = base.origin;
 const sourceTools = resolve(appRoot, 'src/tools');
 const publicDir = resolve(appRoot, 'public');
 const observationWindowMs = 10_000;
-const actionPattern = /generate|create|convert|calculate|run|process|start|apply|encode|decode|translate|format|compress|merge|split|search|check|transcribe|rotate|resize|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
+const actionPattern = /generate|create|convert|calculate|run|process|start|apply|encode|decode|translate|format|compress|merge|split|search|check|transcribe|rotate|resize|add bars|pad|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
 const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
 const nonActionPattern = /choose|select file|browse|upload file|pick file|close|cancel|back|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
 
@@ -238,8 +239,10 @@ function isCloudflareInsightsUrl(value: string): boolean {
   }
 }
 
-async function outputSnapshot(page: Page): Promise<string> {
-  return page.locator('.tool-content, main').first().evaluate((root) => {
+async function outputSnapshot(page: Page, includeVisibleText = true): Promise<string> {
+  return page.locator('.tool-content, main').first().evaluate((root, includeText) => {
+    const visibleOutputText = root.cloneNode(true) as HTMLElement;
+    visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
     const selectors = [
       'textarea[readonly]',
       'input[readonly]',
@@ -250,6 +253,8 @@ async function outputSnapshot(page: Page): Promise<string> {
       '[class*="result"]',
       'canvas',
       'img',
+      'audio',
+      'video',
     ].join(',');
     const values = [...root.querySelectorAll(selectors)].map((node) => {
       const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLElement;
@@ -274,10 +279,13 @@ async function outputSnapshot(page: Page): Promise<string> {
       if (element instanceof HTMLImageElement) {
         return `${element.naturalWidth}x${element.naturalHeight}:${element.currentSrc || element.src}`;
       }
+      if (element instanceof HTMLMediaElement) {
+        return `${element.currentSrc || element.src}:${element.duration}`;
+      }
       return element.innerText.trim();
     }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
-    return JSON.stringify(values);
-  });
+    return includeText ? JSON.stringify({ text: visibleOutputText.innerText.trim(), values }) : JSON.stringify(values);
+  }, includeVisibleText);
 }
 
 function fixtureFor(accept: string, path: string): string | undefined {
@@ -314,20 +322,27 @@ async function firstActionButton(root: ReturnType<Page['locator']>) {
   const buttons = root.locator('button:visible:not([disabled])');
   for (let index = 0; index < await buttons.count(); index += 1) {
     const button = buttons.nth(index);
-    const name = `${await button.getAttribute('aria-label') ?? ''} ${await button.innerText().catch(() => '')}`.trim();
-    if (actionPattern.test(name) && !nonActionPattern.test(name)) return button;
+    const ariaLabel = await button.getAttribute('aria-label') ?? '';
+    const text = await button.innerText().catch(() => '');
+    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+    if (actionPattern.test(name) && !nonActionPattern.test(name)) {
+      const accessibleName = (ariaLabel || text).replace(/\s+/g, ' ').trim();
+      return root.getByRole('button', { name: accessibleName, exact: true }).first();
+    }
   }
   return undefined;
 }
 
-async function waitForOutputChange(page: Page, before: string, timeout = 4_000): Promise<boolean> {
+async function waitForOutputChange(page: Page, before: string, timeout = 4_000, includeVisibleText = true): Promise<boolean> {
   try {
-    await page.waitForFunction((initial) => {
+    await page.waitForFunction(({ initial, includeText }) => {
       const root = document.querySelector('.tool-content, main');
       if (!root) return false;
+      const visibleOutputText = root.cloneNode(true) as HTMLElement;
+      visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
       const selectors = [
         'textarea[readonly]', 'input[readonly]', 'pre', 'code', 'output', '[class*="output"]',
-        '[class*="result"]', 'canvas', 'img',
+        '[class*="result"]', 'canvas', 'img', 'audio', 'video',
       ].join(',');
       const values = [...root.querySelectorAll(selectors)].map((node) => {
         const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLCanvasElement | HTMLImageElement | HTMLElement;
@@ -343,11 +358,13 @@ async function waitForOutputChange(page: Page, before: string, timeout = 4_000):
           catch { return `${element.width}x${element.height}`; }
         }
         if (element instanceof HTMLImageElement) return `${element.naturalWidth}x${element.naturalHeight}:${element.currentSrc || element.src}`;
+        if (element instanceof HTMLMediaElement) return `${element.currentSrc || element.src}:${element.duration}`;
         return element.innerText.trim();
       }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
-      const snapshot = JSON.stringify(values);
-      return snapshot !== initial && values.length > 0;
-    }, before, { timeout });
+      const text = visibleOutputText.innerText.trim();
+      const snapshot = includeText ? JSON.stringify({ text, values }) : JSON.stringify(values);
+      return snapshot !== initial && (includeText ? text.length > 0 : values.length > 0);
+    }, { initial: before, includeText: includeVisibleText }, { timeout });
     return true;
   } catch {
     return false;
@@ -395,13 +412,31 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
       uploads.push({ input, fixture, multiple: await input.getAttribute('multiple') !== null });
     }
-    const before = await outputSnapshot(page);
+    const before = await outputSnapshot(page, false);
     const downloadWaiters = [page.waitForEvent('download', { timeout: 10_000 })];
     try {
       for (const upload of uploads) {
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
       }
-      const afterUpload = await outputSnapshot(page);
+      if (route.path === '/audio-converter') {
+        const outputFormat = root.locator('[role="combobox"]:visible').first();
+        if (await outputFormat.count()) {
+          const current = await outputFormat.inputValue().catch(async () =>
+            await outputFormat.getAttribute('aria-valuetext') ?? await outputFormat.innerText().catch(() => ''),
+          );
+          await outputFormat.click();
+          const options = page.getByRole('option');
+          for (let index = 0; index < await options.count(); index += 1) {
+            const option = options.nth(index);
+            const name = (await option.innerText().catch(() => '')).trim();
+            if (name && name.toLowerCase() !== current.toLowerCase()) {
+              await option.click();
+              break;
+            }
+          }
+        }
+      }
+      const afterUpload = await outputSnapshot(page, false);
       const action = await firstActionButton(root);
       if (action) {
         downloadWaiters.push(page.waitForEvent('download', { timeout: 10_000 }));
@@ -409,8 +444,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
       const downloaded = await Promise.any(downloadWaiters).catch(() => undefined);
       const changed = action
-        ? await waitForOutputChange(page, afterUpload)
-        : afterUpload !== before || await waitForOutputChange(page, before);
+        ? await waitForOutputChange(page, afterUpload, 4_000, false)
+        : afterUpload !== before || await waitForOutputChange(page, before, 4_000, false);
       const error = await visibleToolError(root);
       if (error) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${error}` };
       return downloaded || changed
@@ -422,8 +457,9 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   }
 
   const action = await firstActionButton(root);
-  const numberInputs = root.locator('input[type="number"]:visible:not([readonly])');
-  const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]), input[type="search"]:visible:not([readonly]), [contenteditable="true"]:visible');
+  const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not(input[type="number"]):not([readonly])');
+  const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), [contenteditable="true"]:visible');
+  const passwords = root.locator('input[type="password"]:visible:not([readonly])');
   const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
@@ -440,12 +476,45 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         const value = numericSample(minAttr, maxAttr, stepAttr, candidate);
         await input.fill(String(value));
       }
-    } else if (await editable.count() > 0) {
-      const field = editable.first();
-      if (await field.getAttribute('contenteditable') === 'true') {
-        await field.fill('Virki smoke test 123');
-      } else {
-        await field.fill('Virki smoke test 123');
+    }
+
+    for (let index = 0; index < await editable.count(); index += 1) {
+      const field = editable.nth(index);
+      const hint = await field.evaluate((element) => {
+        const control = element as HTMLInputElement | HTMLTextAreaElement;
+        const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
+        return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, group?.textContent]
+          .filter(Boolean)
+          .join(' ');
+      });
+      const type = await field.getAttribute('type') ?? 'text';
+      await field.fill(smokeInputValue(route.path, hint, type, index));
+    }
+
+    for (let index = 0; index < await passwords.count(); index += 1) {
+      const field = passwords.nth(index);
+      const hint = await field.getAttribute('aria-label') ?? await field.getAttribute('placeholder') ?? 'password';
+      await field.fill(smokeInputValue(route.path, hint, 'password', index));
+    }
+
+    if (route.path.includes('ansible-vault-crypt-decrypt')) {
+      const encrypted = await root.locator('pre').first().innerText().catch(() => '');
+      if (encrypted.startsWith('$ANSIBLE_VAULT;')) {
+        for (let index = 0; index < await editable.count(); index += 1) {
+          const field = editable.nth(index);
+          const hint = (await field.evaluate((element) => {
+            const control = element as HTMLInputElement | HTMLTextAreaElement;
+            const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
+            return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, group?.textContent]
+              .filter(Boolean)
+              .join(' ');
+          })).toLowerCase();
+          if (/decrypt|encrypted/.test(hint)) {
+            await field.fill(encrypted);
+          } else if (/decryption password/.test(hint)) {
+            await field.fill(smokeInputValue(route.path, hint, 'password'));
+          }
+        }
       }
     }
 

@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { smokeInputValue } from './tools-smoke-input';
+
+describe('tool smoke input samples', () => {
+  it('uses valid structured input for the JSON tools that rejected generic text', () => {
+    expect(smokeInputValue('/javascript-to-json', 'Paste your JavaScript object here')).toBe('({ value: "virki", count: 2 })');
+    expect(smokeInputValue('/jq-tester', 'JQ or JSONPath expression')).toBe('.value');
+    expect(smokeInputValue('/jq-tester', 'JSON input')).toBe('{"value":"virki","count":2}');
+    expect(smokeInputValue('/json-linter', 'JSON content')).toBe('{"value":"virki","count":2}');
+    expect(smokeInputValue('/jwt-generator', 'JSON payload')).toBe('{"value":"virki","count":2}');
+  });
+
+  it('uses the input format for converters whose output format appears in the route', () => {
+    expect(smokeInputValue('/xml-to-json', 'XML input')).toBe('<root>Virki smoke test</root>');
+    expect(smokeInputValue('/csv-to-json', 'CSV input')).toBe('name,count\nvirki,2');
+    expect(smokeInputValue('/yaml-to-json', 'YAML input')).toBe('value: virki\ncount: 2');
+  });
+
+  it('provides valid representative inputs for common validators and converters', () => {
+    expect(smokeInputValue('/docker-run-to-kubernetes', 'Docker run command')).toContain('docker run');
+    expect(smokeInputValue('/ipv4-subnet-calculator', 'IPv4 address or CIDR')).toBe('192.0.2.0/24');
+    expect(smokeInputValue('/gtin-validator', 'Product code')).toBe('4006381333931');
+    expect(smokeInputValue('/jwt-parser', 'JWT to decode')).toContain('.');
+    expect(smokeInputValue('/ansible-vault-crypt-decrypt', 'Encryption password')).toBe('Virki-smoke-secret-42!');
+  });
+});

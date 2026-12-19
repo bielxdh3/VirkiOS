@@ -1,0 +1,52 @@
+const JSON_SAMPLE = '{"value":"virki","count":2}';
+const JWT_SAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ2aXJraSIsImlhdCI6MTUxNjIzOTAyMn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+
+export function smokeInputValue(path: string, hint: string, inputType = 'text', index = 0): string {
+  const route = path.toLowerCase();
+  const field = hint.toLowerCase();
+  const context = `${route} ${field}`;
+
+  if (inputType === 'password' || /password|secret|passphrase/.test(field)) return 'Virki-smoke-secret-42!';
+  if (inputType === 'email' || /email address/.test(field)) return 'smoke@example.test';
+  if (inputType === 'url' || /\burl\b|website address/.test(field)) return 'https://example.test/';
+  if (/jwt-parser|jwt to decode|token to decode/.test(context)) return JWT_SAMPLE;
+  if (/jwt-generator/.test(route) && /payload|json/.test(field)) return JSON_SAMPLE;
+  if (/jq-tester/.test(route) && /jq|jsonpath|expression/.test(field)) return '.value';
+  if (/json/.test(context) && /javascript.*object|js object/.test(field)) return '({ value: "virki", count: 2 })';
+  if (/xml/.test(field)) return '<root>Virki smoke test</root>';
+  if (/html/.test(field)) return '<p>Virki smoke test</p>';
+  if (/csv/.test(field)) return 'name,count\nvirki,2';
+  if (/yaml|yml/.test(field)) return 'value: virki\ncount: 2';
+  if (/json/.test(field)) return JSON_SAMPLE;
+  if (/json|jsonpath|jq-tester|msgpack/.test(context)) return JSON_SAMPLE;
+  if (/docker-run-to-|docker command/.test(context)) return 'docker run --rm --name virki-smoke alpine:latest';
+  if (/bech32/.test(route)) return 'A12UEL5L';
+  if (/\bbic\b|bank identifier/.test(field)) return 'DEUTDEFF';
+  if (/gtin|ean-validator|upc-validator/.test(route)) return '4006381333931';
+  if (/chmod/.test(route)) return '755';
+  if (/binary-calculator/.test(route)) return '10';
+  if (/credit-card/.test(route)) return '4242424242424242';
+  if (/iban/.test(context)) return 'FR7630006000011234567890189';
+  if (/isbn/.test(route)) return '9783161484100';
+  if (/ipv6-ula|mac address/.test(context)) return '02:00:5e:10:00:00';
+  if (/ipv6/.test(context)) return '2001:db8::1/64';
+  if (/ip-range-to-cidr|ipv4-range-expander/.test(route)) return index === 0 ? '192.0.2.1' : '192.0.2.10';
+  if (/ip-cidr|cidr-in-cidr|ipv4-subnet|ipv4-subnets|cidr/.test(context)) return '192.0.2.0/24';
+  if (/\bipv4\b|ip address|start address|end address/.test(context)) return index === 0 ? '192.0.2.1' : '192.0.2.10';
+  if (/epc-qrcode/.test(route) && /iban/.test(field)) return 'FR7630006000011234567890189';
+  if (/epc-qrcode/.test(route) && /beneficiary/.test(field)) return 'Virki Smoke Test';
+  if (/date|calendar/.test(context)) return '2024-01-15';
+  if (/cron/.test(context)) return '*/5 * * * *';
+  if (/csv/.test(context)) return 'name,count\nvirki,2';
+  if (/html/.test(context)) return '<p>Virki smoke test</p>';
+  if (/xml/.test(context)) return '<root>Virki smoke test</root>';
+  if (/yaml/.test(context)) return 'value: virki\ncount: 2';
+  if (/color|colour/.test(context)) return '#336699';
+  if (/converter|calculator|number|amount|quantity|value/.test(context)) return '42';
+  if (/regex|pattern/.test(context)) return 'virki';
+  if (/email/.test(context)) return 'smoke@example.test';
+  if (/separator/.test(context)) return ',';
+  if (/currency/.test(context)) return 'USD';
+  if (/domain|hostname/.test(field)) return 'example.com';
+  return 'Virki smoke test 123';
+}
