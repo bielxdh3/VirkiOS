@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   testDir: './smoke',
@@ -10,7 +11,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: 'list',
-  outputDir: 'test-results/tools-smoke/playwright',
+  outputDir: resolve(process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke', 'playwright'),
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   use: {
     baseURL: process.env.BASE_URL || 'http://127.0.0.1:8473/',

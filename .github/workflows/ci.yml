@@ -5,9 +5,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      run_production_smoke:
+        description: Run the read-only all-tools smoke check against util.biel.dev.br
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.run_production_smoke && 'production-smoke' || github.event_name }}
   cancel-in-progress: true
 
 permissions:
@@ -19,6 +25,7 @@ defaults:
 
 jobs:
   check:
+    if: github.event_name != 'workflow_dispatch' || inputs.run_production_smoke != true
     name: Typecheck, lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -104,6 +111,7 @@ jobs:
         run: pnpm build
 
   tool-smoke:
+    if: github.event_name != 'workflow_dispatch' || inputs.run_production_smoke != true
     name: Smoke every catalog tool
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -150,3 +158,41 @@ jobs:
         run: |
           docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
           docker image rm mcr.microsoft.com/playwright:v1.62.0-noble 2>/dev/null || true
+
+  tool-smoke-production:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_production_smoke == true
+    name: Smoke every production tool (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: .
+    env:
+      BASE_URL: https://util.biel.dev.br/
+      TOOL_SMOKE_OUTPUT_DIR: test-results/tools-smoke-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run read-only catalog smoke suite in Playwright container
+        run: |
+          docker run --rm --init --shm-size=1g \
+            --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
+            --workdir /work \
+            --env BASE_URL="$BASE_URL" \
+            --env TOOL_SMOKE_OUTPUT_DIR="$TOOL_SMOKE_OUTPUT_DIR" \
+            --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
+            mcr.microsoft.com/playwright:v1.62.0-noble \
+            bash -lc 'apt-get update && apt-get install -y --no-install-recommends ffmpeg && corepack enable && corepack prepare pnpm@12.6.0 --activate && pnpm install --frozen-lockfile && pnpm test:tools-smoke'
+
+      - name: Upload production smoke report and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-tools-smoke-production-${{ github.run_id }}-${{ github.run_attempt }}
+          path: app/test-results/tools-smoke-production/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove Playwright image
+        if: always()
+        run: docker image rm mcr.microsoft.com/playwright:v1.62.0-noble 2>/dev/null || true
