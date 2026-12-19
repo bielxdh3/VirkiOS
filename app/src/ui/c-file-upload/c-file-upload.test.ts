@@ -27,7 +27,7 @@ const pasteFileOnPage = async (file: File) => {
 beforeEach(() => {
   setup();
   resetToasts();
-  stubClipboard({ readText: vi.fn() });
+  stubClipboard({ readText: vi.fn<Clipboard['readText']>() });
 });
 afterEach(() => {
   resetToasts();

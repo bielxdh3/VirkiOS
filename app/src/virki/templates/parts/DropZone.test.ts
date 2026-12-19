@@ -135,7 +135,10 @@ describe('DropZone', () => {
 
   it('reads an image from the clipboard button', async () => {
     const blob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
-    const read = vi.fn().mockResolvedValue([{ types: ['image/png'], getType: vi.fn().mockResolvedValue(blob) }]);
+    const read = vi.fn<Clipboard['read']>().mockResolvedValue([{
+      types: ['image/png'],
+      getType: vi.fn<ClipboardItem['getType']>().mockResolvedValue(blob),
+    } as ClipboardItem]);
     stubClipboard({ read });
     const w = mountIt({ accept: { mime: ['image/*'], ext: ['.png'] } });
     await flushPromises();
@@ -185,7 +188,7 @@ describe('DropZone', () => {
   });
 
   it('reports when the clipboard button finds no supported content', async () => {
-    stubClipboard({ readText: vi.fn().mockResolvedValue('') });
+    stubClipboard({ readText: vi.fn<Clipboard['readText']>().mockResolvedValue('') });
     const w = mountIt({ accept: { mime: ['text/plain'], ext: ['.txt'] } });
     await flushPromises();
     const button = w.find('[data-test="clipboard-paste"]');
@@ -198,8 +201,8 @@ describe('DropZone', () => {
   });
 
   it('falls back to readText when clipboard read permission is denied', async () => {
-    const readText = vi.fn().mockResolvedValue('clipboard text');
-    stubClipboard({ read: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')), readText });
+    const readText = vi.fn<Clipboard['readText']>().mockResolvedValue('clipboard text');
+    stubClipboard({ read: vi.fn<Clipboard['read']>().mockRejectedValue(new DOMException('denied', 'NotAllowedError')), readText });
     const w = mountIt({ accept: { mime: ['text/plain'], ext: ['.txt'] } });
     await flushPromises();
     const button = w.find('[data-test="clipboard-paste"]');
@@ -214,7 +217,7 @@ describe('DropZone', () => {
   });
 
   it('shows the clipboard button when supported and hides it when unavailable', async () => {
-    stubClipboard({ readText: vi.fn() });
+    stubClipboard({ readText: vi.fn<Clipboard['readText']>() });
     const supported = mountIt();
     await flushPromises();
     expect(supported.find('[data-test="clipboard-paste"]').exists()).toBe(true);
