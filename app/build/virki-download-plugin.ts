@@ -345,7 +345,12 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         let reason: ClosureResult['reason'] = usesServerService ? { type: 'serverService' } : undefined;
         let packable = !reason;
         for (const chunkFile of chunkFiles) {
-          const closure = toolClosure(bundle, chunkFile, { exclude: coreFiles, detectServerService: false });
+          // Module reachability above is tool-specific; chunk dynamicImports can union unrelated routes after chunk sharing.
+          const closure = toolClosure(bundle, chunkFile, {
+            exclude: coreFiles,
+            detectServerService: false,
+            followDynamic: file => chunkFiles.has(file),
+          });
           for (const file of closure.files) files.add(file);
           if (!closure.packable) {
             packable = false;

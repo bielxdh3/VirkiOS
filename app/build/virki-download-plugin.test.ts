@@ -51,8 +51,7 @@ function outputFixture(root: string, omit?: string) {
     'assets/virtual_intlify-i18n-pt.js': chunk('locale'),
     'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";const library="/assets/library.js";const mime="application/vnd.apache.thrift.json";', {
       facadeModuleId: '/repo/src/tools/sample/sample.vue',
-      dynamicImports: ['assets/worker.mjs'],
-      viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/library.js']) },
+      viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/library.js', 'assets/worker.mjs']) },
     }),
     'assets/template-arquivos.js': chunk('export default function TemplateArquivos() {}', { modules: { [templateModule]: {} } }),
     'assets/template-texto.js': chunk('export default function TemplateTexto() {}', { modules: { [textTemplateModule]: {} } }),
@@ -129,22 +128,43 @@ describe('virkiDownloadManifest final output', () => {
       const { outputDir, toolsDir, bundle } = outputFixture(root);
       const template = bundle['assets/template-arquivos.js'];
       if (template.type !== 'chunk') throw new Error('Expected the file template chunk');
+      const pdfIndex = moduleId(join(toolsDir, 'pdf-to-epub', 'index.ts'));
+      const templateModule = moduleId(resolve(toolsDir, '../virki/templates/TemplateArquivos.vue'));
+      const pdfWorkerModule = moduleId(join(toolsDir, 'pdf-to-epub', 'pdf.worker.mjs'));
 
       // Rolldown can co-locate dynamic imports from several routes in a shared chunk.
       // This OCR route is not reachable from the selected tool's module graph.
-      template.dynamicImports = ['assets/ocr-image.js'];
+      template.dynamicImports = ['assets/ocr-image.js', 'assets/pdf.worker-pdf-to-epub.mjs'];
       bundle['assets/ocr-image.js'] = chunk('const data="assets/eng.traineddata.gz";', {
         viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/eng.traineddata.gz']) },
       });
+      bundle['assets/pdf.worker-pdf-to-epub.mjs'] = chunk('self.onmessage=()=>{}', { modules: { [pdfWorkerModule]: {} } });
       bundle['assets/eng.traineddata.gz'] = asset(new Uint8Array([1, 2, 3]));
       writeFileSync(join(outputDir, 'assets', 'ocr-image.js'), 'const data="assets/eng.traineddata.gz";');
+      writeFileSync(join(outputDir, 'assets', 'pdf.worker-pdf-to-epub.mjs'), 'self.onmessage=()=>{}');
       writeFileSync(join(outputDir, 'assets', 'eng.traineddata.gz'), new Uint8Array([1, 2, 3]));
 
+      const context = pluginContext(toolsDir);
+      const getModuleInfo = context.getModuleInfo;
+      context.getModuleInfo = (id: string) => {
+        const normalized = moduleId(id);
+        if (normalized === pdfIndex) {
+          return { code: 'pdf tool', importedIds: [], dynamicallyImportedIds: [pdfWorkerModule] };
+        }
+        if (normalized === templateModule) {
+          return { code: 'shared template', importedIds: [], dynamicallyImportedIds: [] };
+        }
+        if (normalized === pdfWorkerModule) {
+          return { code: 'pdf worker', importedIds: [], dynamicallyImportedIds: [] };
+        }
+        return getModuleInfo(id);
+      };
       const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
-      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never);
+      handler?.call(context as never, { dir: outputDir } as never, bundle as never);
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/pdf-to-epub'].packable).toBe(true);
+      expect(manifest.tools['/pdf-to-epub'].files).toContain('assets/pdf.worker-pdf-to-epub.mjs');
       expect(manifest.tools['/pdf-to-epub'].files).not.toContain('assets/ocr-image.js');
       expect(manifest.tools['/pdf-to-epub'].files).not.toContain('assets/eng.traineddata.gz');
     }
