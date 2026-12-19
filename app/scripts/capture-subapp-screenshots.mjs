@@ -264,12 +264,28 @@ try {
                 && operation.textContent.trim() === 'Decodificar URL';
             }, undefined, { timeout: 10_000 });
             const inputEditor = page.locator('#input-text .cm-content');
-            await inputEditor.fill('https%3A%2F%2Fexample.com');
+            const encodedInput = 'https%3A%2F%2Fexample.com';
+            await inputEditor.click();
+            await inputEditor.pressSequentially(encodedInput);
+            assert.equal((await inputEditor.innerText()).trim(), encodedInput);
             await page.getByRole('button', { name: 'Processar receita', exact: true }).click();
-            await page.waitForFunction(() =>
-              document.querySelector('#output-text .cm-content')?.textContent.trim() === 'https://example.com',
-            undefined,
-            { timeout: 10_000 });
+            try {
+              await page.waitForFunction(() =>
+                document.querySelector('#output-text .cm-content')?.textContent.trim() === 'https://example.com',
+              undefined,
+              { timeout: 10_000 });
+            } catch (error) {
+              const state = await page.evaluate(() => ({
+                input: document.querySelector('#input-text .cm-content')?.textContent,
+                output: document.querySelector('#output-text .cm-content')?.textContent,
+                recipe: [...document.querySelectorAll('#rec-list .op-title')].map((operation) => ({
+                  name: operation.textContent,
+                  canonicalName: operation.getAttribute('data-vk-operation'),
+                })),
+                bakeDisabled: document.querySelector('#bake')?.disabled,
+              }));
+              throw new Error(`CyberChef URL Decode output did not match: ${JSON.stringify(state)}`, { cause: error });
+            }
           }
         }
         if (tool.name === 'cyberchef' || tool.name === 'omnitools-image-editor') {
