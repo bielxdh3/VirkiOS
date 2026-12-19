@@ -267,7 +267,7 @@ try {
             await inputEditor.fill('https%3A%2F%2Fexample.com');
             await page.getByRole('button', { name: 'Processar receita', exact: true }).click();
             await page.waitForFunction(() =>
-              document.querySelector('#output-text .cm-content')?.textContent.includes('https://example.com'),
+              document.querySelector('#output-text .cm-content')?.textContent.trim() === 'https://example.com',
             undefined,
             { timeout: 10_000 });
           }
