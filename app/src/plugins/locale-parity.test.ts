@@ -63,7 +63,7 @@ const isLanguageText = (key: string, value: string) => {
   if (!/[A-Za-zÀ-ÿ]/.test(withoutPlaceholders)) { return false; }
   if (/^https?:\/\//i.test(value.trim())) { return false; }
   if (/^\s*(?:const|let|import|export)\s/.test(value)) { return false; }
-  if (/\.input-placeholder$/.test(key) && /^[0-9a-f:./,\s-]+$/i.test(value)) { return false; }
+  if (key.endsWith('.input-placeholder') && /^[0-9a-f:./,\s-]+$/i.test(value)) { return false; }
   // Select option values are machine-readable standards, formats, enum names, or product names.
   if (/\.options\.[^.]+\.values\./.test(key)) { return false; }
   if (LANGUAGE_NEUTRAL_FIELDS.some(prefix => key.startsWith(prefix))) {
