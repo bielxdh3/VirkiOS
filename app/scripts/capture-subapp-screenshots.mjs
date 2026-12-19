@@ -220,10 +220,34 @@ try {
         if (tool.title) assert.match(headerText, new RegExp(tool.title), `${tool.name} should show its Portuguese tool name`);
       }
       if (tool.name === 'cyberchef' && size.name === 'mobile-375x812') {
+        await page.waitForFunction(() =>
+          !document.body.classList.contains('modal-open')
+            && document.querySelectorAll('.modal-backdrop').length === 0,
+        undefined, { timeout: 10_000 });
         const viewportLayout = await page.evaluate(() => {
           const topbar = document.getElementById('vk-subapp-header')?.getBoundingClientRect();
           const content = document.getElementById('content-wrapper');
           const workspace = document.getElementById('workspace-wrapper');
+          const selectors = [
+            '#content-wrapper', '#workspace-wrapper', '#operations', '#recipe', '#IO', '#input', '#output',
+            '#controls', '#controls-content', '#input-text', '#output-text', '.cm-status-bar',
+            '#input-tabs-wrapper', '#output-tabs-wrapper',
+          ];
+          const scrollMetrics = selectors.flatMap((selector) =>
+            [...document.querySelectorAll(selector)].map((element) => {
+              const bounds = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              return {
+                selector,
+                clientWidth: element.clientWidth,
+                scrollWidth: element.scrollWidth,
+                rectLeft: bounds.left,
+                rectRight: bounds.right,
+                overflowX: style.overflowX,
+                minWidth: style.minWidth,
+              };
+            }),
+          );
           const paneWidths = ['operations', 'recipe', 'input', 'output'].map((id) => ({
             id,
             width: document.getElementById(id)?.getBoundingClientRect().width || 0,
@@ -233,6 +257,15 @@ try {
             noHorizontalOverflow: Boolean(content && content.scrollWidth <= content.clientWidth + 1),
             verticalWorkspaceScroll: Boolean(content && workspace && content.scrollHeight > content.clientHeight),
             panesFit: paneWidths.every(({ width }) => width > 80 && width <= window.innerWidth + 1),
+            bodyClass: document.body.className,
+            bodyPaddingRight: getComputedStyle(document.body).paddingRight,
+            documentClientWidth: document.documentElement.clientWidth,
+            documentScrollWidth: document.documentElement.scrollWidth,
+            contentClientWidth: content?.clientWidth,
+            contentScrollWidth: content?.scrollWidth,
+            workspaceClientWidth: workspace?.clientWidth,
+            workspaceScrollWidth: workspace?.scrollWidth,
+            scrollMetrics,
             paneWidths,
           };
         });
