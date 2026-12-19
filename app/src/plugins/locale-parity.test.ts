@@ -161,7 +161,7 @@ describe('locale parity (en <-> pt)', () => {
       }
       const enStrings = flattenStrings(en);
       const ptStrings = flattenStrings(pt);
-      for (const [key, value] of enStrings) {
+      for (const key of enStrings.keys()) {
         const translated = ptStrings.get(key);
         if (translated === undefined || !translated.trim()) {
           missing.push(`${ptPath}:${key}`);
