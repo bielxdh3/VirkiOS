@@ -82,7 +82,9 @@ The transcription results will be displayed in the text area below.<br><br>
     assert.match(html, /data-vk-locale="pt"[^>]*hidden/);
     assert.match(html, /Instruções de uso/);
     assert.match(html, /Firefox não consegue carregar arquivos maiores que 256 MB/);
-    assert.ok(readFileSync(path.join(site, 'virki-chrome.css'), 'utf8').includes('.vk-subapp-topbar'));
+    const css = readFileSync(path.join(site, 'virki-chrome.css'), 'utf8');
+    assert.ok(css.includes('.vk-subapp-topbar'));
+    assert.match(css, /grid-template-areas:[\s\S]*?"back title"[\s\S]*?"links links"/);
     const chrome = readFileSync(path.join(site, 'virki-chrome.js'), 'utf8');
     assert.ok(chrome.includes('locale'));
     for (const locale of ['pt', 'en']) {

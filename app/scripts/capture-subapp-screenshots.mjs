@@ -66,6 +66,14 @@ try {
           await page.waitForFunction((expected) => document.title === expected, tool.pageTitle, { timeout: 60_000 });
           assert.equal(await page.title(), tool.pageTitle, `${tool.name} document title should be localized`);
         }
+        if (tool.name === 'whisper' && size.name === 'mobile-375x812') {
+          const title = page.locator('#vk-subapp-current-tool');
+          assert.equal(
+            await title.evaluate((element) => element.scrollWidth <= element.clientWidth),
+            true,
+            'Whisper tool name should remain fully visible on mobile',
+          );
+        }
         if (tool.path === '/pdf/pdf-multi-tool') {
           assert.equal(await page.locator('#vk-subapp-footer').count(), 1, 'PDF Multi Tool should use the compact Virki footer');
           assert.equal(await page.locator('footer nav').count(), 0, 'PDF Multi Tool should not show upstream footer navigation');
