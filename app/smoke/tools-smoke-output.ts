@@ -40,3 +40,16 @@ function hasSnapshotOutput(snapshot: string, requireIdentifiedOutput: boolean): 
 export function hasSmokeOutput(before: string, after: string, requireIdentifiedOutput = false): boolean {
   return hasSnapshotOutput(after, requireIdentifiedOutput) && (before !== after || requireIdentifiedOutput);
 }
+
+export function hasChangedPeerValue(before: readonly string[], after: readonly string[], sourceIndex = 0): boolean {
+  return after.some((value, index) => {
+    if (index === sourceIndex) return false;
+    const current = value.trim();
+    const previous = before[index]?.trim() ?? '';
+    const currentNumber = Number(current);
+    const previousNumber = Number(previous);
+    return current !== ''
+      && Number.isFinite(currentNumber)
+      && (previous === '' || !Number.isFinite(previousNumber) || currentNumber !== previousNumber);
+  });
+}

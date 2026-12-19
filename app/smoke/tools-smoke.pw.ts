@@ -12,6 +12,7 @@ import { smokeInputValue } from './tools-smoke-input';
 import { firstSuccessfulDownload, waitForDownload, withDeadline } from './tools-smoke-download';
 import { isSmokeActionName } from './tools-smoke-action';
 import {
+  hasChangedPeerValue,
   hasSmokeOutput,
   smokeOutputControls,
   smokeOutputCopyButtonSelector,
@@ -483,7 +484,9 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   }
 
   const action = await firstActionButton(root);
-  const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not(input[type="number"]):not([readonly])');
+  const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not([readonly]), .n-input-number input:visible:not([readonly])');
+  const unitConverterInputs = root.locator('.n-input-group .n-input-number input:visible:not([readonly])');
+  const unitConverter = await root.locator('.n-input-group').count() > 1 && await unitConverterInputs.count() > 1;
   const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), [contenteditable="true"]:visible');
   const passwords = root.locator('input[type="password"]:visible:not([readonly])');
   const editableDescriptors = await editable.evaluateAll((fields, { groupSelector, copyButtonSelector }) =>
@@ -491,17 +494,24 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       index,
       value: field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : field.textContent ?? '',
       copyable: Boolean(field.closest(groupSelector)?.querySelector(copyButtonSelector)),
+      numericWidget: Boolean(field.closest('.n-input-number, [role="spinbutton"]')),
     })),
   { groupSelector: smokeOutputGroupSelector, copyButtonSelector: smokeOutputCopyButtonSelector });
   const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors).map(({ index }) => index));
+  const numericWidgetIndexes = new Set(editableDescriptors.filter(({ numericWidget }) => numericWidget).map(({ index }) => index));
   const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
   const before = await outputSnapshot(page);
+  let changedUnitOutput = false;
 
   try {
     if (kind === 'calculator') {
+      const valuesBefore = unitConverter
+        ? await unitConverterInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value))
+        : [];
       for (let index = 0; index < await numberInputs.count(); index += 1) {
+        if (unitConverter && index > 0) break;
         const input = numberInputs.nth(index);
         const minAttr = await input.getAttribute('min');
         const maxAttr = await input.getAttribute('max');
@@ -510,10 +520,14 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         const value = numericSample(minAttr, maxAttr, stepAttr, candidate);
         await input.fill(String(value));
       }
+      if (unitConverter) {
+        const valuesAfter = await unitConverterInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+        changedUnitOutput = hasChangedPeerValue(valuesBefore, valuesAfter);
+      }
     }
 
     for (let index = 0; index < editableDescriptors.length; index += 1) {
-      if (outputControlIndexes.has(index)) continue;
+      if (outputControlIndexes.has(index) || numericWidgetIndexes.has(index)) continue;
       const field = editable.nth(index);
       const hint = await field.evaluate((element) => {
         const control = element as HTMLInputElement | HTMLTextAreaElement;
@@ -561,7 +575,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     const downloaded = download ? await download : undefined;
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
-    if (downloaded || await waitForOutputChange(page, before, 4_000, kind !== 'calculator') || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
+    if (downloaded || changedUnitOutput || await waitForOutputChange(page, before, 4_000, kind !== 'calculator') || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
       return { kind, status: 'passed' };
     }
     if (kind === 'interactive') {

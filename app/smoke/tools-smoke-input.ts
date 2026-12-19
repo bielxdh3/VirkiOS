@@ -6,6 +6,8 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   const field = hint.toLowerCase();
   const context = `${route} ${field}`;
 
+  if (/base64-hex-converter/.test(route) && /hex array.*encode/.test(field)) return '2a';
+  if (/base64-hex-converter/.test(route) && /base64.*hex array.*decode/.test(field)) return 'NDI=';
   if (/jwt-parser/.test(route) && /secret|signing key/.test(field)) return 'your-256-bit-secret';
   if (inputType === 'password' || /password|secret|passphrase/.test(field)) return 'Virki-smoke-secret-42!';
   if (inputType === 'email' || /email address/.test(field)) return 'smoke@example.test';
