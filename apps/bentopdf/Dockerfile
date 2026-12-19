@@ -52,6 +52,7 @@ COPY --from=source /src/vendor ./vendor
 ENV HUSKY=0 CI=true
 RUN npm config set fetch-retries 5 && npm ci
 COPY --from=source /src /app
+COPY --from=source /src/LICENSE ./public/LICENSE
 
 ARG BASE_URL=/pdf/
 # Origem (esquema+host+porta) pela qual o navegador acessa o portal. O BentoPDF grava as URLs dos

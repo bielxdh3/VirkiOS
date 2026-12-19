@@ -58,18 +58,21 @@ const LANGUAGE_NEUTRAL_FIELDS = [
   'tools.iptables-generator.texts.tag-',
 ];
 const isLanguageText = (key: string, value: string) => {
-  if (value.startsWith('@:')) return false; // Vue I18n linked-message reference, not displayed copy.
+  if (value.startsWith('@:')) { return false; } // Vue I18n linked-message reference, not displayed copy.
   const withoutPlaceholders = value.replace(/\{[^{}]+\}/g, '').trim();
-  if (!/[A-Za-zÀ-ÿ]/.test(withoutPlaceholders)) return false;
-  if (/^https?:\/\//i.test(value.trim())) return false;
-  if (/^\s*(?:const|let|import|export)\s/.test(value)) return false;
+  if (!/[A-Za-zÀ-ÿ]/.test(withoutPlaceholders)) { return false; }
+  if (/^https?:\/\//i.test(value.trim())) { return false; }
+  if (/^\s*(?:const|let|import|export)\s/.test(value)) { return false; }
+  if (/\.input-placeholder$/.test(key) && /^[0-9a-f:./,\s-]+$/i.test(value)) { return false; }
+  // Select option values are machine-readable standards, formats, enum names, or product names.
+  if (/\.options\.[^.]+\.values\./.test(key)) { return false; }
   if (LANGUAGE_NEUTRAL_FIELDS.some(prefix => key.startsWith(prefix))) {
-    if (key === 'tools.font-compare.texts.label-normal' || key === 'tools.font-compare.texts.label-serif') return true;
-    if (key === 'tools.sql-prettify.texts.label-ibm-db2i-experimental') return true;
-    if (key === 'tools.zpool-calculator.texts.tag-openzfs-2-0-7-slop' || key === 'tools.zpool-calculator.texts.tag-bytes') return true;
+    if (key === 'tools.font-compare.texts.label-normal' || key === 'tools.font-compare.texts.label-serif') { return true; }
+    if (key === 'tools.sql-prettify.texts.label-ibm-db2i-experimental') { return true; }
+    if (key === 'tools.zpool-calculator.texts.tag-openzfs-2-0-7-slop' || key === 'tools.zpool-calculator.texts.tag-bytes') { return true; }
     return false;
   }
-  if (/\.options\.(?:outputFormat|pageFormat)\.values\./.test(key)) return false;
+  if (/\.options\.(?:outputFormat|pageFormat)\.values\./.test(key)) { return false; }
   return true;
 };
 const enMessages = parse(read('en')) as Record<string, unknown>;
@@ -155,7 +158,7 @@ describe('locale parity (en <-> pt)', () => {
     const checkedCategories = new Set<string>();
     const checkCategory = (rawCategory: string) => {
       const categoryKey = rawCategory.toLowerCase();
-      if (checkedCategories.has(categoryKey)) return;
+      if (checkedCategories.has(categoryKey)) { return; }
       checkedCategories.add(categoryKey);
       const translatedCategory = getPath(portugueseTools, ['categories', categoryKey]);
       const englishCategory = getPath(englishTools, ['categories', categoryKey]);
@@ -169,7 +172,7 @@ describe('locale parity (en <-> pt)', () => {
     };
 
     for (const [localeKey, englishEntry] of Object.entries(englishTools)) {
-      if (localeKey === 'categories') continue;
+      if (localeKey === 'categories') { continue; }
       const title = getPath(englishEntry, ['title']);
       const description = getPath(englishEntry, ['description']);
       if (typeof title === 'string' || typeof description === 'string') {
@@ -206,12 +209,15 @@ describe('locale parity (en <-> pt)', () => {
       }
       const enStrings = flattenStrings(en);
       const ptStrings = flattenStrings(pt);
+      const toolName = directory.replace(/[\\/]locales$/, '').split(/[\\/]/).at(-1);
       for (const [key, value] of enStrings) {
         const translated = ptStrings.get(key);
         if (translated === undefined || !translated.trim()) {
           missing.push(`${ptPath}:${key}`);
         }
-        else if (normalize(value) === normalize(translated) && !UNTRANSLATED_BRANDS.has(normalize(translated))) {
+        else if (normalize(value) === normalize(translated)
+          && !UNTRANSLATED_BRANDS.has(normalize(translated))
+          && isLanguageText(`tools.${toolName}.${key}`, translated)) {
           duplicates.push(`${ptPath}:${key}: ${translated}`);
         }
       }
