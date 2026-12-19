@@ -10,6 +10,13 @@ import {
 import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
 import { smokeInputValue } from './tools-smoke-input';
 import { waitForDownload, withDeadline } from './tools-smoke-download';
+import { isSmokeActionName } from './tools-smoke-action';
+import {
+  hasSmokeOutput,
+  smokeOutputControls,
+  smokeOutputCopyButtonSelector,
+  smokeOutputGroupSelector,
+} from './tools-smoke-output';
 
 type CatalogRoute = {
   url: string;
@@ -51,9 +58,7 @@ const sourceTools = resolve(appRoot, 'src/tools');
 const publicDir = resolve(appRoot, 'public');
 const observationWindowMs = 10_000;
 const toolCheckTimeoutMs = 60_000;
-const actionPattern = /generate|create|convert|calculate|run|process|start|apply|encode|decode|translate|format|compress|merge|split|search|check|transcribe|rotate|resize|add bars|pad|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
 const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
-const nonActionPattern = /choose|select file|browse|upload file|pick file|close|cancel|back|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
 
 function normalizedUrl(value: string): string {
   const url = new URL(value);
@@ -242,7 +247,7 @@ function isCloudflareInsightsUrl(value: string): boolean {
 }
 
 async function outputSnapshot(page: Page, includeVisibleText = true): Promise<string> {
-  return page.locator('.tool-content, main').first().evaluate((root, includeText) => {
+  return page.locator('.tool-content, main').first().evaluate((root, { includeText, groupSelector, copyButtonSelector }) => {
     const visibleOutputText = root.cloneNode(true) as HTMLElement;
     visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
     const selectors = [
@@ -286,8 +291,17 @@ async function outputSnapshot(page: Page, includeVisibleText = true): Promise<st
       }
       return element.innerText.trim();
     }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
-    return includeText ? JSON.stringify({ text: visibleOutputText.innerText.trim(), values }) : JSON.stringify(values);
-  }, includeVisibleText);
+    const copyableValues = [...root.querySelectorAll('input, textarea')]
+      .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
+      .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
+      .filter(Boolean);
+    const outputValues = [...values, ...copyableValues];
+    return includeText ? JSON.stringify({ text: visibleOutputText.innerText.trim(), values: outputValues }) : JSON.stringify(outputValues);
+  }, {
+    includeText: includeVisibleText,
+    groupSelector: smokeOutputGroupSelector,
+    copyButtonSelector: smokeOutputCopyButtonSelector,
+  });
 }
 
 function fixtureFor(accept: string, path: string): string | undefined {
@@ -327,7 +341,7 @@ async function firstActionButton(root: ReturnType<Page['locator']>) {
     const ariaLabel = await button.getAttribute('aria-label') ?? '';
     const text = await button.innerText().catch(() => '');
     const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
-    if (actionPattern.test(name) && !nonActionPattern.test(name)) {
+    if (isSmokeActionName(name)) {
       const accessibleName = (ariaLabel || text).replace(/\s+/g, ' ').trim();
       return root.getByRole('button', { name: accessibleName, exact: true }).first();
     }
@@ -337,7 +351,7 @@ async function firstActionButton(root: ReturnType<Page['locator']>) {
 
 async function waitForOutputChange(page: Page, before: string, timeout = 4_000, includeVisibleText = true): Promise<boolean> {
   try {
-    await page.waitForFunction(({ initial, includeText }) => {
+    await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector }) => {
       const root = document.querySelector('.tool-content, main');
       if (!root) return false;
       const visibleOutputText = root.cloneNode(true) as HTMLElement;
@@ -363,10 +377,20 @@ async function waitForOutputChange(page: Page, before: string, timeout = 4_000, 
         if (element instanceof HTMLMediaElement) return `${element.currentSrc || element.src}:${element.duration}`;
         return element.innerText.trim();
       }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
+      const copyableValues = [...root.querySelectorAll('input, textarea')]
+        .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
+        .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
+        .filter(Boolean);
+      const outputValues = [...values, ...copyableValues];
       const text = visibleOutputText.innerText.trim();
-      const snapshot = includeText ? JSON.stringify({ text, values }) : JSON.stringify(values);
-      return snapshot !== initial && (includeText ? text.length > 0 : values.length > 0);
-    }, { initial: before, includeText: includeVisibleText }, { timeout });
+      const snapshot = includeText ? JSON.stringify({ text, values: outputValues }) : JSON.stringify(outputValues);
+      return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0);
+    }, {
+      initial: before,
+      includeText: includeVisibleText,
+      groupSelector: smokeOutputGroupSelector,
+      copyButtonSelector: smokeOutputCopyButtonSelector,
+    }, { timeout });
     return true;
   } catch {
     return false;
@@ -462,6 +486,14 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not(input[type="number"]):not([readonly])');
   const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), [contenteditable="true"]:visible');
   const passwords = root.locator('input[type="password"]:visible:not([readonly])');
+  const editableDescriptors = await editable.evaluateAll((fields, { groupSelector, copyButtonSelector }) =>
+    fields.map((field, index) => ({
+      index,
+      value: field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : field.textContent ?? '',
+      copyable: Boolean(field.closest(groupSelector)?.querySelector(copyButtonSelector)),
+    })),
+  { groupSelector: smokeOutputGroupSelector, copyButtonSelector: smokeOutputCopyButtonSelector });
+  const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors).map(({ index }) => index));
   const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
@@ -480,7 +512,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
     }
 
-    for (let index = 0; index < await editable.count(); index += 1) {
+    for (let index = 0; index < editableDescriptors.length; index += 1) {
+      if (outputControlIndexes.has(index)) continue;
       const field = editable.nth(index);
       const hint = await field.evaluate((element) => {
         const control = element as HTMLInputElement | HTMLTextAreaElement;
@@ -528,7 +561,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     const downloaded = download ? await download : undefined;
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
-    if (downloaded || await waitForOutputChange(page, before)) {
+    if (downloaded || await waitForOutputChange(page, before) || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
       return { kind, status: 'passed' };
     }
     if (kind === 'interactive') {

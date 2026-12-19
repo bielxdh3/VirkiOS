@@ -2,6 +2,17 @@ import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { smokeInputValue } from './tools-smoke-input';
 
+describe('tool smoke action detection', () => {
+  it('recognizes a file processing action without treating file selection as work', async () => {
+    const smokeActions = await import('./tools-smoke-action').catch(() => undefined);
+    expect(smokeActions?.isSmokeActionName, 'isSmokeActionName should recognize actionable buttons').toBeTypeOf('function');
+    if (!smokeActions) return;
+
+    expect(smokeActions.isSmokeActionName('Change channels')).toBe(true);
+    expect(smokeActions.isSmokeActionName('Choose files')).toBe(false);
+  });
+});
+
 describe('tool smoke input samples', () => {
   it('uses valid structured input for the JSON tools that rejected generic text', () => {
     expect(smokeInputValue('/javascript-to-json', 'Paste your JavaScript object here')).toBe('({ value: "virki", count: 2 })');
