@@ -6,7 +6,7 @@ The MP3, WAV, JPEG, GIF, and MP4 fixtures are encoded by `ffmpeg` inside the thr
 
 ## Run against a URL
 
-From the repository root, start the local Compose stack, then run the Playwright smoke container on its network. CI uses this local Compose target only:
+From the repository root, start the local Compose stack, then run the Playwright smoke container on its network. This is the default pull request CI target:
 
 ```sh
 VIRKI_WASM_ORIGIN=http://virki-os:8080 docker compose -p virki-tools-smoke -f docker-compose.yml -f docker-compose.tools-smoke.yml up --build --detach --wait
@@ -17,6 +17,8 @@ docker run --rm --init --network virki-tools-smoke_default --shm-size=1g \
   bash -lc 'apt-get update && apt-get install -y --no-install-recommends ffmpeg && corepack enable && corepack prepare pnpm@12.6.0 --activate && pnpm install --frozen-lockfile && pnpm test:tools-smoke'
 docker compose -p virki-tools-smoke -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
 ```
+
+Manual production dispatch uses the read-only hosted target below.
 
 The read-only production run uses the same GitHub-hosted CI workflow and synthetic fixtures. Dispatch the `CI` workflow on the task branch with `smoke_target=production`:
 
