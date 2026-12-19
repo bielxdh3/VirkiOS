@@ -189,22 +189,6 @@ function referencesFromCode(code: string): Set<string> {
   return references;
 }
 
-function publicAssetReferences(bundle: Bundle, files: string[]): Set<string> {
-  const references = new Set<string>();
-  for (const file of files) {
-    const entry = bundle[file];
-    const code = entry.type === 'chunk'
-      ? entry.code ?? ''
-      : typeof entry.source === 'string'
-        ? entry.source
-        : entry.source
-          ? new TextDecoder().decode(entry.source)
-          : '';
-    for (const reference of referencesFromCode(code)) references.add(reference);
-  }
-  return references;
-}
-
 interface ModuleInfoForDownload {
   code?: string | null;
   importedIds?: string[];
@@ -246,10 +230,10 @@ function toolModuleGraph(
   roots: string[],
   toolsDir: string,
   toolDir: string,
-): { ids: string[]; codes: string[]; implementationCodes: string[] } {
+): { ids: string[]; implementationCodes: string[]; assetReferenceCodes: Map<string, string> } {
   const ids = new Set<string>();
-  const codes = new Set<string>();
   const implementationCodes = new Set<string>();
+  const assetReferenceCodes = new Map<string, string>();
   const seenPageIds = new Set<string>();
   const seenImplementationIds = new Set<string>();
   const moduleInfoCache = new Map<string, ModuleInfoForDownload | null>();
@@ -280,8 +264,8 @@ function toolModuleGraph(
     }
     if (!info) continue;
     if (info.code) {
-      codes.add(info.code);
       const normalizedId = normalizedModuleId(id);
+      assetReferenceCodes.set(normalizedId, info.code);
       if (next.implementation && normalizedId.startsWith(`${normalizedToolsDir}/`)) implementationCodes.add(info.code);
     }
     // defineVkTool selects one page template at runtime. The caller adds that page explicitly;
@@ -295,7 +279,7 @@ function toolModuleGraph(
     pending.push(...allowedImports(info.importedIds ?? []).map(id => ({ id, implementation: next.implementation })));
     pending.push(...allowedImports(info.dynamicallyImportedIds ?? []).map(id => ({ id, implementation: next.implementation })));
   }
-  return { ids: [...ids], codes: [...codes], implementationCodes: [...implementationCodes] };
+  return { ids: [...ids], implementationCodes: [...implementationCodes], assetReferenceCodes };
 }
 
 function engineAssetUrls(): Map<string, string> {
@@ -376,9 +360,12 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
           }
         }
         let missingRuntimeAsset: string | undefined;
-        const publicAssets = publicAssetReferences(bundle, [...files]);
-        // Shared page modules can list every engine URL; only this tool's implementation adds source-level references.
-        for (const code of graph.implementationCodes) for (const file of referencesFromCode(code)) publicAssets.add(file);
+        const publicAssets = new Set<string>();
+        // Read the Vite module graph: emitted shared chunks can contain unrelated siblings' runtime URLs.
+        for (const [id, code] of graph.assetReferenceCodes) {
+          if (/\/virki\/kit\/engines\.ts$/.test(id)) continue;
+          for (const file of referencesFromCode(code)) publicAssets.add(file);
+        }
         if (toolSource.engine) {
           const engineUrl = engineUrls.get(toolSource.engine);
           const path = engineUrl?.split(/[?#]/)[0].replace(/^\/+/, '');

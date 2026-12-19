@@ -128,6 +128,7 @@ describe('virkiDownloadManifest final output', () => {
       const { outputDir, toolsDir, bundle } = outputFixture(root);
       const template = bundle['assets/template-arquivos.js'];
       if (template.type !== 'chunk') throw new Error('Expected the file template chunk');
+      template.code = 'const unrelatedAsset="/keybindings.json";export default function TemplateArquivos() {}';
       const pdfIndex = moduleId(join(toolsDir, 'pdf-to-epub', 'index.ts'));
       const templateModule = moduleId(resolve(toolsDir, '../virki/templates/TemplateArquivos.vue'));
       const pdfWorkerModule = moduleId(join(toolsDir, 'pdf-to-epub', 'pdf.worker.mjs'));
