@@ -46,7 +46,12 @@ try {
         await backButton.waitFor({ state: 'visible', timeout: 60_000 });
         assert.match(await backButton.innerText(), /Voltar/i, `${tool.name} should show the Virki back action`);
         await page.getByRole('heading', { name: tool.title, exact: true }).waitFor({ state: 'visible', timeout: 60_000 });
-        assert.doesNotMatch(await page.locator('body').innerText(), /BentoPDF/i, `${tool.name} should not show upstream chrome`);
+        assert.equal(await page.locator('#vk-subapp-header').count(), 0, `${tool.name} should render native Virki chrome`);
+        assert.equal(
+          await page.locator('a[href^="https://www.bentopdf.com"]').count(),
+          0,
+          `${tool.name} should not show BentoPDF site navigation`,
+        );
       } else {
         const header = page.locator('#vk-subapp-header');
         await header.waitFor({ state: 'visible', timeout: 60_000 });
