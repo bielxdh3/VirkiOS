@@ -43,12 +43,14 @@ COPY --from=source /src/package*.json ./
 ENV HUSKY=0 CI=true
 RUN npm config set fetch-retries 5 && npm ci
 COPY --from=source /src /app
-COPY patch.mjs virki-header.tsx virki-header.css ./virki-patch/
+COPY patch.mjs patch.test.mjs virki-header.tsx virki-header.css ./virki-patch/
 COPY assets ./virki-patch/assets
 ARG BASE_URL=/omni/
 ARG OMNI_SHA=9244e02923d99cde143ddd5b8d761d9ed0997da4
 ENV BASE_URL=${BASE_URL} NODE_OPTIONS=--max-old-space-size=3072
-RUN node ./virki-patch/patch.mjs "$(echo "$OMNI_SHA" | cut -c1-7)" && npm run build
+RUN node --test ./virki-patch/patch.test.mjs \
+    && node ./virki-patch/patch.mjs "$(echo "$OMNI_SHA" | cut -c1-7)" \
+    && npm run build
 
 # production
 FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc

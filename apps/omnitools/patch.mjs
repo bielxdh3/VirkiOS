@@ -56,7 +56,7 @@ const patches = {
       '',
     ],
     ['  const { t } = useTranslation();', '  const { t, i18n } = useTranslation();'],
-    ['            Use This Tool', "            {i18n.language.toLowerCase().startsWith('pt') ? 'Usar esta ferramenta' : 'Use This Tool'}'],
+    ['            Use This Tool', `            {i18n.language.toLowerCase().startsWith('pt') ? 'Usar esta ferramenta' : 'Use This Tool'}'],
   ],
   'src/components/ToolLayout.tsx': [
     ["import Separator from './Separator';\n", ''],
