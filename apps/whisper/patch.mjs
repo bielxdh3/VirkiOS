@@ -33,6 +33,7 @@ function localizedText(source, english, portuguese) {
 }
 
 for (const marker of [
+  '<head>',
   '<title>whisper.cpp : WASM example</title>',
   '<body>',
   '<select id="language" name="language">',
@@ -41,6 +42,7 @@ for (const marker of [
   if (!html.includes(marker)) throw new Error(`${htmlFile}: expected upstream marker missing: ${marker}`);
 }
 
+html = replaceExactlyOnce(html, '<head>', '<head>\n<meta charset="UTF-8">');
 html = replaceExactlyOnce(html, '<title>whisper.cpp : WASM example</title>', '<title>Audio transcription | Virki OS</title>');
 html = replaceExactlyOnce(
   html,

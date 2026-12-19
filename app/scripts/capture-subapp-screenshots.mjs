@@ -39,6 +39,9 @@ try {
         timeout: tool.name === 'cyberchef' ? 120_000 : 60_000,
       });
       assert.equal(response?.status(), 200, `${tool.path} should return HTTP 200`);
+      if (tool.name === 'whisper') {
+        assert.equal(await page.evaluate(() => document.characterSet), 'UTF-8', 'Whisper should be served as UTF-8 in Chromium');
+      }
 
       if (tool.expectedPath) {
         assert.equal(new URL(page.url()).pathname, tool.expectedPath, `${tool.path} should redirect to the native tool`);

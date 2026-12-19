@@ -53,6 +53,7 @@ The transcription results will be displayed in the text area below.<br><br>
     const result = spawnSync(process.execPath, [patch, site, path.dirname(patch)], { encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const html = readFileSync(path.join(site, 'index.html'), 'utf8');
+    assert.match(html, /<head>\s*<meta charset="UTF-8">/i, 'localized Whisper text must declare UTF-8 near the start of head');
     assert.match(html, /vk-subapp-topbar/);
     const header = html.match(/<header id="vk-subapp-header"[\s\S]*?<\/header>/)?.[0] ?? '';
     assert.match(header, /<h2 id="vk-subapp-current-tool"/, 'the screenshot title locator should target the Virki top bar');
