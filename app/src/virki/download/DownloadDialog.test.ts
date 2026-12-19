@@ -164,7 +164,7 @@ describe('DownloadDialog', () => {
     };
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(tooLarge))));
     const w = await mountDialog([{ path: '/a' }]);
-    expect(w.get('[data-test=file-size-warning]').exists()).toBe(true);
+    expect(w.find('[data-test=file-size-warning]').exists()).toBe(true);
     expect(w.get('[data-test=file-too-large]').text()).toContain('100 MB');
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
   });
