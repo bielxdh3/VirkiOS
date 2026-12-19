@@ -5,6 +5,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      smoke_target:
+        description: Target for the catalog smoke job
+        type: choice
+        options:
+          - compose
+          - production
+        default: compose
+        required: true
 
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
@@ -114,11 +123,13 @@ jobs:
       COMPOSE_PROJECT_NAME: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       VIRKI_PORT: 18473
       VIRKI_WASM_ORIGIN: http://virki-os:8080
-      BASE_URL: http://virki-os:8080/
+      SMOKE_TARGET: ${{ inputs.smoke_target || 'compose' }}
+      BASE_URL: ${{ inputs.smoke_target == 'production' && 'https://util.biel.dev.br/' || 'http://virki-os:8080/' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Start isolated Compose stack
+        if: inputs.smoke_target != 'production'
         run: >-
           docker compose
           -p "$COMPOSE_PROJECT_NAME"
@@ -128,7 +139,11 @@ jobs:
 
       - name: Run catalog smoke suite in Playwright container
         run: |
-          docker run --rm --init --shm-size=1g --network "${COMPOSE_PROJECT_NAME}_default" \
+          docker_args=(--rm --init --shm-size=1g)
+          if [ "$SMOKE_TARGET" = "compose" ]; then
+            docker_args+=(--network "${COMPOSE_PROJECT_NAME}_default")
+          fi
+          docker run "${docker_args[@]}" \
             --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
             --workdir /work \
             --env BASE_URL="$BASE_URL" \
@@ -146,7 +161,7 @@ jobs:
           retention-days: 14
 
       - name: Remove isolated Compose containers, volumes, and images
-        if: always()
+        if: always() && inputs.smoke_target != 'production'
         run: |
           docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
           docker image rm mcr.microsoft.com/playwright:v1.62.0-noble 2>/dev/null || true

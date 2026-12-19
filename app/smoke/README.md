@@ -18,22 +18,13 @@ docker run --rm --init --network virki-tools-smoke_default --shm-size=1g \
 docker compose -p virki-tools-smoke -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
 ```
 
-The read-only production run is started from this PC, never from a GitHub-hosted runner. From PowerShell, with Docker Desktop running and WSL memory below 16 GiB:
+The read-only production run uses the same GitHub-hosted CI workflow and synthetic fixtures. Dispatch the `CI` workflow on the task branch with `smoke_target=production`:
 
-```powershell
-$repoRoot = (Get-Location).Path
-docker run --rm --init --shm-size=1g `
-  --mount "type=bind,src=$repoRoot\app,dst=/work" --workdir /work `
-  --env BASE_URL=https://util.biel.dev.br/ `
-  --env TOOL_SMOKE_OUTPUT_DIR=test-results/tools-smoke-production `
-  mcr.microsoft.com/playwright:v1.62.0-noble `
-  bash -lc 'apt-get update && apt-get install -y --no-install-recommends ffmpeg && corepack enable && corepack prepare pnpm@12.6.0 --activate && pnpm install --frozen-lockfile && pnpm test:tools-smoke'
-$smokeExit = $LASTEXITCODE
-docker image rm mcr.microsoft.com/playwright:v1.62.0-noble
-exit $smokeExit
+```sh
+gh workflow run ci.yml --ref test/smoke-all-tools -f smoke_target=production
 ```
 
-The browser context blocks all non-GET/HEAD requests, uses a fresh context per tool, and runs at most four tool pages concurrently. The suite accepts an absolute `BASE_URL`; production is reserved for the local-PC command above.
+The production mode skips Compose and runs the Playwright container on the hosted runner's outbound network. The browser context blocks all non-GET/HEAD requests, uses a fresh context per tool, and runs at most four tool pages concurrently. It does not require credentials or perform production writes. The default `compose` target remains the pull request CI path.
 
 If the target homepage returns HTTP 403, the suite derives routes from the checked-in tool and sub-app catalogs and tests those URLs directly. The report records which catalog source it used.
 
