@@ -1,0 +1,58 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Download } from '@playwright/test';
+
+describe('waitForDownload', () => {
+  it('handles the Playwright rejection when a page closes before a download', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.waitForDownload, 'waitForDownload should handle a closed page').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    const page = {
+      waitForEvent: async () => {
+        throw new Error('Target page, context or browser has been closed');
+      },
+    };
+
+    await expect(smokeDownload.waitForDownload(page)).resolves.toBeUndefined();
+  });
+
+  it('waits past an expired listener for another listener to receive the download', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.firstSuccessfulDownload, 'firstSuccessfulDownload should ignore empty listeners').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    let resolveLater!: (download: Download | undefined) => void;
+    const laterDownload = new Promise<Download | undefined>((resolve) => {
+      resolveLater = resolve;
+    });
+    const expected = { suggestedFilename: () => 'result.csv' } as Download;
+    const result = smokeDownload.firstSuccessfulDownload([
+      Promise.resolve(undefined),
+      laterDownload,
+    ]);
+
+    resolveLater(expected);
+    await expect(result).resolves.toBe(expected);
+  });
+
+  it('returns no download after all listeners expire', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.firstSuccessfulDownload, 'firstSuccessfulDownload should handle all expired listeners').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    await expect(smokeDownload.firstSuccessfulDownload([Promise.resolve(undefined)])).resolves.toBeUndefined();
+  });
+});
+
+describe('withDeadline', () => {
+  it('closes a stalled tool check when its route deadline expires', async () => {
+    const smokeWait = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeWait?.withDeadline, 'withDeadline should bound a stalled tool check').toBeTypeOf('function');
+    if (!smokeWait) return;
+
+    const closeContext = vi.fn();
+    const stalledCheck = new Promise<never>(() => undefined);
+    await expect(smokeWait.withDeadline(stalledCheck, 5, closeContext)).rejects.toThrow('Tool smoke check exceeded 5ms.');
+    expect(closeContext).toHaveBeenCalledOnce();
+  });
+});

@@ -26,6 +26,7 @@
     "preview": "vite preview --port 5050",
     "test:unit": "vitest",
     "test:e2e": "playwright test",
+    "test:tools-smoke": "node smoke/create-fixtures.mjs && playwright test --config playwright.tools-smoke.config.ts",
     "coverage": "vitest run --coverage",
     "typecheck": "vue-tsc --noEmit -p tsconfig.vitest.json --composite false",
     "lint": "oxlint src",

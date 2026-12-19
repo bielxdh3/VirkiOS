@@ -1,0 +1,767 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { basename, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  markdownReport,
+  type SmokeFunctionalResult as FunctionalResult,
+  type SmokeToolResult as ToolResult,
+} from './tools-smoke-report';
+import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
+import { smokeInputValue } from './tools-smoke-input';
+import { firstSuccessfulDownload, waitForDownload, withDeadline } from './tools-smoke-download';
+import { isSmokeActionName } from './tools-smoke-action';
+import {
+  hasSmokeOutput,
+  smokeOutputControls,
+  smokeOutputCopyButtonSelector,
+  smokeOutputGroupSelector,
+} from './tools-smoke-output';
+
+type CatalogRoute = {
+  url: string;
+  path: string;
+  subApp?: string;
+};
+
+type CatalogDiscovery = {
+  routes: CatalogRoute[];
+  source: 'live' | 'repository';
+  warning?: string;
+};
+
+type SubAppMenu = {
+  prefix: string;
+  showcase?: boolean;
+  tools: { path: string; category?: string; replaces?: string }[];
+};
+
+type ToolFilters = {
+  excludeCategoryFilterRegex?: string;
+  includeCategoryFilterRegex?: string;
+  excludeToolsFilterRegex?: string;
+  includeToolsFilterRegex?: string;
+};
+
+type RepositoryTool = { path: string; category?: string };
+
+class CatalogAccessDenied extends Error {}
+
+const appRoot = resolve(fileURLToPath(new URL('../', import.meta.url)));
+const sourceSubApps = resolve(appRoot, 'src/external-tools');
+const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:8473/';
+const base = new URL(baseUrl);
+const outputDir = resolve(appRoot, process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke');
+const fixtures = resolve(outputDir, 'fixtures');
+const sameOrigin = base.origin;
+const sourceTools = resolve(appRoot, 'src/tools');
+const publicDir = resolve(appRoot, 'public');
+const observationWindowMs = 10_000;
+const toolCheckTimeoutMs = 60_000;
+const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
+
+function normalizedUrl(value: string): string {
+  const url = new URL(value);
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  return `${url.origin}${path}${url.search}`;
+}
+
+function absoluteToolUrl(path: string): string {
+  const root = new URL('.', base);
+  return new URL(path.replace(/^\/+/, ''), root).toString();
+}
+
+function addRoute(routes: Map<string, CatalogRoute>, url: string, subApp?: string) {
+  const absolute = new URL(url, base).toString();
+  const key = normalizedUrl(absolute);
+  const existing = routes.get(key);
+  routes.set(key, {
+    url: absolute,
+    path: new URL(absolute).pathname,
+    subApp: existing?.subApp ?? subApp,
+  });
+}
+
+function subAppMenus(): { name: string; menu: SubAppMenu }[] {
+  return readdirSync(sourceSubApps)
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => ({
+      name: basename(name, '.json'),
+      menu: JSON.parse(readFileSync(resolve(sourceSubApps, name), 'utf8')) as SubAppMenu,
+    }));
+}
+
+function readOptionalJson<T>(path: string, fallback: T): T {
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : fallback;
+}
+
+function filterAllows(path: string, category: string, filters: ToolFilters): boolean {
+  const matches = (pattern: string | undefined, value: string) => Boolean(pattern && new RegExp(pattern, 'i').test(value));
+  if (matches(filters.includeToolsFilterRegex, path) || matches(filters.includeCategoryFilterRegex, category)) {
+    return true;
+  }
+  return !matches(filters.excludeToolsFilterRegex, path) && !matches(filters.excludeCategoryFilterRegex, category);
+}
+
+function stringProperty(source: string, property: 'path' | 'id' | 'category'): string | undefined {
+  return source.match(new RegExp(`^\\s*${property}\\s*:\\s*(['\"])([^'\"]+)\\1`, 'm'))?.[2];
+}
+
+function repositoryCatalogRoutes(): CatalogRoute[] {
+  const routes = new Map<string, CatalogRoute>();
+  const menus = subAppMenus();
+  const replacedPaths = new Set(menus.flatMap(({ menu }) => menu.tools.map((tool) => tool.replaces).filter((path): path is string => Boolean(path))));
+  const filters = readOptionalJson<ToolFilters>(resolve(publicDir, 'tools-filter.json'), {});
+  const settings = readOptionalJson<{ offline?: boolean }>(resolve(publicDir, 'tools-settings.json'), {});
+
+  for (const directory of readdirSync(sourceTools, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+    const indexPath = resolve(sourceTools, directory.name, 'index.ts');
+    if (!existsSync(indexPath)) continue;
+    const source = readFileSync(indexPath, 'utf8');
+    const path = stringProperty(source, 'path') ?? (stringProperty(source, 'id') ? `/${stringProperty(source, 'id')}` : undefined);
+    if (!path) throw new Error(`Could not derive the catalog route from ${indexPath}.`);
+    const category = stringProperty(source, 'category') ?? 'Development';
+    const requiresInternet = /defineNetTool\s*\(|\brequiresInternet\s*:\s*true\b/.test(source);
+    if (replacedPaths.has(path) || (settings.offline && requiresInternet) || !filterAllows(path, category, filters)) continue;
+    addRoute(routes, absoluteToolUrl(path));
+  }
+
+  for (const { name, menu } of menus) {
+    for (const tool of menu.tools) {
+      if (menu.showcase || filterAllows(tool.path, tool.category ?? 'Development', filters)) {
+        addRoute(routes, absoluteToolUrl(tool.path), name);
+      }
+    }
+  }
+
+  const externalTools = readOptionalJson<RepositoryTool[]>(resolve(publicDir, 'external-tools.json'), []);
+  for (const tool of externalTools) {
+    if (filterAllows(tool.path, tool.category ?? 'Development', filters)) {
+      addRoute(routes, absoluteToolUrl(tool.path));
+    }
+  }
+
+  return [...routes.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
+
+async function makeReadOnly(context: BrowserContext, blockedWrites: Set<string>) {
+  await context.addInitScript(() => {
+    try {
+      Object.defineProperty(navigator, 'doNotTrack', { configurable: true, get: () => '1' });
+    } catch {}
+    try {
+      Object.defineProperty(navigator, 'globalPrivacyControl', { configurable: true, get: () => true });
+    } catch {}
+  });
+  await context.route('**/*', async (route) => {
+    if (!['GET', 'HEAD'].includes(route.request().method().toUpperCase())) {
+      blockedWrites.add(`${route.request().method()} ${route.request().url()}`);
+      await route.abort('blockedbyclient');
+      return;
+    }
+    await route.continue();
+  });
+}
+
+async function discoverLiveCatalog(browser: Browser): Promise<CatalogRoute[]> {
+  const routes = new Map<string, CatalogRoute>();
+  const blockedWrites = new Set<string>();
+  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
+  await makeReadOnly(context, blockedWrites);
+  const page = await context.newPage();
+
+  try {
+    const response = await page.goto(base.toString(), { waitUntil: 'domcontentloaded', timeout: 20_000 });
+    if (response?.status() === 403) {
+      throw new CatalogAccessDenied('The live catalog homepage returned HTTP 403.');
+    }
+    if (!response || response.status() >= 400) {
+      throw new Error(`Catalog home returned ${response?.status() ?? 'no response'}`);
+    }
+    await page.locator('input[role="combobox"]').waitFor({ state: 'attached', timeout: 10_000 });
+    await page.locator('input[role="combobox"]').evaluate((input) => (input as HTMLInputElement).blur());
+    await page.keyboard.press('/');
+
+    const categoryLinks = await page.locator('#home-search-results a[href*="/c/"]').evaluateAll((anchors) =>
+      anchors.map((anchor) => (anchor as HTMLAnchorElement).href),
+    );
+    if (categoryLinks.length === 0) {
+      throw new Error('The live home page did not expose any category links from the catalog.');
+    }
+
+    for (const categoryUrl of [...new Set(categoryLinks)]) {
+      const categoryResponse = await page.goto(categoryUrl, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+      if (categoryResponse?.status() === 403) {
+        throw new CatalogAccessDenied(`The live catalog category returned HTTP 403: ${categoryUrl}`);
+      }
+      if (!categoryResponse || categoryResponse.status() >= 400) {
+        throw new Error(`Catalog category ${categoryUrl} returned ${categoryResponse?.status() ?? 'no response'}`);
+      }
+      await page.locator('.category-page').waitFor({ state: 'visible', timeout: 10_000 });
+      const toolLinks = await page.locator('.category-page a.row-link').evaluateAll((anchors) =>
+        anchors.map((anchor) => (anchor as HTMLAnchorElement).href),
+      );
+      for (const toolUrl of toolLinks) {
+        addRoute(routes, toolUrl);
+      }
+    }
+  } finally {
+    await context.close();
+  }
+
+  // The live category pages contain all menu tools. Include showcase sub-app routes
+  // as well; they are deliberately absent from the category menu.
+  for (const { name: appName, menu } of subAppMenus()) {
+    for (const tool of menu.tools) {
+      addRoute(routes, absoluteToolUrl(tool.path), appName);
+    }
+  }
+
+  return [...routes.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
+
+async function discoverCatalog(browser: Browser): Promise<CatalogDiscovery> {
+  try {
+    return { routes: await discoverLiveCatalog(browser), source: 'live' };
+  } catch (error) {
+    if (!(error instanceof CatalogAccessDenied)) throw error;
+    const routes = repositoryCatalogRoutes();
+    if (routes.length === 0) {
+      throw new Error(`${error.message} The repository catalog contained no routes.`);
+    }
+    return {
+      routes,
+      source: 'repository',
+      warning: `${error.message} Testing ${routes.length} routes from the repository catalog.`,
+    };
+  }
+}
+
+function isCloudflareInsightsUrl(value: string): boolean {
+  try {
+    const hostname = new URL(value).hostname.toLowerCase();
+    return hostname === 'cloudflareinsights.com' || hostname.endsWith('.cloudflareinsights.com');
+  } catch {
+    return false;
+  }
+}
+
+async function outputSnapshot(page: Page, includeVisibleText = true): Promise<string> {
+  return page.locator('.tool-content, main').first().evaluate((root, { includeText, groupSelector, copyButtonSelector }) => {
+    const visibleOutputText = root.cloneNode(true) as HTMLElement;
+    visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
+    const selectors = [
+      'textarea[readonly]',
+      'input[readonly]',
+      'pre',
+      'code',
+      'output',
+      '[class*="output"]',
+      '[class*="result"]',
+      'canvas',
+      'img',
+      'audio',
+      'video',
+    ].join(',');
+    const values = [...root.querySelectorAll(selectors)].map((node) => {
+      const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLElement;
+      if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+        return element.value.trim();
+      }
+      if (element instanceof HTMLCanvasElement) {
+        try {
+          const context = element.getContext('2d', { willReadFrequently: true });
+          if (!context || !element.width || !element.height) return `${element.width}x${element.height}`;
+          const points = [
+            [0, 0],
+            [Math.floor(element.width / 2), Math.floor(element.height / 2)],
+            [element.width - 1, element.height - 1],
+          ];
+          const samples = points.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].join(','));
+          return `${element.width}x${element.height}:${samples.join(';')}`;
+        } catch {
+          return `${element.width}x${element.height}`;
+        }
+      }
+      if (element instanceof HTMLImageElement) {
+        return `${element.naturalWidth}x${element.naturalHeight}:${element.currentSrc || element.src}`;
+      }
+      if (element instanceof HTMLMediaElement) {
+        return `${element.currentSrc || element.src}:${element.duration}`;
+      }
+      return element.innerText.trim();
+    }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
+    const copyableValues = [...root.querySelectorAll('input, textarea')]
+      .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
+      .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
+      .filter(Boolean);
+    const outputValues = [...values, ...copyableValues];
+    return includeText ? JSON.stringify({ text: visibleOutputText.innerText.trim(), values: outputValues }) : JSON.stringify(outputValues);
+  }, {
+    includeText: includeVisibleText,
+    groupSelector: smokeOutputGroupSelector,
+    copyButtonSelector: smokeOutputCopyButtonSelector,
+  });
+}
+
+function fixtureFor(accept: string, path: string): string | undefined {
+  const value = accept.toLowerCase();
+  const route = path.toLowerCase();
+  const file = (name: string) => resolve(fixtures, name);
+  if (/pdf|\.pdf/.test(value) || route.includes('/pdf/')) return file('sample.pdf');
+  if (/\.epub/.test(value) || route.includes('epub-to-markdown')) return file('sample.epub');
+  if (/\.docx/.test(value)) return file('sample.docx');
+  if (/\.xlsx/.test(value)) return file('sample.xlsx');
+  if (/\.pptx/.test(value)) return file('sample.pptx');
+  if (/\.har/.test(value)) return file('sample.har');
+  if (/\.ps|\.eps/.test(value)) return file('sample.ps');
+  if (/\.svg/.test(value)) return file('sample.svg');
+  if (/\.gif/.test(value)) return file('sample.gif');
+  if (/\.srt|\.vtt|\.ass|\.ssa/.test(value)) return file('sample.srt');
+  if (/\.vcf|\.vcard/.test(value)) return file('sample.vcf');
+  if (/\.obj/.test(value)) return file('sample.obj');
+  if (/\.stl/.test(value)) return file('sample.stl');
+  if (/\.html?|text\/html/.test(value)) return file('sample.html');
+  if (/\.xml/.test(value)) return file('sample.xml');
+  if (/\.md|\.log/.test(value)) return file('sample.md');
+  if (/image|\.png|\.jpe?g|\.webp/.test(value) || /image|photo|face|blur/.test(route)) return file('face.png');
+  if (/video|\.mp4|\.mov|\.webm/.test(value) || /video|movie/.test(route)) return file('sample.mp4');
+  if (/audio|\.mp3|\.wav|\.m4a/.test(value) || /audio|sound|music|whisper/.test(route)) return file('sample.mp3');
+  if (/csv|\.csv/.test(value) || /csv/.test(route)) return file('sample.csv');
+  if (/json|\.json/.test(value) || /json/.test(route)) return file('sample.json');
+  if (/text|\.txt/.test(value)) return file('sample.txt');
+  if (!value || value.includes('*/*')) return file('sample.txt');
+  return undefined;
+}
+
+async function firstActionButton(root: ReturnType<Page['locator']>) {
+  const buttons = root.locator('button:visible:not([disabled])');
+  for (let index = 0; index < await buttons.count(); index += 1) {
+    const button = buttons.nth(index);
+    const ariaLabel = await button.getAttribute('aria-label') ?? '';
+    const text = await button.innerText().catch(() => '');
+    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+    if (isSmokeActionName(name)) {
+      const accessibleName = (ariaLabel || text).replace(/\s+/g, ' ').trim();
+      return root.getByRole('button', { name: accessibleName, exact: true }).first();
+    }
+  }
+  return undefined;
+}
+
+async function waitForOutputChange(page: Page, before: string, timeout = 4_000, includeVisibleText = true): Promise<boolean> {
+  try {
+    await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector }) => {
+      const root = document.querySelector('.tool-content, main');
+      if (!root) return false;
+      const visibleOutputText = root.cloneNode(true) as HTMLElement;
+      visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
+      const selectors = [
+        'textarea[readonly]', 'input[readonly]', 'pre', 'code', 'output', '[class*="output"]',
+        '[class*="result"]', 'canvas', 'img', 'audio', 'video',
+      ].join(',');
+      const values = [...root.querySelectorAll(selectors)].map((node) => {
+        const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLCanvasElement | HTMLImageElement | HTMLElement;
+        if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value.trim();
+        if (element instanceof HTMLCanvasElement) {
+          try {
+            const context = element.getContext('2d', { willReadFrequently: true });
+            if (!context || !element.width || !element.height) return `${element.width}x${element.height}`;
+            const points = [[0, 0], [Math.floor(element.width / 2), Math.floor(element.height / 2)], [element.width - 1, element.height - 1]];
+            const samples = points.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].join(','));
+            return `${element.width}x${element.height}:${samples.join(';')}`;
+          }
+          catch { return `${element.width}x${element.height}`; }
+        }
+        if (element instanceof HTMLImageElement) return `${element.naturalWidth}x${element.naturalHeight}:${element.currentSrc || element.src}`;
+        if (element instanceof HTMLMediaElement) return `${element.currentSrc || element.src}:${element.duration}`;
+        return element.innerText.trim();
+      }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
+      const copyableValues = [...root.querySelectorAll('input, textarea')]
+        .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
+        .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
+        .filter(Boolean);
+      const outputValues = [...values, ...copyableValues];
+      const text = visibleOutputText.innerText.trim();
+      const snapshot = includeText ? JSON.stringify({ text, values: outputValues }) : JSON.stringify(outputValues);
+      return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0);
+    }, {
+      initial: before,
+      includeText: includeVisibleText,
+      groupSelector: smokeOutputGroupSelector,
+      copyButtonSelector: smokeOutputCopyButtonSelector,
+    }, { timeout });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function numericSample(minAttr: string | null, maxAttr: string | null, stepAttr: string | null, preferred: number): number {
+  const min = minAttr === null ? 0 : Number(minAttr);
+  const max = maxAttr === null ? 100 : Number(maxAttr);
+  const parsedStep = stepAttr === null ? 1 : Number(stepAttr);
+  const step = Number.isFinite(parsedStep) && parsedStep > 0 ? parsedStep : 1;
+  const base = Number.isFinite(min) ? min : 0;
+  const lower = Number.isFinite(min) ? min : 0;
+  const upper = Number.isFinite(max) ? max : 100;
+  const minStepIndex = Math.ceil((lower - base) / step);
+  const maxStepIndex = Math.floor((upper - base) / step);
+  const stepIndex = Math.min(maxStepIndex, Math.max(minStepIndex, Math.round((preferred - base) / step)));
+  const value = base + stepIndex * step;
+  return Number(value.toFixed(10));
+}
+
+async function visibleToolError(root: ReturnType<Page['locator']>): Promise<string | undefined> {
+  const errorNodes = root.locator('[role="alert"], [data-test*="error"], .error, [class*="error"]:visible');
+  const messages: string[] = [];
+  for (let index = 0; index < await errorNodes.count(); index += 1) {
+    const message = (await errorNodes.nth(index).innerText().catch(() => '')).trim();
+    if (message && /error|erro|fail|falha|invalid|inv[aá]lid|could not|cannot|n[aã]o foi/i.test(message)) messages.push(message);
+  }
+  return messages.length ? [...new Set(messages)].join(' | ') : undefined;
+}
+
+async function exerciseTool(page: Page, route: CatalogRoute): Promise<FunctionalResult> {
+  const root = page.locator('.tool-content, main').first();
+  const fileInputs = root.locator('input[type="file"]');
+  const fileCount = await fileInputs.count();
+
+  if (fileCount > 0) {
+    const uploads: { input: ReturnType<typeof root.locator>; fixture: string; multiple: boolean }[] = [];
+    for (let index = 0; index < fileCount; index += 1) {
+      const input = fileInputs.nth(index);
+      const accept = await input.getAttribute('accept') ?? '';
+      const fixture = fixtureFor(accept, route.path);
+      if (!fixture) {
+        return { kind: 'file', status: 'skipped', error: `No safe fixture matches accept="${accept}" on file input ${index + 1}.` };
+      }
+      uploads.push({ input, fixture, multiple: await input.getAttribute('multiple') !== null });
+    }
+    const before = await outputSnapshot(page, false);
+    const downloadWaiters = [waitForDownload(page)];
+    try {
+      for (const upload of uploads) {
+        await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
+      }
+      if (route.path === '/audio-converter') {
+        const outputFormat = root.locator('[role="combobox"]:visible').first();
+        if (await outputFormat.count()) {
+          const current = await outputFormat.inputValue().catch(async () =>
+            await outputFormat.getAttribute('aria-valuetext') ?? await outputFormat.innerText().catch(() => ''),
+          );
+          await outputFormat.click();
+          const options = page.getByRole('option');
+          for (let index = 0; index < await options.count(); index += 1) {
+            const option = options.nth(index);
+            const name = (await option.innerText().catch(() => '')).trim();
+            if (name && name.toLowerCase() !== current.toLowerCase()) {
+              await option.click();
+              break;
+            }
+          }
+        }
+      }
+      const afterUpload = await outputSnapshot(page, false);
+      const action = await firstActionButton(root);
+      if (action) {
+        downloadWaiters.push(waitForDownload(page));
+        await action.click({ timeout: 3_000 });
+      }
+      const downloaded = await firstSuccessfulDownload(downloadWaiters);
+      const changed = action
+        ? await waitForOutputChange(page, afterUpload, 4_000, false)
+        : afterUpload !== before || await waitForOutputChange(page, before, 4_000, false);
+      const error = await visibleToolError(root);
+      if (error) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${error}` };
+      return downloaded || changed
+        ? { kind: 'file', status: 'passed' }
+        : { kind: 'file', status: 'failed', error: 'The uploaded fixture produced no visible result or download.' };
+    } catch (error) {
+      return { kind: 'file', status: 'failed', error: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  const action = await firstActionButton(root);
+  const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not(input[type="number"]):not([readonly])');
+  const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), [contenteditable="true"]:visible');
+  const passwords = root.locator('input[type="password"]:visible:not([readonly])');
+  const editableDescriptors = await editable.evaluateAll((fields, { groupSelector, copyButtonSelector }) =>
+    fields.map((field, index) => ({
+      index,
+      value: field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : field.textContent ?? '',
+      copyable: Boolean(field.closest(groupSelector)?.querySelector(copyButtonSelector)),
+    })),
+  { groupSelector: smokeOutputGroupSelector, copyButtonSelector: smokeOutputCopyButtonSelector });
+  const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors).map(({ index }) => index));
+  const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
+  const hasGeneratorAction = generatorPattern.test(actionName);
+  const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
+  const before = await outputSnapshot(page);
+
+  try {
+    if (kind === 'calculator') {
+      for (let index = 0; index < await numberInputs.count(); index += 1) {
+        const input = numberInputs.nth(index);
+        const minAttr = await input.getAttribute('min');
+        const maxAttr = await input.getAttribute('max');
+        const stepAttr = await input.getAttribute('step');
+        const candidate = index === 0 ? 2 : 3;
+        const value = numericSample(minAttr, maxAttr, stepAttr, candidate);
+        await input.fill(String(value));
+      }
+    }
+
+    for (let index = 0; index < editableDescriptors.length; index += 1) {
+      if (outputControlIndexes.has(index)) continue;
+      const field = editable.nth(index);
+      const hint = await field.evaluate((element) => {
+        const control = element as HTMLInputElement | HTMLTextAreaElement;
+        const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
+        return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, group?.textContent]
+          .filter(Boolean)
+          .join(' ');
+      });
+      const type = await field.getAttribute('type') ?? 'text';
+      await field.fill(smokeInputValue(route.path, hint, type, index));
+    }
+
+    for (let index = 0; index < await passwords.count(); index += 1) {
+      const field = passwords.nth(index);
+      const hint = await field.getAttribute('aria-label') ?? await field.getAttribute('placeholder') ?? 'password';
+      await field.fill(smokeInputValue(route.path, hint, 'password', index));
+    }
+
+    if (route.path.includes('ansible-vault-crypt-decrypt')) {
+      const encrypted = await root.locator('pre').first().innerText().catch(() => '');
+      if (encrypted.startsWith('$ANSIBLE_VAULT;')) {
+        for (let index = 0; index < await editable.count(); index += 1) {
+          const field = editable.nth(index);
+          const hint = (await field.evaluate((element) => {
+            const control = element as HTMLInputElement | HTMLTextAreaElement;
+            const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
+            return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, group?.textContent]
+              .filter(Boolean)
+              .join(' ');
+          })).toLowerCase();
+          if (/decrypt|encrypted/.test(hint)) {
+            await field.fill(encrypted);
+          } else if (/decryption password/.test(hint)) {
+            await field.fill(smokeInputValue(route.path, hint, 'password'));
+          }
+        }
+      }
+    }
+
+    let download: Promise<unknown> | undefined;
+    if (action) {
+      download = page.waitForEvent('download', { timeout: 10_000 }).catch(() => undefined);
+      await action.click({ timeout: 3_000 });
+    }
+    const downloaded = download ? await download : undefined;
+    const error = await visibleToolError(root);
+    if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
+    if (downloaded || await waitForOutputChange(page, before, 4_000, kind !== 'calculator') || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
+      return { kind, status: 'passed' };
+    }
+    if (kind === 'interactive') {
+      return { kind, status: 'skipped', error: 'No safe text, numeric, file, or generate action was exposed.' };
+    }
+    return { kind, status: 'failed', error: 'The sample input produced no visible result or download.' };
+  } catch (error) {
+    return { kind, status: 'failed', error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+async function inspectTool(page: Page, route: CatalogRoute, index: number, blockedWrites: Set<string>): Promise<ToolResult> {
+  const errors: string[] = [];
+  const failedRequests: string[] = [];
+  const navigations: number[] = [];
+  const startedAt = Date.now();
+  let subAppHeader: string | undefined;
+
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    if (isMainDocumentNavigationRequest(request, page.mainFrame())) navigations.push(Date.now());
+  });
+  page.on('requestfailed', (request) => {
+    if (blockedWrites.has(`${request.method()} ${request.url()}`)) return;
+    try {
+      if (new URL(request.url()).origin === sameOrigin && !isCloudflareInsightsUrl(request.url())) {
+        failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'request failed'}`);
+      }
+    } catch {}
+  });
+  page.on('response', (response) => {
+    try {
+      if (response.request().isNavigationRequest()) {
+        const header = response.headers()['x-virki-sub-app'];
+        if (header) subAppHeader = header;
+      }
+      if (response.status() >= 400 && new URL(response.url()).origin === sameOrigin && !isCloudflareInsightsUrl(response.url())) {
+        failedRequests.push(`${response.status()} ${response.url()}`);
+      }
+    } catch {}
+  });
+  page.on('dialog', (dialog) => void dialog.dismiss());
+  page.on('popup', (popup) => void popup.close());
+
+  const problems: string[] = [];
+  let functional: FunctionalResult = { kind: 'route', status: 'skipped', error: 'The route did not reach a usable page.' };
+  try {
+    const response = await page.goto(route.url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+    if (!response || response.status() >= 400) problems.push(`Page returned ${response?.status() ?? 'no response'}.`);
+    if (normalizedUrl(page.url()) !== normalizedUrl(route.url)) {
+      problems.push(`Final URL ${page.url()} differs from requested tool URL ${route.url}.`);
+    }
+    await page.waitForFunction(() => {
+      const heading = [...document.querySelectorAll('h1')].some((item) => Boolean(item.textContent?.trim()));
+      return heading || Boolean(document.title.trim());
+    }, undefined, { timeout: 6_000 }).catch(() => undefined);
+    const heading = await page.locator('h1').first().innerText().catch(() => '');
+    const title = await page.title().catch(() => '');
+    if (!heading.trim() && !title.trim()) problems.push('Page has no title or heading.');
+    if (/^(404|not found|page not found|tool not found)$/i.test(heading.trim())) problems.push(`Page shows an error heading: ${heading.trim()}.`);
+
+    if (route.subApp && subAppHeader !== route.subApp) {
+      problems.push(`Expected x-virki-sub-app=${route.subApp}, received ${subAppHeader ?? '(missing)'}.`);
+    }
+
+    functional = await exerciseTool(page, route);
+    if (functional.status === 'failed') problems.push(`Functional ${functional.kind} check: ${functional.error}`);
+    if (functional.status === 'skipped') problems.push(`Functional ${functional.kind} check was skipped: ${functional.error ?? 'no safe interaction was detected.'}`);
+  } catch (error) {
+    problems.push(error instanceof Error ? error.message : String(error));
+  }
+
+  const remaining = observationWindowMs - (Date.now() - startedAt);
+  if (remaining > 0) {
+    await page.waitForTimeout(remaining).catch((error: unknown) => {
+      problems.push(`The page closed during the 10-second observation window: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+  if (navigations.filter((time) => time - startedAt <= observationWindowMs).length > 2) {
+    problems.push(`Main document requested ${navigations.length} top-level navigations within 10 seconds.`);
+  }
+  if (errors.length) problems.push(`Uncaught JavaScript errors: ${[...new Set(errors)].join(' | ')}`);
+  if (failedRequests.length) problems.push(`Failed same-origin requests: ${[...new Set(failedRequests)].join(' | ')}`);
+
+  let screenshot: string | undefined;
+  if (problems.length) {
+    const safeName = `${String(index + 1).padStart(4, '0')}-${route.path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'root'}.png`;
+    const screenshotPath = resolve(outputDir, 'screenshots', safeName);
+    mkdirSync(resolve(outputDir, 'screenshots'), { recursive: true });
+    try {
+      await page.screenshot({ path: screenshotPath, timeout: 5_000 });
+      screenshot = relative(appRoot, screenshotPath).replace(/\\/g, '/');
+    } catch {}
+  }
+
+  return {
+    path: route.path,
+    url: route.url,
+    kind: functional.kind,
+    status: problems.length ? 'failed' : 'passed',
+    error: problems.length ? problems.join(' ') : undefined,
+    screenshot,
+    subApp: route.subApp,
+    functional,
+  };
+}
+
+async function checkTool(browser: Browser, route: CatalogRoute, index: number): Promise<ToolResult> {
+  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
+  const blockedWrites = new Set<string>();
+  await makeReadOnly(context, blockedWrites);
+  const page = await context.newPage();
+  let deadlineExpired = false;
+
+  try {
+    return await withDeadline(inspectTool(page, route, index, blockedWrites), toolCheckTimeoutMs, () => {
+      deadlineExpired = true;
+      void context.close().catch(() => undefined);
+    });
+  } finally {
+    if (!deadlineExpired) {
+      await withDeadline(context.close(), 5_000, () => undefined).catch(() => undefined);
+    }
+  }
+}
+
+test('discovers and smoke-tests every tool in the catalog', async ({ browser }, testInfo) => {
+  mkdirSync(outputDir, { recursive: true });
+  const startedAt = new Date().toISOString();
+  const results: ToolResult[] = [];
+  let discoveryError: string | undefined;
+  let discoveryWarning: string | undefined;
+  let catalogSource: CatalogDiscovery['source'] | 'unavailable' = 'live';
+
+  try {
+    const discovery = await discoverCatalog(browser);
+    const routes = discovery.routes;
+    catalogSource = discovery.source;
+    discoveryWarning = discovery.warning;
+    if (routes.length === 0) throw new Error('The catalog returned no tool routes.');
+    let next = 0;
+    const worker = async () => {
+      while (next < routes.length) {
+        const index = next++;
+        const route = routes[index];
+        let result: ToolResult;
+        try {
+          result = await checkTool(browser, route, index);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          result = {
+            path: route.path,
+            url: route.url,
+            kind: 'route',
+            status: 'failed',
+            error: `The smoke runner could not open or observe this route: ${message}`,
+            subApp: route.subApp,
+            functional: { kind: 'route', status: 'failed', error: message },
+          };
+        }
+        results.push(result);
+        const passing = results.filter((item) => item.status === 'passed').length;
+        const failing = results.filter((item) => item.status === 'failed').length;
+        console.log(`[tools-smoke] tested=${results.length}/${routes.length} passing=${passing} failing=${failing} last=${result.path}:${result.status}`);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, routes.length) }, worker));
+  } catch (error) {
+    discoveryError = error instanceof Error ? error.message : String(error);
+    results.push({
+      path: '[catalog]',
+      url: baseUrl,
+      kind: 'catalog',
+      status: 'failed',
+      error: discoveryError,
+      functional: { kind: 'catalog', status: 'skipped', error: 'Catalog discovery failed.' },
+    });
+  }
+
+  results.sort((a, b) => a.path.localeCompare(b.path));
+  const report = {
+    baseUrl,
+    catalogSource,
+    discoveryWarning,
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    tested: results.length,
+    passing: results.filter((result) => result.status === 'passed').length,
+    failing: results.filter((result) => result.status === 'failed').length,
+    functionalSkipped: results.filter((result) => result.functional.status === 'skipped').length,
+    discoveryError,
+    results,
+  };
+  const jsonPath = resolve(outputDir, 'tool-smoke.json');
+  const markdownPath = resolve(outputDir, 'tool-smoke.md');
+  writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(markdownPath, markdownReport(baseUrl, results, discoveryError, catalogSource, discoveryWarning));
+  await testInfo.attach('tool-smoke.json', { path: jsonPath, contentType: 'application/json' });
+  await testInfo.attach('tool-smoke.md', { path: markdownPath, contentType: 'text/markdown' });
+
+  const failures = results.filter((result) => result.status === 'failed');
+  expect(failures.map(({ path, error }) => `${path}: ${error}`), 'Every visible catalog tool should pass its route and functional smoke checks').toEqual([]);
+});

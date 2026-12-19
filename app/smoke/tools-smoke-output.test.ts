@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+
+describe('tool smoke output detection', () => {
+  it('recognizes copyable result controls so they are not overwritten as inputs', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.smokeOutputControls, 'smokeOutputControls should find copyable result fields').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    document.body.innerHTML = `
+      <div class="n-input"><input value="source text"></div>
+      <div class="n-input">
+        <textarea>converted text</textarea>
+        <span class="n-input__suffix"><button aria-label="Copy"></button></span>
+      </div>
+    `;
+
+    const fields = [...document.querySelectorAll('input, textarea')];
+    expect(smokeOutput.smokeOutputControls(fields)).toEqual([{ index: 1, value: 'converted text' }]);
+  });
+
+  it('accepts a visible numeric result that is unchanged because the sample matches its default', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should accept an existing result value').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const snapshot = JSON.stringify({ text: '', values: ['4.282080945'] });
+    expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(true);
+  });
+
+  it('does not accept unchanged calculator labels as a calculated result', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const snapshot = JSON.stringify({ text: 'Calculator help: enter values to see a result.', values: [] });
+    expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(false);
+  });
+
+  it('requires calculator output to come from an identified result field', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should require an identified result field').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const snapshot = JSON.stringify(['Calculator help: enter values to see a result.']);
+    expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(false);
+  });
+
+  it('rejects an unchanged snapshot with no result', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const snapshot = JSON.stringify({ text: '', values: [] });
+    expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(false);
+  });
+
+  it('accepts a changed non-empty text result', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    expect(smokeOutput.hasSmokeOutput('{"text":"","values":[]}', '{"text":"converted","values":[]}')).toBe(true);
+  });
+
+  it('recognizes a computed number in another unit field after changing the source field', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    const hasChangedPeerValue = Reflect.get(smokeOutput ?? {}, 'hasChangedPeerValue') as
+      | ((before: readonly string[], after: readonly string[], sourceIndex?: number) => boolean)
+      | undefined;
+    expect(hasChangedPeerValue, 'hasChangedPeerValue should detect computed peer fields').toBeTypeOf('function');
+    if (!hasChangedPeerValue) return;
+
+    expect(hasChangedPeerValue(['0', '0'], ['2', '4.28'], 0)).toBe(true);
+    expect(hasChangedPeerValue(['0', '0'], ['2', '0'], 0)).toBe(false);
+  });
+});

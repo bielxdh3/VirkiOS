@@ -1,0 +1,21 @@
+import { defineConfig } from '@playwright/test';
+import { resolve } from 'node:path';
+
+export default defineConfig({
+  testDir: './smoke',
+  testMatch: '**/*.pw.ts',
+  timeout: 90 * 60 * 1000,
+  expect: { timeout: 10_000 },
+  forbidOnly: true,
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: 'list',
+  outputDir: resolve(process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke', 'playwright'),
+  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  use: {
+    baseURL: process.env.BASE_URL || 'http://127.0.0.1:8473/',
+    locale: 'en-US',
+    serviceWorkers: 'block',
+  },
+});
