@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { isAbsolute, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { STANDALONE_LOCALE } from '../src/virki/download/standalone';
 
@@ -108,6 +108,9 @@ export function toolClosure(bundle: Bundle, entryFileName: string, options: Clos
 
   const files = [...seen];
   const bytes = files.reduce((sum, f) => sum + sizeOf(bundle[f]), 0);
+  if (files.some((file) => bundle[file].type === 'chunk' && /api\/v1\//.test(bundle[file].code ?? ''))) {
+    return { files, bytes, packable: false, reason: { type: 'serverService' } };
+  }
   const blocker = files.map(unpackableReason).find(Boolean);
   return blocker ? { files, bytes, packable: false, reason: blocker } : { files, bytes, packable: true };
 }
@@ -123,9 +126,14 @@ export function missingStartupChunks(bundle: Bundle): string[] {
   return STARTUP_NAMES.filter((name) => !files.some((f) => startupPattern([name]).test(f)));
 }
 
-/** Tool route -> source path of its component, read from src/tools/<dir>/index.ts. */
-function readToolComponents(toolsDir: string): Map<string, string> {
-  const map = new Map<string, string>();
+interface ToolSource {
+  facade: string;
+  engine?: string;
+}
+
+/** Tool route -> facade and optional engine, read from src/tools/<dir>/index.ts. */
+function readToolSources(toolsDir: string): Map<string, ToolSource> {
+  const map = new Map<string, ToolSource>();
   for (const dir of readdirSync(toolsDir)) {
     const indexFile = resolve(toolsDir, dir, 'index.ts');
     if (!existsSync(indexFile)) continue;
@@ -133,10 +141,43 @@ function readToolComponents(toolsDir: string): Map<string, string> {
     const path = src.match(/\bpath:\s*['"`]([^'"`]+)['"`]/)?.[1];
     const component = src.match(/component:\s*\(\)\s*=>\s*import\(\s*['"`]\.\/([^'"`]+)['"`]\s*\)/)?.[1];
     const id = src.match(/\bdefineVkTool\s*\(\s*\{[\s\S]*?\bid:\s*['"`]([^'"`]+)['"`]/)?.[1];
-    if (path && component) map.set(path, `/src/tools/${dir}/${component}`);
-    else if (id) map.set(`/${id}`, `/src/tools/${dir}/index.ts`);
+    const engine = src.match(/\bengine:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    if (path && component) map.set(path, { facade: `/src/tools/${dir}/${component}`, engine });
+    else if (id) map.set(`/${id}`, { facade: `/src/tools/${dir}/index.ts`, engine });
   }
   return map;
+}
+
+function publicAssetReferences(bundle: Bundle, files: string[]): Set<string> {
+  const references = new Set<string>();
+  const pattern = /(["'`])((?:\.{1,2}\/|\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:wasm|mjs?|json|bin|data|mem|pb|onnx|traineddata(?:\.gz)?|woff2?|ttf|otf|png|jpe?g|svg|bcmap|gz))\1/gi;
+  for (const file of files) {
+    const entry = bundle[file];
+    const code = entry.type === 'chunk'
+      ? entry.code ?? ''
+      : typeof entry.source === 'string'
+        ? entry.source
+        : entry.source
+          ? new TextDecoder().decode(entry.source)
+          : '';
+    for (const match of code.matchAll(pattern)) {
+      const reference = match[2];
+      // Relative JavaScript specifiers are already represented in Rollup's import graph. Only root-relative
+      // JavaScript URLs can be public runtime assets, such as the age wasm_exec.js loader.
+      if (/\.m?js$/i.test(reference) && !reference.startsWith('/')) continue;
+      const path = reference.replace(/^\/+/, '').replace(/^\.\//, '');
+      if (!path.split('/').includes('..')) references.add(path);
+    }
+  }
+  return references;
+}
+
+function engineAssetUrls(): Map<string, string> {
+  const source = readFileSync(resolve(import.meta.dirname, '../src/virki/kit/engines.ts'), 'utf8');
+  const urls = new Map<string, string>();
+  const pattern = /^\s*([\w-]+):\s*\{\s*url:\s*['"`]([^'"`]+)['"`]/gm;
+  for (const match of source.matchAll(pattern)) urls.set(match[1], match[2]);
+  return urls;
 }
 
 export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '../src/tools')): Plugin {
@@ -166,15 +207,41 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         if (entry.type === 'chunk' && entry.facadeModuleId) byFacade.set(entry.facadeModuleId.replaceAll('\\', '/'), file);
       }
       const facadeFor = (srcPath: string) => [...byFacade].find(([id]) => id.endsWith(srcPath))?.[1];
+      const engineUrls = engineAssetUrls();
 
       const tools: DownloadManifest['tools'] = {};
-      for (const [path, srcPath] of readToolComponents(toolsDir)) {
-        const chunkFile = facadeFor(srcPath);
+      for (const [path, toolSource] of readToolSources(toolsDir)) {
+        const chunkFile = facadeFor(toolSource.facade);
         if (!chunkFile) {
-          this.warn(`virki:download-manifest: no chunk found for tool ${path} (${srcPath})`);
+          this.warn(`virki:download-manifest: no chunk found for tool ${path} (${toolSource.facade})`);
           continue;
         }
-        const { files, bytes, packable, reason } = toolClosure(bundle, chunkFile, { exclude: coreFiles });
+        const closure = toolClosure(bundle, chunkFile, { exclude: coreFiles });
+        const files = [...closure.files];
+        let bytes = closure.bytes;
+        let missingRuntimeAsset: string | undefined;
+        const publicAssets = publicAssetReferences(bundle, closure.files);
+        if (toolSource.engine) {
+          const engineUrl = engineUrls.get(toolSource.engine);
+          const path = engineUrl?.split(/[?#]/)[0].replace(/^\/+/, '');
+          if (path && /\.[A-Za-z0-9]{2,8}$/.test(path)) publicAssets.add(path);
+        }
+        for (const file of publicAssets) {
+          if (files.includes(file)) continue;
+          const assetPath = resolve(outputDir, file);
+          const relativePath = relative(resolve(outputDir), assetPath);
+          if (isAbsolute(relativePath) || relativePath.startsWith('..')) continue;
+          if (!existsSync(assetPath)) {
+            missingRuntimeAsset ??= file.split('/').pop() ?? file;
+            continue;
+          }
+          const source = readFileSync(assetPath);
+          bundle[file] = { type: 'asset', source };
+          files.push(file);
+          bytes += source.length;
+        }
+        const reason = closure.reason ?? (missingRuntimeAsset ? { type: 'runtimeAsset' as const, asset: missingRuntimeAsset } : undefined);
+        const packable = closure.packable && !missingRuntimeAsset;
         tools[path] = packable ? { files, bytes, packable } : { files, bytes, packable, reason };
       }
 

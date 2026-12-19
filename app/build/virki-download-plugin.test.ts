@@ -19,6 +19,8 @@ function outputFixture(root: string, omit?: string) {
   );
   mkdirSync(join(toolsDir, 'pdf-to-epub'), { recursive: true });
   writeFileSync(join(toolsDir, 'pdf-to-epub', 'index.ts'), "export const tool = defineVkTool({ id: 'pdf-to-epub' });");
+  mkdirSync(join(toolsDir, 'pandoc-converter'), { recursive: true });
+  writeFileSync(join(toolsDir, 'pandoc-converter', 'index.ts'), "export const tool = defineVkTool({ id: 'pandoc-converter', engine: 'pandoc' });");
 
   const bundle: Bundle = {
     'assets/index.js': chunk('entry', {
@@ -31,12 +33,15 @@ function outputFixture(root: string, omit?: string) {
       'const m={"../../locales/pt.yml":()=>a(()=>import("./virtual_intlify-i18n-pt.js").then(e=>e.default),[],import.meta.url)};',
     ),
     'assets/virtual_intlify-i18n-pt.js': chunk('locale'),
-    'assets/sample.js': chunk('tool', {
+    'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";', {
       facadeModuleId: '/repo/src/tools/sample/sample.vue',
       dynamicImports: ['assets/worker.mjs'],
     }),
     'assets/pdf-to-epub.js': chunk('pdf to epub', {
       facadeModuleId: '/repo/src/tools/pdf-to-epub/index.ts',
+    }),
+    'assets/pandoc-converter.js': chunk('pandoc tool', {
+      facadeModuleId: '/repo/src/tools/pandoc-converter/index.ts',
     }),
     'assets/worker.mjs': asset('self.onmessage=()=>{}'),
   };
@@ -46,6 +51,11 @@ function outputFixture(root: string, omit?: string) {
     const path = resolve(outputDir, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, entry.type === 'chunk' ? entry.code ?? '' : entry.source ?? '');
+  }
+  for (const [file, content] of [['age-wasm/age.wasm', new Uint8Array([0, 97, 115, 109])], ['age-wasm/wasm_exec.js', 'globalThis.Go = function () {};']] as const) {
+    const path = resolve(outputDir, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
   }
   return { outputDir, toolsDir, bundle };
 }
@@ -82,7 +92,26 @@ describe('virkiDownloadManifest final output', () => {
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/sample'].files).toContain('assets/worker.mjs');
+      expect(manifest.tools['/sample'].files).toContain('age-wasm/age.wasm');
+      expect(manifest.tools['/sample'].files).toContain('age-wasm/wasm_exec.js');
+      expect(manifest.sizes['age-wasm/age.wasm']).toBe(4);
       expect(manifest.tools['/sample'].packable).toBe(true);
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('leaves Docker-only engines un-packable with a specific runtime asset reason', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-engine-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/pandoc-converter'].packable).toBe(false);
+      expect(manifest.tools['/pandoc-converter'].reason).toEqual({ type: 'runtimeAsset', asset: 'pandoc.wasm' });
     }
     finally {
       rmSync(root, { recursive: true, force: true });
@@ -182,8 +211,10 @@ describe('toolClosure unpackable detection', () => {
     expect(r.reason).toBeUndefined();
   });
 
-  it('keeps the WebAssembly reason for .wasm', () => {
-    expect(toolClosure(withAsset('x.wasm'), 'a.js').reason).toContain('WebAssembly');
+  it('keeps WebAssembly assets packable when the wasm file is in the closure', () => {
+    const r = toolClosure(withAsset('x.wasm'), 'a.js');
+    expect(r.packable).toBe(true);
+    expect(r.reason).toBeUndefined();
   });
 
   it('marks .traineddata.gz as a binary file', () => {
@@ -196,6 +227,12 @@ describe('toolClosure unpackable detection', () => {
     const r = toolClosure(withAsset('m.onnx'), 'a.js');
     expect(r.packable).toBe(false);
     expect(r.reason).toEqual({ type: 'runtimeAsset', asset: 'm.onnx' });
+  });
+
+  it('marks server API routes with a localized server service reason', () => {
+    const r = toolClosure({ 'ping.js': chunk('fetch("/api/v1/ping")') }, 'ping.js');
+    expect(r.packable).toBe(false);
+    expect(r.reason).toEqual({ type: 'serverService' });
   });
 });
 

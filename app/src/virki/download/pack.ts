@@ -49,6 +49,8 @@ const isJs = (file: string) => /\.js$/i.test(file);
 const isCss = (file: string) => /\.css$/i.test(file);
 const isWorkerFile = (file: string) => /\.mjs$|(^|\/)[^/]*(?:\.worker|worker)[-.][^/]*$/i.test(file);
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
+/** JSON that is safe inside an inline <script>. */
+const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 interface EmbeddedAssets {
   urls: Record<string, string>;
@@ -69,7 +71,9 @@ function expectedBytes(manifest: DownloadManifest, paths: string[]): number {
 
 function inlineAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>): string {
   for (const [file, url] of assets) {
-    if (workers.has(file)) continue;
+    if (workers.has(file)) {
+      continue;
+    }
     const name = baseName(file);
     for (const reference of new Set([file, `./${file}`, `/${file}`, name, `./${name}`, `/${name}`])) {
       code = code.replaceAll(JSON.stringify(reference), JSON.stringify(url));
@@ -86,7 +90,9 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
   window.fetch = function (input, init) {
     try {
       var requestUrl = new URL(input instanceof Request ? input.url : input, window.location.href).href;
-      if (urls[requestUrl]) return originalFetch(urls[requestUrl], init);
+      if (urls[requestUrl]) {
+        return originalFetch(urls[requestUrl], init);
+      }
     } catch (e) {}
     return originalFetch(input, init);
   };
@@ -320,12 +326,12 @@ class Packer {
     await yieldToEventLoop();
 
     const runtimeUrls = new Map<string, string>();
-    const workerSources: Record<string, string> = {};
+    const rawWorkerSources = new Map<string, string>();
     for (const file of runtimeFiles) {
       const bytes = await this.fetchBytes(new URL(file, this.root), file);
       const key = new URL(file, 'file:///virki-standalone/').href;
       if (workerFiles.has(file)) {
-        workerSources[key] = decoder.decode(bytes);
+        rawWorkerSources.set(key, decoder.decode(bytes));
       }
       else {
         runtimeUrls.set(file, dataUrl(MIME[file.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream', bytes));
@@ -338,6 +344,9 @@ class Packer {
     for (const file of runtimeFiles) {
       if (!workerFiles.has(file)) runtimeMap.set(file, runtimeUrls.get(file)!);
     }
+    const workerSources = Object.fromEntries(
+      [...rawWorkerSources].map(([key, source]) => [key, inlineAssetReferences(source, runtimeMap, workerFiles)]),
+    );
 
     const assetData = new Map<string, string>();
     for (const [href, url] of assetUrls) {
@@ -451,9 +460,6 @@ const SHELL_HEAD = `<meta charset="UTF-8" />
       })();
     </script>`;
 
-/** JSON that is safe inside an inline <script>. */
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
-
 function toolHtml(path: string, entry: string, group: Group, assets: EmbeddedAssets): string {
   return `<!DOCTYPE html>
 <html lang="${STANDALONE_HTML_LANG}">
@@ -553,7 +559,9 @@ export async function packTool(path: string, onProgress: Progress, signal?: Abor
     css: [built.core.css, tool.group.css].filter(Boolean).join('\n'),
   };
   const blob = new Blob([toolHtml(path, built.entry, group, built.assets)], { type: 'text/html;charset=utf-8' });
-  if (blob.size > MAX_FILE_BYTES) throw new Error(`The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
+  if (blob.size > MAX_FILE_BYTES) {
+    throw new Error(`The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
+  }
   built.finish();
   return blob;
 }
@@ -576,7 +584,9 @@ export async function packMany(paths: string[], onProgress: Progress, signal?: A
     files[`${slugFor(tool.path, used)}.html`] = strToU8(zippedToolHtml(tool, built.entry));
   }
   const blob = new Blob([(await zipAsync(files)) as BlobPart], { type: 'application/zip' });
-  if (blob.size > MAX_FILE_BYTES) throw new Error(`The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
+  if (blob.size > MAX_FILE_BYTES) {
+    throw new Error(`The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
+  }
   built.finish();
   return blob;
 }

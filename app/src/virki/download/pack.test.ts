@@ -97,7 +97,9 @@ const code: Record<string, string> = {
   'assets/f.ttf': 'TTFDATA',
   'assets/worker-tool.js': 'new Worker(new URL("inline.worker.mjs", import.meta.url), { type: "module" });',
   'assets/inline.worker.mjs': 'self.postMessage("worker ready");',
+  'assets/worker-wasm.mjs': 'fetch(new URL("sample.wasm", import.meta.url)); self.postMessage("worker ready");',
   'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
+  'assets/worker-wasm-tool.js': 'new Worker(new URL("worker-wasm.mjs", import.meta.url), { type: "module" });',
   'assets/sample.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
   'assets/config.json': '{"locale":"pt"}',
 };
@@ -110,9 +112,10 @@ const manifest = {
     '/s1': { files: ['assets/s1-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
+    '/worker-wasm': { files: ['assets/worker-wasm-tool.js', 'assets/worker-wasm.mjs', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/json': { files: ['assets/json-tool.js', 'assets/config.json'], bytes: 1, packable: true },
-    '/server': { files: [], bytes: 1, packable: false, reason: 'This tool needs a server service.' },
+    '/server': { files: [], bytes: 1, packable: false, reason: { type: 'serverService' } },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
 };
@@ -236,6 +239,18 @@ describe('packTool', () => {
     expect(worker.options).toEqual({ type: 'module' });
     expect(blobs[0].type).toBe('text/javascript');
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
+  });
+
+  it('inlines runtime assets used from inside a module worker', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/worker-wasm', vi.fn()));
+    const { blobs, window } = runAssetBootstrap(html);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => { url: string | URL };
+    new WorkerConstructor(new URL('worker-wasm.mjs', 'file:///virki-standalone/assets/worker-wasm-tool.js'), { type: 'module' });
+
+    expect(blobs).toHaveLength(1);
+    expect(await blobs[0].text()).toContain('data:application/wasm;base64,');
+    expect(blobs[0].type).toBe('text/javascript');
   });
 
   it('embeds WASM bytes and redirects file URL fetches to application/wasm data URLs', async () => {
