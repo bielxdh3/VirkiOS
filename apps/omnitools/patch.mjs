@@ -37,7 +37,6 @@ const patches = {
     ["import ToolBreadcrumb from './ToolBreadcrumb';\n", ''],
     ["import { capitalizeFirstLetter } from '../utils/string';\n", ''],
     ["import { getToolsByCategory } from '@tools/index';\n", ''],
-    ["import { ToolCategory } from '@tools/defineTool';\n", ''],
     ['  type: string;\n', ''],
     ['  type,\n', ''],
     [
@@ -55,7 +54,12 @@ const patches = {
       />`,
       '',
     ],
-    ['  const { t } = useTranslation();', '  const { t, i18n } = useTranslation();'],
+    [
+      `function ToolLinks() {
+  const { t } = useTranslation();`,
+      `function ToolLinks() {
+  const { t, i18n } = useTranslation();`,
+    ],
     ['            Use This Tool', `            {i18n.language.toLowerCase().startsWith('pt') ? 'Usar esta ferramenta' : 'Use This Tool'}`],
   ],
   'src/components/ToolLayout.tsx': [
