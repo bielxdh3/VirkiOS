@@ -97,6 +97,8 @@ try {
           }
         }
         if (tool.name === 'omnitools-image-editor') {
+          const uploadPrompt = page.getByText('Carregue uma imagem para editar', { exact: true });
+          await uploadPrompt.waitFor({ state: 'visible', timeout: 60_000 });
           const pageText = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
           if (size.name === 'mobile-375x812') {
             assert.match(pageText, /Usar esta ferramenta/, 'OmniTools should localize the mobile tool action');
