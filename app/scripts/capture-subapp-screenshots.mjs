@@ -457,7 +457,7 @@ try {
   }
 
   const fallbackContext = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
+    viewport: { width: 375, height: 812 },
     deviceScaleFactor: 1,
     locale: 'pt-BR',
   });
@@ -478,6 +478,7 @@ try {
       /^pt/i,
       'OmniTools fallback context should expose a Portuguese browser language',
     );
+    assert.equal(await fallbackPage.evaluate(() => window.innerWidth), 375, 'OmniTools fallback should exercise the mobile action');
     try {
       await fallbackPage.getByText('Carregue uma imagem para editar', { exact: true }).waitFor({ state: 'visible', timeout: 60_000 });
     } catch (error) {
