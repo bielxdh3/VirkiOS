@@ -1,6 +1,6 @@
 import { strToU8, zip } from 'fflate';
 import { appBaseUrl } from '@/utils/base-url';
-import { estimatePackedSize, type DownloadManifest, type DownloadReason } from './summary';
+import { estimateManifestPackedSize, type DownloadManifest, type DownloadReason } from './summary';
 import { STANDALONE_HTML_LANG, STANDALONE_LOCALE } from './standalone';
 
 // "Baixar arquivo": builds, in the browser, a `.html` (one tool) or a `.zip` (several) that opens from
@@ -51,34 +51,81 @@ const isJs = (file: string) => /\.js$/i.test(file);
 const isCss = (file: string) => /\.css$/i.test(file);
 const isWorkerFile = (file: string) => /\.mjs$|(^|\/)[^/]*(?:\.worker|worker)[-.][^/]*$/i.test(file);
 const MAX_FILE_BYTES = 128 * 1024 * 1024;
+
+export class FileSizeLimitError extends Error {
+  constructor(message = `The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`) {
+    super(message);
+    this.name = 'FileSizeLimitError';
+  }
+}
+
 /** JSON that is safe inside an inline <script>. */
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 interface EmbeddedAssets {
   urls: Record<string, string>;
   workers: Record<string, string>;
+  workerAssetKeys: Record<string, string>;
 }
 
-function expectedBytes(manifest: DownloadManifest, paths: string[]): number {
+function expectedFileSize(manifest: DownloadManifest, paths: string[]): number {
   const files = new Set([
     ...manifest.core.files,
     ...(manifest.locales?.[STANDALONE_LOCALE]?.files ?? []),
     ...paths.flatMap((path) => manifest.tools[path].files),
-  ].filter((file) => !/\.(?:woff|ttf|otf)$/i.test(file)));
-  if (manifest.sizes) {
-    return [...files].reduce((total, file) => total + (manifest.sizes?.[file] ?? 0), 0);
-  }
-  return manifest.core.bytes + (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0) + paths.reduce((total, path) => total + manifest.tools[path].bytes, 0);
+  ]);
+  const fallbackBytes = manifest.core.bytes + (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0) + paths.reduce((total, path) => total + manifest.tools[path].bytes, 0);
+  return estimateManifestPackedSize(manifest, files, fallbackBytes);
 }
 
-function inlineAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>): string {
-  for (const [file, url] of assets) {
-    if (workers.has(file)) {
+function assetReferences(file: string): string[] {
+  const name = baseName(file);
+  return [...new Set([file, `./${file}`, `/${file}`, name, `./${name}`, `/${name}`])];
+}
+
+function replaceAssetValues(code: string, reference: string, expression: string): string {
+  const quoted = JSON.stringify(reference);
+  return code.replaceAll(quoted, (match, offset: number, source: string) => {
+    let next = offset + match.length;
+    while (/\s/.test(source[next] ?? '')) {
+      next++;
+    }
+    // Keep object property names as strings; only URL values become lookups.
+    return source[next] === ':' ? match : expression;
+  });
+}
+
+function runtimeAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>): string {
+  for (const file of assets.keys()) {
+    if (file.startsWith('file:') || workers.has(file)) {
       continue;
     }
-    const name = baseName(file);
-    for (const reference of new Set([file, `./${file}`, `/${file}`, name, `./${name}`, `/${name}`])) {
-      code = code.replaceAll(JSON.stringify(reference), JSON.stringify(url));
+    const key = new URL(file, 'file:///virki-standalone/').href;
+    const expression = `window.__VIRKI_ASSETS__[${JSON.stringify(key)}]`;
+    for (const reference of assetReferences(file)) {
+      code = replaceAssetValues(code, reference, expression);
+    }
+  }
+  return code;
+}
+
+function workerAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>, assetKeys: Record<string, string>): string {
+  for (const file of assets.keys()) {
+    if (file.startsWith('file:') || workers.has(file)) {
+      continue;
+    }
+    const key = new URL(file, 'file:///virki-standalone/').href;
+    let token = Object.entries(assetKeys).find(([, assetKey]) => assetKey === key)?.[0];
+    if (!token) {
+      let index = Object.keys(assetKeys).length;
+      token = `__VIRKI_WORKER_ASSET_${index}__`;
+      while (code.includes(token) || assetKeys[token] !== undefined) {
+        token = `__VIRKI_WORKER_ASSET_${++index}__`;
+      }
+      assetKeys[token] = key;
+    }
+    for (const reference of assetReferences(file)) {
+      code = code.replaceAll(JSON.stringify(reference), JSON.stringify(token));
     }
   }
   return code;
@@ -88,6 +135,8 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
   return `(function () {
   var urls = ${scriptJson(assets.urls)};
   var workers = ${scriptJson(assets.workers)};
+  var workerAssetKeys = ${scriptJson(assets.workerAssetKeys)};
+  window.__VIRKI_ASSETS__ = urls;
   var originalFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     try {
@@ -111,6 +160,10 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
           : decodeURIComponent(payload);
       }
       if (source !== undefined) {
+        for (var token in workerAssetKeys) {
+          var assetUrl = urls[workerAssetKeys[token]];
+          if (assetUrl) source = source.replaceAll(JSON.stringify(token), JSON.stringify(assetUrl));
+        }
         var blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
         try {
           return new OriginalWorker(blobUrl, options);
@@ -285,9 +338,9 @@ class Packer {
         throw new Error(reasonText(tool.reason));
       }
     }
-    const estimate = estimatePackedSize(expectedBytes(manifest, paths));
+    const estimate = expectedFileSize(manifest, paths);
     if (estimate > MAX_FILE_BYTES) {
-      throw new Error(`The downloaded file would exceed the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
+      throw new FileSizeLimitError(`The downloaded file would exceed the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
     }
 
     // Core (+ the locale messages) is shared by every page; each tool adds only what the core lacks.
@@ -357,8 +410,9 @@ const runtimeFiles = [...everything].filter((file) => {
         runtimeMap.set(file, runtimeUrls.get(file)!);
       }
     }
+    const workerAssetKeys: Record<string, string> = {};
     const workerSources = Object.fromEntries(
-      [...rawWorkerSources].map(([key, source]) => [key, inlineAssetReferences(source, runtimeMap, workerFiles)]),
+      [...rawWorkerSources].map(([key, source]) => [key, workerAssetReferences(source, runtimeMap, workerFiles, workerAssetKeys)]),
     );
 
     const assetData = new Map<string, string>();
@@ -437,6 +491,7 @@ const runtimeFiles = [...everything].filter((file) => {
       assets: {
         urls: Object.fromEntries([...runtimeUrls].filter(([key]) => key.startsWith('file:'))),
         workers: workerSources,
+        workerAssetKeys,
       },
       finish: () => this.onProgress(total, total),
     };
@@ -445,7 +500,7 @@ const runtimeFiles = [...everything].filter((file) => {
 
 /** Rewrites one chunk so it runs from a data: URL inside the standalone page. */
 function transformChunk(code: string, file: string, files: string[], assets: Map<string, string>, workers: Set<string>): { code: string; helper: boolean } {
-  const imported = inlineAssetReferences(rewriteImports(code, files), assets, workers);
+  const imported = runtimeAssetReferences(rewriteImports(code, files), assets, workers);
   const rewritten = patchPreloadHelper(imported, file);
   // import.meta.url of a data: module is itself a data: URL, which cannot be the base of `new URL(rel, base)`.
   // A harmless fake file: base keeps that call working; anything that truly fetches through it can only fail.
@@ -573,7 +628,7 @@ export async function packTool(path: string, onProgress: Progress, signal?: Abor
   };
   const blob = new Blob([toolHtml(path, built.entry, group, built.assets)], { type: 'text/html;charset=utf-8' });
   if (blob.size > MAX_FILE_BYTES) {
-    throw new Error(`The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
+    throw new FileSizeLimitError();
   }
   built.finish();
   return blob;
@@ -598,7 +653,7 @@ export async function packMany(paths: string[], onProgress: Progress, signal?: A
   }
   const blob = new Blob([(await zipAsync(files)) as BlobPart], { type: 'application/zip' });
   if (blob.size > MAX_FILE_BYTES) {
-    throw new Error(`The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
+    throw new FileSizeLimitError();
   }
   built.finish();
   return blob;

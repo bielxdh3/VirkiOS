@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { translate as t } from '@/plugins/i18n.plugin';
 import { canUseOffline, offlinePaths, saveOffline } from './offline';
-import { packMany, packTool, slugFor } from './pack';
+import { FileSizeLimitError, packMany, packTool, slugFor } from './pack';
 import { type DownloadManifest, type ToolRef, formatSize, loadDownloadManifest, saveBlob, summarize } from './summary';
 
 const props = defineProps<{
@@ -71,6 +71,9 @@ async function run(kind: 'file' | 'offline') {
   catch (error) {
     if ((error as Error).name === 'AbortError') {
       message.value = 'Cancelado';
+    }
+    else if (error instanceof FileSizeLimitError) {
+      failure.value = t('virkiDownload.size.tooLarge');
     }
     else {
       failure.value = t('virkiDownload.errors.buildFailed');

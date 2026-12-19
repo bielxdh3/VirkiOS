@@ -2,11 +2,21 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from 'vue';
+import { FileSizeLimitError, packTool } from './pack';
 import buttonSource from './DownloadButton.vue?raw';
 import DownloadButton from './DownloadButton.vue';
 import DownloadDialog from './DownloadDialog.vue';
 import { estimatePackedSize, formatSize, resetDownloadManifest, summarize } from './summary';
 import { i18nPlugin, loadLocaleMessages, translate } from '@/plugins/i18n.plugin';
+
+vi.mock('./pack', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./pack')>();
+  return {
+    ...actual,
+    packTool: vi.fn(actual.packTool),
+    packMany: vi.fn(actual.packMany),
+  };
+});
 
 const manifest = {
   core: { files: [], bytes: 5 * 1024 * 1024, entry: 'a.js' },
@@ -124,6 +134,18 @@ describe('summarize', () => {
     expect(summarize(largeButSupported, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
   });
 
+  it('does not count a shared runtime asset payload twice', () => {
+    const runtimeAssetManifest = {
+      core: { files: ['assets/index.js', 'assets/preload.js', 'assets/engine.wasm'], bytes: 42 * MB, entry: 'assets/index.js' },
+      tools: { '/a': { files: [], bytes: 0, packable: true } },
+      locales: { pt: { files: [], bytes: 0 } },
+      moduleFiles: ['assets/index.js', 'assets/preload.js'],
+      sizes: { 'assets/index.js': 1024, 'assets/preload.js': 1024, 'assets/engine.wasm': 42 * MB },
+    };
+
+    expect(summarize(runtimeAssetManifest, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
+  });
+
   it('formats sizes in pt-BR', () => {
     expect(formatSize(7.5 * 1024 * 1024)).toBe('7,5 MB');
     expect(formatSize(512 * 1024)).toBe('512,0 KB');
@@ -169,6 +191,28 @@ describe('DownloadDialog', () => {
     expect(message).not.toContain('Could not download');
     expect(message).not.toContain('assets/missing.js');
     expect(w.get('[data-test=failure]').attributes('role')).toBe('alert');
+  });
+
+  it('shows a localized size-limit message when the final file exceeds the cap', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    vi.mocked(packTool).mockRejectedValueOnce(new FileSizeLimitError());
+
+    const w = await mountDialog([{ path: '/a' }]);
+    await w.get('[data-test=file-button]').trigger('click');
+    await vi.waitFor(() => expect(w.find('[data-test=failure]').exists()).toBe(true));
+    expect(w.get('[data-test=failure]').text()).toBe(translate('virkiDownload.size.tooLarge'));
+    expect(w.get('[data-test=failure]').text()).toBe('O arquivo ultrapassa o limite de 128 MB.');
+
+    await loadLocaleMessages('en');
+    i18n.locale = 'en';
+    vi.mocked(packTool).mockRejectedValueOnce(new FileSizeLimitError());
+    const englishDialog = await mountDialog([{ path: '/a' }]);
+    await englishDialog.get('[data-test=file-button]').trigger('click');
+    await vi.waitFor(() => expect(englishDialog.find('[data-test=failure]').exists()).toBe(true));
+    expect(englishDialog.get('[data-test=failure]').text()).toBe('The file exceeds the 128 MB limit.');
   });
 
   it('provides the friendly file error in Portuguese and English', async () => {

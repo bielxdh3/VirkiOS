@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { unzipSync, strFromU8 } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { packMany, packTool, patchPreloadHelper, rewriteImports, slimFonts, slugFor } from './pack';
+import { FileSizeLimitError, packMany, packTool, patchPreloadHelper, rewriteImports, slimFonts, slugFor } from './pack';
 
 const { runInNewContext } = globalThis.process.getBuiltinModule('node:vm') as typeof import('node:vm');
 
@@ -290,6 +290,8 @@ describe('packTool', () => {
   it('inlines runtime assets used from inside a module worker', async () => {
     installFetch();
     const html = await textOf(await packTool('/worker-wasm', vi.fn()));
+    const wasmUrl = `data:application/wasm;base64,${btoa(code['assets/sample.wasm'])}`;
+    expect(html.split(wasmUrl)).toHaveLength(2);
     const { blobs, window } = runAssetBootstrap(html);
     const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => { url: string | URL };
     new WorkerConstructor(new URL('worker-wasm.mjs', 'file:///virki-standalone/assets/worker-wasm-tool.js'), { type: 'module' });
@@ -302,6 +304,10 @@ describe('packTool', () => {
   it('embeds WASM bytes and redirects file URL fetches to application/wasm data URLs', async () => {
     installFetch();
     const html = await textOf(await packTool('/wasm', vi.fn()));
+    const module = decodeModule(importMapOf(html)['vk:wasm-tool.js']);
+    expect(module).toContain('window.__VIRKI_ASSETS__');
+    expect(module).not.toContain('data:application/wasm;base64,');
+    expect(html.split(`data:application/wasm;base64,${btoa(code['assets/sample.wasm'])}`)).toHaveLength(2);
     const { blobs, fetch, window } = runAssetBootstrap(html);
     const response = await window.fetch('file:///virki-standalone/assets/sample.wasm');
 
@@ -309,6 +315,22 @@ describe('packTool', () => {
     expect(response.headers.get('content-type')).toContain('application/wasm');
     expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
     expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^data:application\/wasm;base64,/), undefined);
+  });
+
+  it('keeps runtime asset names used as object keys valid while rewriting URL values', async () => {
+    const original = code['assets/wasm-tool.js'];
+    code['assets/wasm-tool.js'] = 'const labels={"sample.wasm":"engine"};fetch(new URL("sample.wasm",import.meta.url));';
+    installFetch();
+    try {
+      const html = await textOf(await packTool('/wasm', vi.fn()));
+      const module = decodeModule(importMapOf(html)['vk:wasm-tool.js']);
+
+      expect(module).toContain('{"sample.wasm":"engine"}');
+      expect(module).toContain('window.__VIRKI_ASSETS__');
+    }
+    finally {
+      code['assets/wasm-tool.js'] = original;
+    }
   });
 
   it('serves an embedded JSON runtime asset without making a file URL request', async () => {
@@ -334,6 +356,46 @@ describe('packTool', () => {
     finally {
       manifest.core.bytes = originalBytes;
     }
+  });
+
+  it('packs a runtime asset at its estimated size without duplicating its payload', async () => {
+    const runtimeAssetManifest = {
+      ...manifest,
+      core: {
+        files: ['assets/index-A.js', 'assets/vue-B.js', 'assets/preload-helper-H.js', 'assets/sample.wasm'],
+        bytes: 42 * 1024 * 1024,
+        entry: 'assets/index-A.js',
+      },
+      tools: { ...manifest.tools, '/a': { files: ['assets/a-1.js'], bytes: 1, packable: true } },
+      locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
+      moduleFiles: ['assets/index-A.js', 'assets/vue-B.js', 'assets/preload-helper-H.js', 'assets/a-1.js', 'assets/pt-C.js'],
+      sizes: {
+        'assets/index-A.js': 1,
+        'assets/vue-B.js': 1,
+        'assets/preload-helper-H.js': 1,
+        'assets/a-1.js': 1,
+        'assets/pt-C.js': 1,
+        'assets/sample.wasm': 42 * 1024 * 1024,
+      },
+    };
+    const fetchMock = installFetch({ 'virki-download.json': () => new Response(JSON.stringify(runtimeAssetManifest)) });
+
+    const file = await packTool('/a', vi.fn());
+    expect(file.type).toContain('text/html');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('assets/sample.wasm'))).toBe(true);
+  });
+
+  it('uses a typed error when the finished standalone file exceeds the size limit', async () => {
+    const NativeBlob = Blob;
+    class OversizedBlob extends NativeBlob {
+      override get size() {
+        return 128 * 1024 * 1024 + 1;
+      }
+    }
+    vi.stubGlobal('Blob', OversizedBlob);
+    installFetch();
+
+    await expect(packTool('/a', vi.fn())).rejects.toBeInstanceOf(FileSizeLimitError);
   });
 
   it('throws for a tool missing from the manifest', async () => {

@@ -59,6 +59,21 @@ export function estimatePackedSize(sourceBytes: number): number {
   return Math.ceil(sourceBytes * 4 / 3) + 16 * 1024;
 }
 
+const isUnusedFont = (file: string) => /\.(?:woff|ttf|otf)$/i.test(file);
+
+/** Estimate one standalone file from the unique source files it includes. */
+export function estimateManifestPackedSize(manifest: DownloadManifest, files: Iterable<string>, fallbackSourceBytes: number): number {
+  if (!manifest.sizes) {
+    return estimatePackedSize(fallbackSourceBytes);
+  }
+  const uniqueFiles = new Set([...files].filter((file) => !isUnusedFont(file)));
+  let sourceBytes = 0;
+  for (const file of uniqueFiles) {
+    sourceBytes += manifest.sizes[file] ?? 0;
+  }
+  return estimatePackedSize(sourceBytes);
+}
+
 export function summarize(manifest: DownloadManifest, tools: ToolRef[]): DownloadSummary {
   const native = tools.filter((t) => !t.externalUrl && manifest.tools[t.path]).map((t) => t.path);
   const packable = native.filter((p) => manifest.tools[p].packable);
@@ -75,9 +90,9 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
   const toolsBytes = (paths: string[]) =>
     sizes ? union(paths.flatMap((p) => manifest.tools[p].files)) : paths.reduce((total, p) => total + manifest.tools[p].bytes, 0);
   const standaloneToolsBytes = (paths: string[]) =>
-    sizes ? union(paths.flatMap((p) => manifest.tools[p].files).filter((file) => !/\.(?:woff|ttf|otf)$/i.test(file))) : toolsBytes(paths);
+    sizes ? union(paths.flatMap((p) => manifest.tools[p].files).filter((file) => !isUnusedFont(file))) : toolsBytes(paths);
   const coreBytes = sizes ? union(manifest.core.files) : manifest.core.bytes;
-  const standaloneCoreBytes = sizes ? union(manifest.core.files.filter((file) => !/\.(?:woff|ttf|otf)$/i.test(file))) : coreBytes;
+  const standaloneCoreBytes = sizes ? union(manifest.core.files.filter((file) => !isUnusedFont(file))) : coreBytes;
   const localeBytes = sizes
     ? union(manifest.locales?.[STANDALONE_LOCALE]?.files ?? [])
     : (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0);
@@ -92,7 +107,13 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
     return translate('virkiDownload.reasons.serverService');
   };
   const excludedReasons = native.filter((path) => !manifest.tools[path].packable).map((path) => ({ path, reason: reasonText(path) }));
-  const fileBytes = estimatePackedSize(standaloneCoreBytes + localeBytes + standaloneToolsBytes(packable));
+  const packedFiles = [
+    ...manifest.core.files,
+    ...(manifest.locales?.[STANDALONE_LOCALE]?.files ?? []),
+    ...packable.flatMap((path) => manifest.tools[path].files),
+  ];
+  const fallbackFileBytes = standaloneCoreBytes + localeBytes + standaloneToolsBytes(packable);
+  const fileBytes = estimateManifestPackedSize(manifest, packedFiles, fallbackFileBytes);
   return {
     native,
     packable,
