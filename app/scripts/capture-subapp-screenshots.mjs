@@ -219,6 +219,26 @@ try {
         assert.doesNotMatch(headerText, /BentoPDF|Home|About|Contact|Products|Docs|Blog/i, `${tool.name} header should have no upstream chrome`);
         if (tool.title) assert.match(headerText, new RegExp(tool.title), `${tool.name} should show its Portuguese tool name`);
       }
+      if (tool.name === 'cyberchef' && size.name === 'mobile-375x812') {
+        const viewportLayout = await page.evaluate(() => {
+          const topbar = document.getElementById('vk-subapp-header')?.getBoundingClientRect();
+          const content = document.getElementById('content-wrapper');
+          const paneWidths = ['operations', 'recipe', 'input', 'output'].map((id) => ({
+            id,
+            width: document.getElementById(id)?.getBoundingClientRect().width || 0,
+          }));
+          return {
+            topbarVisible: Boolean(topbar && topbar.top >= 0 && topbar.bottom <= window.innerHeight),
+            noHorizontalOverflow: Boolean(content && content.scrollWidth <= content.clientWidth + 1),
+            panesFit: paneWidths.every(({ width }) => width > 80 && width <= window.innerWidth + 1),
+            paneWidths,
+          };
+        });
+        assert.ok(
+          viewportLayout.topbarVisible && viewportLayout.noHorizontalOverflow && viewportLayout.panesFit,
+          `CyberChef mobile should keep Virki chrome visible and all workspace panes accessible: ${JSON.stringify(viewportLayout)}`,
+        );
+      }
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.waitForTimeout(1_500);
 
