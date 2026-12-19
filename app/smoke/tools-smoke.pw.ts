@@ -9,7 +9,7 @@ import {
 } from './tools-smoke-report';
 import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
 import { smokeInputValue } from './tools-smoke-input';
-import { waitForDownload, withDeadline } from './tools-smoke-download';
+import { firstSuccessfulDownload, waitForDownload, withDeadline } from './tools-smoke-download';
 import { isSmokeActionName } from './tools-smoke-action';
 import {
   hasSmokeOutput,
@@ -468,7 +468,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         downloadWaiters.push(waitForDownload(page));
         await action.click({ timeout: 3_000 });
       }
-      const downloaded = await Promise.any(downloadWaiters).catch(() => undefined);
+      const downloaded = await firstSuccessfulDownload(downloadWaiters);
       const changed = action
         ? await waitForOutputChange(page, afterUpload, 4_000, false)
         : afterUpload !== before || await waitForOutputChange(page, before, 4_000, false);
@@ -561,7 +561,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     const downloaded = download ? await download : undefined;
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
-    if (downloaded || await waitForOutputChange(page, before) || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
+    if (downloaded || await waitForOutputChange(page, before, 4_000, kind !== 'calculator') || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
       return { kind, status: 'passed' };
     }
     if (kind === 'interactive') {

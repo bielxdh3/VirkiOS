@@ -28,6 +28,24 @@ describe('tool smoke output detection', () => {
     expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(true);
   });
 
+  it('does not accept unchanged calculator labels as a calculated result', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const snapshot = JSON.stringify({ text: 'Calculator help: enter values to see a result.', values: [] });
+    expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(false);
+  });
+
+  it('requires calculator output to come from an identified result field', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should require an identified result field').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const snapshot = JSON.stringify(['Calculator help: enter values to see a result.']);
+    expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(false);
+  });
+
   it('rejects an unchanged snapshot with no result', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
@@ -42,6 +60,6 @@ describe('tool smoke output detection', () => {
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
     if (!smokeOutput) return;
 
-    expect(smokeOutput.hasSmokeOutput('{"text":"","values":[]}', '{"text":"converted","values":[]}', true)).toBe(true);
+    expect(smokeOutput.hasSmokeOutput('{"text":"","values":[]}', '{"text":"converted","values":[]}')).toBe(true);
   });
 });

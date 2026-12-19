@@ -23,19 +23,20 @@ function hasVisibleValue(value: unknown): boolean {
   return Boolean(value);
 }
 
-function hasSnapshotOutput(snapshot: string): boolean {
+function hasSnapshotOutput(snapshot: string, requireIdentifiedOutput: boolean): boolean {
   try {
     const parsed: unknown = JSON.parse(snapshot);
-    if (Array.isArray(parsed)) return parsed.some(hasVisibleValue);
+    if (Array.isArray(parsed)) return !requireIdentifiedOutput && parsed.some(hasVisibleValue);
     if (!parsed || typeof parsed !== 'object') return hasVisibleValue(parsed);
 
     const result = parsed as { text?: unknown; values?: unknown };
+    if (requireIdentifiedOutput) return Array.isArray(result.values) && result.values.some(hasVisibleValue);
     return hasVisibleValue(result.text) || (Array.isArray(result.values) && result.values.some(hasVisibleValue));
   } catch {
-    return snapshot.trim().length > 0;
+    return !requireIdentifiedOutput && snapshot.trim().length > 0;
   }
 }
 
-export function hasSmokeOutput(before: string, after: string, allowUnchangedOutput = false): boolean {
-  return hasSnapshotOutput(after) && (before !== after || allowUnchangedOutput);
+export function hasSmokeOutput(before: string, after: string, requireIdentifiedOutput = false): boolean {
+  return hasSnapshotOutput(after, requireIdentifiedOutput) && (before !== after || requireIdentifiedOutput);
 }
