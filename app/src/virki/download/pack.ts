@@ -342,7 +342,9 @@ class Packer {
     }
     const runtimeMap = new Map<string, string>();
     for (const file of runtimeFiles) {
-      if (!workerFiles.has(file)) runtimeMap.set(file, runtimeUrls.get(file)!);
+      if (!workerFiles.has(file)) {
+        runtimeMap.set(file, runtimeUrls.get(file)!);
+      }
     }
     const workerSources = Object.fromEntries(
       [...rawWorkerSources].map(([key, source]) => [key, inlineAssetReferences(source, runtimeMap, workerFiles)]),
