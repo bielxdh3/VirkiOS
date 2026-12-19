@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 const { readFileSync } = globalThis.process.getBuiltinModule('node:fs') as typeof import('node:fs');
-const { resolve } = globalThis.process.getBuiltinModule('node:path') as typeof import('node:path');
-const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
+const { dirname, resolve } = globalThis.process.getBuiltinModule('node:path') as typeof import('node:path');
+const { fileURLToPath } = globalThis.process.getBuiltinModule('node:url') as typeof import('node:url');
+const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const source = (path: string) => readFileSync(resolve(appRoot, path), 'utf8');
 
 describe('shared legacy tool presentation', () => {
   it('gives inherited tool pages the own-screen icon tile and heading scale', () => {
