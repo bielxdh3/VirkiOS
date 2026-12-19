@@ -122,9 +122,10 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
 }
 
 function reasonText(reason: DownloadReason | undefined): string {
-  return reason?.type === 'runtimeAsset'
-    ? `This tool uses a large model (${reason.asset}) that must be loaded separately.`
-    : 'This tool needs a server service.';
+  if (reason?.type === 'runtimeAsset') {
+    return `This tool uses a large model (${reason.asset}) that must be loaded separately.`;
+  }
+  return reason?.type === 'internet' ? 'This tool needs an internet connection.' : 'This tool needs a server service.';
 }
 
 /**

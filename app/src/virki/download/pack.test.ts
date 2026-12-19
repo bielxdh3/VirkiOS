@@ -120,6 +120,7 @@ const manifest = {
     '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/json': { files: ['assets/json-tool.js', 'assets/config.json'], bytes: 1, packable: true },
     '/server': { files: [], bytes: 1, packable: false, reason: { type: 'serverService' } },
+    '/internet': { files: [], bytes: 1, packable: false, reason: { type: 'internet' } },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
   moduleFiles: Object.keys(code).filter((file) => file.endsWith('.js') && file !== 'assets/browser-image-compression.js'),
@@ -440,8 +441,9 @@ describe('packMany', () => {
     expect(result).toBe('function');
   });
 
-  it('names zip entries by tool and rejects an unpackable tool with its reason', async () => {
+  it('names zip entries and rejects unpackable tools with their reasons', async () => {
     installFetch();
     await expect(packMany(['/a', '/server'], vi.fn())).rejects.toThrow('This tool needs a server service.');
+    await expect(packTool('/internet', vi.fn())).rejects.toThrow('This tool needs an internet connection.');
   });
 });

@@ -276,6 +276,9 @@ function toolModuleGraph(
     // defineVkTool selects one page template at runtime. The caller adds that page explicitly;
     // following this shared factory would incorrectly include all seven templates for every tool.
     if (/\/virki\/kit\/define-vk-tool\.ts$|\/virki\/templates\/index\.ts$/.test(normalizedModuleId(id))) continue;
+    // The shared i18n plugin imports every tool locale. Standalone locale chunks are tracked
+    // separately, so traversing its app-wide graph would pull unrelated routes into each tool.
+    if (/\/plugins\/i18n\.plugin\.ts$/.test(normalizedModuleId(id))) continue;
     pending.push(...(info.importedIds ?? []).map(id => ({ id, implementation: next.implementation })));
     pending.push(...(info.dynamicallyImportedIds ?? []).map(id => ({ id, implementation: next.implementation })));
   }
@@ -338,7 +341,7 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         }
         const files = new Set<string>();
         const usesServerService = graph.implementationCodes.some((code) => /api\/v1\//.test(code));
-        const requiresInternet = toolSource.requiresInternet || graph.codes.some((code) => /\brequiresInternet\s*:/.test(code));
+        const requiresInternet = toolSource.requiresInternet || graph.implementationCodes.some((code) => /\brequiresInternet\s*:/.test(code));
         let reason: ClosureResult['reason'] = usesServerService ? { type: 'serverService' } : undefined;
         let packable = !reason;
         for (const chunkFile of chunkFiles) {

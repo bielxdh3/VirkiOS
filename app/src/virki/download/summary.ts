@@ -12,7 +12,7 @@ export interface DownloadManifest {
   sizes?: Record<string, number>;
 }
 
-export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'serverService' };
+export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
 
 export interface ToolRef {
   path: string;
@@ -85,6 +85,9 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
     const reason = manifest.tools[path].reason;
     if (reason?.type === 'runtimeAsset') {
       return translate('virkiDownload.reasons.runtimeAsset', { asset: reason.asset });
+    }
+    if (reason?.type === 'internet') {
+      return translate('virkiDownload.reasons.internet');
     }
     return translate('virkiDownload.reasons.serverService');
   };

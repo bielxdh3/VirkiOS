@@ -94,6 +94,7 @@ virkiDownload:
   reasons:
     serverService: "This tool needs a server service."
     runtimeAsset: "This tool uses a large model ({asset}) that must be loaded separately."
+    internet: "This tool needs an internet connection."
   size:
     warning: "This file may take a while to download and open."
     tooLarge: "The file exceeds the 128 MB limit."

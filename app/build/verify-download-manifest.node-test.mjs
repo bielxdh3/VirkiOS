@@ -16,6 +16,7 @@ function fixture(root, omit) {
       '/sample': { files: ['assets/tool.js', 'assets/worker.mjs'], packable: true },
       '/server': { files: [], packable: false, reason: { type: 'serverService' } },
       '/model': { files: [], packable: false, reason: { type: 'runtimeAsset', asset: 'large.onnx' } },
+      '/internet': { files: [], packable: false, reason: { type: 'internet' } },
     },
     locales: { pt: { files: ['assets/pt.js'] } },
   };
@@ -59,10 +60,10 @@ test('groups packable tools and typed exclusions for the PR build inventory', as
     const output = fixture(root);
     const { downloadManifestInventory } = await verifier();
     assert.deepEqual(downloadManifestInventory(output), {
-      totalTools: 3,
+      totalTools: 4,
       packableTools: 1,
-      excludedTools: 2,
-      excludedByReason: { serverService: 1, runtimeAsset: 1 },
+      excludedTools: 3,
+      excludedByReason: { serverService: 1, runtimeAsset: 1, internet: 1 },
     });
   }
   finally {

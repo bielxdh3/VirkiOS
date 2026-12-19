@@ -165,6 +165,45 @@ describe('virkiDownloadManifest final output', () => {
     }
   });
 
+  it('does not include the app-wide locale graph in a tool closure', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-shared-locales-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const pdfIndex = moduleId(join(toolsDir, 'pdf-to-epub', 'index.ts'));
+      const i18nPlugin = moduleId(resolve(toolsDir, '../plugins/i18n.plugin.ts'));
+      const sharedToolLocale = moduleId(join(toolsDir, 'another-tool', 'locales', 'pt.yml'));
+      const localeChunk = 'assets/shared-tool-locale.js';
+      bundle[localeChunk] = chunk('const serverRoute = "/api/v1/private/";', { modules: { [sharedToolLocale]: {} } });
+      writeFileSync(join(outputDir, localeChunk), bundle[localeChunk].code ?? '');
+
+      const context = pluginContext(toolsDir);
+      const getModuleInfo = context.getModuleInfo;
+      context.getModuleInfo = (id: string) => {
+        const normalized = moduleId(id);
+        if (normalized === pdfIndex) {
+          return { code: 'defineVkTool({ id: "pdf-to-epub" });', importedIds: [i18nPlugin], dynamicallyImportedIds: [] };
+        }
+        if (normalized === i18nPlugin) {
+          return { code: 'import.meta.glob("../tools/*/locales/*.yml");', importedIds: [], dynamicallyImportedIds: [sharedToolLocale] };
+        }
+        if (normalized === sharedToolLocale) {
+          return { code: 'const serverRoute = "/api/v1/private/";', importedIds: [], dynamicallyImportedIds: [] };
+        }
+        return getModuleInfo(id);
+      };
+
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call(context as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/pdf-to-epub'].packable).toBe(true);
+      expect(manifest.tools['/pdf-to-epub'].reason).toBeUndefined();
+      expect(manifest.tools['/pdf-to-epub'].files).not.toContain(localeChunk);
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
   it('writes the manifest after Vite output files exist', () => {
     const root = mkdtempSync(join(tmpdir(), 'virki-download-final-'));
     try {

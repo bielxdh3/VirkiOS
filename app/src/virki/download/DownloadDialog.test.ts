@@ -98,6 +98,23 @@ describe('summarize', () => {
       .toBe('This tool needs a server service.');
   });
 
+  it('localizes an internet-dependent tool reason for Portuguese and English', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    const internetManifest = {
+      ...manifest,
+      tools: { ...manifest.tools, '/wasm': { ...manifest.tools['/wasm'], reason: { type: 'internet' } } },
+    } as unknown as Parameters<typeof summarize>[0];
+
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    expect(summarize(internetManifest, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('Esta ferramenta precisa de acesso \u00e0 internet.');
+    i18n.locale = 'en';
+    expect(summarize(internetManifest, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('This tool needs an internet connection.');
+  });
+
   it('warns above 50 MB and marks a selection above 128 MB too large', () => {
     const warning = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 60 * MB } };
     const tooLarge = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 129 * MB } };

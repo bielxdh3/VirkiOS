@@ -12,6 +12,7 @@ virkiDownload:
   reasons:
     serverService: "Esta ferramenta precisa de um serviço do servidor."
     runtimeAsset: "Esta ferramenta usa um modelo grande ({asset}) que precisa ser carregado à parte."
+    internet: "Esta ferramenta precisa de acesso \u00e0 internet."
   size:
     warning: "Este arquivo pode demorar para baixar e abrir."
     tooLarge: "O arquivo ultrapassa o limite de 128 MB."
