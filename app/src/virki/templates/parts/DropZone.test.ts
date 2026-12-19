@@ -7,6 +7,7 @@ import { i18nPlugin, setup } from './test-utils';
 
 const pdf = (name = 'a.pdf') => new File(['%PDF-1.7 x'], name, { type: 'application/pdf' });
 const accept = { mime: ['application/pdf'], ext: ['.pdf'], magic: [new Uint8Array([0x25, 0x50, 0x44, 0x46])] };
+type ClipboardReadItem = { types: string[]; getType: (type: string) => Promise<Blob> };
 
 const mountIt = (props: Record<string, unknown> = {}) =>
   mount(DropZone, { props: { accept, ...props }, attachTo: document.body, global: { plugins: [i18nPlugin()] } });
@@ -135,10 +136,8 @@ describe('DropZone', () => {
 
   it('reads an image from the clipboard button', async () => {
     const blob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
-    const read = vi.fn<Clipboard['read']>().mockResolvedValue([{
-      types: ['image/png'],
-      getType: vi.fn<ClipboardItem['getType']>().mockResolvedValue(blob),
-    } as ClipboardItem]);
+    const getType = vi.fn<ClipboardReadItem['getType']>().mockResolvedValue(blob);
+    const read = vi.fn<() => Promise<ClipboardReadItem[]>>().mockResolvedValue([{ types: ['image/png'], getType }]);
     stubClipboard({ read });
     const w = mountIt({ accept: { mime: ['image/*'], ext: ['.png'] } });
     await flushPromises();
