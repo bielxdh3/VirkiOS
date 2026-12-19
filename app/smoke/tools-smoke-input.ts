@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 const JSON_SAMPLE = '{"value":"virki","count":2}';
 const JWT_SAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
 
@@ -52,4 +54,45 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/currency/.test(context)) return 'USD';
   if (/domain|hostname/.test(field)) return 'example.com';
   return 'Virki smoke test 123';
+}
+
+export function smokeFileFixture(accept: string, path: string, fixtureDir: string): string | undefined {
+  const value = accept.toLowerCase();
+  const route = path.toLowerCase();
+  const file = (name: string) => resolve(fixtureDir, name);
+
+  if (/pdf|\.pdf/.test(value)) return file('sample.pdf');
+  if (/\.epub/.test(value)) return file('sample.epub');
+  if (/\.docx/.test(value)) return file('sample.docx');
+  if (/\.xlsx/.test(value)) return file('sample.xlsx');
+  if (/\.pptx/.test(value)) return file('sample.pptx');
+  if (/\.har/.test(value)) return file('sample.har');
+  if (/\.ps|\.eps/.test(value)) return file('sample.ps');
+  if (/\.svg/.test(value)) return file('sample.svg');
+  if (/\.gif/.test(value)) return file('sample.gif');
+  if (/\.srt|\.vtt|\.ass|\.ssa/.test(value)) return file('sample.srt');
+  if (/\.vcf|\.vcard/.test(value)) return file('sample.vcf');
+  if (/\.obj/.test(value)) return file('sample.obj');
+  if (/\.stl/.test(value)) return file('sample.stl');
+  if (/\.html?|text\/html/.test(value)) return file('sample.html');
+  if (/\.xml/.test(value)) return file('sample.xml');
+  if (/\.md|\.log/.test(value)) return file('sample.md');
+  if (/image|\.png|\.jpe?g|\.webp/.test(value)) return file('face.png');
+  if (/video|\.mp4|\.mov|\.webm/.test(value)) return file('sample.mp4');
+  if (/audio|\.mp3|\.wav|\.m4a/.test(value)) return file('sample.mp3');
+  if (/csv|\.csv/.test(value)) return file('sample.csv');
+  if (/json|\.json/.test(value)) return file('sample.json');
+  if (/text|\.txt/.test(value)) return file('sample.txt');
+
+  if (route.includes('pdf-to-image')) return file('sample.pdf');
+  if (route.includes('image-to-pdf')) return file('face.png');
+  if (route.includes('epub-to-markdown')) return file('sample.epub');
+  if (route.includes('/pdf/')) return file('sample.pdf');
+  if (/image|photo|face|blur/.test(route)) return file('face.png');
+  if (/video|movie/.test(route)) return file('sample.mp4');
+  if (/audio|sound|music|whisper/.test(route)) return file('sample.mp3');
+  if (/csv/.test(route)) return file('sample.csv');
+  if (/json/.test(route)) return file('sample.json');
+  if (!value || value.includes('*/*')) return file('sample.txt');
+  return undefined;
 }

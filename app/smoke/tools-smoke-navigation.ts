@@ -7,3 +7,7 @@ export function isMainDocumentNavigationRequest(request: Request, mainFrame: Fra
     return false;
   }
 }
+
+export function hasSmokePageLabel(title: string, headings: readonly string[]): boolean {
+  return Boolean(title.trim() || headings.some((heading) => heading.trim()));
+}

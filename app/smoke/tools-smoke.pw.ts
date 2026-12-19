@@ -7,9 +7,9 @@ import {
   type SmokeFunctionalResult as FunctionalResult,
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
-import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
-import { smokeInputValue } from './tools-smoke-input';
-import { firstSuccessfulDownload, waitForDownload, withDeadline } from './tools-smoke-download';
+import { hasSmokePageLabel, isMainDocumentNavigationRequest } from './tools-smoke-navigation';
+import { smokeFileFixture, smokeInputValue } from './tools-smoke-input';
+import { closeSmokeContext, firstSuccessfulDownload, waitForDownload, withDeadline } from './tools-smoke-download';
 import { isSmokeActionName } from './tools-smoke-action';
 import {
   hasChangedPeerValue,
@@ -305,36 +305,6 @@ async function outputSnapshot(page: Page, includeVisibleText = true): Promise<st
   });
 }
 
-function fixtureFor(accept: string, path: string): string | undefined {
-  const value = accept.toLowerCase();
-  const route = path.toLowerCase();
-  const file = (name: string) => resolve(fixtures, name);
-  if (/pdf|\.pdf/.test(value) || route.includes('/pdf/')) return file('sample.pdf');
-  if (/\.epub/.test(value) || route.includes('epub-to-markdown')) return file('sample.epub');
-  if (/\.docx/.test(value)) return file('sample.docx');
-  if (/\.xlsx/.test(value)) return file('sample.xlsx');
-  if (/\.pptx/.test(value)) return file('sample.pptx');
-  if (/\.har/.test(value)) return file('sample.har');
-  if (/\.ps|\.eps/.test(value)) return file('sample.ps');
-  if (/\.svg/.test(value)) return file('sample.svg');
-  if (/\.gif/.test(value)) return file('sample.gif');
-  if (/\.srt|\.vtt|\.ass|\.ssa/.test(value)) return file('sample.srt');
-  if (/\.vcf|\.vcard/.test(value)) return file('sample.vcf');
-  if (/\.obj/.test(value)) return file('sample.obj');
-  if (/\.stl/.test(value)) return file('sample.stl');
-  if (/\.html?|text\/html/.test(value)) return file('sample.html');
-  if (/\.xml/.test(value)) return file('sample.xml');
-  if (/\.md|\.log/.test(value)) return file('sample.md');
-  if (/image|\.png|\.jpe?g|\.webp/.test(value) || /image|photo|face|blur/.test(route)) return file('face.png');
-  if (/video|\.mp4|\.mov|\.webm/.test(value) || /video|movie/.test(route)) return file('sample.mp4');
-  if (/audio|\.mp3|\.wav|\.m4a/.test(value) || /audio|sound|music|whisper/.test(route)) return file('sample.mp3');
-  if (/csv|\.csv/.test(value) || /csv/.test(route)) return file('sample.csv');
-  if (/json|\.json/.test(value) || /json/.test(route)) return file('sample.json');
-  if (/text|\.txt/.test(value)) return file('sample.txt');
-  if (!value || value.includes('*/*')) return file('sample.txt');
-  return undefined;
-}
-
 async function firstActionButton(root: ReturnType<Page['locator']>) {
   const buttons = root.locator('button:visible:not([disabled])');
   for (let index = 0; index < await buttons.count(); index += 1) {
@@ -433,7 +403,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     for (let index = 0; index < fileCount; index += 1) {
       const input = fileInputs.nth(index);
       const accept = await input.getAttribute('accept') ?? '';
-      const fixture = fixtureFor(accept, route.path);
+      const fixture = smokeFileFixture(accept, route.path, fixtures);
       if (!fixture) {
         return { kind: 'file', status: 'skipped', error: `No safe fixture matches accept="${accept}" on file input ${index + 1}.` };
       }
@@ -632,9 +602,10 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
       const heading = [...document.querySelectorAll('h1')].some((item) => Boolean(item.textContent?.trim()));
       return heading || Boolean(document.title.trim());
     }, undefined, { timeout: 6_000 }).catch(() => undefined);
-    const heading = await page.locator('h1').first().innerText().catch(() => '');
+    const headings = await page.locator('h1').evaluateAll((items) => items.map((item) => item.textContent?.trim() ?? '')).catch(() => []);
+    const heading = headings.find((item) => item.trim())?.trim() ?? '';
     const title = await page.title().catch(() => '');
-    if (!heading.trim() && !title.trim()) problems.push('Page has no title or heading.');
+    if (!hasSmokePageLabel(title, headings)) problems.push('Page has no title or heading.');
     if (/^(404|not found|page not found|tool not found)$/i.test(heading.trim())) problems.push(`Page shows an error heading: ${heading.trim()}.`);
 
     if (route.subApp && subAppHeader !== route.subApp) {
@@ -683,22 +654,19 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
   };
 }
 
-async function checkTool(browser: Browser, route: CatalogRoute, index: number): Promise<ToolResult> {
+async function checkTool(browser: Browser, route: CatalogRoute, index: number, onContextCloseFailure: () => void): Promise<ToolResult> {
   const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
-  const blockedWrites = new Set<string>();
-  await makeReadOnly(context, blockedWrites);
-  const page = await context.newPage();
-  let deadlineExpired = false;
+  let contextClose: Promise<void> | undefined;
 
   try {
+    const blockedWrites = new Set<string>();
+    await makeReadOnly(context, blockedWrites);
+    const page = await context.newPage();
     return await withDeadline(inspectTool(page, route, index, blockedWrites), toolCheckTimeoutMs, () => {
-      deadlineExpired = true;
-      void context.close().catch(() => undefined);
+      contextClose ??= Promise.resolve().then(() => context.close());
     });
   } finally {
-    if (!deadlineExpired) {
-      await withDeadline(context.close(), 5_000, () => undefined).catch(() => undefined);
-    }
+    await closeSmokeContext(() => contextClose ?? context.close(), 5_000, onContextCloseFailure);
   }
 }
 
@@ -717,13 +685,16 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
     discoveryWarning = discovery.warning;
     if (routes.length === 0) throw new Error('The catalog returned no tool routes.');
     let next = 0;
+    let stopScheduling = false;
     const worker = async () => {
-      while (next < routes.length) {
+      while (!stopScheduling && next < routes.length) {
         const index = next++;
         const route = routes[index];
         let result: ToolResult;
         try {
-          result = await checkTool(browser, route, index);
+          result = await checkTool(browser, route, index, () => {
+            stopScheduling = true;
+          });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           result = {
@@ -743,6 +714,22 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, routes.length) }, worker));
+    if (stopScheduling) {
+      const completedRoutes = new Set(results.map((result) => result.path));
+      for (const route of routes) {
+        if (completedRoutes.has(route.path)) continue;
+        const error = 'Not tested because the smoke runner could not confirm the prior browser context had closed.';
+        results.push({
+          path: route.path,
+          url: route.url,
+          kind: 'route',
+          status: 'failed',
+          error,
+          subApp: route.subApp,
+          functional: { kind: 'route', status: 'skipped', error },
+        });
+      }
+    }
   } catch (error) {
     discoveryError = error instanceof Error ? error.message : String(error);
     results.push({

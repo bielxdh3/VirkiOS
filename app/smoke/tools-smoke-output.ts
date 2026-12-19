@@ -50,6 +50,7 @@ export function hasChangedPeerValue(before: readonly string[], after: readonly s
     const previousNumber = Number(previous);
     return current !== ''
       && Number.isFinite(currentNumber)
+      && currentNumber !== 0
       && (previous === '' || !Number.isFinite(previousNumber) || currentNumber !== previousNumber);
   });
 }

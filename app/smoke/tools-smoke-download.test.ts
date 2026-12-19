@@ -91,7 +91,11 @@ describe('closeSmokeContext', () => {
     expect(closeSmokeContext, 'closeSmokeContext should bound context cleanup').toBeTypeOf('function');
     if (!closeSmokeContext) return;
 
-    await expect(closeSmokeContext(() => new Promise<void>(() => undefined), 5))
+    let stopScheduling = false;
+    await expect(closeSmokeContext(() => new Promise<void>(() => undefined), 5, () => {
+      stopScheduling = true;
+    }))
       .rejects.toThrow('Browser context failed to close within 5ms.');
+    expect(stopScheduling).toBe(true);
   });
 });

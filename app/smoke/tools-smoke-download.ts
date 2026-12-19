@@ -24,3 +24,23 @@ export function withDeadline<T>(operation: Promise<T>, timeoutMs: number, onTime
     if (timer) clearTimeout(timer);
   });
 }
+
+export class SmokeContextCloseError extends Error {
+  constructor(timeoutMs: number) {
+    super(`Browser context failed to close within ${timeoutMs}ms.`);
+    this.name = 'SmokeContextCloseError';
+  }
+}
+
+export async function closeSmokeContext(
+  close: () => Promise<void>,
+  timeoutMs: number,
+  onCloseFailure: () => void,
+): Promise<void> {
+  try {
+    await withDeadline(Promise.resolve().then(close), timeoutMs, () => undefined);
+  } catch {
+    onCloseFailure();
+    throw new SmokeContextCloseError(timeoutMs);
+  }
+}
