@@ -50,7 +50,7 @@ const baseName = (file: string) => file.slice(file.lastIndexOf('/') + 1);
 const isJs = (file: string) => /\.js$/i.test(file);
 const isCss = (file: string) => /\.css$/i.test(file);
 const isWorkerFile = (file: string) => /\.mjs$|(^|\/)[^/]*(?:\.worker|worker)[-.][^/]*$/i.test(file);
-const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_FILE_BYTES = 128 * 1024 * 1024;
 /** JSON that is safe inside an inline <script>. */
 const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 

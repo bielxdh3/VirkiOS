@@ -305,7 +305,7 @@ describe('packTool', () => {
     manifest.core.bytes = 100 * 1024 * 1024 + 1;
     const fetchMock = installFetch();
     try {
-      await expect(packTool('/a', vi.fn())).rejects.toThrow(/100 MB/);
+      await expect(packTool('/a', vi.fn())).rejects.toThrow(/128 MB/);
       expect(fetchMock).toHaveBeenCalledTimes(1);
     }
     finally {

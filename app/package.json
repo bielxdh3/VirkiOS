@@ -23,7 +23,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test:download-manifest": "node --test build/verify-download-manifest.node-test.mjs",
+    "test:download-manifest": "node --test build/verify-download-manifest.node-test.mjs && node build/verify-download-manifest.mjs",
     "preview": "vite preview --port 5050",
     "test:unit": "vitest",
     "test:e2e": "playwright test",

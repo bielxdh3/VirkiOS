@@ -98,11 +98,13 @@ describe('summarize', () => {
       .toBe('This tool needs a server service.');
   });
 
-  it('warns above 50 MB and marks a selection above 100 MB too large', () => {
+  it('warns above 50 MB and marks a selection above 128 MB too large', () => {
     const warning = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 60 * MB } };
-    const tooLarge = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 101 * MB } };
+    const tooLarge = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 129 * MB } };
     expect(summarize(warning, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
     expect(summarize(tooLarge, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: true });
+    const largeButSupported = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 90 * MB } };
+    expect(summarize(largeButSupported, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
   });
 
   it('formats sizes in pt-BR', () => {
@@ -171,12 +173,12 @@ describe('DownloadDialog', () => {
   it('shows the size warning and disables a file above the hard cap', async () => {
     const tooLarge = {
       ...sharedManifest,
-      sizes: { ...sharedManifest.sizes, 'core.js': 101 * MB },
+      sizes: { ...sharedManifest.sizes, 'core.js': 129 * MB },
     };
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(tooLarge))));
     const w = await mountDialog([{ path: '/a' }]);
     expect(w.find('[data-test=file-size-warning]').exists()).toBe(true);
-    expect(w.get('[data-test=file-too-large]').text()).toContain('100 MB');
+    expect(w.get('[data-test=file-too-large]').text()).toContain('128 MB');
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
   });
 

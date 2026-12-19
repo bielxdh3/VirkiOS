@@ -96,7 +96,7 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
     excluded: native.length - packable.length,
     excludedReasons,
     fileWarning: fileBytes > 50 * 1024 * 1024,
-    fileTooLarge: fileBytes > 100 * 1024 * 1024,
+    fileTooLarge: fileBytes > 128 * 1024 * 1024,
     offlineBytes: coreBytes + toolsBytes(native),
     fileBytes,
   };

@@ -96,7 +96,7 @@ virkiDownload:
     runtimeAsset: "This tool uses a large model ({asset}) that must be loaded separately."
   size:
     warning: "This file may take a while to download and open."
-    tooLarge: "The file exceeds the 100 MB limit."
+    tooLarge: "The file exceeds the 128 MB limit."
 home:
   discovery:
     title: "What do you need?"

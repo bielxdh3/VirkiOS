@@ -10,6 +10,10 @@ const chunk = (code: string, extra: Record<string, unknown> = {}) =>
   ({ type: 'chunk', code, imports: [], dynamicImports: [], viteMetadata: undefined, ...extra }) as unknown as Bundle[string];
 const asset = (source: string | Uint8Array) => ({ type: 'asset', source }) as unknown as Bundle[string];
 
+function moduleId(path: string) {
+  return resolve(path).replaceAll('\\', '/');
+}
+
 function outputFixture(root: string, omit?: string) {
   const toolsDir = join(root, 'tools');
   mkdirSync(join(toolsDir, 'sample'), { recursive: true });
@@ -18,7 +22,11 @@ function outputFixture(root: string, omit?: string) {
     "export const tool = defineTool({ path: '/sample', component: () => import('./sample.vue') });",
   );
   mkdirSync(join(toolsDir, 'pdf-to-epub'), { recursive: true });
-  writeFileSync(join(toolsDir, 'pdf-to-epub', 'index.ts'), "export const tool = defineVkTool({ id: 'pdf-to-epub' });");
+  writeFileSync(join(toolsDir, 'pdf-to-epub', 'index.ts'), "export const tool = defineVkTool({ id: 'pdf-to-epub', template: 'arquivos' });");
+  mkdirSync(join(toolsDir, 'image-compress'), { recursive: true });
+  writeFileSync(join(toolsDir, 'image-compress', 'index.ts'), "export const tool = defineVkTool({ id: 'image-compress', template: 'arquivos' });");
+  const toolModules = ['pdf-to-epub', 'pandoc-converter', 'image-compress'].map((name) => moduleId(join(toolsDir, name, 'index.ts')));
+  const templateModule = moduleId(resolve(toolsDir, '../virki/templates/TemplateArquivos.vue'));
   mkdirSync(join(toolsDir, 'pandoc-converter'), { recursive: true });
   writeFileSync(join(toolsDir, 'pandoc-converter', 'index.ts'), "export const tool = defineVkTool({ id: 'pandoc-converter', engine: 'pandoc' });");
   mkdirSync(join(toolsDir, 'ping'), { recursive: true });
@@ -28,6 +36,7 @@ function outputFixture(root: string, omit?: string) {
     'assets/index.js': chunk('entry', {
       isEntry: true,
       dynamicImports: ['assets/tools-settings-a.js', 'assets/VueMarkdown-b.js'],
+      modules: Object.fromEntries(toolModules.map((id) => [id, {}])),
     }),
     'assets/tools-settings-a.js': chunk('settings'),
     'assets/VueMarkdown-b.js': chunk('markdown'),
@@ -35,17 +44,12 @@ function outputFixture(root: string, omit?: string) {
       'const m={"../../locales/pt.yml":()=>a(()=>import("./virtual_intlify-i18n-pt.js").then(e=>e.default),[],import.meta.url)};',
     ),
     'assets/virtual_intlify-i18n-pt.js': chunk('locale'),
-    'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";const library="/assets/library.js";', {
+    'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";const library="/assets/library.js";const mime="application/vnd.apache.thrift.json";', {
       facadeModuleId: '/repo/src/tools/sample/sample.vue',
       dynamicImports: ['assets/worker.mjs'],
       viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/library.js']) },
     }),
-    'assets/pdf-to-epub.js': chunk('pdf to epub', {
-      facadeModuleId: '/repo/src/tools/pdf-to-epub/index.ts',
-    }),
-    'assets/pandoc-converter.js': chunk('pandoc tool', {
-      facadeModuleId: '/repo/src/tools/pandoc-converter/index.ts',
-    }),
+    'assets/template-arquivos.js': chunk('export default function TemplateArquivos() {}', { modules: { [templateModule]: {} } }),
     'assets/ping.js': chunk('fetch("/api/v1/ping")', {
       facadeModuleId: '/repo/src/tools/ping/ping.vue',
     }),
@@ -64,7 +68,27 @@ function outputFixture(root: string, omit?: string) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
   }
+  const imageWorker = resolve(outputDir, 'assets/browser-image-compression.js');
+  mkdirSync(dirname(imageWorker), { recursive: true });
+  writeFileSync(imageWorker, 'self.onmessage=()=>{}');
   return { outputDir, toolsDir, bundle };
+}
+
+function pluginContext(toolsDir: string) {
+  const index = moduleId(join(toolsDir, 'image-compress', 'index.ts'));
+  const service = moduleId(join(toolsDir, 'image-compress', 'service.ts'));
+  return {
+    getModuleInfo(id: string) {
+      const normalized = moduleId(id);
+      if (normalized === index) {
+        return { code: "defineVkTool({ id: 'image-compress', template: 'arquivos' });", importedIds: [service], dynamicallyImportedIds: [] };
+      }
+      if (normalized === service) {
+        return { code: 'new Worker("/assets/browser-image-compression.js");', importedIds: [], dynamicallyImportedIds: [] };
+      }
+      return null;
+    },
+  };
 }
 
 function writeBundleHandler(plugin: ReturnType<typeof virkiDownloadManifest>) {
@@ -78,10 +102,11 @@ describe('virkiDownloadManifest final output', () => {
     try {
       const { outputDir, toolsDir, bundle } = outputFixture(root);
       const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
-      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never);
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/pdf-to-epub']?.packable).toBe(true);
+      expect(manifest.tools['/pdf-to-epub']?.files).toContain('assets/template-arquivos.js');
     }
     finally {
       rmSync(root, { recursive: true, force: true });
@@ -95,7 +120,7 @@ describe('virkiDownloadManifest final output', () => {
       const plugin = virkiDownloadManifest(toolsDir);
       const handler = writeBundleHandler(plugin);
       expect(handler).toBeTypeOf('function');
-      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never);
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/sample'].files).toContain('assets/worker.mjs');
@@ -106,6 +131,8 @@ describe('virkiDownloadManifest final output', () => {
       expect(manifest.tools['/sample'].files).toContain('age-wasm/wasm_exec.js');
       expect(manifest.sizes['age-wasm/age.wasm']).toBe(4);
       expect(manifest.tools['/sample'].packable).toBe(true);
+      expect(manifest.tools['/image-compress'].files).toContain('assets/browser-image-compression.js');
+      expect(manifest.tools['/image-compress'].packable).toBe(true);
     }
     finally {
       rmSync(root, { recursive: true, force: true });
@@ -117,7 +144,7 @@ describe('virkiDownloadManifest final output', () => {
     try {
       const { outputDir, toolsDir, bundle } = outputFixture(root);
       const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
-      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never);
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/pandoc-converter'].packable).toBe(false);
@@ -133,7 +160,7 @@ describe('virkiDownloadManifest final output', () => {
     try {
       const { outputDir, toolsDir, bundle } = outputFixture(root);
       const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
-      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never);
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/ping'].packable).toBe(false);
@@ -150,7 +177,7 @@ describe('virkiDownloadManifest final output', () => {
       const { outputDir, toolsDir, bundle } = outputFixture(root, 'assets/worker.mjs');
       const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
       expect(handler).toBeTypeOf('function');
-      expect(() => handler?.call({} as never, { dir: outputDir } as never, bundle as never)).toThrow('assets/worker.mjs');
+      expect(() => handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never)).toThrow('assets/worker.mjs');
     }
     finally {
       rmSync(root, { recursive: true, force: true });

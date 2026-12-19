@@ -14,6 +14,7 @@ type OutputEntry = {
   isEntry?: boolean;
   fileName?: string;
   facadeModuleId?: string | null;
+  modules?: Record<string, unknown>;
   viteMetadata?: { importedCss?: Set<string>; importedAssets?: Set<string> };
 };
 type Bundle = Record<string, OutputEntry>;
@@ -132,10 +133,12 @@ export function missingStartupChunks(bundle: Bundle): string[] {
 
 interface ToolSource {
   facade: string;
+  sourceId: string;
+  pageSource?: string;
   engine?: string;
 }
 
-/** Tool route -> facade and optional engine, read from src/tools/<dir>/index.ts. */
+/** Tool route -> source module and page component, read from src/tools/<dir>/index.ts. */
 function readToolSources(toolsDir: string): Map<string, ToolSource> {
   const map = new Map<string, ToolSource>();
   for (const dir of readdirSync(toolsDir)) {
@@ -145,16 +148,44 @@ function readToolSources(toolsDir: string): Map<string, ToolSource> {
     const path = src.match(/\bpath:\s*['"`]([^'"`]+)['"`]/)?.[1];
     const component = src.match(/component:\s*\(\)\s*=>\s*import\(\s*['"`]\.\/([^'"`]+)['"`]\s*\)/)?.[1];
     const id = src.match(/\bdefineVkTool\s*\(\s*\{[\s\S]*?\bid:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    const template = src.match(/\btemplate:\s*['"`]([^'"`]+)['"`]/)?.[1];
     const engine = src.match(/\bengine:\s*['"`]([^'"`]+)['"`]/)?.[1];
-    if (path && component) map.set(path, { facade: `/src/tools/${dir}/${component}`, engine });
-    else if (id) map.set(`/${id}`, { facade: `/src/tools/${dir}/index.ts`, engine });
+    if (path && component) {
+      map.set(path, { facade: `/src/tools/${dir}/${component}`, sourceId: resolve(toolsDir, dir, component), engine });
+    }
+    else if (id) {
+      const templateName = template ? `${template[0].toUpperCase()}${template.slice(1)}` : undefined;
+      map.set(`/${id}`, {
+        facade: `/src/tools/${dir}/index.ts`,
+        sourceId: indexFile,
+        pageSource: component
+          ? resolve(toolsDir, dir, component)
+          : templateName
+            ? resolve(toolsDir, '../virki/templates', `Template${templateName}.vue`)
+            : undefined,
+        engine,
+      });
+    }
   }
   return map;
 }
 
-function publicAssetReferences(bundle: Bundle, files: string[]): Set<string> {
+function referencesFromCode(code: string): Set<string> {
   const references = new Set<string>();
   const pattern = /(["'`])((?:\.{1,2}\/|\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:wasm|m?js|json|bin|data|mem|pb|onnx|traineddata(?:\.gz)?|woff2?|ttf|otf|png|jpe?g|svg|bcmap|gz))\1/gi;
+  for (const match of code.matchAll(pattern)) {
+    const reference = match[2];
+    // Public runtime assets have a root-relative URL. Bare names such as
+    // "application/vnd.apache.thrift.json" are MIME types, not files.
+    if (!reference.startsWith('/')) continue;
+    const path = reference.replace(/^\/+/, '');
+    if (!path.split('/').includes('..')) references.add(path);
+  }
+  return references;
+}
+
+function publicAssetReferences(bundle: Bundle, files: string[]): Set<string> {
+  const references = new Set<string>();
   for (const file of files) {
     const entry = bundle[file];
     const code = entry.type === 'chunk'
@@ -164,16 +195,51 @@ function publicAssetReferences(bundle: Bundle, files: string[]): Set<string> {
         : entry.source
           ? new TextDecoder().decode(entry.source)
           : '';
-    for (const match of code.matchAll(pattern)) {
-      const reference = match[2];
-      // Relative JavaScript specifiers are already represented in Rollup's import graph. Only root-relative
-      // JavaScript URLs can be public runtime assets, such as the age wasm_exec.js loader.
-      if (/\.m?js$/i.test(reference) && !reference.startsWith('/')) continue;
-      const path = reference.replace(/^\/+/, '').replace(/^\.\//, '');
-      if (!path.split('/').includes('..')) references.add(path);
-    }
+    for (const reference of referencesFromCode(code)) references.add(reference);
   }
   return references;
+}
+
+interface ModuleInfoForDownload {
+  code?: string | null;
+  importedIds?: string[];
+  dynamicallyImportedIds?: string[];
+}
+
+function normalizedModuleId(id: string): string {
+  return id.replaceAll('\\', '/').split('?')[0];
+}
+
+function moduleChunk(bundle: Bundle, moduleId: string): string | undefined {
+  const target = normalizedModuleId(moduleId);
+  return Object.entries(bundle).find(([file, entry]) =>
+    entry.type === 'chunk' && (
+      normalizedModuleId(entry.facadeModuleId ?? '').endsWith(target)
+      || Object.keys(entry.modules ?? {}).some((id) => normalizedModuleId(id).endsWith(target))
+    ),
+  )?.[0];
+}
+
+function toolModuleGraph(
+  getModuleInfo: (id: string) => ModuleInfoForDownload | null,
+  roots: string[],
+): { ids: string[]; codes: string[] } {
+  const ids = new Set<string>();
+  const codes: string[] = [];
+  const pending = [...roots];
+  while (pending.length) {
+    const id = pending.pop();
+    if (!id || ids.has(id)) continue;
+    ids.add(id);
+    const info = getModuleInfo(id);
+    if (!info) continue;
+    if (info.code) codes.push(info.code);
+    // defineVkTool selects one page template at runtime. The caller adds that page explicitly;
+    // following this shared factory would incorrectly include all seven templates for every tool.
+    if (/\/virki\/kit\/define-vk-tool\.ts$|\/virki\/templates\/index\.ts$/.test(normalizedModuleId(id))) continue;
+    pending.push(...(info.importedIds ?? []), ...(info.dynamicallyImportedIds ?? []));
+  }
+  return { ids: [...ids], codes };
 }
 
 function engineAssetUrls(): Map<string, string> {
@@ -210,28 +276,50 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       for (const [file, entry] of Object.entries(bundle)) {
         if (entry.type === 'chunk' && entry.facadeModuleId) byFacade.set(entry.facadeModuleId.replaceAll('\\', '/'), file);
       }
-      const facadeFor = (srcPath: string) => [...byFacade].find(([id]) => id.endsWith(srcPath))?.[1];
+      const facadeFor = (srcPath: string) => [...byFacade].find(([id]) => normalizedModuleId(id).endsWith(srcPath))?.[1];
       const engineUrls = engineAssetUrls();
 
       const tools: DownloadManifest['tools'] = {};
       for (const [path, toolSource] of readToolSources(toolsDir)) {
-        const chunkFile = facadeFor(toolSource.facade);
-        if (!chunkFile) {
+        const getModuleInfo = typeof this.getModuleInfo === 'function' ? (id: string) => this.getModuleInfo(id) : () => null;
+        const graph = toolModuleGraph(getModuleInfo, [toolSource.sourceId, ...(toolSource.pageSource ? [toolSource.pageSource] : [])]);
+        const chunkFiles = new Set<string>();
+        const sourceChunk = facadeFor(toolSource.facade) ?? moduleChunk(bundle, toolSource.sourceId);
+        if (sourceChunk) chunkFiles.add(sourceChunk);
+        for (const id of graph.ids) {
+          const file = moduleChunk(bundle, id);
+          if (file) chunkFiles.add(file);
+        }
+        if (!chunkFiles.size) {
           this.warn(`virki:download-manifest: no chunk found for tool ${path} (${toolSource.facade})`);
           continue;
         }
-        const closure = toolClosure(bundle, chunkFile, { exclude: coreFiles });
-        const files = [...closure.files];
-        let bytes = closure.bytes;
+        const files = new Set<string>();
+        let packable = true;
+        let reason: ClosureResult['reason'] = graph.codes.some((code) => /api\/v1\//.test(code)) ? { type: 'serverService' } : undefined;
+        for (const chunkFile of chunkFiles) {
+          const closure = toolClosure(bundle, chunkFile, { exclude: coreFiles });
+          for (const file of closure.files) files.add(file);
+          if (!closure.packable) {
+            packable = false;
+            reason ??= closure.reason;
+          }
+        }
         let missingRuntimeAsset: string | undefined;
-        const publicAssets = publicAssetReferences(bundle, closure.files);
+        const publicAssets = publicAssetReferences(bundle, [...files]);
+        for (const code of graph.codes) for (const file of referencesFromCode(code)) publicAssets.add(file);
         if (toolSource.engine) {
           const engineUrl = engineUrls.get(toolSource.engine);
           const path = engineUrl?.split(/[?#]/)[0].replace(/^\/+/, '');
           if (path && /\.[A-Za-z0-9]{2,8}$/.test(path)) publicAssets.add(path);
         }
         for (const file of publicAssets) {
-          if (files.includes(file)) continue;
+          if (files.has(file)) continue;
+          const runtimeReason = unpackableReason(file);
+          if (runtimeReason) {
+            packable = false;
+            reason ??= runtimeReason;
+          }
           const assetPath = resolve(outputDir, file);
           const relativePath = relative(resolve(outputDir), assetPath);
           if (isAbsolute(relativePath) || relativePath.startsWith('..')) continue;
@@ -241,12 +329,13 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
           }
           const source = readFileSync(assetPath);
           bundle[file] = { type: 'asset', source };
-          files.push(file);
-          bytes += source.length;
+          files.add(file);
         }
-        const reason = closure.reason ?? (missingRuntimeAsset ? { type: 'runtimeAsset' as const, asset: missingRuntimeAsset } : undefined);
-        const packable = closure.packable && !missingRuntimeAsset;
-        tools[path] = packable ? { files, bytes, packable } : { files, bytes, packable, reason };
+        reason ??= missingRuntimeAsset ? { type: 'runtimeAsset', asset: missingRuntimeAsset } : undefined;
+        packable &&= !missingRuntimeAsset;
+        const toolFiles = [...files];
+        const bytes = toolFiles.reduce((sum, file) => sum + sizeOf(bundle[file]), 0);
+        tools[path] = packable ? { files: toolFiles, bytes, packable } : { files: toolFiles, bytes, packable, reason };
       }
 
       const locales: DownloadManifest['locales'] = {};
