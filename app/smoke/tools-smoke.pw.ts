@@ -7,6 +7,7 @@ import {
   type SmokeFunctionalResult as FunctionalResult,
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
+import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
 
 type CatalogRoute = {
   url: string;
@@ -480,8 +481,8 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
   let subAppHeader: string | undefined;
 
   page.on('pageerror', (error) => errors.push(error.message));
-  page.on('framenavigated', (frame) => {
-    if (frame === page.mainFrame()) navigations.push(Date.now());
+  page.on('request', (request) => {
+    if (isMainDocumentNavigationRequest(request, page.mainFrame())) navigations.push(Date.now());
   });
   page.on('requestfailed', (request) => {
     if (blockedWrites.has(`${request.method()} ${request.url()}`)) return;
@@ -534,9 +535,13 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
   }
 
   const remaining = observationWindowMs - (Date.now() - startedAt);
-  if (remaining > 0) await page.waitForTimeout(remaining);
+  if (remaining > 0) {
+    await page.waitForTimeout(remaining).catch((error: unknown) => {
+      problems.push(`The page closed during the 10-second observation window: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
   if (navigations.filter((time) => time - startedAt <= observationWindowMs).length > 2) {
-    problems.push(`Main document navigated ${navigations.length} times within 10 seconds.`);
+    problems.push(`Main document requested ${navigations.length} top-level navigations within 10 seconds.`);
   }
   if (errors.length) problems.push(`Uncaught JavaScript errors: ${[...new Set(errors)].join(' | ')}`);
   if (failedRequests.length) problems.push(`Failed same-origin requests: ${[...new Set(failedRequests)].join(' | ')}`);
@@ -547,12 +552,12 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
     const screenshotPath = resolve(outputDir, 'screenshots', safeName);
     mkdirSync(resolve(outputDir, 'screenshots'), { recursive: true });
     try {
-      await page.screenshot({ path: screenshotPath, fullPage: true, timeout: 5_000 });
+      await page.screenshot({ path: screenshotPath, timeout: 5_000 });
       screenshot = relative(appRoot, screenshotPath).replace(/\\/g, '/');
     } catch {}
   }
 
-  await context.close();
+  await context.close().catch(() => undefined);
   return {
     path: route.path,
     url: route.url,
@@ -583,7 +588,22 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
     const worker = async () => {
       while (next < routes.length) {
         const index = next++;
-        const result = await checkTool(browser, routes[index], index);
+        const route = routes[index];
+        let result: ToolResult;
+        try {
+          result = await checkTool(browser, route, index);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          result = {
+            path: route.path,
+            url: route.url,
+            kind: 'route',
+            status: 'failed',
+            error: `The smoke runner could not open or observe this route: ${message}`,
+            subApp: route.subApp,
+            functional: { kind: 'route', status: 'failed', error: message },
+          };
+        }
         results.push(result);
         const passing = results.filter((item) => item.status === 'passed').length;
         const failing = results.filter((item) => item.status === 'failed').length;
