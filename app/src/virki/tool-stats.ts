@@ -11,18 +11,19 @@ interface ToolPath {
 export const MOST_USED_LIMIT = 8;
 
 const curatedFallbackPaths = [
-  '/pdf-concat',
-  '/pdf-compressor',
+  '/pdf/merge-pdf',
+  '/pdf/compress-pdf',
   '/percentage-calculator',
-  '/pdf-to-markdown',
+  '/pdf/pdf-to-markdown',
   '/date-duration-calculator',
   '/currency-converter',
   '/lorem-ipsum-generator',
   '/image-compress',
   '/image-resizer',
   '/passphrase-generator',
+  '/pdf/split-pdf',
+  '/pdf/pdf-to-epub',
   '/pdf-extract',
-  '/pdf-to-epub',
   '/audio-converter',
   '/video-to-gif',
 ];

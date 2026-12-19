@@ -2,16 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { fetchMostUsedToolPaths, reportToolOpen, type PrivacySignals } from './tool-stats';
 
 const officePaths = [
-  '/pdf-concat',
-  '/pdf-compressor',
+  '/pdf/merge-pdf',
+  '/pdf/compress-pdf',
   '/percentage-calculator',
-  '/pdf-to-markdown',
+  '/pdf/pdf-to-markdown',
   '/date-duration-calculator',
   '/currency-converter',
   '/lorem-ipsum-generator',
   '/image-compress',
   '/image-resizer',
   '/passphrase-generator',
+  '/pdf/split-pdf',
+  '/pdf/pdf-to-epub',
+  '/pdf-extract',
+  '/audio-converter',
+  '/video-to-gif',
 ];
 const developerPaths = [
   '/json-prettify',
@@ -37,10 +42,10 @@ describe('anonymous tool stats transport', () => {
     await expect(fetchMostUsedToolPaths(visibleTools, fetcher, {})).resolves.toEqual([
       '/image-compress',
       '/json-prettify',
-      '/pdf-concat',
-      '/pdf-compressor',
+      '/pdf/merge-pdf',
+      '/pdf/compress-pdf',
       '/percentage-calculator',
-      '/pdf-to-markdown',
+      '/pdf/pdf-to-markdown',
       '/date-duration-calculator',
       '/currency-converter',
     ]);
@@ -55,10 +60,10 @@ describe('anonymous tool stats transport', () => {
     const empty = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }));
 
     await expect(fetchMostUsedToolPaths(visibleTools, empty, {})).resolves.toEqual([
-      '/pdf-concat',
-      '/pdf-compressor',
+      '/pdf/merge-pdf',
+      '/pdf/compress-pdf',
       '/percentage-calculator',
-      '/pdf-to-markdown',
+      '/pdf/pdf-to-markdown',
       '/date-duration-calculator',
       '/currency-converter',
       '/lorem-ipsum-generator',
@@ -70,10 +75,10 @@ describe('anonymous tool stats transport', () => {
     const unavailable = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }, false));
 
     await expect(fetchMostUsedToolPaths(visibleTools, unavailable, {})).resolves.toEqual([
-      '/pdf-concat',
-      '/pdf-compressor',
+      '/pdf/merge-pdf',
+      '/pdf/compress-pdf',
       '/percentage-calculator',
-      '/pdf-to-markdown',
+      '/pdf/pdf-to-markdown',
       '/date-duration-calculator',
       '/currency-converter',
       '/lorem-ipsum-generator',
@@ -85,17 +90,17 @@ describe('anonymous tool stats transport', () => {
     const partial = vi.fn<typeof fetch>().mockResolvedValue(response({
       tools: [
         { toolId: '/uuid-generator', opens: 20 },
-        { toolId: '/pdf-concat', opens: 10 },
+        { toolId: '/pdf/merge-pdf', opens: 10 },
         { toolId: '/uuid-generator', opens: 5 },
       ],
     }));
 
     await expect(fetchMostUsedToolPaths(visibleTools, partial, {})).resolves.toEqual([
       '/uuid-generator',
-      '/pdf-concat',
-      '/pdf-compressor',
+      '/pdf/merge-pdf',
+      '/pdf/compress-pdf',
       '/percentage-calculator',
-      '/pdf-to-markdown',
+      '/pdf/pdf-to-markdown',
       '/date-duration-calculator',
       '/currency-converter',
       '/lorem-ipsum-generator',
@@ -104,12 +109,12 @@ describe('anonymous tool stats transport', () => {
 
   it('skips fallback paths missing from the catalog and fills from the next available office tools', async () => {
     const empty = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }));
-    const catalogWithoutFirstFallback = visibleTools.filter(({ path }) => path !== '/pdf-concat');
+    const catalogWithoutFirstFallback = visibleTools.filter(({ path }) => path !== '/pdf/merge-pdf');
 
     await expect(fetchMostUsedToolPaths(catalogWithoutFirstFallback, empty, {})).resolves.toEqual([
-      '/pdf-compressor',
+      '/pdf/compress-pdf',
       '/percentage-calculator',
-      '/pdf-to-markdown',
+      '/pdf/pdf-to-markdown',
       '/date-duration-calculator',
       '/currency-converter',
       '/lorem-ipsum-generator',
