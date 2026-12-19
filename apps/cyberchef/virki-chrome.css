@@ -244,6 +244,6 @@ body :not(.material-icons):not(code):not(pre) {
   }
 
   #controls-content {
-    flex-wrap: wrap;
+    flex-wrap: wrap !important;
   }
 }

@@ -267,6 +267,7 @@ try {
             topbarVisible: Boolean(topbar && topbar.top >= 0 && topbar.bottom <= window.innerHeight),
             noHorizontalOverflow: Boolean(content && content.scrollWidth <= content.clientWidth + 1),
             controlsFit: Boolean(controls && controls.scrollWidth <= controls.clientWidth + 1),
+            controlsFlexWrap: controls ? getComputedStyle(controls).flexWrap : null,
             verticalWorkspaceScroll: Boolean(content && workspace && content.scrollHeight > content.clientHeight),
             panesFit: paneWidths.every(({ width }) => width > 80 && width <= window.innerWidth + 1),
             bodyClass: document.body.className,
@@ -285,6 +286,7 @@ try {
           viewportLayout.topbarVisible
             && viewportLayout.noHorizontalOverflow
             && viewportLayout.controlsFit
+            && viewportLayout.controlsFlexWrap === 'wrap'
             && viewportLayout.verticalWorkspaceScroll
             && viewportLayout.panesFit,
           `CyberChef mobile should keep Virki chrome visible and all workspace panes accessible: ${JSON.stringify(viewportLayout)}`,
