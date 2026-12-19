@@ -63,11 +63,11 @@ describe('patchPreloadHelper', () => {
 });
 
 describe('slimFonts', () => {
-  it('drops cyrillic/greek/vietnamese faces and keeps only the woff2 source', () => {
+  it('keeps every referenced WOFF2 face and drops alternate font formats', () => {
     const css =
       '@font-face{font-family:A;src:url(a-cyrillic-400.woff2) format("woff2")}' +
       '/* latin */@font-face{font-family:A;src:url(a.woff2) format("woff2"),url(a.woff) format("woff"),url(a.ttf) format("truetype")}';
-    expect(slimFonts(css)).toBe('/* latin */@font-face{font-family:A;src:url(a.woff2) format("woff2")}');
+    expect(slimFonts(css)).toBe('@font-face{font-family:A;src:url(a-cyrillic-400.woff2) format("woff2")}/* latin */@font-face{font-family:A;src:url(a.woff2) format("woff2")}');
   });
 });
 

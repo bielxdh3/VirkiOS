@@ -160,15 +160,11 @@ export function patchPreloadHelper(code: string, file = 'chunk'): string {
   return code.slice(0, last.index) + 'if(false){' + code.slice(last.index + last[0].length);
 }
 
-// Keep only the woff2 source of each @font-face (every browser that can run the app reads it) and only the
-// latin / latin-ext subsets: cyrillic, greek and vietnamese are ~90% of the font weight and unused in pt-BR.
+// Keep every referenced woff2 subset so the size estimate matches the standalone CSS, and remove legacy formats.
 export function slimFonts(css: string): string {
   return css.replace(/@font-face\s*\{[^}]*\}/g, (block) => {
-    if (/(cyrillic|greek|vietnamese)/.test(block)) {
-      return '';
-    }
     const woff2 = block.match(/url\(\s*["']?([^)"']+\.woff2)["']?\s*\)\s*format\(["']woff2["']\)/);
-    return woff2 ? block.replace(/src:[^;}]*/, () => `src:url(${woff2[1]}) format("woff2")`) : block;
+    return woff2 ? block.replace(/src:[^;}]*/, () => `src:url(${woff2[1]}) format("woff2")`) : '';
   });
 }
 
@@ -317,12 +313,12 @@ class Packer {
         assetUrls.set(resolved.href, resolved);
       }
     }
-    const runtimeFiles = [...everything].filter((file) => {
+const runtimeFiles = [...everything].filter((file) => {
       if (isCss(file) || (isJs(file) && !workerFiles.has(file)) || assetUrls.has(new URL(file, this.root).href)) {
         return false;
       }
       // Alternate font formats are trimmed from CSS above, so do not fetch or embed their unused files.
-      if (/\.(?:woff2?|ttf|otf)$/i.test(file) && !assetUrls.has(new URL(file, this.root).href)) {
+      if (/\.(?:woff|ttf|otf)$/i.test(file) && !assetUrls.has(new URL(file, this.root).href)) {
         return false;
       }
       return true;

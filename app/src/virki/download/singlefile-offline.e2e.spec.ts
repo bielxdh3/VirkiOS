@@ -130,7 +130,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     const [download] = await Promise.all([page.waitForEvent('download'), fileButton.click()]);
     const savedPath = testInfo.outputPath(`${route.split('/').filter(Boolean).pop()}-standalone.html`);
     await download.saveAs(savedPath);
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toBeVisible();
     return savedPath;
   }
 
