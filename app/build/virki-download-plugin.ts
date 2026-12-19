@@ -210,14 +210,30 @@ function normalizedModuleId(id: string): string {
   return id.replaceAll('\\', '/').split('?')[0];
 }
 
-function moduleChunk(bundle: Bundle, moduleId: string): string | undefined {
-  const target = normalizedModuleId(moduleId);
-  return Object.entries(bundle).find(([file, entry]) =>
-    entry.type === 'chunk' && (
-      normalizedModuleId(entry.facadeModuleId ?? '').endsWith(target)
-      || Object.keys(entry.modules ?? {}).some((id) => normalizedModuleId(id).endsWith(target))
-    ),
-  )?.[0];
+function moduleChunkResolver(bundle: Bundle): (moduleId: string) => string | undefined {
+  const chunksByModule = new Map<string, string>();
+  const addModule = (id: string, file: string) => {
+    const normalized = normalizedModuleId(id);
+    if (!normalized) return;
+    if (!chunksByModule.has(normalized)) chunksByModule.set(normalized, file);
+
+    // getModuleInfo() and bundle.modules normally use the same absolute ID. Index path
+    // suffixes too, preserving the old endsWith lookup if their checkout roots differ.
+    for (let slash = normalized.indexOf('/'); slash !== -1; slash = normalized.indexOf('/', slash + 1)) {
+      const suffix = normalized.slice(slash);
+      if (!chunksByModule.has(suffix)) chunksByModule.set(suffix, file);
+      const suffixWithoutSlash = suffix.slice(1);
+      if (!chunksByModule.has(suffixWithoutSlash)) chunksByModule.set(suffixWithoutSlash, file);
+    }
+  };
+
+  for (const [file, entry] of Object.entries(bundle)) {
+    if (entry.type !== 'chunk') continue;
+    if (entry.facadeModuleId) addModule(entry.facadeModuleId, file);
+    for (const id of Object.keys(entry.modules ?? {})) addModule(id, file);
+  }
+
+  return moduleId => chunksByModule.get(normalizedModuleId(moduleId));
 }
 
 function toolModuleGraph(
@@ -277,6 +293,7 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         if (entry.type === 'chunk' && entry.facadeModuleId) byFacade.set(entry.facadeModuleId.replaceAll('\\', '/'), file);
       }
       const facadeFor = (srcPath: string) => [...byFacade].find(([id]) => normalizedModuleId(id).endsWith(srcPath))?.[1];
+      const chunkForModule = moduleChunkResolver(bundle);
       const engineUrls = engineAssetUrls();
 
       const tools: DownloadManifest['tools'] = {};
@@ -284,10 +301,10 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         const getModuleInfo = typeof this.getModuleInfo === 'function' ? (id: string) => this.getModuleInfo(id) : () => null;
         const graph = toolModuleGraph(getModuleInfo, [toolSource.sourceId, ...(toolSource.pageSource ? [toolSource.pageSource] : [])]);
         const chunkFiles = new Set<string>();
-        const sourceChunk = facadeFor(toolSource.facade) ?? moduleChunk(bundle, toolSource.sourceId);
+        const sourceChunk = facadeFor(toolSource.facade) ?? chunkForModule(toolSource.sourceId);
         if (sourceChunk) chunkFiles.add(sourceChunk);
         for (const id of graph.ids) {
-          const file = moduleChunk(bundle, id);
+          const file = chunkForModule(id);
           if (file) chunkFiles.add(file);
         }
         if (!chunkFiles.size) {

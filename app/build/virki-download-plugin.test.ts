@@ -157,6 +157,51 @@ describe('virkiDownloadManifest final output', () => {
     }
   });
 
+  it('indexes chunk modules once while resolving tool module graphs', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-module-index-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const indexFile = moduleId(join(toolsDir, 'image-compress', 'index.ts'));
+      const serviceFile = moduleId(join(toolsDir, 'image-compress', 'service.ts'));
+      const graphFiles = Array.from({ length: 32 }, (_, index) =>
+        moduleId(join(toolsDir, 'image-compress', `module-${index}.ts`)),
+      );
+      const indexChunk = bundle['assets/index.js'];
+      const modules = { ...(indexChunk.modules ?? {}), ...Object.fromEntries(graphFiles.map(file => [file, {}])) };
+      let moduleKeyEnumerations = 0;
+      indexChunk.modules = new Proxy(modules, {
+        ownKeys(target) {
+          moduleKeyEnumerations += 1;
+          return Reflect.ownKeys(target);
+        },
+      });
+
+      const context = pluginContext(toolsDir);
+      const getModuleInfo = context.getModuleInfo;
+      context.getModuleInfo = (id: string) => {
+        const normalized = moduleId(id);
+        if (normalized === indexFile) {
+          return { code: 'tool entry', importedIds: [serviceFile], dynamicallyImportedIds: [] };
+        }
+        if (normalized === serviceFile) {
+          return { code: 'tool service', importedIds: graphFiles, dynamicallyImportedIds: [] };
+        }
+        if (graphFiles.includes(normalized)) {
+          return { code: `module ${normalized}`, importedIds: [], dynamicallyImportedIds: [] };
+        }
+        return getModuleInfo(id);
+      };
+
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call(context as never, { dir: outputDir } as never, bundle as never);
+
+      expect(moduleKeyEnumerations).toBe(1);
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('leaves Docker-only engines un-packable with a specific runtime asset reason', () => {
     const root = mkdtempSync(join(tmpdir(), 'virki-download-engine-'));
     try {
