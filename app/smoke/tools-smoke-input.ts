@@ -1,11 +1,12 @@
 const JSON_SAMPLE = '{"value":"virki","count":2}';
-const JWT_SAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ2aXJraSIsImlhdCI6MTUxNjIzOTAyMn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+const JWT_SAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
 
 export function smokeInputValue(path: string, hint: string, inputType = 'text', index = 0): string {
   const route = path.toLowerCase();
   const field = hint.toLowerCase();
   const context = `${route} ${field}`;
 
+  if (/jwt-parser/.test(route) && /secret|signing key/.test(field)) return 'your-256-bit-secret';
   if (inputType === 'password' || /password|secret|passphrase/.test(field)) return 'Virki-smoke-secret-42!';
   if (inputType === 'email' || /email address/.test(field)) return 'smoke@example.test';
   if (inputType === 'url' || /\burl\b|website address/.test(field)) return 'https://example.test/';

@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { smokeInputValue } from './tools-smoke-input';
 
@@ -22,5 +23,12 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/gtin-validator', 'Product code')).toBe('4006381333931');
     expect(smokeInputValue('/jwt-parser', 'JWT to decode')).toContain('.');
     expect(smokeInputValue('/ansible-vault-crypt-decrypt', 'Encryption password')).toBe('Virki-smoke-secret-42!');
+  });
+
+  it('pairs the JWT parser sample with its verification secret', () => {
+    const [header, payload, signature] = smokeInputValue('/jwt-parser', 'JWT to decode').split('.');
+    const secret = smokeInputValue('/jwt-parser', 'Secret or public key');
+
+    expect(createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url')).toBe(signature);
   });
 });
