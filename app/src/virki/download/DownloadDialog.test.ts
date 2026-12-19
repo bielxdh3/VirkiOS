@@ -115,8 +115,9 @@ describe('DownloadDialog', () => {
   });
 
   it('provides the friendly file error in Portuguese and English', () => {
-    expect(pt.virkiDownload.errors.buildFailed).toBe('Não foi possível preparar o arquivo. Verifique sua conexão e tente novamente.');
-    expect(en.virkiDownload.errors.buildFailed).toBe('Could not prepare the file. Check your connection and try again.');
+    const errorText = (locale: unknown) => (locale as { virkiDownload: { errors: { buildFailed: string } } }).virkiDownload.errors.buildFailed;
+    expect(errorText(pt)).toBe('Não foi possível preparar o arquivo. Verifique sua conexão e tente novamente.');
+    expect(errorText(en)).toBe('Could not prepare the file. Check your connection and try again.');
   });
 
   it('says how many tools stay out of the file', async () => {

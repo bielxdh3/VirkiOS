@@ -95,6 +95,10 @@ const code: Record<string, string> = {
   'assets/shared.css': '.shared{color:green}',
   'assets/f.woff2': 'FONTDATA',
   'assets/f.ttf': 'TTFDATA',
+  'assets/worker-tool.js': 'new Worker(new URL("inline.worker.mjs", import.meta.url), { type: "module" });',
+  'assets/inline.worker.mjs': 'self.postMessage("worker ready");',
+  'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
+  'assets/sample.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
 };
 
 const manifest = {
@@ -104,7 +108,9 @@ const manifest = {
     '/b': { files: ['assets/b-1.js'], bytes: 1, packable: true },
     '/s1': { files: ['assets/s1-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
-    '/wasm': { files: ['assets/w.wasm'], bytes: 1, packable: false, reason: 'Usa WebAssembly (.wasm) carregado por URL.' },
+    '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
+    '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
+    '/server': { files: [], bytes: 1, packable: false, reason: 'This tool needs a server service.' },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
 };
@@ -119,7 +125,7 @@ function installFetch(overrides: Record<string, () => Response> = {}) {
       return new Response(JSON.stringify(manifest));
     }
     if (file in code) {
-      const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'font/woff2';
+      const type = /\.m?js$/i.test(file) ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.wasm') ? 'application/wasm' : 'font/woff2';
       return new Response(code[file], { headers: { 'content-type': type } });
     }
     return new Response('<html>spa</html>', { headers: { 'content-type': 'text/html' } });
@@ -140,6 +146,25 @@ const bytesOf = (blob: Blob) =>
 const textOf = async (blob: Blob) => strFromU8(await bytesOf(blob));
 const decodeModule = (dataUrl: string) => atob(dataUrl.split(',')[1]);
 const importMapOf = (html: string) => JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)![1]).imports as Record<string, string>;
+
+function runAssetBootstrap(html: string) {
+  const script = html.match(/<script data-virki-assets>([\s\S]*?)<\/script>/)?.[1];
+  if (!script) throw new Error('standalone asset bootstrap is missing');
+  const blobs: Blob[] = [];
+  class CapturedURL extends URL {
+    static createObjectURL(blob: Blob) {
+      blobs.push(blob);
+      return `blob:asset-${blobs.length - 1}`;
+    }
+  }
+  class FakeWorker {
+    constructor(public url: string | URL, public options?: WorkerOptions) {}
+  }
+  const fetch = vi.fn(async (url: string) => new Response(url));
+  const window = { Worker: FakeWorker, fetch };
+  runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, atob, location: { href: 'file:///downloads/tool.html' }, Request });
+  return { blobs, fetch, window };
+}
 
 describe('packTool', () => {
   it('builds one html with core, tool, locale, css and the standalone route', async () => {
@@ -184,8 +209,32 @@ describe('packTool', () => {
 
   it('throws the manifest reason for a tool that cannot be a file, before fetching any file', async () => {
     const fetchMock = installFetch();
-    await expect(packTool('/wasm', vi.fn())).rejects.toThrow('Usa WebAssembly (.wasm) carregado por URL.');
+    await expect(packTool('/server', vi.fn())).rejects.toThrow('This tool needs a server service.');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a module worker from a Blob URL when the HTML is opened from disk', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/worker', vi.fn()));
+    const { blobs, window } = runAssetBootstrap(html);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => { url: string | URL; options?: WorkerOptions };
+    const worker = new WorkerConstructor(new URL('inline.worker.mjs', 'file:///virki-standalone/assets/worker-tool.js'), { type: 'module' });
+
+    expect(worker.url).toBe('blob:asset-0');
+    expect(worker.options).toEqual({ type: 'module' });
+    expect(blobs[0].type).toBe('text/javascript');
+    expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
+  });
+
+  it('embeds WASM bytes and redirects file URL fetches to application/wasm Blob URLs', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/wasm', vi.fn()));
+    const { blobs, fetch, window } = runAssetBootstrap(html);
+    await window.fetch('file:///virki-standalone/assets/sample.wasm');
+
+    expect(blobs[0].type).toBe('application/wasm');
+    expect(Array.from(new Uint8Array(await blobs[0].arrayBuffer()))).toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
+    expect(fetch).toHaveBeenCalledWith('blob:asset-0', undefined);
   });
 
   it('throws for a tool missing from the manifest', async () => {
@@ -317,6 +366,6 @@ describe('packMany', () => {
 
   it('names zip entries by tool and rejects an unpackable tool with its reason', async () => {
     installFetch();
-    await expect(packMany(['/a', '/wasm'], vi.fn())).rejects.toThrow('Usa WebAssembly (.wasm) carregado por URL.');
+    await expect(packMany(['/a', '/server'], vi.fn())).rejects.toThrow('This tool needs a server service.');
   });
 });
