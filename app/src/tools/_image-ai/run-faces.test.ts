@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FaceBox } from './face-box';
 import type { Pixels } from './pixels';
 import { runWithFaces } from './run-faces';
 
-const { detectFaces } = vi.hoisted(() => ({ detectFaces: vi.fn() }));
+const { detectFaces } = vi.hoisted(() => ({ detectFaces: vi.fn<(pixels: Pixels) => Promise<FaceBox[]>>() }));
 
 vi.mock('./faces', () => ({ detectFaces }));
 vi.mock('./raster', () => ({
