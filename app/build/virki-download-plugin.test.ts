@@ -131,11 +131,13 @@ describe('virkiDownloadManifest final output', () => {
       const pdfIndex = moduleId(join(toolsDir, 'pdf-to-epub', 'index.ts'));
       const templateModule = moduleId(resolve(toolsDir, '../virki/templates/TemplateArquivos.vue'));
       const pdfWorkerModule = moduleId(join(toolsDir, 'pdf-to-epub', 'pdf.worker.mjs'));
+      const ocrModule = moduleId(join(toolsDir, 'ocr-image', 'ocr-image.vue'));
+      const toolsIndexModule = moduleId(join(toolsDir, 'index.ts'));
 
-      // Rolldown can co-locate dynamic imports from several routes in a shared chunk.
-      // This OCR route is not reachable from the selected tool's module graph.
+      // The shared template reaches the global registry, whose eager glob includes sibling tool modules.
       template.dynamicImports = ['assets/ocr-image.js', 'assets/pdf.worker-pdf-to-epub.mjs'];
       bundle['assets/ocr-image.js'] = chunk('const data="assets/eng.traineddata.gz";', {
+        modules: { [ocrModule]: {} },
         viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/eng.traineddata.gz']) },
       });
       bundle['assets/pdf.worker-pdf-to-epub.mjs'] = chunk('self.onmessage=()=>{}', { modules: { [pdfWorkerModule]: {} } });
@@ -152,10 +154,16 @@ describe('virkiDownloadManifest final output', () => {
           return { code: 'pdf tool', importedIds: [], dynamicallyImportedIds: [pdfWorkerModule] };
         }
         if (normalized === templateModule) {
-          return { code: 'shared template', importedIds: [], dynamicallyImportedIds: [] };
+          return { code: 'shared template', importedIds: [], dynamicallyImportedIds: [toolsIndexModule] };
         }
         if (normalized === pdfWorkerModule) {
           return { code: 'pdf worker', importedIds: [], dynamicallyImportedIds: [] };
+        }
+        if (normalized === toolsIndexModule) {
+          return { code: 'global tools registry', importedIds: [ocrModule], dynamicallyImportedIds: [] };
+        }
+        if (normalized === ocrModule) {
+          return { code: 'sibling OCR tool', importedIds: [], dynamicallyImportedIds: [] };
         }
         return getModuleInfo(id);
       };

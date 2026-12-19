@@ -1,4 +1,4 @@
-import { isAbsolute, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { STANDALONE_LOCALE } from '../src/virki/download/standalone';
 
@@ -245,6 +245,7 @@ function toolModuleGraph(
   getModuleInfo: (id: string) => ModuleInfoForDownload | null,
   roots: string[],
   toolsDir: string,
+  toolDir: string,
 ): { ids: string[]; codes: string[]; implementationCodes: string[] } {
   const ids = new Set<string>();
   const codes = new Set<string>();
@@ -253,6 +254,16 @@ function toolModuleGraph(
   const seenImplementationIds = new Set<string>();
   const moduleInfoCache = new Map<string, ModuleInfoForDownload | null>();
   const normalizedToolsDir = toolsDir.replaceAll('\\', '/').replace(/\/$/, '');
+  const normalizedToolDir = toolDir.replaceAll('\\', '/').replace(/\/$/, '');
+  const isUnrelatedToolModule = (id: string) => {
+    const normalized = normalizedModuleId(id);
+    if (!normalized.startsWith(`${normalizedToolsDir}/`)) return false;
+    const pathWithinTools = normalized.slice(normalizedToolsDir.length + 1);
+    const firstSegment = pathWithinTools.split('/')[0];
+    if (pathWithinTools === 'index.ts' || pathWithinTools === 'tools.store.ts') return true;
+    if (!pathWithinTools.includes('/')) return false;
+    return !normalized.startsWith(`${normalizedToolDir}/`) && !firstSegment.startsWith('_');
+  };
   const pending = roots.map((id, index) => ({ id, implementation: index === 0 }));
   while (pending.length) {
     const next = pending.pop();
@@ -279,8 +290,10 @@ function toolModuleGraph(
     // The shared i18n plugin imports every tool locale. Standalone locale chunks are tracked
     // separately, so traversing its app-wide graph would pull unrelated routes into each tool.
     if (/\/plugins\/i18n\.plugin\.ts$/.test(normalizedModuleId(id))) continue;
-    pending.push(...(info.importedIds ?? []).map(id => ({ id, implementation: next.implementation })));
-    pending.push(...(info.dynamicallyImportedIds ?? []).map(id => ({ id, implementation: next.implementation })));
+    // A shared page or helper can reach the global tools registry; sibling tool modules are not part of this closure.
+    const allowedImports = (ids: string[]) => ids.filter(id => !isUnrelatedToolModule(id));
+    pending.push(...allowedImports(info.importedIds ?? []).map(id => ({ id, implementation: next.implementation })));
+    pending.push(...allowedImports(info.dynamicallyImportedIds ?? []).map(id => ({ id, implementation: next.implementation })));
   }
   return { ids: [...ids], codes: [...codes], implementationCodes: [...implementationCodes] };
 }
@@ -327,7 +340,12 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       const tools: DownloadManifest['tools'] = {};
       for (const [path, toolSource] of readToolSources(toolsDir)) {
         const getModuleInfo = typeof this.getModuleInfo === 'function' ? (id: string) => this.getModuleInfo(id) : () => null;
-        const graph = toolModuleGraph(getModuleInfo, [toolSource.sourceId, ...(toolSource.pageSource ? [toolSource.pageSource] : [])], sourceToolsDir);
+        const graph = toolModuleGraph(
+          getModuleInfo,
+          [toolSource.sourceId, ...(toolSource.pageSource ? [toolSource.pageSource] : [])],
+          sourceToolsDir,
+          dirname(toolSource.sourceId),
+        );
         const chunkFiles = new Set<string>();
         const sourceChunk = facadeFor(toolSource.facade) ?? chunkForModule(toolSource.sourceId);
         if (sourceChunk) chunkFiles.add(sourceChunk);
