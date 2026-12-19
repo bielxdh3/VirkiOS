@@ -33,6 +33,7 @@ test('CyberChef patch inserts Virki navigation, attribution, and license links',
     assert.match(html, /id="content-wrapper">CyberChef tools/);
     const css = readFileSync(new URL('./virki-chrome.css', import.meta.url), 'utf8');
     assert.match(css, /@media \(max-width: 640px\)[\s\S]*grid-template-areas:[\s\S]*"back title"[\s\S]*"links links"/);
+    assert.match(css, /#controls-content\s*\{[^}]*flex-wrap:\s*wrap !important;/);
     assert.match(css, /#content-wrapper\s*\{[^}]*position:\s*relative !important;[^}]*flex:\s*1 1 0;/);
     assert.match(css, /#workspace-wrapper\s*\{[^}]*top:\s*0 !important;/);
   }

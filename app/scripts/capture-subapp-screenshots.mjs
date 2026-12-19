@@ -41,6 +41,44 @@ try {
       assert.equal(response?.status(), 200, `${tool.path} should return HTTP 200`);
       if (tool.name === 'whisper') {
         assert.equal(await page.evaluate(() => document.characterSet), 'UTF-8', 'Whisper should be served as UTF-8 in Chromium');
+        const modelPicker = page.locator('[data-vk-file-picker="model"]');
+        const audioPicker = page.locator('[data-vk-file-picker="audio"]');
+        for (const [picker, accessibleName] of [
+          [modelPicker, 'Escolher arquivo de modelo'],
+          [audioPicker, 'Escolher arquivo de áudio'],
+        ]) {
+          const text = (await picker.innerText()).replace(/\s+/g, ' ');
+          assert.match(text, /Nenhum arquivo selecionado/);
+          assert.doesNotMatch(text, /\bChoose File\b|\bNo file chosen\b/i);
+          const input = picker.locator('input[type="file"]');
+          assert.equal(await input.getAttribute('aria-label'), accessibleName);
+          assert.equal(
+            await input.evaluate((element) => {
+              element.focus();
+              return document.activeElement === element;
+            }),
+            true,
+            `${accessibleName} should remain keyboard-focusable`,
+          );
+        }
+        assert.match(await modelPicker.innerText(), /Escolher arquivo de modelo/);
+        assert.match(await audioPicker.innerText(), /Escolher arquivo de áudio/);
+        if (size.name === 'desktop-1280x800') {
+          await page.evaluate(() => {
+            window.loadFile = () => {};
+            window.loadAudio = () => {};
+          });
+          for (const [picker, filename, mimeType] of [
+            [modelPicker, 'modelo-teste.bin', 'application/octet-stream'],
+            [audioPicker, 'audio-teste.wav', 'audio/wav'],
+          ]) {
+            const input = picker.locator('input[type="file"]');
+            await input.setInputFiles({ name: filename, mimeType, buffer: Buffer.from('fixture') });
+            assert.equal(await picker.locator('.vk-file-picker-name').innerText(), filename);
+            await input.setInputFiles([]);
+            assert.equal(await picker.locator('.vk-file-picker-name').innerText(), 'Nenhum arquivo selecionado');
+          }
+        }
       }
 
       if (tool.expectedPath) {
@@ -94,6 +132,24 @@ try {
           assert.equal(await page.locator('#search').getAttribute('placeholder'), 'Pesquisar...');
           assert.equal(await page.locator('#search').getAttribute('aria-label'), 'Pesquisar operações');
           assert.match(await page.locator('#auto-bake-label').innerText(), /Processamento automático/);
+          if (size.name === 'desktop-1280x800') {
+            const controlsLayout = await page.evaluate(() => {
+              const controls = document.getElementById('controls-content');
+              const recipe = document.getElementById('recipe');
+              const autoBake = document.getElementById('auto-bake-label');
+              const recipeBounds = recipe?.getBoundingClientRect();
+              const autoBakeBounds = autoBake?.getBoundingClientRect();
+              return {
+                flexWrap: controls ? getComputedStyle(controls).flexWrap : null,
+                controlsFit: Boolean(controls && controls.scrollWidth <= controls.clientWidth + 1),
+                autoBakeFits: Boolean(recipeBounds && autoBakeBounds && autoBakeBounds.right <= recipeBounds.right + 1),
+              };
+            });
+            assert.ok(
+              controlsLayout.flexWrap === 'wrap' && controlsLayout.controlsFit && controlsLayout.autoBakeFits,
+              `CyberChef desktop controls should stay within the resizable recipe pane: ${JSON.stringify(controlsLayout)}`,
+            );
+          }
           await page.waitForFunction(() =>
             document.querySelector('#input-text .cm-status-bar')?.textContent?.includes('Bytes brutos')
               && document.querySelector('#output-text .cm-status-bar')?.textContent?.includes('Bytes brutos'),
@@ -176,6 +232,42 @@ try {
               !document.body.classList.contains('output-maximised')
                 && document.getElementById('maximise-output')?.getAttribute('aria-label') === 'Maximizar painel de saída'
                 && document.getElementById('maximise-output')?.getAttribute('data-original-title') === 'Maximise output pane',
+            undefined,
+            { timeout: 10_000 });
+
+            const operationCases = [
+              ['Regular expression', 'Expressão regular'],
+              ['Entropy', 'Entropia'],
+              ['URL Decode', 'Decodificar URL'],
+            ];
+            const operationSearch = page.locator('#search');
+            for (const [english, portuguese] of operationCases) {
+              await operationSearch.fill(english);
+              await operationSearch.press('Enter');
+              await page.waitForFunction(({ operation, label }) =>
+                [...document.querySelectorAll('#search-results li.operation')].some((element) =>
+                  element.getAttribute('data-vk-operation') === operation
+                    && element.querySelector('.vk-op-label')?.textContent.trim() === label,
+                ),
+              { operation: english, label: portuguese },
+              { timeout: 10_000 });
+            }
+
+            await operationSearch.fill('URL Decode');
+            await operationSearch.press('Enter');
+            const urlDecode = page.locator('#search-results li.operation[data-vk-operation="URL Decode"]');
+            await urlDecode.waitFor({ state: 'visible', timeout: 10_000 });
+            await urlDecode.dblclick();
+            await page.waitForFunction(() => {
+              const operation = document.querySelector('#rec-list .op-title');
+              return operation?.getAttribute('data-vk-operation') === 'URL Decode'
+                && operation.textContent.trim() === 'Decodificar URL';
+            }, undefined, { timeout: 10_000 });
+            const inputEditor = page.locator('#input-text .cm-content');
+            await inputEditor.fill('https%3A%2F%2Fexample.com');
+            await page.getByRole('button', { name: 'Processar receita', exact: true }).click();
+            await page.waitForFunction(() =>
+              document.querySelector('#output-text .cm-content')?.textContent.includes('https://example.com'),
             undefined,
             { timeout: 10_000 });
           }
@@ -301,6 +393,34 @@ try {
       console.log(`Captured ${screenshotPath}`);
       await context.close();
     }
+  }
+
+  const fallbackContext = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+    locale: 'pt-BR',
+  });
+  try {
+    const fallbackPage = await fallbackContext.newPage();
+    const response = await fallbackPage.goto(`${baseUrl}/omni/image-generic/editor`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60_000,
+    });
+    assert.equal(response?.status(), 200, 'OmniTools direct entry should return HTTP 200');
+    assert.equal(
+      await fallbackPage.evaluate(() => localStorage.getItem('locale')),
+      null,
+      'OmniTools should exercise browser-language detection without a portal locale key',
+    );
+    await fallbackPage.getByText('Carregue uma imagem para editar', { exact: true }).waitFor({ state: 'visible', timeout: 60_000 });
+    const fallbackText = (await fallbackPage.locator('body').innerText()).replace(/\s+/g, ' ');
+    assert.match(fallbackText, /Voltar ao Virki/);
+    assert.match(fallbackText, /Usar esta ferramenta/);
+    assert.doesNotMatch(fallbackText, /\bOnline tool\b|\bUse This Tool\b|\bUpload Image to Edit\b/i);
+    assert.equal(await fallbackPage.evaluate(() => localStorage.getItem('lang')), 'pt');
+  }
+  finally {
+    await fallbackContext.close();
   }
 }
 finally {

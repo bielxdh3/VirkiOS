@@ -31,12 +31,14 @@ The transcription results will be displayed in the text area below.<br><br>
 <li>Firefox cannot load files larger than 256 MB - use Chrome instead</li>
 </ul>
 <b>More examples:</b><a href="bench.wasm/">bench</a><hr>
-<div id="model">Whisper models: <span id="model-whisper-status"></span><br><br>Quantized models:<br><br></div>
+<div id="model">Whisper models: <span id="model-whisper-status"></span><br><br>
+<input type="file" id="whisper-file" name="file" onchange="loadFile(event, 'whisper.bin')" />
+Quantized models:<br><br></div>
 <div id="input">Input:
 <input type="radio" id="file" name="input" value="file" checked="checked" onchange="changeInput('file')" /> <label for="file">File</label>
 <input type="radio" id="mic" name="input" value="mic" onchange="changeInput('mic')" /> <label for="mic">Microphone</label>
 </div>
-<div id="input_file">Audio file: <input type="file" id="file-input" name="file" /></div>
+<div id="input_file">Audio file: <input type="file" id="file" name="file" onchange="loadAudio(event)" /></div>
 <div id="input_mic">Microphone:
 <button id="start" onclick="startRecording()">Start</button>
 <button id="stop" onclick="stopRecording()" disabled>Stop</button>
@@ -65,6 +67,12 @@ The transcription results will be displayed in the text area below.<br><br>
     assert.doesNotMatch(html, /whisper\.cpp : WASM example|More examples:|cell-version|Source Code/);
     assert.match(html, /id="language"/);
     assert.match(html, /onProcess\(false\)/);
+    assert.match(html, /data-vk-file-picker="model"[\s\S]*?data-vk-en="Choose model file" data-vk-pt="Escolher arquivo de modelo"/);
+    assert.match(html, /data-vk-file-picker="audio"[\s\S]*?data-vk-en="Choose audio file" data-vk-pt="Escolher arquivo de áudio"/);
+    assert.match(html, /data-vk-en="No file chosen" data-vk-pt="Nenhum arquivo selecionado"/);
+    assert.match(html, /id="whisper-audio-file"/);
+    assert.match(html, /id="file-mode"/);
+    assert.equal((html.match(/id="file"/g) ?? []).length, 0, 'file chooser and input mode IDs should not collide');
     for (const [english, portuguese] of [
       ['Start', 'Iniciar'],
       ['Stop', 'Parar'],
@@ -89,6 +97,8 @@ The transcription results will be displayed in the text area below.<br><br>
     const css = readFileSync(path.join(site, 'virki-chrome.css'), 'utf8');
     assert.ok(css.includes('.vk-subapp-topbar'));
     assert.match(css, /grid-template-areas:[\s\S]*?"back title"[\s\S]*?"links links"/);
+    assert.match(css, /\.vk-file-picker\s+input\[type="file"\][\s\S]*?opacity:\s*0/);
+    assert.match(css, /\.vk-file-picker\s+input\[type="file"\]:focus-visible\s*\+/);
     const chrome = readFileSync(path.join(site, 'virki-chrome.js'), 'utf8');
     assert.ok(chrome.includes('locale'));
     for (const locale of ['pt', 'en']) {
