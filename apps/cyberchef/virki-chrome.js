@@ -125,8 +125,7 @@
     for (const selector of [
       '#operations > .title',
       '#recipe > .title',
-      '#input',
-      '#output',
+      '#IO',
       '#step',
       '#bake > span',
       '#auto-bake-label',

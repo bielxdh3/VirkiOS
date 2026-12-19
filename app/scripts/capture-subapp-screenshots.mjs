@@ -94,6 +94,9 @@ try {
           assert.equal(await page.locator('#search').getAttribute('placeholder'), 'Pesquisar...');
           assert.equal(await page.locator('#search').getAttribute('aria-label'), 'Pesquisar operações');
           assert.match(await page.locator('#auto-bake-label').innerText(), /Processamento automático/);
+          const workspaceText = await page.locator('#IO').innerText();
+          assert.match(workspaceText, /Bytes brutos/);
+          assert.doesNotMatch(workspaceText, /\bRaw Bytes\b/);
           for (const accessibleName of [
             'Abrir arquivo como entrada',
             'Salvar receita',
