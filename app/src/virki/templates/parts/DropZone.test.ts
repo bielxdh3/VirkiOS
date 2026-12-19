@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToasts, useToasts } from '../../kit/toasts';
 import DropZone from './DropZone.vue';
 import { i18nPlugin, setup } from './test-utils';
@@ -10,6 +10,33 @@ const accept = { mime: ['application/pdf'], ext: ['.pdf'], magic: [new Uint8Arra
 
 const mountIt = (props: Record<string, unknown> = {}) =>
   mount(DropZone, { props: { accept, ...props }, attachTo: document.body, global: { plugins: [i18nPlugin()] } });
+
+const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+const stubClipboard = (clipboard: unknown) => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+const restoreClipboard = () => {
+  if (originalClipboard) {
+    Object.defineProperty(navigator, 'clipboard', originalClipboard);
+  }
+  else {
+    Reflect.deleteProperty(navigator, 'clipboard');
+  }
+};
+
+const pasteOn = async (el: Element, payload: { files?: File[]; items?: File[]; text?: string } = {}) => {
+  const items = (payload.items ?? []).map(file => ({ kind: 'file', type: file.type, getAsFile: () => file }));
+  const event = new Event('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      files: payload.files ?? [],
+      items,
+      types: [...((payload.files?.length || items.length) ? ['Files'] : []), ...(payload.text ? ['text/plain'] : [])],
+      getData: (type: string) => type === 'text/plain' ? payload.text ?? '' : '',
+    },
+  });
+  el.dispatchEvent(event);
+  await flushPromises();
+  return event;
+};
 
 const dropOn = async (el: Element, files: File[]) => {
   const event = new Event('drop', { bubbles: true, cancelable: true }) as Event & { dataTransfer: unknown };
@@ -22,8 +49,12 @@ const dropOn = async (el: Element, files: File[]) => {
 beforeEach(() => {
   setup();
   resetToasts();
+  stubClipboard(undefined);
 });
-afterEach(() => resetToasts());
+afterEach(() => {
+  resetToasts();
+  restoreClipboard();
+});
 
 describe('DropZone', () => {
   it('emits the accepted files from the input and clears it', async () => {
@@ -82,6 +113,117 @@ describe('DropZone', () => {
     await dropOn(w.get('button').element, [pdf('um.pdf'), pdf('dois.pdf')]);
     expect(((w.emitted('files') ?? [[[]]])[0][0] as File[]).length).toBe(1);
     expect(useToasts().toasts.value.some((t) => t.label.includes('1'))).toBe(true);
+    w.unmount();
+  });
+
+  it('accepts files pasted on a page with one dropzone', async () => {
+    const w = mountIt();
+    const event = await pasteOn(document.body, { files: [pdf()] });
+    expect(w.emitted('files')?.[0]).toEqual([[expect.any(File)]]);
+    expect(event.defaultPrevented).toBe(true);
+    expect(useToasts().toasts.value[0].label.toLowerCase()).toContain('clipboard');
+    w.unmount();
+  });
+
+  it('accepts an image exposed as a clipboard item', async () => {
+    const image = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'image.png', { type: 'image/png' });
+    const w = mountIt({ accept: { mime: ['image/*'], ext: ['.png'] } });
+    await pasteOn(document.body, { items: [image] });
+    expect((w.emitted('files')?.[0]?.[0] as File[] | undefined)?.map(file => file.name)).toEqual(['image.png']);
+    w.unmount();
+  });
+
+  it('reads an image from the clipboard button', async () => {
+    const blob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
+    const read = vi.fn().mockResolvedValue([{ types: ['image/png'], getType: vi.fn().mockResolvedValue(blob) }]);
+    stubClipboard({ read });
+    const w = mountIt({ accept: { mime: ['image/*'], ext: ['.png'] } });
+    await flushPromises();
+    await w.get('[data-test="clipboard-paste"]').trigger('click');
+    await flushPromises();
+    const pasted = (w.emitted('files')?.[0]?.[0] as File[] | undefined)?.[0];
+    expect(read).toHaveBeenCalledOnce();
+    expect(pasted).toBeInstanceOf(File);
+    expect(pasted.type).toBe('image/png');
+    expect(w.find('[aria-live="polite"]').text().toLowerCase()).toContain('clipboard');
+    w.unmount();
+  });
+
+  it('turns pasted text into a file when the tool accepts text', async () => {
+    const w = mountIt({ accept: { mime: ['text/plain'], ext: ['.txt'] } });
+    await pasteOn(document.body, { text: 'clipboard text' });
+    const sent = (w.emitted('files')?.[0]?.[0] as File[] | undefined)?.[0];
+    expect(sent.name).toBe('pasted.txt');
+    expect(sent.size).toBe(14);
+    w.unmount();
+  });
+
+  it('keeps both pasted files and compatible text from a mixed clipboard', async () => {
+    const w = mountIt({ accept: { mime: ['application/pdf', 'text/plain'], ext: ['.pdf', '.txt'] } });
+    await pasteOn(document.body, { files: [pdf()], text: 'notes' });
+    expect((w.emitted('files')?.[0]?.[0] as File[] | undefined)?.map(file => file.name)).toEqual(['a.pdf', 'pasted.txt']);
+    w.unmount();
+  });
+
+  it('rejects a pasted file that does not match the tool type', async () => {
+    const w = mountIt();
+    await pasteOn(document.body, { files: [new File(['image'], 'foto.png', { type: 'image/png' })] });
+    expect(w.emitted('files')).toBeUndefined();
+    expect(useToasts().toasts.value[0].label).toContain('foto.png');
+    w.unmount();
+  });
+
+  it('leaves paste events in text fields to the browser', async () => {
+    const w = mountIt();
+    const field = document.createElement('textarea');
+    document.body.append(field);
+    const event = await pasteOn(field, { files: [pdf()], text: 'typed text' });
+    expect(event.defaultPrevented).toBe(false);
+    expect(w.emitted('files')).toBeUndefined();
+    field.remove();
+    w.unmount();
+  });
+
+  it('reports when the clipboard button finds no supported content', async () => {
+    stubClipboard({ readText: vi.fn().mockResolvedValue('') });
+    const w = mountIt({ accept: { mime: ['text/plain'], ext: ['.txt'] } });
+    await flushPromises();
+    const button = w.find('[data-test="clipboard-paste"]');
+    expect(button.exists()).toBe(true);
+    await button.trigger('click');
+    await flushPromises();
+    expect(w.emitted('files')).toBeUndefined();
+    expect(useToasts().toasts.value[0].label.toLowerCase()).toContain('clipboard');
+    w.unmount();
+  });
+
+  it('falls back to readText when clipboard read permission is denied', async () => {
+    const readText = vi.fn().mockResolvedValue('clipboard text');
+    stubClipboard({ read: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')), readText });
+    const w = mountIt({ accept: { mime: ['text/plain'], ext: ['.txt'] } });
+    await flushPromises();
+    const button = w.find('[data-test="clipboard-paste"]');
+    expect(button.exists()).toBe(true);
+    await button.trigger('click');
+    await flushPromises();
+    const sent = (w.emitted('files')?.[0]?.[0] as File[] | undefined)?.[0];
+    expect(sent).toBeInstanceOf(File);
+    expect(readText).toHaveBeenCalledOnce();
+    expect(sent.name).toBe('pasted.txt');
+    w.unmount();
+  });
+
+  it('shows the clipboard button when supported and hides it when unavailable', async () => {
+    stubClipboard({ readText: vi.fn() });
+    const supported = mountIt();
+    await flushPromises();
+    expect(supported.find('[data-test="clipboard-paste"]').exists()).toBe(true);
+    supported.unmount();
+
+    stubClipboard(undefined);
+    const w = mountIt();
+    await flushPromises();
+    expect(w.find('[data-test="clipboard-paste"]').exists()).toBe(false);
     w.unmount();
   });
 });

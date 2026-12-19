@@ -15419,6 +15419,13 @@ vkParts:
   drop:
     prompt: Drag files here or
     choose: choose files
+    paste: Paste
+    readingClipboard: Reading clipboard…
+    zoneLabel: File drop area. Drop a file here or choose an action.
+    pastedOne: "Pasted from clipboard: {name}"
+    pastedMany: "{n} files pasted from clipboard"
+    clipboardEmpty: The clipboard has no supported content.
+    clipboardError: The browser could not read the clipboard. Press Ctrl+V instead.
     wrongOne: "\"{name}\" is not an accepted type here and was skipped."
     wrongMany: "{n} files are not an accepted type here and were skipped."
     bigOne: "\"{name}\" is too big for this tool and was skipped."
