@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 export default defineConfig({
   testDir: './smoke',
-  testMatch: '**/*.spec.ts',
+  testMatch: '**/*.pw.ts',
   timeout: 90 * 60 * 1000,
   expect: { timeout: 10_000 },
   forbidOnly: true,

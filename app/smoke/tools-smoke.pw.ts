@@ -1,13 +1,36 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { basename, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 type CatalogRoute = {
   url: string;
   path: string;
   subApp?: string;
 };
+
+type CatalogDiscovery = {
+  routes: CatalogRoute[];
+  source: 'live' | 'repository';
+  warning?: string;
+};
+
+type SubAppMenu = {
+  prefix: string;
+  showcase?: boolean;
+  tools: { path: string; category?: string; replaces?: string }[];
+};
+
+type ToolFilters = {
+  excludeCategoryFilterRegex?: string;
+  includeCategoryFilterRegex?: string;
+  excludeToolsFilterRegex?: string;
+  includeToolsFilterRegex?: string;
+};
+
+type RepositoryTool = { path: string; category?: string };
+
+class CatalogAccessDenied extends Error {}
 
 type FunctionalResult = {
   kind: string;
@@ -33,6 +56,8 @@ const base = new URL(baseUrl);
 const outputDir = resolve(appRoot, process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke');
 const fixtures = resolve(outputDir, 'fixtures');
 const sameOrigin = base.origin;
+const sourceTools = resolve(appRoot, 'src/tools');
+const publicDir = resolve(appRoot, 'public');
 const observationWindowMs = 10_000;
 const actionPattern = /generate|create|convert|calculate|run|process|start|apply|encode|decode|translate|format|compress|merge|split|search|check|transcribe|rotate|resize|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
 const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
@@ -60,6 +85,68 @@ function addRoute(routes: Map<string, CatalogRoute>, url: string, subApp?: strin
   });
 }
 
+function subAppMenus(): { name: string; menu: SubAppMenu }[] {
+  return readdirSync(sourceSubApps)
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => ({
+      name: basename(name, '.json'),
+      menu: JSON.parse(readFileSync(resolve(sourceSubApps, name), 'utf8')) as SubAppMenu,
+    }));
+}
+
+function readOptionalJson<T>(path: string, fallback: T): T {
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : fallback;
+}
+
+function filterAllows(path: string, category: string, filters: ToolFilters): boolean {
+  const matches = (pattern: string | undefined, value: string) => Boolean(pattern && new RegExp(pattern, 'i').test(value));
+  if (matches(filters.includeToolsFilterRegex, path) || matches(filters.includeCategoryFilterRegex, category)) {
+    return true;
+  }
+  return !matches(filters.excludeToolsFilterRegex, path) && !matches(filters.excludeCategoryFilterRegex, category);
+}
+
+function stringProperty(source: string, property: 'path' | 'id' | 'category'): string | undefined {
+  return source.match(new RegExp(`^\\s*${property}\\s*:\\s*(['\"])([^'\"]+)\\1`, 'm'))?.[2];
+}
+
+function repositoryCatalogRoutes(): CatalogRoute[] {
+  const routes = new Map<string, CatalogRoute>();
+  const menus = subAppMenus();
+  const replacedPaths = new Set(menus.flatMap(({ menu }) => menu.tools.map((tool) => tool.replaces).filter((path): path is string => Boolean(path))));
+  const filters = readOptionalJson<ToolFilters>(resolve(publicDir, 'tools-filter.json'), {});
+  const settings = readOptionalJson<{ offline?: boolean }>(resolve(publicDir, 'tools-settings.json'), {});
+
+  for (const directory of readdirSync(sourceTools, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+    const indexPath = resolve(sourceTools, directory.name, 'index.ts');
+    if (!existsSync(indexPath)) continue;
+    const source = readFileSync(indexPath, 'utf8');
+    const path = stringProperty(source, 'path') ?? (stringProperty(source, 'id') ? `/${stringProperty(source, 'id')}` : undefined);
+    if (!path) throw new Error(`Could not derive the catalog route from ${indexPath}.`);
+    const category = stringProperty(source, 'category') ?? 'Development';
+    const requiresInternet = /defineNetTool\s*\(|\brequiresInternet\s*:\s*true\b/.test(source);
+    if (replacedPaths.has(path) || (settings.offline && requiresInternet) || !filterAllows(path, category, filters)) continue;
+    addRoute(routes, absoluteToolUrl(path));
+  }
+
+  for (const { name, menu } of menus) {
+    for (const tool of menu.tools) {
+      if (menu.showcase || filterAllows(tool.path, tool.category ?? 'Development', filters)) {
+        addRoute(routes, absoluteToolUrl(tool.path), name);
+      }
+    }
+  }
+
+  const externalTools = readOptionalJson<RepositoryTool[]>(resolve(publicDir, 'external-tools.json'), []);
+  for (const tool of externalTools) {
+    if (filterAllows(tool.path, tool.category ?? 'Development', filters)) {
+      addRoute(routes, absoluteToolUrl(tool.path));
+    }
+  }
+
+  return [...routes.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
+
 async function makeReadOnly(context: BrowserContext, blockedWrites: Set<string>) {
   await context.addInitScript(() => {
     try {
@@ -79,7 +166,7 @@ async function makeReadOnly(context: BrowserContext, blockedWrites: Set<string>)
   });
 }
 
-async function discoverCatalog(browser: Browser): Promise<CatalogRoute[]> {
+async function discoverLiveCatalog(browser: Browser): Promise<CatalogRoute[]> {
   const routes = new Map<string, CatalogRoute>();
   const blockedWrites = new Set<string>();
   const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
@@ -88,6 +175,9 @@ async function discoverCatalog(browser: Browser): Promise<CatalogRoute[]> {
 
   try {
     const response = await page.goto(base.toString(), { waitUntil: 'domcontentloaded', timeout: 20_000 });
+    if (response?.status() === 403) {
+      throw new CatalogAccessDenied('The live catalog homepage returned HTTP 403.');
+    }
     if (!response || response.status() >= 400) {
       throw new Error(`Catalog home returned ${response?.status() ?? 'no response'}`);
     }
@@ -104,6 +194,9 @@ async function discoverCatalog(browser: Browser): Promise<CatalogRoute[]> {
 
     for (const categoryUrl of [...new Set(categoryLinks)]) {
       const categoryResponse = await page.goto(categoryUrl, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+      if (categoryResponse?.status() === 403) {
+        throw new CatalogAccessDenied(`The live catalog category returned HTTP 403: ${categoryUrl}`);
+      }
       if (!categoryResponse || categoryResponse.status() >= 400) {
         throw new Error(`Catalog category ${categoryUrl} returned ${categoryResponse?.status() ?? 'no response'}`);
       }
@@ -121,18 +214,39 @@ async function discoverCatalog(browser: Browser): Promise<CatalogRoute[]> {
 
   // The live category pages contain all menu tools. Include showcase sub-app routes
   // as well; they are deliberately absent from the category menu.
-  for (const file of readdirSync(sourceSubApps).filter((name) => name.endsWith('.json'))) {
-    const menu = JSON.parse(readFileSync(resolve(sourceSubApps, file), 'utf8')) as {
-      prefix: string;
-      tools: { path: string }[];
-    };
-    const appName = basename(file, '.json');
+  for (const { name: appName, menu } of subAppMenus()) {
     for (const tool of menu.tools) {
       addRoute(routes, absoluteToolUrl(tool.path), appName);
     }
   }
 
   return [...routes.values()].sort((a, b) => a.path.localeCompare(b.path));
+}
+
+async function discoverCatalog(browser: Browser): Promise<CatalogDiscovery> {
+  try {
+    return { routes: await discoverLiveCatalog(browser), source: 'live' };
+  } catch (error) {
+    if (!(error instanceof CatalogAccessDenied)) throw error;
+    const routes = repositoryCatalogRoutes();
+    if (routes.length === 0) {
+      throw new Error(`${error.message} The repository catalog contained no routes.`);
+    }
+    return {
+      routes,
+      source: 'repository',
+      warning: `${error.message} Testing ${routes.length} routes from the repository catalog.`,
+    };
+  }
+}
+
+function isCloudflareInsightsUrl(value: string): boolean {
+  try {
+    const hostname = new URL(value).hostname.toLowerCase();
+    return hostname === 'cloudflareinsights.com' || hostname.endsWith('.cloudflareinsights.com');
+  } catch {
+    return false;
+  }
 }
 
 async function outputSnapshot(page: Page): Promise<string> {
@@ -384,7 +498,7 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
   page.on('requestfailed', (request) => {
     if (blockedWrites.has(`${request.method()} ${request.url()}`)) return;
     try {
-      if (new URL(request.url()).origin === sameOrigin && !request.url().includes('cloudflareinsights.com')) {
+      if (new URL(request.url()).origin === sameOrigin && !isCloudflareInsightsUrl(request.url())) {
         failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'request failed'}`);
       }
     } catch {}
@@ -395,7 +509,7 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
         const header = response.headers()['x-virki-sub-app'];
         if (header) subAppHeader = header;
       }
-      if (response.status() >= 400 && new URL(response.url()).origin === sameOrigin && !response.url().includes('cloudflareinsights.com')) {
+      if (response.status() >= 400 && new URL(response.url()).origin === sameOrigin && !isCloudflareInsightsUrl(response.url())) {
         failedRequests.push(`${response.status()} ${response.url()}`);
       }
     } catch {}
@@ -463,7 +577,12 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number): 
   };
 }
 
-function markdownReport(results: ToolResult[], discoveryError?: string): string {
+function markdownReport(
+  results: ToolResult[],
+  discoveryError?: string,
+  catalogSource: CatalogDiscovery['source'] | 'unavailable' = 'live',
+  discoveryWarning?: string,
+): string {
   const passed = results.filter((result) => result.status === 'passed').length;
   const failed = results.filter((result) => result.status === 'failed').length;
   const skipped = results.filter((result) => result.functional.status === 'skipped').length;
@@ -471,6 +590,7 @@ function markdownReport(results: ToolResult[], discoveryError?: string): string 
     '# VirkiOS tool smoke report',
     '',
     `- Base URL: ${baseUrl}`,
+    `- Catalog source: ${catalogSource}`,
     `- Tested: ${results.length}`,
     `- Passing: ${passed}`,
     `- Failing: ${failed}`,
@@ -478,6 +598,7 @@ function markdownReport(results: ToolResult[], discoveryError?: string): string 
     '',
   ];
   if (discoveryError) lines.push('## Catalog discovery failure', '', discoveryError, '');
+  if (discoveryWarning) lines.push('## Catalog discovery note', '', discoveryWarning, '');
   const failures = results.filter((result) => result.status === 'failed');
   lines.push('## Failures', '');
   if (failures.length === 0) {
@@ -497,20 +618,29 @@ function markdownReport(results: ToolResult[], discoveryError?: string): string 
   return lines.join('\n');
 }
 
-test('discovers and smoke-tests every tool in the live catalog', async ({ browser }, testInfo) => {
+test('discovers and smoke-tests every tool in the catalog', async ({ browser }, testInfo) => {
   mkdirSync(outputDir, { recursive: true });
   const startedAt = new Date().toISOString();
   const results: ToolResult[] = [];
   let discoveryError: string | undefined;
+  let discoveryWarning: string | undefined;
+  let catalogSource: CatalogDiscovery['source'] | 'unavailable' = 'live';
 
   try {
-    const routes = await discoverCatalog(browser);
-    if (routes.length === 0) throw new Error('The live catalog returned no tool routes.');
+    const discovery = await discoverCatalog(browser);
+    const routes = discovery.routes;
+    catalogSource = discovery.source;
+    discoveryWarning = discovery.warning;
+    if (routes.length === 0) throw new Error('The catalog returned no tool routes.');
     let next = 0;
     const worker = async () => {
       while (next < routes.length) {
         const index = next++;
-        results.push(await checkTool(browser, routes[index], index));
+        const result = await checkTool(browser, routes[index], index);
+        results.push(result);
+        const passing = results.filter((item) => item.status === 'passed').length;
+        const failing = results.filter((item) => item.status === 'failed').length;
+        console.log(`[tools-smoke] tested=${results.length}/${routes.length} passing=${passing} failing=${failing} last=${result.path}:${result.status}`);
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, routes.length) }, worker));
@@ -529,6 +659,8 @@ test('discovers and smoke-tests every tool in the live catalog', async ({ browse
   results.sort((a, b) => a.path.localeCompare(b.path));
   const report = {
     baseUrl,
+    catalogSource,
+    discoveryWarning,
     startedAt,
     finishedAt: new Date().toISOString(),
     tested: results.length,
@@ -541,7 +673,7 @@ test('discovers and smoke-tests every tool in the live catalog', async ({ browse
   const jsonPath = resolve(outputDir, 'tool-smoke.json');
   const markdownPath = resolve(outputDir, 'tool-smoke.md');
   writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
-  writeFileSync(markdownPath, markdownReport(results, discoveryError));
+  writeFileSync(markdownPath, markdownReport(results, discoveryError, catalogSource, discoveryWarning));
   await testInfo.attach('tool-smoke.json', { path: jsonPath, contentType: 'application/json' });
   await testInfo.attach('tool-smoke.md', { path: markdownPath, contentType: 'text/markdown' });
 

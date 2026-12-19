@@ -19,3 +19,5 @@ docker compose -p virki-tools-smoke -f docker-compose.yml -f docker-compose.tool
 ```
 
 For another target, set `BASE_URL` to its absolute URL on the `docker run` command. The browser context blocks all non-GET/HEAD requests, uses a fresh context per tool, and runs at most four tool pages concurrently.
+
+If the target homepage returns HTTP 403, the suite derives routes from the checked-in tool and sub-app catalogs and tests those URLs directly. The report records which catalog source it used.
