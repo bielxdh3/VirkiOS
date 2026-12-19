@@ -14,11 +14,30 @@ test('CyberChef patch inserts Virki navigation, attribution, and license links',
   const source = path.join(root, 'source');
   const htmlDir = path.join(source, 'src', 'web', 'html');
   mkdirSync(htmlDir, { recursive: true });
+  const webDir = path.join(source, 'src', 'web');
+  const waitersDir = path.join(webDir, 'waiters');
+  mkdirSync(waitersDir, { recursive: true });
   writeFileSync(path.join(htmlDir, 'index.html'), `<!doctype html>
 <html><head><title>CyberChef</title>
 <link rel="icon" type="image/ico" href="<%- require('../static/images/favicon.ico') %>" />
 </head><body><div id="banner" class="row">CyberChef navigation</div>
 <div tabindex="0" id="content-wrapper">CyberChef tools</div></body></html>`);
+  writeFileSync(path.join(webDir, 'HTMLOperation.mjs'), [
+    'html += ">" + this.name;',
+    'let html = `<div class="op-title">${Utils.escapeHtml(this.name)}</div>`;',
+  ].join('\n'));
+  writeFileSync(path.join(waitersDir, 'OperationsWaiter.mjs'), [
+    'this.manager.recipe.addOperation(ops[selected].innerHTML);',
+    'const li = e.target;',
+    'this.manager.recipe.addOperation(li.textContent);',
+    'const favouritesList = Array.from(favs, e => e.childNodes[0].textContent);',
+  ].join('\n'));
+  writeFileSync(path.join(waitersDir, 'RecipeWaiter.mjs'), [
+    'dragEl.querySelector(".op-title").textContent',
+    'dataTransfer.setData("Text", dragEl.textContent);',
+    'operations[i].querySelector(".op-title").textContent',
+    'const opName = el.textContent;',
+  ].join('\n'));
 
   try {
     const result = spawnSync(process.execPath, [patch, source, path.dirname(patch)], { encoding: 'utf8' });
@@ -31,6 +50,14 @@ test('CyberChef patch inserts Virki navigation, attribution, and license links',
     assert.match(html, /href="\/cyberchef\/LICENSE\.txt"/);
     assert.match(html, /href="\.\/virki-chrome\.css"/);
     assert.match(html, /id="content-wrapper">CyberChef tools/);
+    const operationHtml = readFileSync(path.join(webDir, 'HTMLOperation.mjs'), 'utf8');
+    assert.match(operationHtml, /data-vk-operation="\$\{Utils\.escapeHtml\(this\.name\)\}"/);
+    assert.match(operationHtml, /class="vk-op-label"/);
+    const operationsWaiter = readFileSync(path.join(waitersDir, 'OperationsWaiter.mjs'), 'utf8');
+    assert.match(operationsWaiter, /dataset\.vkOperation \|\| ops\[selected\]\.innerHTML/);
+    assert.match(operationsWaiter, /dataset\.vkOperation \|\| li\.textContent/);
+    const recipeWaiter = readFileSync(path.join(waitersDir, 'RecipeWaiter.mjs'), 'utf8');
+    assert.match(recipeWaiter, /dataset\.vkOperation \|\| el\.textContent/);
     const css = readFileSync(new URL('./virki-chrome.css', import.meta.url), 'utf8');
     assert.match(css, /@media \(max-width: 640px\)[\s\S]*grid-template-areas:[\s\S]*"back title"[\s\S]*"links links"/);
     assert.match(css, /#controls-content\s*\{[^}]*flex-wrap:\s*wrap !important;/);

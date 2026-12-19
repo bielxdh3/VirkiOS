@@ -3,17 +3,29 @@ import { useTranslation } from 'react-i18next';
 import { tools } from '../tools';
 import './VirkiHeader.css';
 
-const getPortalLanguage = () => {
+const normalizeLanguage = (value: string | null | undefined): 'pt' | 'en' | null => {
+  const normalized = (value || '').toLowerCase();
+  if (normalized.startsWith('pt')) return 'pt';
+  if (normalized.startsWith('en')) return 'en';
+  return null;
+};
+
+const getPortalLanguage = (resolvedLanguage?: string, language?: string): 'pt' | 'en' => {
   try {
-    return (localStorage.getItem('locale') || '').toLowerCase().startsWith('pt') ? 'pt' : 'en';
+    const portalLanguage = normalizeLanguage(localStorage.getItem('locale'));
+    if (portalLanguage) return portalLanguage;
   } catch {
-    return navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+    // Keep browser-language detection when local storage is unavailable.
   }
+  return normalizeLanguage(resolvedLanguage)
+    || normalizeLanguage(language)
+    || normalizeLanguage(navigator.language)
+    || 'en';
 };
 
 export default function VirkiHeader() {
   const { i18n } = useTranslation();
-  const [language] = useState(getPortalLanguage);
+  const language = getPortalLanguage(i18n.resolvedLanguage, i18n.language);
   const portuguese = language === 'pt';
   const [toolName, setToolName] = useState(portuguese ? 'Ferramenta online' : 'Online tool');
 

@@ -69,6 +69,10 @@ body :not(.material-icons):not(code):not(pre) {
   top: 66px !important;
 }
 
+#controls-content {
+  flex-wrap: wrap !important;
+}
+
 .vk-subapp-topbar {
   box-sizing: border-box;
   position: relative;
@@ -243,7 +247,4 @@ body :not(.material-icons):not(code):not(pre) {
     flex: 0 0 50%;
   }
 
-  #controls-content {
-    flex-wrap: wrap !important;
-  }
 }

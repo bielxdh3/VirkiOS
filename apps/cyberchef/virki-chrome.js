@@ -99,12 +99,25 @@
     ['#switch', 'Substituir entrada pela saída'],
     ['#magic', 'Detecção automática'],
   ]);
+  const OPERATION_TRANSLATIONS = new Map([
+    ['Regular expression', 'Expressão regular'],
+    ['Entropy', 'Entropia'],
+    ['URL Decode', 'Decodificar URL'],
+  ]);
   const PANE_LABELS = new Map([
     ['#operations', 'Operações'],
     ['#recipe', 'Receita'],
     ['#input', 'Entrada'],
     ['#output', 'Saída'],
   ]);
+  const updateOperationLabels = () => {
+    document.querySelectorAll('[data-vk-operation]').forEach((element) => {
+      const translated = OPERATION_TRANSLATIONS.get(element.getAttribute('data-vk-operation'));
+      if (!translated) return;
+      const label = element.querySelector('.vk-op-label') || element;
+      if (label.textContent.trim() !== translated) label.textContent = translated;
+    });
+  };
   const translateText = (root) => {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node = walker.nextNode();
@@ -132,6 +145,7 @@
   };
   const updateWorkspace = () => {
     if (locale !== 'pt') return;
+    updateOperationLabels();
     for (const selector of [
       '#operations > .title',
       '#recipe > .title',

@@ -16,7 +16,19 @@
   document.querySelectorAll('[data-vk-en][data-vk-pt]').forEach((element) => {
     const text = element.getAttribute(`data-vk-${language}`);
     if (text) element.textContent = text;
-    if (element.matches('a,button')) element.setAttribute('aria-label', text);
+    if (element.matches('a,button,input[type="file"]')) element.setAttribute('aria-label', text);
+  });
+  document.querySelectorAll('[data-vk-file-picker]').forEach((picker) => {
+    const input = picker.querySelector('input[type="file"]');
+    const filename = picker.querySelector('.vk-file-picker-name');
+    if (!input || !filename) return;
+    const emptyLabel = filename.getAttribute(`data-vk-${language}`) || filename.textContent;
+    const updateFilename = () => {
+      const selectedName = input.files?.[0]?.name || emptyLabel;
+      if (filename.textContent !== selectedName) filename.textContent = selectedName;
+    };
+    updateFilename();
+    input.addEventListener('change', updateFilename);
   });
   document.querySelectorAll('[data-vk-locale]').forEach((element) => {
     const blockLocale = element.getAttribute('data-vk-locale');

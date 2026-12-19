@@ -107,7 +107,12 @@ for (const [english, portuguese] of [
 html = replaceExactlyOnce(
   html,
   '<label for="file">File</label>',
-  '<label for="file" data-vk-en="File" data-vk-pt="Arquivo">File</label>',
+  '<label for="file-mode" data-vk-en="File" data-vk-pt="Arquivo">File</label>',
+);
+html = replaceExactlyOnce(
+  html,
+  '<input type="radio" id="file" name="input" value="file" checked="checked" onchange="changeInput(\'file\')" />',
+  '<input type="radio" id="file-mode" name="input" value="file" checked="checked" onchange="changeInput(\'file\')" />',
 );
 html = replaceExactlyOnce(
   html,
@@ -122,6 +127,24 @@ for (const [source, replacement] of [
 ]) {
   html = replaceExactlyOnce(html, source, replacement);
 }
+html = replaceExactlyOnce(
+  html,
+  '<input type="file" id="whisper-file" name="file" onchange="loadFile(event, \'whisper.bin\')" />',
+  '<div class="vk-file-picker" data-vk-file-picker="model">\n'
+    + '  <input type="file" id="whisper-file" name="file" aria-label="Choose model file" data-vk-en="Choose model file" data-vk-pt="Escolher arquivo de modelo" onchange="loadFile(event, \'whisper.bin\')" />\n'
+    + '  <span class="vk-file-picker-button" data-vk-en="Choose model file" data-vk-pt="Escolher arquivo de modelo">Choose model file</span>\n'
+    + '  <span class="vk-file-picker-name" data-vk-en="No file chosen" data-vk-pt="Nenhum arquivo selecionado">No file chosen</span>\n'
+    + '</div>',
+);
+html = replaceExactlyOnce(
+  html,
+  '<input type="file" id="file" name="file" onchange="loadAudio(event)" />',
+  '<div class="vk-file-picker" data-vk-file-picker="audio">\n'
+    + '  <input type="file" id="whisper-audio-file" name="file" aria-label="Choose audio file" data-vk-en="Choose audio file" data-vk-pt="Escolher arquivo de áudio" onchange="loadAudio(event)" />\n'
+    + '  <span class="vk-file-picker-button" data-vk-en="Choose audio file" data-vk-pt="Escolher arquivo de áudio">Choose audio file</span>\n'
+    + '  <span class="vk-file-picker-name" data-vk-en="No file chosen" data-vk-pt="Nenhum arquivo selecionado">No file chosen</span>\n'
+    + '</div>',
+);
 
 const navbar = fs.readFileSync(path.join(patchRoot, 'virki-navbar.html'), 'utf8').trim();
 const stylesheet = '<link rel="stylesheet" href="/whisper/virki-chrome.css">';
