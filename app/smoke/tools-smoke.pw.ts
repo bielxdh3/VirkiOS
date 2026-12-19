@@ -9,6 +9,7 @@ import {
 } from './tools-smoke-report';
 import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
 import { smokeInputValue } from './tools-smoke-input';
+import { waitForDownload } from './tools-smoke-download';
 
 type CatalogRoute = {
   url: string;
@@ -413,7 +414,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       uploads.push({ input, fixture, multiple: await input.getAttribute('multiple') !== null });
     }
     const before = await outputSnapshot(page, false);
-    const downloadWaiters = [page.waitForEvent('download', { timeout: 10_000 })];
+    const downloadWaiters = [waitForDownload(page)];
     try {
       for (const upload of uploads) {
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
@@ -439,7 +440,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const afterUpload = await outputSnapshot(page, false);
       const action = await firstActionButton(root);
       if (action) {
-        downloadWaiters.push(page.waitForEvent('download', { timeout: 10_000 }));
+        downloadWaiters.push(waitForDownload(page));
         await action.click({ timeout: 3_000 });
       }
       const downloaded = await Promise.any(downloadWaiters).catch(() => undefined);
