@@ -122,7 +122,7 @@ describe('DropZone', () => {
     const event = await pasteOn(document.body, { files: [pdf()] });
     expect(w.emitted('files')?.[0]).toEqual([[expect.any(File)]]);
     expect(event.defaultPrevented).toBe(true);
-    expect(useToasts().toasts.value[0].label.toLowerCase()).toContain('clipboard');
+    expect(useToasts().toasts.value[0].label.toLowerCase()).toContain('transferência');
     w.unmount();
   });
 
@@ -147,7 +147,7 @@ describe('DropZone', () => {
     expect(read).toHaveBeenCalledOnce();
     expect(pasted).toBeInstanceOf(File);
     expect(pasted?.type).toBe('image/png');
-    expect(w.find('[aria-live="polite"]').text().toLowerCase()).toContain('clipboard');
+    expect(w.find('[aria-live="polite"]').text().toLowerCase()).toContain('transferência');
     w.unmount();
   });
 
@@ -195,7 +195,7 @@ describe('DropZone', () => {
     await button.trigger('click');
     await flushPromises();
     expect(w.emitted('files')).toBeUndefined();
-    expect(useToasts().toasts.value[0].label.toLowerCase()).toContain('clipboard');
+    expect(useToasts().toasts.value[0].label.toLowerCase()).toContain('transferência');
     w.unmount();
   });
 
