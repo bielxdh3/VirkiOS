@@ -189,9 +189,9 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
 
       const listed = new Set<string>([...core.files, ...Object.values(tools).flatMap((t) => t.files), ...Object.values(locales).flatMap((l) => l.files)]);
       const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales, sizes: fileSizes(bundle, listed) };
-      const missing = [...new Set([...listed, entryFile])].filter((file) => !existsSync(resolve(outputDir, file)));
-      if (missing.length) {
-        throw new Error(`virki:download-manifest: final Vite output is missing manifest file(s): ${missing.join(', ')}`);
+      const missingOutputFiles = [...new Set([...listed, entryFile])].filter((file) => !existsSync(resolve(outputDir, file)));
+      if (missingOutputFiles.length) {
+        throw new Error(`virki:download-manifest: final Vite output is missing manifest file(s): ${missingOutputFiles.join(', ')}`);
       }
       // Write after Rollup/Rolldown has flushed its final assets so this manifest cannot point at a stale bundle graph.
       writeFileSync(resolve(outputDir, 'virki-download.json'), JSON.stringify(manifest));
