@@ -88,6 +88,11 @@ try {
             await input.setInputFiles([]);
             assert.equal(await filenameLabel.textContent(), 'Nenhum arquivo selecionado');
           }
+          await modelPicker.locator('input[type="file"]').evaluate((input) => {
+            input.style.display = '';
+          });
+          await modelPicker.waitFor({ state: 'visible' });
+          assert.match(await modelPicker.innerText(), /Escolher arquivo de modelo/);
         }
       }
 
