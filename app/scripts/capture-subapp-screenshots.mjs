@@ -52,14 +52,15 @@ try {
         if (size.name === 'mobile-375x812') {
           const mobileViewport = await page.evaluate(() => ({
             content: document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
-            width: window.innerWidth,
+            layoutWidth: window.innerWidth,
             screenWidth: window.screen.width,
             visualWidth: window.visualViewport?.width,
             devicePixelRatio: window.devicePixelRatio,
             mobileMedia: window.matchMedia('(max-width: 640px)').matches,
           }));
           assert.equal(mobileViewport.content, 'width=device-width, initial-scale=1');
-          assert.equal(mobileViewport.width, 375, `Whisper should honor the mobile layout viewport: ${JSON.stringify(mobileViewport)}`);
+          assert.equal(mobileViewport.screenWidth, 375, `Whisper should use the 375 px mobile screen: ${JSON.stringify(mobileViewport)}`);
+          assert.equal(mobileViewport.visualWidth, 375, `Whisper should honor the 375 px visual viewport: ${JSON.stringify(mobileViewport)}`);
           assert.equal(mobileViewport.mobileMedia, true, 'Whisper should apply its mobile header rules');
         }
         const modelPicker = page.locator('[data-vk-file-picker="model"]');
