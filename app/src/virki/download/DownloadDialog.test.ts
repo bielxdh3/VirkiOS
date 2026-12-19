@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from 'vue';
-import { FileSizeLimitError, packTool } from './pack';
+import { FileSizeLimitError, packMany, packTool } from './pack';
 import buttonSource from './DownloadButton.vue?raw';
 import DownloadButton from './DownloadButton.vue';
 import DownloadDialog from './DownloadDialog.vue';
@@ -13,8 +13,8 @@ vi.mock('./pack', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./pack')>();
   return {
     ...actual,
-    packTool: vi.fn(actual.packTool),
-    packMany: vi.fn(actual.packMany),
+    packTool: vi.fn<typeof packTool>(actual.packTool),
+    packMany: vi.fn<typeof packMany>(actual.packMany),
   };
 });
 
