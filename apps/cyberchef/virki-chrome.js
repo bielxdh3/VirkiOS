@@ -32,6 +32,18 @@
     ['Encryption / Encoding', 'Criptografia / Codificação'],
     ['Public Key', 'Chave pública'],
     ['Arithmetic / Logic', 'Aritmética / Lógica'],
+    ['Networking', 'Redes'],
+    ['Language', 'Linguagem'],
+    ['Utils', 'Utilitários'],
+    ['Date / Time', 'Data / hora'],
+    ['Extractors', 'Extração'],
+    ['Compression', 'Compressão'],
+    ['Hashing', 'Funções de hash'],
+    ['Code tidy', 'Formatação de código'],
+    ['Forensics', 'Perícia digital'],
+    ['Multimedia', 'Multimídia'],
+    ['Other', 'Outros'],
+    ['Flow control', 'Controle de fluxo'],
     ['Raw Bytes', 'Bytes brutos'],
     ['Go to tab', 'Ir para a aba'],
     ['Find tab', 'Encontrar aba'],
@@ -51,6 +63,7 @@
     ['Include input', 'Incluir entrada'],
     ['Load your recipe from local storage by selecting its name from the drop-down', 'Carregue sua receita do armazenamento local selecionando o nome no menu suspenso'],
     ['Load your recipe by pasting it into this box', 'Carregue sua receita colando-a nesta caixa'],
+    ['Treat "+" as space', 'Tratar "+" como espaço'],
     ['Close', 'Fechar'],
     ['Options', 'Opções'],
   ]);
@@ -103,6 +116,9 @@
     ['Regular expression', 'Expressão regular'],
     ['Entropy', 'Entropia'],
     ['URL Decode', 'Decodificar URL'],
+    ['To Base64', 'Codificar para Base64'],
+    ['From Base64', 'Decodificar de Base64'],
+    ['To Hex', 'Converter para hexadecimal'],
   ]);
   const PANE_LABELS = new Map([
     ['#operations', 'Operações'],
@@ -155,6 +171,7 @@
       '#bake > span',
       '#auto-bake-label',
       '#categories',
+      '#rec-list',
     ]) {
       document.querySelectorAll(selector).forEach(translateText);
     }

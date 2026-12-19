@@ -169,6 +169,27 @@ try {
           assert.equal(await page.locator('#search').getAttribute('placeholder'), 'Pesquisar...');
           assert.equal(await page.locator('#search').getAttribute('aria-label'), 'Pesquisar operações');
           assert.match(await page.locator('#auto-bake-label').innerText(), /Processamento automático/);
+          await page.waitForFunction(() => {
+            const categories = document.querySelector('#categories')?.innerText || '';
+            return ['Redes', 'Data / hora', 'Outros'].every((label) => categories.includes(label));
+          }, undefined, { timeout: 30_000 });
+          const categoryText = await page.locator('#categories').innerText();
+          assert.doesNotMatch(categoryText, /\bNetworking\b|\bDate \/ Time\b|\bOther\b/);
+          if (size.name === 'mobile-375x812') {
+            for (const [operation, label] of [
+              ['To Base64', 'Codificar para Base64'],
+              ['From Base64', 'Decodificar de Base64'],
+              ['To Hex', 'Converter para hexadecimal'],
+            ]) {
+              await page.waitForFunction(({ operation, label }) =>
+                [...document.querySelectorAll('#search-results li.operation')].some((element) =>
+                  element.getAttribute('data-vk-operation') === operation
+                    && element.querySelector('.vk-op-label')?.textContent.trim() === label,
+                ),
+              { operation, label },
+              { timeout: 10_000 });
+            }
+          }
           if (size.name === 'desktop-1280x800') {
             const controlsLayout = await page.evaluate(() => {
               const controls = document.getElementById('controls-content');
@@ -276,6 +297,9 @@ try {
               ['Regular expression', 'Expressão regular'],
               ['Entropy', 'Entropia'],
               ['URL Decode', 'Decodificar URL'],
+              ['To Base64', 'Codificar para Base64'],
+              ['From Base64', 'Decodificar de Base64'],
+              ['To Hex', 'Converter para hexadecimal'],
             ];
             const operationSearch = page.locator('#search');
             for (const [english, portuguese] of operationCases) {
@@ -300,6 +324,10 @@ try {
               return operation?.getAttribute('data-vk-operation') === 'URL Decode'
                 && operation.textContent.trim() === 'Decodificar URL';
             }, undefined, { timeout: 10_000 });
+            await page.locator('#rec-list').getByText('Tratar "+" como espaço', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
+            const treatPlusAsSpace = page.getByLabel('Tratar "+" como espaço', { exact: true });
+            assert.equal(await treatPlusAsSpace.getAttribute('type'), 'checkbox');
+            assert.equal(await treatPlusAsSpace.isChecked(), true, 'localizing the option should preserve its default value');
             const inputEditor = page.locator('#input-text .cm-content');
             const encodedInput = 'https%3A%2F%2Fexample.com';
             await inputEditor.click();

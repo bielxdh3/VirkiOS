@@ -131,6 +131,40 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   const bakeText = makeElement('Bake!');
   const autoBake = makeElement('Auto Bake');
   const categories = makeElement('Favorites');
+  const categoryTextNodes = [
+    'Networking',
+    'Language',
+    'Utils',
+    'Date / Time',
+    'Extractors',
+    'Compression',
+    'Hashing',
+    'Code tidy',
+    'Forensics',
+    'Multimedia',
+    'Other',
+    'Flow control',
+  ].map((text) => makeTextNode(text));
+  categories.textNodes.push(...categoryTextNodes);
+  const urlDecodeOption = makeTextNode('Treat "+" as space');
+  const recipeList = makeElement();
+  recipeList.textNodes.push(urlDecodeOption);
+  const operationCases = [
+    ['Regular expression', 'Expressão regular'],
+    ['Entropy', 'Entropia'],
+    ['URL Decode', 'Decodificar URL'],
+    ['To Base64', 'Codificar para Base64'],
+    ['From Base64', 'Decodificar de Base64'],
+    ['To Hex', 'Converter para hexadecimal'],
+  ];
+  const operationElements = operationCases.map(([id]) => {
+    const label = { textContent: id };
+    return {
+      getAttribute(name) { return name === 'data-vk-operation' ? id : null; },
+      querySelector(selector) { return selector === '.vk-op-label' ? label : null; },
+      label,
+    };
+  });
   const io = makeElement();
   const search = makeElement('', { placeholder: 'Search...', 'aria-label': 'Search...' });
   const save = makeElement('', { title: 'Save recipe' });
@@ -189,6 +223,8 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
     ['#bake > span', [bakeText]],
     ['#auto-bake-label', [autoBake]],
     ['#categories', [categories]],
+    ['#rec-list', [recipeList]],
+    ['[data-vk-operation]', operationElements],
     ['#IO', [io]],
     ['#save-modal, #load-modal', [saveModal, loadModal]],
     ['#save-modal', [saveModal]],
@@ -240,6 +276,26 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   assert.equal(inputStatus.nodeValue, 'Bytes brutos');
   assert.equal(outputStatus.nodeValue, 'Bytes brutos');
   assert.equal(userInput.nodeValue, 'Raw Bytes');
+  assert.deepEqual(categoryTextNodes.map((node) => node.nodeValue), [
+    'Redes',
+    'Linguagem',
+    'Utilitários',
+    'Data / hora',
+    'Extração',
+    'Compressão',
+    'Funções de hash',
+    'Formatação de código',
+    'Perícia digital',
+    'Multimídia',
+    'Outros',
+    'Controle de fluxo',
+  ]);
+  assert.equal(urlDecodeOption.nodeValue, 'Tratar "+" como espaço');
+  for (const [id, translated] of operationCases) {
+    const operation = operationElements.find((element) => element.getAttribute('data-vk-operation') === id);
+    assert.equal(operation.getAttribute('data-vk-operation'), id, 'the canonical operation ID should remain unchanged');
+    assert.equal(operation.label.textContent, translated);
+  }
   assert.equal(search.getAttribute('placeholder'), 'Pesquisar...');
   assert.equal(search.getAttribute('aria-label'), 'Pesquisar operações');
   assert.equal(save.getAttribute('aria-label'), 'Salvar receita');
