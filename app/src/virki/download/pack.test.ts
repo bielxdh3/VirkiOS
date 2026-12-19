@@ -269,19 +269,21 @@ describe('packTool', () => {
     expect(revoked).toEqual(['blob:asset-0']);
   });
 
-  it('inlines a JavaScript asset imported with ?url for a classic worker', async () => {
+  it('resolves a JavaScript asset imported with ?url for a classic worker', async () => {
     installFetch();
     const html = await textOf(await packTool('/url-worker', vi.fn()));
     const imports = importMapOf(html);
     expect(imports).toHaveProperty('vk:url-worker-tool.js');
     const module = decodeModule(imports['vk:url-worker-tool.js']);
-    const dataUrl = module.match(/"(data:text\/javascript;base64,[^"]+)"/)?.[1];
-    expect(dataUrl).toBeDefined();
+    expect(module).toContain('window.__VIRKI_ASSETS__');
     expect(module).not.toContain('browser-image-compression.js');
 
     const { blobs, window } = runAssetBootstrap(html);
+    const assetUrls = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const dataUrl = assetUrls['file:///virki-standalone/assets/browser-image-compression.js'];
+    expect(dataUrl).toMatch(/^data:text\/javascript;base64,/);
     const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options?: WorkerOptions) => { url: string | URL };
-    const worker = new WorkerConstructor(dataUrl!);
+    const worker = new WorkerConstructor(dataUrl);
 
     expect(worker.url).toBe('blob:asset-0');
     expect(await blobs[0].text()).toBe(code['assets/browser-image-compression.js']);
