@@ -9,7 +9,13 @@ import {
 } from './tools-smoke-report';
 import { hasSmokePageLabel, isMainDocumentNavigationRequest } from './tools-smoke-navigation';
 import { smokeFileFixture, smokeInputValue } from './tools-smoke-input';
-import { closeSmokeContext, firstSuccessfulDownload, waitForDownload, withDeadline } from './tools-smoke-download';
+import {
+  closeSmokeContext,
+  firstSuccessfulDownload,
+  smokeContextCloseTimeoutMs,
+  waitForDownload,
+  withDeadline,
+} from './tools-smoke-download';
 import { isSmokeActionName } from './tools-smoke-action';
 import {
   hasChangedPeerValue,
@@ -666,7 +672,7 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number, o
       contextClose ??= Promise.resolve().then(() => context.close());
     });
   } finally {
-    await closeSmokeContext(() => contextClose ?? context.close(), 5_000, onContextCloseFailure);
+    await closeSmokeContext(() => contextClose ?? context.close(), smokeContextCloseTimeoutMs, onContextCloseFailure);
   }
 }
 

@@ -58,6 +58,11 @@ describe('withDeadline', () => {
 });
 
 describe('closeSmokeContext', () => {
+  it('allows bounded cleanup time for browser contexts under load', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.smokeContextCloseTimeoutMs).toBe(30_000);
+  });
+
   it('waits for the browser context close promise before returning', async () => {
     const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
     const closeSmokeContext = Reflect.get(smokeDownload ?? {}, 'closeSmokeContext') as

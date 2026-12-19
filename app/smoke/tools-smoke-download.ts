@@ -1,5 +1,7 @@
 import type { Download, Page } from '@playwright/test';
 
+export const smokeContextCloseTimeoutMs = 30_000;
+
 export function waitForDownload(page: Pick<Page, 'waitForEvent'>): Promise<Download | undefined> {
   return page.waitForEvent('download', { timeout: 10_000 }).catch(() => undefined);
 }
