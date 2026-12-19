@@ -32,7 +32,8 @@ function flattenStrings(node: unknown, prefix = '', out = new Map<string, string
 }
 
 const normalize = (value: string) => value.trim().replace(/\s+/g, ' ');
-const UNTRANSLATED_BRANDS = new Set(['Base64', 'JSON', 'PDF', 'UUID']);
+const UNTRANSLATED_BRANDS = new Set(['Base64', 'CyberChef', 'JSON', 'PDF', 'UUID']);
+const SUBAPP_PREFIXES = new Set(['/pdf/', '/cyberchef/', '/omni/', '/whisper/']);
 const enMessages = parse(read('en')) as Record<string, unknown>;
 const ptMessages = parse(read('pt')) as Record<string, unknown>;
 
@@ -44,9 +45,11 @@ const externalCatalogTools = readdirSync(join(__dirname, '../external-tools'))
   .flatMap((name) => {
     const catalog = JSON.parse(readFileSync(join(__dirname, '../external-tools', name), 'utf8')) as {
       showcase?: boolean;
+      prefix?: string;
       tools?: Array<{ name: string; description?: string; path: string; category: string }>;
     };
-    return catalog.showcase ? [] : (catalog.tools ?? []).map((tool) => ({ ...tool, catalog: name }));
+    const showcasedSubapp = catalog.showcase && SUBAPP_PREFIXES.has(catalog.prefix ?? '');
+    return catalog.showcase && !showcasedSubapp ? [] : (catalog.tools ?? []).map((tool) => ({ ...tool, catalog: name }));
   });
 
 const toolLocaleDirectories = readdirSync(join(__dirname, '../tools'), { withFileTypes: true })

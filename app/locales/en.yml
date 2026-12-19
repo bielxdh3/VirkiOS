@@ -146,6 +146,9 @@ home:
         developers & people working in IT.
       it-tools-handy-online-tools-for-developers: Virki OS - Handy online tools for developers
 tools:
+  cyberchef:
+    title: CyberChef
+    description: Chain hundreds of encoding, decoding, hashing, and cipher operations into custom recipes.
   pdfpdf-workflow:
     title: "PDF Workflow Builder"
     description: "Build custom PDF processing pipelines with a visual node editor."

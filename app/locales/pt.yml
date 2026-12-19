@@ -127,6 +127,9 @@ search:
   label: Pesquisar
   placeholder: Digite para pesquisar uma ferramenta ou um comando...
 tools:
+  cyberchef:
+    title: CyberChef
+    description: Encadeie centenas de operações de codificação, decodificação, hash e cifras em receitas personalizadas.
   pdfpdf-workflow:
     title: Criador de fluxos de trabalho para PDF
     description: Crie fluxos personalizados para processar PDFs usando um editor visual de nós.
