@@ -412,7 +412,7 @@ describe('packMany', () => {
     // evaluates cleanly (no network, no real DOM needed) and registers the boot function
     const element = () => ({});
     const result = runInNewContext(`${core};typeof window.virkiBoot`, {
-      window: { fetch: vi.fn(async () => new Response()) },
+      window: { fetch: vi.fn<() => Promise<Response>>(async () => new Response()) },
       document: { createElement: element, head: { appendChild: element }, body: { appendChild: element } },
     });
     expect(result).toBe('function');
