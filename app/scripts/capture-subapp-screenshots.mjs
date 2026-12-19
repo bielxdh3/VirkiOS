@@ -148,7 +148,7 @@ try {
           assert.equal(await loadDialog.locator('label[for="load-text"]').innerText(), 'Receita');
           assert.match(await loadDialog.locator('#load-button').innerText(), /^Carregar$/i);
           assert.match(await loadDialog.locator('#load-delete-button').innerText(), /^Excluir$/i);
-          assert.match(await loadDialog.locator('.modal-footer button[data-dismiss="modal"]').innerText(), /^Cancelar$/i);
+          assert.match(await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).innerText(), /^Cancelar$/i);
           await loadDialog.locator('#load-name').evaluate((select) => select.add(new Option('Save', 'tdd-save')));
           await loadDialog.locator('#load-text').fill('Recipe name');
           await page.waitForTimeout(0);
