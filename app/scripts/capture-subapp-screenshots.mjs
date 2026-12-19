@@ -94,6 +94,9 @@ try {
           assert.equal(await page.locator('#search').getAttribute('placeholder'), 'Pesquisar...');
           assert.equal(await page.locator('#search').getAttribute('aria-label'), 'Pesquisar operações');
           assert.match(await page.locator('#auto-bake-label').innerText(), /Processamento automático/);
+          const workspaceText = await page.locator('#IO').innerText();
+          assert.match(workspaceText, /Bytes brutos/);
+          assert.doesNotMatch(workspaceText, /\bRaw Bytes\b/);
           for (const accessibleName of [
             'Abrir arquivo como entrada',
             'Salvar receita',
@@ -105,6 +108,57 @@ try {
               1,
               `CyberChef should expose the Portuguese accessible name "${accessibleName}"`,
             );
+          }
+          const saveDialog = page.locator('#save-modal');
+          await page.getByRole('button', { name: 'Salvar receita', exact: true }).click();
+          await saveDialog.waitFor({ state: 'visible' });
+          assert.equal(await saveDialog.locator('.modal-title').innerText(), 'Salvar receita');
+          assert.equal(await saveDialog.locator('label[for="save-name"]').innerText(), 'Nome da receita');
+          assert.equal(await saveDialog.locator('#save-button').innerText(), 'Salvar');
+          assert.equal(await saveDialog.locator('.modal-footer button[data-dismiss="modal"]').nth(1).innerText(), 'Concluído');
+          assert.match(await saveDialog.innerText(), /Formato Chef/);
+          assert.match(await saveDialog.innerText(), /JSON limpo/);
+          assert.match(await saveDialog.innerText(), /JSON compacto/);
+          assert.match(await saveDialog.innerText(), /Link direto/);
+          await saveDialog.locator('#save-name').fill('Save');
+          assert.equal(await saveDialog.locator('#save-name').inputValue(), 'Save', 'a user-entered recipe name should remain unchanged');
+          await saveDialog.getByRole('button', { name: 'Concluído', exact: true }).click();
+          await saveDialog.waitFor({ state: 'hidden' });
+
+          const loadDialog = page.locator('#load-modal');
+          await page.getByRole('button', { name: 'Carregar receita', exact: true }).click();
+          await loadDialog.waitFor({ state: 'visible' });
+          assert.equal(await loadDialog.locator('.modal-title').innerText(), 'Carregar receita');
+          assert.equal(await loadDialog.locator('label[for="load-name"]').innerText(), 'Nome da receita');
+          assert.equal(await loadDialog.locator('label[for="load-text"]').innerText(), 'Receita');
+          assert.equal(await loadDialog.locator('#load-button').innerText(), 'Carregar');
+          assert.equal(await loadDialog.locator('#load-delete-button').innerText(), 'Excluir');
+          assert.equal(await loadDialog.locator('.modal-footer button[data-dismiss="modal"]').innerText(), 'Cancelar');
+          await loadDialog.locator('#load-name').evaluate((select) => select.add(new Option('Save', 'tdd-save')));
+          await loadDialog.locator('#load-text').fill('Recipe name');
+          await page.waitForTimeout(0);
+          assert.equal(await loadDialog.locator('#load-name option[value="tdd-save"]').innerText(), 'Save', 'a saved recipe name should remain unchanged');
+          assert.equal(await loadDialog.locator('#load-text').inputValue(), 'Recipe name', 'recipe text should remain unchanged');
+          await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+          await loadDialog.waitFor({ state: 'hidden' });
+
+          if (size.name === 'desktop-1280x800') {
+            const maximizeOutput = page.locator('#maximise-output');
+            await page.waitForFunction(() => document.getElementById('maximise-output')?.getAttribute('aria-label') === 'Maximizar painel de saída');
+            await maximizeOutput.click();
+            await page.waitForFunction(() =>
+              document.body.classList.contains('output-maximised')
+                && document.getElementById('maximise-output')?.getAttribute('aria-label') === 'Restaurar painel de saída'
+                && document.getElementById('maximise-output')?.getAttribute('data-original-title') === 'Restore output pane',
+            undefined,
+            { timeout: 10_000 });
+            await maximizeOutput.click();
+            await page.waitForFunction(() =>
+              !document.body.classList.contains('output-maximised')
+                && document.getElementById('maximise-output')?.getAttribute('aria-label') === 'Maximizar painel de saída'
+                && document.getElementById('maximise-output')?.getAttribute('data-original-title') === 'Maximise output pane',
+            undefined,
+            { timeout: 10_000 });
           }
         }
         if (tool.name === 'cyberchef' || tool.name === 'omnitools-image-editor') {

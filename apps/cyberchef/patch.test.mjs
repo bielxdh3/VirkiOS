@@ -78,3 +78,176 @@ test('CyberChef chrome sets its document title once instead of feeding the mutat
   observedCallback();
   assert.equal(titleWrites, 1);
 });
+
+test('CyberChef Portuguese mode localizes workspace labels and accessible control names', () => {
+  const chrome = readFileSync(new URL('./virki-chrome.js', import.meta.url), 'utf8');
+  const makeTextNode = (value, parentElement) => ({ nodeValue: value, parentElement });
+  const makeElement = (text = '', attributes = {}) => ({
+    textNodes: text ? [makeTextNode(text)] : [],
+    attributes: { ...attributes },
+    getAttribute(name) { return this.attributes[name] ?? null; },
+    setAttribute(name, value) { this.attributes[name] = value; },
+  });
+
+  const operationsTitle = makeElement('Operations');
+  const recipeTitle = makeElement('Recipe');
+  const input = makeElement();
+  const output = makeElement();
+  const inputTitle = makeTextNode('Input');
+  const outputTitle = makeTextNode('Output');
+  const step = makeElement('Step');
+  const bakeText = makeElement('Bake!');
+  const autoBake = makeElement('Auto Bake');
+  const categories = makeElement('Favorites');
+  const io = makeElement();
+  const search = makeElement('', { placeholder: 'Search...', 'aria-label': 'Search...' });
+  const save = makeElement('', { title: 'Save recipe' });
+  const openFile = makeElement();
+  const bake = makeElement();
+  const copyOutput = makeElement();
+  const maximiseOutput = makeElement('', {
+    'aria-label': 'maximise output pane',
+    title: 'Maximise output pane',
+    'data-original-title': 'Maximise output pane',
+  });
+  const userInput = makeTextNode('Raw Bytes', {
+    closest: (selector) => selector.split(',').some((candidate) => candidate.trim() === '#input-text'),
+  });
+  const inExcludedUserContent = (selector) =>
+    selector.split(',').some((candidate) => candidate.trim() === '#load-name' || candidate.trim() === '#load-text');
+  const savedRecipeName = makeTextNode('Save', { closest: inExcludedUserContent });
+  const pastedRecipe = makeTextNode('Recipe name', { closest: inExcludedUserContent });
+  input.textNodes.push(inputTitle, userInput);
+  output.textNodes.push(outputTitle);
+  io.textNodes.push(inputTitle, outputTitle, userInput);
+  const saveModal = makeElement();
+  for (const text of [
+    'Save recipe',
+    'Chef format',
+    'Clean JSON',
+    'Compact JSON',
+    'Recipe name',
+    'Save your recipe to local storage using this name, or copy it to load later',
+    'Save',
+    'Done',
+    'Deep link',
+    'Include recipe',
+    'Include input',
+  ]) saveModal.textNodes.push(makeTextNode(text));
+  const loadModal = makeElement();
+  for (const text of [
+    'Load recipe',
+    'Recipe name',
+    'Load your recipe from local storage by selecting its name from the drop-down',
+    'Recipe',
+    'Load your recipe by pasting it into this box',
+    'Load',
+    'Delete',
+    'Cancel',
+  ]) loadModal.textNodes.push(makeTextNode(text));
+  loadModal.textNodes.push(savedRecipeName, pastedRecipe);
+  const bodyClasses = new Set();
+
+  const selectors = new Map([
+    ['#operations > .title', [operationsTitle]],
+    ['#recipe > .title', [recipeTitle]],
+    ['#input', [input]],
+    ['#output', [output]],
+    ['#step', [step]],
+    ['#bake > span', [bakeText]],
+    ['#auto-bake-label', [autoBake]],
+    ['#categories', [categories]],
+    ['#IO', [io]],
+    ['#save-modal', [saveModal]],
+    ['#load-modal', [loadModal]],
+    ['[aria-label], [title], [placeholder], [data-help-title]', [search, save]],
+    ['#save', [save]],
+    ['#btn-open-file', [openFile]],
+    ['#bake', [bake]],
+    ['#copy-output', [copyOutput]],
+    ['#maximise-output', [maximiseOutput]],
+    ['#operations', [makeElement()]],
+    ['#recipe', [recipeTitle]],
+    ['#input', [input]],
+    ['#output', [output]],
+    ['#search', [search]],
+  ]);
+  const document = {
+    documentElement: { lang: 'en' },
+    body: { classList: { contains: (name) => bodyClasses.has(name) } },
+    title: '',
+    querySelectorAll: (selector) => selectors.get(selector) ?? [],
+    querySelector: (selector) => selectors.get(selector)?.[0] ?? null,
+    createTreeWalker: (root) => {
+      let index = 0;
+      return { nextNode: () => root.textNodes[index++] ?? null };
+    },
+  };
+  let observedCallback;
+  class MockMutationObserver {
+    constructor(callback) { observedCallback = callback; }
+    observe() {}
+  }
+
+  runInNewContext(chrome, {
+    document,
+    window: {
+      localStorage: { getItem: () => 'pt' },
+      navigator: { language: 'pt-BR' },
+    },
+    MutationObserver: MockMutationObserver,
+    NodeFilter: { SHOW_TEXT: 4 },
+  });
+
+  assert.equal(document.documentElement.lang, 'pt-BR');
+  assert.equal(operationsTitle.textNodes[0].nodeValue, 'Operações');
+  assert.equal(recipeTitle.textNodes[0].nodeValue, 'Receita');
+  assert.equal(input.textNodes[0].nodeValue, 'Entrada');
+  assert.equal(output.textNodes[0].nodeValue, 'Saída');
+  assert.equal(userInput.nodeValue, 'Raw Bytes');
+  assert.equal(search.getAttribute('placeholder'), 'Pesquisar...');
+  assert.equal(search.getAttribute('aria-label'), 'Pesquisar operações');
+  assert.equal(save.getAttribute('aria-label'), 'Salvar receita');
+  assert.equal(openFile.getAttribute('aria-label'), 'Abrir arquivo como entrada');
+  assert.equal(bake.getAttribute('aria-label'), 'Processar receita');
+  assert.equal(copyOutput.getAttribute('aria-label'), 'Copiar saída para a área de transferência');
+  assert.equal(input.getAttribute('role'), 'region');
+  assert.equal(input.getAttribute('aria-label'), 'Entrada');
+  assert.equal(output.getAttribute('aria-label'), 'Saída');
+  assert.equal(saveModal.textNodes[0].nodeValue, 'Salvar receita');
+  assert.equal(saveModal.textNodes[1].nodeValue, 'Formato Chef');
+  assert.equal(saveModal.textNodes[2].nodeValue, 'JSON limpo');
+  assert.equal(saveModal.textNodes[3].nodeValue, 'JSON compacto');
+  assert.equal(saveModal.textNodes[4].nodeValue, 'Nome da receita');
+  assert.equal(saveModal.textNodes[5].nodeValue, 'Salve sua receita no armazenamento local usando este nome ou copie para carregar depois');
+  assert.equal(saveModal.textNodes[6].nodeValue, 'Salvar');
+  assert.equal(saveModal.textNodes[7].nodeValue, 'Concluído');
+  assert.equal(saveModal.textNodes[8].nodeValue, 'Link direto');
+  assert.equal(saveModal.textNodes[9].nodeValue, 'Incluir receita');
+  assert.equal(saveModal.textNodes[10].nodeValue, 'Incluir entrada');
+  assert.equal(loadModal.textNodes[0].nodeValue, 'Carregar receita');
+  assert.equal(loadModal.textNodes[1].nodeValue, 'Nome da receita');
+  assert.equal(loadModal.textNodes[2].nodeValue, 'Carregue sua receita do armazenamento local selecionando o nome no menu suspenso');
+  assert.equal(loadModal.textNodes[3].nodeValue, 'Receita');
+  assert.equal(loadModal.textNodes[4].nodeValue, 'Carregue sua receita colando-a nesta caixa');
+  assert.equal(loadModal.textNodes[5].nodeValue, 'Carregar');
+  assert.equal(loadModal.textNodes[6].nodeValue, 'Excluir');
+  assert.equal(loadModal.textNodes[7].nodeValue, 'Cancelar');
+  assert.equal(savedRecipeName.nodeValue, 'Save');
+  assert.equal(pastedRecipe.nodeValue, 'Recipe name');
+  assert.equal(maximiseOutput.getAttribute('aria-label'), 'Maximizar painel de saída');
+  assert.equal(maximiseOutput.getAttribute('title'), 'Maximise output pane');
+  assert.equal(maximiseOutput.getAttribute('data-original-title'), 'Maximise output pane');
+
+  bodyClasses.add('output-maximised');
+  maximiseOutput.setAttribute('data-original-title', 'Restore output pane');
+  observedCallback();
+  assert.equal(maximiseOutput.getAttribute('aria-label'), 'Restaurar painel de saída');
+  assert.equal(maximiseOutput.getAttribute('title'), 'Maximise output pane');
+  assert.equal(maximiseOutput.getAttribute('data-original-title'), 'Restore output pane');
+
+  bodyClasses.delete('output-maximised');
+  maximiseOutput.setAttribute('data-original-title', 'Maximise output pane');
+  observedCallback();
+  assert.equal(maximiseOutput.getAttribute('aria-label'), 'Maximizar painel de saída');
+});

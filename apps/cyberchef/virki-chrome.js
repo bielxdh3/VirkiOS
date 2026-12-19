@@ -39,6 +39,16 @@
     ['Load', 'Carregar'],
     ['Delete', 'Excluir'],
     ['Cancel', 'Cancelar'],
+    ['Chef format', 'Formato Chef'],
+    ['Clean JSON', 'JSON limpo'],
+    ['Compact JSON', 'JSON compacto'],
+    ['Recipe name', 'Nome da receita'],
+    ['Save your recipe to local storage using this name, or copy it to load later', 'Salve sua receita no armazenamento local usando este nome ou copie para carregar depois'],
+    ['Deep link', 'Link direto'],
+    ['Include recipe', 'Incluir receita'],
+    ['Include input', 'Incluir entrada'],
+    ['Load your recipe from local storage by selecting its name from the drop-down', 'Carregue sua receita do armazenamento local selecionando o nome no menu suspenso'],
+    ['Load your recipe by pasting it into this box', 'Carregue sua receita colando-a nesta caixa'],
     ['Close', 'Fechar'],
     ['Options', 'Opções'],
   ]);
@@ -59,7 +69,6 @@
     ['Save output to file', 'Salvar saída em arquivo'],
     ['Copy raw output to the clipboard', 'Copiar saída bruta para a área de transferência'],
     ['Replace input with output', 'Substituir entrada pela saída'],
-    ['Maximise output pane', 'Maximizar painel de saída'],
     ['Magic!', 'Mágica!'],
     ['Operations list', 'Lista de operações'],
     ['Recipe pane', 'Painel de receita'],
@@ -86,7 +95,6 @@
     ['#save-to-file', 'Salvar saída em arquivo'],
     ['#copy-output', 'Copiar saída para a área de transferência'],
     ['#switch', 'Substituir entrada pela saída'],
-    ['#maximise-output', 'Maximizar painel de saída'],
     ['#magic', 'Detecção automática'],
   ]);
   const PANE_LABELS = new Map([
@@ -102,7 +110,7 @@
       const current = node.nodeValue || '';
       const label = current.trim();
       const translated = TEXT_TRANSLATIONS.get(label);
-      if (!node.parentElement?.closest('#input-text, #output-text') && translated && label !== translated) {
+      if (!node.parentElement?.closest('#input-text, #output-text, #load-name, #load-text, #save-name, #save-text-chef, #save-text-clean, #save-text-compact, #save-link, input, textarea, [contenteditable="true"]') && translated && label !== translated) {
         const leading = current.length - current.trimStart().length;
         const trailing = current.length - current.trimEnd().length;
         node.nodeValue = `${current.slice(0, leading)}${translated}${current.slice(current.length - trailing)}`;
@@ -125,8 +133,8 @@
     for (const selector of [
       '#operations > .title',
       '#recipe > .title',
-      '#input',
-      '#output',
+      '#IO',
+      '#save-modal, #load-modal',
       '#step',
       '#bake > span',
       '#auto-bake-label',
@@ -146,6 +154,13 @@
         if (element.getAttribute('aria-label') !== label) element.setAttribute('aria-label', label);
         if (element.getAttribute('title') !== label) element.setAttribute('title', label);
       });
+    }
+    const maximiseOutput = document.querySelector('#maximise-output');
+    if (maximiseOutput) {
+      const label = document.body.classList.contains('output-maximised')
+        ? 'Restaurar painel de saÃ­da'
+        : 'Maximizar painel de saÃ­da';
+      if (maximiseOutput.getAttribute('aria-label') !== label) maximiseOutput.setAttribute('aria-label', label);
     }
     for (const [selector, label] of PANE_LABELS) {
       document.querySelectorAll(selector).forEach((element) => {

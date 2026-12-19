@@ -33,8 +33,12 @@ function flattenStrings(node: unknown, prefix = '', out = new Map<string, string
 
 const normalize = (value: string) => value.trim().replace(/\s+/g, ' ');
 const normalizeLocaleValue = (value: string) => normalize(value).toLocaleLowerCase('en-US');
-const UNTRANSLATED_BRANDS = new Set(['Base64', 'CyberChef', 'JSON', 'PDF', 'UUID']);
-// Technical names and standards that legitimately use the same spelling in both locales.
+const UNTRANSLATED_BRANDS = new Set(['base64', 'cyberchef', 'json', 'pdf', 'uuid']);
+const isUntranslatedCatalogCopy = (translated: string, english: string) => {
+  const normalized = normalizeLocaleValue(translated);
+  return normalized === normalizeLocaleValue(english) && !UNTRANSLATED_BRANDS.has(normalized);
+};
+// Language-neutral examples, technical terms, and Portuguese words shared with English.
 const ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES = new Set([
   'api',
   'base64',
@@ -66,6 +70,16 @@ const ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES = new Set([
   'utf-8',
   'uuid',
   'xml',
+  '192.168.1.0/24, 10.0.0.1, 2001:db8::1...',
+  'broadcast',
+  'hexadecimal',
+  'octal',
+  'nat64 (64:ff9b::/96)',
+  'loopback',
+  'link-local',
+  'multicast',
+  'global',
+  'total',
 ]);
 const SUBAPP_PREFIXES = new Set(['/pdf/', '/cyberchef/', '/omni/', '/whisper/']);
 const enMessages = parse(read('en')) as Record<string, unknown>;
@@ -105,6 +119,11 @@ describe('locale parity (en <-> pt)', () => {
   const enKeys = keysOf('en');
   const ptKeys = keysOf('pt');
 
+  it('detects catalog copy that differs only by case or spacing while allowing brand names', () => {
+    expect(isUntranslatedCatalogCopy('PDF Multi Tool', ' pdf   multi tool ')).toBe(true);
+    expect(isUntranslatedCatalogCopy('cyberchef', 'CyberChef')).toBe(false);
+  });
+
   it('every en key exists in pt', () => {
     expect([...enKeys].filter((k) => !ptKeys.has(k))).toEqual([]);
   });
@@ -134,10 +153,10 @@ describe('locale parity (en <-> pt)', () => {
 
       const englishCatalogTitle = typeof englishTitle === 'string' ? englishTitle : fallback.name;
       const englishCatalogDescription = typeof englishDescription === 'string' ? englishDescription : fallback.description;
-      if (typeof title === 'string' && normalize(title) === normalize(englishCatalogTitle) && !UNTRANSLATED_BRANDS.has(normalize(title))) {
+      if (typeof title === 'string' && isUntranslatedCatalogCopy(title, englishCatalogTitle)) {
         untranslated.push(`${catalogPath} title: ${title}`);
       }
-      if (typeof description === 'string' && typeof englishCatalogDescription === 'string' && normalize(description) === normalize(englishCatalogDescription) && !UNTRANSLATED_BRANDS.has(normalize(description))) {
+      if (typeof description === 'string' && typeof englishCatalogDescription === 'string' && isUntranslatedCatalogCopy(description, englishCatalogDescription)) {
         untranslated.push(`${catalogPath} description: ${description}`);
       }
     };
@@ -153,7 +172,7 @@ describe('locale parity (en <-> pt)', () => {
         incomplete.push(`category: ${rawCategory}`);
       }
       const englishCategoryValue = typeof englishCategory === 'string' ? englishCategory : rawCategory;
-      if (typeof translatedCategory === 'string' && normalize(translatedCategory) === normalize(englishCategoryValue) && !UNTRANSLATED_BRANDS.has(normalize(translatedCategory))) {
+      if (typeof translatedCategory === 'string' && isUntranslatedCatalogCopy(translatedCategory, englishCategoryValue)) {
         untranslated.push(`category ${rawCategory}: ${translatedCategory}`);
       }
     };
