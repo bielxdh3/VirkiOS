@@ -10,30 +10,34 @@ const normalizeLanguage = (value: string | null | undefined): 'pt' | 'en' | null
   return null;
 };
 
-const getPortalLanguage = (resolvedLanguage?: string, language?: string): 'pt' | 'en' => {
+const getPortalLanguage = (): 'pt' | 'en' | null => {
   try {
     const portalLanguage = normalizeLanguage(localStorage.getItem('locale'));
     if (portalLanguage) return portalLanguage;
   } catch {
     // Keep browser-language detection when local storage is unavailable.
   }
-  return normalizeLanguage(resolvedLanguage)
-    || normalizeLanguage(language)
-    || normalizeLanguage(navigator.language)
-    || 'en';
+  return null;
 };
 
 export default function VirkiHeader() {
   const { i18n } = useTranslation();
-  const language = getPortalLanguage(i18n.resolvedLanguage, i18n.language);
+  const portalLanguage = getPortalLanguage();
+  const language = portalLanguage
+    || normalizeLanguage(i18n.resolvedLanguage)
+    || normalizeLanguage(i18n.language)
+    || normalizeLanguage(navigator.language)
+    || 'en';
   const portuguese = language === 'pt';
   const [toolName, setToolName] = useState(portuguese ? 'Ferramenta online' : 'Online tool');
 
   useEffect(() => {
-    try {
-      localStorage.setItem('lang', language);
-    } catch {
-      // The application can still use its browser language if storage is blocked.
+    if (portalLanguage) {
+      try {
+        localStorage.setItem('lang', portalLanguage);
+      } catch {
+        // The application can still use its browser language if storage is blocked.
+      }
     }
     const updateToolName = () => {
       const basePath = new URL(import.meta.env.BASE_URL, window.location.origin).pathname;
@@ -52,11 +56,11 @@ export default function VirkiHeader() {
     };
 
     updateToolName();
-    void i18n.changeLanguage(language).then(updateToolName);
+    if (portalLanguage) void i18n.changeLanguage(portalLanguage).then(updateToolName);
     const observer = new MutationObserver(updateToolName);
     observer.observe(document.body, { subtree: true, childList: true, characterData: true });
     return () => observer.disconnect();
-  }, [i18n, language]);
+  }, [i18n, language, portalLanguage]);
 
   return (
     <header id="vk-subapp-header" className="vk-subapp-topbar" aria-label={portuguese ? 'Cabeçalho da ferramenta Virki' : 'Virki tool header'}>
