@@ -23,7 +23,7 @@ export interface ClosureResult {
   files: string[];
   bytes: number;
   packable: boolean;
-  reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' };
+  reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
 }
 
 export interface ClosureOptions {
@@ -31,12 +31,14 @@ export interface ClosureOptions {
   followDynamic?: (file: string) => boolean;
   /** Files already provided elsewhere (the shared core): not walked and not counted. */
   exclude?: ReadonlySet<string>;
+  /** Whether to classify API routes in the closure as server-backed. Default: true. */
+  detectServerService?: boolean;
 }
 
 export interface DownloadManifest {
   /** `entry` is the app's entry chunk: the standalone page imports it. */
   core: { files: string[]; bytes: number; entry: string };
-  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } }>;
+  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' } }>;
   /** Extra files per locale (core excluded): a standalone page ships these so its UI is not English. */
   locales: Record<string, { files: string[]; bytes: number }>;
   /** Bundle chunks are modules; JS assets emitted for `?url` imports must be embedded as runtime assets instead. */
@@ -96,7 +98,7 @@ function unpackableReason(file: string): ClosureResult['reason'] {
 
 /** Every file (chunks, CSS, assets) reachable from `entryFileName` through static and dynamic imports. */
 export function toolClosure(bundle: Bundle, entryFileName: string, options: ClosureOptions = {}): ClosureResult {
-  const { followDynamic = () => true, exclude } = options;
+  const { followDynamic = () => true, exclude, detectServerService = true } = options;
   const seen = new Set<string>();
   const walk = (file: string) => {
     if (seen.has(file) || exclude?.has(file)) return;
@@ -113,7 +115,7 @@ export function toolClosure(bundle: Bundle, entryFileName: string, options: Clos
 
   const files = [...seen];
   const bytes = files.reduce((sum, f) => sum + sizeOf(bundle[f]), 0);
-  if (files.some((file) => bundle[file].type === 'chunk' && /api\/v1\//.test(bundle[file].code ?? ''))) {
+  if (detectServerService && files.some((file) => bundle[file].type === 'chunk' && /api\/v1\//.test(bundle[file].code ?? ''))) {
     return { files, bytes, packable: false, reason: { type: 'serverService' } };
   }
   const blocker = files.map(unpackableReason).find(Boolean);
@@ -136,6 +138,7 @@ interface ToolSource {
   sourceId: string;
   pageSource?: string;
   engine?: string;
+  requiresInternet?: boolean;
 }
 
 /** Tool route -> source module and page component, read from src/tools/<dir>/index.ts. */
@@ -147,11 +150,12 @@ function readToolSources(toolsDir: string): Map<string, ToolSource> {
     const src = readFileSync(indexFile, 'utf8');
     const path = src.match(/\bpath:\s*['"`]([^'"`]+)['"`]/)?.[1];
     const component = src.match(/component:\s*\(\)\s*=>\s*import\(\s*['"`]\.\/([^'"`]+)['"`]\s*\)/)?.[1];
-    const id = src.match(/\bdefineVkTool\s*\(\s*\{[\s\S]*?\bid:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    const id = src.match(/\bdefine(?:Vk|Net)Tool\s*\(\s*\{[\s\S]*?\bid:\s*['"`]([^'"`]+)['"`]/)?.[1];
     const template = src.match(/\btemplate:\s*['"`]([^'"`]+)['"`]/)?.[1];
     const engine = src.match(/\bengine:\s*['"`]([^'"`]+)['"`]/)?.[1];
+    const requiresInternet = /\brequiresInternet\s*:/.test(src) || /\bdefineNetTool\s*\(/.test(src);
     if (path && component) {
-      map.set(path, { facade: `/src/tools/${dir}/${component}`, sourceId: resolve(toolsDir, dir, component), engine });
+      map.set(path, { facade: `/src/tools/${dir}/${component}`, sourceId: resolve(toolsDir, dir, component), engine, requiresInternet });
     }
     else if (id) {
       const templateName = template ? `${template[0].toUpperCase()}${template.slice(1)}` : undefined;
@@ -164,6 +168,7 @@ function readToolSources(toolsDir: string): Map<string, ToolSource> {
             ? resolve(toolsDir, '../virki/templates', `Template${templateName}.vue`)
             : undefined,
         engine,
+        requiresInternet,
       });
     }
   }
@@ -239,23 +244,42 @@ function moduleChunkResolver(bundle: Bundle): (moduleId: string) => string | und
 function toolModuleGraph(
   getModuleInfo: (id: string) => ModuleInfoForDownload | null,
   roots: string[],
-): { ids: string[]; codes: string[] } {
+  toolsDir: string,
+): { ids: string[]; codes: string[]; implementationCodes: string[] } {
   const ids = new Set<string>();
-  const codes: string[] = [];
-  const pending = [...roots];
+  const codes = new Set<string>();
+  const implementationCodes = new Set<string>();
+  const seenPageIds = new Set<string>();
+  const seenImplementationIds = new Set<string>();
+  const moduleInfoCache = new Map<string, ModuleInfoForDownload | null>();
+  const normalizedToolsDir = toolsDir.replaceAll('\\', '/').replace(/\/$/, '');
+  const pending = roots.map((id, index) => ({ id, implementation: index === 0 }));
   while (pending.length) {
-    const id = pending.pop();
-    if (!id || ids.has(id)) continue;
+    const next = pending.pop();
+    const id = next?.id;
+    if (!id || !next) continue;
+    const seen = next.implementation ? seenImplementationIds : seenPageIds;
+    if (seen.has(id)) continue;
+    seen.add(id);
     ids.add(id);
-    const info = getModuleInfo(id);
+    let info = moduleInfoCache.get(id);
+    if (!moduleInfoCache.has(id)) {
+      info = getModuleInfo(id);
+      moduleInfoCache.set(id, info);
+    }
     if (!info) continue;
-    if (info.code) codes.push(info.code);
+    if (info.code) {
+      codes.add(info.code);
+      const normalizedId = normalizedModuleId(id);
+      if (next.implementation && normalizedId.startsWith(`${normalizedToolsDir}/`)) implementationCodes.add(info.code);
+    }
     // defineVkTool selects one page template at runtime. The caller adds that page explicitly;
     // following this shared factory would incorrectly include all seven templates for every tool.
     if (/\/virki\/kit\/define-vk-tool\.ts$|\/virki\/templates\/index\.ts$/.test(normalizedModuleId(id))) continue;
-    pending.push(...(info.importedIds ?? []), ...(info.dynamicallyImportedIds ?? []));
+    pending.push(...(info.importedIds ?? []).map(id => ({ id, implementation: next.implementation })));
+    pending.push(...(info.dynamicallyImportedIds ?? []).map(id => ({ id, implementation: next.implementation })));
   }
-  return { ids: [...ids], codes };
+  return { ids: [...ids], codes: [...codes], implementationCodes: [...implementationCodes] };
 }
 
 function engineAssetUrls(): Map<string, string> {
@@ -295,11 +319,12 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       const facadeFor = (srcPath: string) => [...byFacade].find(([id]) => normalizedModuleId(id).endsWith(srcPath))?.[1];
       const chunkForModule = moduleChunkResolver(bundle);
       const engineUrls = engineAssetUrls();
+      const sourceToolsDir = resolve(toolsDir).replaceAll('\\', '/');
 
       const tools: DownloadManifest['tools'] = {};
       for (const [path, toolSource] of readToolSources(toolsDir)) {
         const getModuleInfo = typeof this.getModuleInfo === 'function' ? (id: string) => this.getModuleInfo(id) : () => null;
-        const graph = toolModuleGraph(getModuleInfo, [toolSource.sourceId, ...(toolSource.pageSource ? [toolSource.pageSource] : [])]);
+        const graph = toolModuleGraph(getModuleInfo, [toolSource.sourceId, ...(toolSource.pageSource ? [toolSource.pageSource] : [])], sourceToolsDir);
         const chunkFiles = new Set<string>();
         const sourceChunk = facadeFor(toolSource.facade) ?? chunkForModule(toolSource.sourceId);
         if (sourceChunk) chunkFiles.add(sourceChunk);
@@ -312,10 +337,12 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
           continue;
         }
         const files = new Set<string>();
-        let packable = true;
-        let reason: ClosureResult['reason'] = graph.codes.some((code) => /api\/v1\//.test(code)) ? { type: 'serverService' } : undefined;
+        const usesServerService = graph.implementationCodes.some((code) => /api\/v1\//.test(code));
+        const requiresInternet = toolSource.requiresInternet || graph.codes.some((code) => /\brequiresInternet\s*:/.test(code));
+        let reason: ClosureResult['reason'] = usesServerService ? { type: 'serverService' } : undefined;
+        let packable = !reason;
         for (const chunkFile of chunkFiles) {
-          const closure = toolClosure(bundle, chunkFile, { exclude: coreFiles });
+          const closure = toolClosure(bundle, chunkFile, { exclude: coreFiles, detectServerService: false });
           for (const file of closure.files) files.add(file);
           if (!closure.packable) {
             packable = false;
@@ -350,6 +377,10 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         }
         reason ??= missingRuntimeAsset ? { type: 'runtimeAsset', asset: missingRuntimeAsset } : undefined;
         packable &&= !missingRuntimeAsset;
+        if (requiresInternet) {
+          packable = false;
+          reason ??= { type: 'internet' };
+        }
         const toolFiles = [...files];
         const bytes = toolFiles.reduce((sum, file) => sum + sizeOf(bundle[file]), 0);
         tools[path] = packable ? { files: toolFiles, bytes, packable } : { files: toolFiles, bytes, packable, reason };

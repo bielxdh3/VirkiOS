@@ -25,8 +25,13 @@ function outputFixture(root: string, omit?: string) {
   writeFileSync(join(toolsDir, 'pdf-to-epub', 'index.ts'), "export const tool = defineVkTool({ id: 'pdf-to-epub', template: 'arquivos' });");
   mkdirSync(join(toolsDir, 'image-compress'), { recursive: true });
   writeFileSync(join(toolsDir, 'image-compress', 'index.ts'), "export const tool = defineVkTool({ id: 'image-compress', template: 'arquivos' });");
-  const toolModules = ['pdf-to-epub', 'pandoc-converter', 'image-compress'].map((name) => moduleId(join(toolsDir, name, 'index.ts')));
+  mkdirSync(join(toolsDir, 'network-tool'), { recursive: true });
+  writeFileSync(join(toolsDir, 'network-tool', 'index.ts'), "export const tool = defineNetTool({ id: 'network-tool', template: 'texto' });");
+  mkdirSync(join(toolsDir, 'internet-config-tool'), { recursive: true });
+  writeFileSync(join(toolsDir, 'internet-config-tool', 'index.ts'), "export const tool = defineVkTool({ id: 'internet-config-tool', template: 'texto', requiresInternet: true });");
+  const toolModules = ['pdf-to-epub', 'pandoc-converter', 'image-compress', 'network-tool', 'internet-config-tool'].map((name) => moduleId(join(toolsDir, name, 'index.ts')));
   const templateModule = moduleId(resolve(toolsDir, '../virki/templates/TemplateArquivos.vue'));
+  const textTemplateModule = moduleId(resolve(toolsDir, '../virki/templates/TemplateTexto.vue'));
   mkdirSync(join(toolsDir, 'pandoc-converter'), { recursive: true });
   writeFileSync(join(toolsDir, 'pandoc-converter', 'index.ts'), "export const tool = defineVkTool({ id: 'pandoc-converter', engine: 'pandoc' });");
   mkdirSync(join(toolsDir, 'ping'), { recursive: true });
@@ -50,6 +55,7 @@ function outputFixture(root: string, omit?: string) {
       viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/library.js']) },
     }),
     'assets/template-arquivos.js': chunk('export default function TemplateArquivos() {}', { modules: { [templateModule]: {} } }),
+    'assets/template-texto.js': chunk('export default function TemplateTexto() {}', { modules: { [textTemplateModule]: {} } }),
     'assets/ping.js': chunk('fetch("/api/v1/ping")', {
       facadeModuleId: '/repo/src/tools/ping/ping.vue',
     }),
@@ -77,9 +83,13 @@ function outputFixture(root: string, omit?: string) {
 function pluginContext(toolsDir: string) {
   const index = moduleId(join(toolsDir, 'image-compress', 'index.ts'));
   const service = moduleId(join(toolsDir, 'image-compress', 'service.ts'));
+  const ping = moduleId(join(toolsDir, 'ping', 'ping.vue'));
   return {
     getModuleInfo(id: string) {
       const normalized = moduleId(id);
+      if (normalized === ping) {
+        return { code: 'fetch("/api/v1/ping")', importedIds: [], dynamicallyImportedIds: [] };
+      }
       if (normalized === index) {
         return { code: "defineVkTool({ id: 'image-compress', template: 'arquivos' });", importedIds: [service], dynamicallyImportedIds: [] };
       }
@@ -107,6 +117,48 @@ describe('virkiDownloadManifest final output', () => {
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/pdf-to-epub']?.packable).toBe(true);
       expect(manifest.tools['/pdf-to-epub']?.files).toContain('assets/template-arquivos.js');
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('includes internet-dependent native tools and gives each an internet reason', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-internet-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/network-tool']).toMatchObject({ packable: false, reason: { type: 'internet' } });
+      expect(manifest.tools['/internet-config-tool']).toMatchObject({ packable: false, reason: { type: 'internet' } });
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('does not classify a tool as server-backed from an unrelated shared template chunk', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-shared-api-route-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const template = moduleId(resolve(toolsDir, '../virki/templates/TemplateArquivos.vue'));
+      bundle['assets/template-arquivos.js'].code = 'fetch("/api/v1/stats/tool-open")';
+      const context = pluginContext(toolsDir);
+      const getModuleInfo = context.getModuleInfo;
+      context.getModuleInfo = (id: string) => {
+        if (moduleId(id) === template) {
+          return { code: 'fetch("/api/v1/stats/tool-open")', importedIds: [], dynamicallyImportedIds: [] };
+        }
+        return getModuleInfo(id);
+      };
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call(context as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/pdf-to-epub'].packable).toBe(true);
+      expect(manifest.tools['/pdf-to-epub'].reason).toBeUndefined();
     }
     finally {
       rmSync(root, { recursive: true, force: true });
