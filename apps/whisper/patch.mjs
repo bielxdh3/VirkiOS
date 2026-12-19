@@ -42,7 +42,11 @@ for (const marker of [
   if (!html.includes(marker)) throw new Error(`${htmlFile}: expected upstream marker missing: ${marker}`);
 }
 
-html = replaceExactlyOnce(html, '<head>', '<head>\n<meta charset="UTF-8">');
+html = replaceExactlyOnce(
+  html,
+  '<head>',
+  '<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">',
+);
 html = replaceExactlyOnce(html, '<title>whisper.cpp : WASM example</title>', '<title>Audio transcription | Virki OS</title>');
 html = replaceExactlyOnce(
   html,

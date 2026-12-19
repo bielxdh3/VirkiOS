@@ -66,6 +66,7 @@ Quantized models:<br><br></div>
     assert.match(html, /LICENSE/);
     assert.doesNotMatch(html, /whisper\.cpp : WASM example|More examples:|cell-version|Source Code/);
     assert.match(html, /id="language"/);
+    assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
     assert.match(html, /onProcess\(false\)/);
     assert.match(html, /data-vk-file-picker="model"[\s\S]*?data-vk-en="Choose model file" data-vk-pt="Escolher arquivo de modelo"/);
     assert.match(html, /data-vk-file-picker="audio"[\s\S]*?data-vk-en="Choose audio file" data-vk-pt="Escolher arquivo de áudio"/);

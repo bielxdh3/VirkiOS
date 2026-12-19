@@ -38,9 +38,9 @@ check /                              -
 check /cyberchef/                    cyberchef 'content-security-policy: .*tile\.openstreetmap\.org'
 check /cyberchef/leaflet/leaflet.js  cyberchef
 check /cyberchef/leaflet/leaflet.css cyberchef
-check /pdf/compress-pdf.html         bentopdf
 check_redirect /pdf/merge-pdf /pdf-concat
 check_redirect /pdf/compress-pdf /pdf-compressor
+check_redirect '/pdf/compress-pdf.html?source=smoke' '/pdf-compressor?source=smoke'
 check_redirect /pdf/linearize-pdf /pdf-linearize
 check_redirect /pdf/validate-signature-pdf /pdf-signature-checker
 check /omni/                         omnitools

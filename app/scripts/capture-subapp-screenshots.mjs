@@ -25,7 +25,14 @@ const browser = await chromium.launch({ headless: true });
 try {
   for (const tool of tools) {
     for (const size of viewports) {
-      const context = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: 1, locale: 'pt-BR' });
+      const mobileWhisper = tool.name === 'whisper' && size.name === 'mobile-375x812';
+      const context = await browser.newContext({
+        viewport: size.viewport,
+        deviceScaleFactor: 1,
+        locale: 'pt-BR',
+        isMobile: mobileWhisper,
+        hasTouch: mobileWhisper,
+      });
       await context.addInitScript(() => {
         try {
           window.localStorage.setItem('locale', 'pt');
@@ -41,6 +48,16 @@ try {
       assert.equal(response?.status(), 200, `${tool.path} should return HTTP 200`);
       if (tool.name === 'whisper') {
         assert.equal(await page.evaluate(() => document.characterSet), 'UTF-8', 'Whisper should be served as UTF-8 in Chromium');
+        if (size.name === 'mobile-375x812') {
+          const mobileViewport = await page.evaluate(() => ({
+            content: document.querySelector('meta[name="viewport"]')?.getAttribute('content'),
+            width: window.innerWidth,
+            mobileMedia: window.matchMedia('(max-width: 640px)').matches,
+          }));
+          assert.equal(mobileViewport.content, 'width=device-width, initial-scale=1');
+          assert.equal(mobileViewport.width, 375, 'Whisper should honor the mobile layout viewport');
+          assert.equal(mobileViewport.mobileMedia, true, 'Whisper should apply its mobile header rules');
+        }
         const modelPicker = page.locator('[data-vk-file-picker="model"]');
         const audioPicker = page.locator('[data-vk-file-picker="audio"]');
         for (const [picker, accessibleName] of [
