@@ -108,6 +108,15 @@ function sampleWav(): Buffer {
   return wav;
 }
 
+interface StandaloneStartupError {
+  message: string;
+  source: string;
+  line: number;
+  column: number;
+}
+
+type WindowWithStandaloneErrors = Window & { __virkiStandaloneErrors?: StandaloneStartupError[] };
+
 test('single-file downloads work offline and the dialog fits desktop and mobile', async ({ page, context }, testInfo) => {
   test.setTimeout(30 * 60 * 1000);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -144,6 +153,18 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   const externalRequests: string[] = [];
   async function openOffline(htmlPath: string) {
     const offline = await context.newPage();
+    await offline.addInitScript(() => {
+      window.addEventListener('error', (event) => {
+        const target = window as WindowWithStandaloneErrors;
+        target.__virkiStandaloneErrors ??= [];
+        target.__virkiStandaloneErrors.push({
+          message: event.message,
+          source: event.filename,
+          line: event.lineno,
+          column: event.colno,
+        });
+      });
+    });
     offline.on('request', (request) => {
       if (/^https?:/i.test(request.url())) {
         externalRequests.push(request.url());
@@ -154,7 +175,14 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   }
   async function openOfflineFileTool(htmlPath: string) {
     const offline = await openOffline(htmlPath);
-    await expect(offline.locator('[data-test="file-input"]')).toBeAttached();
+    try {
+      await expect(offline.locator('[data-test="file-input"]')).toBeAttached();
+    }
+    catch (error) {
+      const startupErrors = await offline.evaluate(() => (window as WindowWithStandaloneErrors).__virkiStandaloneErrors ?? []);
+      if (!startupErrors.length) throw error;
+      throw new Error(`Standalone page failed to start: ${JSON.stringify(startupErrors)}`);
+    }
     return offline;
   }
   async function runFileTool(offline: Awaited<ReturnType<typeof openOffline>>, file: { name: string; mimeType: string; buffer: Buffer }, label: string, timeout = 120_000) {
