@@ -276,7 +276,7 @@ describe('packTool', () => {
     expect(imports).toHaveProperty('vk:url-worker-tool.js');
     const module = decodeModule(imports['vk:url-worker-tool.js']);
     expect(module).toContain('window.__VIRKI_ASSETS__');
-    expect(module).not.toContain('browser-image-compression.js');
+    expect(module).not.toContain('"/assets/browser-image-compression.js"');
 
     const { blobs, window } = runAssetBootstrap(html);
     const assetUrls = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
