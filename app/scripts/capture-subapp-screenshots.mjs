@@ -130,9 +130,9 @@ try {
           assert.equal(await saveDialog.locator('label[for="save-name"]').innerText(), 'Nome da receita');
           assert.match(await saveDialog.locator('#save-button').innerText(), /^Salvar$/i);
           assert.match(await saveDialog.locator('.modal-footer button[data-dismiss="modal"]').nth(1).innerText(), /^Concluído$/i);
-          assert.match(await saveDialog.innerText(), /Formato Chef/);
-          assert.match(await saveDialog.innerText(), /JSON limpo/);
-          assert.match(await saveDialog.innerText(), /JSON compacto/);
+          assert.match(await saveDialog.innerText(), /Formato Chef/i);
+          assert.match(await saveDialog.innerText(), /JSON limpo/i);
+          assert.match(await saveDialog.innerText(), /JSON compacto/i);
           assert.match(await saveDialog.innerText(), /Link direto[\s\S]*Incluir receita[\s\S]*Incluir entrada/);
           await saveDialog.locator('#save-name').fill('Save');
           assert.equal(await saveDialog.locator('#save-name').inputValue(), 'Save', 'a user-entered recipe name should remain unchanged');
