@@ -38,14 +38,20 @@ let operationSource = read(operationFile);
 operationSource = replaceExactlyOnce(
   operationFile,
   operationSource,
+  'this.name        = name;',
+  'this.name        = name;\n        this.vkName      = name;',
+);
+operationSource = replaceExactlyOnce(
+  operationFile,
+  operationSource,
   'html += ">" + this.name;',
-  'html += ` data-vk-operation="${Utils.escapeHtml(this.name)}"><span class="vk-op-label">${this.name}</span>`;',
+  'html += ` data-vk-operation="${Utils.escapeHtml(this.vkName)}"><span class="vk-op-label">${this.name}</span>`;',
 );
 operationSource = replaceExactlyOnce(
   operationFile,
   operationSource,
   'let html = `<div class="op-title">${Utils.escapeHtml(this.name)}</div>',
-  'let html = `<div class="op-title" data-vk-operation="${Utils.escapeHtml(this.name)}">${Utils.escapeHtml(this.name)}</div>',
+  'let html = `<div class="op-title" data-vk-operation="${Utils.escapeHtml(this.vkName)}">${Utils.escapeHtml(this.name)}</div>',
 );
 fs.writeFileSync(path.join(sourceRoot, operationFile), operationSource);
 
@@ -105,4 +111,4 @@ recipeWaiter = replaceExactlyOnce(
 );
 fs.writeFileSync(path.join(sourceRoot, recipeWaiterFile), recipeWaiter);
 
-console.log('Patched pinned CyberChef HTML with Virki chrome and Sora styles.');
+console.log('Patched pinned CyberChef with Virki chrome, localized operation labels, and Sora styles.');

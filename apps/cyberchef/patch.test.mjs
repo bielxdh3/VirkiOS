@@ -23,6 +23,7 @@ test('CyberChef patch inserts Virki navigation, attribution, and license links',
 </head><body><div id="banner" class="row">CyberChef navigation</div>
 <div tabindex="0" id="content-wrapper">CyberChef tools</div></body></html>`);
   writeFileSync(path.join(webDir, 'HTMLOperation.mjs'), [
+    'this.name        = name;',
     'html += ">" + this.name;',
     'let html = `<div class="op-title">${Utils.escapeHtml(this.name)}</div>`;',
   ].join('\n'));
@@ -51,7 +52,8 @@ test('CyberChef patch inserts Virki navigation, attribution, and license links',
     assert.match(html, /href="\.\/virki-chrome\.css"/);
     assert.match(html, /id="content-wrapper">CyberChef tools/);
     const operationHtml = readFileSync(path.join(webDir, 'HTMLOperation.mjs'), 'utf8');
-    assert.match(operationHtml, /data-vk-operation="\$\{Utils\.escapeHtml\(this\.name\)\}"/);
+    assert.match(operationHtml, /this\.vkName\s*=\s*name/);
+    assert.match(operationHtml, /data-vk-operation="\$\{Utils\.escapeHtml\(this\.vkName\)\}"/);
     assert.match(operationHtml, /class="vk-op-label"/);
     const operationsWaiter = readFileSync(path.join(waitersDir, 'OperationsWaiter.mjs'), 'utf8');
     assert.match(operationsWaiter, /dataset\.vkOperation \|\| ops\[selected\]\.innerHTML/);
