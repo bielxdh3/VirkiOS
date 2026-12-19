@@ -223,6 +223,7 @@ try {
         const viewportLayout = await page.evaluate(() => {
           const topbar = document.getElementById('vk-subapp-header')?.getBoundingClientRect();
           const content = document.getElementById('content-wrapper');
+          const workspace = document.getElementById('workspace-wrapper');
           const paneWidths = ['operations', 'recipe', 'input', 'output'].map((id) => ({
             id,
             width: document.getElementById(id)?.getBoundingClientRect().width || 0,
@@ -230,15 +231,28 @@ try {
           return {
             topbarVisible: Boolean(topbar && topbar.top >= 0 && topbar.bottom <= window.innerHeight),
             noHorizontalOverflow: Boolean(content && content.scrollWidth <= content.clientWidth + 1),
+            verticalWorkspaceScroll: Boolean(content && workspace && content.scrollHeight > content.clientHeight),
             panesFit: paneWidths.every(({ width }) => width > 80 && width <= window.innerWidth + 1),
             paneWidths,
           };
         });
         assert.ok(
-          viewportLayout.topbarVisible && viewportLayout.noHorizontalOverflow && viewportLayout.panesFit,
+          viewportLayout.topbarVisible
+            && viewportLayout.noHorizontalOverflow
+            && viewportLayout.verticalWorkspaceScroll
+            && viewportLayout.panesFit,
           `CyberChef mobile should keep Virki chrome visible and all workspace panes accessible: ${JSON.stringify(viewportLayout)}`,
         );
       }
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+        const content = document.getElementById('content-wrapper');
+        if (content) {
+          content.scrollTop = 0;
+          content.scrollLeft = 0;
+        }
+      });
+      await page.mouse.move(size.viewport.width - 1, size.viewport.height - 1);
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.waitForTimeout(1_500);
 

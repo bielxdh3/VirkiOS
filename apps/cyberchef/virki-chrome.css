@@ -188,4 +188,58 @@ body :not(.material-icons):not(code):not(pre) {
   .vk-subapp-links a {
     min-height: 44px;
   }
+
+  #content-wrapper {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  #workspace-wrapper {
+    position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+  }
+
+  #workspace-wrapper > .gutter-horizontal,
+  #IO > .gutter-vertical {
+    display: none !important;
+  }
+
+  #operations.split,
+  #recipe.split,
+  #IO.split {
+    float: none !important;
+    width: 100% !important;
+    flex: 0 0 auto;
+  }
+
+  #operations.split {
+    height: 30vh !important;
+    min-height: 200px;
+  }
+
+  #recipe.split {
+    height: 28vh !important;
+    min-height: 180px;
+  }
+
+  #IO.split {
+    display: flex;
+    flex-direction: column;
+    height: 72vh !important;
+    min-height: 420px;
+  }
+
+  #input.split,
+  #output.split {
+    width: 100% !important;
+    height: 50% !important;
+    min-height: 0;
+    float: none !important;
+    flex: 0 0 50%;
+  }
 }
