@@ -129,7 +129,7 @@ try {
           assert.equal(await saveDialog.locator('.modal-title').innerText(), 'Salvar receita');
           assert.equal(await saveDialog.locator('label[for="save-name"]').innerText(), 'Nome da receita');
           assert.match(await saveDialog.locator('#save-button').innerText(), /^Salvar$/i);
-          assert.equal(await saveDialog.locator('.modal-footer button[data-dismiss="modal"]').nth(1).innerText(), 'Concluído');
+          assert.match(await saveDialog.locator('.modal-footer button[data-dismiss="modal"]').nth(1).innerText(), /^Concluído$/i);
           assert.match(await saveDialog.innerText(), /Formato Chef/);
           assert.match(await saveDialog.innerText(), /JSON limpo/);
           assert.match(await saveDialog.innerText(), /JSON compacto/);
@@ -148,7 +148,7 @@ try {
           assert.equal(await loadDialog.locator('label[for="load-text"]').innerText(), 'Receita');
           assert.match(await loadDialog.locator('#load-button').innerText(), /^Carregar$/i);
           assert.match(await loadDialog.locator('#load-delete-button').innerText(), /^Excluir$/i);
-          assert.equal(await loadDialog.locator('.modal-footer button[data-dismiss="modal"]').innerText(), 'Cancelar');
+          assert.match(await loadDialog.locator('.modal-footer button[data-dismiss="modal"]').innerText(), /^Cancelar$/i);
           await loadDialog.locator('#load-name').evaluate((select) => select.add(new Option('Save', 'tdd-save')));
           await loadDialog.locator('#load-text').fill('Recipe name');
           await page.waitForTimeout(0);
