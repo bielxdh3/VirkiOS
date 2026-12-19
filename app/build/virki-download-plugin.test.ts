@@ -122,7 +122,7 @@ describe('virkiDownloadManifest final output', () => {
     }
   });
 
-  it('does not pull unrelated dynamic tool chunks from a shared template chunk', () => {
+  it('keeps shared template registry and engine assets out of the selected tool closure', () => {
     const root = mkdtempSync(join(tmpdir(), 'virki-download-unrelated-dynamic-tool-'));
     try {
       const { outputDir, toolsDir, bundle } = outputFixture(root);
@@ -133,6 +133,7 @@ describe('virkiDownloadManifest final output', () => {
       const pdfWorkerModule = moduleId(join(toolsDir, 'pdf-to-epub', 'pdf.worker.mjs'));
       const ocrModule = moduleId(join(toolsDir, 'ocr-image', 'ocr-image.vue'));
       const toolsIndexModule = moduleId(join(toolsDir, 'index.ts'));
+      const enginesModule = moduleId(resolve(toolsDir, '../virki/kit/engines.ts'));
 
       // The shared template reaches the global registry, whose eager glob includes sibling tool modules.
       template.dynamicImports = ['assets/ocr-image.js', 'assets/pdf.worker-pdf-to-epub.mjs'];
@@ -154,10 +155,17 @@ describe('virkiDownloadManifest final output', () => {
           return { code: 'pdf tool', importedIds: [], dynamicallyImportedIds: [pdfWorkerModule] };
         }
         if (normalized === templateModule) {
-          return { code: 'shared template', importedIds: [], dynamicallyImportedIds: [toolsIndexModule] };
+          return { code: 'shared template', importedIds: [enginesModule], dynamicallyImportedIds: [toolsIndexModule] };
         }
         if (normalized === pdfWorkerModule) {
           return { code: 'pdf worker', importedIds: [], dynamicallyImportedIds: [] };
+        }
+        if (normalized === enginesModule) {
+          return {
+            code: 'const engines={tesseract:"/wasm/tesseract/",libreoffice:"/wasm/libreoffice/soffice.wasm.gz"};',
+            importedIds: [],
+            dynamicallyImportedIds: [],
+          };
         }
         if (normalized === toolsIndexModule) {
           return { code: 'global tools registry', importedIds: [ocrModule], dynamicallyImportedIds: [] };
@@ -172,9 +180,11 @@ describe('virkiDownloadManifest final output', () => {
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/pdf-to-epub'].packable).toBe(true);
+      expect(manifest.tools['/pdf-to-epub'].reason).toBeUndefined();
       expect(manifest.tools['/pdf-to-epub'].files).toContain('assets/pdf.worker-pdf-to-epub.mjs');
       expect(manifest.tools['/pdf-to-epub'].files).not.toContain('assets/ocr-image.js');
       expect(manifest.tools['/pdf-to-epub'].files).not.toContain('assets/eng.traineddata.gz');
+      expect(manifest.tools['/pdf-to-epub'].files).not.toContain('wasm/libreoffice/soffice.wasm.gz');
     }
     finally {
       rmSync(root, { recursive: true, force: true });

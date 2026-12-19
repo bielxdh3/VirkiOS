@@ -377,7 +377,8 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
         }
         let missingRuntimeAsset: string | undefined;
         const publicAssets = publicAssetReferences(bundle, [...files]);
-        for (const code of graph.codes) for (const file of referencesFromCode(code)) publicAssets.add(file);
+        // Shared page modules can list every engine URL; only this tool's implementation adds source-level references.
+        for (const code of graph.implementationCodes) for (const file of referencesFromCode(code)) publicAssets.add(file);
         if (toolSource.engine) {
           const engineUrl = engineUrls.get(toolSource.engine);
           const path = engineUrl?.split(/[?#]/)[0].replace(/^\/+/, '');
