@@ -132,7 +132,7 @@ const linkTheme = useTheme();
         <div v-if="!route.meta.vk" class="tool-header">
           <div class="header-row">
             <span class="tool-icon-tile" aria-hidden="true">
-              <CategoryIcon :category="classified.category" :size="28" solid />
+              <CategoryIcon :category="classified.category" :size="30" solid />
             </span>
             <div class="header-main">
               <n-h1>
