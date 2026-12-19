@@ -14,6 +14,8 @@ export interface DownloadManifest {
 
 export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
 
+export const MAX_FILE_BYTES = 160 * 1024 * 1024;
+
 export interface ToolRef {
   path: string;
   externalUrl?: string;
@@ -120,7 +122,7 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
     excluded: native.length - packable.length,
     excludedReasons,
     fileWarning: fileBytes > 50 * 1024 * 1024,
-    fileTooLarge: packable.length === 1 && fileBytes > 128 * 1024 * 1024,
+    fileTooLarge: packable.length === 1 && fileBytes > MAX_FILE_BYTES,
     offlineBytes: coreBytes + toolsBytes(native),
     fileBytes,
   };

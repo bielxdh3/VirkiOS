@@ -1,6 +1,6 @@
 import { strToU8, zip } from 'fflate';
 import { appBaseUrl } from '@/utils/base-url';
-import { estimateManifestPackedSize, type DownloadManifest, type DownloadReason } from './summary';
+import { estimateManifestPackedSize, MAX_FILE_BYTES, type DownloadManifest, type DownloadReason } from './summary';
 import { STANDALONE_HTML_LANG, STANDALONE_LOCALE } from './standalone';
 
 // "Baixar arquivo": builds, in the browser, a `.html` (one tool) or a `.zip` (several) that opens from
@@ -50,8 +50,6 @@ const baseName = (file: string) => file.slice(file.lastIndexOf('/') + 1);
 const isJs = (file: string) => /\.js$/i.test(file);
 const isCss = (file: string) => /\.css$/i.test(file);
 const isWorkerFile = (file: string) => /\.mjs$|(^|\/)[^/]*(?:\.worker|worker)[-.][^/]*$/i.test(file);
-const MAX_FILE_BYTES = 128 * 1024 * 1024;
-
 export class FileSizeLimitError extends Error {
   constructor(message = `The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`) {
     super(message);
