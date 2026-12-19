@@ -83,6 +83,29 @@ try {
               return bounds && bounds.width > 80 && bounds.height > 80;
             }));
           }, undefined, { timeout: 60_000 });
+          await page.waitForFunction(() =>
+            document.documentElement.lang === 'pt-BR'
+              && document.querySelector('#operations')?.getAttribute('aria-label') === 'Operações'
+              && document.querySelector('#recipe')?.getAttribute('aria-label') === 'Receita'
+              && document.querySelector('#input')?.getAttribute('aria-label') === 'Entrada'
+              && document.querySelector('#output')?.getAttribute('aria-label') === 'Saída',
+          undefined, { timeout: 30_000 });
+          assert.match(await page.locator('#operations > .title').innerText(), /Operações/);
+          assert.equal(await page.locator('#search').getAttribute('placeholder'), 'Pesquisar...');
+          assert.equal(await page.locator('#search').getAttribute('aria-label'), 'Pesquisar operações');
+          assert.match(await page.locator('#auto-bake-label').innerText(), /Processamento automático/);
+          for (const accessibleName of [
+            'Abrir arquivo como entrada',
+            'Salvar receita',
+            'Processar receita',
+            'Copiar saída para a área de transferência',
+          ]) {
+            assert.equal(
+              await page.getByRole('button', { name: accessibleName, exact: true }).count(),
+              1,
+              `CyberChef should expose the Portuguese accessible name "${accessibleName}"`,
+            );
+          }
         }
         if (tool.name === 'cyberchef' || tool.name === 'omnitools-image-editor') {
           const title = header.locator('.vk-subapp-current-tool');

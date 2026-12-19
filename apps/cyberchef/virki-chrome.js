@@ -15,6 +15,101 @@
     return normalizeLocale(window.navigator.language) || 'en';
   };
   const locale = getLocale();
+  const TEXT_TRANSLATIONS = new Map([
+    ['Operations', 'Operações'],
+    ['Search...', 'Pesquisar...'],
+    ['Favorites', 'Favoritos'],
+    ['Favourites', 'Favoritos'],
+    ['Recipe', 'Receita'],
+    ['Input', 'Entrada'],
+    ['Output', 'Saída'],
+    ['Step', 'Etapa'],
+    ['Bake!', 'Processar!'],
+    ['Auto Bake', 'Processamento automático'],
+    ['Data format', 'Formato de dados'],
+    ['Encryption / Encoding', 'Criptografia / Codificação'],
+    ['Public Key', 'Chave pública'],
+    ['Arithmetic / Logic', 'Aritmética / Lógica'],
+    ['Raw Bytes', 'Bytes brutos'],
+    ['Go to tab', 'Ir para a aba'],
+    ['Find tab', 'Encontrar aba'],
+    ['Close all tabs', 'Fechar todas as abas'],
+    ['Save', 'Salvar'],
+    ['Done', 'Concluído'],
+    ['Load', 'Carregar'],
+    ['Delete', 'Excluir'],
+    ['Cancel', 'Cancelar'],
+    ['Close', 'Fechar'],
+    ['Options', 'Opções'],
+  ]);
+  const ATTRIBUTE_TRANSLATIONS = new Map([
+    ['Virki tool header', 'Cabeçalho da ferramenta Virki'],
+    ['Edit Favourites', 'Editar favoritos'],
+    ['Hide arguments', 'Ocultar argumentos'],
+    ['Save recipe', 'Salvar receita'],
+    ['Load recipe', 'Carregar receita'],
+    ['Clear recipe', 'Limpar receita'],
+    ['Step through the recipe', 'Executar a receita etapa por etapa'],
+    ['Add a new input tab', 'Adicionar uma nova aba de entrada'],
+    ['Open folder as input', 'Abrir pasta como entrada'],
+    ['Open file as input', 'Abrir arquivo como entrada'],
+    ['Clear input and output', 'Limpar entrada e saída'],
+    ['Reset pane layout', 'Redefinir layout dos painéis'],
+    ['Save all outputs to a zip file', 'Salvar todas as saídas em um arquivo ZIP'],
+    ['Save output to file', 'Salvar saída em arquivo'],
+    ['Copy raw output to the clipboard', 'Copiar saída bruta para a área de transferência'],
+    ['Replace input with output', 'Substituir entrada pela saída'],
+    ['Maximise output pane', 'Maximizar painel de saída'],
+    ['Magic!', 'Mágica!'],
+    ['Operations list', 'Lista de operações'],
+    ['Recipe pane', 'Painel de receita'],
+    ['Input pane', 'Painel de entrada'],
+    ['Output pane', 'Painel de saída'],
+    ['Searching for operations', 'Pesquisa de operações'],
+    ['Raw Bytes', 'Bytes brutos'],
+    ['Search...', 'Pesquisar...'],
+  ]);
+  const ACTION_LABELS = new Map([
+    ['#edit-favourites', 'Editar favoritos'],
+    ['#hide-icon', 'Ocultar argumentos'],
+    ['#save', 'Salvar receita'],
+    ['#load', 'Carregar receita'],
+    ['#clr-recipe', 'Limpar receita'],
+    ['#step', 'Executar a receita etapa por etapa'],
+    ['#bake', 'Processar receita'],
+    ['#btn-new-tab', 'Adicionar uma nova aba de entrada'],
+    ['#btn-open-folder', 'Abrir pasta como entrada'],
+    ['#btn-open-file', 'Abrir arquivo como entrada'],
+    ['#clr-io', 'Limpar entrada e saída'],
+    ['#reset-layout', 'Redefinir layout dos painéis'],
+    ['#save-all-to-file', 'Salvar todas as saídas em um arquivo ZIP'],
+    ['#save-to-file', 'Salvar saída em arquivo'],
+    ['#copy-output', 'Copiar saída para a área de transferência'],
+    ['#switch', 'Substituir entrada pela saída'],
+    ['#maximise-output', 'Maximizar painel de saída'],
+    ['#magic', 'Detecção automática'],
+  ]);
+  const PANE_LABELS = new Map([
+    ['#operations', 'Operações'],
+    ['#recipe', 'Receita'],
+    ['#input', 'Entrada'],
+    ['#output', 'Saída'],
+  ]);
+  const translateText = (root) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      const current = node.nodeValue || '';
+      const label = current.trim();
+      const translated = TEXT_TRANSLATIONS.get(label);
+      if (!node.parentElement?.closest('#input-text, #output-text') && translated && label !== translated) {
+        const leading = current.length - current.trimStart().length;
+        const trailing = current.length - current.trimEnd().length;
+        node.nodeValue = `${current.slice(0, leading)}${translated}${current.slice(current.length - trailing)}`;
+      }
+      node = walker.nextNode();
+    }
+  };
   const updateChrome = () => {
     const language = locale === 'pt' ? 'pt' : 'en';
     const languageTag = locale === 'pt' ? 'pt-BR' : 'en';
@@ -25,7 +120,50 @@
       if (element.matches('a,button')) element.setAttribute('aria-label', text);
     });
   };
-  updateChrome();
+  const updateWorkspace = () => {
+    if (locale !== 'pt') return;
+    for (const selector of [
+      '#operations > .title',
+      '#recipe > .title',
+      '#input',
+      '#output',
+      '#step',
+      '#bake > span',
+      '#auto-bake-label',
+      '#categories',
+    ]) {
+      document.querySelectorAll(selector).forEach(translateText);
+    }
+    document.querySelectorAll('[aria-label], [title], [placeholder], [data-help-title]').forEach((element) => {
+      for (const attribute of ['aria-label', 'title', 'placeholder', 'data-help-title']) {
+        const current = element.getAttribute(attribute);
+        const translated = ATTRIBUTE_TRANSLATIONS.get(current);
+        if (translated && translated !== current) element.setAttribute(attribute, translated);
+      }
+    });
+    for (const [selector, label] of ACTION_LABELS) {
+      document.querySelectorAll(selector).forEach((element) => {
+        if (element.getAttribute('aria-label') !== label) element.setAttribute('aria-label', label);
+        if (element.getAttribute('title') !== label) element.setAttribute('title', label);
+      });
+    }
+    for (const [selector, label] of PANE_LABELS) {
+      document.querySelectorAll(selector).forEach((element) => {
+        if (element.getAttribute('role') !== 'region') element.setAttribute('role', 'region');
+        if (element.getAttribute('aria-label') !== label) element.setAttribute('aria-label', label);
+      });
+    }
+    document.querySelectorAll('#search').forEach((element) => {
+      if (element.getAttribute('aria-label') !== 'Pesquisar operações') {
+        element.setAttribute('aria-label', 'Pesquisar operações');
+      }
+    });
+  };
   document.title = 'CyberChef | Virki OS';
-  new MutationObserver(updateChrome).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+  const updatePage = () => {
+    updateChrome();
+    updateWorkspace();
+  };
+  updatePage();
+  new MutationObserver(updatePage).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
 })();

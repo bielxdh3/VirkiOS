@@ -32,7 +32,41 @@ function flattenStrings(node: unknown, prefix = '', out = new Map<string, string
 }
 
 const normalize = (value: string) => value.trim().replace(/\s+/g, ' ');
+const normalizeLocaleValue = (value: string) => normalize(value).toLocaleLowerCase('en-US');
 const UNTRANSLATED_BRANDS = new Set(['Base64', 'CyberChef', 'JSON', 'PDF', 'UUID']);
+// Technical names and standards that legitimately use the same spelling in both locales.
+const ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES = new Set([
+  'api',
+  'base64',
+  'csv',
+  'docker',
+  'github',
+  'html',
+  'http',
+  'https',
+  'ip',
+  'ipv4',
+  'ipv6',
+  'json',
+  'jwt',
+  'linux',
+  'markdown',
+  'nfs',
+  'oauth',
+  'pdf',
+  'postgresql',
+  'regex',
+  'sql',
+  'sqlite',
+  'tcp',
+  'tls',
+  'tsv',
+  'udp',
+  'url',
+  'utf-8',
+  'uuid',
+  'xml',
+]);
 const SUBAPP_PREFIXES = new Set(['/pdf/', '/cyberchef/', '/omni/', '/whisper/']);
 const enMessages = parse(read('en')) as Record<string, unknown>;
 const ptMessages = parse(read('pt')) as Record<string, unknown>;
@@ -153,6 +187,7 @@ describe('locale parity (en <-> pt)', () => {
 
   it('has Portuguese files and translations for each tool-specific English locale', () => {
     const missing: string[] = [];
+    const untranslated: string[] = [];
 
     for (const { en, pt, ptPath } of toolLocaleValues) {
       if (!pt) {
@@ -162,13 +197,19 @@ describe('locale parity (en <-> pt)', () => {
       const enStrings = flattenStrings(en);
       const ptStrings = flattenStrings(pt);
       for (const key of enStrings.keys()) {
+        const english = enStrings.get(key) ?? '';
         const translated = ptStrings.get(key);
         if (translated === undefined || !translated.trim()) {
           missing.push(`${ptPath}:${key}`);
+        } else if (
+          normalizeLocaleValue(english) === normalizeLocaleValue(translated)
+          && !ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES.has(normalizeLocaleValue(translated))
+        ) {
+          untranslated.push(`${ptPath}:${key}: ${translated}`);
         }
       }
     }
 
-    expect(missing).toEqual([]);
+    expect({ missing, untranslated }).toEqual({ missing: [], untranslated: [] });
   });
 });
