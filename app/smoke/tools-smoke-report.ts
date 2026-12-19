@@ -19,7 +19,7 @@ export type SmokeToolResult = {
 
 function tableCell(value?: string): string {
   if (!value) return '-';
-  return value.replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
+  return value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');
 }
 
 function codeCell(value?: string): string {

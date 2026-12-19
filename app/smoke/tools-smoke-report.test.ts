@@ -32,4 +32,20 @@ describe('tool smoke Markdown report', () => {
     expect(markdown).toContain('| `/tools/text` | text | passed | - | - |');
     expect(markdown).toContain('| `/tools/image` | image | failed | Processing failed \\| invalid input | `test-results/tools-smoke/screenshots/image.png` |');
   });
+
+  it('escapes backslashes before rendering report cells', () => {
+    const markdown = markdownReport(
+      'https://example.test/',
+      [{
+        path: '/tools/text',
+        url: 'https://example.test/tools/text',
+        kind: 'text',
+        status: 'failed',
+        error: 'C:\\temp\\bad | input',
+        functional: { kind: 'text', status: 'failed' },
+      }],
+    );
+
+    expect(markdown).toContain('C:\\\\temp\\\\bad \\| input');
+  });
 });
