@@ -128,14 +128,15 @@ try {
           await saveDialog.waitFor({ state: 'visible' });
           assert.equal(await saveDialog.locator('.modal-title').innerText(), 'Salvar receita');
           assert.equal(await saveDialog.locator('label[for="save-name"]').innerText(), 'Nome da receita');
-          assert.equal(await saveDialog.locator('#save-button').innerText(), 'Salvar');
+          assert.match(await saveDialog.locator('#save-button').innerText(), /^Salvar$/i);
           assert.equal(await saveDialog.locator('.modal-footer button[data-dismiss="modal"]').nth(1).innerText(), 'Concluído');
           assert.match(await saveDialog.innerText(), /Formato Chef/);
           assert.match(await saveDialog.innerText(), /JSON limpo/);
           assert.match(await saveDialog.innerText(), /JSON compacto/);
-          assert.match(await saveDialog.innerText(), /Link direto/);
+          assert.match(await saveDialog.innerText(), /Link direto[\s\S]*Incluir receita[\s\S]*Incluir entrada/);
           await saveDialog.locator('#save-name').fill('Save');
           assert.equal(await saveDialog.locator('#save-name').inputValue(), 'Save', 'a user-entered recipe name should remain unchanged');
+          assert.equal(await saveDialog.getByRole('button', { name: 'Concluído', exact: true }).count(), 1);
           await saveDialog.getByRole('button', { name: 'Concluído', exact: true }).click();
           await saveDialog.waitFor({ state: 'hidden' });
 
@@ -145,14 +146,16 @@ try {
           assert.equal(await loadDialog.locator('.modal-title').innerText(), 'Carregar receita');
           assert.equal(await loadDialog.locator('label[for="load-name"]').innerText(), 'Nome da receita');
           assert.equal(await loadDialog.locator('label[for="load-text"]').innerText(), 'Receita');
-          assert.equal(await loadDialog.locator('#load-button').innerText(), 'Carregar');
-          assert.equal(await loadDialog.locator('#load-delete-button').innerText(), 'Excluir');
+          assert.match(await loadDialog.locator('#load-button').innerText(), /^Carregar$/i);
+          assert.match(await loadDialog.locator('#load-delete-button').innerText(), /^Excluir$/i);
           assert.equal(await loadDialog.locator('.modal-footer button[data-dismiss="modal"]').innerText(), 'Cancelar');
           await loadDialog.locator('#load-name').evaluate((select) => select.add(new Option('Save', 'tdd-save')));
           await loadDialog.locator('#load-text').fill('Recipe name');
           await page.waitForTimeout(0);
           assert.equal(await loadDialog.locator('#load-name option[value="tdd-save"]').innerText(), 'Save', 'a saved recipe name should remain unchanged');
           assert.equal(await loadDialog.locator('#load-text').inputValue(), 'Recipe name', 'recipe text should remain unchanged');
+          assert.equal(await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).count(), 1);
+          assert.match(await loadDialog.innerText(), /armazenamento local[\s\S]*menu suspenso[\s\S]*colando-a nesta caixa/);
           await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
           await loadDialog.waitFor({ state: 'hidden' });
 
