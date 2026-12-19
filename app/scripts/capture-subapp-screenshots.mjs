@@ -32,7 +32,10 @@ try {
         }
       });
       const page = await context.newPage();
-      const response = await page.goto(`${baseUrl}${tool.path}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      const response = await page.goto(`${baseUrl}${tool.path}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: tool.name === 'cyberchef' ? 120_000 : 60_000,
+      });
       assert.equal(response?.status(), 200, `${tool.path} should return HTTP 200`);
 
       const header = page.locator('#vk-subapp-header');
