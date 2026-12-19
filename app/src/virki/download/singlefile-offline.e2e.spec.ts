@@ -150,6 +150,10 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
       }
     });
     await offline.goto(pathToFileURL(htmlPath).href);
+    return offline;
+  }
+  async function openOfflineFileTool(htmlPath: string) {
+    const offline = await openOffline(htmlPath);
     await expect(offline.locator('[data-test="file-input"]')).toBeAttached();
     return offline;
   }
@@ -168,12 +172,12 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   }
 
   const pdf = { name: 'offline-sample.pdf', mimeType: 'application/pdf', buffer: samplePdf() };
-  const epubPage = await openOffline(epubHtml);
+  const epubPage = await openOfflineFileTool(epubHtml);
   const epubPath = await runFileTool(epubPage, pdf, 'offline-sample.epub');
   const epubFiles = unzipSync(await readFile(epubPath));
   expect(strFromU8(epubFiles['OEBPS/chapter1.xhtml'])).toContain('Offline single-file conversion sample');
 
-  const markdownPage = await openOffline(markdownHtml);
+  const markdownPage = await openOfflineFileTool(markdownHtml);
   const markdownPath = await runFileTool(markdownPage, pdf, 'offline-sample.md');
   expect(await readFile(markdownPath, 'utf8')).toContain('Offline single-file conversion sample');
 
@@ -190,11 +194,11 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   await agePage.getByRole('button').filter({ hasText: /encrypt|criptografar/i }).click();
   await expect(agePage.locator('textarea:visible').last()).toHaveValue(/age-encryption\.org/);
 
-  const imagePage = await openOffline(imageHtml);
+  const imagePage = await openOfflineFileTool(imageHtml);
   const imagePath = await runFileTool(imagePage, { name: 'offline-noise.png', mimeType: 'image/png', buffer: await noisyPng() }, 'offline-compressed.png');
   expect((await readFile(imagePath)).length).toBeGreaterThan(0);
 
-  const audioPage = await openOffline(audioHtml);
+  const audioPage = await openOfflineFileTool(audioHtml);
   const audioPath = await runFileTool(audioPage, { name: 'offline-tone.wav', mimeType: 'audio/wav', buffer: sampleWav() }, 'offline-converted.mp3', 5 * 60_000);
   expect((await readFile(audioPath)).length).toBeGreaterThan(0);
   expect(externalRequests).toEqual([]);

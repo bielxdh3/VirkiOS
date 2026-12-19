@@ -112,7 +112,11 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
       }
       if (source !== undefined) {
         var blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-        return new OriginalWorker(blobUrl, options);
+        try {
+          return new OriginalWorker(blobUrl, options);
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
       }
       return new OriginalWorker(input, options);
     };

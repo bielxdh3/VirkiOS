@@ -158,16 +158,21 @@ const textOf = async (blob: Blob) => strFromU8(await bytesOf(blob));
 const decodeModule = (dataUrl: string) => atob(dataUrl.split(',')[1]);
 const importMapOf = (html: string) => JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)![1]).imports as Record<string, string>;
 
-function runAssetBootstrap(html: string) {
+function runAssetBootstrap(html: string, workerClass?: unknown) {
   const script = html.match(/<script data-virki-assets>([\s\S]*?)<\/script>/)?.[1];
   if (!script) {
     throw new Error('standalone asset bootstrap is missing');
   }
   const blobs: Blob[] = [];
+  const revoked: string[] = [];
   class CapturedURL extends URL {
     static createObjectURL(blob: Blob) {
       blobs.push(blob);
       return `blob:asset-${blobs.length - 1}`;
+    }
+
+    static revokeObjectURL(url: string) {
+      revoked.push(url);
     }
   }
   class FakeWorker {
@@ -182,9 +187,9 @@ function runAssetBootstrap(html: string) {
     return new Response(url);
   });
   const location = { href: 'file:///virki-standalone/tool.html' };
-  const window = { Worker: FakeWorker, fetch, location };
+  const window = { Worker: workerClass ?? FakeWorker, fetch, location };
   runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, TextDecoder, atob, location, Request });
-  return { blobs, fetch, window };
+  return { blobs, fetch, revoked, window };
 }
 
 describe('packTool', () => {
@@ -237,14 +242,31 @@ describe('packTool', () => {
   it('starts a module worker from a Blob URL when the HTML is opened from disk', async () => {
     installFetch();
     const html = await textOf(await packTool('/worker', vi.fn()));
-    const { blobs, window } = runAssetBootstrap(html);
+    const { blobs, revoked, window } = runAssetBootstrap(html);
     const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => { url: string | URL; options?: WorkerOptions };
     const worker = new WorkerConstructor(new URL('inline.worker.mjs', 'file:///virki-standalone/assets/worker-tool.js'), { type: 'module' });
 
     expect(worker.url).toBe('blob:asset-0');
     expect(worker.options).toEqual({ type: 'module' });
+    expect(revoked).toEqual(['blob:asset-0']);
     expect(blobs[0].type).toBe('text/javascript');
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
+  });
+
+  it('revokes an embedded worker URL when the Worker constructor throws', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/worker', vi.fn()));
+    class ThrowingWorker {
+      constructor() {
+        throw new Error('worker construction failed');
+      }
+    }
+    const { revoked, window } = runAssetBootstrap(html, ThrowingWorker);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => Worker;
+
+    expect(() => new WorkerConstructor(new URL('inline.worker.mjs', 'file:///virki-standalone/assets/worker-tool.js'), { type: 'module' }))
+      .toThrow('worker construction failed');
+    expect(revoked).toEqual(['blob:asset-0']);
   });
 
   it('inlines a JavaScript asset imported with ?url for a classic worker', async () => {
