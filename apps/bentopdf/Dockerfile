@@ -45,6 +45,8 @@ RUN set -eu; cd /in; \
 # build: SPA do BentoPDF com base path /pdf/ (BASE_URL, lido pelo vite.config.ts do upstream)
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
+COPY patch.mjs check-locales.mjs virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
+COPY assets ./virki-patch/assets
 COPY --from=source /src/package*.json ./
 COPY --from=source /src/vendor ./vendor
 ENV HUSKY=0 CI=true
@@ -68,6 +70,8 @@ ENV BASE_URL=${BASE_URL} \
     DISABLE_GITHUB_STARS=true \
     COMPRESSION_MODE=o \
     NODE_OPTIONS=--max-old-space-size=3072
+RUN node ./virki-patch/patch.mjs /app ./virki-patch \
+    && node ./virki-patch/check-locales.mjs /app
 RUN export VITE_TESSERACT_AVAILABLE_LANGUAGES="$(echo $OCR_LANGS | tr ' ' ',')" && npm run build
 
 # production
@@ -80,6 +84,7 @@ RUN apk upgrade --no-cache
 USER nginx
 COPY --chown=nginx:nginx --from=build /app/dist /usr/share/nginx/html/pdf
 COPY --chown=nginx:nginx --from=wasm-assets /out /usr/share/nginx/html/pdf/wasm
+COPY --chown=nginx:nginx --from=source /src/LICENSE /usr/share/nginx/html/pdf/LICENSE
 COPY --chown=nginx:nginx --from=source /src/nginx.conf /etc/nginx/nginx.conf
 COPY --chown=nginx:nginx --from=build /app/security-headers.conf /etc/nginx/security-headers.conf
 COPY --chown=nginx:nginx --from=build /app/security-headers-docs.conf /etc/nginx/security-headers-docs.conf

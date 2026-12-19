@@ -1,0 +1,68 @@
+(() => {
+  const normalizeLocale = (value) => {
+    const normalized = String(value || '').toLowerCase();
+    if (normalized.startsWith('pt')) return 'pt';
+    if (normalized.startsWith('en')) return 'en';
+    return null;
+  };
+
+  const getLocale = () => {
+    try {
+      const stored = normalizeLocale(window.localStorage.getItem('locale'));
+      if (stored) return stored;
+    } catch {
+      // The app remains usable when the browser blocks local storage.
+    }
+    return normalizeLocale(window.navigator.language) || 'en';
+  };
+
+  const locale = getLocale();
+  const localizedText = (element, language) => element.getAttribute(`data-vk-${language}`);
+
+  const updateChrome = () => {
+    const language = locale === 'pt' ? 'pt' : 'en';
+    const root = document.documentElement;
+    const documentLanguage = locale === 'pt' ? 'pt-BR' : 'en';
+    if (root.lang !== documentLanguage) root.lang = documentLanguage;
+
+    const header = document.getElementById('vk-subapp-header');
+    const footer = document.getElementById('vk-subapp-footer');
+    if (header) header.setAttribute('aria-label', language === 'pt' ? 'Cabeçalho da ferramenta Virki' : 'Virki tool header');
+    if (footer) footer.setAttribute('aria-label', language === 'pt' ? 'Links de código e licença do Virki' : 'Virki source and license links');
+
+    document.querySelectorAll('[data-vk-en][data-vk-pt]').forEach((element) => {
+      const text = localizedText(element, language);
+      if (text && element.textContent.trim() !== text) element.textContent = text;
+      if (element.matches('a,button')) element.setAttribute('aria-label', text);
+    });
+
+    const pageHeading = document.querySelector('#tool-uploader h1, main h1, h1[data-i18n], h1');
+    const title = pageHeading?.textContent?.replace(/\s+/g, ' ').trim();
+    const titleNode = document.getElementById('vk-subapp-current-tool');
+    if (title && titleNode && titleNode.textContent !== title) titleNode.textContent = title;
+    if (title) {
+      const pageTitle = `${title} - Virki OS`;
+      if (document.title !== pageTitle) document.title = pageTitle;
+    }
+
+    document.querySelectorAll('[aria-label], [id*="breadcrumb" i], [class*="breadcrumb" i]').forEach((element) => {
+      if (element.closest('.vk-subapp-topbar, .vk-subapp-footer')) return;
+      const label = element.getAttribute('aria-label') || '';
+      if (/breadcrumb/i.test(label) || /breadcrumb/i.test(element.id) || /breadcrumb/i.test(element.className)) {
+        element.remove();
+      }
+    });
+
+    document.querySelectorAll('nav, ol, ul, div, span').forEach((element) => {
+      if (element.closest('.vk-subapp-topbar, .vk-subapp-footer')) return;
+      const text = element.textContent?.replace(/\s+/g, ' ').trim() || '';
+      if (element.children.length <= 4 && text.length < 100 && /^BentoPDF\s*(?:›|>|→|\/|·|-)\s*.+$/i.test(text)) {
+        element.remove();
+      }
+    });
+  };
+
+  updateChrome();
+  const observer = new MutationObserver(updateChrome);
+  observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+})();

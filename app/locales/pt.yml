@@ -32,28 +32,28 @@ home:
   toggleMenu: Menu
   home: Início
   uiLib: Biblioteca de UI
-  support: Apoie o desenvolvimento do IT Tools
-  buyMeACoffee: Pague-me um café
+  support: Apoie o desenvolvimento do Virki OS
+  buyMeACoffee: Me pague um café
   follow:
     title: Gostou do Virki OS?
     p1: Dê uma estrela no
-    githubRepository: repositório do IT-Tools no GitHub
+    githubRepository: repositório do Virki OS no GitHub
     p2: ou siga nossa
-    twitterXAccount: conta IT-Tools no X
-    thankYou: Obrigado !
+    twitterXAccount: perfil do Virki OS no X
+    thankYou: Obrigado!
   nav:
     github: Repositório no GitHub
-    githubRepository: repositório do IT-Tools no GitHub
+    githubRepository: repositório do Virki OS no GitHub
     twitterX: Conta no X
-    twitterXAccount: conta do IT Tools no X
+    twitterXAccount: perfil do Virki OS no X
     about: Sobre o Virki OS
     aboutLabel: Sobre
     darkMode: Modo Escuro
     lightMode: Modo Claro
     mode: Trocar modo escuro/claro
-    language: Linguagem
+    language: Idioma
     themeSystem: Sistema
-    themeLight: Luz
+    themeLight: Claro
     themeDark: Escuro
   loading-more-tools: Carregando mais ferramentas...
   page:
@@ -127,6 +127,558 @@ search:
   label: Pesquisar
   placeholder: Digite para pesquisar uma ferramenta ou um comando...
 tools:
+  pdfpdf-workflow:
+    title: Criador de fluxos de trabalho para PDF
+    description: Crie fluxos personalizados para processar PDFs usando um editor visual de nós.
+  pdfpdf-multi-tool:
+    title: Organizador de PDF
+    description: Junte, divida, organize, exclua e gire páginas, adicione páginas em branco, extraia e duplique em uma única interface.
+  pdfmerge-pdf:
+    title: Juntar PDF
+    description: Junte vários PDFs em um único arquivo, preservando os marcadores.
+  pdfsplit-pdf:
+    title: Dividir PDF
+    description: Extraia um intervalo de páginas para criar um novo PDF.
+  pdfcompress-pdf:
+    title: Compactar PDF
+    description: Reduza o tamanho do seu PDF.
+  pdfedit-pdf:
+    title: Editor de PDF
+    description: Adicione anotações, realces, tarjas e comentários, insira formas e imagens, pesquise e visualize PDFs.
+  pdfedit-pdf-text:
+    title: Editar texto do PDF
+    description: Clique em qualquer parágrafo para editá-lo no próprio lugar, com ajuste dinâmico do texto, fontes e estilos.
+  pdfjpg-to-pdf:
+    title: JPG para PDF
+    description: Crie um PDF a partir de uma ou mais imagens JPG.
+  pdfsign-pdf:
+    title: Assinar PDF
+    description: Desenhe, digite ou envie sua assinatura.
+  pdfcrop-pdf:
+    title: Recortar PDF
+    description: Remova as margens de todas as páginas do seu PDF.
+  pdforganize-pdf:
+    title: Duplicar e organizar
+    description: Duplique, reordene e exclua páginas.
+  pdfdelete-pages:
+    title: Excluir páginas
+    description: Remova páginas específicas do documento.
+  pdfbookmark:
+    title: Editar marcadores
+    description: Adicione, edite, importe, remova e extraia marcadores do PDF.
+  pdftable-of-contents:
+    title: Sumário
+    description: Gere uma página de sumário a partir dos marcadores do PDF.
+  pdfpage-numbers:
+    title: Números de página
+    description: Insira números de página no documento.
+  pdfadd-page-labels:
+    title: Adicionar rótulos às páginas
+    description: Aplique rótulos às páginas do PDF com algarismos romanos, prefixos e valores iniciais personalizados.
+  pdfbates-numbering:
+    title: Numeração Bates
+    description: Adicione números Bates sequenciais a um ou mais arquivos PDF.
+  pdfadd-watermark:
+    title: Adicionar marca d'água
+    description: Sobreponha texto ou imagem às páginas do PDF como marca d'água.
+  pdfheader-footer:
+    title: Cabeçalho e rodapé
+    description: Adicione texto ao topo e à base das páginas.
+  pdfinvert-colors:
+    title: Inverter cores
+    description: Crie uma versão do PDF em modo escuro.
+  pdfscanner-effect:
+    title: Efeito de digitalização
+    description: Faça seu PDF parecer um documento digitalizado.
+  pdfadjust-colors:
+    title: Ajustar cores
+    description: Ajuste o brilho, o contraste, a saturação e outros aspectos.
+  pdfbackground-color:
+    title: Cor de fundo
+    description: Altere a cor de fundo do PDF.
+  pdftext-color:
+    title: Alterar a cor do texto
+    description: Altere a cor do texto no PDF.
+  pdfadd-stamps:
+    title: Adicionar carimbos
+    description: Adicione carimbos de imagem ao PDF usando a barra de ferramentas de anotação.
+  pdfremove-annotations:
+    title: Remover anotações
+    description: Remova comentários, realces e links.
+  pdfform-filler:
+    title: Preencher formulário PDF
+    description: Preencha formulários diretamente no navegador. Também oferece suporte a formulários XFA.
+  pdfform-creator:
+    title: Criar formulário PDF
+    description: Crie formulários PDF preenchíveis com campos de texto que podem ser posicionados por arrastar e soltar.
+  pdfremove-blank-pages:
+    title: Remover páginas em branco
+    description: Detecte e exclua páginas em branco automaticamente.
+  pdfimage-to-pdf:
+    title: Imagens para PDF
+    description: Converta JPG, PNG, BMP, GIF, TIFF, PNM, PGM, PBM, PPM, PAM, JXR, JPX, JP2, PSD, SVG, HEIC e WebP para PDF.
+  pdfpng-to-pdf:
+    title: PNG para PDF
+    description: Crie um PDF a partir de uma ou mais imagens PNG.
+  pdfwebp-to-pdf:
+    title: WebP para PDF
+    description: Crie um PDF a partir de uma ou mais imagens WebP.
+  pdfsvg-to-pdf:
+    title: SVG para PDF
+    description: Crie um PDF a partir de uma ou mais imagens SVG.
+  pdfbmp-to-pdf:
+    title: BMP para PDF
+    description: Crie um PDF a partir de uma ou mais imagens BMP.
+  pdfheic-to-pdf:
+    title: HEIC para PDF
+    description: Crie um PDF a partir de uma ou mais imagens HEIC.
+  pdftiff-to-pdf:
+    title: TIFF para PDF
+    description: Crie um PDF a partir de uma ou mais imagens TIFF.
+  pdftxt-to-pdf:
+    title: Texto para PDF
+    description: Converta um arquivo de texto simples em PDF.
+  pdfmarkdown-to-pdf:
+    title: Markdown para PDF
+    description: Converta Markdown para PDF com pré-visualização em tempo real e realce de sintaxe.
+  pdfjson-to-pdf:
+    title: JSON para PDF
+    description: Converta arquivos JSON para o formato PDF.
+  pdfodt-to-pdf:
+    title: ODT para PDF
+    description: Converta arquivos ODT (OpenDocument Text) para PDF.
+  pdfcsv-to-pdf:
+    title: CSV para PDF
+    description: Converta planilhas CSV (valores separados por vírgula) para PDF.
+  pdfrtf-to-pdf:
+    title: RTF para PDF
+    description: Converta documentos RTF (Rich Text Format) para PDF.
+  pdfword-to-pdf:
+    title: Word para PDF
+    description: Converta documentos Word (DOCX, DOC, ODT) para PDF.
+  pdfexcel-to-pdf:
+    title: Excel para PDF
+    description: Converta planilhas Excel (XLSX, XLS, ODS) para PDF.
+  pdfpowerpoint-to-pdf:
+    title: PowerPoint para PDF
+    description: Converta apresentações PowerPoint (PPTX, PPT, ODP) para PDF.
+  pdfxps-to-pdf:
+    title: XPS para PDF
+    description: Converta documentos XPS/OXPS para PDF.
+  pdfmobi-to-pdf:
+    title: MOBI para PDF
+    description: Converta e-books MOBI para PDF.
+  pdfepub-to-pdf:
+    title: EPUB para PDF
+    description: Converta e-books EPUB para PDF.
+  pdffb2-to-pdf:
+    title: FB2 para PDF
+    description: Converta e-books FictionBook (FB2) para PDF.
+  pdfcbz-to-pdf:
+    title: CBZ para PDF
+    description: Converta arquivos de quadrinhos (CBZ/CBR) para PDF.
+  pdfwpd-to-pdf:
+    title: WPD para PDF
+    description: Converta documentos WordPerfect (WPD) para PDF.
+  pdfwps-to-pdf:
+    title: WPS para PDF
+    description: Converta documentos WPS Office para PDF.
+  pdfxml-to-pdf:
+    title: XML para PDF
+    description: Converta documentos XML para PDF.
+  pdfpages-to-pdf:
+    title: Pages para PDF
+    description: Converta documentos Apple Pages para PDF.
+  pdfodg-to-pdf:
+    title: ODG para PDF
+    description: Converta arquivos gráficos OpenDocument (ODG) para PDF.
+  pdfods-to-pdf:
+    title: ODS para PDF
+    description: Converta planilhas OpenDocument (ODS) para PDF.
+  pdfodp-to-pdf:
+    title: ODP para PDF
+    description: Converta apresentações OpenDocument (ODP) para PDF.
+  pdfpub-to-pdf:
+    title: PUB para PDF
+    description: Converta documentos Microsoft Publisher (PUB) para PDF.
+  pdfvsd-to-pdf:
+    title: VSD para PDF
+    description: Converta documentos Microsoft Visio (VSD, VSDX) para PDF.
+  pdfpsd-to-pdf:
+    title: PSD para PDF
+    description: Converta arquivos Adobe Photoshop (PSD) para PDF. Compatível com vários arquivos.
+  pdfemail-to-pdf:
+    title: E-mail para PDF
+    description: Converta arquivos de e-mail (EML, MSG) para o formato PDF.
+  pdfpdf-to-jpg:
+    title: PDF para JPG
+    description: Converta cada página do PDF em uma imagem JPG.
+  pdfpdf-to-png:
+    title: PDF para PNG
+    description: Converta cada página do PDF em uma imagem PNG.
+  pdfpdf-to-webp:
+    title: PDF para WebP
+    description: Converta cada página do PDF em uma imagem WebP.
+  pdfpdf-to-bmp:
+    title: PDF para BMP
+    description: Converta cada página do PDF em uma imagem BMP.
+  pdfpdf-to-tiff:
+    title: PDF para TIFF
+    description: Converta cada página do PDF em uma imagem TIFF.
+  pdfpdf-to-cbz:
+    title: PDF para CBZ
+    description: Converta um PDF em um arquivo CBZ (Comic Book Archive) para leitores de quadrinhos.
+  pdfpdf-to-svg:
+    title: PDF para SVG
+    description: Converta cada página do PDF em um gráfico vetorial escalável.
+  pdfpdf-to-csv:
+    title: PDF para CSV
+    description: Extraia tabelas do PDF e converta-as para o formato CSV.
+  pdfpdf-to-excel:
+    title: PDF para Excel
+    description: Extraia tabelas do PDF e converta-as para Excel (XLSX).
+  pdfpdf-to-greyscale:
+    title: PDF em tons de cinza
+    description: Converta todas as cores para preto e branco.
+  pdfpdf-to-json:
+    title: PDF para JSON
+    description: Converta arquivos PDF para o formato JSON.
+  pdfpdf-to-word:
+    title: PDF para Word
+    description: Converta arquivos PDF em documentos Word editáveis.
+  pdfextract-images:
+    title: Extrair imagens
+    description: Extraia todas as imagens incorporadas nos arquivos PDF.
+  pdfpdf-to-markdown:
+    title: PDF para Markdown
+    description: Converta o texto e as tabelas do PDF para Markdown.
+  pdfprepare-pdf-for-ai:
+    title: Preparar PDF para IA
+    description: Extraia o conteúdo do PDF como JSON do LlamaIndex para pipelines de RAG/LLM.
+  pdfocr-pdf:
+    title: OCR em PDF
+    description: Torne o PDF pesquisável e permita copiar seu conteúdo.
+  pdfalternate-merge:
+    title: Intercalar e alternar páginas
+    description: Junte PDFs alternando páginas de cada arquivo e preserve os favoritos.
+  pdfduplex-collate:
+    title: Organizar digitalização frente e verso
+    description: Reordene blocos de digitalização frente e verso para organizar as páginas em um único PDF.
+  pdfoverlay-pdf:
+    title: Sobrepor PDFs
+    description: Sobreponha ou coloque páginas de um PDF por baixo das páginas de outro.
+  pdfadd-attachments:
+    title: Adicionar anexos
+    description: Incorpore um ou mais arquivos ao PDF.
+  pdfextract-attachments:
+    title: Extrair anexos
+    description: Extraia todos os arquivos incorporados em PDFs e salve-os em um ZIP.
+  pdfedit-attachments:
+    title: Editar anexos
+    description: Visualize ou remova anexos.
+  pdfpdf-layers:
+    title: Camadas OCG do PDF
+    description: Visualize, alterne, adicione e exclua camadas OCG no PDF.
+  pdfextract-tables:
+    title: Extrair tabelas
+    description: Extraia tabelas de PDFs como CSV, JSON ou Markdown.
+  pdfdivide-pages:
+    title: Dividir páginas
+    description: Divida páginas na horizontal ou na vertical.
+  pdfadd-blank-page:
+    title: Adicionar página em branco
+    description: Insira uma página em branco em qualquer ponto do PDF.
+  pdfreverse-pages:
+    title: Inverter ordem das páginas
+    description: Inverta a ordem de todas as páginas do documento.
+  pdfrotate-pdf:
+    title: Girar PDF
+    description: Gire as páginas em incrementos de 90 graus.
+  pdfrotate-custom:
+    title: Girar por ângulo personalizado
+    description: Gire as páginas usando qualquer ângulo.
+  pdfn-up-pdf:
+    title: Várias páginas por folha
+    description: Organize várias páginas em uma única folha.
+  pdfpdf-booklet:
+    title: Livreto PDF
+    description: Reorganize as páginas para imprimir um livreto frente e verso.
+  pdfcombine-single-page:
+    title: Juntar em uma única página
+    description: Una todas as páginas em uma única faixa contínua.
+  pdfview-metadata:
+    title: Visualizar metadados
+    description: Consulte as propriedades ocultas do PDF.
+  pdfedit-metadata:
+    title: Editar metadados
+    description: Altere o autor, o título e outras propriedades.
+  pdfpdf-to-zip:
+    title: PDFs para ZIP
+    description: Compacte vários arquivos PDF em um arquivo ZIP.
+  pdfcompare-pdfs:
+    title: Comparar PDFs
+    description: Compare dois PDFs lado a lado.
+  pdfposterize-pdf:
+    title: Dividir página em pôster
+    description: Divida uma página grande em várias páginas menores.
+  pdfpdf-to-pdfa:
+    title: PDF para PDF/A
+    description: Converta PDF para PDF/A para arquivamento de longo prazo.
+  pdffix-page-size:
+    title: Ajustar tamanho da página
+    description: Padronize todas as páginas para que tenham o mesmo tamanho.
+  pdflinearize-pdf:
+    title: Linearizar PDF
+    description: Otimize o PDF para visualização rápida na Web.
+  pdfpage-dimensions:
+    title: Dimensões da página
+    description: Analise o tamanho, a orientação e as unidades da página.
+  pdfremove-restrictions:
+    title: Remover restrições
+    description: Remova a proteção por senha e as restrições de segurança associadas a arquivos PDF assinados digitalmente.
+  pdfrepair-pdf:
+    title: Reparar PDF
+    description: Recupere dados de PDFs corrompidos ou danificados.
+  pdfrasterize-pdf:
+    title: Rasterizar PDF
+    description: Converta o PDF em um arquivo baseado em imagens, mesclando as camadas e removendo o texto selecionável.
+  pdfdeskew-pdf:
+    title: Corrigir inclinação
+    description: Endireite automaticamente páginas digitalizadas inclinadas usando o OpenCV.
+  pdffont-to-outline:
+    title: Converter fontes em contornos
+    description: Converta todas as fontes em contornos vetoriais para manter a renderização consistente.
+  pdfsanitize-pdf:
+    title: Sanitizar PDF
+    description: Remova metadados, anotações, scripts e outros elementos.
+  pdfflatten-pdf:
+    title: Achatar PDF
+    description: Torne os campos de formulário e as anotações não editáveis.
+  pdfremove-metadata:
+    title: Remover metadados
+    description: Remova dados ocultos do PDF.
+  pdfchange-permissions:
+    title: Alterar permissões
+    description: Defina ou altere as permissões de usuário do PDF.
+  pdfdigital-sign-pdf:
+    title: Assinatura digital
+    description: Adicione uma assinatura digital criptográfica usando certificados X.509.
+  pdfvalidate-signature-pdf:
+    title: Validar assinatura
+    description: Verifique assinaturas digitais e consulte os detalhes do certificado.
+  whisper:
+    title: "Transcrição de áudio (Whisper)"
+    description: "Transcreva ou traduza áudio para texto no navegador. O processamento é feito no seu aparelho, sem enviar o arquivo."
+  omnicsvchange-csv-separator:
+    title: Alterar separador de CSV
+    description: Altere o delimitador de um arquivo CSV.
+  omnicsvcsv-rows-to-columns:
+    title: Converter linhas CSV em colunas
+    description: Converta linhas CSV em colunas.
+  omnicsvcsv-to-tsv:
+    title: Converter CSV para TSV
+    description: Converta dados CSV para o formato TSV.
+  omnicsvcsv-to-xml:
+    title: Converter CSV para XML
+    description: Converta dados CSV para o formato XML.
+  omnicsvcsv-to-yaml:
+    title: Converter CSV para YAML
+    description: Converta rapidamente um arquivo CSV para YAML.
+  omnicsvfind-incomplete-csv-records:
+    title: Encontrar registros CSV incompletos
+    description: Encontre linhas e colunas CSV com valores ausentes.
+  omnicsvinsert-csv-columns:
+    title: Inserir colunas em CSV
+    description: Insira uma ou mais colunas em qualquer posição de um arquivo CSV.
+  omnicsvswap-csv-columns:
+    title: Trocar colunas CSV
+    description: Reordene as colunas do CSV.
+  omnicsvtranspose-csv:
+    title: Transpor CSV
+    description: Transponha um arquivo CSV.
+  omnicsvtsv-to-json:
+    title: Converter TSV para JSON
+    description: Converta TSV para o formato JSON.
+  omniconvertersaudio-converter:
+    title: Conversor de áudio
+    description: Converta arquivos de áudio para vários formatos.
+  omniconvertersvideo-to-gif:
+    title: Converter vídeo para GIF
+    description: Converta um vídeo em GIF animado.
+  omniaudiochange-speed:
+    title: Alterar velocidade do áudio
+    description: Altere a velocidade de arquivos de áudio.
+  omniaudioextract-audio:
+    title: Extrair áudio de vídeo
+    description: Extraia o áudio de vídeos (MP4, MOV etc.) para AAC, MP3 ou WAV.
+  omniaudioloop:
+    title: Repetir áudio
+    description: Crie arquivos de áudio em loop.
+  omniaudiomerge-audio:
+    title: Juntar arquivos de áudio
+    description: Junte vários arquivos de áudio em um só (MP3, AAC, WAV).
+  omniaudiotrim:
+    title: Cortar áudio
+    description: Corte o áudio para extrair trechos específicos com precisão de frações de segundo (MP3, AAC, WAV).
+  omnivideoadd-audio:
+    title: Adicionar áudio ao vídeo
+    description: Adicione ou substitua a faixa de áudio de um vídeo.
+  omnivideochange-speed:
+    title: Alterar velocidade do vídeo
+    description: Altere a velocidade de reprodução do vídeo.
+  omnivideocompress:
+    title: Compactar vídeo
+    description: Comprima vídeos ajustando a resolução.
+  omnivideocrop-video:
+    title: Recortar vídeo
+    description: Recorte o vídeo para remover áreas indesejadas.
+  omnivideoflip:
+    title: Espelhar vídeo
+    description: Espelhe o vídeo na horizontal ou na vertical.
+  omnigifchange-speed:
+    title: Alterar velocidade do GIF
+    description: Altere a velocidade da animação GIF.
+  omnigifimages-to-gif:
+    title: Converter imagens para GIF
+    description: Converta várias imagens em um GIF animado.
+  omnivideoloop:
+    title: Repetir vídeo
+    description: Crie vídeos em loop.
+  omnivideomerge-video:
+    title: Juntar vídeos
+    description: Anexe e junte vídeos facilmente.
+  omnivideoresize:
+    title: Redimensionar vídeo
+    description: Redimensione vídeos para outras resoluções.
+  omnivideorotate:
+    title: Girar vídeo
+    description: Gire o vídeo pelo ângulo especificado.
+  omnivideotrim:
+    title: Cortar vídeo
+    description: Corte o vídeo para remover trechos indesejados.
+  omninumberarithmetic-sequence:
+    title: Sequência aritmética
+    description: Gere sequências aritméticas.
+  omninumbergenerate:
+    title: Gerar números
+    description: Gere números aleatórios dentro dos intervalos especificados.
+  omninumbernumber-to-words:
+    title: Converter números em palavras
+    description: Escreva números por extenso.
+  omninumbersum:
+    title: Somar
+    description: Calcule a soma dos números.
+  omnipdfpdf-to-epub:
+    title: Converter PDF para EPUB
+    description: Converta arquivos PDF para o formato EPUB.
+  omnilistduplicate:
+    title: Duplicar itens
+    description: Duplique itens da lista conforme os critérios especificados.
+  omnilistfind-most-popular:
+    title: Encontrar itens mais frequentes
+    description: Encontre os itens que aparecem com maior frequência.
+  omnilistchunk:
+    title: Dividir lista em blocos
+    description: Divida uma lista em blocos de tamanho fixo.
+  omnilistrotate:
+    title: Rotacionar itens da lista
+    description: Rotacione os itens da lista pelo número de posições especificado.
+  omnilistshuffle:
+    title: Embaralhar lista
+    description: Aleatorize a ordem dos itens da lista.
+  omnilisttruncate:
+    title: Limitar lista
+    description: Limite a lista ao número de itens especificado.
+  omnilistunwrap:
+    title: Desempacotar itens
+    description: Extraia os itens da lista de um formato estruturado.
+  omnilistwrap:
+    title: Agrupar itens
+    description: Agrupe os itens da lista conforme os critérios especificados.
+  omnistringcensor:
+    title: Censurar texto
+    description: Oculte palavrões rapidamente ou substitua-os por outras palavras.
+  omnistringcreate-palindrome:
+    title: Criar palíndromo
+    description: Crie um texto que possa ser lido da mesma forma de trás para frente.
+  omnistringemail-extractor:
+    title: Extrair e-mails
+    description: Extraia endereços de e-mail do texto.
+  omnistringextract-substring:
+    title: Extrair trecho de texto
+    description: Extraia uma parte do texto entre as posições especificadas.
+  omnistringhidden-character-detector:
+    title: Detectar caracteres ocultos
+    description: Encontre caracteres Unicode ocultos no texto.
+  omnistringjoin:
+    title: Juntar textos
+    description: Junte elementos de texto usando o separador especificado.
+  omnistringpalindrome:
+    title: Verificar palíndromo
+    description: Verifique se o texto pode ser lido da mesma forma de trás para frente.
+  omnistringrandomize-case:
+    title: Alternar maiúsculas e minúsculas aleatoriamente
+    description: Altere aleatoriamente entre maiúsculas e minúsculas no texto.
+  omnistringrepeat:
+    title: Repetir texto
+    description: Repita o texto várias vezes.
+  omnistringreverse:
+    title: Inverter texto
+    description: Inverta o texto caractere por caractere.
+  omnistringrot13:
+    title: Codificar e decodificar ROT13
+    description: Codifique ou decodifique texto usando a cifra ROT13.
+  omnistringrotate:
+    title: Rotacionar texto
+    description: Desloque os caracteres do texto conforme a posição especificada.
+  omnistringsplit:
+    title: Dividir texto
+    description: Divida o texto em várias partes usando um separador.
+  omnistringtable-text-converter:
+    title: Converter tabelas de texto
+    description: Converta tabelas entre Markdown, CSV, HTML, MySQL e JSON.
+  omnistringtruncate:
+    title: Limitar texto
+    description: Limite o texto ao tamanho especificado.
+  omniimage-genericchange-colors:
+    title: Alterar cores da imagem
+    description: Substitua rapidamente as cores de uma imagem.
+  omniimage-genericchange-opacity:
+    title: Alterar opacidade da imagem
+    description: Ajuste a transparência das imagens.
+  omniimage-genericcompress:
+    title: Compactar imagens
+    description: Comprima uma ou várias imagens de uma só vez.
+  omniimage-genericcreate-transparent:
+    title: Criar PNG transparente
+    description: Torne uma imagem transparente rapidamente.
+  omniimage-genericeditor:
+    title: Editor de imagens
+    description: Edite imagens com ferramentas e recursos avançados.
+  omniimage-genericrotate:
+    title: Girar imagem
+    description: Gire uma imagem facilmente.
+  omniimage-genericsplit-to-pages:
+    title: Dividir imagem em páginas
+    description: Divida uma imagem grande em várias páginas PDF.
+  omitimecheck-leap-years:
+    title: Verificar anos bissextos
+    description: Verifique se um ano é bissexto.
+  omitimediscord-timestamp:
+    title: Gerador de timestamp do Discord
+    description: Gere timestamps do Discord a partir de datas.
+  omitimetruncate-clock-time:
+    title: Arredondar horário
+    description: Arredonde o horário para a precisão especificada.
+  omnitimecheck-leap-years:
+    title: "Verificar anos bissextos"
+    description: "Confira se o ano escolhido é bissexto."
+  omnitimediscord-timestamp:
+    title: "Gerador de data e hora para o Discord"
+    description: "Gere marcações de data e hora do Discord a partir de uma data."
+  omnitimetruncate-clock-time:
+    title: "Ajustar a precisão do horário"
+    description: "Reduza um horário à precisão escolhida."
   reverse-text:
     title: "Inverter texto"
     description: "Vira o texto de trás para frente, letra por letra. Bom para texto espelhado ou para testar palíndromos."
@@ -256,7 +808,7 @@ tools:
     description: "Demonstração do modelo Dados: abra um CSV, edite as células e salve."
     action: "Salvar alterações"
     running: "Salvando"
-    kind: "CSV"
+    kind: "Planilha CSV"
     errors:
       quebrado:
         what: "este arquivo de teste foi marcado como quebrado."
@@ -310,20 +862,20 @@ tools:
     crypto: Cripto
     converter: Conversores
     web: Rede
-    images and videos: Imagens & Vídeos
+    images and videos: Imagens e vídeos
     development: Desenvolvimento
     network: Rede
     math: Matemática
     measurement: Medidas
     text: Texto
     data: Dados
-    yaml: YAML
+    yaml: Arquivos YAML
     pdf: PDF
-    xml: XML
+    xml: Arquivos XML
     maths: Matemática
-    markdown: Redução de preço
-    docker: Docker
-    json: JSON
+    markdown: Documentos Markdown
+    docker: Contêineres Docker
+    json: Dados JSON
     datetime: Data e hora
     gaming: Jogos
     images: Imagens
@@ -333,11 +885,12 @@ tools:
     physics: Física
     cheatsheets: Folhas de dicas
     forensic: Forense
-    finance: Financiar
+    finance: Finanças
     default: Padrão
-    toml: TOML
+    toml: Arquivos TOML
     automation: Automação
     audio: Áudio
+    audio e ia: Áudio e IA
     video: Vídeo
   csv-to-json:
     title: CSV para JSON
@@ -477,7 +1030,7 @@ tools:
       label-scancode: "Código de varredura (hexadecimal):"
       label-scancode-dec: "Código de varredura (dez):"
   bcrypt:
-    title: Bcrypt
+    title: Gerador de hash bcrypt
     description: Crie hash e compare strings de texto usando bcrypt. Bcrypt é uma
       função de hash de senha baseada na cifra Blowfish.
     texts:
@@ -528,7 +1081,7 @@ tools:
       label-standard-sql: SQL padrão
       label-gcp-bigquery: GCP BigQuery
       label-ibm-db2: IBM DB2
-      label-ibm-db2i-experimental: IBM DB2i (experimental)
+      label-ibm-db2i-experimental: IBM DB2i (versão experimental)
       label-apache-hive: Apache Hive
       label-mariadb: MariaDB
       label-mysql: MySQL
@@ -579,8 +1132,8 @@ tools:
     description: Git é um software de gerenciamento de versões descentralizado. Com
       este guia, você terá acesso rápido aos comandos mais comuns do git.
   slugify-string:
-    title: Slugify string
-    description: Crie uma URL de string, nome de arquivo e ID seguros.
+    title: Gerador de slug
+    description: Converta texto em um slug adequado para URLs, nomes de arquivo e identificadores.
     texts:
       text-slug-copied-to-clipboard: Slug copiado para a área de transferência
       placeholder-put-your-string-here-ex-my-file-path: "Coloque sua string aqui (ex: Meu caminho de arquivo)"
@@ -1346,7 +1899,7 @@ tools:
     description: Analisar e converter texto para Unicode e vice-versa
     texts:
       label-html-decimal-amp-160: Decimal HTML (&amp;#160;)
-      label-html-hexadecimal-amp-xa0: HTML Hexadecimal (&amp;#xA0;)
+      label-html-hexadecimal-amp-xa0: Código hexadecimal HTML (&amp;#xA0;)
       label-u-00a0: U+00A0
       label-u00a0: \\u00A0
       label-css-0000a0: CSS (\\0000A0)
@@ -1404,7 +1957,7 @@ tools:
       label-rfc3986-uricomponent: RFC3986 - Componente URI
       label-rfc5987-link-content-disposition: RFC5987 (Link - Disposição de Conteúdo)
       label-uri: TIPO
-      label-rfc3986-uri: RFC3986 - URI
+      label-rfc3986-uri: URI conforme à RFC 3986
       message-impossible-to-parse-this-string: Impossível analisar esta string
       text-encoded-string-copied-to-the-clipboard: Sequência codificada copiada para a área de transferência
       text-decoded-string-copied-to-the-clipboard: String decodificada copiada para a área de transferência
@@ -1780,8 +2333,8 @@ tools:
       tag-seconds: segundos
       tag-start: Começar
       tag-toggle-fullscreen: Alternar tela cheia
-      tag-timer-ellapsed: Horas se passaram!
-      tag-ok: OK
+      tag-timer-ellapsed: O tempo acabou!
+      tag-ok: Certo
       tag-stop: Parar
   crc-calculator:
     title: Calculadora CRC
@@ -2822,8 +3375,8 @@ tools:
       https://www.schemastore.org quando a validação for solicitada. Nenhum dado
       é enviado externamente.
   json-escaper:
-    title: Json Escaper/Unescaper
-    description: Escape e escape de string JSON
+    title: Escapador e restaurador de strings JSON
+    description: Adicione ou remova os escapes necessários em strings JSON.
     texts:
       title-escape-json-string: Escape de sequência JSON
       placeholder-put-your-string-to-escape: Coloque sua corda para escapar...
@@ -2835,8 +3388,8 @@ tools:
       label-unescaped-string: String sem escape
       label-wrap-in-quotes: Coloque entre aspas
   json-linter:
-    title: JSON Linter
-    description: Verifique e faça o lint do conteúdo JSON
+    title: Validador de JSON
+    description: Verifique e corrija problemas de sintaxe no conteúdo JSON.
     texts:
       label-paste-your-json-file-content: "Cole o conteúdo do seu arquivo JSON:"
       title-the-following-errors-occured: Ocorreram os seguintes erros
@@ -3796,7 +4349,7 @@ tools:
       text-markdown-formatted-stacktrace-copied-to-the-clipboard: Rastreamento de
         pilha formatado em Markdown copiado para a área de transferência
       label-net: .Líquido
-      label-javascript: Javascript
+      label-javascript: JavaScript
       label-python: Python
       label-java: Java
       label-stacktrace: Rastreamento de pilha
@@ -3979,7 +4532,7 @@ tools:
       label-liter: litro
       label-petaliter: petalitre
       label-teraliter: terralitro
-      label-gigaliter: gigaliter
+      label-gigaliter: gigalitro
       label-megaliter: megalitro
       label-kiloliter: quilolitro
       label-hectoliter: hectolitro
@@ -4754,7 +5307,7 @@ tools:
     title: Folha de dicas do Nginx
     description: Configuração do Nginx e comandos úteis
   paseto-encryption:
-    title: Paseto/PASERK Local
+    title: Criptografia local PASETO/PASERK
     description: Gerar chaves locais e criptografar/descriptografar cargas úteis
     texts:
       message-invalid-json-string: String JSON inválida
@@ -4931,7 +5484,7 @@ tools:
       label-destination-ssh-username: "Nome de usuário SSH de destino:"
       label-options: "Opções:"
       title-generated-rsync-command: Comando rsync gerado
-      tag-local: Local
+      tag-local: Neste computador
       tag-remote: Remoto
   sql-minifier:
     title: Minificador SQL
@@ -4955,7 +5508,7 @@ tools:
     title: Gerador TCPDump
     description: Gerar linha de comando tcpdump
     texts:
-      label-normal: Normal
+      label-normal: Padrão
       label-minimal-verbosity-v: Verbosidade mínima (-v)
       label-increased-verbosity-vv: Verbosidade aumentada (-vv)
       label-maximum-verbosity-vvv: Verbosidade máxima (-vvv)
@@ -4969,7 +5522,7 @@ tools:
       label-delta-micro-second-resolution-between-current-and-first-line-ttttt:
         Delta (resolução em microssegundos) entre a linha atual e a primeira
         linha (-ttttt)
-      label-interface: "Interface:"
+      label-interface: "Interface de rede:"
       placeholder-e-g-eth0: por exemplo, eth0
       label-source-host: "Host de origem:"
       placeholder-e-g-192-168-1-1: por exemplo, 192.168.1.1
@@ -5051,12 +5604,11 @@ tools:
       tag-start: Começar
       tag-toggle-fullscreen: Alternar tela cheia
       tag-timer-ellapsed: Horas se passaram!
-      tag-ok: OK
+      tag-ok: Certo
       tag-stop: Parar
   traefik-compose-maker:
-    title: Traefik Docker Compose Maker
-    description: Crie um docker compose com rótulos Traefik prontos para um
-      determinado serviço e opções
+    title: Gerador de Docker Compose para Traefik
+    description: Crie um arquivo Docker Compose com rótulos do Traefik prontos para o serviço e as opções selecionados.
     texts:
       title-traefik-docker-compose-generator: Gerador Traefik Docker Compose
       label-proxied-service-name: "Nome do serviço proxy:"
@@ -5180,9 +5732,9 @@ tools:
     texts:
       message-binary-should-be-a-valid-utf-8-binary-string-with-multiples-of-8-bits: Binário deve ser uma string binária UTF-8 válida com múltiplos de 8 bits
       label-binary: Binário
-      label-octal: Octal
-      label-decimal: Decimal
-      label-hexadecimal: Hexadecimal
+      label-octal: Base 8 (octal)
+      label-decimal: Base 10 (decimal)
+      label-hexadecimal: Base 16 (hexadecimal)
       label-conversion-base: "Base de conversão:"
       title-text-to-utf-8-binary: Texto para binário UTF-8
       placeholder-e-g-hello-world: por exemplo &#39;Olá mundo&#39;
@@ -5271,10 +5823,10 @@ tools:
       eficiência de espaço de um array com base no número de discos, tamanho e
       tipo de RAID
     texts:
-      label-mb: MB
-      label-gb: GB
+      label-mb: Megabytes (MB)
+      label-gb: Gigabytes (GB)
       label-tb: tuberculose
-      label-pb: PB
+      label-pb: Petabytes (PB)
       label-raid-0-stripe: RAID 0 (faixa)
       label-raid-1-mirror: RAID 1 (espelho)
       label-raid-5-parity: RAID 5 (paridade)
@@ -5971,8 +6523,8 @@ tools:
           "medium": "Médio (cerca de 100 MB no total)"
           "large": "Grande (cerca de 375 MB no total)"
     result:
-      download: "Download: {v} Mbps"
-      upload: "Upload: {v} Mbps"
+      download: "Baixada: {v} Mbps"
+      upload: "Enviada: {v} Mbps"
       latency: "Atraso: {v} ms"
       jitter: "Variação do atraso: {v} ms"
       place: "Visto como: {place}"
@@ -6009,7 +6561,7 @@ tools:
       public: "retransmitido"
       nat: "atrás de NAT"
       symmetric: "NAT simétrico"
-      local: "local"
+      local: "rede local"
       unknown: "desconhecido"
     verdict:
       unavailable: "O WebRTC está bloqueado neste navegador, então nada vaza por ele."
@@ -6249,7 +6801,7 @@ tools:
       message-provided-xslt-is-not-valid: O XSLT fornecido não é válido.
       message-provided-xml-is-not-valid: O XML fornecido não é válido.
       title-input: Entrada
-      label-xlst: XLST
+      label-xlst: XSLT
       placeholder-put-your-xslt-here: Coloque seu XSLT aqui...
       label-xml: XML
       placeholder-put-your-xml-here: Coloque seu XML aqui...
@@ -6301,14 +6853,14 @@ tools:
       personalize as cores de fundo e primeiro plano.
     texts:
       label-full-name: Nome completo
-      placeholder-john-doe: John Doe
+      placeholder-john-doe: João da Silva
       label-job-role: Função do trabalho
       placeholder-software-engineer: Engenheiro de Software
       label-phone-number: Número de telefone
-      placeholder-1-234-567-8901: +1 234 567 8901
+      placeholder-1-234-567-8901: "+55 (11) 99999-9999"
       label-email-address: Endereço de email
       placeholder-john-doe-example-com: john.doe{'@'}exemplo.com
-      placeholder-https-acme-com: https://acme.com
+      placeholder-https-acme-com: https://exemplo.com
       label-company-address: Endereço da empresa
       placeholder-123-main-st-city: 123 Main St, Cidade
       label-foreground-color: "Cor do primeiro plano:"
@@ -6683,7 +7235,7 @@ tools:
       tag-m: m
       tag-singleline: Linha única (
       tag-s: s
-      tag-unicode: Unicode (
+      tag-unicode: Faixa Unicode (
       tag-u: em
       tag-unicode-sets: Conjuntos Unicode (
       tag-v: em
@@ -7033,7 +7585,7 @@ tools:
     texts:
       text-formatted-text-copied-to-the-clipboard: Texto formatado copiado para a área de transferência
       label-fonts: "Fontes:"
-      title-normal: Normal
+      title-normal: Padrão
       title-monospace: Minivan
       title-math-sans: Matemática Sans
       title-sans-bold-italic: Sans Negrito itálico
@@ -7704,8 +8256,8 @@ tools:
       placeholder-put-characters-to-deny-from-number: Coloque caracteres negados aqui...
       label-denied-characters: "Caracteres negados:"
       label-toupper: Para dígitos maiúsculos
-      tag-hexadecimal: Hexadecimal
-      tag-decimal: Decimal
+      tag-hexadecimal: Base 16 (hexadecimal)
+      tag-decimal: Base 10 (decimal)
     copied: Números copiados para a área de transferência!
     title: Gerador de números aleatórios
     description: Gere números aleatórios (decimal, hexadecimal). Com caracteres
@@ -8212,8 +8764,8 @@ tools:
       label-tolerance: Tolerância
       title-numeric-value: Valor Numérico
       tag-convert: Converter
-      tag-axial: Axial
-      tag-radial: Radial
+      tag-axial: Terminais axiais
+      tag-radial: Terminais radiais
     text:
       bands-notation: Bandas → Notação
       notation-bands: Notação → Bandas
@@ -8225,7 +8777,7 @@ tools:
     texts:
       label-command-type: "Tipo de comando:"
       title-search-pattern: "Padrão de pesquisa:"
-      placeholder-e-g-foo: e.g., foo
+      placeholder-e-g-foo: "ex.: foo"
       label-replacement: "Substituição:"
       placeholder-e-g-bar: por exemplo, bar
       label-delimiter: "Delimitador:"
@@ -8244,7 +8796,7 @@ tools:
       tag-extract: Extrair
       tag-number-lines: Linhas Numéricas
       tag-see-regex-cheatsheet: Veja a folha de dicas do Regex
-      tag-global-g: Global (g)
+      tag-global-g: Todas as ocorrências (g)
       tag-case-insensitive-i: Não diferencia maiúsculas de minúsculas (i)
       tag-in-place-editing-i: Edição no local (-i)
       tag-extended-regex-e: Regex estendido (-E)
@@ -8265,7 +8817,7 @@ tools:
       label-email: E-mail
       title-share-link-generator: 🔗 Gerador de links de compartilhamento
       label-page-url: URL da página
-      placeholder-https-example-com: https://example.com
+      placeholder-https-example-com: https://exemplo.com
       label-page-title: Título da página
       placeholder-amazing-page-title: Título da página incrível
       label-page-description: Descrição da página
@@ -8294,8 +8846,8 @@ tools:
         nomeados, insira o nome sem o prefixo &#39;?&#39; ou &#39;{'@'}&#39;.
       tag-generate-sql: Gerar SQL
   toml-linter:
-    title: TOML Linter
-    description: Lint e verifique o conteúdo TOML
+    title: Verificador de sintaxe TOML
+    description: Verifique a sintaxe do conteúdo TOML.
     texts:
       title-your-toml-content: "Seu conteúdo TOML:"
       title-linting-error: Erro de linting
@@ -8432,8 +8984,8 @@ tools:
       tag-input-server-configuration: Configuração do servidor de entrada
       tag-generate-configurations: Gerar configurações
   xml-linter:
-    title: XML Linter
-    description: Lint conteúdo XML para erro de sintaxe
+    title: Verificador de sintaxe XML
+    description: Verifique se há erros de sintaxe no conteúdo XML.
     texts:
       title-your-xml-content: "Seu conteúdo XML:"
       title-linting-error: Erro de linting
@@ -8464,7 +9016,7 @@ tools:
       tag-raidz2: RAIDZ2
       tag-raidz3: RAIDZ3
       tag-draid: DRAGÃO
-      tag-openzfs-2-0-7-slop: "OpenZFS 2.0.7 Slop:"
+      tag-openzfs-2-0-7-slop: "Reserva adicional do OpenZFS 2.0.7:"
       tag-new-vdev-width: "Nova largura do Vdev:"
       tag-zfs-recordsize-value: "Valor do tamanho do registro ZFS:"
       tag-4-kib: 4 KiB
@@ -8501,7 +9053,7 @@ tools:
       tag-6: "6"
       tag-7: "7"
       tag-8: "8"
-      tag-bytes: bytes
+      tag-bytes: octetos
       tag-usable-capacity-tb: Capacidade Utilizável (TB)
       tag-show-deflate-ratio: "Mostrar taxa de deflação:"
       tag-capacity-efficiency: Eficiência de Capacidade
@@ -8711,7 +9263,7 @@ tools:
     description: Converter objeto JSON em representação TOON para uso em LLM/GPT
   external-link-goto: "Para abrir esta ferramenta, siga este link:"
   argon2-hash:
-    title: Argon2 Hasher
+    title: Gerador de hash Argon2
     description: Calcular hashes Argon2 com parâmetros
     texts:
       label-argon2id: Argon2id
@@ -8919,8 +9471,8 @@ tools:
       tag-convert: Converter
       tag-download-msgpack-file: Baixar arquivo MsgPack
   markdown-lorem-ipsum:
-    title: Markdown Lorem Ipsum
-    description: Gerar Lorem Ipsum em remarcação
+    title: Texto de preenchimento em Markdown
+    description: Gere texto de preenchimento no formato Markdown.
     texts:
       label-atx: "ATX (#, ##, ###)"
       label-setext: Setext (====, ----)
@@ -9007,7 +9559,7 @@ tools:
     description: Permitir o compartilhamento e a recomposição de um segredo usando Shamir.
     texts:
       label-text: Texto
-      label-hexadecimal: Hexadecimal
+      label-hexadecimal: Base 16 (hexadecimal)
       label-base64: Base64
       label-secret-mode: "Modo Secreto:"
       title-share-a-secret-split: Compartilhe um segredo (dividido)
@@ -9033,8 +9585,8 @@ tools:
       tag-download-resuls-as-csv: Baixar resultados em formato CSV
       tag-short-url: URL curta
       tag-expanded-url: URL expandida
-      tag-link: Link
-      tag-status: Status
+      tag-link: Link de destino
+      tag-status: Estado
       tag-open-url: Abrir URL
       cors-anywhere-configuration: Configuração CORS Anywhere
       self-hosted-cors-anywhere: CORS Anywhere auto-hospedado
@@ -9335,7 +9887,7 @@ tools:
       label-yocto-y: yocto (y)
       label-ronto-r: ronto (r)
       label-quecto-q: Estou com fome.
-      label-auto: Auto
+      label-auto: Automático
       label-fixed: Fixo
       label-exponential: Exponencial
       label-convert: "Converter:"
@@ -10068,7 +10620,7 @@ tools:
       label-blur: "Borrão:"
       label-contrast: "Contraste:"
       label-brightness: "Brilho:"
-      title-original: Original
+      title-original: Imagem original
       title-result: Resultado
       tag-apply-background: Aplicar experiência
       tag-download-result: Baixar Resultado
@@ -10114,7 +10666,7 @@ tools:
       placeholder-192-168-1-10: 192.168.1.10
       label-to-ip: "Para IP:"
       placeholder-10-0-0-5: 10.0.0.5
-      label-interface: "Interface:"
+      label-interface: "Interface de rede:"
       placeholder-eth0: eth0
       label-logging: "Registro de atividades:"
       label-comment: "Comentário:"
@@ -10153,6 +10705,7 @@ tools:
         function-must-set-messages: A função deve definir mensagens
   dead-pixel-tester:
     title: Testador de Pixel Morto
+    description: Encontre pixels presos ou mortos na tela exibindo cores em tela cheia.
   gif-to-mp4:
     title: GIF para MP4
     description: Converter GIF para MP4 usando ffmpeg
@@ -10204,8 +10757,8 @@ tools:
       label-basic-authentication: "Autenticação básica:"
       placeholder-username-password: nome de usuário:senha
       tab-url-pdf: URL → PDF
-      label-url: "URL:"
-      placeholder-https-example-com: https://example.com
+      label-url: "Endereço:"
+      placeholder-https-example-com: https://exemplo.com
       tab-html-pdf: HTML → PDF
       label-html-content: "Conteúdo HTML:"
       tab-batch-url-pdf: URL do lote → PDF
@@ -10248,7 +10801,7 @@ tools:
       label-shutdown-time: "Tempo de desligamento:"
       label-force: Vigor
       label-reboot: Reinício
-      label-logoff: Logoff
+      label-logoff: Encerrar sessão
       label-cancel: Cancelar
       label-hibernate: Hibernar
       title-generated-command: Comando gerado
@@ -10760,7 +11313,7 @@ tools:
     texts:
       coming-soon: O conversor de ebooks ainda não está disponível. Você já está conectado com a sua conta Virki e será avisado aqui quando ele chegar.
   ping:
-    title: Ping
+    title: Verificar conexão
     description: Faça ping em um conjunto de nomes de host, IPs, CIDR ou intervalos de IP.
     externalAccess: O portal envia pings ICMP apenas para hosts públicos e aceita até quatro alvos por execução.
     texts:
@@ -10822,7 +11375,7 @@ tools:
         seu navegador. Descreva seu repositório, escolha o que você precisa
         recuperar e copie o trecho de código do shell."
       title-repository: Repositório
-      label-backend: Backend
+      label-backend: Armazenamento
       backend-s3: Compatível com S3 (Backblaze B2, MinIO, Wasabi, AWS...)
       backend-b2: Backblaze B2 (nativo)
       backend-local: Caminho local ou disco montado
@@ -10883,7 +11436,7 @@ tools:
       label-instance: ID da instância do encosto
       label-filter-host: Hospedar
       label-tags: Etiquetas extras
-      placeholder-tag: manual
+      placeholder-tag: "cópia-manual"
       label-filter-paths: Caminhos
       placeholder-path: /home/me/documentos
       hint-tags: O Backrest marca os snapshots que cria com "plan:" e "created-by:",
@@ -10986,7 +11539,7 @@ tools:
       walkthrough-restore: Restaure apenas os arquivos necessários.
       walkthrough-mount: Ou navegue pelo repositório e copie os arquivos manualmente.
       title-backrest: Guia rápido para encosto
-      table-item: Item
+      table-item: Elemento
       table-value: Caminho ou formato padrão (imagem Docker entre parênteses)
       backrest-config: Arquivo de configuração contendo o URI do repositório, sua
         senha e as variáveis de ambiente do backend.
@@ -11032,8 +11585,8 @@ tools:
       label-head: HEAD
       label-yes: Sim
       label-no: Não
-      label-url: "URL:"
-      placeholder-https-example-com: https://example.com
+      label-url: "Endereço:"
+      placeholder-https-example-com: https://exemplo.com
       label-method: "Método:"
       label-user-agent: "Agente do usuário:"
       label-max-hops: "Máx. de saltos:"
@@ -11048,8 +11601,8 @@ tools:
       title-redirect-chain: Cadeia de redirecionamento
       tag-inspect-redirect-chain: Inspecionar cadeia de redirecionamento
       tag-: "-"
-      tag-url: URL
-      tag-status: Status
+      tag-url: Endereço
+      tag-status: Estado
       tag-duration: Duração
       tag-redirect: Redirecionar
       tag-location: Localização
@@ -11086,7 +11639,7 @@ tools:
       title-treble-tests: Testes Triplos
       title-custom-frequency: Frequência personalizada
       label-frequency-hz: "Frequência (Hz):"
-      tag-440hz-la: 440Hz / La
+      tag-440hz-la: 440 Hz / Lá
       tag-sweep: Varrer
       tag-white-noise: Ruído branco
       tag-pink-noise: Ruído Rosa
@@ -11177,7 +11730,7 @@ tools:
         left-trim-lines-and-rejoin-paragraphs-for-reddit-discord-slack:
           Aparar linhas à esquerda e juntar parágrafos para Reddit, Discord e
           Slack
-        markdown-reddit: Markdown / Reddit
+        markdown-reddit: Formato Markdown / Reddit
         join-soft-wrapped-paragraphs: Una parágrafos com quebra de linha suave.
         smart-unwrap: Desembrulhar inteligente
         strip-from-patches: Remover + - {'@'}{'@'} dos patches
@@ -11258,7 +11811,7 @@ tools:
       label-25k: 25 mil
       label-30k: 30 mil
       label-marathon: Maratona
-      label-50k-ultra: 50K Ultra
+      label-50k-ultra: Ultramaratona de 50 km
       label-every-1-km: A cada 1 km
       label-every-2-km: A cada 2 km
       label-every-5-km: A cada 5 km
@@ -12144,7 +12697,7 @@ tools:
         what: "O resultado ficaria grande demais."
         todo: "Peça menos repetições ou use um texto menor."
   rot13:
-    title: "ROT13"
+    title: "Cifra ROT13"
     description: "Troca cada letra pela que está 13 posições à frente no alfabeto. Aplicar de novo desfaz."
     action: "Aplicar ROT13"
     input:
@@ -12239,20 +12792,20 @@ tools:
         label: "Formato de origem"
         hint: "Só vale com a descoberta automática desligada."
         values:
-          markdown: "Markdown"
-          csv: "CSV"
-          tsv: "TSV"
-          html: "HTML"
-          mysql: "MySQL"
+          markdown: "Tabela Markdown"
+          csv: "Formato CSV"
+          tsv: "Formato TSV"
+          html: "Tabela HTML"
+          mysql: "Dialeto MySQL"
           json: "JSON"
       outputFormat:
         label: "Formato de saída"
         values:
-          markdown: "Markdown"
-          csv: "CSV"
-          tsv: "TSV"
-          html: "HTML"
-          mysql: "MySQL"
+          markdown: "Tabela Markdown"
+          csv: "Formato CSV"
+          tsv: "Formato TSV"
+          html: "Tabela HTML"
+          mysql: "Dialeto MySQL"
           json: "JSON"
     errors:
       no-table:
@@ -12435,8 +12988,8 @@ tools:
       orientation:
         label: "Direção"
         values:
-          horizontal: "Horizontal"
-          vertical: "Vertical"
+          horizontal: "Paisagem"
+          vertical: "Retrato"
     errors:
       media-engine:
         what: "@:vkParts.media.engine.what"
@@ -14403,7 +14956,7 @@ tools:
           4x5: "4:5"
           3x4: "3:4"
           2x3: "2:3"
-          9x16: "Vertical (9:16)"
+          9x16: "Retrato (9:16)"
           custom: "A minha"
       outputWidth:
         label: "Largura do resultado"
@@ -15399,12 +15952,12 @@ formatTransformer:
   input: Entrada
   input-placeholder: Entrada...
   output: Saída
-  download: Download
+  download: Baixar
   viewer: Visualizador
 textareaCopyable:
   copy: Copiar para a área de transferência
   copied: Copiado!
-  download: Download
+  download: Baixar
 locale-selector:
   select-a-language: Selecione um idioma
 collapsibleToolMenu:
@@ -15465,21 +16018,21 @@ taxonomy:
     ia: IA local
     calc: Calculadoras e conversores
   sub:
-    youtube: YouTube
+    youtube: Vídeos do YouTube
     audio: Áudio
     video: Vídeo
     editar-e-converter: Editar e converter
     codigos-de-barras-e-qr: Códigos de barras e QR
     texto: Texto
-    markdown: Markdown
+    markdown: Documentos Markdown
     json: JSON
-    xml: XML
-    yaml: YAML
-    toml: TOML
+    xml: Arquivos XML
+    yaml: Arquivos YAML
+    toml: Arquivos TOML
     dados: Dados
     desenvolvimento: Desenvolvimento
-    docker: Docker
-    web: Web
+    docker: Contêineres Docker
+    web: Internet
     colas: Colas
     automacao: Automação
     criptografia: Criptografia
@@ -15510,7 +16063,7 @@ prefs:
   textSize:
     label: Tamanho do texto
     pequeno: Pequeno
-    normal: Normal
+    normal: Padrão
     grande: Grande
   motion:
     label: Animações
@@ -15528,7 +16081,7 @@ toolPage:
   codeOriginal: Código original
   codeVirki: Código do Virki
   categories: Categorias
-  menu: Menu
+  menu: Menu de ferramentas
   home: Início
   search: Buscar ferramenta
 toasts:
@@ -15705,7 +16258,7 @@ vkParts:
     toolbar: Barra de ferramentas do visualizador
     zoomIn: Aumentar
     zoomOut: Diminuir
-    zoom: "Zoom {n}%"
+    zoom: "Ampliação {n}%"
     pages: "{n} página | {n} páginas"
     page: "Página {n}"
     modeFailedWhat: este botão não conseguiu fazer o que devia.
@@ -15734,7 +16287,7 @@ vkGallery:
     arquivos: Arquivos
     juntar: Juntar
     paginas: Páginas
-    visual: Visual
+    visual: Visualização
     dados: Dados
     visualizador: Visualizador
 siteFooter:
