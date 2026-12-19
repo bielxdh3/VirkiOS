@@ -155,7 +155,9 @@ try {
           assert.equal(await loadDialog.locator('#load-name option[value="tdd-save"]').innerText(), 'Save', 'a saved recipe name should remain unchanged');
           assert.equal(await loadDialog.locator('#load-text').inputValue(), 'Recipe name', 'recipe text should remain unchanged');
           assert.equal(await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).count(), 1);
-          assert.match(await loadDialog.innerText(), /armazenamento local[\s\S]*menu suspenso[\s\S]*colando-a nesta caixa/);
+          const loadHelp = loadDialog.locator('.bmd-help');
+          assert.match(await loadHelp.nth(0).textContent(), /armazenamento local[\s\S]*menu suspenso/);
+          assert.match(await loadHelp.nth(1).textContent(), /Carregue sua receita colando-a nesta caixa/);
           await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
           await loadDialog.waitFor({ state: 'hidden' });
 
