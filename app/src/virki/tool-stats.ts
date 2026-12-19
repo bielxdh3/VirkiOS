@@ -11,12 +11,21 @@ interface ToolPath {
 export const MOST_USED_LIMIT = 8;
 
 const curatedFallbackPaths = [
-  '/json-prettify',
-  '/uuid-generator',
-  '/hash-text',
-  '/base64-string-converter',
-  '/qr-code-generator',
-  '/pdf-concat',
+  '/pdf/merge-pdf',
+  '/pdf/compress-pdf',
+  '/percentage-calculator',
+  '/pdf/pdf-to-markdown',
+  '/date-duration-calculator',
+  '/currency-converter',
+  '/lorem-ipsum-generator',
+  '/image-compress',
+  '/image-resizer',
+  '/passphrase-generator',
+  '/pdf/split-pdf',
+  '/pdf/pdf-to-epub',
+  '/pdf-extract',
+  '/audio-converter',
+  '/video-to-gif',
 ];
 
 function currentPrivacySignals(): PrivacySignals {
@@ -61,8 +70,7 @@ function fallbackPaths(tools: ToolPath[], limit: number): string[] {
   const curated = curatedFallbackPaths
     .map((path) => resolvePath(path, tools))
     .filter((path): path is string => Boolean(path));
-  const available = curated.length ? curated : tools.map(({ path }) => path);
-  return [...new Set(available)].slice(0, limit);
+  return [...new Set(curated)].slice(0, limit);
 }
 
 function topToolIds(body: unknown): string[] {
@@ -118,7 +126,8 @@ export async function fetchMostUsedToolPaths(
     const paths = topToolIds(await response.json())
       .map((id) => resolvePath(id, tools))
       .filter((path): path is string => Boolean(path));
-    return paths.length ? [...new Set(paths)].slice(0, limit) : fallback;
+    const rankedPaths = [...new Set(paths)];
+    return [...rankedPaths, ...fallback.filter((path) => !rankedPaths.includes(path))].slice(0, limit);
   }
   catch {
     return fallback;
