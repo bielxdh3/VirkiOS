@@ -23,6 +23,15 @@ function removeExactlyOnce(source, pattern, label) {
   return `${source.slice(0, match.index)}${source.slice(match.index + match[0].length)}`;
 }
 
+function localizedText(source, english, portuguese) {
+  const escaped = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+  return replaceExactlyOnce(
+    source,
+    english,
+    `<span data-vk-en="${escaped(english)}" data-vk-pt="${escaped(portuguese)}">${english}</span>`,
+  );
+}
+
 for (const marker of [
   '<title>whisper.cpp : WASM example</title>',
   '<body>',
@@ -38,8 +47,79 @@ html = replaceExactlyOnce(
   '<b>Minimal <a href="https://github.com/ggerganov/whisper.cpp">whisper.cpp</a> example running fully in the browser</b>',
   '<h1 id="vk-subapp-current-tool" data-vk-en="Audio transcription" data-vk-pt="Transcrição de áudio">Transcrição de áudio</h1>',
 );
+const instructionStart = html.indexOf('Usage instructions:<br>');
+const moreExamplesStart = html.indexOf('<b>More examples:</b>');
+if (
+  instructionStart < 0 ||
+  html.indexOf('Usage instructions:<br>', instructionStart + 1) >= 0 ||
+  moreExamplesStart < instructionStart ||
+  html.indexOf('<b>More examples:</b>', moreExamplesStart + 1) >= 0
+) {
+  throw new Error(`${htmlFile}: expected the upstream instructions block exactly once`);
+}
+const localizedInstructions = `<div class="vk-whisper-instructions" data-vk-locale="en" lang="en">
+<strong>Usage instructions:</strong><br>
+<ul>
+  <li>Load a ggml model file (you can obtain one from <a href="https://ggml.ggerganov.com/">here</a>, recommended: <b>tiny</b> or <b>base</b>)</li>
+  <li>Select audio file to transcribe or record audio from the microphone (sample: <a href="https://whisper.ggerganov.com/jfk.wav">jfk.wav</a>)</li>
+  <li>Click on the "Transcribe" button to start the transcription</li>
+</ul>
+Note that the computation is quite heavy and may take a few seconds to complete.<br>
+The transcription results will be displayed in the text area below.<br><br>
+<b>Important:</b>
+<ul>
+  <li>Your browser must support WASM SIMD instructions for this to work.</li>
+  <li>Firefox cannot load files larger than 256 MB; use Chrome instead.</li>
+</ul>
+</div>
+<div class="vk-whisper-instructions" data-vk-locale="pt" lang="pt-BR" hidden>
+<strong>Instruções de uso:</strong><br>
+<ul>
+  <li>Carregue um arquivo de modelo ggml (disponível <a href="https://ggml.ggerganov.com/">aqui</a>; recomendado: <b>tiny</b> ou <b>base</b>).</li>
+  <li>Selecione um arquivo de áudio para transcrever ou grave pelo microfone (exemplo: <a href="https://whisper.ggerganov.com/jfk.wav">jfk.wav</a>).</li>
+  <li>Clique no botão "Transcrever" para iniciar a transcrição.</li>
+</ul>
+A computação exige bastante e pode levar alguns segundos.<br>
+A transcrição aparecerá na área de texto abaixo.<br><br>
+<b>Importante:</b>
+<ul>
+  <li>O navegador precisa oferecer suporte a instruções WASM SIMD.</li>
+  <li>O Firefox não consegue carregar arquivos maiores que 256 MB; use o Chrome.</li>
+</ul>
+</div>`;
+html = `${html.slice(0, instructionStart)}${localizedInstructions}\n${html.slice(moreExamplesStart)}`;
 html = removeExactlyOnce(html, /<b>More examples:<\/b>[\s\S]*?<hr>/g, 'upstream example navigation');
 html = removeExactlyOnce(html, /<div class="cell-version">[\s\S]*?<\/div>/g, 'upstream version footer');
+
+for (const [english, portuguese] of [
+  ['Whisper models:', 'Modelos do Whisper:'],
+  ['Quantized models:', 'Modelos quantizados:'],
+  ['Input:', 'Entrada:'],
+  ['Audio file:', 'Arquivo de áudio:'],
+  ['Microphone:', 'Microfone:'],
+  ['Language:', 'Idioma:'],
+  ['Threads:', 'Linhas de execução:'],
+]) {
+  html = localizedText(html, english, portuguese);
+}
+html = replaceExactlyOnce(
+  html,
+  '<label for="file">File</label>',
+  '<label for="file" data-vk-en="File" data-vk-pt="Arquivo">File</label>',
+);
+html = replaceExactlyOnce(
+  html,
+  '<label for="mic">Microphone</label>',
+  '<label for="mic" data-vk-en="Microphone" data-vk-pt="Microfone">Microphone</label>',
+);
+for (const [source, replacement] of [
+  ['<button id="start" onclick="startRecording()">Start</button>', '<button id="start" onclick="startRecording()" data-vk-en="Start" data-vk-pt="Iniciar">Start</button>'],
+  ['<button id="stop" onclick="stopRecording()" disabled>Stop</button>', '<button id="stop" onclick="stopRecording()" disabled data-vk-en="Stop" data-vk-pt="Parar">Stop</button>'],
+  ['<button onclick="onProcess(false);">Transcribe</button>', '<button onclick="onProcess(false);" data-vk-en="Transcribe" data-vk-pt="Transcrever">Transcribe</button>'],
+  ['<button onclick="onProcess(true);">Translate</button>', '<button onclick="onProcess(true);" data-vk-en="Translate" data-vk-pt="Traduzir">Translate</button>'],
+]) {
+  html = replaceExactlyOnce(html, source, replacement);
+}
 
 const navbar = fs.readFileSync(path.join(patchRoot, 'virki-navbar.html'), 'utf8').trim();
 const stylesheet = '<link rel="stylesheet" href="/whisper/virki-chrome.css">';

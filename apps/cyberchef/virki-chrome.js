@@ -24,8 +24,8 @@
       if (text && element.textContent.trim() !== text) element.textContent = text;
       if (element.matches('a,button')) element.setAttribute('aria-label', text);
     });
-    document.title = locale === 'pt' ? 'CyberChef | Virki OS' : 'CyberChef | Virki OS';
   };
   updateChrome();
+  document.title = 'CyberChef | Virki OS';
   new MutationObserver(updateChrome).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
 })();

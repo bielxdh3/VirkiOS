@@ -8,7 +8,8 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const outputDirectory = path.join(appRoot, 'artifacts', 'subapp-chrome');
 const baseUrl = (process.env.SUBAPP_SCREENSHOT_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 const tools = [
-  { name: 'pdf-multi-tool', path: '/pdf/pdf-multi-tool' },
+  { name: 'pdf-multi-tool', path: '/pdf/pdf-multi-tool', title: 'Organizador de PDF' },
+  { name: 'pdf-merge', path: '/pdf/merge-pdf', title: 'Juntar PDF', expectedPath: '/pdf-concat' },
   { name: 'cyberchef', path: '/cyberchef/' },
   { name: 'omnitools-image-editor', path: '/omni/image-generic/editor' },
 ];
@@ -38,14 +39,23 @@ try {
       });
       assert.equal(response?.status(), 200, `${tool.path} should return HTTP 200`);
 
-      const header = page.locator('#vk-subapp-header');
-      await header.waitFor({ state: 'visible', timeout: 60_000 });
+      if (tool.expectedPath) {
+        assert.equal(new URL(page.url()).pathname, tool.expectedPath, `${tool.path} should redirect to the native tool`);
+        const backButton = page.locator('[data-test="back"]');
+        await backButton.waitFor({ state: 'visible', timeout: 60_000 });
+        assert.match(await backButton.innerText(), /Voltar/i, `${tool.name} should show the Virki back action`);
+        await page.getByRole('heading', { name: tool.title, exact: true }).waitFor({ state: 'visible', timeout: 60_000 });
+        assert.doesNotMatch(await page.locator('body').innerText(), /BentoPDF/i, `${tool.name} should not show upstream chrome`);
+      } else {
+        const header = page.locator('#vk-subapp-header');
+        await header.waitFor({ state: 'visible', timeout: 60_000 });
+        const headerText = (await header.innerText()).replace(/\s+/g, ' ');
+        assert.match(headerText, /Voltar/i, `${tool.name} should show the Virki back link`);
+        assert.doesNotMatch(headerText, /BentoPDF|Home|About|Contact|Products|Docs|Blog/i, `${tool.name} header should have no upstream chrome`);
+        if (tool.title) assert.match(headerText, new RegExp(tool.title), `${tool.name} should show its Portuguese tool name`);
+      }
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await page.waitForTimeout(1_500);
-
-      const headerText = (await header.innerText()).replace(/\s+/g, ' ');
-      assert.match(headerText, /Voltar/i, `${tool.name} should show the Virki back link`);
-      assert.doesNotMatch(headerText, /BentoPDF|Home|About|Contact|Products|Docs|Blog/i, `${tool.name} header should have no upstream chrome`);
 
       const screenshotPath = path.join(outputDirectory, `${tool.name}-${size.name}.png`);
       await page.screenshot({ path: screenshotPath, animations: 'disabled' });

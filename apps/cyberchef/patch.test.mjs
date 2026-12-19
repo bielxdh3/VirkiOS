@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 const patch = fileURLToPath(new URL('./patch.mjs', import.meta.url));
@@ -34,4 +35,42 @@ test('CyberChef patch inserts Virki navigation, attribution, and license links',
   finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('CyberChef chrome sets its document title once instead of feeding the mutation observer', () => {
+  const chrome = readFileSync(new URL('./virki-chrome.js', import.meta.url), 'utf8');
+  let title = '';
+  let titleWrites = 0;
+  let observedCallback;
+  const document = {
+    documentElement: { lang: 'en' },
+    querySelectorAll: () => [],
+  };
+  Object.defineProperty(document, 'title', {
+    get: () => title,
+    set: (value) => {
+      title = value;
+      titleWrites += 1;
+    },
+  });
+
+  class MockMutationObserver {
+    constructor(callback) {
+      observedCallback = callback;
+    }
+    observe() {}
+  }
+
+  runInNewContext(chrome, {
+    document,
+    window: {
+      localStorage: { getItem: () => 'en' },
+      navigator: { language: 'en-US' },
+    },
+    MutationObserver: MockMutationObserver,
+  });
+
+  assert.equal(titleWrites, 1);
+  observedCallback();
+  assert.equal(titleWrites, 1);
 });

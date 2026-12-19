@@ -18,6 +18,11 @@
     if (text) element.textContent = text;
     if (element.matches('a,button')) element.setAttribute('aria-label', text);
   });
+  document.querySelectorAll('[data-vk-locale]').forEach((element) => {
+    const blockLocale = element.getAttribute('data-vk-locale');
+    element.hidden = blockLocale !== language;
+    element.setAttribute('lang', blockLocale === 'pt' ? 'pt-BR' : 'en');
+  });
   const title = document.querySelector('.vk-subapp-current-tool')?.textContent?.trim() || 'Audio transcription';
   document.title = `${title} | Virki OS`;
 })();

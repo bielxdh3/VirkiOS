@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 
 const patch = fileURLToPath(new URL('./patch.mjs', import.meta.url));
@@ -16,9 +17,35 @@ test('Whisper build patch removes upstream chrome and preserves the transcriptio
 <html lang="en-us"><head><title>whisper.cpp : WASM example</title></head>
 <body><div id="main-container">
 <b>Minimal <a href="https://github.com/ggerganov/whisper.cpp">whisper.cpp</a> example running fully in the browser</b>
+Usage instructions:<br>
+<ul>
+<li>Load a ggml model file (you can obtain one from <a href="https://ggml.ggerganov.com/">here</a>, recommended: <b>tiny</b> or <b>base</b>)</li>
+<li>Select audio file to transcribe or record audio from the microphone (sample: <a href="https://whisper.ggerganov.com/jfk.wav">jfk.wav</a>)</li>
+<li>Click on the "Transcribe" button to start the transcription</li>
+</ul>
+Note that the computation is quite heavy and may take a few seconds to complete.<br>
+The transcription results will be displayed in the text area below.<br><br>
+<b>Important:</b>
+<ul>
+<li>your browser must support WASM SIMD instructions for this to work</li>
+<li>Firefox cannot load files larger than 256 MB - use Chrome instead</li>
+</ul>
 <b>More examples:</b><a href="bench.wasm/">bench</a><hr>
-<select id="language" name="language"><option value="pt">Portuguese</option></select>
-<button onclick="onProcess(false);">Transcribe</button>
+<div id="model">Whisper models: <span id="model-whisper-status"></span><br><br>Quantized models:<br><br></div>
+<div id="input">Input:
+<input type="radio" id="file" name="input" value="file" checked="checked" onchange="changeInput('file')" /> <label for="file">File</label>
+<input type="radio" id="mic" name="input" value="mic" onchange="changeInput('mic')" /> <label for="mic">Microphone</label>
+</div>
+<div id="input_file">Audio file: <input type="file" id="file-input" name="file" /></div>
+<div id="input_mic">Microphone:
+<button id="start" onclick="startRecording()">Start</button>
+<button id="stop" onclick="stopRecording()" disabled>Stop</button>
+</div>
+<table><tr><td>Language: <select id="language" name="language"><option value="pt">Portuguese</option></select></td>
+<td>Threads: <input type="range" id="threads" /></td>
+<td><button onclick="onProcess(false);">Transcribe</button></td>
+<td><button onclick="onProcess(true);">Translate</button></td></tr></table>
+<textarea id="output"></textarea>
 <div class="cell-version"><a href="https://github.com/ggml-org/whisper.cpp">Source Code</a></div>
 </div></body></html>`);
 
@@ -34,8 +61,60 @@ test('Whisper build patch removes upstream chrome and preserves the transcriptio
     assert.doesNotMatch(html, /whisper\.cpp : WASM example|More examples:|cell-version|Source Code/);
     assert.match(html, /id="language"/);
     assert.match(html, /onProcess\(false\)/);
+    for (const [english, portuguese] of [
+      ['Start', 'Iniciar'],
+      ['Stop', 'Parar'],
+      ['Transcribe', 'Transcrever'],
+      ['Translate', 'Traduzir'],
+      ['Whisper models:', 'Modelos do Whisper:'],
+      ['Quantized models:', 'Modelos quantizados:'],
+      ['Input:', 'Entrada:'],
+      ['Audio file:', 'Arquivo de áudio:'],
+      ['Microphone:', 'Microfone:'],
+      ['Language:', 'Idioma:'],
+      ['Threads:', 'Linhas de execução:'],
+      ['File', 'Arquivo'],
+      ['Microphone', 'Microfone'],
+    ]) {
+      assert.ok(html.includes(`data-vk-en="${english}" data-vk-pt="${portuguese}"`), `localizes ${english}`);
+    }
+    assert.match(html, /data-vk-locale="en"/);
+    assert.match(html, /data-vk-locale="pt"[^>]*hidden/);
+    assert.match(html, /Instruções de uso/);
+    assert.match(html, /Firefox não consegue carregar arquivos maiores que 256 MB/);
     assert.ok(readFileSync(path.join(site, 'virki-chrome.css'), 'utf8').includes('.vk-subapp-topbar'));
-    assert.ok(readFileSync(path.join(site, 'virki-chrome.js'), 'utf8').includes('locale'));
+    const chrome = readFileSync(path.join(site, 'virki-chrome.js'), 'utf8');
+    assert.ok(chrome.includes('locale'));
+    for (const locale of ['pt', 'en']) {
+      const translated = locale === 'pt' ? 'Transcrever' : 'Transcribe';
+      const localizedElements = [{
+        getAttribute: (name) => ({ 'data-vk-en': 'Transcribe', 'data-vk-pt': 'Transcrever' })[name],
+        textContent: 'Transcribe',
+        matches: () => false,
+      }];
+      const blocks = ['en', 'pt'].map((blockLocale) => ({
+        locale: blockLocale,
+        hidden: blockLocale !== 'en',
+        getAttribute: () => blockLocale,
+        setAttribute() {},
+      }));
+      const doc = {
+        documentElement: { lang: 'en-us' },
+        title: '',
+        querySelectorAll(selector) {
+          if (selector === '[data-vk-en][data-vk-pt]') return localizedElements;
+          if (selector === '[data-vk-locale]') return blocks;
+          return [];
+        },
+        querySelector: () => ({ textContent: 'Audio transcription' }),
+      };
+      runInNewContext(chrome, { document: doc, localStorage: { getItem: () => locale }, navigator: { language: 'en-US' } });
+      assert.equal(doc.documentElement.lang, locale === 'pt' ? 'pt-BR' : 'en');
+      assert.equal(doc.title, 'Audio transcription | Virki OS');
+      assert.equal(localizedElements[0].textContent, translated);
+      assert.equal(blocks.find((block) => block.locale === locale).hidden, false);
+      assert.equal(blocks.find((block) => block.locale !== locale).hidden, true);
+    }
     assert.ok(readFileSync(path.join(site, 'fonts', 'SORA-OFL.txt'), 'utf8').includes('SIL OPEN FONT LICENSE'));
   }
   finally {

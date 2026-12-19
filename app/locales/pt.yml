@@ -5347,8 +5347,8 @@ tools:
       title-verification-result: "Resultado da verificação:"
       tag-refresh-key: Chave de atualização
   pdf-concat:
-    title: Concatenador de PDF
-    description: Concatenar PDF em um único
+    title: Juntar PDF
+    description: Junte vários arquivos PDF em um único documento.
     texts:
       title-drag-and-drop-a-pdf-files-here-or-click-to-select-some-files:
         Arraste e solte os arquivos PDF aqui ou clique para selecionar alguns
