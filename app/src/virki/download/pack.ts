@@ -297,8 +297,8 @@ class Packer {
     }
     const isShared = (file: string) => (uses.get(file) ?? 0) > 1;
     const everything = new Set([...coreFiles, ...[...toolFiles.values()].flat()]);
-    const workerFiles = new Set([...everything].filter(isWorkerFile));
-    const moduleFiles = new Set(manifest.moduleFiles ?? [...everything].filter(isJs));
+    const moduleFiles = new Set(manifest.moduleFiles ?? [...everything].filter((file) => isJs(file) && !isWorkerFile(file)));
+    const workerFiles = new Set([...everything].filter((file) => !moduleFiles.has(file) && isWorkerFile(file)));
     const jsFiles = [...everything].filter((file) => moduleFiles.has(file) && isJs(file) && !workerFiles.has(file));
     const cssFiles = [...everything].filter(isCss);
 

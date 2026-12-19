@@ -154,7 +154,7 @@ function readToolSources(toolsDir: string): Map<string, ToolSource> {
 
 function publicAssetReferences(bundle: Bundle, files: string[]): Set<string> {
   const references = new Set<string>();
-  const pattern = /(["'`])((?:\.{1,2}\/|\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:wasm|mjs?|json|bin|data|mem|pb|onnx|traineddata(?:\.gz)?|woff2?|ttf|otf|png|jpe?g|svg|bcmap|gz))\1/gi;
+  const pattern = /(["'`])((?:\.{1,2}\/|\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:wasm|m?js|json|bin|data|mem|pb|onnx|traineddata(?:\.gz)?|woff2?|ttf|otf|png|jpe?g|svg|bcmap|gz))\1/gi;
   for (const file of files) {
     const entry = bundle[file];
     const code = entry.type === 'chunk'

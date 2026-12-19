@@ -249,7 +249,9 @@ describe('packTool', () => {
   it('inlines a JavaScript asset imported with ?url for a classic worker', async () => {
     installFetch();
     const html = await textOf(await packTool('/url-worker', vi.fn()));
-    const module = decodeModule(importMapOf(html)['vk:url-worker-tool.js']);
+    const imports = importMapOf(html);
+    expect(imports).toHaveProperty('vk:url-worker-tool.js');
+    const module = decodeModule(imports['vk:url-worker-tool.js']);
     const dataUrl = module.match(/"(data:text\/javascript;base64,[^"]+)"/)?.[1];
     expect(dataUrl).toBeDefined();
     expect(module).not.toContain('browser-image-compression.js');
