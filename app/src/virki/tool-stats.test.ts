@@ -34,7 +34,16 @@ describe('anonymous tool stats transport', () => {
       ],
     }));
 
-    await expect(fetchMostUsedToolPaths(visibleTools, fetcher, {})).resolves.toEqual(['/image-compress', '/json-prettify']);
+    await expect(fetchMostUsedToolPaths(visibleTools, fetcher, {})).resolves.toEqual([
+      '/image-compress',
+      '/json-prettify',
+      '/pdf-concat',
+      '/pdf-compressor',
+      '/percentage-calculator',
+      '/pdf-to-markdown',
+      '/date-duration-calculator',
+      '/currency-converter',
+    ]);
     expect(fetcher).toHaveBeenCalledWith('/api/v1/stats/top?limit=8', expect.objectContaining({
       method: 'GET',
       credentials: 'omit',
