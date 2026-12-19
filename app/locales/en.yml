@@ -146,6 +146,552 @@ home:
         developers & people working in IT.
       it-tools-handy-online-tools-for-developers: Virki OS - Handy online tools for developers
 tools:
+  cyberchef:
+    title: CyberChef
+    description: Chain hundreds of encoding, decoding, hashing, and cipher operations into custom recipes.
+  pdfpdf-workflow:
+    title: "PDF Workflow Builder"
+    description: "Build custom PDF processing pipelines with a visual node editor."
+  pdfpdf-multi-tool:
+    title: "PDF Multi Tool"
+    description: "Merge, Split, Organize, Delete, Rotate, Add Blank Pages, Extract and Duplicate in a unified interface."
+  pdfmerge-pdf:
+    title: "Merge PDF"
+    description: "Combine multiple PDFs into one file. Preserves Bookmarks."
+  pdfsplit-pdf:
+    title: "Split PDF"
+    description: "Extract a range of pages into a new PDF."
+  pdfcompress-pdf:
+    title: "Compress PDF"
+    description: "Reduce the file size of your PDF."
+  pdfedit-pdf:
+    title: "PDF Editor"
+    description: "Annotate, highlight, redact, comment, add shapes/images, search, and view PDFs."
+  pdfedit-pdf-text:
+    title: "Edit PDF Text"
+    description: "Click any paragraph and edit it in place with live reflow, fonts, and styling."
+  pdfjpg-to-pdf:
+    title: "JPG to PDF"
+    description: "Create a PDF from one or more JPG images."
+  pdfsign-pdf:
+    title: "Sign PDF"
+    description: "Draw, type, or upload your signature."
+  pdfcrop-pdf:
+    title: "Crop PDF"
+    description: "Trim the margins of every page in your PDF."
+  pdforganize-pdf:
+    title: "Duplicate & Organize"
+    description: "Duplicate, reorder, and delete pages."
+  pdfdelete-pages:
+    title: "Delete Pages"
+    description: "Remove specific pages from your document."
+  pdfbookmark:
+    title: "Edit Bookmarks"
+    description: "Add, edit, import, delete and extract PDF bookmarks."
+  pdftable-of-contents:
+    title: "Table of Contents"
+    description: "Generate a table of contents page from PDF bookmarks."
+  pdfpage-numbers:
+    title: "Page Numbers"
+    description: "Insert page numbers into your document."
+  pdfadd-page-labels:
+    title: "Add Page Labels"
+    description: "Apply PDF page labels with Roman numerals, prefixes, and custom starts."
+  pdfbates-numbering:
+    title: "Bates Numbering"
+    description: "Add sequential Bates numbers across one or more PDF files."
+  pdfadd-watermark:
+    title: "Add Watermark"
+    description: "Stamp text or an image over your PDF pages."
+  pdfheader-footer:
+    title: "Header & Footer"
+    description: "Add text to the top and bottom of pages."
+  pdfinvert-colors:
+    title: "Invert Colors"
+    description: "Create a \"dark mode\" version of your PDF."
+  pdfscanner-effect:
+    title: "Scanner Effect"
+    description: "Make your PDF look like a scanned document."
+  pdfadjust-colors:
+    title: "Adjust Colors"
+    description: "Fine-tune brightness, contrast, saturation and more."
+  pdfbackground-color:
+    title: "Background Color"
+    description: "Change the background color of your PDF."
+  pdftext-color:
+    title: "Change Text Color"
+    description: "Change the color of text in your PDF."
+  pdfadd-stamps:
+    title: "Add Stamps"
+    description: "Add image stamps to your PDF using the annotation toolbar."
+  pdfremove-annotations:
+    title: "Remove Annotations"
+    description: "Strip comments, highlights, and links."
+  pdfform-filler:
+    title: "PDF Form Filler"
+    description: "Fill in forms directly in the browser. Also supports XFA forms."
+  pdfform-creator:
+    title: "Create PDF Form"
+    description: "Create fillable PDF forms with drag-and-drop text fields."
+  pdfremove-blank-pages:
+    title: "Remove Blank Pages"
+    description: "Automatically detect and delete blank pages."
+  pdfimage-to-pdf:
+    title: "Images to PDF"
+    description: "Convert JPG, PNG, BMP, GIF, TIFF, PNM, PGM, PBM, PPM, PAM, JXR, JPX, JP2, PSD, SVG, HEIC, WebP to PDF."
+  pdfpng-to-pdf:
+    title: "PNG to PDF"
+    description: "Create a PDF from one or more PNG images."
+  pdfwebp-to-pdf:
+    title: "WebP to PDF"
+    description: "Create a PDF from one or more WebP images."
+  pdfsvg-to-pdf:
+    title: "SVG to PDF"
+    description: "Create a PDF from one or more SVG images."
+  pdfbmp-to-pdf:
+    title: "BMP to PDF"
+    description: "Create a PDF from one or more BMP images."
+  pdfheic-to-pdf:
+    title: "HEIC to PDF"
+    description: "Create a PDF from one or more HEIC images."
+  pdftiff-to-pdf:
+    title: "TIFF to PDF"
+    description: "Create a PDF from one or more TIFF images."
+  pdftxt-to-pdf:
+    title: "Text to PDF"
+    description: "Convert a plain text file into a PDF."
+  pdfmarkdown-to-pdf:
+    title: "Markdown to PDF"
+    description: "Convert Markdown to PDF with live preview and syntax highlighting."
+  pdfjson-to-pdf:
+    title: "JSON to PDF"
+    description: "Convert JSON files to PDF format."
+  pdfodt-to-pdf:
+    title: "ODT to PDF"
+    description: "Convert ODT (OpenDocument Text) files to PDF."
+  pdfcsv-to-pdf:
+    title: "CSV to PDF"
+    description: "Convert CSV (Comma-Separated Values) spreadsheets to PDF."
+  pdfrtf-to-pdf:
+    title: "RTF to PDF"
+    description: "Convert RTF (Rich Text Format) documents to PDF."
+  pdfword-to-pdf:
+    title: "Word to PDF"
+    description: "Convert Word documents (DOCX, DOC, ODT) to PDF."
+  pdfexcel-to-pdf:
+    title: "Excel to PDF"
+    description: "Convert Excel spreadsheets (XLSX, XLS, ODS) to PDF."
+  pdfpowerpoint-to-pdf:
+    title: "PowerPoint to PDF"
+    description: "Convert PowerPoint presentations (PPTX, PPT, ODP) to PDF."
+  pdfxps-to-pdf:
+    title: "XPS to PDF"
+    description: "Convert XPS/OXPS documents to PDF."
+  pdfmobi-to-pdf:
+    title: "MOBI to PDF"
+    description: "Convert MOBI e-books to PDF."
+  pdfepub-to-pdf:
+    title: "EPUB to PDF"
+    description: "Convert EPUB e-books to PDF."
+  pdffb2-to-pdf:
+    title: "FB2 to PDF"
+    description: "Convert FictionBook (FB2) e-books to PDF."
+  pdfcbz-to-pdf:
+    title: "CBZ to PDF"
+    description: "Convert comic book archives (CBZ/CBR) to PDF."
+  pdfwpd-to-pdf:
+    title: "WPD to PDF"
+    description: "Convert WordPerfect documents (WPD) to PDF."
+  pdfwps-to-pdf:
+    title: "WPS to PDF"
+    description: "Convert WPS Office documents to PDF."
+  pdfxml-to-pdf:
+    title: "XML to PDF"
+    description: "Convert XML documents to PDF."
+  pdfpages-to-pdf:
+    title: "Pages to PDF"
+    description: "Convert Apple Pages documents to PDF."
+  pdfodg-to-pdf:
+    title: "ODG to PDF"
+    description: "Convert OpenDocument Graphics (ODG) to PDF."
+  pdfods-to-pdf:
+    title: "ODS to PDF"
+    description: "Convert OpenDocument Spreadsheet (ODS) to PDF."
+  pdfodp-to-pdf:
+    title: "ODP to PDF"
+    description: "Convert OpenDocument Presentation (ODP) to PDF."
+  pdfpub-to-pdf:
+    title: "PUB to PDF"
+    description: "Convert Microsoft Publisher (PUB) to PDF."
+  pdfvsd-to-pdf:
+    title: "VSD to PDF"
+    description: "Convert Microsoft Visio (VSD, VSDX) to PDF."
+  pdfpsd-to-pdf:
+    title: "PSD to PDF"
+    description: "Convert Adobe Photoshop (PSD) files to PDF. Multiple files supported."
+  pdfemail-to-pdf:
+    title: "Email to PDF"
+    description: "Convert email files (EML, MSG) to PDF format."
+  pdfpdf-to-jpg:
+    title: "PDF to JPG"
+    description: "Convert each PDF page into a JPG image."
+  pdfpdf-to-png:
+    title: "PDF to PNG"
+    description: "Convert each PDF page into a PNG image."
+  pdfpdf-to-webp:
+    title: "PDF to WebP"
+    description: "Convert each PDF page into a WebP image."
+  pdfpdf-to-bmp:
+    title: "PDF to BMP"
+    description: "Convert each PDF page into a BMP image."
+  pdfpdf-to-tiff:
+    title: "PDF to TIFF"
+    description: "Convert each PDF page into a TIFF image."
+  pdfpdf-to-cbz:
+    title: "PDF to CBZ"
+    description: "Convert a PDF into a CBZ (Comic Book Archive) file for comic readers."
+  pdfpdf-to-svg:
+    title: "PDF to SVG"
+    description: "Convert each PDF page into a scalable vector graphic."
+  pdfpdf-to-csv:
+    title: "PDF to CSV"
+    description: "Extract tables from PDF and convert to CSV format."
+  pdfpdf-to-excel:
+    title: "PDF to Excel"
+    description: "Extract tables from PDF and convert to Excel (XLSX)."
+  pdfpdf-to-greyscale:
+    title: "PDF to Greyscale"
+    description: "Convert all colors to black and white."
+  pdfpdf-to-json:
+    title: "PDF to JSON"
+    description: "Convert PDF files to JSON format."
+  pdfpdf-to-word:
+    title: "PDF to Word"
+    description: "Convert PDF files to editable Word documents."
+  pdfextract-images:
+    title: "Extract Images"
+    description: "Extract all embedded images from your PDF files."
+  pdfpdf-to-markdown:
+    title: "PDF to Markdown"
+    description: "Convert PDF text and tables to Markdown format."
+  pdfprepare-pdf-for-ai:
+    title: "Prepare PDF for AI"
+    description: "Extract PDF content as LlamaIndex JSON for RAG/LLM pipelines."
+  pdfocr-pdf:
+    title: "OCR PDF"
+    description: "Make a PDF searchable and copyable."
+  pdfalternate-merge:
+    title: "Alternate & Mix Pages"
+    description: "Merge PDFs by alternating pages from each PDF. Preserves Bookmarks."
+  pdfduplex-collate:
+    title: "Duplex Collate"
+    description: "Reorder front/back scan blocks into collated page order in one PDF."
+  pdfoverlay-pdf:
+    title: "PDF Overlay"
+    description: "Overlay or underlay pages from one PDF onto another."
+  pdfadd-attachments:
+    title: "Add Attachments"
+    description: "Embed one or more files into your PDF."
+  pdfextract-attachments:
+    title: "Extract Attachments"
+    description: "Extract all embedded files from PDF(s) as a ZIP."
+  pdfedit-attachments:
+    title: "Edit Attachments"
+    description: "View or remove attachments in your PDF."
+  pdfpdf-layers:
+    title: "PDF OCG"
+    description: "View, toggle, add, and delete OCG layers in your PDF."
+  pdfextract-tables:
+    title: "Extract Tables"
+    description: "Extract tables from PDFs as CSV, JSON, or Markdown."
+  pdfdivide-pages:
+    title: "Divide Pages"
+    description: "Divide pages horizontally or vertically."
+  pdfadd-blank-page:
+    title: "Add Blank Page"
+    description: "Insert an empty page anywhere in your PDF."
+  pdfreverse-pages:
+    title: "Reverse Pages"
+    description: "Flip the order of all pages in your document."
+  pdfrotate-pdf:
+    title: "Rotate PDF"
+    description: "Turn pages in 90-degree increments."
+  pdfrotate-custom:
+    title: "Rotate by Custom Degrees"
+    description: "Rotate pages by any custom angle."
+  pdfn-up-pdf:
+    title: "N-Up PDF"
+    description: "Arrange multiple pages onto a single sheet."
+  pdfpdf-booklet:
+    title: "PDF Booklet"
+    description: "Rearrange pages for double-sided booklet printing."
+  pdfcombine-single-page:
+    title: "Combine to Single Page"
+    description: "Stitch all pages into one continuous scroll."
+  pdfview-metadata:
+    title: "View Metadata"
+    description: "Inspect the hidden properties of your PDF."
+  pdfedit-metadata:
+    title: "Edit Metadata"
+    description: "Change the author, title, and other properties."
+  pdfpdf-to-zip:
+    title: "PDFs to ZIP"
+    description: "Package multiple PDF files into a ZIP archive."
+  pdfcompare-pdfs:
+    title: "Compare PDFs"
+    description: "Compare two PDFs side by side."
+  pdfposterize-pdf:
+    title: "Posterize PDF"
+    description: "Split a large page into multiple smaller pages."
+  pdfpdf-to-pdfa:
+    title: "PDF to PDF/A"
+    description: "Convert PDF to PDF/A for long-term archiving."
+  pdffix-page-size:
+    title: "Fix Page Size"
+    description: "Standardize all pages to a uniform size."
+  pdflinearize-pdf:
+    title: "Linearize PDF"
+    description: "Optimize PDF for fast web viewing."
+  pdfpage-dimensions:
+    title: "Page Dimensions"
+    description: "Analyze page size, orientation, and units."
+  pdfremove-restrictions:
+    title: "Remove Restrictions"
+    description: "Remove password protection and security restrictions associated with digitally signed PDF files."
+  pdfrepair-pdf:
+    title: "Repair PDF"
+    description: "Recover data from corrupted or damaged PDF files."
+  pdfrasterize-pdf:
+    title: "Rasterize PDF"
+    description: "Convert PDF to image-based PDF. Flatten layers and remove selectable text."
+  pdfdeskew-pdf:
+    title: "Deskew PDF"
+    description: "Automatically straighten tilted scanned pages using OpenCV."
+  pdffont-to-outline:
+    title: "Font to Outline"
+    description: "Convert all fonts to vector outlines for consistent rendering."
+  pdfsanitize-pdf:
+    title: "Sanitize PDF"
+    description: "Remove metadata, annotations, scripts, and more."
+  pdfflatten-pdf:
+    title: "Flatten PDF"
+    description: "Make form fields and annotations non-editable."
+  pdfremove-metadata:
+    title: "Remove Metadata"
+    description: "Strip hidden data from your PDF."
+  pdfchange-permissions:
+    title: "Change Permissions"
+    description: "Set or change user permissions on a PDF."
+  pdfdigital-sign-pdf:
+    title: "Digital Signature"
+    description: "Add a cryptographic digital signature using X.509 certificates."
+  pdfvalidate-signature-pdf:
+    title: "Validate Signature"
+    description: "Verify digital signatures and view certificate details."
+  whisper:
+    title: "Audio transcription (Whisper)"
+    description: "Transcribe or translate audio to text in your browser. Processing happens on your device; your audio is not uploaded."
+  omnicsvchange-csv-separator:
+    title: "Change CSV Separator"
+    description: "Change CSV file delimiter"
+  omnicsvcsv-rows-to-columns:
+    title: "Convert CSV Rows to Columns"
+    description: "Convert CSV rows to columns."
+  omnicsvcsv-to-tsv:
+    title: "Convert CSV to TSV"
+    description: "Convert CSV data to TSV format."
+  omnicsvcsv-to-xml:
+    title: "Convert CSV to XML"
+    description: "Convert CSV data to XML format."
+  omnicsvcsv-to-yaml:
+    title: "Convert CSV to YAML"
+    description: "Quickly convert a CSV file to a YAML file."
+  omnicsvfind-incomplete-csv-records:
+    title: "Find incomplete CSV records"
+    description: "Quickly find rows and columns in CSV that are missing values."
+  omnicsvinsert-csv-columns:
+    title: "Insert CSV columns"
+    description: "Quickly insert one or more new columns anywhere in a CSV file."
+  omnicsvswap-csv-columns:
+    title: "Swap CSV Columns"
+    description: "Reorder CSV columns."
+  omnicsvtranspose-csv:
+    title: "Transpose CSV"
+    description: "Quickly transpose a CSV file."
+  omnicsvtsv-to-json:
+    title: "TSV to JSON"
+    description: "Convert TSV to JSON format"
+  omniconvertersaudio-converter:
+    title: "Audio Converter"
+    description: "Convert audio files to various formats."
+  omniconvertersvideo-to-gif:
+    title: "Video to GIF"
+    description: "Convert video to animated GIF"
+  omniaudiochange-speed:
+    title: "Change audio speed"
+    description: "Change the speed of audio files"
+  omniaudioextract-audio:
+    title: "Extract Audio from Video"
+    description: "Extract audio from video files (MP4, MOV, etc.) to AAC, MP3, or WAV."
+  omniaudioloop:
+    title: "Loop Audio"
+    description: "Create looping audio files"
+  omniaudiomerge-audio:
+    title: "Merge Audio"
+    description: "Merge multiple audio files into one (MP3, AAC, WAV)."
+  omniaudiotrim:
+    title: "Trim Audio"
+    description: "Trim audio files to extract specific time segments with sub-second precision (MP3, AAC, WAV)."
+  omnivideoadd-audio:
+    title: "Add Audio to Video"
+    description: "Add or replace audio track in video"
+  omnivideochange-speed:
+    title: "Change Video Speed"
+    description: "Change video playback speed"
+  omnivideocompress:
+    title: "Compress Video"
+    description: "Compress videos by scaling to different resolutions"
+  omnivideocrop-video:
+    title: "Crop Video"
+    description: "Crop video to remove unwanted areas"
+  omnivideoflip:
+    title: "Flip Video"
+    description: "Flip video horizontally or vertically"
+  omnigifchange-speed:
+    title: "Change GIF Speed"
+    description: "Change GIF animation speed"
+  omnigifimages-to-gif:
+    title: "Images to GIF"
+    description: "Convert multiple images into an animated GIF"
+  omnivideoloop:
+    title: "Loop Video"
+    description: "Create looping video files"
+  omnivideomerge-video:
+    title: "Merge videos"
+    description: "Append and merge videos easily."
+  omnivideoresize:
+    title: "Resize Video"
+    description: "Resize videos to different resolutions"
+  omnivideorotate:
+    title: "Rotate Video"
+    description: "Rotate video by specified degrees"
+  omnivideotrim:
+    title: "Trim Video"
+    description: "Trim video by removing unwanted sections"
+  omninumberarithmetic-sequence:
+    title: "Arithmetic Sequence"
+    description: "Generate arithmetic sequences"
+  omninumbergenerate:
+    title: "Generate"
+    description: "Generate random numbers in specified ranges"
+  omninumbernumber-to-words:
+    title: "Number to Words"
+    description: "Convert numbers to words"
+  omninumbersum:
+    title: "Sum"
+    description: "Calculate sum of numbers"
+  omnipdfpdf-to-epub:
+    title: "PDF to EPUB"
+    description: "Convert PDF files to EPUB format"
+  omnilistduplicate:
+    title: "Duplicate"
+    description: "Duplicate list items with specified criteria"
+  omnilistfind-most-popular:
+    title: "Find most popular"
+    description: "Find most frequently occurring items"
+  omnilistchunk:
+    title: "Chunk List"
+    description: "Split a list into fixed-size chunks"
+  omnilistrotate:
+    title: "Rotate"
+    description: "Rotate list items by specified positions"
+  omnilistshuffle:
+    title: "Shuffle"
+    description: "Randomize the order of list items"
+  omnilisttruncate:
+    title: "Truncate"
+    description: "Truncate list to specified number of items"
+  omnilistunwrap:
+    title: "Unwrap"
+    description: "Unwrap list items from structured format"
+  omnilistwrap:
+    title: "Wrap"
+    description: "Wrap list items with specified criteria"
+  omnistringcensor:
+    title: "Text Censor"
+    description: "Quickly mask bad words or replace them with alternative words."
+  omnistringcreate-palindrome:
+    title: "Create palindrome"
+    description: "Create text that reads the same forward and backward"
+  omnistringemail-extractor:
+    title: "Email Extractor"
+    description: "Extract email addresses from text"
+  omnistringextract-substring:
+    title: "Extract substring"
+    description: "Extract a portion of text between specified positions"
+  omnistringhidden-character-detector:
+    title: "Hidden Character Detector"
+    description: "Find hidden Unicode characters in text"
+  omnistringjoin:
+    title: "Join Text"
+    description: "Join text elements with a specified separator"
+  omnistringpalindrome:
+    title: "Palindrome"
+    description: "Check if text reads the same forward and backward"
+  omnistringrandomize-case:
+    title: "Randomize case"
+    description: "Randomize the case of letters in text"
+  omnistringrepeat:
+    title: "Repeat Text"
+    description: "Repeat text multiple times"
+  omnistringreverse:
+    title: "Reverse"
+    description: "Reverse any text character by character"
+  omnistringrot13:
+    title: "ROT13 Encoder/Decoder"
+    description: "Encode or decode text using ROT13 cipher."
+  omnistringrotate:
+    title: "Rotate Text"
+    description: "Shift characters in text by position."
+  omnistringsplit:
+    title: "Split"
+    description: "Split text into multiple parts using a separator"
+  omnistringtable-text-converter:
+    title: "Table Text Converter"
+    description: "Convert tables between Markdown, CSV, HTML, MySQL, and JSON"
+  omnistringtruncate:
+    title: "Truncate Text"
+    description: "Truncate text to a specified length"
+  omniimage-genericchange-colors:
+    title: "Change colors in image"
+    description: "Quickly swap colors in a image"
+  omniimage-genericchange-opacity:
+    title: "Change image Opacity"
+    description: "Adjust transparency of images"
+  omniimage-genericcompress:
+    title: "Compress Images"
+    description: "Compress one or multiple images at once."
+  omniimage-genericcreate-transparent:
+    title: "Create transparent PNG"
+    description: "Quickly make an image transparent"
+  omniimage-genericeditor:
+    title: "Image Editor"
+    description: "Edit images with advanced tools and features"
+  omniimage-genericrotate:
+    title: "Rotate Image"
+    description: "Rotate an image easily."
+  omniimage-genericsplit-to-pages:
+    title: "Split Image into Pages"
+    description: "Split a large image into multiple pages (PDF)."
+  omnitimecheck-leap-years:
+    title: "Check Leap Years"
+    description: "Check if a year is a leap year"
+  omnitimediscord-timestamp:
+    title: "Discord Timestamp Generator"
+    description: "Generate Discord timestamps from dates"
+  omnitimetruncate-clock-time:
+    title: "Truncate Clock Time"
+    description: "Truncate clock time to specified precision"
   reverse-text:
     title: "Reverse text"
     description: "Flips the text back to front, letter by letter. Handy for mirrored text or to test palindromes."
@@ -5354,6 +5900,7 @@ tools:
           fault tolerance creating one large storage space.
   categories:
     audio: Audio
+    audio e ia: Audio and AI
     video: Video
     automation: Automation
     favorite-tools: Your favorite tools
@@ -10095,6 +10642,7 @@ tools:
         function-must-set-messages: Function must set messages
   dead-pixel-tester:
     title: Dead Pixel Tester
+    description: Test your display for stuck or dead pixels using full-screen colors.
   gif-to-mp4:
     title: GIF to MP4
     description: Convert GIF to MP4 using ffmpeg
@@ -15426,6 +15974,11 @@ vkParts:
     addedOne: "File added: {name}"
     addedMany: "{n} files added"
     tooMany: "This tool takes up to {max} files at once. The others were skipped."
+  fileUpload:
+    title: Drag and drop files here, or click to select files
+    separator: or
+    browse: Browse files
+    pasteImage: Paste an image from clipboard
   locked:
     tag: password protected
     wrong: wrong password

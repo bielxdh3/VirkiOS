@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSubAppTools, subAppNavigationDenylist, type SubAppMenu } from './load';
+import bentopdfMenu from './bentopdf.json';
 
 const extras = { icon: {} as never, component: async () => ({}) as never };
 
@@ -22,6 +23,21 @@ describe('loadSubAppTools', () => {
 
   it('collects the native tools replaced by sub-app tools', () => {
     expect([...loadSubAppTools([menu], extras).replacedPaths]).toEqual(['/pdf-concat']);
+  });
+
+  it('keeps native PDF tools visible when BentoPDF duplicates redirect to them', () => {
+    const duplicateRoutes = [
+      ['/pdf/merge-pdf', '/pdf-concat'],
+      ['/pdf/compress-pdf', '/pdf-compressor'],
+      ['/pdf/linearize-pdf', '/pdf-linearize'],
+      ['/pdf/validate-signature-pdf', '/pdf-signature-checker'],
+    ];
+    const { replacedPaths } = loadSubAppTools([bentopdfMenu], extras);
+
+    for (const [subAppPath, nativePath] of duplicateRoutes) {
+      expect(bentopdfMenu.tools.some((tool) => tool.path === subAppPath)).toBe(false);
+      expect(replacedPaths.has(nativePath)).toBe(false);
+    }
   });
 
   it('merges several sub-apps', () => {

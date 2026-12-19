@@ -1,5 +1,8 @@
 <script lang="ts" setup>
 import * as _ from 'es-toolkit/compat';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -11,7 +14,6 @@ const props = withDefaults(
   {
     multiple: false,
     accept: undefined,
-    title: 'Drag and drop files here, or click to select files',
     pasteImage: false,
   },
 );
@@ -108,6 +110,7 @@ async function handleUpload(files: FileList | null | undefined) {
 
 <template>
   <div
+    data-test="file-upload"
     class="flex flex-col cursor-pointer items-center justify-center border-2px border-gray-300 border-opacity-50 rounded-lg border-dashed p-8 transition-colors"
     :class="{
       'border-primary border-opacity-100': isOverDropZone,
@@ -123,27 +126,27 @@ async function handleUpload(files: FileList | null | undefined) {
 
     <slot>
       <span op-70>
-        {{ title }}
+        {{ title || t('vkParts.fileUpload.title') }}
       </span>
 
       <!-- separator -->
       <div my-4 w-full flex items-center justify-center op-70>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
-        <div class="mx-2 text-gray-400">or</div>
+        <div class="mx-2 text-gray-400">{{ t('vkParts.fileUpload.separator') }}</div>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
       </div>
 
-      <c-button> Browse files </c-button>
+      <c-button>{{ t('vkParts.fileUpload.browse') }}</c-button>
 
       <div v-if="pasteImage">
         <!-- separator -->
         <div my-4 w-full flex items-center justify-center op-70>
           <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
-          <div class="mx-2 text-gray-400">or</div>
+          <div class="mx-2 text-gray-400">{{ t('vkParts.fileUpload.separator') }}</div>
           <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
         </div>
 
-        <p>Paste an image from clipboard</p>
+        <p>{{ t('vkParts.fileUpload.pasteImage') }}</p>
       </div>
     </slot>
     <div mt-2>

@@ -12,16 +12,131 @@ const patches = {
     ['export default defineConfig({', "export default defineConfig({\n  base: process.env.BASE_URL || '/',"],
     ["execSync('git rev-parse --short HEAD').toString().trim()", JSON.stringify(commit)],
   ],
-  // o router precisa do mesmo prefixo
+  // o router precisa do mesmo prefixo e recebe o cabecalho do portal
   'src/components/App.tsx': [
+    ["import Navbar from './Navbar';\n", ''],
+    ["import Loading from './Loading';", "import Loading from './Loading';\nimport VirkiHeader from './VirkiHeader';"],
+    ["const [mode, setMode] = useState<Mode>(", "const [mode] = useState<Mode>("],
     ['<BrowserRouter>', "<BrowserRouter basename={import.meta.env.BASE_URL.replace(/[/]$/, '')}>"],
+    [
+      `                <Navbar
+                  mode={mode}
+                  onChangeMode={() => {
+                    setMode((prev) => nextMode(prev));
+                    localStorage.setItem('theme', nextMode(mode));
+                  }}
+                />`,
+      '                <VirkiHeader />',
+    ],
+    [
+      "function nextMode(mode: Mode): Mode {\n  return mode === 'light' ? 'dark' : mode === 'dark' ? 'system' : 'light';\n}\n",
+      '',
+    ],
+  ],
+  'src/components/ToolHeader.tsx': [
+    ["import ToolBreadcrumb from './ToolBreadcrumb';\n", ''],
+    ["import { capitalizeFirstLetter } from '../utils/string';\n", ''],
+    ["import { getToolsByCategory } from '@tools/index';\n", ''],
+    ['  type: string;\n', ''],
+    ['  type,\n', ''],
+    [
+      `      <ToolBreadcrumb
+        items={[
+          { title: 'All tools', link: '/' },
+          {
+            title: getToolsByCategory([], t).find(
+              (category) => category.type === type
+            )!.rawTitle,
+            link: '/categories/' + type
+          },
+          { title }
+        ]}
+      />`,
+      '',
+    ],
+    [
+      `function ToolLinks() {
+  const { t } = useTranslation();`,
+      `function ToolLinks() {
+  const { t, i18n } = useTranslation();`,
+    ],
+    ['            Use This Tool', `            {i18n.language.toLowerCase().startsWith('pt') ? 'Usar esta ferramenta' : 'Use This Tool'}`],
+  ],
+  'src/components/ToolLayout.tsx': [
+    ["import Separator from './Separator';\n", ''],
+    ["import AllTools from './allTools/AllTools';\n", ''],
+    ["import { getToolsByCategory } from '@tools/index';\n", ''],
+    [
+      `import {
+  capitalizeFirstLetter,
+  getI18nNamespaceFromToolCategory
+} from '../utils/string';`,
+      "import { getI18nNamespaceFromToolCategory } from '../utils/string';",
+    ],
+    [
+      `  const otherCategoryTools =
+    getToolsByCategory([], t)
+      .find((category) => category.type === type)
+      ?.tools.filter((tool) => t(tool.name) !== toolTitle)
+      .map((tool) => ({
+        title: tool.name,
+        description: tool.shortDescription,
+        link: '/' + tool.path,
+        icon: tool.icon
+      })) ?? [];
+
+`,
+      '',
+    ],
+    ['          type={type}\n', ''],
+    [
+      `        <Separator backgroundColor="#5581b5" margin="50px" />
+        <AllTools
+          title={t('translation:toolLayout.allToolsTitle', '', {
+            type: capitalizeFirstLetter(
+              getToolsByCategory([], t).find(
+                (category) => category.type === type
+              )!.title
+            )
+          })}
+          toolCards={otherCategoryTools}
+        />
+`,
+      '',
+    ],
   ],
   // arquivos publicos referenciados por caminho absoluto
   'src/i18n/index.ts': [
+    [
+      'i18n\n  .use(Backend)',
+      `if (typeof window !== 'undefined') try {
+  const portalLanguage = window.localStorage.getItem('locale')?.toLowerCase();
+  if (portalLanguage?.startsWith('pt')) window.localStorage.setItem('lang', 'pt');
+  else if (portalLanguage?.startsWith('en')) window.localStorage.setItem('lang', 'en');
+} catch {
+  // Keep browser-language detection when local storage is unavailable.
+}
+i18n
+  .use(Backend)`,
+    ],
     ["loadPath: '/locales/{{lng}}/{{ns}}.json'", 'loadPath: `${import.meta.env.BASE_URL}locales/{{lng}}/{{ns}}.json`'],
   ],
   'src/pages/home/index.tsx': [
     ['url(/assets/${', 'url(${import.meta.env.BASE_URL}assets/${'],
+  ],
+  'src/pages/tools/image/generic/editor/index.tsx': [
+    [
+      "import { ToolComponentProps } from '@tools/defineTool';\n",
+      "import { ToolComponentProps } from '@tools/defineTool';\nimport { useTranslation } from 'react-i18next';\n",
+    ],
+    [
+      'export default function ImageEditor({ title }: ToolComponentProps) {\n',
+      'export default function ImageEditor({ title }: ToolComponentProps) {\n  const { i18n } = useTranslation();\n',
+    ],
+    [
+      'title="Upload Image to Edit"',
+      "title={i18n.language.toLowerCase().startsWith('pt') ? 'Carregue uma imagem para editar' : 'Upload Image to Edit'}",
+    ],
   ],
   // CDNs fixos no codigo -> assets locais (baixados no Dockerfile para /omni/wasm/)
   'src/lib/ffmpeg.ts': [
@@ -49,3 +164,17 @@ for (const [file, edits] of Object.entries(patches)) {
   fs.writeFileSync(file, text);
   console.log(`patched ${file}`);
 }
+
+fs.copyFileSync(new URL('./virki-header.tsx', import.meta.url), 'src/components/VirkiHeader.tsx');
+fs.copyFileSync(new URL('./virki-header.css', import.meta.url), 'src/components/VirkiHeader.css');
+fs.mkdirSync('public/fonts', { recursive: true });
+for (const filename of [
+  'sora-latin-400-normal.woff2',
+  'sora-latin-500-normal.woff2',
+  'sora-latin-600-normal.woff2',
+  'sora-latin-700-normal.woff2',
+  'SORA-OFL.txt',
+]) {
+  fs.copyFileSync(new URL(`./assets/${filename}`, import.meta.url), `public/fonts/${filename}`);
+}
+console.log('patched OmniTools with Virki chrome and Sora assets');
