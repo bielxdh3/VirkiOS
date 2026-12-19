@@ -7,7 +7,7 @@ ARG EMSDK_IMAGE=emscripten/emsdk:4.0.10@sha256:90b757eb11fa9a0e3ce4d2d9f76d932a5
 FROM ${EMSDK_IMAGE} AS build
 ARG WHISPER_SHA=197887742188b0ca0368e350b6815e57a80e1375
 WORKDIR /src
-COPY patch.mjs patch.test.mjs virki-navbar.html virki-chrome.css virki-chrome.js ./virki-patch/
+COPY patch.mjs patch.test.mjs virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
 COPY assets ./virki-patch/assets
 RUN git init -q . \
     && git remote add origin https://github.com/ggml-org/whisper.cpp \
