@@ -180,7 +180,9 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     }
     catch (error) {
       const startupErrors = await offline.evaluate(() => (window as WindowWithStandaloneErrors).__virkiStandaloneErrors ?? []);
-      if (!startupErrors.length) throw error;
+      if (!startupErrors.length) {
+        throw error;
+      }
       throw new Error(`Standalone page failed to start: ${JSON.stringify(startupErrors)}`);
     }
     return offline;
