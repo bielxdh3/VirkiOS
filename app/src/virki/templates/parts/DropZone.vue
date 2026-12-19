@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import Clipboard from '~icons/tabler/clipboard';
 import CloudUpload from '~icons/tabler/cloud-upload';
 import { checkFile } from '../../kit/file-check';
 import type { FileAccept, FileLimits } from '../../kit/file-check';
@@ -18,10 +19,62 @@ const { notice } = useToasts();
 const input = ref<HTMLInputElement>();
 const over = ref(false);
 const added = ref('');
+const clipboardSupported = ref(false);
+const readingClipboard = ref(false);
 
 const acceptAttr = computed(() => [...(props.accept?.ext ?? []).map((e) => (e.startsWith('.') ? e : `.${e}`)), ...(props.accept?.mime ?? [])].join(','));
 
-async function take(list: FileList | File[] | null | undefined) {
+const mimeExtensions: Record<string, string> = {
+  'application/csv': '.csv',
+  'application/json': '.json',
+  'application/pdf': '.pdf',
+  'application/xml': '.xml',
+  'application/x-ndjson': '.jsonl',
+  'application/x-yaml': '.yaml',
+  'application/yaml': '.yaml',
+  'image/avif': '.avif',
+  'image/bmp': '.bmp',
+  'image/gif': '.gif',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/svg+xml': '.svg',
+  'image/tiff': '.tif',
+  'image/webp': '.webp',
+  'text/csv': '.csv',
+  'text/html': '.html',
+  'text/markdown': '.md',
+  'text/plain': '.txt',
+  'text/xml': '.xml',
+};
+
+function isTextMime(type: string) {
+  return type.startsWith('text/') || ['application/json', 'application/csv', 'application/x-ndjson', 'application/x-yaml', 'application/yaml', 'application/xml'].includes(type);
+}
+
+function isTextExtension(extension: string) {
+  return Object.entries(mimeExtensions).some(([type, value]) => isTextMime(type) && value === extension);
+}
+
+function makeTextFile(text: string) {
+  const extensions = (props.accept?.ext ?? []).map((extension) => extension.startsWith('.') ? extension.toLowerCase() : `.${extension.toLowerCase()}`);
+  const allowedTextMime = props.accept?.mime.find(isTextMime);
+  const acceptedTextExtension = extensions.find(isTextExtension);
+  const type = allowedTextMime && !allowedTextMime.endsWith('/*')
+    ? allowedTextMime
+    : acceptedTextExtension
+      ? Object.entries(mimeExtensions).find(([mime, extension]) => isTextMime(mime) && extension === acceptedTextExtension)?.[0] ?? 'text/plain'
+      : 'text/plain';
+  const extension = extensions.find((value) => value === mimeExtensions[type]) ?? mimeExtensions[type] ?? acceptedTextExtension ?? '.txt';
+  return new File([text], `pasted${extension}`, { type });
+}
+
+function makeClipboardFile(blob: Blob, type: string) {
+  const acceptedExtension = props.accept?.ext[0];
+  const extension = mimeExtensions[type] ?? (acceptedExtension ? acceptedExtension.startsWith('.') ? acceptedExtension : `.${acceptedExtension}` : '.bin');
+  return new File([blob], `pasted${extension}`, { type });
+}
+
+async function take(list: FileList | File[] | null | undefined, fromClipboard = false) {
   const files = [...(list ?? [])];
   const good: File[] = [];
   const wrong: string[] = [];
@@ -48,8 +101,12 @@ async function take(list: FileList | File[] | null | undefined) {
   }
   if (accepted.length) {
     emit('files', accepted);
-    // The list changes away from the focused button: say what arrived.
-    const said = accepted.length === 1 ? t('vkParts.drop.addedOne', { name: accepted[0].name }) : t('vkParts.drop.addedMany', { n: accepted.length });
+    const said = fromClipboard
+      ? accepted.length === 1 ? t('vkParts.drop.pastedOne', { name: accepted[0].name }) : t('vkParts.drop.pastedMany', { n: accepted.length })
+      : accepted.length === 1 ? t('vkParts.drop.addedOne', { name: accepted[0].name }) : t('vkParts.drop.addedMany', { n: accepted.length });
+    if (fromClipboard) {
+      notice({ text: said, tone: 'info' });
+    }
     // The browser reports only what really changed, so clearing and refilling at once says nothing the second time:
     // a repeated message gets a no-break space, which is heard the same and counts as a change.
     added.value = added.value === said ? `${said} ` : said;
@@ -68,6 +125,111 @@ function onDrop(event: DragEvent) {
   take(event.dataTransfer?.files);
 }
 
+function openInput() {
+  input.value?.click();
+}
+
+function onZoneKeydown(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+    return;
+  }
+  event.preventDefault();
+  openInput();
+}
+
+function isEditableTarget(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest('input:not([type="file"]), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'));
+}
+
+function onPaste(event: ClipboardEvent) {
+  if (isEditableTarget(event.target)) {
+    return;
+  }
+  const data = event.clipboardData;
+  if (!data) {
+    return;
+  }
+  const files = [...data.files];
+  for (const item of data.items) {
+    if (item.kind !== 'file') {
+      continue;
+    }
+    const file = item.getAsFile();
+    if (file && !files.some((existing) => existing.name === file.name && existing.type === file.type && existing.size === file.size)) {
+      files.push(file);
+    }
+  }
+  const text = data.getData('text/plain');
+  if (text) {
+    files.push(makeTextFile(text));
+  }
+  if (!files.length) {
+    return;
+  }
+  event.preventDefault();
+  take(files, true);
+}
+
+async function pasteFromClipboard() {
+  if (readingClipboard.value) {
+    return;
+  }
+  readingClipboard.value = true;
+  try {
+    const clipboard = navigator.clipboard;
+    const files: File[] = [];
+    let text = '';
+    let readFailed = false;
+    if (clipboard.read) {
+      try {
+        for (const item of await clipboard.read()) {
+          for (const type of item.types) {
+            if (type === 'text/html' || type === 'text/uri-list') {
+              continue;
+            }
+            try {
+              const blob = await item.getType(type);
+              if (type === 'text/plain') {
+                text = await blob.text();
+              }
+              else {
+                files.push(makeClipboardFile(blob, type));
+              }
+            }
+            catch {
+              // Some clipboard formats may be listed but not readable by this browser.
+            }
+          }
+        }
+      }
+      catch {
+        readFailed = true;
+      }
+    }
+    if (!files.length && !text && clipboard.readText) {
+      text = await clipboard.readText();
+    }
+    else if (!files.length && !text && readFailed) {
+      throw new Error('Clipboard read failed');
+    }
+    if (text) {
+      files.push(makeTextFile(text));
+    }
+    if (files.length) {
+      await take(files, true);
+    }
+    else {
+      notice({ text: t('vkParts.drop.clipboardEmpty'), tone: 'warn' });
+    }
+  }
+  catch {
+    notice({ text: t('vkParts.drop.clipboardError'), tone: 'warn' });
+  }
+  finally {
+    readingClipboard.value = false;
+  }
+}
+
 // A file dropped beside the zone must not make the browser leave the page and open it.
 // Only file drags are stopped: text dragged into a field elsewhere on the page keeps working.
 const stop = (event: Event) => {
@@ -76,10 +238,13 @@ const stop = (event: Event) => {
   }
 };
 onMounted(() => {
+  clipboardSupported.value = Boolean(navigator.clipboard?.read || navigator.clipboard?.readText);
+  window.addEventListener('paste', onPaste);
   window.addEventListener('dragover', stop);
   window.addEventListener('drop', stop);
 });
 onUnmounted(() => {
+  window.removeEventListener('paste', onPaste);
   window.removeEventListener('dragover', stop);
   window.removeEventListener('drop', stop);
 });
@@ -87,20 +252,30 @@ onUnmounted(() => {
 
 <template>
   <div>
-    <button
-      type="button"
+    <div
       class="vk-drop"
+      role="group"
+      tabindex="0"
+      :aria-label="t('vkParts.drop.zoneLabel')"
       :class="{ 'vk-drop-over': over, 'vk-drop-big': big }"
       data-vk-entrance
       @click="input?.click()"
+      @keydown="onZoneKeydown"
       @dragenter.prevent="over = true"
       @dragover.prevent="over = true"
       @dragleave.prevent="over = false"
       @drop="onDrop"
     >
       <CloudUpload class="vk-drop-icon" aria-hidden="true" />
-      <span>{{ t('vkParts.drop.prompt') }} <b>{{ t('vkParts.drop.choose') }}</b></span>
-    </button>
+      <span>{{ t('vkParts.drop.prompt') }}</span>
+      <span class="vk-drop-actions">
+        <button type="button" class="vk-drop-action" @click.stop="openInput">{{ t('vkParts.drop.choose') }}</button>
+        <button v-if="clipboardSupported" type="button" class="vk-drop-action" data-test="clipboard-paste" :disabled="readingClipboard" :aria-busy="readingClipboard" @click.stop="pasteFromClipboard">
+          <Clipboard aria-hidden="true" />
+          {{ readingClipboard ? t('vkParts.drop.readingClipboard') : t('vkParts.drop.paste') }}
+        </button>
+      </span>
+    </div>
     <input ref="input" type="file" class="vk-hidden" :multiple="multiple" :accept="acceptAttr" tabindex="-1" aria-hidden="true" data-test="file-input" @change="onChange">
     <span class="vk-sr" aria-live="polite">{{ added }}</span>
   </div>
@@ -150,9 +325,50 @@ onUnmounted(() => {
   color: var(--vk-brand);
 }
 
-.vk-drop b {
-  font-weight: 500;
+.vk-drop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.vk-drop-action {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 4px 8px;
+  font: inherit;
   color: var(--vk-brand);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  touch-action: manipulation;
+}
+
+.vk-drop-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--vk-brand) 8%, transparent);
+}
+
+.vk-drop-action:focus-visible,
+.vk-drop:focus-visible {
+  outline: 2px solid var(--vk-brand);
+  outline-offset: 2px;
+}
+
+.vk-drop-action:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.vk-drop-action :deep(svg) {
+  width: 1em;
+  height: 1em;
 }
 
 .vk-hidden {

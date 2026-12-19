@@ -250,7 +250,9 @@ describe('arquivos', () => {
   it('names the drop zone and the actions, announces the run and moves focus to the download', async () => {
     const result = deferred<VkItemResult>();
     open(TemplateArquivos, { run: () => result.promise });
-    expect(await readPage()).toContain('button, Arraste arquivos aqui ou escolha arquivos');
+    const uploadPage = await readPage();
+    expect(uploadPage).toContain('group, Área para soltar arquivos.');
+    expect(uploadPage).toContain('button, escolha arquivos');
     await add(pdf());
     expect(await readPage()).toMatch(/radiogroup, Nível[\s\S]*button, Processar/);
     const spoken = await listen(async () => {

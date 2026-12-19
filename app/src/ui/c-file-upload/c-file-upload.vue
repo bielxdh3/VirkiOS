@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import * as _ from 'es-toolkit/compat';
+import { useI18n } from 'vue-i18n';
+import { useToasts } from '../../virki/kit/toasts';
 
 const props = withDefaults(
   defineProps<{
@@ -22,8 +24,70 @@ const emit = defineEmits<{
 }>();
 
 const { multiple, pasteImage } = toRefs(props);
+const { t } = useI18n();
+const { notice } = useToasts();
 
 const isOverDropZone = ref(false);
+const clipboardSupported = ref(false);
+const readingClipboard = ref(false);
+const uploadZone = ref<HTMLDivElement | null>(null);
+const clipboardAnnouncement = ref('');
+
+const mimeExtensions: Record<string, string> = {
+  'application/json': '.json',
+  'application/csv': '.csv',
+  'application/pdf': '.pdf',
+  'application/xml': '.xml',
+  'application/yaml': '.yaml',
+  'application/x-yaml': '.yaml',
+  'image/avif': '.avif',
+  'image/bmp': '.bmp',
+  'image/gif': '.gif',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/tiff': '.tif',
+  'image/webp': '.webp',
+  'text/csv': '.csv',
+  'text/markdown': '.md',
+  'text/plain': '.txt',
+  'text/yaml': '.yaml',
+};
+
+function accepts(file: File) {
+  if (!props.accept) {
+    return true;
+  }
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  return props.accept.split(',').some((value) => {
+    const filter = value.trim().toLowerCase();
+    if (filter.startsWith('.')) {
+      return name.endsWith(filter);
+    }
+    if (filter.endsWith('/*')) {
+      return type.startsWith(filter.slice(0, -1)) || (!type && Object.entries(mimeExtensions).some(([mime, extension]) => mime.startsWith(filter.slice(0, -1)) && name.endsWith(extension)));
+    }
+    return type === filter || (!type && name.endsWith(mimeExtensions[filter] ?? '\0'));
+  });
+}
+
+function makeTextFile(text: string) {
+  const filters = props.accept?.split(',').map((filter) => filter.trim().toLowerCase()) ?? [];
+  const extension = filters.find((filter) => filter.startsWith('.') && ['.csv', '.json', '.jsonl', '.md', '.markdown', '.txt', '.xml', '.yaml', '.yml'].includes(filter));
+  const acceptedMime = filters.find((filter) => filter.startsWith('text/') || ['application/json', 'application/xml', 'application/yaml', 'application/x-yaml'].includes(filter));
+  const type = acceptedMime && !acceptedMime.endsWith('/*')
+    ? acceptedMime
+    : Object.entries(mimeExtensions).find(([, ext]) => ext === extension)?.[0] ?? 'text/plain';
+  return new File([text], `pasted${extension ?? mimeExtensions[type] ?? '.txt'}`, { type });
+}
+
+function makeClipboardFile(blob: Blob, type: string) {
+  return new File([blob], `pasted${mimeExtensions[type] ?? '.bin'}`, { type });
+}
+
+function announceClipboard(message: string) {
+  clipboardAnnouncement.value = clipboardAnnouncement.value === message ? `${message} ` : message;
+}
 
 function toBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -68,52 +132,184 @@ function handleDrop(event: DragEvent) {
   handleUpload(files);
 }
 
-async function onPasteImage(evt: ClipboardEvent) {
-  if (!pasteImage.value) {
-    return false;
-  }
-
-  const items = evt.clipboardData?.items;
-  if (!items) {
-    return false;
-  }
-  for (let i = 0; i < items.length; i++) {
-    if (items[i].type.includes('image')) {
-      const imageFile = items[i].getAsFile();
-      if (imageFile) {
-        await handlePreview(imageFile);
-        emit('fileUpload', imageFile);
-      }
-    }
-  }
-  return true;
-}
-
-async function handleUpload(files: FileList | null | undefined) {
+async function handleUpload(files: FileList | File[] | null | undefined, fromClipboard = false) {
   clearPreview();
 
   if (_.isNil(files) || _.isEmpty(files)) {
     return;
   }
 
-  if (multiple.value) {
-    emit('filesUpload', Array.from(files));
+  const acceptedFiles: File[] = [];
+  const rejectedFiles: File[] = [];
+  for (const file of Array.from(files)) {
+    (accepts(file) ? acceptedFiles : rejectedFiles).push(file);
+  }
+  if (rejectedFiles.length) {
+    const message = rejectedFiles.length === 1
+      ? t('vkParts.drop.wrongOne', { name: rejectedFiles[0].name })
+      : t('vkParts.drop.wrongMany', { n: rejectedFiles.length });
+    notice({ text: message, tone: 'warn' });
+    if (fromClipboard) {
+      announceClipboard(message);
+    }
+  }
+  if (!acceptedFiles.length) {
     return;
   }
 
-  await handlePreview(files[0]);
-  emit('fileUpload', files[0]);
+  if (multiple.value) {
+    emit('filesUpload', acceptedFiles);
+    if (fromClipboard) {
+      const message = t('vkParts.drop.pastedMany', { n: acceptedFiles.length });
+      notice({ text: message, tone: 'info' });
+      announceClipboard(message);
+    }
+    return;
+  }
+
+  if (acceptedFiles.length > 1) {
+    notice({ text: t('vkParts.drop.tooMany', { max: 1 }), tone: 'warn' });
+  }
+  const file = acceptedFiles[0];
+  await handlePreview(file);
+  emit('fileUpload', file);
+  if (fromClipboard) {
+    const message = t('vkParts.drop.pastedOne', { name: file.name });
+    notice({ text: message, tone: 'info' });
+    announceClipboard(message);
+  }
 }
+
+function isEditableTarget(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest('input:not([type="file"]), textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'));
+}
+
+function onPaste(event: ClipboardEvent) {
+  if (isEditableTarget(event.target) || !uploadZone.value) {
+    return;
+  }
+  const target = event.target instanceof Element ? event.target.closest('[data-file-upload-zone]') : null;
+  const zones = document.querySelectorAll('[data-file-upload-zone]');
+  if (target ? target !== uploadZone.value : zones[0] !== uploadZone.value) {
+    return;
+  }
+  const data = event.clipboardData;
+  if (!data) {
+    return;
+  }
+  const files = [...data.files];
+  for (const item of data.items) {
+    if (item.kind !== 'file') {
+      continue;
+    }
+    const file = item.getAsFile();
+    if (file && !files.some((existing) => existing.name === file.name && existing.type === file.type && existing.size === file.size)) {
+      files.push(file);
+    }
+  }
+  const text = data.getData('text/plain');
+  if (text) {
+    files.push(makeTextFile(text));
+  }
+  if (!files.length) {
+    return;
+  }
+  event.preventDefault();
+  void handleUpload(files, true);
+}
+
+async function pasteFromClipboard() {
+  if (readingClipboard.value) {
+    return;
+  }
+  readingClipboard.value = true;
+  try {
+    const clipboard = navigator.clipboard;
+    const files: File[] = [];
+    let text = '';
+    let readFailed = false;
+    if (clipboard.read) {
+      try {
+        for (const item of await clipboard.read()) {
+          for (const type of item.types) {
+            if (type === 'text/html' || type === 'text/uri-list') {
+              continue;
+            }
+            try {
+              const blob = await item.getType(type);
+              if (type === 'text/plain') {
+                text = await blob.text();
+              }
+              else {
+                files.push(makeClipboardFile(blob, type));
+              }
+            }
+            catch {
+              // Some clipboard formats may be listed but not readable by this browser.
+            }
+          }
+        }
+      }
+      catch {
+        readFailed = true;
+      }
+    }
+    if (!files.length && !text && clipboard.readText) {
+      text = await clipboard.readText();
+    }
+    else if (!files.length && !text && readFailed) {
+      throw new Error('Clipboard read failed');
+    }
+    if (text) {
+      files.push(makeTextFile(text));
+    }
+    if (files.length) {
+      await handleUpload(files, true);
+    }
+    else {
+      const message = t('vkParts.drop.clipboardEmpty');
+      notice({ text: message, tone: 'warn' });
+      announceClipboard(message);
+    }
+  }
+  catch {
+    const message = t('vkParts.drop.clipboardError');
+    notice({ text: message, tone: 'warn' });
+    announceClipboard(message);
+  }
+  finally {
+    readingClipboard.value = false;
+  }
+}
+
+function onZoneKeydown(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+    return;
+  }
+  event.preventDefault();
+  triggerFileInput();
+}
+
+onMounted(() => {
+  clipboardSupported.value = Boolean(navigator.clipboard?.read || navigator.clipboard?.readText);
+  window.addEventListener('paste', onPaste);
+});
+onUnmounted(() => window.removeEventListener('paste', onPaste));
 </script>
 
 <template>
   <div
+    ref="uploadZone"
     class="flex flex-col cursor-pointer items-center justify-center border-2px border-gray-300 border-opacity-50 rounded-lg border-dashed p-8 transition-colors"
+    role="group"
+    tabindex="0"
+    :aria-label="title"
+    data-file-upload-zone
     :class="{
       'border-primary border-opacity-100': isOverDropZone,
     }"
     @click="triggerFileInput"
-    @paste.prevent="onPasteImage"
+    @keydown="onZoneKeydown"
     @drop.prevent="handleDrop"
     @dragover.prevent
     @dragenter="isOverDropZone = true"
@@ -133,7 +329,12 @@ async function handleUpload(files: FileList | null | undefined) {
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
       </div>
 
-      <c-button> Browse files </c-button>
+      <div flex flex-wrap items-center justify-center gap-2>
+        <c-button> Browse files </c-button>
+        <c-button v-if="clipboardSupported" data-test="clipboard-paste" :disabled="readingClipboard" :aria-busy="readingClipboard" @click.stop="pasteFromClipboard">
+          {{ readingClipboard ? t('vkParts.drop.readingClipboard') : t('vkParts.drop.paste') }}
+        </c-button>
+      </div>
 
       <div v-if="pasteImage">
         <!-- separator -->
@@ -149,5 +350,6 @@ async function handleUpload(files: FileList | null | undefined) {
     <div mt-2>
       <img ref="imgPreview" width="150" />
     </div>
+    <span class="sr-only" aria-live="polite">{{ clipboardAnnouncement }}</span>
   </div>
 </template>
