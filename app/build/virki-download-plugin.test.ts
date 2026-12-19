@@ -80,12 +80,20 @@ function outputFixture(root: string, omit?: string) {
 }
 
 function pluginContext(toolsDir: string) {
+  const sample = moduleId(join(toolsDir, 'sample', 'sample.vue'));
   const index = moduleId(join(toolsDir, 'image-compress', 'index.ts'));
   const service = moduleId(join(toolsDir, 'image-compress', 'service.ts'));
   const ping = moduleId(join(toolsDir, 'ping', 'ping.vue'));
   return {
     getModuleInfo(id: string) {
       const normalized = moduleId(id);
+      if (normalized === sample) {
+        return {
+          code: 'const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";const library="/assets/library.js";const mime="application/vnd.apache.thrift.json";',
+          importedIds: [],
+          dynamicallyImportedIds: [],
+        };
+      }
       if (normalized === ping) {
         return { code: 'fetch("/api/v1/ping")', importedIds: [], dynamicallyImportedIds: [] };
       }
@@ -172,7 +180,7 @@ describe('virkiDownloadManifest final output', () => {
           return { code: 'global tools registry', importedIds: [ocrModule], dynamicallyImportedIds: [] };
         }
         if (normalized === ocrModule) {
-          return { code: 'sibling OCR tool', importedIds: [], dynamicallyImportedIds: [] };
+          return { code: 'const unrelatedAsset="/keybindings.json";sibling OCR tool', importedIds: [], dynamicallyImportedIds: [] };
         }
         return getModuleInfo(id);
       };
