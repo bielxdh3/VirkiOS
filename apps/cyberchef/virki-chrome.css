@@ -242,4 +242,8 @@ body :not(.material-icons):not(code):not(pre) {
     float: none !important;
     flex: 0 0 50%;
   }
+
+  #controls-content {
+    flex-wrap: wrap;
+  }
 }
