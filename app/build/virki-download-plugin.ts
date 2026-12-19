@@ -259,7 +259,7 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
       }
 
       const listed = new Set<string>([...core.files, ...Object.values(tools).flatMap((t) => t.files), ...Object.values(locales).flatMap((l) => l.files)]);
-      const moduleFiles = [...listed].filter((file) => bundle[file].type === 'chunk');
+      const moduleFiles = [...listed].filter((file) => bundle[file]?.type === 'chunk');
       const manifest: DownloadManifest = { core: { files: core.files, bytes: core.bytes, entry: entryFile }, tools, locales, moduleFiles, sizes: fileSizes(bundle, listed) };
       const missingOutputFiles = [...new Set([...listed, entryFile])].filter((file) => !existsSync(resolve(outputDir, file)));
       if (missingOutputFiles.length) {
