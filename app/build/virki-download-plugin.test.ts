@@ -123,6 +123,36 @@ describe('virkiDownloadManifest final output', () => {
     }
   });
 
+  it('does not pull unrelated dynamic tool chunks from a shared template chunk', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-unrelated-dynamic-tool-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const template = bundle['assets/template-arquivos.js'];
+      if (template.type !== 'chunk') throw new Error('Expected the file template chunk');
+
+      // Rolldown can co-locate dynamic imports from several routes in a shared chunk.
+      // This OCR route is not reachable from the selected tool's module graph.
+      template.dynamicImports = ['assets/ocr-image.js'];
+      bundle['assets/ocr-image.js'] = chunk('const data="assets/eng.traineddata.gz";', {
+        viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/eng.traineddata.gz']) },
+      });
+      bundle['assets/eng.traineddata.gz'] = asset(new Uint8Array([1, 2, 3]));
+      writeFileSync(join(outputDir, 'assets', 'ocr-image.js'), 'const data="assets/eng.traineddata.gz";');
+      writeFileSync(join(outputDir, 'assets', 'eng.traineddata.gz'), new Uint8Array([1, 2, 3]));
+
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call(pluginContext(toolsDir) as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/pdf-to-epub'].packable).toBe(true);
+      expect(manifest.tools['/pdf-to-epub'].files).not.toContain('assets/ocr-image.js');
+      expect(manifest.tools['/pdf-to-epub'].files).not.toContain('assets/eng.traineddata.gz');
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('includes internet-dependent native tools and gives each an internet reason', () => {
     const root = mkdtempSync(join(tmpdir(), 'virki-download-internet-'));
     try {
