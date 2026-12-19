@@ -1,13 +1,16 @@
 import { appBaseUrl } from '@/utils/base-url';
+import { translate } from '@/plugins/i18n.plugin';
 import { STANDALONE_LOCALE } from './standalone';
 
 export interface DownloadManifest {
   core: { files: string[]; bytes: number; entry: string };
-  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
+  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: DownloadReason }>;
   locales?: Record<string, { files: string[]; bytes: number }>;
   /** Size of every file, so shared files are counted once. */
   sizes?: Record<string, number>;
 }
+
+export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'serverService' };
 
 export interface ToolRef {
   path: string;
@@ -21,8 +24,9 @@ export interface DownloadSummary {
   packable: string[];
   /** Native tools left out of the file option. */
   excluded: number;
-  /** Why the file option is unavailable (empty when it is available). */
-  fileReason?: string;
+  excludedReasons: { path: string; reason: string }[];
+  fileWarning: boolean;
+  fileTooLarge: boolean;
   offlineBytes: number;
   fileBytes: number;
 }
@@ -48,6 +52,11 @@ export function resetDownloadManifest() {
   manifestPromise = undefined;
 }
 
+/** Base64 module and asset URLs dominate the output; the buffer covers the HTML shell and URL metadata. */
+export function estimatePackedSize(sourceBytes: number): number {
+  return Math.ceil(sourceBytes * 4 / 3) + 16 * 1024;
+}
+
 export function summarize(manifest: DownloadManifest, tools: ToolRef[]): DownloadSummary {
   const native = tools.filter((t) => !t.externalUrl && manifest.tools[t.path]).map((t) => t.path);
   const packable = native.filter((p) => manifest.tools[p].packable);
@@ -67,18 +76,24 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
   const localeBytes = sizes
     ? union(manifest.locales?.[STANDALONE_LOCALE]?.files ?? [])
     : (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0);
-  const fileReason = packable.length
-    ? undefined
-    : native.length === 1
-      ? manifest.tools[native[0]].reason
-      : 'Nenhuma destas ferramentas pode virar um arquivo.';
+  const reasonText = (path: string) => {
+    const reason = manifest.tools[path].reason;
+    if (reason?.type === 'runtimeAsset') {
+      return translate('virkiDownload.reasons.runtimeAsset', { asset: reason.asset });
+    }
+    return translate('virkiDownload.reasons.serverService');
+  };
+  const excludedReasons = native.filter((path) => !manifest.tools[path].packable).map((path) => ({ path, reason: reasonText(path) }));
+  const fileBytes = estimatePackedSize(coreBytes + localeBytes + toolsBytes(packable));
   return {
     native,
     packable,
     excluded: native.length - packable.length,
-    fileReason,
+    excludedReasons,
+    fileWarning: fileBytes > 50 * 1024 * 1024,
+    fileTooLarge: fileBytes > 100 * 1024 * 1024,
     offlineBytes: coreBytes + toolsBytes(native),
-    fileBytes: coreBytes + localeBytes + toolsBytes(packable),
+    fileBytes,
   };
 }
 

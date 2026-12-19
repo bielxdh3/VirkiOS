@@ -9,6 +9,12 @@
 virkiDownload:
   errors:
     buildFailed: "Não foi possível preparar o arquivo. Verifique sua conexão e tente novamente."
+  reasons:
+    serverService: "Esta ferramenta precisa de um serviço do servidor."
+    runtimeAsset: "Esta ferramenta usa um modelo grande ({asset}) que precisa ser carregado à parte."
+  size:
+    warning: "Este arquivo pode demorar para baixar e abrir."
+    tooLarge: "O arquivo ultrapassa o limite de 100 MB."
 home:
   discovery:
     title: "O que você precisa?"

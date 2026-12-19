@@ -1,20 +1,19 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from 'vue';
 import buttonSource from './DownloadButton.vue?raw';
 import DownloadButton from './DownloadButton.vue';
 import DownloadDialog from './DownloadDialog.vue';
-import { formatSize, resetDownloadManifest, summarize } from './summary';
-import { translate } from '@/plugins/i18n.plugin';
-import en from '../../../locales/en.yml';
-import pt from '../../../locales/pt.yml';
+import { estimatePackedSize, formatSize, resetDownloadManifest, summarize } from './summary';
+import { i18nPlugin, loadLocaleMessages, translate } from '@/plugins/i18n.plugin';
 
 const manifest = {
   core: { files: [], bytes: 5 * 1024 * 1024, entry: 'a.js' },
   tools: {
     '/a': { files: [], bytes: 1024 * 1024, packable: true },
     '/b': { files: [], bytes: 512 * 1024, packable: true },
-    '/wasm': { files: [], bytes: 2 * 1024 * 1024, packable: false, reason: 'Usa WebAssembly (.wasm) carregado por URL.' },
+    '/wasm': { files: [], bytes: 2 * 1024 * 1024, packable: false, reason: { type: 'runtimeAsset' as const, asset: 'sample.onnx' } },
   },
   locales: { pt: { files: [], bytes: 1024 * 1024 } },
 };
@@ -60,13 +59,39 @@ describe('summarize', () => {
     expect(s.packable).toEqual(['/a', '/b']);
     expect(s.excluded).toBe(1);
     expect(s.offlineBytes).toBe((5 + 1 + 0.5 + 2) * 1024 * 1024);
-    expect(s.fileBytes).toBe((5 + 1 + 1 + 0.5) * 1024 * 1024);
+    expect(s.fileBytes).toBe(estimatePackedSize((5 + 1 + 1 + 0.5) * 1024 * 1024));
   });
 
   it('counts a file shared by two tools once', () => {
     const s = summarize(sharedManifest, [{ path: '/a' }, { path: '/b' }]);
     expect(s.offlineBytes).toBe((5 + 1 + 1 + 2) * MB);
-    expect(s.fileBytes).toBe((5 + 1 + 1 + 1 + 2) * MB);
+    expect(s.fileBytes).toBe(estimatePackedSize((5 + 1 + 1 + 1 + 2) * MB));
+  });
+
+  it('keeps a specific exclusion reason for each tool', () => {
+    const s = summarize(manifest, [{ path: '/a' }, { path: '/wasm' }]);
+    expect(s.excludedReasons).toHaveLength(1);
+    expect(s.excludedReasons[0].path).toBe('/wasm');
+    expect(s.excludedReasons[0].reason).toContain('sample.onnx');
+  });
+
+  it('localizes a server-only tool reason for Portuguese and English', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    expect(summarize({ ...manifest, tools: { ...manifest.tools, '/wasm': { ...manifest.tools['/wasm'], reason: { type: 'serverService' as const } } } }, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('Esta ferramenta precisa de um serviço do servidor.');
+    i18n.locale = 'en';
+    expect(summarize({ ...manifest, tools: { ...manifest.tools, '/wasm': { ...manifest.tools['/wasm'], reason: { type: 'serverService' as const } } } }, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('This tool needs a server service.');
+  });
+
+  it('warns above 50 MB and marks a selection above 100 MB too large', () => {
+    const warning = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 60 * MB } };
+    const tooLarge = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 101 * MB } };
+    expect(summarize(warning, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
+    expect(summarize(tooLarge, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: true });
   });
 
   it('formats sizes in pt-BR', () => {
@@ -80,7 +105,7 @@ describe('DownloadDialog', () => {
     const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
     expect(w.get('[data-test=option-offline]').text()).toContain('aprox.');
     expect(w.get('[data-test=option-offline]').text()).toContain('6,5 MB');
-    expect(w.get('[data-test=option-file]').text()).toContain('7,5 MB');
+    expect(w.get('[data-test=option-file]').text()).toContain(formatSize(estimatePackedSize(7.5 * MB)));
     expect(w.text()).toContain('Usar offline neste navegador');
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeUndefined();
   });
@@ -88,7 +113,7 @@ describe('DownloadDialog', () => {
   it('disables the file option with the manifest reason for an unpackable tool', async () => {
     const w = await mountDialog([{ path: '/wasm' }]);
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
-    expect(w.get('[data-test=file-reason]').text()).toBe('Usa WebAssembly (.wasm) carregado por URL.');
+    expect(w.get('[data-test=file-reason]').text()).toContain('sample.onnx');
     expect(w.get('[data-test=offline-button]').attributes('disabled')).toBeUndefined();
   });
 
@@ -106,23 +131,42 @@ describe('DownloadDialog', () => {
 
     const w = await mountDialog([{ path: '/a' }]);
     await w.get('[data-test=file-button]').trigger('click');
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
     await flushPromises();
 
     const message = w.get('[data-test=failure]').text();
     expect(message).toBe(translate('virkiDownload.errors.buildFailed'));
     expect(message).not.toContain('Could not download');
     expect(message).not.toContain('assets/missing.js');
+    expect(w.get('[data-test=failure]').attributes('role')).toBe('alert');
   });
 
-  it('provides the friendly file error in Portuguese and English', () => {
-    const errorText = (locale: unknown) => (locale as { virkiDownload: { errors: { buildFailed: string } } }).virkiDownload.errors.buildFailed;
-    expect(errorText(pt)).toBe('Não foi possível preparar o arquivo. Verifique sua conexão e tente novamente.');
-    expect(errorText(en)).toBe('Could not prepare the file. Check your connection and try again.');
+  it('provides the friendly file error in Portuguese and English', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    expect(translate('virkiDownload.errors.buildFailed')).toBe('Não foi possível preparar o arquivo. Verifique sua conexão e tente novamente.');
+    i18n.locale = 'en';
+    expect(translate('virkiDownload.errors.buildFailed')).toBe('Could not prepare the file. Check your connection and try again.');
   });
 
-  it('says how many tools stay out of the file', async () => {
+  it('shows the specific reason for a tool left out of the file', async () => {
     const w = await mountDialog([{ path: '/a' }, { path: '/wasm' }]);
-    expect(w.get('[data-test=excluded]').text()).toBe('1 ferramenta fica de fora (precisam do portal)');
+    expect(w.get('[data-test=file-reason]').text()).toContain('sample.onnx');
+    expect(w.get('[data-test=file-reason]').text()).not.toContain('Nenhuma destas ferramentas');
+  });
+
+  it('shows the size warning and disables a file above the hard cap', async () => {
+    const tooLarge = {
+      ...sharedManifest,
+      sizes: { ...sharedManifest.sizes, 'core.js': 101 * MB },
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(tooLarge))));
+    const w = await mountDialog([{ path: '/a' }]);
+    expect(w.get('[data-test=file-size-warning]').exists()).toBe(true);
+    expect(w.get('[data-test=file-too-large]').text()).toContain('100 MB');
+    expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
   });
 
   it('disables offline with a reason when the browser cannot store it', async () => {

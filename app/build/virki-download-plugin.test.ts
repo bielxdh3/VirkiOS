@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+const { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = globalThis.process.getBuiltinModule('node:fs');
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -82,7 +82,7 @@ describe('virkiDownloadManifest final output', () => {
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/sample'].files).toContain('assets/worker.mjs');
-      expect(manifest.tools['/sample'].packable).toBe(false);
+      expect(manifest.tools['/sample'].packable).toBe(true);
     }
     finally {
       rmSync(root, { recursive: true, force: true });
@@ -136,14 +136,14 @@ describe('toolClosure', () => {
     expect(r.packable).toBe(true);
   });
 
-  it('marks a closure with a .wasm asset as not packable', () => {
+  it('keeps a closure with a .wasm asset packable', () => {
     const bundle: Bundle = {
       'a.js': chunk('aa', { viteMetadata: { importedCss: new Set(), importedAssets: new Set(['x.wasm']) } }),
       'x.wasm': asset(new Uint8Array(4)),
     };
     const r = toolClosure(bundle, 'a.js');
-    expect(r.packable).toBe(false);
-    expect(r.reason).toContain('WebAssembly');
+    expect(r.packable).toBe(true);
+    expect(r.reason).toBeUndefined();
   });
 
   it('terminates on import cycles', () => {
@@ -164,22 +164,22 @@ describe('toolClosure unpackable detection', () => {
   });
 
   it.each(['assets/pdf.worker-abc.mjs', 'assets/foo.mjs', 'assets/editor.worker-1a2b.js', 'assets/ts.worker.js'])(
-    'marks worker asset %s as not packable',
+    'keeps worker asset %s packable',
     (name) => {
       const r = toolClosure(withAsset(name), 'a.js');
-      expect(r.packable).toBe(false);
-      expect(r.reason).toContain('Web Worker');
+      expect(r.packable).toBe(true);
+      expect(r.reason).toBeUndefined();
     },
   );
 
-  it('marks a worker chunk reached through a dynamic import as not packable', () => {
+  it('keeps a worker chunk reached through a dynamic import packable', () => {
     const bundle: Bundle = {
       'a.js': chunk('a', { dynamicImports: ['assets/json.worker-x.js'] }),
       'assets/json.worker-x.js': chunk('w'),
     };
     const r = toolClosure(bundle, 'a.js');
-    expect(r.packable).toBe(false);
-    expect(r.reason).toContain('Web Worker');
+    expect(r.packable).toBe(true);
+    expect(r.reason).toBeUndefined();
   });
 
   it('keeps the WebAssembly reason for .wasm', () => {
@@ -189,13 +189,13 @@ describe('toolClosure unpackable detection', () => {
   it('marks .traineddata.gz as a binary file', () => {
     const r = toolClosure(withAsset('assets/eng.traineddata.gz'), 'a.js');
     expect(r.packable).toBe(false);
-    expect(r.reason).toContain('eng.traineddata.gz');
+    expect(r.reason).toEqual({ type: 'runtimeAsset', asset: 'eng.traineddata.gz' });
   });
 
   it('marks .onnx as a binary file', () => {
     const r = toolClosure(withAsset('m.onnx'), 'a.js');
     expect(r.packable).toBe(false);
-    expect(r.reason).toContain('m.onnx');
+    expect(r.reason).toEqual({ type: 'runtimeAsset', asset: 'm.onnx' });
   });
 });
 

@@ -20,7 +20,7 @@ export interface ClosureResult {
   files: string[];
   bytes: number;
   packable: boolean;
-  reason?: string;
+  reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' };
 }
 
 export interface ClosureOptions {
@@ -33,7 +33,7 @@ export interface ClosureOptions {
 export interface DownloadManifest {
   /** `entry` is the app's entry chunk: the standalone page imports it. */
   core: { files: string[]; bytes: number; entry: string };
-  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
+  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } }>;
   /** Extra files per locale (core excluded): a standalone page ships these so its UI is not English. */
   locales: Record<string, { files: string[]; bytes: number }>;
   /** Size in bytes of every file listed above: lets the UI add up the UNION of files without double counting. */
@@ -65,11 +65,11 @@ export function localeChunks(bundle: Bundle, locale: string): string[] {
   return [...found];
 }
 
-// Binaries a standalone page cannot carry inline: they are fetched by URL at run time.
-const BINARY_EXT = /\.(wasm|onnx|bin|traineddata|traineddata\.gz|gz|data|mem|pb)$/i;
+// Large external models stay outside standalone HTML. Other build outputs can be inlined as data URLs.
+const BINARY_EXT = /\.(onnx|traineddata|traineddata\.gz)$/i;
 
-// Web Workers are fetched by URL (new Worker(new URL(...))), which a single-file html cannot serve.
-const WORKER_FILE = /\.mjs$|(^|\/)[^/]*\.worker[-.][^/]*$/i;
+// Web Workers are emitted as assets and are started from Blob URLs by the standalone bootstrap.
+const WORKER_FILE = /\.mjs$|(^|\/)[^/]*(?:\.worker|worker)[-.][^/]*$/i;
 
 function sizeOf(entry: OutputEntry): number {
   const content = entry.type === 'chunk' ? entry.code : entry.source;
@@ -84,10 +84,8 @@ export function fileSizes(bundle: Bundle, files: Iterable<string>): Record<strin
   return sizes;
 }
 
-function unpackableReason(file: string): string | undefined {
-  if (/\.wasm$/i.test(file)) return 'Usa WebAssembly (.wasm) carregado por URL, que não cabe dentro de um arquivo único.';
-  if (WORKER_FILE.test(file)) return `Usa um Web Worker (${file.split('/').pop()}) carregado por URL, que não cabe dentro de um arquivo único.`;
-  if (BINARY_EXT.test(file)) return `Carrega um arquivo binário (${file.split('/').pop()}) por URL.`;
+function unpackableReason(file: string): ClosureResult['reason'] {
+  if (!WORKER_FILE.test(file) && BINARY_EXT.test(file)) return { type: 'runtimeAsset', asset: file.split('/').pop() ?? file };
   return undefined;
 }
 
@@ -134,7 +132,9 @@ function readToolComponents(toolsDir: string): Map<string, string> {
     const src = readFileSync(indexFile, 'utf8');
     const path = src.match(/\bpath:\s*['"`]([^'"`]+)['"`]/)?.[1];
     const component = src.match(/component:\s*\(\)\s*=>\s*import\(\s*['"`]\.\/([^'"`]+)['"`]\s*\)/)?.[1];
+    const id = src.match(/\bdefineVkTool\s*\(\s*\{[\s\S]*?\bid:\s*['"`]([^'"`]+)['"`]/)?.[1];
     if (path && component) map.set(path, `/src/tools/${dir}/${component}`);
+    else if (id) map.set(`/${id}`, `/src/tools/${dir}/index.ts`);
   }
   return map;
 }

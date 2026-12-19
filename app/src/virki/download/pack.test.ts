@@ -99,6 +99,7 @@ const code: Record<string, string> = {
   'assets/inline.worker.mjs': 'self.postMessage("worker ready");',
   'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
   'assets/sample.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
+  'assets/config.json': '{"locale":"pt"}',
 };
 
 const manifest = {
@@ -110,6 +111,7 @@ const manifest = {
     '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
     '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
+    '/json': { files: ['assets/json-tool.js', 'assets/config.json'], bytes: 1, packable: true },
     '/server': { files: [], bytes: 1, packable: false, reason: 'This tool needs a server service.' },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
@@ -125,7 +127,7 @@ function installFetch(overrides: Record<string, () => Response> = {}) {
       return new Response(JSON.stringify(manifest));
     }
     if (file in code) {
-      const type = /\.m?js$/i.test(file) ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.wasm') ? 'application/wasm' : 'font/woff2';
+      const type = /\.m?js$/i.test(file) ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.wasm') ? 'application/wasm' : file.endsWith('.json') ? 'application/json' : 'font/woff2';
       return new Response(code[file], { headers: { 'content-type': type } });
     }
     return new Response('<html>spa</html>', { headers: { 'content-type': 'text/html' } });
@@ -162,9 +164,17 @@ function runAssetBootstrap(html: string) {
   class FakeWorker {
     constructor(public url: string | URL, public options?: WorkerOptions) {}
   }
-  const fetch = vi.fn<(url: string) => Promise<Response>>(async (url) => new Response(url));
-  const window = { Worker: FakeWorker, fetch };
-  runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, atob, location: { href: 'file:///downloads/tool.html' }, Request });
+  const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) => {
+    if (url.startsWith('data:')) {
+      const [metadata, encoded] = url.split(',');
+      const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
+      return new Response(bytes, { headers: { 'content-type': metadata.slice(5).split(';')[0] } });
+    }
+    return new Response(url);
+  });
+  const location = { href: 'file:///virki-standalone/tool.html' };
+  const window = { Worker: FakeWorker, fetch, location };
+  runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, atob, location, Request });
   return { blobs, fetch, window };
 }
 
@@ -228,15 +238,41 @@ describe('packTool', () => {
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
   });
 
-  it('embeds WASM bytes and redirects file URL fetches to application/wasm Blob URLs', async () => {
+  it('embeds WASM bytes and redirects file URL fetches to application/wasm data URLs', async () => {
     installFetch();
     const html = await textOf(await packTool('/wasm', vi.fn()));
     const { blobs, fetch, window } = runAssetBootstrap(html);
-    await window.fetch('file:///virki-standalone/assets/sample.wasm');
+    const response = await window.fetch('file:///virki-standalone/assets/sample.wasm');
 
-    expect(blobs[0].type).toBe('application/wasm');
-    expect(Array.from(new Uint8Array(await blobs[0].arrayBuffer()))).toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
-    expect(fetch).toHaveBeenCalledWith('blob:asset-0', undefined);
+    expect(blobs).toHaveLength(0);
+    expect(response.headers.get('content-type')).toContain('application/wasm');
+    expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^data:application\/wasm;base64,/), undefined);
+  });
+
+  it('serves an embedded JSON runtime asset without making a file URL request', async () => {
+    code['assets/json-tool.js'] = 'fetch(new URL("config.json", import.meta.url));';
+    installFetch();
+    const html = await textOf(await packTool('/json', vi.fn()));
+    const { fetch, window } = runAssetBootstrap(html);
+
+    const response = await window.fetch('file:///virki-standalone/assets/config.json');
+
+    expect(await response.json()).toEqual({ locale: 'pt' });
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^data:application\/json;base64,/), undefined);
+  });
+
+  it('refuses a pack above the hard file-size limit before fetching its assets', async () => {
+    const originalBytes = manifest.core.bytes;
+    manifest.core.bytes = 100 * 1024 * 1024 + 1;
+    const fetchMock = installFetch();
+    try {
+      await expect(packTool('/a', vi.fn())).rejects.toThrow(/100 MB/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+    finally {
+      manifest.core.bytes = originalBytes;
+    }
   });
 
   it('throws for a tool missing from the manifest', async () => {
