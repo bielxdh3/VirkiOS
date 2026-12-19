@@ -45,7 +45,7 @@ html = replaceExactlyOnce(html, '<title>whisper.cpp : WASM example</title>', '<t
 html = replaceExactlyOnce(
   html,
   '<b>Minimal <a href="https://github.com/ggerganov/whisper.cpp">whisper.cpp</a> example running fully in the browser</b>',
-  '<h1 id="vk-subapp-current-tool" data-vk-en="Audio transcription" data-vk-pt="Transcrição de áudio">Transcrição de áudio</h1>',
+  '<h1 data-vk-en="Audio transcription" data-vk-pt="Transcrição de áudio">Transcrição de áudio</h1>',
 );
 const instructionStart = html.indexOf('Usage instructions:<br>');
 const moreExamplesStart = html.indexOf('<b>More examples:</b>');

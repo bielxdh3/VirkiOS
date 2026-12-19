@@ -54,6 +54,9 @@ The transcription results will be displayed in the text area below.<br><br>
     assert.equal(result.status, 0, result.stderr || result.stdout);
     const html = readFileSync(path.join(site, 'index.html'), 'utf8');
     assert.match(html, /vk-subapp-topbar/);
+    const header = html.match(/<header id="vk-subapp-header"[\s\S]*?<\/header>/)?.[0] ?? '';
+    assert.match(header, /<h2 id="vk-subapp-current-tool"/, 'the screenshot title locator should target the Virki top bar');
+    assert.equal((html.match(/id="vk-subapp-current-tool"/g) ?? []).length, 1, 'the Virki tool title id should be unique');
     assert.match(html, /Virki OS/);
     assert.match(html, /Código original/);
     assert.match(html, /Código do Virki/);
