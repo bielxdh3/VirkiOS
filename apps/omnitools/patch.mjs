@@ -113,6 +113,11 @@ const patches = {
   const portalLanguage = window.localStorage.getItem('locale')?.toLowerCase();
   if (portalLanguage?.startsWith('pt')) window.localStorage.setItem('lang', 'pt');
   else if (portalLanguage?.startsWith('en')) window.localStorage.setItem('lang', 'en');
+  else if (!window.localStorage.getItem('lang')) {
+    const browserLanguage = window.navigator.language?.toLowerCase();
+    if (browserLanguage?.startsWith('pt')) window.localStorage.setItem('lang', 'pt');
+    else if (browserLanguage?.startsWith('en')) window.localStorage.setItem('lang', 'en');
+  }
 } catch {
   // Keep browser-language detection when local storage is unavailable.
 }

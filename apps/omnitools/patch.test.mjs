@@ -56,6 +56,9 @@ test('OmniTools patch applies its markers to the pinned upstream source', () => 
     assert.match(toolHeader, /i18n\.language\.toLowerCase\(\)\.startsWith\('pt'\)/);
     assert.match(toolHeader, /Usar esta ferramenta/);
     assert.doesNotMatch(toolHeader, /ToolBreadcrumb|All tools/);
+    const i18n = readFileSync(path.join(fixture, 'src/i18n/index.ts'), 'utf8');
+    assert.match(i18n, /else if \(!window\.localStorage\.getItem\('lang'\)\) \{[\s\S]*browserLanguage = window\.navigator\.language/);
+    assert.match(i18n, /portalLanguage\?\.startsWith\('pt'\)[\s\S]*window\.localStorage\.setItem\('lang', 'pt'\)/);
     const virkiHeader = readFileSync(new URL('./virki-header.tsx', import.meta.url), 'utf8');
     assert.match(virkiHeader, /if \(portalLanguage\) void i18n\.changeLanguage\(portalLanguage\)/);
     assert.doesNotMatch(virkiHeader, /void i18n\.changeLanguage\(language\)/);

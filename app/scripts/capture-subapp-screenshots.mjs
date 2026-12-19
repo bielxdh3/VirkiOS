@@ -465,7 +465,24 @@ try {
       null,
       'OmniTools should exercise browser-language detection without a portal locale key',
     );
-    await fallbackPage.getByText('Carregue uma imagem para editar', { exact: true }).waitFor({ state: 'visible', timeout: 60_000 });
+    assert.match(
+      await fallbackPage.evaluate(() => navigator.language),
+      /^pt/i,
+      'OmniTools fallback context should expose a Portuguese browser language',
+    );
+    try {
+      await fallbackPage.getByText('Carregue uma imagem para editar', { exact: true }).waitFor({ state: 'visible', timeout: 60_000 });
+    } catch (error) {
+      const languageState = await fallbackPage.evaluate(() => ({
+        navigatorLanguage: navigator.language,
+        navigatorLanguages: navigator.languages,
+        documentLanguage: document.documentElement.lang,
+        portalLocale: localStorage.getItem('locale'),
+        cachedLanguage: localStorage.getItem('lang'),
+        text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 1200),
+      }));
+      throw new Error(`OmniTools direct-entry Portuguese prompt was not rendered: ${JSON.stringify(languageState)}`, { cause: error });
+    }
     const fallbackText = (await fallbackPage.locator('body').innerText()).replace(/\s+/g, ' ');
     assert.match(fallbackText, /Voltar ao Virki/);
     assert.match(fallbackText, /Usar esta ferramenta/);
