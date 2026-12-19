@@ -1,5 +1,6 @@
 import { strToU8, zip } from 'fflate';
 import { appBaseUrl } from '@/utils/base-url';
+import { estimateManifestPackedSize, type DownloadManifest, type DownloadReason } from './summary';
 import { STANDALONE_HTML_LANG, STANDALONE_LOCALE } from './standalone';
 
 // "Baixar arquivo": builds, in the browser, a `.html` (one tool) or a `.zip` (several) that opens from
@@ -8,12 +9,6 @@ import { STANDALONE_HTML_LANG, STANDALONE_LOCALE } from './standalone';
 // the one module source a page opened over file:// is allowed to load. CSS is inlined (fonts as data URIs).
 // The page opens in "standalone" mode (hash routing, no sidebar, no service worker), see standalone.ts.
 
-interface DownloadManifest {
-  core: { files: string[]; entry: string };
-  tools: Record<string, { files: string[]; packable: boolean; reason?: string }>;
-  locales?: Record<string, { files: string[] }>;
-}
-
 type Progress = (done: number, total: number) => void;
 
 const CORE_SCRIPT = 'virki-core.js';
@@ -21,6 +16,15 @@ const CORE_SCRIPT = 'virki-core.js';
 const SHARED_SCRIPT = 'virki-shared.js';
 
 const MIME: Record<string, string> = {
+  js: 'text/javascript',
+  mjs: 'text/javascript',
+  wasm: 'application/wasm',
+  json: 'application/json',
+  pdf: 'application/pdf',
+  gz: 'application/gzip',
+  bin: 'application/octet-stream',
+  data: 'application/octet-stream',
+  bcmap: 'application/octet-stream',
   woff2: 'font/woff2',
   woff: 'font/woff',
   ttf: 'font/ttf',
@@ -45,6 +49,141 @@ function abortError(): Error {
 const baseName = (file: string) => file.slice(file.lastIndexOf('/') + 1);
 const isJs = (file: string) => /\.js$/i.test(file);
 const isCss = (file: string) => /\.css$/i.test(file);
+const isWorkerFile = (file: string) => /\.mjs$|(^|\/)[^/]*(?:\.worker|worker)[-.][^/]*$/i.test(file);
+const MAX_FILE_BYTES = 128 * 1024 * 1024;
+
+export class FileSizeLimitError extends Error {
+  constructor(message = `The downloaded file exceeds the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`) {
+    super(message);
+    this.name = 'FileSizeLimitError';
+  }
+}
+
+/** JSON that is safe inside an inline <script>. */
+const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
+
+interface EmbeddedAssets {
+  urls: Record<string, string>;
+  workers: Record<string, string>;
+  workerAssetKeys: Record<string, string>;
+}
+
+function expectedFileSize(manifest: DownloadManifest, paths: string[]): number {
+  const files = new Set([
+    ...manifest.core.files,
+    ...(manifest.locales?.[STANDALONE_LOCALE]?.files ?? []),
+    ...paths.flatMap((path) => manifest.tools[path].files),
+  ]);
+  const fallbackBytes = manifest.core.bytes + (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0) + paths.reduce((total, path) => total + manifest.tools[path].bytes, 0);
+  return estimateManifestPackedSize(manifest, files, fallbackBytes);
+}
+
+function assetReferences(file: string): string[] {
+  const name = baseName(file);
+  return [...new Set([file, `./${file}`, `/${file}`, name, `./${name}`, `/${name}`])];
+}
+
+function replaceAssetValues(code: string, reference: string, expression: string): string {
+  const quoted = JSON.stringify(reference);
+  return code.replaceAll(quoted, (match, offset: number, source: string) => {
+    let next = offset + match.length;
+    while (/\s/.test(source[next] ?? '')) {
+      next++;
+    }
+    // Keep object property names as strings; only URL values become lookups.
+    return source[next] === ':' ? match : expression;
+  });
+}
+
+function runtimeAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>): string {
+  for (const file of assets.keys()) {
+    if (file.startsWith('file:') || workers.has(file)) {
+      continue;
+    }
+    const key = new URL(file, 'file:///virki-standalone/').href;
+    const expression = `window.__VIRKI_ASSETS__[${JSON.stringify(key)}]`;
+    for (const reference of assetReferences(file)) {
+      code = replaceAssetValues(code, reference, expression);
+    }
+  }
+  return code;
+}
+
+function workerAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>, assetKeys: Record<string, string>): string {
+  for (const file of assets.keys()) {
+    if (file.startsWith('file:') || workers.has(file)) {
+      continue;
+    }
+    const key = new URL(file, 'file:///virki-standalone/').href;
+    let token = Object.entries(assetKeys).find(([, assetKey]) => assetKey === key)?.[0];
+    if (!token) {
+      let index = Object.keys(assetKeys).length;
+      token = `__VIRKI_WORKER_ASSET_${index}__`;
+      while (code.includes(token) || assetKeys[token] !== undefined) {
+        token = `__VIRKI_WORKER_ASSET_${++index}__`;
+      }
+      assetKeys[token] = key;
+    }
+    for (const reference of assetReferences(file)) {
+      code = code.replaceAll(JSON.stringify(reference), JSON.stringify(token));
+    }
+  }
+  return code;
+}
+
+function assetBootstrapScript(assets: EmbeddedAssets): string {
+  return `(function () {
+  var urls = ${scriptJson(assets.urls)};
+  var workers = ${scriptJson(assets.workers)};
+  var workerAssetKeys = ${scriptJson(assets.workerAssetKeys)};
+  window.__VIRKI_ASSETS__ = urls;
+  var originalFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    try {
+      var requestUrl = new URL(input instanceof Request ? input.url : input, window.location.href).href;
+      if (urls[requestUrl]) {
+        return originalFetch(urls[requestUrl], init);
+      }
+    } catch (e) {}
+    return originalFetch(input, init);
+  };
+  if (window.Worker) {
+    var OriginalWorker = window.Worker;
+    window.Worker = function (input, options) {
+      var workerUrl = new URL(input, window.location.href).href;
+      var source = workers[workerUrl];
+      if (source === undefined && workerUrl.startsWith('data:')) {
+        var comma = workerUrl.indexOf(',');
+        var payload = workerUrl.slice(comma + 1);
+        source = workerUrl.slice(0, comma).endsWith(';base64')
+          ? new TextDecoder().decode(Uint8Array.from(atob(payload), function (character) { return character.charCodeAt(0); }))
+          : decodeURIComponent(payload);
+      }
+      if (source !== undefined) {
+        for (var token in workerAssetKeys) {
+          var assetUrl = urls[workerAssetKeys[token]];
+          if (assetUrl) source = source.replaceAll(JSON.stringify(token), JSON.stringify(assetUrl));
+        }
+        var blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        try {
+          return new OriginalWorker(blobUrl, options);
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
+      }
+      return new OriginalWorker(input, options);
+    };
+  }
+})();
+`;
+}
+
+function reasonText(reason: DownloadReason | undefined): string {
+  if (reason?.type === 'runtimeAsset') {
+    return `This tool uses a large model (${reason.asset}) that must be loaded separately.`;
+  }
+  return reason?.type === 'internet' ? 'This tool needs an internet connection.' : 'This tool needs a server service.';
+}
 
 /**
  * Every inter-chunk specifier (`"./x-abc.js"`, `"../x-abc.js"`, `"/assets/x-abc.js"`, `import("./x-abc.js")`,
@@ -81,15 +220,11 @@ export function patchPreloadHelper(code: string, file = 'chunk'): string {
   return code.slice(0, last.index) + 'if(false){' + code.slice(last.index + last[0].length);
 }
 
-// Keep only the woff2 source of each @font-face (every browser that can run the app reads it) and only the
-// latin / latin-ext subsets: cyrillic, greek and vietnamese are ~90% of the font weight and unused in pt-BR.
+// Keep every referenced woff2 subset so the size estimate matches the standalone CSS, and remove legacy formats.
 export function slimFonts(css: string): string {
   return css.replace(/@font-face\s*\{[^}]*\}/g, (block) => {
-    if (/(cyrillic|greek|vietnamese)/.test(block)) {
-      return '';
-    }
     const woff2 = block.match(/url\(\s*["']?([^)"']+\.woff2)["']?\s*\)\s*format\(["']woff2["']\)/);
-    return woff2 ? block.replace(/src:[^;}]*/, () => `src:url(${woff2[1]}) format("woff2")`) : block;
+    return woff2 ? block.replace(/src:[^;}]*/, () => `src:url(${woff2[1]}) format("woff2")`) : '';
   });
 }
 
@@ -148,6 +283,7 @@ interface Built {
   core: Group;
   shared: Shared;
   tools: ToolBuilt[];
+  assets: EmbeddedAssets;
   /** Reports the last step; call it only once the output blob is ready. */
   finish: () => void;
 }
@@ -190,7 +326,7 @@ class Packer {
     return (await res.json()) as DownloadManifest;
   }
 
-  async build(paths: string[]): Promise<Built> {
+  async build(paths: string[], format: 'html' | 'zip' = 'html'): Promise<Built> {
     const manifest = await this.loadManifest();
 
     for (const path of paths) {
@@ -199,8 +335,12 @@ class Packer {
         throw new Error(`Tool ${path} is not in the download manifest`);
       }
       if (!tool.packable) {
-        throw new Error(tool.reason ?? `Tool ${path} cannot be saved as a file`);
+        throw new Error(reasonText(tool.reason));
       }
+    }
+    const estimate = expectedFileSize(manifest, paths);
+    if (format === 'html' && estimate > MAX_FILE_BYTES) {
+      throw new FileSizeLimitError(`The downloaded file would exceed the ${MAX_FILE_BYTES / 1024 / 1024} MB limit`);
     }
 
     // Core (+ the locale messages) is shared by every page; each tool adds only what the core lacks.
@@ -215,7 +355,9 @@ class Packer {
     }
     const isShared = (file: string) => (uses.get(file) ?? 0) > 1;
     const everything = new Set([...coreFiles, ...[...toolFiles.values()].flat()]);
-    const jsFiles = [...everything].filter(isJs);
+    const moduleFiles = new Set(manifest.moduleFiles ?? [...everything].filter((file) => isJs(file) && !isWorkerFile(file)));
+    const workerFiles = new Set([...everything].filter((file) => !moduleFiles.has(file) && isWorkerFile(file)));
+    const jsFiles = [...everything].filter((file) => moduleFiles.has(file) && isJs(file) && !workerFiles.has(file));
     const cssFiles = [...everything].filter(isCss);
 
     // CSS first: the fonts it really uses decide how many files this run has to fetch.
@@ -232,12 +374,46 @@ class Packer {
         assetUrls.set(resolved.href, resolved);
       }
     }
-
-    // +1: the last step is writing the output, reported by finish().
-    const total = cssFiles.length + assetUrls.size + jsFiles.length + 1;
+const runtimeFiles = [...everything].filter((file) => {
+      if (isCss(file) || (moduleFiles.has(file) && !workerFiles.has(file)) || assetUrls.has(new URL(file, this.root).href)) {
+        return false;
+      }
+      // Alternate font formats are trimmed from CSS above, so do not fetch or embed their unused files.
+      if (/\.(?:woff|ttf|otf)$/i.test(file) && !assetUrls.has(new URL(file, this.root).href)) {
+        return false;
+      }
+      return true;
+    });
+    const total = cssFiles.length + assetUrls.size + runtimeFiles.length + jsFiles.length + 1;
     let done = cssFiles.length;
     this.onProgress(done, total);
     await yieldToEventLoop();
+
+    const runtimeUrls = new Map<string, string>();
+    const rawWorkerSources = new Map<string, string>();
+    for (const file of runtimeFiles) {
+      const bytes = await this.fetchBytes(new URL(file, this.root), file);
+      const key = new URL(file, 'file:///virki-standalone/').href;
+      if (workerFiles.has(file)) {
+        rawWorkerSources.set(key, decoder.decode(bytes));
+      }
+      else {
+        runtimeUrls.set(file, dataUrl(MIME[file.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream', bytes));
+        runtimeUrls.set(key, runtimeUrls.get(file)!);
+      }
+      this.onProgress((done += 1), total);
+      await yieldToEventLoop();
+    }
+    const runtimeMap = new Map<string, string>();
+    for (const file of runtimeFiles) {
+      if (!workerFiles.has(file)) {
+        runtimeMap.set(file, runtimeUrls.get(file)!);
+      }
+    }
+    const workerAssetKeys: Record<string, string> = {};
+    const workerSources = Object.fromEntries(
+      [...rawWorkerSources].map(([key, source]) => [key, workerAssetReferences(source, runtimeMap, workerFiles, workerAssetKeys)]),
+    );
 
     const assetData = new Map<string, string>();
     for (const [href, url] of assetUrls) {
@@ -271,7 +447,7 @@ class Packer {
     let helpersPatched = 0;
     for (const file of jsFiles) {
       const bytes = await this.fetchBytes(new URL(file, this.root), file);
-      const { code, helper } = transformChunk(decoderJs.decode(bytes), file, jsFiles);
+      const { code, helper } = transformChunk(decoderJs.decode(bytes), file, jsFiles, runtimeMap, workerFiles);
       helpersPatched += helper ? 1 : 0;
       modules.set(file, dataUrl('text/javascript', strToU8(code)));
       this.onProgress((done += 1), total);
@@ -312,14 +488,19 @@ class Packer {
           sharedCss: files.filter((f) => isShared(f) && isCss(f)),
         };
       }),
+      assets: {
+        urls: Object.fromEntries([...runtimeUrls].filter(([key]) => key.startsWith('file:'))),
+        workers: workerSources,
+        workerAssetKeys,
+      },
       finish: () => this.onProgress(total, total),
     };
   }
 }
 
 /** Rewrites one chunk so it runs from a data: URL inside the standalone page. */
-function transformChunk(code: string, file: string, files: string[]): { code: string; helper: boolean } {
-  const imported = rewriteImports(code, files);
+function transformChunk(code: string, file: string, files: string[], assets: Map<string, string>, workers: Set<string>): { code: string; helper: boolean } {
+  const imported = runtimeAssetReferences(rewriteImports(code, files), assets, workers);
   const rewritten = patchPreloadHelper(imported, file);
   // import.meta.url of a data: module is itself a data: URL, which cannot be the base of `new URL(rel, base)`.
   // A harmless fake file: base keeps that call working; anything that truly fetches through it can only fail.
@@ -347,15 +528,13 @@ const SHELL_HEAD = `<meta charset="UTF-8" />
       })();
     </script>`;
 
-/** JSON that is safe inside an inline <script>. */
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
-
-function toolHtml(path: string, entry: string, group: Group): string {
+function toolHtml(path: string, entry: string, group: Group, assets: EmbeddedAssets): string {
   return `<!DOCTYPE html>
 <html lang="${STANDALONE_HTML_LANG}">
   <head>
     ${SHELL_HEAD}
     <style>${group.css}</style>
+    <script data-virki-assets>${assetBootstrapScript(assets)}</script>
     <script>window.__VIRKI_STANDALONE__=${scriptJson(path)}</script>
     <script type="importmap">${scriptJson({ imports: group.imports })}</script>
   </head>
@@ -373,7 +552,7 @@ function toolHtml(path: string, entry: string, group: Group): string {
 // support) and then starts the app. Inserting the import map from script is allowed as long as it happens
 // before the first module script is added, which is exactly the order here. virki-shared.js, when a page
 // loads it, fills window.virkiShared before virkiBoot runs.
-function coreScript(group: Group): string {
+function coreScript(group: Group, assets: EmbeddedAssets): string {
   return `(function () {
   var imports = ${JSON.stringify(group.imports)};
   var shared = (window.virkiShared = { imports: {}, css: {} });
@@ -401,7 +580,7 @@ function coreScript(group: Group): string {
     document.body.appendChild(run);
   };
 })();
-`;
+${assetBootstrapScript(assets)}`;
 }
 
 // Classic script with every non-core file that two or more tools of the zip use, loaded once per page.
@@ -447,7 +626,10 @@ export async function packTool(path: string, onProgress: Progress, signal?: Abor
     imports: { ...built.core.imports, ...tool.group.imports },
     css: [built.core.css, tool.group.css].filter(Boolean).join('\n'),
   };
-  const blob = new Blob([toolHtml(path, built.entry, group)], { type: 'text/html;charset=utf-8' });
+  const blob = new Blob([toolHtml(path, built.entry, group, built.assets)], { type: 'text/html;charset=utf-8' });
+  if (blob.size > MAX_FILE_BYTES) {
+    throw new FileSizeLimitError();
+  }
   built.finish();
   return blob;
 }
@@ -460,9 +642,9 @@ const zipAsync = (files: Record<string, Uint8Array>) =>
 
 export async function packMany(paths: string[], onProgress: Progress, signal?: AbortSignal): Promise<Blob> {
   const packer = new Packer(signal, onProgress);
-  const built = await packer.build(paths);
+  const built = await packer.build(paths, 'zip');
   const used = new Set<string>();
-  const files: Record<string, Uint8Array> = { [CORE_SCRIPT]: strToU8(coreScript(built.core)) };
+  const files: Record<string, Uint8Array> = { [CORE_SCRIPT]: strToU8(coreScript(built.core, built.assets)) };
   if (Object.keys(built.shared.imports).length > 0 || Object.keys(built.shared.css).length > 0) {
     files[SHARED_SCRIPT] = strToU8(sharedScript(built.shared));
   }
@@ -470,6 +652,9 @@ export async function packMany(paths: string[], onProgress: Progress, signal?: A
     files[`${slugFor(tool.path, used)}.html`] = strToU8(zippedToolHtml(tool, built.entry));
   }
   const blob = new Blob([(await zipAsync(files)) as BlobPart], { type: 'application/zip' });
+  if (blob.size > MAX_FILE_BYTES) {
+    throw new FileSizeLimitError();
+  }
   built.finish();
   return blob;
 }

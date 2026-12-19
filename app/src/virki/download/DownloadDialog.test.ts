@@ -1,17 +1,29 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from 'vue';
+import { FileSizeLimitError, packMany, packTool } from './pack';
 import buttonSource from './DownloadButton.vue?raw';
 import DownloadButton from './DownloadButton.vue';
 import DownloadDialog from './DownloadDialog.vue';
-import { formatSize, resetDownloadManifest, summarize } from './summary';
+import { estimatePackedSize, formatSize, resetDownloadManifest, summarize } from './summary';
+import { i18nPlugin, loadLocaleMessages, translate } from '@/plugins/i18n.plugin';
+
+vi.mock('./pack', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./pack')>();
+  return {
+    ...actual,
+    packTool: vi.fn<typeof packTool>(actual.packTool),
+    packMany: vi.fn<typeof packMany>(actual.packMany),
+  };
+});
 
 const manifest = {
   core: { files: [], bytes: 5 * 1024 * 1024, entry: 'a.js' },
   tools: {
     '/a': { files: [], bytes: 1024 * 1024, packable: true },
     '/b': { files: [], bytes: 512 * 1024, packable: true },
-    '/wasm': { files: [], bytes: 2 * 1024 * 1024, packable: false, reason: 'Usa WebAssembly (.wasm) carregado por URL.' },
+    '/wasm': { files: [], bytes: 2 * 1024 * 1024, packable: false, reason: { type: 'runtimeAsset' as const, asset: 'sample.onnx' } },
   },
   locales: { pt: { files: [], bytes: 1024 * 1024 } },
 };
@@ -57,13 +69,93 @@ describe('summarize', () => {
     expect(s.packable).toEqual(['/a', '/b']);
     expect(s.excluded).toBe(1);
     expect(s.offlineBytes).toBe((5 + 1 + 0.5 + 2) * 1024 * 1024);
-    expect(s.fileBytes).toBe((5 + 1 + 1 + 0.5) * 1024 * 1024);
+    expect(s.fileBytes).toBe(estimatePackedSize((5 + 1 + 1 + 0.5) * 1024 * 1024));
+  });
+
+  it('omits alternate font formats removed from the standalone CSS size estimate', () => {
+    const fontManifest = {
+      core: { files: ['core.js', 'fallback.ttf', 'font.woff2'], bytes: 1, entry: 'core.js' },
+      tools: { '/a': { files: [], bytes: 0, packable: true } },
+      sizes: { 'core.js': 1000, 'fallback.ttf': 3000, 'font.woff2': 2000 },
+    };
+    const s = summarize(fontManifest, [{ path: '/a' }]);
+    expect(s.offlineBytes).toBe(6000);
+    expect(s.fileBytes).toBe(estimatePackedSize(3000));
   });
 
   it('counts a file shared by two tools once', () => {
     const s = summarize(sharedManifest, [{ path: '/a' }, { path: '/b' }]);
     expect(s.offlineBytes).toBe((5 + 1 + 1 + 2) * MB);
-    expect(s.fileBytes).toBe((5 + 1 + 1 + 1 + 2) * MB);
+    expect(s.fileBytes).toBe(estimatePackedSize((5 + 1 + 1 + 1 + 2) * MB));
+  });
+
+  it('keeps a specific exclusion reason for each tool', () => {
+    const s = summarize(manifest, [{ path: '/a' }, { path: '/wasm' }]);
+    expect(s.excludedReasons).toHaveLength(1);
+    expect(s.excludedReasons[0].path).toBe('/wasm');
+    expect(s.excludedReasons[0].reason).toContain('sample.onnx');
+  });
+
+  it('localizes a server-only tool reason for Portuguese and English', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    expect(summarize({ ...manifest, tools: { ...manifest.tools, '/wasm': { ...manifest.tools['/wasm'], reason: { type: 'serverService' as const } } } }, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('Esta ferramenta precisa de um serviço do servidor.');
+    i18n.locale = 'en';
+    expect(summarize({ ...manifest, tools: { ...manifest.tools, '/wasm': { ...manifest.tools['/wasm'], reason: { type: 'serverService' as const } } } }, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('This tool needs a server service.');
+  });
+
+  it('localizes an internet-dependent tool reason for Portuguese and English', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    const internetManifest = {
+      ...manifest,
+      tools: { ...manifest.tools, '/wasm': { ...manifest.tools['/wasm'], reason: { type: 'internet' } } },
+    } as unknown as Parameters<typeof summarize>[0];
+
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    expect(summarize(internetManifest, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('Esta ferramenta precisa de acesso \u00e0 internet.');
+    i18n.locale = 'en';
+    expect(summarize(internetManifest, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('This tool needs an internet connection.');
+  });
+
+  it('warns above 50 MB and marks a selection above 128 MB too large', () => {
+    const warning = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 60 * MB } };
+    const tooLarge = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 129 * MB } };
+    expect(summarize(warning, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
+    expect(summarize(tooLarge, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: true });
+    const largeButSupported = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 90 * MB } };
+    expect(summarize(largeButSupported, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
+  });
+
+  it('does not apply the standalone HTML hard cap estimate to a ZIP selection', () => {
+    const zipManifest = {
+      ...manifest,
+      core: { ...manifest.core, bytes: 100 * MB },
+    };
+    const summary = summarize(zipManifest, [{ path: '/a' }, { path: '/b' }]);
+
+    expect(summary.fileBytes).toBeGreaterThan(128 * MB);
+    expect(summary.fileWarning).toBe(true);
+    expect(summary.fileTooLarge).toBe(false);
+  });
+
+  it('does not count a shared runtime asset payload twice', () => {
+    const runtimeAssetManifest = {
+      core: { files: ['assets/index.js', 'assets/preload.js', 'assets/engine.wasm'], bytes: 42 * MB, entry: 'assets/index.js' },
+      tools: { '/a': { files: [], bytes: 0, packable: true } },
+      locales: { pt: { files: [], bytes: 0 } },
+      moduleFiles: ['assets/index.js', 'assets/preload.js'],
+      sizes: { 'assets/index.js': 1024, 'assets/preload.js': 1024, 'assets/engine.wasm': 42 * MB },
+    };
+
+    expect(summarize(runtimeAssetManifest, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
   });
 
   it('formats sizes in pt-BR', () => {
@@ -77,21 +169,104 @@ describe('DownloadDialog', () => {
     const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
     expect(w.get('[data-test=option-offline]').text()).toContain('aprox.');
     expect(w.get('[data-test=option-offline]').text()).toContain('6,5 MB');
-    expect(w.get('[data-test=option-file]').text()).toContain('7,5 MB');
+    expect(w.get('[data-test=option-file]').text()).toContain(formatSize(estimatePackedSize(7.5 * MB)));
     expect(w.text()).toContain('Usar offline neste navegador');
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('keeps a ZIP enabled when its pre-compression estimate exceeds the hard limit', async () => {
+    const zipManifest = {
+      ...manifest,
+      core: { ...manifest.core, bytes: 100 * MB },
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(zipManifest))));
+
+    const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
+
+    expect(w.get('[data-test=file-button]').attributes('disabled')).toBeUndefined();
+    expect(w.find('[data-test=file-too-large]').exists()).toBe(false);
+    expect(w.get('[data-test=option-file]').text()).toContain(translate('virkiDownload.size.zipEstimate'));
   });
 
   it('disables the file option with the manifest reason for an unpackable tool', async () => {
     const w = await mountDialog([{ path: '/wasm' }]);
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
-    expect(w.get('[data-test=file-reason]').text()).toBe('Usa WebAssembly (.wasm) carregado por URL.');
+    expect(w.get('[data-test=file-reason]').text()).toContain('sample.onnx');
     expect(w.get('[data-test=offline-button]').attributes('disabled')).toBeUndefined();
   });
 
-  it('says how many tools stay out of the file', async () => {
+  it('shows a friendly localized message when a file asset is missing', async () => {
+    const missingAssetManifest = {
+      core: { files: [], bytes: 0, entry: 'assets/index.js' },
+      tools: { '/a': { files: ['assets/missing.js'], bytes: 0, packable: true } },
+      locales: { pt: { files: [], bytes: 0 } },
+    };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      String(url).endsWith('virki-download.json')
+        ? new Response(JSON.stringify(missingAssetManifest))
+        : new Response(null, { status: 404 }),
+    ));
+
+    const w = await mountDialog([{ path: '/a' }]);
+    await w.get('[data-test=file-button]').trigger('click');
+    await vi.waitFor(() => expect(w.find('[data-test=failure]').exists()).toBe(true));
+    await flushPromises();
+
+    const message = w.get('[data-test=failure]').text();
+    expect(message).toBe(translate('virkiDownload.errors.buildFailed'));
+    expect(message).not.toContain('Could not download');
+    expect(message).not.toContain('assets/missing.js');
+    expect(w.get('[data-test=failure]').attributes('role')).toBe('alert');
+  });
+
+  it('shows a localized size-limit message when the final file exceeds the cap', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    vi.mocked(packTool).mockRejectedValueOnce(new FileSizeLimitError());
+
+    const w = await mountDialog([{ path: '/a' }]);
+    await w.get('[data-test=file-button]').trigger('click');
+    await vi.waitFor(() => expect(w.find('[data-test=failure]').exists()).toBe(true));
+    expect(w.get('[data-test=failure]').text()).toBe(translate('virkiDownload.size.tooLarge'));
+    expect(w.get('[data-test=failure]').text()).toBe('O arquivo ultrapassa o limite de 128 MB.');
+
+    await loadLocaleMessages('en');
+    i18n.locale = 'en';
+    vi.mocked(packTool).mockRejectedValueOnce(new FileSizeLimitError());
+    const englishDialog = await mountDialog([{ path: '/a' }]);
+    await englishDialog.get('[data-test=file-button]').trigger('click');
+    await vi.waitFor(() => expect(englishDialog.find('[data-test=failure]').exists()).toBe(true));
+    expect(englishDialog.get('[data-test=failure]').text()).toBe('The file exceeds the 128 MB limit.');
+  });
+
+  it('provides the friendly file error in Portuguese and English', async () => {
+    const app = createApp({}).use(i18nPlugin);
+    const i18n = app.config.globalProperties.$i18n as { locale: string };
+    await loadLocaleMessages('pt');
+    i18n.locale = 'pt';
+    expect(translate('virkiDownload.errors.buildFailed')).toBe('Não foi possível preparar o arquivo. Verifique sua conexão e tente novamente.');
+    i18n.locale = 'en';
+    expect(translate('virkiDownload.errors.buildFailed')).toBe('Could not prepare the file. Check your connection and try again.');
+  });
+
+  it('shows the specific reason for a tool left out of the file', async () => {
     const w = await mountDialog([{ path: '/a' }, { path: '/wasm' }]);
-    expect(w.get('[data-test=excluded]').text()).toBe('1 ferramenta fica de fora (precisam do portal)');
+    expect(w.get('[data-test=file-reason]').text()).toContain('sample.onnx');
+    expect(w.get('[data-test=file-reason]').text()).not.toContain('Nenhuma destas ferramentas');
+  });
+
+  it('shows the size warning and disables a file above the hard cap', async () => {
+    const tooLarge = {
+      ...sharedManifest,
+      sizes: { ...sharedManifest.sizes, 'core.js': 129 * MB },
+    };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(tooLarge))));
+    const w = await mountDialog([{ path: '/a' }]);
+    expect(w.find('[data-test=file-size-warning]').exists()).toBe(true);
+    expect(w.get('[data-test=file-too-large]').text()).toContain('128 MB');
+    expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
   });
 
   it('disables offline with a reason when the browser cannot store it', async () => {

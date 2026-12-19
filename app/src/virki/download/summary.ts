@@ -1,13 +1,18 @@
 import { appBaseUrl } from '@/utils/base-url';
+import { translate } from '@/plugins/i18n.plugin';
 import { STANDALONE_LOCALE } from './standalone';
 
 export interface DownloadManifest {
   core: { files: string[]; bytes: number; entry: string };
-  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: string }>;
+  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: DownloadReason }>;
   locales?: Record<string, { files: string[]; bytes: number }>;
+  /** Build chunks are modules; JavaScript assets imported with `?url` need a runtime data URL. */
+  moduleFiles?: string[];
   /** Size of every file, so shared files are counted once. */
   sizes?: Record<string, number>;
 }
+
+export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
 
 export interface ToolRef {
   path: string;
@@ -21,8 +26,9 @@ export interface DownloadSummary {
   packable: string[];
   /** Native tools left out of the file option. */
   excluded: number;
-  /** Why the file option is unavailable (empty when it is available). */
-  fileReason?: string;
+  excludedReasons: { path: string; reason: string }[];
+  fileWarning: boolean;
+  fileTooLarge: boolean;
   offlineBytes: number;
   fileBytes: number;
 }
@@ -48,6 +54,26 @@ export function resetDownloadManifest() {
   manifestPromise = undefined;
 }
 
+/** Base64 module and asset URLs dominate the output; the buffer covers the HTML shell and URL metadata. */
+export function estimatePackedSize(sourceBytes: number): number {
+  return Math.ceil(sourceBytes * 4 / 3) + 16 * 1024;
+}
+
+const isUnusedFont = (file: string) => /\.(?:woff|ttf|otf)$/i.test(file);
+
+/** Estimate one standalone file from the unique source files it includes. */
+export function estimateManifestPackedSize(manifest: DownloadManifest, files: Iterable<string>, fallbackSourceBytes: number): number {
+  if (!manifest.sizes) {
+    return estimatePackedSize(fallbackSourceBytes);
+  }
+  const uniqueFiles = new Set([...files].filter((file) => !isUnusedFont(file)));
+  let sourceBytes = 0;
+  for (const file of uniqueFiles) {
+    sourceBytes += manifest.sizes[file] ?? 0;
+  }
+  return estimatePackedSize(sourceBytes);
+}
+
 export function summarize(manifest: DownloadManifest, tools: ToolRef[]): DownloadSummary {
   const native = tools.filter((t) => !t.externalUrl && manifest.tools[t.path]).map((t) => t.path);
   const packable = native.filter((p) => manifest.tools[p].packable);
@@ -63,22 +89,40 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
   };
   const toolsBytes = (paths: string[]) =>
     sizes ? union(paths.flatMap((p) => manifest.tools[p].files)) : paths.reduce((total, p) => total + manifest.tools[p].bytes, 0);
+  const standaloneToolsBytes = (paths: string[]) =>
+    sizes ? union(paths.flatMap((p) => manifest.tools[p].files).filter((file) => !isUnusedFont(file))) : toolsBytes(paths);
   const coreBytes = sizes ? union(manifest.core.files) : manifest.core.bytes;
+  const standaloneCoreBytes = sizes ? union(manifest.core.files.filter((file) => !isUnusedFont(file))) : coreBytes;
   const localeBytes = sizes
     ? union(manifest.locales?.[STANDALONE_LOCALE]?.files ?? [])
     : (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0);
-  const fileReason = packable.length
-    ? undefined
-    : native.length === 1
-      ? manifest.tools[native[0]].reason
-      : 'Nenhuma destas ferramentas pode virar um arquivo.';
+  const reasonText = (path: string) => {
+    const reason = manifest.tools[path].reason;
+    if (reason?.type === 'runtimeAsset') {
+      return translate('virkiDownload.reasons.runtimeAsset', { asset: reason.asset });
+    }
+    if (reason?.type === 'internet') {
+      return translate('virkiDownload.reasons.internet');
+    }
+    return translate('virkiDownload.reasons.serverService');
+  };
+  const excludedReasons = native.filter((path) => !manifest.tools[path].packable).map((path) => ({ path, reason: reasonText(path) }));
+  const packedFiles = [
+    ...manifest.core.files,
+    ...(manifest.locales?.[STANDALONE_LOCALE]?.files ?? []),
+    ...packable.flatMap((path) => manifest.tools[path].files),
+  ];
+  const fallbackFileBytes = standaloneCoreBytes + localeBytes + standaloneToolsBytes(packable);
+  const fileBytes = estimateManifestPackedSize(manifest, packedFiles, fallbackFileBytes);
   return {
     native,
     packable,
     excluded: native.length - packable.length,
-    fileReason,
+    excludedReasons,
+    fileWarning: fileBytes > 50 * 1024 * 1024,
+    fileTooLarge: packable.length === 1 && fileBytes > 128 * 1024 * 1024,
     offlineBytes: coreBytes + toolsBytes(native),
-    fileBytes: coreBytes + localeBytes + toolsBytes(packable),
+    fileBytes,
   };
 }
 
