@@ -182,7 +182,7 @@ function runAssetBootstrap(html: string) {
   });
   const location = { href: 'file:///virki-standalone/tool.html' };
   const window = { Worker: FakeWorker, fetch, location };
-  runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, atob, location, Request });
+  runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, TextDecoder, atob, location, Request });
   return { blobs, fetch, window };
 }
 
