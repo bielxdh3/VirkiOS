@@ -2,11 +2,11 @@ import { defineThemes } from '../theme/theme.models';
 
 export const { useTheme } = defineThemes({
   dark: {
-    backgroundColor: '#232323',
-    borderColor: '#282828',
+    backgroundColor: 'var(--vk-surface)',
+    borderColor: 'var(--vk-border)',
   },
   light: {
-    backgroundColor: '#ffffff',
-    borderColor: '#efeff5',
+    backgroundColor: 'var(--vk-surface)',
+    borderColor: 'var(--vk-border)',
   },
 });

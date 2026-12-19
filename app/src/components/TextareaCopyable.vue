@@ -112,7 +112,7 @@ const { download } = useDownloadFileFromBase64({
         :y-scrollable="scrollable"
         trigger="none"
         :style="{
-          minHeight: height ? `${height - 40 /* card padding */ + 10 /* negative margin compensation */}px` : '',
+          minHeight: height ? `${height - 48 /* card vertical padding */ + 10 /* negative margin compensation */}px` : '',
           maxHeight: scrollable ? maxHeight : '',
         }"
       >

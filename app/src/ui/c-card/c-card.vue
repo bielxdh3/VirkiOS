@@ -1,13 +1,10 @@
 <script lang="ts" setup>
-import { useTheme } from './c-card.theme';
-
 const props = defineProps<{
   title?: string;
 }>();
 
 const { title } = toRefs(props);
 
-const theme = useTheme();
 </script>
 
 <template>
@@ -21,15 +18,20 @@ const theme = useTheme();
 
 <style lang="less" scoped>
 .c-card {
-  background-color: v-bind('theme.backgroundColor');
-  border: 1px solid v-bind('theme.borderColor');
-  border-radius: 4px;
-  padding: 20px 24px;
+  min-width: 0;
+  background-color: var(--vk-surface);
+  border: 1px solid var(--vk-border);
+  border-radius: 14px;
+  padding: 24px;
+  color: var(--vk-text);
+  transition: border-color var(--vk-motion-fast) var(--vk-motion-ease-out), background-color var(--vk-motion-fast) var(--vk-motion-ease-out);
 
   &-title {
+    font-family: var(--vk-font);
     font-size: 16px;
     font-weight: 500;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 }
+
 </style>
