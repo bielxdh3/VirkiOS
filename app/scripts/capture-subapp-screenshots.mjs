@@ -8,8 +8,9 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const outputDirectory = path.join(appRoot, 'artifacts', 'subapp-chrome');
 const baseUrl = (process.env.SUBAPP_SCREENSHOT_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 const tools = [
-  { name: 'pdf-multi-tool', path: '/pdf/pdf-multi-tool', title: 'Organizador de PDF' },
+  { name: 'pdf-multi-tool', path: '/pdf/pdf-multi-tool', title: 'Organizador de PDF', pageTitle: 'Organizador de PDF - Virki OS' },
   { name: 'pdf-merge', path: '/pdf/merge-pdf', title: 'Juntar PDF', expectedPath: '/pdf-concat' },
+  { name: 'whisper', path: '/whisper/', title: 'Transcrição de áudio' },
   { name: 'cyberchef', path: '/cyberchef/' },
   { name: 'omnitools-image-editor', path: '/omni/image-generic/editor' },
 ];
@@ -49,6 +50,21 @@ try {
       } else {
         const header = page.locator('#vk-subapp-header');
         await header.waitFor({ state: 'visible', timeout: 60_000 });
+        if (tool.title) {
+          await page.waitForFunction(
+            (expected) => document.getElementById('vk-subapp-current-tool')?.textContent?.trim() === expected,
+            tool.title,
+            { timeout: 60_000 },
+          );
+        }
+        if (tool.pageTitle) {
+          await page.waitForFunction((expected) => document.title === expected, tool.pageTitle, { timeout: 60_000 });
+          assert.equal(await page.title(), tool.pageTitle, `${tool.name} document title should be localized`);
+        }
+        if (tool.path === '/pdf/pdf-multi-tool') {
+          assert.equal(await page.locator('#vk-subapp-footer').count(), 1, 'PDF Multi Tool should use the compact Virki footer');
+          assert.equal(await page.locator('footer nav').count(), 0, 'PDF Multi Tool should not show upstream footer navigation');
+        }
         const headerText = (await header.innerText()).replace(/\s+/g, ' ');
         assert.match(headerText, /Voltar/i, `${tool.name} should show the Virki back link`);
         assert.doesNotMatch(headerText, /BentoPDF|Home|About|Contact|Products|Docs|Blog/i, `${tool.name} header should have no upstream chrome`);

@@ -68,6 +68,17 @@ const footer = read(footerFile);
 requireMarkers(footerFile, footer, ['id="footer-brand"', 'footer.copyright', 'BentoPDF']);
 write(footerFile, fs.readFileSync(path.join(patchRoot, 'virki-footer.html'), 'utf8'));
 
+const compactFooterFile = 'src/partials/footer-compact.html';
+const compactFooter = read(compactFooterFile);
+requireMarkers(compactFooterFile, compactFooter, ['<footer', '<nav', 'aria-label="Site links"']);
+write(compactFooterFile, fs.readFileSync(path.join(patchRoot, 'virki-footer.html'), 'utf8'));
+
+const multiToolPageFile = 'src/pages/pdf-multi-tool.html';
+const multiToolPage = read(multiToolPageFile);
+const seoHeading = '<h1 class="sr-only">PDF Multi Tool Free Online - Edit & Organize PDFs</h1>';
+const localizedHeading = '<h1 class="sr-only" data-vk-en="PDF Multi Tool" data-vk-pt="Organizador de PDF">PDF Multi Tool</h1>';
+write(multiToolPageFile, replaceExactlyOnce(multiToolPageFile, multiToolPage, seoHeading, localizedHeading));
+
 const i18nFile = 'src/js/i18n/i18n.ts';
 const i18n = read(i18nFile);
 const languageAnchor = "export const getLanguageFromUrl = (): SupportedLanguage => {\n  const basePath = import.meta.env.BASE_URL.replace(/\\/$/, '');";
