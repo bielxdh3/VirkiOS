@@ -73,5 +73,6 @@ describe('tool smoke output detection', () => {
 
     expect(hasChangedPeerValue(['0', '0'], ['2', '4.28'], 0)).toBe(true);
     expect(hasChangedPeerValue(['0', '0'], ['2', '0'], 0)).toBe(false);
+    expect(hasChangedPeerValue(['1', '3'], ['2', '0'], 0)).toBe(false);
   });
 });
