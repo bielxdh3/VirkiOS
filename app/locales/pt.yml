@@ -131,7 +131,7 @@ tools:
     title: CyberChef
     description: Encadeie centenas de operações de codificação, decodificação, hash e cifras em receitas personalizadas.
   pdfpdf-workflow:
-    title: Criador de fluxos de trabalho para PDF
+    title: Criador de fluxos para PDF
     description: Crie fluxos personalizados para processar PDFs usando um editor visual de nós.
   pdfpdf-multi-tool:
     title: Organizador de PDF
@@ -363,7 +363,7 @@ tools:
     description: Torne o PDF pesquisável e permita copiar seu conteúdo.
   pdfalternate-merge:
     title: Intercalar e alternar páginas
-    description: Junte PDFs alternando páginas de cada arquivo e preserve os favoritos.
+    description: Junte PDFs alternando as páginas de cada arquivo e preserve os marcadores.
   pdfduplex-collate:
     title: Organizar digitalização frente e verso
     description: Reordene blocos de digitalização frente e verso para organizar as páginas em um único PDF.
@@ -378,7 +378,7 @@ tools:
     description: Extraia todos os arquivos incorporados em PDFs e salve-os em um ZIP.
   pdfedit-attachments:
     title: Editar anexos
-    description: Visualize ou remova anexos.
+    description: Visualize ou remova anexos do PDF.
   pdfpdf-layers:
     title: Camadas OCG do PDF
     description: Visualize, alterne, adicione e exclua camadas OCG no PDF.
@@ -549,7 +549,7 @@ tools:
     description: Crie vídeos em loop.
   omnivideomerge-video:
     title: Juntar vídeos
-    description: Anexe e junte vídeos facilmente.
+    description: Combine vários vídeos facilmente.
   omnivideoresize:
     title: Redimensionar vídeo
     description: Redimensione vídeos para outras resoluções.

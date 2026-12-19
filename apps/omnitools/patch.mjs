@@ -12,12 +12,41 @@ const patches = {
     ['export default defineConfig({', "export default defineConfig({\n  base: process.env.BASE_URL || '/',"],
     ["execSync('git rev-parse --short HEAD').toString().trim()", JSON.stringify(commit)],
   ],
-  // o router precisa do mesmo prefixo
+  // o router precisa do mesmo prefixo e recebe o cabecalho do portal
   'src/components/App.tsx': [
+    ["import Navbar from './Navbar';\n", ''],
+    ["import Loading from './Loading';", "import Loading from './Loading';\nimport VirkiHeader from './VirkiHeader';"],
+    ["const [mode, setMode] = useState<Mode>(", "const [mode] = useState<Mode>("],
     ['<BrowserRouter>', "<BrowserRouter basename={import.meta.env.BASE_URL.replace(/[/]$/, '')}>"],
+    [
+      `                <Navbar
+                  mode={mode}
+                  onChangeMode={() => {
+                    setMode((prev) => nextMode(prev));
+                    localStorage.setItem('theme', nextMode(mode));
+                  }}
+                />`,
+      '                <VirkiHeader />',
+    ],
+    [
+      "function nextMode(mode: Mode): Mode {\n  return mode === 'light' ? 'dark' : mode === 'dark' ? 'system' : 'light';\n}\n",
+      '',
+    ],
   ],
   // arquivos publicos referenciados por caminho absoluto
   'src/i18n/index.ts': [
+    [
+      'i18n\n  .use(Backend)',
+      `if (typeof window !== 'undefined') try {
+  const portalLanguage = window.localStorage.getItem('locale')?.toLowerCase();
+  if (portalLanguage?.startsWith('pt')) window.localStorage.setItem('lang', 'pt');
+  else if (portalLanguage?.startsWith('en')) window.localStorage.setItem('lang', 'en');
+} catch {
+  // Keep browser-language detection when local storage is unavailable.
+}
+i18n
+  .use(Backend)`,
+    ],
     ["loadPath: '/locales/{{lng}}/{{ns}}.json'", 'loadPath: `${import.meta.env.BASE_URL}locales/{{lng}}/{{ns}}.json`'],
   ],
   'src/pages/home/index.tsx': [
@@ -49,3 +78,17 @@ for (const [file, edits] of Object.entries(patches)) {
   fs.writeFileSync(file, text);
   console.log(`patched ${file}`);
 }
+
+fs.copyFileSync(new URL('./virki-header.tsx', import.meta.url), 'src/components/VirkiHeader.tsx');
+fs.copyFileSync(new URL('./virki-header.css', import.meta.url), 'src/components/VirkiHeader.css');
+fs.mkdirSync('public/fonts', { recursive: true });
+for (const filename of [
+  'sora-latin-400-normal.woff2',
+  'sora-latin-500-normal.woff2',
+  'sora-latin-600-normal.woff2',
+  'sora-latin-700-normal.woff2',
+  'SORA-OFL.txt',
+]) {
+  fs.copyFileSync(new URL(`./assets/${filename}`, import.meta.url), `public/fonts/${filename}`);
+}
+console.log('patched OmniTools with Virki chrome and Sora assets');

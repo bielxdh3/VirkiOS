@@ -11,18 +11,21 @@
 
 ## Patches (`patch.mjs`)
 
-O OmniTools nao suporta subpath nem self-hosting dos assets; cada troca exige que o trecho exista exatamente uma vez (o build falha se o upstream mudar).
+Cada troca exige que o trecho exista exatamente uma vez (o build falha se o upstream mudar). A barra original do OmniTools foi substituida pelo cabecalho Virki, que exibe o titulo da ferramenta ativa, segue o idioma `locale` do portal e oferece links discretos para o codigo original, codigo do Virki e licenca. O arquivo `LICENSE` MIT do commit fixado fica em `/omni/LICENSE`.
 
 | Arquivo | Mudanca |
 |---|---|
 | `vite.config.ts` | `base: process.env.BASE_URL \|\| '/'`; hash do commit fixo (o `git rev-parse` falha sem `.git`) |
 | `src/components/App.tsx` | `<BrowserRouter basename={BASE_URL sem barra final}>` |
-| `src/i18n/index.ts` | `loadPath` dos locales com `BASE_URL` |
+| `src/components/App.tsx` | remove a navbar/logo do OmniTools e instala o componente `VirkiHeader` |
+| `src/components/VirkiHeader.tsx` + CSS | Sora, cabecalho Virki e deteccao do titulo da ferramenta |
+| `src/i18n/index.ts` | `loadPath` dos locales com `BASE_URL` e idioma PT/EN sincronizado com o portal |
 | `src/pages/home/index.tsx` | imagem de fundo com `BASE_URL` |
 | `src/lib/ffmpeg.ts` | core do ffmpeg.wasm 0.12.6: unpkg -> `/omni/wasm/ffmpeg` |
 | `src/lib/ghostscript/gs-worker.js` | `gs-worker.wasm`: cdn-wasm.b-cdn.net -> `/omni/wasm/gs-worker.wasm` |
 | `src/pages/tools/pdf/form-pdf/index.tsx` | worker do pdf.js 3.11.174: cdnjs -> `/omni/wasm/pdf.worker.min.js` |
 | `src/pages/tools/image/generic/compress/service.ts` | `libURL` do browser-image-compression (worker busca a lib no jsDelivr) -> `/omni/wasm/browser-image-compression.js` |
+| `public/fonts/` | fontes Sora e licenca OFL copiadas para o build |
 
 ## Assets locais (`/omni/wasm/`, baixados no build, versoes das URLs originais)
 
