@@ -65,18 +65,28 @@ try {
         assert.match(await audioPicker.innerText(), /Escolher arquivo de áudio/);
         if (size.name === 'desktop-1280x800') {
           await page.evaluate(() => {
-            window.loadFile = () => {};
+            // The pinned upstream hides the model input after loading; simulate that state without loading a model in CI.
+            window.loadFile = () => {
+              document.getElementById('whisper-file').style.display = 'none';
+            };
             window.loadAudio = () => {};
           });
-          for (const [picker, filename, mimeType] of [
-            [modelPicker, 'modelo-teste.bin', 'application/octet-stream'],
-            [audioPicker, 'audio-teste.wav', 'audio/wav'],
+          for (const [picker, filename, mimeType, hiddenAfterSelection] of [
+            [modelPicker, 'modelo-teste.bin', 'application/octet-stream', true],
+            [audioPicker, 'audio-teste.wav', 'audio/wav', false],
           ]) {
             const input = picker.locator('input[type="file"]');
+            const filenameLabel = picker.locator('.vk-file-picker-name');
             await input.setInputFiles({ name: filename, mimeType, buffer: Buffer.from('fixture') });
-            assert.equal(await picker.locator('.vk-file-picker-name').innerText(), filename);
+            assert.equal(await filenameLabel.textContent(), filename);
+            if (hiddenAfterSelection) {
+              await picker.waitFor({ state: 'hidden' });
+              assert.equal(await picker.evaluate((element) => element.hidden), true);
+            } else {
+              assert.equal(await picker.isVisible(), true);
+            }
             await input.setInputFiles([]);
-            assert.equal(await picker.locator('.vk-file-picker-name').innerText(), 'Nenhum arquivo selecionado');
+            assert.equal(await filenameLabel.textContent(), 'Nenhum arquivo selecionado');
           }
         }
       }

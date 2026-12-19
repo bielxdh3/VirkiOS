@@ -98,9 +98,12 @@ Quantized models:<br><br></div>
     assert.ok(css.includes('.vk-subapp-topbar'));
     assert.match(css, /grid-template-areas:[\s\S]*?"back title"[\s\S]*?"links links"/);
     assert.match(css, /\.vk-file-picker\s+input\[type="file"\][\s\S]*?opacity:\s*0/);
+    assert.match(css, /\.vk-file-picker\[hidden\]\s*\{[^}]*display:\s*none\s*!important/);
     assert.match(css, /\.vk-file-picker\s+input\[type="file"\]:focus-visible\s*\+/);
     const chrome = readFileSync(path.join(site, 'virki-chrome.js'), 'utf8');
     assert.ok(chrome.includes('locale'));
+    assert.match(chrome, /picker\.hidden = window\.getComputedStyle\(input\)\.display === 'none'/);
+    assert.match(chrome, /pickerObserver\.observe\(input, \{ attributes: true, attributeFilter: \['style', 'class', 'hidden'\] \}\)/);
     for (const locale of ['pt', 'en']) {
       const translated = locale === 'pt' ? 'Transcrever' : 'Transcribe';
       const languageOptions = [

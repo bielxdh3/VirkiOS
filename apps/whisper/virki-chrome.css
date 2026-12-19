@@ -163,6 +163,10 @@ body :not(code):not(pre):not(#output) {
   margin: 4px 0;
 }
 
+.vk-file-picker[hidden] {
+  display: none !important;
+}
+
 .vk-file-picker input[type="file"] {
   box-sizing: border-box;
   position: absolute;

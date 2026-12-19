@@ -22,6 +22,12 @@
     const input = picker.querySelector('input[type="file"]');
     const filename = picker.querySelector('.vk-file-picker-name');
     if (!input || !filename) return;
+    const updatePickerVisibility = () => {
+      picker.hidden = window.getComputedStyle(input).display === 'none';
+    };
+    updatePickerVisibility();
+    const pickerObserver = new MutationObserver(updatePickerVisibility);
+    pickerObserver.observe(input, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
     const emptyLabel = filename.getAttribute(`data-vk-${language}`) || filename.textContent;
     const updateFilename = () => {
       const selectedName = input.files?.[0]?.name || emptyLabel;
