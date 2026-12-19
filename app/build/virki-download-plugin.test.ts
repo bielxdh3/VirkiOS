@@ -21,6 +21,8 @@ function outputFixture(root: string, omit?: string) {
   writeFileSync(join(toolsDir, 'pdf-to-epub', 'index.ts'), "export const tool = defineVkTool({ id: 'pdf-to-epub' });");
   mkdirSync(join(toolsDir, 'pandoc-converter'), { recursive: true });
   writeFileSync(join(toolsDir, 'pandoc-converter', 'index.ts'), "export const tool = defineVkTool({ id: 'pandoc-converter', engine: 'pandoc' });");
+  mkdirSync(join(toolsDir, 'ping'), { recursive: true });
+  writeFileSync(join(toolsDir, 'ping', 'index.ts'), "export const tool = defineTool({ path: '/ping', component: () => import('./ping.vue') });");
 
   const bundle: Bundle = {
     'assets/index.js': chunk('entry', {
@@ -42,6 +44,9 @@ function outputFixture(root: string, omit?: string) {
     }),
     'assets/pandoc-converter.js': chunk('pandoc tool', {
       facadeModuleId: '/repo/src/tools/pandoc-converter/index.ts',
+    }),
+    'assets/ping.js': chunk('fetch("/api/v1/ping")', {
+      facadeModuleId: '/repo/src/tools/ping/ping.vue',
     }),
     'assets/worker.mjs': asset('self.onmessage=()=>{}'),
   };
@@ -112,6 +117,22 @@ describe('virkiDownloadManifest final output', () => {
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/pandoc-converter'].packable).toBe(false);
       expect(manifest.tools['/pandoc-converter'].reason).toEqual({ type: 'runtimeAsset', asset: 'pandoc.wasm' });
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('marks a server-backed tool un-packable in the generated manifest', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-server-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call({} as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/ping'].packable).toBe(false);
+      expect(manifest.tools['/ping'].reason).toEqual({ type: 'serverService' });
     }
     finally {
       rmSync(root, { recursive: true, force: true });

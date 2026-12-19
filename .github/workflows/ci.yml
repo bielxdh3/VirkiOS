@@ -105,3 +105,18 @@ jobs:
 
       - name: Verify download manifest files
         run: pnpm test:download-manifest
+
+      - name: Install Chrome and Edge for offline download acceptance
+        run: pnpm exec playwright install --with-deps chrome msedge
+
+      - name: Verify standalone conversions opened from file URLs
+        run: pnpm exec playwright test --config=playwright.singlefile.config.ts
+
+      - name: Upload standalone screenshots and browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-singlefile-evidence-${{ github.sha }}
+          path: app/test-results/singlefile-offline/
+          if-no-files-found: warn
+          retention-days: 14

@@ -62,7 +62,7 @@ function expectedBytes(manifest: DownloadManifest, paths: string[]): number {
     ...manifest.core.files,
     ...(manifest.locales?.[STANDALONE_LOCALE]?.files ?? []),
     ...paths.flatMap((path) => manifest.tools[path].files),
-  ]);
+  ].filter((file) => !/\.(?:woff|ttf|otf)$/i.test(file)));
   if (manifest.sizes) {
     return [...files].reduce((total, file) => total + (manifest.sizes?.[file] ?? 0), 0);
   }
@@ -317,9 +317,16 @@ class Packer {
         assetUrls.set(resolved.href, resolved);
       }
     }
-    const runtimeFiles = [...everything].filter((file) =>
-      !isCss(file) && (!isJs(file) || workerFiles.has(file)) && !assetUrls.has(new URL(file, this.root).href),
-    );
+    const runtimeFiles = [...everything].filter((file) => {
+      if (isCss(file) || (isJs(file) && !workerFiles.has(file)) || assetUrls.has(new URL(file, this.root).href)) {
+        return false;
+      }
+      // Alternate font formats are trimmed from CSS above, so do not fetch or embed their unused files.
+      if (/\.(?:woff2?|ttf|otf)$/i.test(file) && !assetUrls.has(new URL(file, this.root).href)) {
+        return false;
+      }
+      return true;
+    });
     const total = cssFiles.length + assetUrls.size + runtimeFiles.length + jsFiles.length + 1;
     let done = cssFiles.length;
     this.onProgress(done, total);

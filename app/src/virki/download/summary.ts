@@ -72,7 +72,10 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
   };
   const toolsBytes = (paths: string[]) =>
     sizes ? union(paths.flatMap((p) => manifest.tools[p].files)) : paths.reduce((total, p) => total + manifest.tools[p].bytes, 0);
+  const standaloneToolsBytes = (paths: string[]) =>
+    sizes ? union(paths.flatMap((p) => manifest.tools[p].files).filter((file) => !/\.(?:woff|ttf|otf)$/i.test(file))) : toolsBytes(paths);
   const coreBytes = sizes ? union(manifest.core.files) : manifest.core.bytes;
+  const standaloneCoreBytes = sizes ? union(manifest.core.files.filter((file) => !/\.(?:woff|ttf|otf)$/i.test(file))) : coreBytes;
   const localeBytes = sizes
     ? union(manifest.locales?.[STANDALONE_LOCALE]?.files ?? [])
     : (manifest.locales?.[STANDALONE_LOCALE]?.bytes ?? 0);
@@ -84,7 +87,7 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
     return translate('virkiDownload.reasons.serverService');
   };
   const excludedReasons = native.filter((path) => !manifest.tools[path].packable).map((path) => ({ path, reason: reasonText(path) }));
-  const fileBytes = estimatePackedSize(coreBytes + localeBytes + toolsBytes(packable));
+  const fileBytes = estimatePackedSize(standaloneCoreBytes + localeBytes + standaloneToolsBytes(packable));
   return {
     native,
     packable,

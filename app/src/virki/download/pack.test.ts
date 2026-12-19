@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { unzipSync, strFromU8 } from 'fflate';
-import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { packMany, packTool, patchPreloadHelper, rewriteImports, slimFonts, slugFor } from './pack';
+
+const { runInNewContext } = globalThis.process.getBuiltinModule('node:vm') as typeof import('node:vm');
 
 const HELPER =
   'var e=function(e,t){return new URL(e,t).href},a=function(a,o,s){let c=Promise.resolve();if(o&&o.length>0){function l(e){let t=new Event(`vite:preloadError`,{cancelable:!0});throw e}c=o.map(x=>{let r=document.createElement(`link`);r.rel=`modulepreload`})}return c.then(()=>a().catch(l))};export{a as t};';
@@ -411,7 +412,7 @@ describe('packMany', () => {
     // evaluates cleanly (no network, no real DOM needed) and registers the boot function
     const element = () => ({});
     const result = runInNewContext(`${core};typeof window.virkiBoot`, {
-      window: {},
+      window: { fetch: vi.fn(async () => new Response()) },
       document: { createElement: element, head: { appendChild: element }, body: { appendChild: element } },
     });
     expect(result).toBe('function');

@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { STANDALONE_LOCALE } from '../src/virki/download/standalone';
+
+// Vite aliases node:fs while bundling browser tests; this build-only plugin always needs the real Node implementation.
+const { existsSync, readdirSync, readFileSync, writeFileSync } = globalThis.process.getBuiltinModule('node:fs') as typeof import('node:fs');
 
 type OutputEntry = {
   type: 'chunk' | 'asset';

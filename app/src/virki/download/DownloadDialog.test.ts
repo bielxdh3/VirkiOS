@@ -62,6 +62,17 @@ describe('summarize', () => {
     expect(s.fileBytes).toBe(estimatePackedSize((5 + 1 + 1 + 0.5) * 1024 * 1024));
   });
 
+  it('omits alternate font formats removed from the standalone CSS size estimate', () => {
+    const fontManifest = {
+      core: { files: ['core.js', 'fallback.ttf', 'font.woff2'], bytes: 1, entry: 'core.js' },
+      tools: { '/a': { files: [], bytes: 0, packable: true } },
+      sizes: { 'core.js': 1000, 'fallback.ttf': 3000, 'font.woff2': 2000 },
+    };
+    const s = summarize(fontManifest, [{ path: '/a' }]);
+    expect(s.offlineBytes).toBe(6000);
+    expect(s.fileBytes).toBe(estimatePackedSize(3000));
+  });
+
   it('counts a file shared by two tools once', () => {
     const s = summarize(sharedManifest, [{ path: '/a' }, { path: '/b' }]);
     expect(s.offlineBytes).toBe((5 + 1 + 1 + 2) * MB);
@@ -131,7 +142,7 @@ describe('DownloadDialog', () => {
 
     const w = await mountDialog([{ path: '/a' }]);
     await w.get('[data-test=file-button]').trigger('click');
-    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    await vi.waitFor(() => expect(w.find('[data-test=failure]').exists()).toBe(true));
     await flushPromises();
 
     const message = w.get('[data-test=failure]').text();
