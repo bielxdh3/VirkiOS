@@ -102,3 +102,51 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  tool-smoke:
+    name: Smoke every catalog tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: .
+    env:
+      COMPOSE_PROJECT_NAME: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      VIRKI_PORT: 18473
+      VIRKI_WASM_ORIGIN: http://virki-os:8080
+      BASE_URL: http://virki-os:8080/
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start isolated Compose stack
+        run: >-
+          docker compose
+          -p "$COMPOSE_PROJECT_NAME"
+          -f docker-compose.yml
+          -f docker-compose.tools-smoke.yml
+          up --build --detach --wait --wait-timeout 240
+
+      - name: Run catalog smoke suite in Playwright container
+        run: |
+          docker run --rm --init --shm-size=1g --network "${COMPOSE_PROJECT_NAME}_default" \
+            --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
+            --workdir /work \
+            --env BASE_URL="$BASE_URL" \
+            --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
+            mcr.microsoft.com/playwright:v1.62.0-noble \
+            bash -lc 'apt-get update && apt-get install -y --no-install-recommends ffmpeg && corepack enable && corepack prepare pnpm@12.6.0 --activate && pnpm install --frozen-lockfile && pnpm test:tools-smoke'
+
+      - name: Upload smoke report and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: app/test-results/tools-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove isolated Compose containers, volumes, and images
+        if: always()
+        run: |
+          docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
+          docker image rm mcr.microsoft.com/playwright:v1.62.0-noble 2>/dev/null || true

@@ -1,0 +1,20 @@
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './smoke',
+  testMatch: '**/*.spec.ts',
+  timeout: 90 * 60 * 1000,
+  expect: { timeout: 10_000 },
+  forbidOnly: true,
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: 'list',
+  outputDir: 'test-results/tools-smoke/playwright',
+  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  use: {
+    baseURL: process.env.BASE_URL || 'http://127.0.0.1:8473/',
+    locale: 'en-US',
+    serviceWorkers: 'block',
+  },
+});
