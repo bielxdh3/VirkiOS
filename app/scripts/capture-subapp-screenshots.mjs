@@ -110,6 +110,44 @@ try {
             );
           }
         }
+        if (tool.name === 'cyberchef' && size.name === 'desktop-1280x800') {
+          await page.locator('#save').click();
+          const saveDialog = page.locator('#save-modal');
+          await saveDialog.waitFor({ state: 'visible' });
+          assert.equal(await saveDialog.locator('.modal-title').innerText(), 'Salvar receita');
+          assert.equal(await saveDialog.locator('label[for="save-name"]').innerText(), 'Nome da receita');
+          assert.equal(await saveDialog.locator('#save-button').innerText(), 'Salvar');
+          assert.equal(await saveDialog.getByRole('button', { name: 'Conclu\u00eddo', exact: true }).count(), 1);
+          assert.match(await saveDialog.locator('.nav-tabs').innerText(), /Formato Chef[\s\S]*JSON limpo[\s\S]*JSON compacto/);
+          assert.match(await saveDialog.innerText(), /Link direto[\s\S]*Incluir receita[\s\S]*Incluir entrada/);
+          await page.locator('#save-name').fill('Save');
+          assert.equal(await page.locator('#save-name').inputValue(), 'Save', 'typed recipe names should not be translated');
+          await saveDialog.getByRole('button', { name: 'Conclu\u00eddo', exact: true }).click();
+          await saveDialog.waitFor({ state: 'hidden' });
+
+          await page.locator('#load').click();
+          const loadDialog = page.locator('#load-modal');
+          await loadDialog.waitFor({ state: 'visible' });
+          assert.equal(await loadDialog.locator('.modal-title').innerText(), 'Carregar receita');
+          assert.equal(await loadDialog.locator('label[for="load-name"]').innerText(), 'Nome da receita');
+          assert.equal(await loadDialog.locator('label[for="load-text"]').innerText(), 'Receita');
+          assert.equal(await loadDialog.locator('#load-button').innerText(), 'Carregar');
+          assert.equal(await loadDialog.locator('#load-delete-button').innerText(), 'Excluir');
+          assert.equal(await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).count(), 1);
+          assert.match(await loadDialog.innerText(), /armazenamento local[\s\S]*menu suspenso[\s\S]*colando-a nesta caixa/);
+          await loadDialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+          await loadDialog.waitFor({ state: 'hidden' });
+
+          const maximiseOutput = page.locator('#maximise-output');
+          await maximiseOutput.click();
+          await page.waitForFunction(() =>
+            document.querySelector('#maximise-output')?.getAttribute('aria-label') === 'Restaurar painel de sa\u00edda',
+          );
+          await maximiseOutput.click();
+          await page.waitForFunction(() =>
+            document.querySelector('#maximise-output')?.getAttribute('aria-label') === 'Maximizar painel de sa\u00edda',
+          );
+        }
         if (tool.name === 'cyberchef' || tool.name === 'omnitools-image-editor') {
           const title = header.locator('.vk-subapp-current-tool');
           await title.waitFor({ state: 'visible' });

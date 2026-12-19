@@ -33,13 +33,26 @@ function flattenStrings(node: unknown, prefix = '', out = new Map<string, string
 
 const normalize = (value: string) => value.trim().replace(/\s+/g, ' ');
 const normalizeLocaleValue = (value: string) => normalize(value).toLocaleLowerCase('en-US');
-const UNTRANSLATED_BRANDS = new Set(['Base64', 'CyberChef', 'JSON', 'PDF', 'UUID']);
+const UNTRANSLATED_BRANDS = new Set(['Base64', 'CyberChef', 'JSON', 'PDF', 'UUID'].map(normalizeLocaleValue));
+const isUntranslatedCatalogValue = (english: string, translated: string) =>
+  normalizeLocaleValue(english) === normalizeLocaleValue(translated)
+  && !UNTRANSLATED_BRANDS.has(normalizeLocaleValue(translated));
 // Technical names and standards that legitimately use the same spelling in both locales.
 const ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES = new Set([
   'api',
   'base64',
   'csv',
   'docker',
+  '192.168.1.0/24, 10.0.0.1, 2001:db8::1...',
+  'broadcast',
+  'global',
+  'hexadecimal',
+  'link-local',
+  'loopback',
+  'multicast',
+  'nat64 (64:ff9b::/96)',
+  'octal',
+  'total',
   'github',
   'html',
   'http',
@@ -67,6 +80,9 @@ const ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES = new Set([
   'uuid',
   'xml',
 ]);
+const isUntranslatedToolLocaleValue = (english: string, translated: string) =>
+  normalizeLocaleValue(english) === normalizeLocaleValue(translated)
+  && !ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES.has(normalizeLocaleValue(translated));
 const SUBAPP_PREFIXES = new Set(['/pdf/', '/cyberchef/', '/omni/', '/whisper/']);
 const enMessages = parse(read('en')) as Record<string, unknown>;
 const ptMessages = parse(read('pt')) as Record<string, unknown>;
@@ -102,6 +118,15 @@ const LANGUAGE_SPECIFIC_KEYS = /^vkParts.action.addFileKind./;
 const keysOf = (name: string) => new Set(flatten(parse(read(name))).filter((k) => !LANGUAGE_SPECIFIC_KEYS.test(k)));
 
 describe('locale parity (en <-> pt)', () => {
+  it('detects case-only tool locale copies and permits explicit unchanged terms', () => {
+    expect(isUntranslatedToolLocaleValue('Mount filesystem as read-only.', ' mount FILESYSTEM as read-only.')).toBe(true);
+    expect(isUntranslatedToolLocaleValue('Hexadecimal', ' HEXADECIMAL ')).toBe(false);
+  });
+  it('detects case-only catalog copies while allowing unchanged technical brands', () => {
+    expect(isUntranslatedCatalogValue('Prepare a tool', ' prepare   A TOOL ')).toBe(true);
+    expect(isUntranslatedCatalogValue('CyberChef', 'cyberchef')).toBe(false);
+  });
+
   const enKeys = keysOf('en');
   const ptKeys = keysOf('pt');
 
@@ -134,10 +159,10 @@ describe('locale parity (en <-> pt)', () => {
 
       const englishCatalogTitle = typeof englishTitle === 'string' ? englishTitle : fallback.name;
       const englishCatalogDescription = typeof englishDescription === 'string' ? englishDescription : fallback.description;
-      if (typeof title === 'string' && normalize(title) === normalize(englishCatalogTitle) && !UNTRANSLATED_BRANDS.has(normalize(title))) {
+      if (typeof title === 'string' && isUntranslatedCatalogValue(englishCatalogTitle, title)) {
         untranslated.push(`${catalogPath} title: ${title}`);
       }
-      if (typeof description === 'string' && typeof englishCatalogDescription === 'string' && normalize(description) === normalize(englishCatalogDescription) && !UNTRANSLATED_BRANDS.has(normalize(description))) {
+      if (typeof description === 'string' && typeof englishCatalogDescription === 'string' && isUntranslatedCatalogValue(englishCatalogDescription, description)) {
         untranslated.push(`${catalogPath} description: ${description}`);
       }
     };
@@ -153,7 +178,7 @@ describe('locale parity (en <-> pt)', () => {
         incomplete.push(`category: ${rawCategory}`);
       }
       const englishCategoryValue = typeof englishCategory === 'string' ? englishCategory : rawCategory;
-      if (typeof translatedCategory === 'string' && normalize(translatedCategory) === normalize(englishCategoryValue) && !UNTRANSLATED_BRANDS.has(normalize(translatedCategory))) {
+      if (typeof translatedCategory === 'string' && isUntranslatedCatalogValue(englishCategoryValue, translatedCategory)) {
         untranslated.push(`category ${rawCategory}: ${translatedCategory}`);
       }
     };
@@ -201,10 +226,7 @@ describe('locale parity (en <-> pt)', () => {
         const translated = ptStrings.get(key);
         if (translated === undefined || !translated.trim()) {
           missing.push(`${ptPath}:${key}`);
-        } else if (
-          normalizeLocaleValue(english) === normalizeLocaleValue(translated)
-          && !ALLOWED_IDENTICAL_TOOL_LOCALE_VALUES.has(normalizeLocaleValue(translated))
-        ) {
+        } else if (isUntranslatedToolLocaleValue(english, translated)) {
           untranslated.push(`${ptPath}:${key}: ${translated}`);
         }
       }
