@@ -231,15 +231,15 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   const agePage = await openOffline(ageHtml);
   await agePage.waitForFunction(() => typeof (window as Window & { generateX25519Identity?: () => unknown }).generateX25519Identity === 'function');
   await agePage.getByRole('button').filter({ hasText: /generate keys|gerar chaves/i }).click();
-  const keyFields = agePage.locator('textarea:visible');
-  await expect(keyFields.nth(1)).toHaveValue(/age1/);
-  const recipient = await keyFields.nth(1).inputValue();
+  const keyFields = agePage.locator('[data-test-id="area-content"]:visible');
+  await expect(keyFields.nth(1)).toContainText(/age1/);
+  const recipient = (await keyFields.nth(1).textContent())?.trim() ?? '';
   await agePage.getByRole('tab').filter({ hasText: /encrypt|criptografar/i }).first().click();
   const encryptFields = agePage.locator('textarea:visible');
   await encryptFields.nth(0).fill(recipient);
   await encryptFields.nth(1).fill('Virki single-file runs age/WASM offline.');
   await agePage.getByRole('button').filter({ hasText: /encrypt|criptografar/i }).click();
-  await expect(agePage.locator('textarea:visible').last()).toHaveValue(/age-encryption\.org/);
+  await expect(agePage.locator('[data-test-id="area-content"]:visible').last()).toContainText(/age-encryption\.org/);
 
   const imagePage = await openOfflineFileTool(imageHtml);
   const imagePath = await runFileTool(imagePage, { name: 'offline-noise.png', mimeType: 'image/png', buffer: await noisyPng() }, 'offline-compressed.png');
