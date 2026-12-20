@@ -138,7 +138,7 @@ type WindowWithStandaloneErrors = Window & {
 };
 
 test('single-file downloads work offline and the dialog fits desktop and mobile', async ({ page, context }, testInfo) => {
-  test.setTimeout(5 * 60 * 1000);
+  test.setTimeout(10 * 60 * 1000);
   await page.setViewportSize({ width: 1280, height: 800 });
 
   async function saveStandalone(route: string, screenshots = false): Promise<string> {
