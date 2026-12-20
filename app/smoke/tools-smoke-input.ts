@@ -9,7 +9,7 @@ const OPENSSH_SAMPLE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lk
 export function smokeNumericSample(path: string, index: number): number {
   const route = path.toLowerCase();
   if (/bmi-calculator/.test(route)) return index === 0 ? 80 : 2;
-  if (/number-generator|\/number\/generate/.test(route) && index === 0) return 10;
+  if (/number-generator|\/number\/generate/.test(route)) return index === 0 ? 10 : index === 1 ? 2 : 3;
   if (/ping/.test(route)) return 1;
   if (/csr-generator/.test(route)) return 2048;
   if (/which-day/.test(route)) return [15, 1, 2024, 2024][index] ?? 2024;
