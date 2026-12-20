@@ -18,6 +18,7 @@ import {
 } from './tools-smoke-download';
 import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
+import { parseToolSmokeShard, selectToolSmokeShard, smokeToolCheckTimeoutMs } from './tools-smoke-scheduling';
 import {
   hasChangedPeerValue,
   hasSmokeOutput,
@@ -65,7 +66,6 @@ const sameOrigin = base.origin;
 const sourceTools = resolve(appRoot, 'src/tools');
 const publicDir = resolve(appRoot, 'public');
 const observationWindowMs = 10_000;
-const toolCheckTimeoutMs = 60_000;
 const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
 
 function normalizedUrl(value: string): string {
@@ -690,7 +690,7 @@ async function checkTool(browser: Browser, route: CatalogRoute, index: number, o
     const blockedWrites = new Set<string>();
     await makeReadOnly(context, blockedWrites);
     const page = await context.newPage();
-    return await withDeadline(inspectTool(page, route, index, blockedWrites), toolCheckTimeoutMs, () => {
+    return await withDeadline(inspectTool(page, route, index, blockedWrites), smokeToolCheckTimeoutMs, () => {
       contextClose ??= Promise.resolve().then(() => context.close());
     });
   } finally {
@@ -705,19 +705,28 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
   let discoveryError: string | undefined;
   let discoveryWarning: string | undefined;
   let catalogSource: CatalogDiscovery['source'] | 'unavailable' = 'live';
+  let catalogTotal = 0;
+  let shardIndex = 0;
+  let shardCount = 1;
 
   try {
     const discovery = await discoverCatalog(browser);
-    const routes = discovery.routes;
+    const allRoutes = discovery.routes;
     catalogSource = discovery.source;
     discoveryWarning = discovery.warning;
-    if (routes.length === 0) throw new Error('The catalog returned no tool routes.');
+    catalogTotal = allRoutes.length;
+    const shard = parseToolSmokeShard(process.env.TOOL_SMOKE_SHARD_INDEX, process.env.TOOL_SMOKE_SHARD_COUNT);
+    shardIndex = shard.index;
+    shardCount = shard.count;
+    const routes = selectToolSmokeShard(allRoutes, shardIndex, shardCount);
+    if (allRoutes.length === 0) throw new Error('The catalog returned no tool routes.');
+    if (routes.length === 0) throw new Error(`Smoke shard ${shardIndex + 1}/${shardCount} received no catalog routes.`);
     let next = 0;
     let stopScheduling = false;
     const worker = async () => {
       while (!stopScheduling && next < routes.length) {
-        const index = next++;
-        const route = routes[index];
+        const assignment = routes[next++];
+        const { route, globalIndex: index } = assignment;
         let result: ToolResult;
         try {
           result = await checkTool(browser, route, index, () => {
@@ -738,13 +747,13 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
         results.push(result);
         const passing = results.filter((item) => item.status === 'passed').length;
         const failing = results.filter((item) => item.status === 'failed').length;
-        console.log(`[tools-smoke] tested=${results.length}/${routes.length} passing=${passing} failing=${failing} last=${result.path}:${result.status}`);
+        console.log(`[tools-smoke] shard=${shardIndex + 1}/${shardCount} tested=${results.length}/${routes.length} catalog=${catalogTotal} passing=${passing} failing=${failing} last=${result.path}:${result.status}`);
       }
     };
     await Promise.all(Array.from({ length: Math.min(4, routes.length) }, worker));
     if (stopScheduling) {
       const completedRoutes = new Set(results.map((result) => result.path));
-      for (const route of routes) {
+      for (const { route } of routes) {
         if (completedRoutes.has(route.path)) continue;
         const error = 'Not tested because the smoke runner could not confirm the prior browser context had closed.';
         results.push({
@@ -775,6 +784,9 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
     baseUrl,
     catalogSource,
     discoveryWarning,
+    catalogTotal,
+    shardIndex,
+    shardCount,
     startedAt,
     finishedAt: new Date().toISOString(),
     tested: results.length,

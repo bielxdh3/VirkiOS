@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 export default defineConfig({
   testDir: './smoke',
   testMatch: '**/*.pw.ts',
-  timeout: 90 * 60 * 1000,
+  timeout: process.env.SMOKE_TARGET === 'production' ? 90 * 60 * 1000 : 15 * 60 * 1000,
   expect: { timeout: 10_000 },
   forbidOnly: true,
   fullyParallel: false,

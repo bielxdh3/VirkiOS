@@ -115,7 +115,7 @@ jobs:
   tool-smoke:
     name: Smoke every catalog tool
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: ${{ inputs.smoke_target == 'production' && 120 || 20 }}
     defaults:
       run:
         working-directory: .
@@ -139,6 +139,10 @@ jobs:
 
       - name: Run catalog smoke suite in Playwright container
         run: |
+          shard_count=8
+          if [ "$SMOKE_TARGET" = "production" ]; then
+            shard_count=1
+          fi
           docker_args=(--rm --init --shm-size=1g)
           if [ "$SMOKE_TARGET" = "compose" ]; then
             docker_args+=(--network "${COMPOSE_PROJECT_NAME}_default")
@@ -147,9 +151,38 @@ jobs:
             --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
             --workdir /work \
             --env BASE_URL="$BASE_URL" \
+            --env SMOKE_TARGET="$SMOKE_TARGET" \
+            --env TOOL_SMOKE_SHARD_COUNT="$shard_count" \
+            --env TOOL_SMOKE_OUTPUT_DIR=test-results/tools-smoke \
             --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
             mcr.microsoft.com/playwright:v1.62.0-noble \
-            bash -lc 'apt-get update && apt-get install -y --no-install-recommends ffmpeg && corepack enable && corepack prepare pnpm@12.6.0 --activate && pnpm install --frozen-lockfile && pnpm test:tools-smoke'
+            bash -lc '
+              set -euo pipefail
+              apt-get update
+              apt-get install -y --no-install-recommends ffmpeg
+              corepack enable
+              corepack prepare pnpm@12.6.0 --activate
+              pnpm install --frozen-lockfile
+
+              shard_count="${TOOL_SMOKE_SHARD_COUNT:-8}"
+              pids=()
+              for ((shard = 0; shard < shard_count; shard += 1)); do
+                shard_dir="test-results/tools-smoke/shard-${shard}"
+                mkdir -p "$shard_dir"
+                TOOL_SMOKE_SHARD_INDEX="$shard" \
+                TOOL_SMOKE_SHARD_COUNT="$shard_count" \
+                TOOL_SMOKE_OUTPUT_DIR="$shard_dir" \
+                  pnpm test:tools-smoke > "$shard_dir/runner.log" 2>&1 &
+                pids+=("$!")
+              done
+
+              status=0
+              for pid in "${pids[@]}"; do
+                if ! wait "$pid"; then status=1; fi
+              done
+              if ! node smoke/merge-tools-smoke-reports.mjs "$shard_count"; then status=1; fi
+              exit "$status"
+            '
 
       - name: Upload smoke report and failure screenshots
         if: always()

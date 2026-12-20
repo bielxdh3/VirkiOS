@@ -28,6 +28,8 @@ gh workflow run ci.yml --ref test/smoke-all-tools -f smoke_target=production
 
 The production mode skips Compose and runs the Playwright container on the hosted runner's outbound network. The browser context blocks all non-GET/HEAD requests, uses a fresh context per tool, and runs at most four tool pages concurrently. It does not require credentials or perform production writes. The default `compose` target remains the pull request CI path.
 
+Pull request Compose smoke runs eight catalog shards in parallel. Each tool check has a 20-second deadline, each shard writes its own JSON and Markdown report, and CI merges those reports into `test-results/tools-smoke/tool-smoke.json` and `tool-smoke.md`. The manual production target uses one shard with at most four concurrent tool pages to keep read-only production traffic bounded.
+
 If the target homepage returns HTTP 403, the suite derives routes from the checked-in tool and sub-app catalogs and tests those URLs directly. The report records which catalog source it used.
 
 The Markdown report includes a row for each tested tool with its path, kind, status, error, and failure screenshot path, plus summary counts and separate failure and skipped-check lists.
