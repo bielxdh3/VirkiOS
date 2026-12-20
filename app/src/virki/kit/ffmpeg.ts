@@ -4,6 +4,7 @@ import { FFmpeg } from '@ffmpeg/ffmpeg';
 import classWorkerURL from '@ffmpeg/ffmpeg/worker?worker&url';
 import { workerAssetURL } from './ffmpeg-assets';
 import { isStandalone, standaloneAssetURL } from '../download/standalone';
+import standaloneClassWorkerURL from './ffmpeg-classic-worker.js?worker&url';
 // Shipped with the app, never a CDN (same files as tools/gif-to-mp4).
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
@@ -90,7 +91,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
     try {
       core = workerAssetURL(standalone ? standaloneAssetURL(classicCoreURL) : coreURL);
       wasm = workerAssetURL(standalone ? standaloneAssetURL(classicWasmURL) : wasmURL);
-      worker = workerAssetURL(standalone ? standaloneAssetURL(classWorkerURL) : classWorkerURL);
+      worker = workerAssetURL(standalone ? standaloneAssetURL(standaloneClassWorkerURL) : classWorkerURL);
     }
     catch (error) {
       core?.release();

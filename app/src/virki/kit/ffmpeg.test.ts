@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Runner from './ffmpeg';
+import classicWorkerSource from './ffmpeg-classic-worker.js?raw';
 import en from '../../../locales/en.yml';
 import pt from '../../../locales/pt.yml';
 
@@ -77,6 +78,7 @@ vi.mock('@ffmpeg/core?url', () => ({ default: '/assets/ffmpeg-core.js' }));
 vi.mock('@ffmpeg/core/wasm?url', () => ({ default: '/assets/ffmpeg-core.wasm' }));
 vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-core-umd.js' }));
 vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-core-umd.wasm' }));
+vi.mock('./ffmpeg-classic-worker.js?worker&url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-worker-classic.js' }));
 
 let kit: typeof Runner;
 
@@ -269,6 +271,9 @@ describe('ffmpeg runner: the engine does not load', () => {
       expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript']);
       expect(await blobs[0].text()).toBe('umd-core');
       expect(await blobs[1].text()).toBe('umd-wasm');
+      expect(classicWorkerSource).toContain('importScripts(coreURL)');
+      expect(classicWorkerSource).toContain('wasmURL: resolvedWasmURL');
+      expect(classicWorkerSource).not.toMatch(/\bimport\s*\(/);
       expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3']);
     }
     finally {
