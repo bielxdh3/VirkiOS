@@ -1,11 +1,23 @@
-import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const mergeScript = resolve(process.cwd(), 'smoke', 'merge-tools-smoke-reports.mjs');
+const getBuiltinModule = Reflect.get(process, 'getBuiltinModule') as ((name: string) => unknown) | undefined;
+const nativeChildProcess = getBuiltinModule?.call(process, 'node:child_process');
+const nativeSpawnSync = Reflect.get(nativeChildProcess ?? {}, 'spawnSync') as
+  | ((command: string, args: string[], options: { encoding: 'utf8' }) => {
+    error?: Error;
+    status: number | null;
+    stderr: string;
+    stdout: string;
+  })
+  | undefined;
 
 describe('smoke report aggregation across rerun attempts', () => {
   it('keeps seven successful prior shards and selects the retried shard report', () => {
+    expect(nativeSpawnSync, 'native Node spawnSync should be available').toBeTypeOf('function');
+    if (!nativeSpawnSync) return;
+
     const source = `
       import { spawnSync } from 'node:child_process';
       import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -52,7 +64,7 @@ describe('smoke report aggregation across rerun attempts', () => {
       }
     `;
 
-    const result = spawnSync(process.execPath, ['--input-type=module', '-e', source], { encoding: 'utf8' });
+    const result = nativeSpawnSync(process.execPath, ['--input-type=module', '-e', source], { encoding: 'utf8' });
 
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr).toBe(0);
