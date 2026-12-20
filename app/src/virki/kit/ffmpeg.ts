@@ -80,7 +80,7 @@ function discard(engine: Engine) {
 function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const core = workerAssetURL(coreURL);
-    let wasm: WorkerAssetURL;
+    let wasm: ReturnType<typeof workerAssetURL>;
     try {
       wasm = workerAssetURL(wasmURL);
     }
