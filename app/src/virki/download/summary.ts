@@ -14,7 +14,7 @@ export interface DownloadManifest {
 
 export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
 
-export const MAX_FILE_BYTES = 160 * 1024 * 1024;
+export const MAX_FILE_BYTES = 128 * 1024 * 1024;
 
 export interface ToolRef {
   path: string;

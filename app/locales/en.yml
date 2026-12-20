@@ -97,7 +97,7 @@ virkiDownload:
     internet: "This tool needs an internet connection."
   size:
     warning: "This file may take a while to download and open."
-    tooLarge: "The file exceeds the 160 MB limit."
+    tooLarge: "The file exceeds the 128 MB limit."
     zipEstimate: "Estimate before compression; the limit applies to the final ZIP."
 home:
   discovery:
