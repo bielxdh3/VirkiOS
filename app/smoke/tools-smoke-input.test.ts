@@ -116,6 +116,10 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/list-duplicates', 'List', 'text', 0)).toBe('virki\nvirki\nsmoke');
     expect(smokeInputValue('/repeat-text', 'Text to repeat', 'text', 0)).toBe('Virki\nsmoke');
     expect(smokeInputValue('/repeat-text', 'Separator', 'text', 1)).toBe('\\n');
+    expect(smokeNumericSample('/number-generator', 0)).toBe(10);
+    expect(smokeNumericSample('/number-generator', 1)).toBe(2);
+    expect(smokeNumericSample('/number-generator', 2)).toBe(3);
+    expect(smokeInputValue('/number-generator', 'Separator')).toBe('\\n');
   });
 
   it('uses valid CSR fields and a real calendar range', () => {
