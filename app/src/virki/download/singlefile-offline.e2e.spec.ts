@@ -239,7 +239,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     const keyFields = agePage.locator('[data-test-id="area-content"]:visible');
     await expect(keyFields.nth(1)).toContainText(/age1/);
     const recipient = (await keyFields.nth(1).textContent())?.trim() ?? '';
-    await agePage.getByRole('tab').filter({ hasText: /encrypt|criptografar/i }).first().click();
+    await agePage.locator('.n-tabs-tab[data-name="encrypt"]').click();
     const encryptFields = agePage.locator('textarea:visible');
     await encryptFields.nth(0).fill(recipient);
     await encryptFields.nth(1).fill('Virki single-file runs age/WASM offline.');
