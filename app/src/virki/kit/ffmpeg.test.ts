@@ -73,7 +73,6 @@ const fake = vi.hoisted(() => {
 });
 
 vi.mock('@ffmpeg/ffmpeg', () => ({ FFmpeg: fake.FakeFFmpeg }));
-vi.mock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
 vi.mock('@ffmpeg/core?url', () => ({ default: '/assets/ffmpeg-core.js' }));
 vi.mock('@ffmpeg/core/wasm?url', () => ({ default: '/assets/ffmpeg-core.wasm' }));
 vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url', () => ({ default: 'data:text/javascript;base64,dW1kLWNvcmU=' }));
@@ -87,6 +86,7 @@ beforeEach(async () => {
   fake.behaviour.load = async () => true;
   fake.behaviour.exec = async () => 0;
   fake.workerURL = '/assets/worker.js';
+  vi.doMock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
   kit = await import('./ffmpeg');
 });
 
@@ -248,6 +248,7 @@ describe('ffmpeg runner: the engine does not load', () => {
     try {
       fake.workerURL = 'data:text/javascript;base64,d29ya2Vy';
       vi.resetModules();
+      vi.doMock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
       kit = await import('./ffmpeg');
       await expect(convert()).resolves.toBe('done');
 
