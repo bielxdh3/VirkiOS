@@ -140,7 +140,7 @@ jobs:
       - name: Run catalog smoke suite in Playwright container
         run: |
           shard_count=8
-          worker_count=4
+          worker_count=2
           if [ "$SMOKE_TARGET" = "production" ]; then
             shard_count=1
             worker_count=4

@@ -36,6 +36,7 @@ describe('catalog smoke scheduling', () => {
     expect(() => parseToolSmokeShard('8', '8')).toThrow('between 0 and 7');
     expect(() => parseToolSmokeShard('0', '0')).toThrow('positive integer');
     expect(parseToolSmokeWorkers('1')).toBe(1);
+    expect(parseToolSmokeWorkers('2')).toBe(2);
     expect(parseToolSmokeWorkers('4')).toBe(4);
     expect(() => parseToolSmokeWorkers('5')).toThrow('from 1 to 4');
   });
