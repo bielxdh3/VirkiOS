@@ -335,6 +335,21 @@ describe('packTool', () => {
     }
   });
 
+  it('preserves import.meta.url fallback assignments in packed modules', async () => {
+    const original = code['assets/wasm-tool.js'];
+    code['assets/wasm-tool.js'] = 'if(import.meta.url===undefined&&(import.meta.url="https://localhost"))throw new Error("unreachable");export const moduleUrl=import.meta.url;';
+    installFetch();
+    try {
+      const html = await textOf(await packTool('/wasm', vi.fn()));
+      const module = await import(importMapOf(html)['vk:wasm-tool.js']);
+
+      expect(module.moduleUrl).toBe('file:///virki-standalone/assets/wasm-tool.js');
+    }
+    finally {
+      code['assets/wasm-tool.js'] = original;
+    }
+  });
+
   it('serves an embedded JSON runtime asset without making a file URL request', async () => {
     code['assets/json-tool.js'] = 'fetch(new URL("config.json", import.meta.url));';
     installFetch();
