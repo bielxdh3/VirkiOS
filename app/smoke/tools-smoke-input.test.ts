@@ -16,7 +16,7 @@ describe('tool smoke action detection', () => {
 
   it('recognizes the operation verbs exposed by the catalog', () => {
     const labels = [
-      'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video',
+      'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video', 'Refresh roll',
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
       'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
@@ -27,6 +27,7 @@ describe('tool smoke action detection', () => {
     }
     expect(isSmokeActionName('Remove file')).toBe(false);
     expect(isSmokeActionName('Remove specks')).toBe(false);
+    expect(isSmokeActionName('Copy roll result')).toBe(false);
     expect(isSmokeActionName('Back')).toBe(false);
   });
 
@@ -190,5 +191,9 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/xslt-tester', 'XSLT')).toContain('<xsl:stylesheet');
     expect(smokeInputValue('/xslt-tester', 'XML')).toContain('<root><name>Virki smoke test 123</name></root>');
     expect(smokeInputValue('/dns-query', 'Domain name')).toBe('example.com');
+  });
+
+  it('uses valid dice notation instead of generic text', () => {
+    expect(smokeInputValue('/dice-roller', 'Dice Roll Notations')).toBe('3d6');
   });
 });
