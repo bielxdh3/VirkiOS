@@ -3,6 +3,12 @@ export const smokeToolFunctionalOutputTimeoutMs = 10_000;
 export const smokeToolObservationWindowMs = 5_000;
 export const smokeFailureScreenshotTimeoutMs = 2_000;
 
+export async function settleSmokeWorkers(
+  workers: readonly (() => Promise<void>)[],
+): Promise<PromiseSettledResult<void>[]> {
+  return Promise.allSettled(workers.map((worker) => Promise.resolve().then(worker)));
+}
+
 export type ToolSmokeShardAssignment<T> = {
   route: T;
   globalIndex: number;

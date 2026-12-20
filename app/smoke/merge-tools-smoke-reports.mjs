@@ -28,6 +28,14 @@ for (let shardIndex = 0; shardIndex < shardCount; shardIndex += 1) {
   }
 }
 
+for (const shardReport of shardReports) {
+  const workerErrors = shardReport.workerErrors;
+  if (!Array.isArray(workerErrors)) continue;
+  for (const error of workerErrors) {
+    aggregationErrors.push(`Smoke shard ${Number(shardReport.shardIndex) + 1} worker failed: ${String(error)}`);
+  }
+}
+
 const baseUrl = shardReports[0]?.baseUrl || process.env.BASE_URL || '';
 const catalogSource = shardReports[0]?.catalogSource || 'unavailable';
 const catalogTotal = shardReports[0]?.catalogTotal || 0;

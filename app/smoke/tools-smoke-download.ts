@@ -2,8 +2,13 @@ import type { Download, Page } from '@playwright/test';
 
 export const smokeContextCloseTimeoutMs = 30_000;
 
-export function waitForDownload(page: Pick<Page, 'waitForEvent'>): Promise<Download | undefined> {
-  return page.waitForEvent('download', { timeout: 10_000 }).catch(() => undefined);
+export async function waitForDownload(page: Pick<Page, 'waitForEvent'>): Promise<Download | undefined> {
+  try {
+    const download = await page.waitForEvent('download', { timeout: 10_000 });
+    return await download.failure() === null ? download : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function firstSuccessfulDownload(downloads: readonly Promise<Download | undefined>[]): Promise<Download | undefined> {

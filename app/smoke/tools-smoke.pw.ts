@@ -37,10 +37,12 @@ import {
   smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
+  settleSmokeWorkers,
 } from './tools-smoke-scheduling';
 import {
   hasChangedPeerValue,
   hasSmokeOutput,
+  serializeSmokeOutputSnapshot,
   smokeOutputControls,
   smokeOutputCopyButtonSelector,
   smokeOutputGroupSelector,
@@ -273,7 +275,7 @@ function isCloudflareInsightsUrl(value: string): boolean {
 }
 
 async function outputSnapshot(page: Page, includeVisibleText = true): Promise<string> {
-  return page.locator('.tool-content, main').first().evaluate((root, { includeText, groupSelector, copyButtonSelector }) => {
+  const snapshot = await page.locator('.tool-content, main').first().evaluate((root, { groupSelector, copyButtonSelector }) => {
     const visibleOutputText = root.cloneNode(true) as HTMLElement;
     visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
     const selectors = [
@@ -321,13 +323,12 @@ async function outputSnapshot(page: Page, includeVisibleText = true): Promise<st
       .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
       .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
       .filter(Boolean);
-    const outputValues = [...values, ...copyableValues];
-    return includeText ? JSON.stringify({ text: visibleOutputText.innerText.trim(), values: outputValues }) : JSON.stringify(outputValues);
+    return { text: visibleOutputText.innerText.trim(), values: [...values, ...copyableValues] };
   }, {
-    includeText: includeVisibleText,
     groupSelector: smokeOutputGroupSelector,
     copyButtonSelector: smokeOutputCopyButtonSelector,
   });
+  return serializeSmokeOutputSnapshot(snapshot.text, snapshot.values, includeVisibleText);
 }
 
 async function firstActionButton(root: ReturnType<Page['locator']>) {
@@ -368,8 +369,8 @@ async function waitForOutputChange(page: Page, before: string, timeout = 4_000, 
         .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
         .filter(Boolean);
       const outputValues = [...values, ...copyableValues];
-      const text = visibleOutputText.innerText.trim();
-      const snapshot = includeText ? JSON.stringify({ text, values: outputValues }) : JSON.stringify(outputValues);
+      const text = includeText ? visibleOutputText.innerText.trim() : '';
+      const snapshot = JSON.stringify({ text, values: outputValues });
       return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0);
     }, {
       initial: before,
@@ -487,7 +488,9 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
-  const before = await outputSnapshot(page);
+  const requireIdentifiedOutput = kind === 'calculator';
+  const includeVisibleText = !requireIdentifiedOutput;
+  const before = await outputSnapshot(page, includeVisibleText);
   let changedUnitOutput = false;
 
   try {
@@ -580,16 +583,17 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
     }
 
-    const outputChanged = waitForOutputChange(page, before, smokeToolFunctionalOutputTimeoutMs, kind !== 'calculator');
+    const actionAfterInput = await firstActionButton(root);
+    const outputChanged = waitForOutputChange(page, before, smokeToolFunctionalOutputTimeoutMs, includeVisibleText);
     let download: Promise<Download | undefined> | undefined;
-    if (action) {
+    if (actionAfterInput) {
       download = waitForDownload(page);
-      await clickSmokeAction(page, action);
+      await clickSmokeAction(page, actionAfterInput);
     }
     const result = await firstToolActionResult(download ?? Promise.resolve(undefined), outputChanged);
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
-    if (result.download || result.outputChanged || changedUnitOutput || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
+    if (result.download || result.outputChanged || changedUnitOutput || hasSmokeOutput(before, await outputSnapshot(page, includeVisibleText), requireIdentifiedOutput)) {
       return { kind, status: 'passed' };
     }
     if (kind === 'interactive') {
@@ -745,6 +749,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
   const results: ToolResult[] = [];
   let discoveryError: string | undefined;
   let discoveryWarning: string | undefined;
+  let workerErrors: string[] = [];
   let catalogSource: CatalogDiscovery['source'] | 'unavailable' = 'live';
   let catalogTotal = 0;
   let shardIndex = 0;
@@ -816,7 +821,12 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
         }),
       );
     };
-    await Promise.all(Array.from({ length: Math.min(workerCount, routes.length) }, worker));
+    const workerResults = await settleSmokeWorkers(Array.from({ length: Math.min(workerCount, routes.length) }, () => worker));
+    workerErrors = workerResults.flatMap((result) => {
+      if (result.status === 'fulfilled') return [];
+      return [result.reason instanceof Error ? result.reason.message : String(result.reason)];
+    });
+    if (workerErrors.length) stopScheduling = true;
     if (stopScheduling) {
       const completedRoutes = new Set(results.map((result) => result.path));
       for (const { route } of routes) {
@@ -861,6 +871,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
     failing: results.filter((result) => result.status === 'failed').length,
     functionalSkipped: results.filter((result) => result.functional.status === 'skipped').length,
     discoveryError,
+    workerErrors,
     results,
   };
   const jsonPath = resolve(outputDir, 'tool-smoke.json');
@@ -870,6 +881,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
   await testInfo.attach('tool-smoke.json', { path: jsonPath, contentType: 'application/json' });
   await testInfo.attach('tool-smoke.md', { path: markdownPath, contentType: 'text/markdown' });
 
+  expect(workerErrors, 'Every smoke worker should finish and close its browser context').toEqual([]);
   const failures = results.filter((result) => result.status === 'failed');
   expect(failures.map(({ path, error }) => `${path}: ${error}`), 'Every visible catalog tool should pass its route and functional smoke checks').toEqual([]);
 });

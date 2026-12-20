@@ -28,6 +28,7 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/swap-csv-columns/.test(route) && /column name/.test(field)) return index === 0 ? 'name' : 'count';
   if (/date-duration-calculator|duration-calculator/.test(route)) return '1h 30m\n-15s';
   if (/dns-queries/.test(route) && /name/.test(field)) return 'example.com';
+  if (/dice-roller/.test(route)) return '3d6';
   if (/docker-pangolin-labels/.test(route)) {
     return 'services:\n  app:\n    image: nginx:alpine\n    labels:\n      - traefik.enable=true';
   }
