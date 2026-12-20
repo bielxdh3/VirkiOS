@@ -271,7 +271,7 @@ describe('packTool', () => {
     const workerKey = 'file:///virki-standalone/assets/ffmpeg-worker.js';
     const coreKey = 'file:///virki-standalone/assets/ffmpeg-core-test.js';
     const wasmKey = 'file:///virki-standalone/assets/ffmpeg-core-test.wasm';
-    const { window } = runAssetBootstrap(html);
+    const { blobs, window } = runAssetBootstrap(html);
     const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
     const workerUrl = assets[workerKey];
     const workerSource = decodeModule(workerUrl);
@@ -279,8 +279,11 @@ describe('packTool', () => {
     expect(html).not.toContain('unpkg.com/@ffmpeg/core');
     expect(workerSource).not.toContain('unpkg.com/@ffmpeg/core');
     expect(workerSource).not.toMatch(/https?:\/\/[^\s`"']*(?:ffmpeg-core|@ffmpeg\/core)/i);
-    expect(assets[coreKey]).toMatch(/^data:text\/javascript;base64,/);
-    expect(assets[wasmKey]).toMatch(/^data:application\/wasm;base64,/);
+    expect(assets[coreKey]).toMatch(/^blob:asset-/);
+    expect(assets[wasmKey]).toMatch(/^blob:asset-/);
+    expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm']);
+    expect(await blobs[0].text()).toBe(code['assets/ffmpeg-core-test.js']);
+    expect([...new Uint8Array(await blobs[1].arrayBuffer())]).toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
     expect(workerSource).toContain(assets[coreKey]);
   });
 

@@ -79,20 +79,30 @@ function discard(engine: Engine) {
  */
 function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    const core = workerAssetURL(coreURL);
-    let wasm: ReturnType<typeof workerAssetURL>;
+    let core: ReturnType<typeof workerAssetURL> | undefined;
+    let wasm: ReturnType<typeof workerAssetURL> | undefined;
+    let worker: ReturnType<typeof workerAssetURL> | undefined;
     try {
+      core = workerAssetURL(coreURL);
       wasm = workerAssetURL(wasmURL);
+      worker = workerAssetURL(classWorkerURL);
     }
     catch (error) {
-      core.release();
+      core?.release();
+      wasm?.release();
+      worker?.release();
       reject(new MediaEngineError(errorText(error)));
+      return;
+    }
+    if (!core || !wasm || !worker) {
+      reject(new MediaEngineError('FFmpeg worker assets were not prepared'));
       return;
     }
     let settled = false;
     const release = () => {
       core.release();
       wasm.release();
+      worker.release();
     };
     const finish = (callback: (value: unknown) => void, value: unknown) => {
       if (settled) {
@@ -117,7 +127,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       };
     }
     try {
-      ffmpeg.load({ coreURL: core.url, wasmURL: wasm.url, classWorkerURL }).then((value) => finish(resolve, value), fail);
+      ffmpeg.load({ coreURL: core.url, wasmURL: wasm.url, classWorkerURL: worker.url }).then((value) => finish(resolve, value), fail);
     }
     catch (error) {
       fail(error);
