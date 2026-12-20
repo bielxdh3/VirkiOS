@@ -115,7 +115,7 @@ interface StandaloneStartupError {
   column: number;
 }
 
-type WindowWithStandaloneErrors = Window & { __virkiStandaloneErrors?: StandaloneStartupError[] };
+type WindowWithStandaloneErrors = Window & { __virkiStandaloneErrors?: StandaloneStartupError[]; __virkiCopiedDetails?: string };
 
 test('single-file downloads work offline and the dialog fits desktop and mobile', async ({ page, context }, testInfo) => {
   test.setTimeout(30 * 60 * 1000);
@@ -164,6 +164,10 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
           column: event.colno,
         });
       });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (text: string) => { (window as WindowWithStandaloneErrors).__virkiCopiedDetails = text; } },
+      });
     });
     offline.on('request', (request) => {
       if (/^https?:/i.test(request.url())) {
@@ -191,7 +195,20 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     await offline.locator('[data-test="file-input"]').setInputFiles(file);
     await expect(offline.locator('[data-test="run"]')).toBeEnabled();
     await offline.locator('[data-test="run"]').click();
-    await expect(offline.locator('[data-test="download-one"]')).toBeVisible({ timeout });
+    try {
+      await expect(offline.locator('[data-test="download-one"]')).toBeVisible({ timeout });
+    }
+    catch (error) {
+      const copyDetails = offline.locator('[data-test="copy-details"]');
+      if (await copyDetails.isVisible()) {
+        await copyDetails.click();
+        const details = await offline.evaluate(() => (window as WindowWithStandaloneErrors).__virkiCopiedDetails);
+        if (details) {
+          throw new Error(`${error instanceof Error ? error.message : String(error)}\nTechnical details: ${details.slice(0, 2000)}`);
+        }
+      }
+      throw error;
+    }
     const [download] = await Promise.all([
       offline.waitForEvent('download'),
       offline.locator('[data-test="download-one"]').click(),
