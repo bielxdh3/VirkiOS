@@ -177,13 +177,13 @@ function readToolSources(toolsDir: string): Map<string, ToolSource> {
 
 function referencesFromCode(code: string): Set<string> {
   const references = new Set<string>();
-  const pattern = /(["'`])((?:\.{1,2}\/|\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:wasm|m?js|json|bin|data|mem|pb|onnx|traineddata(?:\.gz)?|woff2?|ttf|otf|png|jpe?g|svg|bcmap|gz))\1/gi;
+  const pattern = /(["'`])((?:\.{1,2}\/|\/)?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:wasm|m?js|json|bin|data|mem|pb|onnx|traineddata(?:\.gz)?|woff2?|ttf|otf|png|jpe?g|svg|bcmap|gz)(?:[?#][^"'`\s]*)?)\1/gi;
   for (const match of code.matchAll(pattern)) {
     const reference = match[2];
     // Public runtime assets have a root-relative URL. Bare names such as
     // "application/vnd.apache.thrift.json" are MIME types, not files.
     if (!reference.startsWith('/')) continue;
-    const path = reference.replace(/^\/+/, '');
+    const path = reference.split(/[?#]/, 1)[0].replace(/^\/+/, '');
     if (!path.split('/').includes('..')) references.add(path);
   }
   return references;

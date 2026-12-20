@@ -49,7 +49,7 @@ function outputFixture(root: string, omit?: string) {
       'const m={"../../locales/pt.yml":()=>a(()=>import("./virtual_intlify-i18n-pt.js").then(e=>e.default),[],import.meta.url)};',
     ),
     'assets/virtual_intlify-i18n-pt.js': chunk('locale'),
-    'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";const library="/assets/library.js";const mime="application/vnd.apache.thrift.json";', {
+    'assets/sample.js': chunk('const wasm="/age-wasm/age.wasm?url";const worker="/age-wasm/wasm_exec.js?url";const library="/assets/library.js";const mime="application/vnd.apache.thrift.json";', {
       facadeModuleId: '/repo/src/tools/sample/sample.vue',
       viteMetadata: { importedCss: new Set(), importedAssets: new Set(['assets/library.js', 'assets/worker.mjs']) },
     }),
@@ -89,7 +89,7 @@ function pluginContext(toolsDir: string) {
       const normalized = moduleId(id);
       if (normalized === sample) {
         return {
-          code: 'const wasm="/age-wasm/age.wasm";const worker="/age-wasm/wasm_exec.js";const library="/assets/library.js";const mime="application/vnd.apache.thrift.json";',
+          code: 'const wasm="/age-wasm/age.wasm?url";const worker="/age-wasm/wasm_exec.js?url";const library="/assets/library.js";const mime="application/vnd.apache.thrift.json";',
           importedIds: [],
           dynamicallyImportedIds: [],
         };
