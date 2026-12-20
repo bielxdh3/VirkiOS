@@ -84,13 +84,14 @@ function workerAssetURL(source: string): WorkerAssetURL {
   const mimeType = metadata.split(';')[0] || 'text/plain;charset=US-ASCII';
   let blob: Blob;
   if (metadata.split(';').includes('base64')) {
-    const chunks: Uint8Array[] = [];
+    const chunks: ArrayBuffer[] = [];
     const chunkSize = 1_048_576; // Keep atob's temporary binary strings bounded for large WASM assets.
     for (let offset = 0; offset < payload.length; offset += chunkSize) {
       const binary = atob(payload.slice(offset, offset + chunkSize));
-      const bytes = new Uint8Array(binary.length);
+      const bytes = new ArrayBuffer(binary.length);
+      const view = new Uint8Array(bytes);
       for (let index = 0; index < binary.length; index += 1) {
-        bytes[index] = binary.charCodeAt(index);
+        view[index] = binary.charCodeAt(index);
       }
       chunks.push(bytes);
     }
