@@ -3,9 +3,7 @@ import {
   parseToolSmokeShard,
   parseToolSmokeWorkers,
   selectToolSmokeShard,
-  smokeBentoPdfToolCheckTimeoutMs,
   smokeToolCheckTimeoutMs,
-  smokeToolCheckTimeoutMsForSubApp,
   smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
@@ -29,13 +27,6 @@ describe('catalog smoke scheduling', () => {
     expect(smokeToolCheckTimeoutMs).toBeGreaterThanOrEqual(
       smokeToolNavigationTimeoutMs + smokeToolLabelTimeoutMs + smokeToolFunctionalOutputTimeoutMs + smokeToolObservationWindowMs,
     );
-  });
-
-  it('gives the slow BentoPDF sub-app a separate bounded route deadline', () => {
-    expect(smokeBentoPdfToolCheckTimeoutMs).toBe(50_000);
-    expect(smokeToolCheckTimeoutMsForSubApp('bentopdf')).toBe(50_000);
-    expect(smokeToolCheckTimeoutMsForSubApp('omnitools')).toBe(40_000);
-    expect(smokeToolCheckTimeoutMsForSubApp()).toBe(40_000);
   });
 
   it('keeps passive navigation observation within a five-second window', () => {

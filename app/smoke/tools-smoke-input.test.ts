@@ -24,6 +24,8 @@ describe('tool smoke action detection', () => {
       expect(isSmokeActionName(label), `${label} should be clicked as a tool operation`).toBe(true);
     }
     expect(isSmokeActionName('Remove file')).toBe(false);
+    expect(isSmokeActionName('Remove specks')).toBe(false);
+    expect(isSmokeActionName('Back')).toBe(false);
   });
 
   it('recognizes the API tester submit action', async () => {

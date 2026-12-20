@@ -32,7 +32,6 @@ import {
   parseToolSmokeWorkers,
   selectToolSmokeShard,
   smokeToolCheckTimeoutMs,
-  smokeToolCheckTimeoutMsForSubApp,
   smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
@@ -721,7 +720,7 @@ async function checkTool(
       try { localStorage.clear(); } catch {}
       try { sessionStorage.clear(); } catch {}
     });
-    return await withDeadline(inspectTool(page, route, index, blockedWrites), smokeToolCheckTimeoutMsForSubApp(route.subApp), () => {
+    return await withDeadline(inspectTool(page, route, index, blockedWrites), smokeToolCheckTimeoutMs, () => {
       pageClose ??= Promise.resolve().then(() => page!.close());
     });
   } finally {

@@ -1,12 +1,7 @@
 export const smokeToolCheckTimeoutMs = 40_000;
-export const smokeBentoPdfToolCheckTimeoutMs = 50_000;
 export const smokeToolFunctionalOutputTimeoutMs = 10_000;
 export const smokeToolObservationWindowMs = 5_000;
 export const smokeFailureScreenshotTimeoutMs = 2_000;
-
-export function smokeToolCheckTimeoutMsForSubApp(subApp?: string): number {
-  return subApp === 'bentopdf' ? smokeBentoPdfToolCheckTimeoutMs : smokeToolCheckTimeoutMs;
-}
 
 export type ToolSmokeShardAssignment<T> = {
   route: T;
