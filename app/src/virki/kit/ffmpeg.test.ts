@@ -7,6 +7,8 @@ const fake = vi.hoisted(() => {
   type Listener = (event: any) => void;
 
   const instances: FakeFFmpeg[] = [];
+  let coreURL = '/assets/ffmpeg-core.js';
+  let wasmURL = '/assets/ffmpeg-core.wasm';
   /** What the next engines do; each test changes only what it needs. */
   const behaviour = {
     load: async (): Promise<unknown> => true,
@@ -68,13 +70,13 @@ const fake = vi.hoisted(() => {
     }
   }
 
-  return { FakeFFmpeg, instances, behaviour };
+  return { FakeFFmpeg, instances, behaviour, coreURL, wasmURL };
 });
 
 vi.mock('@ffmpeg/ffmpeg', () => ({ FFmpeg: fake.FakeFFmpeg }));
 vi.mock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: '/assets/worker.js' }));
-vi.mock('@ffmpeg/core?url', () => ({ default: '/assets/ffmpeg-core.js' }));
-vi.mock('@ffmpeg/core/wasm?url', () => ({ default: '/assets/ffmpeg-core.wasm' }));
+vi.mock('@ffmpeg/core?url', () => ({ default: fake.coreURL }));
+vi.mock('@ffmpeg/core/wasm?url', () => ({ default: fake.wasmURL }));
 
 let kit: typeof Runner;
 
@@ -83,6 +85,8 @@ beforeEach(async () => {
   fake.instances.length = 0;
   fake.behaviour.load = async () => true;
   fake.behaviour.exec = async () => 0;
+  fake.coreURL = '/assets/ffmpeg-core.js';
+  fake.wasmURL = '/assets/ffmpeg-core.wasm';
   kit = await import('./ffmpeg');
 });
 
@@ -114,6 +118,60 @@ describe('ffmpeg runner: loading', () => {
       wasmURL: '/assets/ffmpeg-core.wasm',
       classWorkerURL: '/assets/worker.js',
     });
+  });
+
+  it('loads embedded core and WASM data URLs through temporary Blob URLs', async () => {
+    fake.coreURL = 'data:text/javascript;base64,Y29yZQ==';
+    fake.wasmURL = 'data:application/wasm;base64,AAECAwQ=';
+    vi.resetModules();
+    kit = await import('./ffmpeg');
+
+    const nativeURL = globalThis.URL;
+    const originalCreate = Object.getOwnPropertyDescriptor(nativeURL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(nativeURL, 'revokeObjectURL');
+    const blobs: Blob[] = [];
+    const revoked: string[] = [];
+    let nextURL = 0;
+    Object.defineProperty(nativeURL, 'createObjectURL', {
+      configurable: true,
+      value: (blob: Blob) => {
+        blobs.push(blob);
+        nextURL += 1;
+        return `blob:ffmpeg-test-${nextURL}`;
+      },
+    });
+    Object.defineProperty(nativeURL, 'revokeObjectURL', {
+      configurable: true,
+      value: (url: string) => revoked.push(url),
+    });
+
+    try {
+      await expect(convert()).resolves.toBe('done');
+
+      expect(fake.instances[0].loadConfig).toEqual({
+        coreURL: 'blob:ffmpeg-test-1',
+        wasmURL: 'blob:ffmpeg-test-2',
+        classWorkerURL: '/assets/worker.js',
+      });
+      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm']);
+      expect(await blobs[0].text()).toBe('core');
+      expect([...new Uint8Array(await blobs[1].arrayBuffer())]).toEqual([0, 1, 2, 3, 4]);
+      expect(revoked).toEqual(['blob:ffmpeg-test-1', 'blob:ffmpeg-test-2']);
+    }
+    finally {
+      if (originalCreate) {
+        Object.defineProperty(nativeURL, 'createObjectURL', originalCreate);
+      }
+      else {
+        Reflect.deleteProperty(nativeURL, 'createObjectURL');
+      }
+      if (originalRevoke) {
+        Object.defineProperty(nativeURL, 'revokeObjectURL', originalRevoke);
+      }
+      else {
+        Reflect.deleteProperty(nativeURL, 'revokeObjectURL');
+      }
+    }
   });
 
   it('runs tasks one at a time', async () => {
