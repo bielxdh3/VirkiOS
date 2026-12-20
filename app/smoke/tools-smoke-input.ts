@@ -8,6 +8,7 @@ const OPENSSH_SAMPLE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMaABCDEFGHIJKLMNopq
 
 export function smokeNumericSample(path: string, index: number): number {
   const route = path.toLowerCase();
+  if (/bmi-calculator/.test(route)) return index === 0 ? 80 : 2;
   if (/base-converter/.test(route) && index === 0) return 10;
   if (/tcp-udp-port-tester/.test(route)) return 443;
   return index === 0 ? 2 : 3;
@@ -23,6 +24,12 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/base64-string-converter/.test(route) && /base64.*decode/.test(field)) return 'aGVsbG8=';
   if (/eth-transaction-decoder/.test(route) && /abi/.test(field)) return ETH_TRANSFER_ABI;
   if (/eth-transaction-decoder/.test(route) && /transaction/.test(field)) return ETH_TRANSFER_DATA;
+  if (/case-converter/.test(route) && /regex/.test(field)) return '';
+  if (/case-converter/.test(route)) return 'Virki smoke Test 123';
+  if (/math-evaluator/.test(route)) return '1 + 2 * 3';
+  if (/mermaid-exporter/.test(route)) return 'graph TD\nA[Start] --> B[Finish]';
+  if (/duplicate-line-finder/.test(route)) return 'virki\nvirki\nsmoke';
+  if (/date-duration-calculator/.test(route)) return index === 0 ? '2024-01-15' : '2024-01-20';
   if (/ssh-key-converter/.test(route) && /key/.test(field)) return OPENSSH_SAMPLE;
   if (/software-licence-compatibility/.test(route)) return 'MIT';
   if (/vat-validator/.test(route)) return 'BE0411905847';

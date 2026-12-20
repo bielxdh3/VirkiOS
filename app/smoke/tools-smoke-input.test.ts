@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { clickSmokeAction } from './tools-smoke-action';
+import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
 import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
@@ -12,6 +12,18 @@ describe('tool smoke action detection', () => {
 
     expect(smokeActions.isSmokeActionName('Change channels')).toBe(true);
     expect(smokeActions.isSmokeActionName('Choose files')).toBe(false);
+  });
+
+  it('recognizes the operation verbs exposed by the catalog', () => {
+    const labels = [
+      'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video',
+      'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
+      'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
+    ];
+    for (const label of labels) {
+      expect(isSmokeActionName(label), `${label} should be clicked as a tool operation`).toBe(true);
+    }
+    expect(isSmokeActionName('Remove file')).toBe(false);
   });
 
   it('recognizes the API tester submit action', async () => {
@@ -57,6 +69,21 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/gtin-validator', 'Product code')).toBe('4006381333931');
     expect(smokeInputValue('/jwt-parser', 'JWT to decode')).toContain('.');
     expect(smokeInputValue('/ansible-vault-crypt-decrypt', 'Encryption password')).toBe('Virki-smoke-secret-42!');
+  });
+
+  it('uses a letter-bearing sample for case conversion and a plausible BMI pair', () => {
+    expect(smokeInputValue('/case-converter', 'Your string')).toBe('Virki smoke Test 123');
+    expect(smokeInputValue('/case-converter', 'Your cleaning regex')).toBe('');
+    expect(smokeNumericSample('/bmi-calculator', 0)).toBe(80);
+    expect(smokeNumericSample('/bmi-calculator', 1)).toBe(2);
+  });
+
+  it('uses valid expressions and meaningful pairs for input-driven tools', () => {
+    expect(smokeInputValue('/math-evaluator', 'Your math expression')).toBe('1 + 2 * 3');
+    expect(smokeInputValue('/mermaid-exporter', 'Mermaid code')).toBe('graph TD\nA[Start] --> B[Finish]');
+    expect(smokeInputValue('/duplicate-line-finder', 'Text to search')).toBe('virki\nvirki\nsmoke');
+    expect(smokeInputValue('/date-duration-calculator', 'Start date', 'date', 0)).toBe('2024-01-15');
+    expect(smokeInputValue('/date-duration-calculator', 'End date', 'date', 1)).toBe('2024-01-20');
   });
 
   it('uses valid samples for both sides of the base64-to-hex converter', () => {
