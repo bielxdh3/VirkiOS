@@ -27,7 +27,7 @@ import {
   withDeadline,
   withSmokeWorkerContext,
 } from './tools-smoke-download';
-import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
+import { clickSmokeAction, firstSmokeActionButton } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
@@ -332,17 +332,7 @@ async function outputSnapshot(page: Page, includeVisibleText = true): Promise<st
 
 async function firstActionButton(root: ReturnType<Page['locator']>) {
   const buttons = root.locator('button:visible:not([disabled])');
-  for (let index = 0; index < await buttons.count(); index += 1) {
-    const button = buttons.nth(index);
-    const ariaLabel = await button.getAttribute('aria-label') ?? '';
-    const text = await button.innerText().catch(() => '');
-    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
-    if (isSmokeActionName(name)) {
-      const accessibleName = (ariaLabel || text).replace(/\s+/g, ' ').trim();
-      return root.getByRole('button', { name: accessibleName, exact: true }).first();
-    }
-  }
-  return undefined;
+  return firstSmokeActionButton(buttons);
 }
 
 async function waitForOutputChange(page: Page, before: string, timeout = 4_000, includeVisibleText = true): Promise<boolean> {

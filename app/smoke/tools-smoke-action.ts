@@ -1,9 +1,23 @@
 const actionPattern = /generate|create|convert|calculate|run|process|start|apply|encode|decode|translate|format|compress|merge|split|search|check|transcribe|rotate|resize|change|call api|add bars|pad|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
-const additionalCatalogOperationPattern = /loop|trim|extract|fade|reverse|normalize|flip|spin|roll|random|burn|embed|rename|mute|stabilize|watermark|render|remove background|adjust|find|make(?: the)? chart|parse|download|baixar|ask the resolvers|send dns query/i;
+const additionalCatalogOperationPattern = /loop|trim|extract|fade|reverse|normalize|flip|spin|roll|random|burn|embed|rename|mute|stabilize|watermark|render|remove background|adjust|find|make(?: the)? chart|parse|download|baixar|ask the resolvers|send dns query|query dns/i;
 const nonActionPattern = /choose|select file|browse|upload file|pick file|remove file|remove upload|delete file|close|cancel|\bback\b|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
 
 export function isSmokeActionName(name: string): boolean {
   return (actionPattern.test(name) || additionalCatalogOperationPattern.test(name)) && !nonActionPattern.test(name);
+}
+
+export async function firstSmokeActionButton<T extends {
+  getAttribute(name: string): Promise<string | null>;
+  innerText(): Promise<string>;
+}>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
+  for (let index = 0; index < await buttons.count(); index += 1) {
+    const button = buttons.nth(index);
+    const ariaLabel = await button.getAttribute('aria-label') ?? '';
+    const text = await button.innerText().catch(() => '');
+    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+    if (isSmokeActionName(name)) return button;
+  }
+  return undefined;
 }
 
 export async function clickSmokeAction(

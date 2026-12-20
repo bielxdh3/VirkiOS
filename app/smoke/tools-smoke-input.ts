@@ -34,8 +34,15 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/emv-tlv-decoder/.test(route)) {
     return '4F07A00000000430605F2A02097882025C008407A0000000043060950500800080009A031508069C01009F02060000000001019F080200009F090200009F10120114000100000000000000E0DB2E438900FF';
   }
+  if (/toon-to-json/.test(route)) return 'users[2]{id,name,role}:\n  1,Alice,admin\n  2,Bob,user';
+  if (/xslt-tester/.test(route) && /xsl|stylesheet/.test(field)) {
+    return '<?xml version="1.0" encoding="UTF-8"?><xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><result><xsl:value-of select="/root/name"/></result></xsl:template></xsl:stylesheet>';
+  }
+  if (/xslt-tester/.test(route) && /xml/.test(field)) {
+    return '<?xml version="1.0" encoding="UTF-8"?><root><name>Virki smoke test 123</name></root>';
+  }
   if (/html-to-data/.test(route) && /html|content/.test(field)) {
-    return '<table><thead><tr><th>name</th><th>count</th></tr></thead><tbody><tr><td>Virki</td><td>2</td></tr></tbody></table>';
+    return '<table><thead><tr><th>name</th><th>count</th></tr></thead><tbody><tr><td>Virki</td><td>2</td></tr><tr><td>Smoke</td><td>3</td></tr></tbody></table>';
   }
   if (/base64-hex-converter/.test(route) && /hex array.*encode/.test(field)) return '2a';
   if (/base64-hex-converter/.test(route) && /base64.*hex array.*decode/.test(field)) return 'NDI=';
