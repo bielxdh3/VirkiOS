@@ -42,6 +42,36 @@ describe('waitForDownload', () => {
 
     await expect(smokeDownload.firstSuccessfulDownload([Promise.resolve(undefined)])).resolves.toBeUndefined();
   });
+
+  it('accepts visible output without waiting for a download listener to expire', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.firstToolActionResult, 'firstToolActionResult should race result signals').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    const noDownload = new Promise<Download | undefined>(() => undefined);
+    await expect(smokeDownload.firstToolActionResult(noDownload, Promise.resolve(true)))
+      .resolves.toEqual({ outputChanged: true });
+  });
+
+  it('accepts a download without waiting for the output observer to expire', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.firstToolActionResult, 'firstToolActionResult should race result signals').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    const expected = { suggestedFilename: () => 'result.csv' } as Download;
+    const noOutput = new Promise<boolean>(() => undefined);
+    await expect(smokeDownload.firstToolActionResult(Promise.resolve(expected), noOutput))
+      .resolves.toEqual({ download: expected, outputChanged: false });
+  });
+
+  it('returns no result when the download and output observers both expire', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.firstToolActionResult, 'firstToolActionResult should race result signals').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    await expect(smokeDownload.firstToolActionResult(Promise.resolve(undefined), Promise.resolve(false)))
+      .resolves.toEqual({ outputChanged: false });
+  });
 });
 
 describe('withDeadline', () => {

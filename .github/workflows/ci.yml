@@ -139,8 +139,8 @@ jobs:
 
       - name: Run catalog smoke suite in Playwright container
         run: |
-          shard_count=16
-          worker_count=1
+          shard_count=12
+          worker_count=2
           if [ "$SMOKE_TARGET" = "production" ]; then
             shard_count=1
             worker_count=4
@@ -167,8 +167,8 @@ jobs:
               corepack prepare pnpm@12.6.0 --activate
               pnpm install --frozen-lockfile
 
-              shard_count="${TOOL_SMOKE_SHARD_COUNT:-16}"
-              worker_count="${TOOL_SMOKE_WORKERS:-4}"
+              shard_count="${TOOL_SMOKE_SHARD_COUNT:-12}"
+              worker_count="${TOOL_SMOKE_WORKERS:-2}"
               pids=()
               for ((shard = 0; shard < shard_count; shard += 1)); do
                 shard_dir="test-results/tools-smoke/shard-${shard}"

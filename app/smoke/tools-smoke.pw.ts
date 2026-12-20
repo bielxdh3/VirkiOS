@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Download, type Page } from '@playwright/test';
 import { basename, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { hasSmokePageLabel, isMainDocumentNavigationRequest } from './tools-smok
 import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 import {
   closeSmokeContext,
+  firstToolActionResult,
   firstSuccessfulDownload,
   smokeContextCloseTimeoutMs,
   waitForDownload,
@@ -442,17 +443,17 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
       const afterUpload = await outputSnapshot(page, false);
       const action = await firstActionButton(root);
+      const outputChanged = action
+        ? waitForOutputChange(page, afterUpload, 10_000, false)
+        : afterUpload !== before ? Promise.resolve(true) : waitForOutputChange(page, before, 10_000, false);
       if (action) {
         downloadWaiters.push(waitForDownload(page));
         await clickSmokeAction(page, action);
       }
-      const downloaded = await firstSuccessfulDownload(downloadWaiters);
-      const changed = action
-        ? await waitForOutputChange(page, afterUpload, 4_000, false)
-        : afterUpload !== before || await waitForOutputChange(page, before, 4_000, false);
+      const result = await firstToolActionResult(firstSuccessfulDownload(downloadWaiters), outputChanged);
       const error = await visibleToolError(root);
       if (error) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${error}` };
-      return downloaded || changed
+      return result.download || result.outputChanged
         ? { kind: 'file', status: 'passed' }
         : { kind: 'file', status: 'failed', error: 'The uploaded fixture produced no visible result or download.' };
     } catch (error) {
@@ -562,15 +563,16 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
     }
 
-    let download: Promise<unknown> | undefined;
+    const outputChanged = waitForOutputChange(page, before, 10_000, kind !== 'calculator');
+    let download: Promise<Download | undefined> | undefined;
     if (action) {
-      download = page.waitForEvent('download', { timeout: 10_000 }).catch(() => undefined);
+      download = waitForDownload(page);
       await clickSmokeAction(page, action);
     }
-    const downloaded = download ? await download : undefined;
+    const result = await firstToolActionResult(download ?? Promise.resolve(undefined), outputChanged);
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
-    if (downloaded || changedUnitOutput || await waitForOutputChange(page, before, 4_000, kind !== 'calculator') || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
+    if (result.download || result.outputChanged || changedUnitOutput || hasSmokeOutput(before, await outputSnapshot(page), kind === 'calculator')) {
       return { kind, status: 'passed' };
     }
     if (kind === 'interactive') {

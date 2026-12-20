@@ -13,6 +13,27 @@ export function firstSuccessfulDownload(downloads: readonly Promise<Download | u
   }))).catch(() => undefined);
 }
 
+export type SmokeToolActionResult = {
+  download?: Download;
+  outputChanged: boolean;
+};
+
+export function firstToolActionResult(
+  download: Promise<Download | undefined>,
+  outputChanged: Promise<boolean>,
+): Promise<SmokeToolActionResult> {
+  const signals: Promise<SmokeToolActionResult>[] = [
+    download.then((value) => value
+      ? { download: value, outputChanged: false }
+      : Promise.reject(new Error('No download arrived.'))),
+    outputChanged.then((changed) => changed
+      ? { outputChanged: true }
+      : Promise.reject(new Error('No visible output changed.'))),
+  ];
+
+  return Promise.any(signals).catch(() => ({ outputChanged: false }));
+}
+
 export function withDeadline<T>(operation: Promise<T>, timeoutMs: number, onTimeout: () => void): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_resolve, reject) => {

@@ -4,12 +4,12 @@ import { parseToolSmokeShard, parseToolSmokeWorkers, selectToolSmokeShard, smoke
 describe('catalog smoke scheduling', () => {
   it('distributes every catalog route across shards exactly once', () => {
     const routes = Array.from({ length: 832 }, (_, index) => `/tool-${index}`);
-    const shards = Array.from({ length: 16 }, (_, index) => selectToolSmokeShard(routes, index, 16));
+    const shards = Array.from({ length: 12 }, (_, index) => selectToolSmokeShard(routes, index, 12));
     const assigned = shards.flatMap((shard) => shard.map(({ globalIndex }) => globalIndex)).sort((a, b) => a - b);
 
-    expect(shards.map((shard) => shard.length)).toEqual(Array.from({ length: 16 }, () => 52));
+    expect(shards.map((shard) => shard.length)).toEqual([70, 70, 70, 70, 69, 69, 69, 69, 69, 69, 69, 69]);
     expect(assigned).toEqual(routes.map((_, index) => index));
-    expect(shards[0].map(({ route }) => route)).toEqual(routes.filter((_, index) => index % 16 === 0));
+    expect(shards[0].map(({ route }) => route)).toEqual(routes.filter((_, index) => index % 12 === 0));
   });
 
   it('uses a bounded 30-second per-tool deadline', () => {
