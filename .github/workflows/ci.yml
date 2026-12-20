@@ -187,28 +187,31 @@ jobs:
 
   tool-smoke:
     name: Smoke every catalog tool
-    if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.smoke_target != 'production') }}
+    if: always()
     needs: [tool-smoke-compose-shard]
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: app
+    env:
+      SMOKE_TARGET: ${{ inputs.smoke_target || 'compose' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Download shard reports
+        if: env.SMOKE_TARGET == 'compose'
         uses: actions/download-artifact@v4
         with:
           pattern: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-shard-*
           path: app/test-results/tools-smoke
           merge-multiple: true
-          if-no-artifact-found: warn
 
       - name: Merge all catalog shard reports
+        if: env.SMOKE_TARGET == 'compose'
         run: node smoke/merge-tools-smoke-reports.mjs 8
 
       - name: Upload aggregate smoke report
-        if: always()
+        if: always() && env.SMOKE_TARGET == 'compose'
         uses: actions/upload-artifact@v4
         with:
           name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-aggregate
@@ -217,7 +220,7 @@ jobs:
           retention-days: 14
 
   tool-smoke-production:
-    name: Smoke every catalog tool
+    name: Smoke every catalog tool (production)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.smoke_target == 'production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
