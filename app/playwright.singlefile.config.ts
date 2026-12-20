@@ -9,7 +9,7 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   forbidOnly: true,
   fullyParallel: false,
-  workers: 1,
+  workers: 2,
   retries: 0,
   reporter: 'list',
   outputDir: 'test-results/singlefile-offline',

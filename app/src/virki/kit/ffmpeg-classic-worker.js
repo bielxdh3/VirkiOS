@@ -34,8 +34,10 @@ async function load({ coreURL, wasmURL, workerURL }) {
   const first = !ffmpeg;
   const resolvedCoreURL = embeddedBlobURL(coreURL, 'core');
   const resolvedWasmURL = embeddedBlobURL(wasmURL || coreURL.replace(/\.js$/i, '.wasm'), 'WASM');
-  const resolvedWorkerURL = embeddedBlobURL(workerURL || coreURL.replace(/\.js$/i, '.worker.js'), 'worker');
-  importScripts(resolvedCoreURL);
+  const resolvedWorkerURL = workerURL ? embeddedBlobURL(workerURL, 'worker') : resolvedCoreURL;
+  if (typeof self.createFFmpegCore !== 'function') {
+    importScripts(resolvedCoreURL);
+  }
   if (typeof self.createFFmpegCore !== 'function') {
     throw new Error('The classic FFmpeg core did not expose createFFmpegCore');
   }

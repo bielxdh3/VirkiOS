@@ -266,16 +266,18 @@ describe('ffmpeg runner: the engine does not load', () => {
       expect(fake.instances[0].loadConfig).toEqual({
         coreURL: 'blob:ffmpeg-standalone-1',
         wasmURL: 'blob:ffmpeg-standalone-2',
-        classWorkerURL: 'blob:ffmpeg-standalone-3',
+        classWorkerURL: 'blob:ffmpeg-standalone-4',
       });
-      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript']);
+      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript', 'text/javascript']);
       expect(await blobs[0].text()).toBe('umd-core');
       expect(await blobs[1].text()).toBe('umd-wasm');
+      expect(await blobs[3].text()).toBe('umd-core\nworker');
       expect(classicWorkerSource).toContain('importScripts(resolvedCoreURL)');
       expect(classicWorkerSource).toContain('wasmURL: resolvedWasmURL');
       expect(classicWorkerSource).toContain("url.protocol !== 'blob:' || url.origin !== self.location.origin");
+      expect(classicWorkerSource).toContain("typeof self.createFFmpegCore !== 'function'");
       expect(classicWorkerSource).not.toMatch(/\bimport\s*\(/);
-      expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3']);
+      expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3', 'blob:ffmpeg-standalone-4']);
     }
     finally {
       if (originalCreate) {

@@ -1,9 +1,10 @@
 interface WorkerAssetURL {
   url: string;
+  blob?: Blob;
   release: () => void;
 }
 
-/** Module workers can import Blob URLs; large embedded data URLs are unreliable there, especially for WASM. */
+/** Blob URLs keep embedded worker assets out of data URLs, which browsers restrict under file origins. */
 export function workerAssetURL(source: string): WorkerAssetURL {
   if (!source.startsWith('data:')) {
     return { url: source, release: () => {} };
@@ -37,5 +38,22 @@ export function workerAssetURL(source: string): WorkerAssetURL {
   }
 
   const url = URL.createObjectURL(blob);
-  return { url, release: () => URL.revokeObjectURL(url) };
+  return { url, blob, release: () => URL.revokeObjectURL(url) };
+}
+
+/** Preload the UMD core into the classic worker so it never fetches a sibling blob from an opaque origin. */
+export function classicWorkerWithCore(core: WorkerAssetURL, worker: WorkerAssetURL): WorkerAssetURL {
+  if (!core.blob || !worker.blob) {
+    throw new Error('Standalone FFmpeg core and worker must be embedded Blob assets');
+  }
+  const blob = new Blob([core.blob, '\n', worker.blob], { type: 'text/javascript' });
+  const url = URL.createObjectURL(blob);
+  return {
+    url,
+    blob,
+    release: () => {
+      worker.release();
+      URL.revokeObjectURL(url);
+    },
+  };
 }

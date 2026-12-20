@@ -2,7 +2,7 @@
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import classWorkerURL from '@ffmpeg/ffmpeg/worker?worker&url';
-import { workerAssetURL } from './ffmpeg-assets';
+import { classicWorkerWithCore, workerAssetURL } from './ffmpeg-assets';
 import { isStandalone, standaloneAssetURL } from '../download/standalone';
 import standaloneClassWorkerURL from './ffmpeg-classic-worker.js?worker&url';
 // Shipped with the app, never a CDN (same files as tools/gif-to-mp4).
@@ -92,6 +92,9 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       core = workerAssetURL(standalone ? standaloneAssetURL(classicCoreURL) : coreURL);
       wasm = workerAssetURL(standalone ? standaloneAssetURL(classicWasmURL) : wasmURL);
       worker = workerAssetURL(standalone ? standaloneAssetURL(standaloneClassWorkerURL) : classWorkerURL);
+      if (standalone) {
+        worker = classicWorkerWithCore(core, worker);
+      }
     }
     catch (error) {
       core?.release();

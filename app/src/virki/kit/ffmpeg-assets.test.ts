@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { workerAssetURL } from './ffmpeg-assets';
+import { classicWorkerWithCore, workerAssetURL } from './ffmpeg-assets';
 
 describe('FFmpeg worker asset URLs', () => {
-  it('copies embedded core, WASM, and class worker to temporary Blob URLs', async () => {
+  it('combines the embedded core with the classic worker and keeps WASM as a Blob URL', async () => {
     const nativeURL = globalThis.URL;
     const originalCreate = Object.getOwnPropertyDescriptor(nativeURL, 'createObjectURL');
     const originalRevoke = Object.getOwnPropertyDescriptor(nativeURL, 'revokeObjectURL');
@@ -25,19 +25,22 @@ describe('FFmpeg worker asset URLs', () => {
     const core = workerAssetURL('data:text/javascript;base64,Y29yZQ==');
     const wasm = workerAssetURL('data:application/wasm;base64,AAECAwQ=');
     const classWorker = workerAssetURL('data:text/javascript;base64,d29ya2Vy');
+    const combinedWorker = classicWorkerWithCore(core, classWorker);
     try {
       expect(core.url).toBe('blob:ffmpeg-test-1');
       expect(wasm.url).toBe('blob:ffmpeg-test-2');
       expect(classWorker.url).toBe('blob:ffmpeg-test-3');
-      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript']);
+      expect(combinedWorker.url).toBe('blob:ffmpeg-test-4');
+      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript', 'text/javascript']);
       expect(await blobs[0].text()).toBe('core');
       expect([...new Uint8Array(await blobs[1].arrayBuffer())]).toEqual([0, 1, 2, 3, 4]);
       expect(await blobs[2].text()).toBe('worker');
+      expect(await blobs[3].text()).toBe('core\nworker');
     }
     finally {
       core.release();
       wasm.release();
-      classWorker.release();
+      combinedWorker.release();
       if (originalCreate) {
         Object.defineProperty(nativeURL, 'createObjectURL', originalCreate);
       }
@@ -52,6 +55,6 @@ describe('FFmpeg worker asset URLs', () => {
       }
     }
 
-    expect(revoked).toEqual(['blob:ffmpeg-test-1', 'blob:ffmpeg-test-2', 'blob:ffmpeg-test-3']);
+    expect(revoked).toEqual(['blob:ffmpeg-test-1', 'blob:ffmpeg-test-2', 'blob:ffmpeg-test-3', 'blob:ffmpeg-test-4']);
   });
 });
