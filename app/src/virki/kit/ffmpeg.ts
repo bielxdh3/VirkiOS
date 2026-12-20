@@ -6,6 +6,9 @@ import { workerAssetURL } from './ffmpeg-assets';
 // Shipped with the app, never a CDN (same files as tools/gif-to-mp4).
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
+// A standalone file needs the classic loader's UMD build; module workers cannot start from its opaque file origin.
+import classicCoreURL from '../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url';
+import classicWasmURL from '../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url';
 
 export { runFFmpegTask, fetchFile, mediaError, MediaUnreadableError };
 export type { FFmpegTaskContext, MediaErrorCode };
@@ -79,12 +82,13 @@ function discard(engine: Engine) {
  */
 function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
   return new Promise((resolve, reject) => {
+    const standalone = classWorkerURL.startsWith('data:') || classWorkerURL.startsWith('blob:');
     let core: ReturnType<typeof workerAssetURL> | undefined;
     let wasm: ReturnType<typeof workerAssetURL> | undefined;
     let worker: ReturnType<typeof workerAssetURL> | undefined;
     try {
-      core = workerAssetURL(coreURL);
-      wasm = workerAssetURL(wasmURL);
+      core = workerAssetURL(standalone ? classicCoreURL : coreURL);
+      wasm = workerAssetURL(standalone ? classicWasmURL : wasmURL);
       worker = workerAssetURL(classWorkerURL);
     }
     catch (error) {
@@ -117,7 +121,8 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
     if (NativeWorker) {
       globalThis.Worker = class extends NativeWorker {
         constructor(url: string | URL, options?: WorkerOptions) {
-          super(url, options);
+          const classWorker = standalone && String(url) === worker.url;
+          super(url, classWorker ? { ...(options ?? {}), type: 'classic' } : options);
           this.addEventListener('error', (event) => {
             const message = 'message' in event && typeof event.message === 'string' ? event.message : '';
             const detail = message ? `: ${message}` : '';

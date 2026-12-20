@@ -12,6 +12,7 @@ const fake = vi.hoisted(() => {
     load: async (): Promise<unknown> => true,
     exec: async (_ffmpeg: FakeFFmpeg, _args: string[]): Promise<number> => 0,
   };
+  let workerURL = '/assets/worker.js';
 
   class FakeFFmpeg {
     loaded = false;
@@ -68,13 +69,15 @@ const fake = vi.hoisted(() => {
     }
   }
 
-  return { FakeFFmpeg, instances, behaviour };
+  return { FakeFFmpeg, instances, behaviour, get workerURL() { return workerURL; }, set workerURL(value: string) { workerURL = value; } };
 });
 
 vi.mock('@ffmpeg/ffmpeg', () => ({ FFmpeg: fake.FakeFFmpeg }));
-vi.mock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: '/assets/worker.js' }));
+vi.mock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
 vi.mock('@ffmpeg/core?url', () => ({ default: '/assets/ffmpeg-core.js' }));
 vi.mock('@ffmpeg/core/wasm?url', () => ({ default: '/assets/ffmpeg-core.wasm' }));
+vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url', () => ({ default: 'data:text/javascript;base64,dW1kLWNvcmU=' }));
+vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url', () => ({ default: 'data:application/wasm;base64,dW1kLXdhc20=' }));
 
 let kit: typeof Runner;
 
@@ -83,6 +86,7 @@ beforeEach(async () => {
   fake.instances.length = 0;
   fake.behaviour.load = async () => true;
   fake.behaviour.exec = async () => 0;
+  fake.workerURL = '/assets/worker.js';
   kit = await import('./ffmpeg');
 });
 
@@ -163,7 +167,7 @@ describe('ffmpeg runner: loading', () => {
 describe('ffmpeg runner: the engine does not load', () => {
   const workers: FakeWorker[] = [];
   class FakeWorker extends EventTarget {
-    constructor(readonly url: string) {
+    constructor(readonly url: string | URL, readonly options?: WorkerOptions) {
       super();
       workers.push(this);
     }
@@ -221,6 +225,57 @@ describe('ffmpeg runner: the engine does not load', () => {
 
     expect(globalThis.Worker).toBe(FakeWorker);
     expect(workers[0]).toBeInstanceOf(FakeWorker);
+  });
+
+  it('starts a standalone FFmpeg worker as classic and passes only embedded Blob assets', async () => {
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const blobs: Blob[] = [];
+    const revoked: string[] = [];
+    let nextURL = 0;
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: (blob: Blob) => {
+        blobs.push(blob);
+        nextURL += 1;
+        return `blob:ffmpeg-standalone-${nextURL}`;
+      },
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: (url: string) => revoked.push(url),
+    });
+    try {
+      fake.workerURL = 'data:text/javascript;base64,d29ya2Vy';
+      vi.resetModules();
+      kit = await import('./ffmpeg');
+      await expect(convert()).resolves.toBe('done');
+
+      expect(workers[0].options).toEqual({ type: 'classic' });
+      expect(fake.instances[0].loadConfig).toEqual({
+        coreURL: 'blob:ffmpeg-standalone-1',
+        wasmURL: 'blob:ffmpeg-standalone-2',
+        classWorkerURL: 'blob:ffmpeg-standalone-3',
+      });
+      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript']);
+      expect(await blobs[0].text()).toBe('umd-core');
+      expect(await blobs[1].text()).toBe('umd-wasm');
+      expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3']);
+    }
+    finally {
+      if (originalCreate) {
+        Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      }
+      else {
+        Reflect.deleteProperty(URL, 'createObjectURL');
+      }
+      if (originalRevoke) {
+        Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      }
+      else {
+        Reflect.deleteProperty(URL, 'revokeObjectURL');
+      }
+    }
   });
 
   it.each([['pt', pt], ['en', en]])('has the engine texts in %s', (_, messages: any) => {

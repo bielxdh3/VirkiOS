@@ -115,7 +115,21 @@ interface StandaloneStartupError {
   column: number;
 }
 
-type WindowWithStandaloneErrors = Window & { __virkiStandaloneErrors?: StandaloneStartupError[]; __virkiCopiedDetails?: string };
+interface WorkerStartupEvent {
+  type: 'error' | 'messageerror';
+  message: string;
+  source: string;
+  line: number;
+  column: number;
+  error?: string;
+  data?: string;
+}
+
+type WindowWithStandaloneErrors = Window & {
+  __virkiStandaloneErrors?: StandaloneStartupError[];
+  __virkiWorkerEvents?: WorkerStartupEvent[];
+  __virkiCopiedDetails?: string;
+};
 
 test('single-file downloads work offline and the dialog fits desktop and mobile', async ({ page, context }, testInfo) => {
   test.setTimeout(30 * 60 * 1000);
@@ -154,6 +168,28 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   async function openOffline(htmlPath: string) {
     const offline = await context.newPage();
     await offline.addInitScript(() => {
+      const OriginalWorker = window.Worker;
+      window.Worker = class extends OriginalWorker {
+        constructor(scriptURL: string | URL, options?: WorkerOptions) {
+          super(scriptURL, options);
+          for (const type of ['error', 'messageerror'] as const) {
+            this.addEventListener(type, (event) => {
+              const detail = event as ErrorEvent & MessageEvent;
+              const target = window as WindowWithStandaloneErrors;
+              target.__virkiWorkerEvents ??= [];
+              target.__virkiWorkerEvents.push({
+                type,
+                message: typeof detail.message === 'string' ? detail.message : '',
+                source: typeof detail.filename === 'string' ? detail.filename : '',
+                line: Number.isFinite(detail.lineno) ? detail.lineno : 0,
+                column: Number.isFinite(detail.colno) ? detail.colno : 0,
+                error: detail.error && typeof detail.error.message === 'string' ? `${detail.error.name}: ${detail.error.message}` : undefined,
+                data: typeof detail.data === 'string' ? detail.data : undefined,
+              });
+            });
+          }
+        }
+      };
       window.addEventListener('error', (event) => {
         const target = window as WindowWithStandaloneErrors;
         target.__virkiStandaloneErrors ??= [];
@@ -200,14 +236,19 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     }
     catch (error) {
       const copyDetails = offline.locator('[data-test="copy-details"]');
+      let technicalDetails = '';
       if (await copyDetails.isVisible()) {
         await copyDetails.click();
         const details = await offline.evaluate(() => (window as WindowWithStandaloneErrors).__virkiCopiedDetails);
         if (details) {
-          throw new Error(`${error instanceof Error ? error.message : String(error)}\nTechnical details: ${details.slice(0, 2000)}`);
+          technicalDetails = `\nTechnical details: ${details.slice(0, 2000)}`;
         }
       }
-      throw error;
+      const workerEvents = await offline.evaluate(() => (window as WindowWithStandaloneErrors).__virkiWorkerEvents ?? []);
+      if (workerEvents.length) {
+        technicalDetails += `\nWorker events: ${JSON.stringify(workerEvents).slice(0, 2000)}`;
+      }
+      throw new Error(`${error instanceof Error ? error.message : String(error)}${technicalDetails}`);
     }
     const [download] = await Promise.all([
       offline.waitForEvent('download', { timeout }),
