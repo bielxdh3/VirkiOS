@@ -19,19 +19,28 @@ const Type = {
 
 let ffmpeg;
 
+function embeddedBlobURL(value, name) {
+  const url = new URL(value);
+  if (url.protocol !== 'blob:' || url.origin !== self.location.origin) {
+    throw new Error(`FFmpeg ${name} must be an embedded Blob URL`);
+  }
+  return url.href;
+}
+
 async function load({ coreURL, wasmURL, workerURL }) {
   if (!coreURL) {
     throw new Error('FFmpeg core URL is required');
   }
   const first = !ffmpeg;
-  importScripts(coreURL);
+  const resolvedCoreURL = embeddedBlobURL(coreURL, 'core');
+  const resolvedWasmURL = embeddedBlobURL(wasmURL || coreURL.replace(/\.js$/i, '.wasm'), 'WASM');
+  const resolvedWorkerURL = embeddedBlobURL(workerURL || coreURL.replace(/\.js$/i, '.worker.js'), 'worker');
+  importScripts(resolvedCoreURL);
   if (typeof self.createFFmpegCore !== 'function') {
     throw new Error('The classic FFmpeg core did not expose createFFmpegCore');
   }
-  const resolvedWasmURL = wasmURL || coreURL.replace(/\.js$/i, '.wasm');
-  const resolvedWorkerURL = workerURL || coreURL.replace(/\.js$/i, '.worker.js');
   ffmpeg = await self.createFFmpegCore({
-    mainScriptUrlOrBlob: `${coreURL}#${btoa(JSON.stringify({
+    mainScriptUrlOrBlob: `${resolvedCoreURL}#${btoa(JSON.stringify({
       wasmURL: resolvedWasmURL,
       workerURL: resolvedWorkerURL,
     }))}`,

@@ -271,8 +271,9 @@ describe('ffmpeg runner: the engine does not load', () => {
       expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript']);
       expect(await blobs[0].text()).toBe('umd-core');
       expect(await blobs[1].text()).toBe('umd-wasm');
-      expect(classicWorkerSource).toContain('importScripts(coreURL)');
+      expect(classicWorkerSource).toContain('importScripts(resolvedCoreURL)');
       expect(classicWorkerSource).toContain('wasmURL: resolvedWasmURL');
+      expect(classicWorkerSource).toContain("url.protocol !== 'blob:' || url.origin !== self.location.origin");
       expect(classicWorkerSource).not.toMatch(/\bimport\s*\(/);
       expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3']);
     }
