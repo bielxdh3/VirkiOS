@@ -56,6 +56,12 @@ describe('tool smoke action detection', () => {
     expect(smokeActions.isSmokeActionName('Call API')).toBe(true);
   });
 
+  it('recognizes operation labels used by list, text, and network tools', () => {
+    for (const label of ['Ping All', 'Repeat', 'Chunk list into groups', 'Insert columns', 'Swap columns', 'Truncate text', 'Remove duplicates']) {
+      expect(isSmokeActionName(label), `${label} should be clicked as a tool operation`).toBe(true);
+    }
+  });
+
   it('dismisses blocking popups and does not wait for a download navigation', async () => {
     const calls: unknown[] = [];
     const page = { keyboard: { press: async (key: string) => { calls.push(['press', key]); } } };
@@ -98,6 +104,27 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/case-converter', 'Your cleaning regex')).toBe('');
     expect(smokeNumericSample('/bmi-calculator', 0)).toBe(80);
     expect(smokeNumericSample('/bmi-calculator', 1)).toBe(2);
+  });
+
+  it('uses meaningful search, list, and network samples instead of generic text', () => {
+    expect(smokeInputValue('/iso-3166-searcher', 'Search countries')).toBe('United States');
+    expect(smokeInputValue('/iso-639-searcher', 'Search languages')).toBe('English');
+    expect(smokeInputValue('/ping', 'Targets (IPs/CIDRs/Hostnames)')).toBe('127.0.0.1');
+    expect(smokeNumericSample('/ping', 0)).toBe(1);
+    expect(smokeInputValue('/list-chunk', 'List', 'text', 0)).toBe('alpha\nbeta\ngamma');
+    expect(smokeInputValue('/list-chunk', 'Separator of the input list', 'text', 1)).toBe(',');
+    expect(smokeInputValue('/list-duplicates', 'List', 'text', 0)).toBe('virki\nvirki\nsmoke');
+    expect(smokeInputValue('/repeat-text', 'Text to repeat', 'text', 0)).toBe('Virki\nsmoke');
+    expect(smokeInputValue('/repeat-text', 'Separator', 'text', 1)).toBe('\\n');
+  });
+
+  it('uses valid CSR fields and a real calendar range', () => {
+    expect(smokeInputValue('/csr-generator', 'Country')).toBe('US');
+    expect(smokeNumericSample('/csr-generator', 0)).toBe(2048);
+    expect(smokeNumericSample('/which-day', 0)).toBe(15);
+    expect(smokeNumericSample('/which-day', 1)).toBe(1);
+    expect(smokeNumericSample('/which-day', 2)).toBe(2024);
+    expect(smokeNumericSample('/which-day', 3)).toBe(2024);
   });
 
   it('uses valid expressions and meaningful pairs for input-driven tools', () => {

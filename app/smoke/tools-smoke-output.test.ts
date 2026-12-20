@@ -71,6 +71,21 @@ describe('tool smoke output detection', () => {
     expect(smokeOutput.hasSmokeOutput(snapshot, snapshot, true)).toBe(true);
   });
 
+  it('requires calculator output to change when numeric inputs change', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeCalculatorOutput, 'hasSmokeCalculatorOutput should distinguish changed inputs').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const before = JSON.stringify({ text: 'BMI calculator', values: [] });
+    const unchangedOutput = JSON.stringify({ text: 'BMI calculator', values: [] });
+    const changedOutput = JSON.stringify({ text: 'BMI calculator\nBMI: 20', values: [] });
+    const identifiedDefault = JSON.stringify({ text: '', values: ['20'] });
+
+    expect(smokeOutput.hasSmokeCalculatorOutput(before, unchangedOutput, true)).toBe(false);
+    expect(smokeOutput.hasSmokeCalculatorOutput(before, changedOutput, true)).toBe(true);
+    expect(smokeOutput.hasSmokeCalculatorOutput(identifiedDefault, identifiedDefault, false)).toBe(true);
+  });
+
   it('does not accept unchanged calculator labels as a calculated result', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
