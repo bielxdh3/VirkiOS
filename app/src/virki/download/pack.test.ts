@@ -101,6 +101,8 @@ const code: Record<string, string> = {
   'assets/worker-wasm.mjs': 'fetch(new URL("sample.wasm", import.meta.url)); self.postMessage("worker ready");',
   'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
   'assets/worker-wasm-tool.js': 'new Worker(new URL("worker-wasm.mjs", import.meta.url), { type: "module" });',
+  'assets/pdf-worker-url.js': 'export default new URL("pdf.worker-test.mjs", import.meta.url).href;',
+  'assets/pdf.worker-test.mjs': 'export const workerReady = true;',
   'assets/url-worker-tool.js': 'const workerSource="/assets/browser-image-compression.js";new Worker(workerSource);',
   'assets/browser-image-compression.js': 'self.onmessage=()=>self.postMessage("image worker ready");',
   'assets/sample.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
@@ -116,6 +118,7 @@ const manifest = {
     '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
     '/worker-wasm': { files: ['assets/worker-wasm-tool.js', 'assets/worker-wasm.mjs', 'assets/sample.wasm'], bytes: 1, packable: true },
+    '/pdf-worker-url': { files: ['assets/pdf-worker-url.js', 'assets/pdf.worker-test.mjs'], bytes: 1, packable: true },
     '/url-worker': { files: ['assets/url-worker-tool.js', 'assets/browser-image-compression.js'], bytes: 1, packable: true },
     '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/json': { files: ['assets/json-tool.js', 'assets/config.json'], bytes: 1, packable: true },
@@ -239,7 +242,7 @@ describe('packTool', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a module worker Blob URL alive while its module graph loads asynchronously', async () => {
+  it('starts a module worker from a Blob URL when the HTML is opened from disk', async () => {
     installFetch();
     const html = await textOf(await packTool('/worker', vi.fn()));
     const { blobs, revoked, window } = runAssetBootstrap(html);
@@ -248,7 +251,7 @@ describe('packTool', () => {
 
     expect(worker.url).toBe('blob:asset-0');
     expect(worker.options).toEqual({ type: 'module' });
-    expect(revoked).toEqual([]);
+    expect(revoked).toEqual(['blob:asset-0']);
     expect(blobs[0].type).toBe('text/javascript');
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
   });
@@ -287,6 +290,20 @@ describe('packTool', () => {
 
     expect(worker.url).toBe('blob:asset-0');
     expect(await blobs[0].text()).toBe(code['assets/browser-image-compression.js']);
+  });
+
+  it('provides a data URL for a PDF worker ?url wrapper so its fake worker can import from file URLs', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/pdf-worker-url', vi.fn()));
+    const wrapper = decodeModule(importMapOf(html)['vk:pdf-worker-url.js']);
+    const workerKey = 'file:///virki-standalone/assets/pdf.worker-test.mjs';
+    const { window } = runAssetBootstrap(html);
+    const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const workerUrl = assets[workerKey];
+
+    expect(wrapper).toContain(`window.__VIRKI_ASSETS__["${workerKey}"]`);
+    expect(workerUrl).toMatch(/^data:text\/javascript;base64,/);
+    expect(atob(workerUrl.split(',')[1])).toBe(code['assets/pdf.worker-test.mjs']);
   });
 
   it('inlines runtime assets used from inside a module worker', async () => {
