@@ -1,8 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Frame, Request } from '@playwright/test';
-import { isMainDocumentNavigationRequest } from './tools-smoke-navigation';
+import {
+  isMainDocumentNavigationRequest,
+  smokeToolLabelTimeoutMs,
+  smokeToolNavigationTimeoutMs,
+  smokeToolNavigationWaitUntil,
+  smokeToolReadySelector,
+  smokeToolReadyTimeoutMs,
+} from './tools-smoke-navigation';
 
 describe('main document navigation tracking', () => {
+  it('waits for response commit then a bounded visible tool root', () => {
+    expect(smokeToolNavigationWaitUntil).toBe('commit');
+    expect(smokeToolNavigationTimeoutMs).toBe(10_000);
+    expect(smokeToolReadySelector).toBe('.tool-content, main');
+    expect(smokeToolReadyTimeoutMs).toBe(8_000);
+    expect(smokeToolLabelTimeoutMs).toBe(2_000);
+  });
+
   it('counts top-level document requests', () => {
     const mainFrame = {} as Frame;
     const request = {

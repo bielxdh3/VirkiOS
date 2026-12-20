@@ -8,7 +8,15 @@ import {
   type SmokeFunctionalResult as FunctionalResult,
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
-import { hasSmokePageLabel, isMainDocumentNavigationRequest } from './tools-smoke-navigation';
+import {
+  hasSmokePageLabel,
+  isMainDocumentNavigationRequest,
+  smokeToolLabelTimeoutMs,
+  smokeToolNavigationTimeoutMs,
+  smokeToolNavigationWaitUntil,
+  smokeToolReadySelector,
+  smokeToolReadyTimeoutMs,
+} from './tools-smoke-navigation';
 import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 import {
   closeSmokeContext,
@@ -630,15 +638,19 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
   const problems: string[] = [];
   let functional: FunctionalResult = { kind: 'route', status: 'skipped', error: 'The route did not reach a usable page.' };
   try {
-    const response = await page.goto(route.url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+    const response = await page.goto(route.url, {
+      waitUntil: smokeToolNavigationWaitUntil,
+      timeout: smokeToolNavigationTimeoutMs,
+    });
     if (!response || response.status() >= 400) problems.push(`Page returned ${response?.status() ?? 'no response'}.`);
+    await page.locator(smokeToolReadySelector).first().waitFor({ state: 'visible', timeout: smokeToolReadyTimeoutMs });
     if (normalizedUrl(page.url()) !== normalizedUrl(route.url)) {
       problems.push(`Final URL ${page.url()} differs from requested tool URL ${route.url}.`);
     }
     await page.waitForFunction(() => {
       const heading = [...document.querySelectorAll('h1')].some((item) => Boolean(item.textContent?.trim()));
       return heading || Boolean(document.title.trim());
-    }, undefined, { timeout: 6_000 }).catch(() => undefined);
+    }, undefined, { timeout: smokeToolLabelTimeoutMs }).catch(() => undefined);
     const headings = await page.locator('h1').evaluateAll((items) => items.map((item) => item.textContent?.trim() ?? '')).catch(() => []);
     const heading = headings.find((item) => item.trim())?.trim() ?? '';
     const title = await page.title().catch(() => '');
