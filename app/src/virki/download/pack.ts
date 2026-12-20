@@ -93,9 +93,9 @@ function replaceAssetValues(code: string, reference: string, expression: string)
   });
 }
 
-function runtimeAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>): string {
+function runtimeAssetReferences(code: string, assets: Map<string, string>): string {
   for (const file of assets.keys()) {
-    if (file.startsWith('file:') || workers.has(file)) {
+    if (file.startsWith('file:')) {
       continue;
     }
     const key = new URL(file, 'file:///virki-standalone/').href;
@@ -134,6 +134,22 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
   var urls = ${scriptJson(assets.urls)};
   var workers = ${scriptJson(assets.workers)};
   var workerAssetKeys = ${scriptJson(assets.workerAssetKeys)};
+  function workerDataUrl(source) {
+    var bytes = new TextEncoder().encode(source);
+    var binary = '';
+    for (var offset = 0; offset < bytes.length; offset += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + 0x8000));
+    }
+    return 'data:text/javascript;base64,' + btoa(binary);
+  }
+  for (var workerUrl in workers) {
+    var source = workers[workerUrl];
+    for (var token in workerAssetKeys) {
+      var assetUrl = urls[workerAssetKeys[token]];
+      if (assetUrl) source = source.replaceAll(JSON.stringify(token), JSON.stringify(assetUrl));
+    }
+    urls[workerUrl] = workerDataUrl(source);
+  }
   window.__VIRKI_ASSETS__ = urls;
   var originalFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
@@ -165,10 +181,8 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
         var blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
         try {
           return new OriginalWorker(blobUrl, options);
-        } catch (error) {
-          // Module workers load asynchronously; revoking here can race the worker's module fetch.
+        } finally {
           URL.revokeObjectURL(blobUrl);
-          throw error;
         }
       }
       return new OriginalWorker(input, options);
@@ -406,9 +420,7 @@ const runtimeFiles = [...everything].filter((file) => {
     }
     const runtimeMap = new Map<string, string>();
     for (const file of runtimeFiles) {
-      if (!workerFiles.has(file)) {
-        runtimeMap.set(file, runtimeUrls.get(file)!);
-      }
+      runtimeMap.set(file, runtimeUrls.get(file) ?? '');
     }
     const workerAssetKeys: Record<string, string> = {};
     const workerSources = Object.fromEntries(
@@ -447,7 +459,7 @@ const runtimeFiles = [...everything].filter((file) => {
     let helpersPatched = 0;
     for (const file of jsFiles) {
       const bytes = await this.fetchBytes(new URL(file, this.root), file);
-      const { code, helper } = transformChunk(decoderJs.decode(bytes), file, jsFiles, runtimeMap, workerFiles);
+      const { code, helper } = transformChunk(decoderJs.decode(bytes), file, jsFiles, runtimeMap);
       helpersPatched += helper ? 1 : 0;
       modules.set(file, dataUrl('text/javascript', strToU8(code)));
       this.onProgress((done += 1), total);
@@ -499,8 +511,8 @@ const runtimeFiles = [...everything].filter((file) => {
 }
 
 /** Rewrites one chunk so it runs from a data: URL inside the standalone page. */
-function transformChunk(code: string, file: string, files: string[], assets: Map<string, string>, workers: Set<string>): { code: string; helper: boolean } {
-  const imported = runtimeAssetReferences(rewriteImports(code, files), assets, workers);
+function transformChunk(code: string, file: string, files: string[], assets: Map<string, string>): { code: string; helper: boolean } {
+  const imported = runtimeAssetReferences(rewriteImports(code, files), assets);
   const rewritten = patchPreloadHelper(imported, file);
   const moduleUrl = JSON.stringify(`file:///virki-standalone/${file}`);
   // import.meta.url of a data: module is itself a data: URL, which cannot be the base of `new URL(rel, base)`.
