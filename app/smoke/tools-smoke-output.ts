@@ -51,6 +51,31 @@ export function hasSmokeCalculatorOutput(before: string, after: string, inputsCh
     && (before !== after || (!inputsChanged && hasSnapshotOutput(after, true)));
 }
 
+type SmokeFunctionalEvidence = {
+  kind: string;
+  before: string;
+  after: string;
+  calculatorInputsChanged: boolean;
+  changedUnitOutput: boolean;
+  downloaded: boolean;
+  outputChanged: boolean;
+};
+
+export function hasSmokeFunctionalEvidence({
+  kind,
+  before,
+  after,
+  calculatorInputsChanged,
+  changedUnitOutput,
+  downloaded,
+  outputChanged,
+}: SmokeFunctionalEvidence): boolean {
+  const outputEvidence = kind === 'calculator'
+    ? hasSmokeCalculatorOutput(before, after, calculatorInputsChanged)
+    : hasSmokeOutput(before, after);
+  return downloaded || changedUnitOutput || outputEvidence || (kind !== 'calculator' && outputChanged);
+}
+
 export function hasChangedPeerValue(before: readonly string[], after: readonly string[], sourceIndex = 0): boolean {
   return after.some((value, index) => {
     if (index === sourceIndex) return false;

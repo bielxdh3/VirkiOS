@@ -1,17 +1,32 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const outputDir = resolve(process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke');
 const shardCount = Number(process.argv[2] || 8);
 const shardReports = [];
 const aggregationErrors = [];
+const artifactDirectories = existsSync(outputDir)
+  ? readdirSync(outputDir, { withFileTypes: true }).filter((entry) => entry.isDirectory())
+  : [];
+
+function shardReportPath(shardIndex) {
+  const attempts = artifactDirectories.flatMap((entry) => {
+    const match = /^virki-tools-smoke-\d+-(\d+)-shard-(\d+)$/.exec(entry.name);
+    if (!match || Number(match[2]) !== shardIndex) return [];
+
+    const path = resolve(outputDir, entry.name, `shard-${shardIndex}`, 'tool-smoke.json');
+    return existsSync(path) ? [{ attempt: Number(match[1]), path }] : [];
+  });
+  attempts.sort((left, right) => right.attempt - left.attempt);
+  return attempts[0]?.path ?? resolve(outputDir, `shard-${shardIndex}`, 'tool-smoke.json');
+}
 
 if (!Number.isInteger(shardCount) || shardCount < 1) {
   throw new Error(`Shard count must be a positive integer; received ${process.argv[2] || '8'}.`);
 }
 
 for (let shardIndex = 0; shardIndex < shardCount; shardIndex += 1) {
-  const path = resolve(outputDir, `shard-${shardIndex}`, 'tool-smoke.json');
+  const path = shardReportPath(shardIndex);
   if (!existsSync(path)) {
     aggregationErrors.push(`Smoke shard ${shardIndex + 1}/${shardCount} did not write a report.`);
     continue;

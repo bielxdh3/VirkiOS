@@ -41,8 +41,7 @@ import {
 } from './tools-smoke-scheduling';
 import {
   hasChangedPeerValue,
-  hasSmokeCalculatorOutput,
-  hasSmokeOutput,
+  hasSmokeFunctionalEvidence,
   serializeSmokeOutputSnapshot,
   smokeOutputControls,
   smokeOutputCopyButtonSelector,
@@ -599,10 +598,15 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
     const finalSnapshot = await outputSnapshot(page, includeVisibleText);
-    const outputEvidence = kind === 'calculator'
-      ? hasSmokeCalculatorOutput(before, finalSnapshot, calculatorInputsChanged)
-      : hasSmokeOutput(before, finalSnapshot);
-    if (result.download || result.outputChanged || changedUnitOutput || outputEvidence) {
+    if (hasSmokeFunctionalEvidence({
+      kind,
+      before,
+      after: finalSnapshot,
+      calculatorInputsChanged,
+      changedUnitOutput,
+      downloaded: Boolean(result.download),
+      outputChanged: result.outputChanged,
+    })) {
       return { kind, status: 'passed' };
     }
     if (kind === 'interactive') {

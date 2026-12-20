@@ -205,9 +205,8 @@ jobs:
         if: env.SMOKE_TARGET == 'compose'
         uses: actions/download-artifact@v4
         with:
-          pattern: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-shard-*
+          pattern: virki-tools-smoke-${{ github.run_id }}-*-shard-*
           path: app/test-results/tools-smoke
-          merge-multiple: true
 
       - name: Merge all catalog shard reports
         if: env.SMOKE_TARGET == 'compose'
