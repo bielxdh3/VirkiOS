@@ -38,6 +38,35 @@ describe('catalog smoke scheduling', () => {
     expect(smokeFailureScreenshotTimeoutMs).toBe(2_000);
   });
 
+  it('waits for every started worker after one rejects', async () => {
+    const smokeScheduling = await import('./tools-smoke-scheduling').catch(() => undefined);
+    const settleSmokeWorkers = Reflect.get(smokeScheduling ?? {}, 'settleSmokeWorkers') as
+      | ((workers: readonly (() => Promise<void>)[]) => Promise<PromiseSettledResult<void>[]>)
+      | undefined;
+    expect(settleSmokeWorkers, 'settleSmokeWorkers should await all started workers').toBeTypeOf('function');
+    if (!settleSmokeWorkers) return;
+
+    const workerError = new Error('browser context failed to close');
+    let finishSlowWorker!: () => void;
+    let slowWorkerFinished = false;
+    const results = settleSmokeWorkers([
+      async () => { throw workerError; },
+      async () => {
+        await new Promise<void>((resolve) => { finishSlowWorker = resolve; });
+        slowWorkerFinished = true;
+      },
+    ]);
+
+    await Promise.resolve();
+    expect(slowWorkerFinished).toBe(false);
+    finishSlowWorker();
+    const settled = await results;
+
+    expect(slowWorkerFinished).toBe(true);
+    expect(settled.map((result) => result.status)).toEqual(['rejected', 'fulfilled']);
+    expect(settled[0]).toMatchObject({ status: 'rejected', reason: workerError });
+  });
+
   it('rejects invalid shard configuration before starting a scan', () => {
     expect(() => parseToolSmokeShard('8', '8')).toThrow('between 0 and 7');
     expect(() => parseToolSmokeShard('0', '0')).toThrow('positive integer');

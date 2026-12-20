@@ -2,6 +2,22 @@
 import { describe, expect, it } from 'vitest';
 
 describe('tool smoke output detection', () => {
+  it('serializes value-only snapshots consistently for calculator polls', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    const serialize = Reflect.get(smokeOutput ?? {}, 'serializeSmokeOutputSnapshot') as
+      | ((text: string, values: readonly string[], includeText: boolean) => string)
+      | undefined;
+    expect(serialize, 'serializeSmokeOutputSnapshot should keep a stable snapshot shape').toBeTypeOf('function');
+    if (!serialize) return;
+
+    const before = serialize('static calculator labels', ['4.28'], false);
+    const after = serialize('static calculator labels', ['4.28'], false);
+
+    expect(before).toBe(JSON.stringify({ text: '', values: ['4.28'] }));
+    expect(after).toBe(before);
+    expect(serialize('', ['4.29'], false)).not.toBe(before);
+  });
+
   it('recognizes copyable result controls so they are not overwritten as inputs', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.smokeOutputControls, 'smokeOutputControls should find copyable result fields').toBeTypeOf('function');

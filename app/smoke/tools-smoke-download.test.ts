@@ -43,6 +43,17 @@ describe('waitForDownload', () => {
     await expect(smokeDownload.firstSuccessfulDownload([Promise.resolve(undefined)])).resolves.toBeUndefined();
   });
 
+  it('does not accept a download whose transfer later fails', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.waitForDownload, 'waitForDownload should check transfer completion').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    const failedDownload = { failure: async () => 'download was cancelled' } as Download;
+    const page = { waitForEvent: async () => failedDownload };
+
+    await expect(smokeDownload.waitForDownload(page)).resolves.toBeUndefined();
+  });
+
   it('accepts visible output without waiting for a download listener to expire', async () => {
     const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
     expect(smokeDownload?.firstToolActionResult, 'firstToolActionResult should race result signals').toBeTypeOf('function');
