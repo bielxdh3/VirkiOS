@@ -17,6 +17,16 @@ export type SmokeToolResult = {
   functional: SmokeFunctionalResult;
 };
 
+export function smokeFunctionalProblem(result: SmokeFunctionalResult): string | undefined {
+  if (result.status === 'failed') {
+    return `Functional ${result.kind} check: ${result.error ?? 'unknown error'}`;
+  }
+  if (result.status === 'skipped' && result.kind !== 'interactive') {
+    return `Functional ${result.kind} check was skipped: ${result.error ?? 'no safe interaction was detected.'}`;
+  }
+  return undefined;
+}
+
 export function compactSmokeProgressError(error?: string): string {
   return error ? error.replace(/\s+/g, ' ').trim().slice(0, 240) : '';
 }

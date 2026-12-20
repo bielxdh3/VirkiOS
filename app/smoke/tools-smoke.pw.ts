@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import {
   compactSmokeProgressError,
   markdownReport,
+  smokeFunctionalProblem,
   type SmokeFunctionalResult as FunctionalResult,
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
@@ -669,8 +670,8 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
     }
 
     functional = await exerciseTool(page, route);
-    if (functional.status === 'failed') problems.push(`Functional ${functional.kind} check: ${functional.error}`);
-    if (functional.status === 'skipped') problems.push(`Functional ${functional.kind} check was skipped: ${functional.error ?? 'no safe interaction was detected.'}`);
+    const functionalProblem = smokeFunctionalProblem(functional);
+    if (functionalProblem) problems.push(functionalProblem);
   } catch (error) {
     problems.push(error instanceof Error ? error.message : String(error));
   }

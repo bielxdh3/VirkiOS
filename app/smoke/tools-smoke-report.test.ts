@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactSmokeProgressError, markdownReport } from './tools-smoke-report';
+import { compactSmokeProgressError, markdownReport, smokeFunctionalProblem } from './tools-smoke-report';
 
 describe('tool smoke Markdown report', () => {
   it('keeps per-route failure details compact and on one runner log line', () => {
@@ -53,5 +53,26 @@ describe('tool smoke Markdown report', () => {
     );
 
     expect(markdown).toContain('C:\\\\temp\\\\bad \\| input');
+  });
+});
+
+describe('tool smoke functional skip handling', () => {
+  it('keeps unexposed interactive actions as skips while failing skipped fixtures and functional errors', () => {
+    const interactiveSkip = smokeFunctionalProblem({
+      kind: 'interactive',
+      status: 'skipped',
+      error: 'No safe action was exposed.',
+    });
+    const missingFileFixture = smokeFunctionalProblem({
+      kind: 'file',
+      status: 'skipped',
+      error: 'No safe fixture matched the file input.',
+    });
+    const invalidText = smokeFunctionalProblem({ kind: 'text', status: 'failed', error: 'No output.' });
+
+    expect(interactiveSkip).toBeUndefined();
+    expect(missingFileFixture)
+      .toBe('Functional file check was skipped: No safe fixture matched the file input.');
+    expect(invalidText).toBe('Functional text check: No output.');
   });
 });
