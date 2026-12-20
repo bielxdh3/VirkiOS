@@ -5,7 +5,7 @@ const previewUrl = 'http://localhost:5050';
 export default defineConfig({
   testDir: './src',
   testMatch: '**/virki/download/singlefile-offline.e2e.spec.ts',
-  timeout: 30 * 60 * 1000,
+  timeout: 5 * 60 * 1000,
   expect: { timeout: 30_000 },
   forbidOnly: true,
   fullyParallel: false,
