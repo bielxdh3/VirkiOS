@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { clickSmokeAction } from './tools-smoke-action';
 import { smokeInputValue } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
@@ -19,6 +20,19 @@ describe('tool smoke action detection', () => {
     if (!smokeActions) return;
 
     expect(smokeActions.isSmokeActionName('Call API')).toBe(true);
+  });
+
+  it('dismisses blocking popups and does not wait for a download navigation', async () => {
+    const calls: unknown[] = [];
+    const page = { keyboard: { press: async (key: string) => { calls.push(['press', key]); } } };
+    const action = { click: async (options: { timeout: number; noWaitAfter: true }) => { calls.push(['click', options]); } };
+
+    await clickSmokeAction(page, action);
+
+    expect(calls).toEqual([
+      ['press', 'Escape'],
+      ['click', { timeout: 3_000, noWaitAfter: true }],
+    ]);
   });
 });
 

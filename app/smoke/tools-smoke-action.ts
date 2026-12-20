@@ -4,3 +4,11 @@ const nonActionPattern = /choose|select file|browse|upload file|pick file|close|
 export function isSmokeActionName(name: string): boolean {
   return actionPattern.test(name) && !nonActionPattern.test(name);
 }
+
+export async function clickSmokeAction(
+  page: { keyboard: { press(key: string): Promise<void> } },
+  action: { click(options: { timeout: number; noWaitAfter: true }): Promise<void> },
+): Promise<void> {
+  await page.keyboard.press('Escape');
+  await action.click({ timeout: 3_000, noWaitAfter: true });
+}

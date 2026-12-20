@@ -16,7 +16,7 @@ import {
   waitForDownload,
   withDeadline,
 } from './tools-smoke-download';
-import { isSmokeActionName } from './tools-smoke-action';
+import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
 import {
   hasChangedPeerValue,
   hasSmokeOutput,
@@ -443,7 +443,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const action = await firstActionButton(root);
       if (action) {
         downloadWaiters.push(waitForDownload(page));
-        await action.click({ timeout: 3_000 });
+        await clickSmokeAction(page, action);
       }
       const downloaded = await firstSuccessfulDownload(downloadWaiters);
       const changed = action
@@ -555,7 +555,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     let download: Promise<unknown> | undefined;
     if (action) {
       download = page.waitForEvent('download', { timeout: 10_000 }).catch(() => undefined);
-      await action.click({ timeout: 3_000 });
+      await clickSmokeAction(page, action);
     }
     const downloaded = download ? await download : undefined;
     const error = await visibleToolError(root);
