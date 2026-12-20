@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { parseToolSmokeShard, parseToolSmokeWorkers, selectToolSmokeShard, smokeToolCheckTimeoutMs } from './tools-smoke-scheduling';
+import {
+  parseToolSmokeShard,
+  parseToolSmokeWorkers,
+  selectToolSmokeShard,
+  smokeToolCheckTimeoutMs,
+  smokeToolObservationWindowMs,
+  smokeFailureScreenshotTimeoutMs,
+} from './tools-smoke-scheduling';
 
 describe('catalog smoke scheduling', () => {
   it('distributes every catalog route across shards exactly once', () => {
@@ -14,6 +21,15 @@ describe('catalog smoke scheduling', () => {
 
   it('uses a bounded 20-second per-tool deadline', () => {
     expect(smokeToolCheckTimeoutMs).toBe(20_000);
+  });
+
+  it('keeps passive navigation observation within a five-second window', () => {
+    expect(smokeToolObservationWindowMs).toBe(5_000);
+    expect(smokeToolObservationWindowMs).toBeLessThan(smokeToolCheckTimeoutMs);
+  });
+
+  it('bounds failure screenshot capture so one failed tool does not stall its shard', () => {
+    expect(smokeFailureScreenshotTimeoutMs).toBe(2_000);
   });
 
   it('rejects invalid shard configuration before starting a scan', () => {

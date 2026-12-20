@@ -1,4 +1,6 @@
 export const smokeToolCheckTimeoutMs = 20_000;
+export const smokeToolObservationWindowMs = 5_000;
+export const smokeFailureScreenshotTimeoutMs = 2_000;
 
 export type ToolSmokeShardAssignment<T> = {
   route: T;

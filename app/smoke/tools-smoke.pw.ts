@@ -3,6 +3,7 @@ import { basename, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import {
+  compactSmokeProgressError,
   markdownReport,
   type SmokeFunctionalResult as FunctionalResult,
   type SmokeToolResult as ToolResult,
@@ -19,7 +20,14 @@ import {
 } from './tools-smoke-download';
 import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
-import { parseToolSmokeShard, parseToolSmokeWorkers, selectToolSmokeShard, smokeToolCheckTimeoutMs } from './tools-smoke-scheduling';
+import {
+  parseToolSmokeShard,
+  parseToolSmokeWorkers,
+  selectToolSmokeShard,
+  smokeToolCheckTimeoutMs,
+  smokeToolObservationWindowMs,
+  smokeFailureScreenshotTimeoutMs,
+} from './tools-smoke-scheduling';
 import {
   hasChangedPeerValue,
   hasSmokeOutput,
@@ -66,7 +74,6 @@ const fixtures = resolve(outputDir, 'fixtures');
 const sameOrigin = base.origin;
 const sourceTools = resolve(appRoot, 'src/tools');
 const publicDir = resolve(appRoot, 'public');
-const observationWindowMs = 10_000;
 const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
 
 function normalizedUrl(value: string): string {
@@ -649,14 +656,14 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
     problems.push(error instanceof Error ? error.message : String(error));
   }
 
-  const remaining = observationWindowMs - (Date.now() - startedAt);
+  const remaining = smokeToolObservationWindowMs - (Date.now() - startedAt);
   if (remaining > 0) {
     await page.waitForTimeout(remaining).catch((error: unknown) => {
-      problems.push(`The page closed during the 10-second observation window: ${error instanceof Error ? error.message : String(error)}`);
+      problems.push(`The page closed during the ${smokeToolObservationWindowMs / 1_000}-second observation window: ${error instanceof Error ? error.message : String(error)}`);
     });
   }
-  if (navigations.filter((time) => time - startedAt <= observationWindowMs).length > 2) {
-    problems.push(`Main document requested ${navigations.length} top-level navigations within 10 seconds.`);
+  if (navigations.filter((time) => time - startedAt <= smokeToolObservationWindowMs).length > 2) {
+    problems.push(`Main document requested ${navigations.length} top-level navigations within ${smokeToolObservationWindowMs / 1_000} seconds.`);
   }
   if (errors.length) problems.push(`Uncaught JavaScript errors: ${[...new Set(errors)].join(' | ')}`);
   if (failedRequests.length) problems.push(`Failed same-origin requests: ${[...new Set(failedRequests)].join(' | ')}`);
@@ -667,7 +674,7 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
     const screenshotPath = resolve(outputDir, 'screenshots', safeName);
     mkdirSync(resolve(outputDir, 'screenshots'), { recursive: true });
     try {
-      await page.screenshot({ path: screenshotPath, timeout: 5_000 });
+      await page.screenshot({ path: screenshotPath, timeout: smokeFailureScreenshotTimeoutMs });
       screenshot = relative(appRoot, screenshotPath).replace(/\\/g, '/');
     } catch {}
   }
@@ -731,6 +738,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
       while (!stopScheduling && next < routes.length) {
         const assignment = routes[next++];
         const { route, globalIndex: index } = assignment;
+        const routeStartedAt = Date.now();
         let result: ToolResult;
         try {
           result = await checkTool(browser, route, index, () => {
@@ -751,7 +759,19 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
         results.push(result);
         const passing = results.filter((item) => item.status === 'passed').length;
         const failing = results.filter((item) => item.status === 'failed').length;
-        console.log(`[tools-smoke] shard=${shardIndex + 1}/${shardCount} workers=${workerCount} tested=${results.length}/${routes.length} catalog=${catalogTotal} passing=${passing} failing=${failing} last=${result.path}:${result.status}`);
+        const error = compactSmokeProgressError(result.error);
+        const progress = [
+          `[tools-smoke] shard=${shardIndex + 1}/${shardCount}`,
+          `workers=${workerCount}`,
+          `tested=${results.length}/${routes.length}`,
+          `catalog=${catalogTotal}`,
+          `passing=${passing}`,
+          `failing=${failing}`,
+          `elapsed=${Date.now() - routeStartedAt}ms`,
+          `last=${result.path}:${result.status}`,
+          error ? `error=${error}` : '',
+        ].filter(Boolean).join(' ');
+        console.log(progress);
       }
     };
     await Promise.all(Array.from({ length: Math.min(workerCount, routes.length) }, worker));

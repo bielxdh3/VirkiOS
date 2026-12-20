@@ -17,6 +17,10 @@ export type SmokeToolResult = {
   functional: SmokeFunctionalResult;
 };
 
+export function compactSmokeProgressError(error?: string): string {
+  return error ? error.replace(/\s+/g, ' ').trim().slice(0, 240) : '';
+}
+
 function tableCell(value?: string): string {
   if (!value) return '-';
   return value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>');

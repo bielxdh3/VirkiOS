@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { markdownReport } from './tools-smoke-report';
+import { compactSmokeProgressError, markdownReport } from './tools-smoke-report';
 
 describe('tool smoke Markdown report', () => {
+  it('keeps per-route failure details compact and on one runner log line', () => {
+    expect(compactSmokeProgressError('page.goto failed\nwaiting for document')).toBe('page.goto failed waiting for document');
+    expect(compactSmokeProgressError('x'.repeat(300))).toHaveLength(240);
+    expect(compactSmokeProgressError()).toBe('');
+  });
+
   it('includes a detailed row for every tool', () => {
     const markdown = markdownReport(
       'https://example.test/',
