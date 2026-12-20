@@ -10,6 +10,7 @@ import {
 } from './tools-smoke-report';
 import {
   hasSmokePageLabel,
+  isExpectedSmokeRouteRedirect,
   isMainDocumentNavigationRequest,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
@@ -643,7 +644,14 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
       timeout: smokeToolNavigationTimeoutMs,
     });
     if (!response || response.status() >= 400) problems.push(`Page returned ${response?.status() ?? 'no response'}.`);
-    if (normalizedUrl(page.url()) !== normalizedUrl(route.url)) {
+    const finalUrl = new URL(page.url());
+    const requestedUrl = new URL(route.url);
+    const redirectedToExpectedNativeTool = isExpectedSmokeRouteRedirect(
+      route.path,
+      finalUrl.pathname,
+      finalUrl.origin === requestedUrl.origin,
+    );
+    if (normalizedUrl(page.url()) !== normalizedUrl(route.url) && !redirectedToExpectedNativeTool) {
       problems.push(`Final URL ${page.url()} differs from requested tool URL ${route.url}.`);
     }
     await page.waitForFunction(() => {
@@ -656,7 +664,7 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
     if (!hasSmokePageLabel(title, headings)) problems.push('Page has no title or heading.');
     if (/^(404|not found|page not found|tool not found)$/i.test(heading.trim())) problems.push(`Page shows an error heading: ${heading.trim()}.`);
 
-    if (route.subApp && subAppHeader !== route.subApp) {
+    if (route.subApp && subAppHeader !== route.subApp && !redirectedToExpectedNativeTool) {
       problems.push(`Expected x-virki-sub-app=${route.subApp}, received ${subAppHeader ?? '(missing)'}.`);
     }
 

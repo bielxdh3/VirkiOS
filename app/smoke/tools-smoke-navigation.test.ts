@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Frame, Request } from '@playwright/test';
 import {
   isMainDocumentNavigationRequest,
+  isExpectedSmokeRouteRedirect,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
@@ -51,5 +52,13 @@ describe('main document navigation tracking', () => {
     expect(hasSmokePageLabel(' Whisper ', [])).toBe(true);
     expect(hasSmokePageLabel('', ['  Tool title  '])).toBe(true);
     expect(hasSmokePageLabel('', [])).toBe(false);
+  });
+
+  it('accepts only same-origin redirects declared by the Omni migration map', () => {
+    expect(isExpectedSmokeRouteRedirect('/omni/video/change-speed', '/video-speed', true)).toBe(true);
+    expect(isExpectedSmokeRouteRedirect('/omni/csv/csv-to-xml', '/csv-to-data', true)).toBe(true);
+    expect(isExpectedSmokeRouteRedirect('/omni/video/change-speed', '/video-rotate', true)).toBe(false);
+    expect(isExpectedSmokeRouteRedirect('/omni/video/change-speed', '/video-speed', false)).toBe(false);
+    expect(isExpectedSmokeRouteRedirect('/tool-without-an-alias', '/video-speed', true)).toBe(false);
   });
 });
