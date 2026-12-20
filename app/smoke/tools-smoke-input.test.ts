@@ -19,7 +19,7 @@ describe('tool smoke action detection', () => {
       'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video',
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
-      'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Download BMI Calculator',
+      'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
       'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
@@ -28,6 +28,23 @@ describe('tool smoke action detection', () => {
     expect(isSmokeActionName('Remove file')).toBe(false);
     expect(isSmokeActionName('Remove specks')).toBe(false);
     expect(isSmokeActionName('Back')).toBe(false);
+  });
+
+  it('returns the matched button object without reselecting by accessible name', async () => {
+    const smokeActions = await import('./tools-smoke-action').catch(() => undefined);
+    const firstSmokeActionButton = Reflect.get(smokeActions ?? {}, 'firstSmokeActionButton') as
+      | ((buttons: { count(): Promise<number>; nth(index: number): unknown }) => Promise<unknown>)
+      | undefined;
+    expect(firstSmokeActionButton, 'firstSmokeActionButton should preserve the matched locator').toBeTypeOf('function');
+    if (!firstSmokeActionButton) return;
+
+    const matchedButton = {
+      getAttribute: async () => null,
+      innerText: async () => 'Download',
+    };
+    const buttons = { count: async () => 1, nth: () => matchedButton };
+
+    await expect(firstSmokeActionButton(buttons)).resolves.toBe(matchedButton);
   });
 
   it('recognizes the API tester submit action', async () => {
@@ -161,8 +178,17 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/swap-csv-columns', 'Second column name', 'text', 1)).toBe('count');
     expect(smokeInputValue('/emv-tlv-decoder', 'TLV Hex Input'))
       .toMatch(/^4F07A0000000043060[0-9A-F]+$/);
-    expect(smokeInputValue('/html-to-data', 'Paste your HTML content'))
-      .toContain('<table>');
+    const htmlTable = smokeInputValue('/html-to-data', 'Paste your HTML content');
+    expect(htmlTable).toContain('<table>');
+    expect(htmlTable).toContain('<tr><td>Smoke</td><td>3</td></tr>');
     expect(smokeInputValue('/color-wheel', 'Color', 'color')).toBe('#336699');
+  });
+
+  it('uses valid source samples for TOON, XSLT, and XML transform routes', () => {
+    expect(smokeInputValue('/toon-to-json', 'Your raw TOON content'))
+      .toBe('users[2]{id,name,role}:\n  1,Alice,admin\n  2,Bob,user');
+    expect(smokeInputValue('/xslt-tester', 'XSLT')).toContain('<xsl:stylesheet');
+    expect(smokeInputValue('/xslt-tester', 'XML')).toContain('<root><name>Virki smoke test 123</name></root>');
+    expect(smokeInputValue('/dns-query', 'Domain name')).toBe('example.com');
   });
 });
