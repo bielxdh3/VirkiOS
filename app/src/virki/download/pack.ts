@@ -78,7 +78,7 @@ function expectedFileSize(manifest: DownloadManifest, paths: string[]): number {
 
 function assetReferences(file: string): string[] {
   const name = baseName(file);
-  return [...new Set([file, `./${file}`, `/${file}`, name, `./${name}`, `/${name}`])];
+  return [...new Set([file, `./${file}`, `../${file}`, `/${file}`, name, `./${name}`, `../${name}`, `/${name}`])];
 }
 
 function replaceAssetValues(code: string, reference: string, expression: string): string {
