@@ -513,7 +513,16 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
           .join(' ');
       });
       const type = await field.getAttribute('type') ?? 'text';
-      await field.fill(smokeInputValue(route.path, hint, type, index));
+      const value = route.path === '/api-tester' && /base api url/i.test(hint)
+        ? new URL(page.url()).origin
+        : smokeInputValue(route.path, hint, type, index);
+      await field.fill(value);
+    }
+
+    if (route.path === '/api-tester') {
+      const method = root.getByRole('combobox').first();
+      await method.click({ timeout: 3_000 });
+      await page.getByRole('option', { name: 'GET', exact: true }).click({ timeout: 3_000 });
     }
 
     for (let index = 0; index < await passwords.count(); index += 1) {
