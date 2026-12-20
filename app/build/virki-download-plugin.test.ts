@@ -130,6 +130,73 @@ describe('virkiDownloadManifest final output', () => {
     }
   });
 
+  it('includes the selected PDF.js ?url wrapper when the worker module is emitted in multiple chunks', () => {
+    const root = mkdtempSync(join(tmpdir(), 'virki-download-pdf-worker-url-'));
+    try {
+      const { outputDir, toolsDir, bundle } = outputFixture(root);
+      const pdfIndex = moduleId(join(toolsDir, 'pdf-to-epub', 'index.ts'));
+      const pdfService = moduleId(join(toolsDir, 'pdf-to-epub', 'service.ts'));
+      const pdfWorkerUrl = `${moduleId(join(root, 'node_modules', 'pdfjs-dist', 'build', 'pdf.worker.mjs'))}?url`;
+      const pdfWorkerAlternateUrl = `${pdfWorkerUrl}&used`;
+      const workerWrapper = 'assets/pdf.worker-hEmrubJl.js';
+      const alternateWorkerWrapper = 'assets/pdf.worker-C6aWjhkr.js';
+      const workerAsset = 'assets/pdf.worker-BgryrOlp.mjs';
+
+      bundle['assets/pdf-to-epub-service.js'] = chunk('import("./pdf.worker-hEmrubJl.js")', {
+        dynamicImports: [workerWrapper],
+        modules: { [pdfService]: {} },
+      });
+      bundle[alternateWorkerWrapper] = chunk('export default new URL("pdf.worker-BgryrOlp.mjs", import.meta.url).href', {
+        modules: { [pdfWorkerAlternateUrl]: {} },
+        viteMetadata: { importedCss: new Set(), importedAssets: new Set([workerAsset]) },
+      });
+      bundle[workerWrapper] = chunk('export default new URL("pdf.worker-BgryrOlp.mjs", import.meta.url).href', {
+        modules: { [pdfWorkerUrl]: {} },
+        viteMetadata: { importedCss: new Set(), importedAssets: new Set([workerAsset]) },
+      });
+      bundle[workerAsset] = asset('self.onmessage=()=>{}');
+      for (const file of [
+        'assets/pdf-to-epub-service.js',
+        alternateWorkerWrapper,
+        workerWrapper,
+        workerAsset,
+      ]) {
+        const entry = bundle[file];
+        if (!entry) throw new Error(`Missing fixture entry ${file}`);
+        const path = resolve(outputDir, file);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, entry.type === 'chunk' ? entry.code ?? '' : entry.source ?? '');
+      }
+
+      const context = pluginContext(toolsDir);
+      const getModuleInfo = context.getModuleInfo;
+      context.getModuleInfo = (id: string) => {
+        const normalized = id.replaceAll('\\', '/');
+        if (normalized === pdfIndex) {
+          return { code: 'pdf tool', importedIds: [pdfService], dynamicallyImportedIds: [] };
+        }
+        if (normalized === pdfService) {
+          return { code: 'pdf service', importedIds: [], dynamicallyImportedIds: [pdfWorkerUrl] };
+        }
+        if (normalized === pdfWorkerUrl || normalized === pdfWorkerAlternateUrl) {
+          return { code: 'PDF.js worker URL wrapper', importedIds: [], dynamicallyImportedIds: [] };
+        }
+        return getModuleInfo(id);
+      };
+
+      const handler = writeBundleHandler(virkiDownloadManifest(toolsDir));
+      handler?.call(context as never, { dir: outputDir } as never, bundle as never);
+
+      const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
+      expect(manifest.tools['/pdf-to-epub']?.files).toContain(workerWrapper);
+      expect(manifest.tools['/pdf-to-epub']?.files).toContain(workerAsset);
+      expect(manifest.moduleFiles).toContain(workerWrapper);
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('keeps shared template registry and engine assets out of the selected tool closure', () => {
     const root = mkdtempSync(join(tmpdir(), 'virki-download-unrelated-dynamic-tool-'));
     try {
