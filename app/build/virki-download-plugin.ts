@@ -199,20 +199,32 @@ function normalizedModuleId(id: string): string {
   return id.replaceAll('\\', '/').split('?')[0];
 }
 
-function moduleChunkResolver(bundle: Bundle): (moduleId: string) => string | undefined {
-  const chunksByModule = new Map<string, string>();
+function moduleChunkResolver(bundle: Bundle): (moduleId: string) => string[] {
+  const exactChunksByModule = new Map<string, Set<string>>();
+  const fallbackChunksByModule = new Map<string, Set<string>>();
+  const add = (index: Map<string, Set<string>>, id: string, file: string) => {
+    let files = index.get(id);
+    if (!files) {
+      files = new Set<string>();
+      index.set(id, files);
+    }
+    files.add(file);
+  };
   const addModule = (id: string, file: string) => {
-    const normalized = normalizedModuleId(id);
-    if (!normalized) return;
-    if (!chunksByModule.has(normalized)) chunksByModule.set(normalized, file);
+    const exact = id.replaceAll('\\', '/');
+    if (!exact) return;
+    const normalized = normalizedModuleId(exact);
 
-    // getModuleInfo() and bundle.modules normally use the same absolute ID. Index path
-    // suffixes too, preserving the old endsWith lookup if their checkout roots differ.
-    for (let slash = normalized.indexOf('/'); slash !== -1; slash = normalized.indexOf('/', slash + 1)) {
-      const suffix = normalized.slice(slash);
-      if (!chunksByModule.has(suffix)) chunksByModule.set(suffix, file);
-      const suffixWithoutSlash = suffix.slice(1);
-      if (!chunksByModule.has(suffixWithoutSlash)) chunksByModule.set(suffixWithoutSlash, file);
+    // Preserve query variants first: Vite can emit a separate ?url wrapper for each transformed module.
+    // Keep every matching chunk because one source module can appear in more than one output chunk.
+    for (const [index, moduleId] of [[exactChunksByModule, exact], [fallbackChunksByModule, normalized]] as const) {
+      add(index, moduleId, file);
+      // Index path suffixes too, preserving matching if checkout roots differ.
+      for (let slash = moduleId.indexOf('/'); slash !== -1; slash = moduleId.indexOf('/', slash + 1)) {
+        const suffix = moduleId.slice(slash);
+        add(index, suffix, file);
+        add(index, suffix.slice(1), file);
+      }
     }
   };
 
@@ -222,7 +234,12 @@ function moduleChunkResolver(bundle: Bundle): (moduleId: string) => string | und
     for (const id of Object.keys(entry.modules ?? {})) addModule(id, file);
   }
 
-  return moduleId => chunksByModule.get(normalizedModuleId(moduleId));
+  return moduleId => {
+    const exact = moduleId.replaceAll('\\', '/');
+    const exactMatches = exactChunksByModule.get(exact);
+    if (exactMatches?.size) return [...exactMatches];
+    return [...(fallbackChunksByModule.get(normalizedModuleId(exact)) ?? [])];
+  };
 }
 
 function toolModuleGraph(
@@ -331,11 +348,13 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
           dirname(toolSource.sourceId),
         );
         const chunkFiles = new Set<string>();
-        const sourceChunk = facadeFor(toolSource.facade) ?? chunkForModule(toolSource.sourceId);
+        const sourceChunk = facadeFor(toolSource.facade);
         if (sourceChunk) chunkFiles.add(sourceChunk);
+        else {
+          for (const file of chunkForModule(toolSource.sourceId)) chunkFiles.add(file);
+        }
         for (const id of graph.ids) {
-          const file = chunkForModule(id);
-          if (file) chunkFiles.add(file);
+          for (const file of chunkForModule(id)) chunkFiles.add(file);
         }
         if (!chunkFiles.size) {
           this.warn(`virki:download-manifest: no chunk found for tool ${path} (${toolSource.facade})`);
