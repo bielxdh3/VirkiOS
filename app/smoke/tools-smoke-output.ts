@@ -1,5 +1,6 @@
-export const smokeOutputGroupSelector = '.n-input';
-export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i], button [class*="copy"]';
+export const smokeOutputGroupSelector = '.c-input-text';
+// InputCopyable's suffix action is an unlabeled circular CButton in this wrapper.
+export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i], button [class*="copy"], .input-wrapper button.c-button.circle:not([aria-label]):not([title])';
 
 type SmokeOutputDescriptor = { index: number; value: string; copyable: boolean };
 

@@ -8,14 +8,33 @@ describe('tool smoke output detection', () => {
     if (!smokeOutput) return;
 
     document.body.innerHTML = `
-      <div class="n-input"><input value="source text"></div>
-      <div class="n-input">
+      <div class="c-input-text"><div class="input-wrapper"><input value="source text"></div></div>
+      <div class="c-input-text">
+        <div class="input-wrapper">
         <textarea>converted text</textarea>
         <span class="n-input__suffix"><button aria-label="Copy"></button></span>
+        </div>
       </div>
-      <div class="n-input">
-        <input value="calculator result">
-        <span class="n-input__suffix"><button><svg class="icon-tabler-copy"></svg></button></span>
+      <div class="c-input-text">
+        <div class="input-wrapper">
+          <input value="calculator result">
+          <span class="n-input__suffix"><button><svg class="icon-tabler-copy"></svg></button></span>
+        </div>
+      </div>
+      <div class="c-input-text">
+        <div class="input-wrapper">
+          <input value="component copy result">
+          <div class="tooltip-wrapper">
+            <div><button class="c-button circle"><svg></svg></button></div>
+            <div>Copy</div>
+          </div>
+        </div>
+      </div>
+      <div class="c-input-text">
+        <div class="input-wrapper">
+          <input value="source with clear button">
+          <button class="c-button circle" aria-label="Clear input"><svg></svg></button>
+        </div>
       </div>
     `;
 
@@ -23,6 +42,7 @@ describe('tool smoke output detection', () => {
     expect(smokeOutput.smokeOutputControls(fields)).toEqual([
       { index: 1, value: 'converted text' },
       { index: 2, value: 'calculator result' },
+      { index: 3, value: 'component copy result' },
     ]);
   });
 
