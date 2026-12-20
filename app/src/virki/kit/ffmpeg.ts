@@ -2,6 +2,7 @@
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import classWorkerURL from '@ffmpeg/ffmpeg/worker?worker&url';
+import { workerAssetURL } from './ffmpeg-assets';
 // Shipped with the app, never a CDN (same files as tools/gif-to-mp4).
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
@@ -60,50 +61,8 @@ interface Engine {
   ready: Promise<unknown>;
 }
 
-interface WorkerAssetURL {
-  url: string;
-  release: () => void;
-}
-
 // One engine for the whole app, kept between tasks.
 let current: Engine | null = null;
-
-/** Module workers can import Blob URLs; large embedded data URLs are unreliable there, especially for WASM. */
-function workerAssetURL(source: string): WorkerAssetURL {
-  if (!source.startsWith('data:')) {
-    return { url: source, release: () => {} };
-  }
-
-  const comma = source.indexOf(',');
-  if (comma < 0) {
-    return { url: source, release: () => {} };
-  }
-
-  const metadata = source.slice(5, comma);
-  const payload = source.slice(comma + 1);
-  const mimeType = metadata.split(';')[0] || 'text/plain;charset=US-ASCII';
-  let blob: Blob;
-  if (metadata.split(';').includes('base64')) {
-    const chunks: ArrayBuffer[] = [];
-    const chunkSize = 1_048_576; // Keep atob's temporary binary strings bounded for large WASM assets.
-    for (let offset = 0; offset < payload.length; offset += chunkSize) {
-      const binary = atob(payload.slice(offset, offset + chunkSize));
-      const bytes = new ArrayBuffer(binary.length);
-      const view = new Uint8Array(bytes);
-      for (let index = 0; index < binary.length; index += 1) {
-        view[index] = binary.charCodeAt(index);
-      }
-      chunks.push(bytes);
-    }
-    blob = new Blob(chunks, { type: mimeType });
-  }
-  else {
-    blob = new Blob([decodeURIComponent(payload)], { type: mimeType });
-  }
-
-  const url = URL.createObjectURL(blob);
-  return { url, release: () => URL.revokeObjectURL(url) };
-}
 
 /** Ends the Worker (stopping whatever it runs); the next task loads a new one. */
 function discard(engine: Engine) {
@@ -150,7 +109,8 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
         constructor(url: string | URL, options?: WorkerOptions) {
           super(url, options);
           this.addEventListener('error', (event) => {
-            const detail = event instanceof ErrorEvent && event.message ? `: ${event.message}` : '';
+            const message = 'message' in event && typeof event.message === 'string' ? event.message : '';
+            const detail = message ? `: ${message}` : '';
             fail(`the ffmpeg worker did not load${detail}: ${url}`);
           });
         }
