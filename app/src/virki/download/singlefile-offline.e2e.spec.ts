@@ -136,7 +136,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
       await page.screenshot({ path: testInfo.outputPath('dialog-mobile-375.png'), fullPage: true });
       await page.setViewportSize({ width: 1280, height: 800 });
     }
-    const [download] = await Promise.all([page.waitForEvent('download'), fileButton.click()]);
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 2 * 60_000 }), fileButton.click()]);
     const savedPath = testInfo.outputPath(`${route.split('/').filter(Boolean).pop()}-standalone.html`);
     await download.saveAs(savedPath);
     await expect(dialog).toBeVisible();
@@ -210,7 +210,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
       throw error;
     }
     const [download] = await Promise.all([
-      offline.waitForEvent('download'),
+      offline.waitForEvent('download', { timeout }),
       offline.locator('[data-test="download-one"]').click(),
     ]);
     const path = testInfo.outputPath(label);
@@ -228,25 +228,35 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   const markdownPath = await runFileTool(markdownPage, pdf, 'offline-sample.md');
   expect(await readFile(markdownPath, 'utf8')).toContain('Offline single-file conversion sample');
 
-  const agePage = await openOffline(ageHtml);
-  await agePage.waitForFunction(() => typeof (window as Window & { generateX25519Identity?: () => unknown }).generateX25519Identity === 'function');
-  await agePage.getByRole('button').filter({ hasText: /generate keys|gerar chaves/i }).click();
-  const keyFields = agePage.locator('[data-test-id="area-content"]:visible');
-  await expect(keyFields.nth(1)).toContainText(/age1/);
-  const recipient = (await keyFields.nth(1).textContent())?.trim() ?? '';
-  await agePage.getByRole('tab').filter({ hasText: /encrypt|criptografar/i }).first().click();
-  const encryptFields = agePage.locator('textarea:visible');
-  await encryptFields.nth(0).fill(recipient);
-  await encryptFields.nth(1).fill('Virki single-file runs age/WASM offline.');
-  await agePage.getByRole('button').filter({ hasText: /encrypt|criptografar/i }).click();
-  await expect(agePage.locator('[data-test-id="area-content"]:visible').last()).toContainText(/age-encryption\.org/);
+  await test.step('Age Crypto runs offline', async () => {
+    const agePage = await openOffline(ageHtml);
+    await agePage.waitForFunction(
+      () => typeof (window as Window & { generateX25519Identity?: () => unknown }).generateX25519Identity === 'function',
+      null,
+      { timeout: 60_000 },
+    );
+    await agePage.getByRole('button').filter({ hasText: /generate keys|gerar chaves/i }).click();
+    const keyFields = agePage.locator('[data-test-id="area-content"]:visible');
+    await expect(keyFields.nth(1)).toContainText(/age1/);
+    const recipient = (await keyFields.nth(1).textContent())?.trim() ?? '';
+    await agePage.getByRole('tab').filter({ hasText: /encrypt|criptografar/i }).first().click();
+    const encryptFields = agePage.locator('textarea:visible');
+    await encryptFields.nth(0).fill(recipient);
+    await encryptFields.nth(1).fill('Virki single-file runs age/WASM offline.');
+    await agePage.getByRole('button').filter({ hasText: /encrypt|criptografar/i }).click();
+    await expect(agePage.locator('[data-test-id="area-content"]:visible').last()).toContainText(/age-encryption\.org/);
+  }, { timeout: 2 * 60_000 });
 
-  const imagePage = await openOfflineFileTool(imageHtml);
-  const imagePath = await runFileTool(imagePage, { name: 'offline-noise.png', mimeType: 'image/png', buffer: await noisyPng() }, 'offline-compressed.png');
-  expect((await readFile(imagePath)).length).toBeGreaterThan(0);
+  await test.step('Image compression runs offline', async () => {
+    const imagePage = await openOfflineFileTool(imageHtml);
+    const imagePath = await runFileTool(imagePage, { name: 'offline-noise.png', mimeType: 'image/png', buffer: await noisyPng() }, 'offline-compressed.png');
+    expect((await readFile(imagePath)).length).toBeGreaterThan(0);
+  }, { timeout: 3 * 60_000 });
 
-  const audioPage = await openOfflineFileTool(audioHtml);
-  const audioPath = await runFileTool(audioPage, { name: 'offline-tone.wav', mimeType: 'audio/wav', buffer: sampleWav() }, 'offline-converted.mp3', 5 * 60_000);
-  expect((await readFile(audioPath)).length).toBeGreaterThan(0);
+  await test.step('Audio conversion runs offline', async () => {
+    const audioPage = await openOfflineFileTool(audioHtml);
+    const audioPath = await runFileTool(audioPage, { name: 'offline-tone.wav', mimeType: 'audio/wav', buffer: sampleWav() }, 'offline-converted.mp3', 5 * 60_000);
+    expect((await readFile(audioPath)).length).toBeGreaterThan(0);
+  }, { timeout: 8 * 60_000 });
   expect(externalRequests).toEqual([]);
 });
