@@ -239,7 +239,7 @@ describe('packTool', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('starts a module worker from a Blob URL when the HTML is opened from disk', async () => {
+  it('keeps a module worker Blob URL alive while its module graph loads asynchronously', async () => {
     installFetch();
     const html = await textOf(await packTool('/worker', vi.fn()));
     const { blobs, revoked, window } = runAssetBootstrap(html);
@@ -248,7 +248,7 @@ describe('packTool', () => {
 
     expect(worker.url).toBe('blob:asset-0');
     expect(worker.options).toEqual({ type: 'module' });
-    expect(revoked).toEqual(['blob:asset-0']);
+    expect(revoked).toEqual([]);
     expect(blobs[0].type).toBe('text/javascript');
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
   });
