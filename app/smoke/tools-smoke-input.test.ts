@@ -12,6 +12,14 @@ describe('tool smoke action detection', () => {
     expect(smokeActions.isSmokeActionName('Change channels')).toBe(true);
     expect(smokeActions.isSmokeActionName('Choose files')).toBe(false);
   });
+
+  it('recognizes the API tester submit action', async () => {
+    const smokeActions = await import('./tools-smoke-action').catch(() => undefined);
+    expect(smokeActions?.isSmokeActionName, 'isSmokeActionName should recognize API submission').toBeTypeOf('function');
+    if (!smokeActions) return;
+
+    expect(smokeActions.isSmokeActionName('Call API')).toBe(true);
+  });
 });
 
 describe('tool smoke input samples', () => {
