@@ -109,6 +109,9 @@ jobs:
       - name: Unit tests
         run: pnpm exec vitest run
 
+      - name: Smoke report merger rerun regression
+        run: node smoke/merge-tools-smoke-reports-rerun-test.mjs
+
       - name: Build
         run: pnpm build
 
