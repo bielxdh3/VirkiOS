@@ -1,4 +1,4 @@
-export const smokeToolCheckTimeoutMs = 30_000;
+export const smokeToolCheckTimeoutMs = 20_000;
 
 export type ToolSmokeShardAssignment<T> = {
   route: T;

@@ -623,7 +623,7 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
   const problems: string[] = [];
   let functional: FunctionalResult = { kind: 'route', status: 'skipped', error: 'The route did not reach a usable page.' };
   try {
-    const response = await page.goto(route.url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+    const response = await page.goto(route.url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
     if (!response || response.status() >= 400) problems.push(`Page returned ${response?.status() ?? 'no response'}.`);
     if (normalizedUrl(page.url()) !== normalizedUrl(route.url)) {
       problems.push(`Final URL ${page.url()} differs from requested tool URL ${route.url}.`);

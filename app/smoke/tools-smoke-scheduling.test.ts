@@ -12,8 +12,8 @@ describe('catalog smoke scheduling', () => {
     expect(shards[0].map(({ route }) => route)).toEqual(routes.filter((_, index) => index % 8 === 0));
   });
 
-  it('uses a bounded 30-second per-tool deadline', () => {
-    expect(smokeToolCheckTimeoutMs).toBe(30_000);
+  it('uses a bounded 20-second per-tool deadline', () => {
+    expect(smokeToolCheckTimeoutMs).toBe(20_000);
   });
 
   it('rejects invalid shard configuration before starting a scan', () => {
