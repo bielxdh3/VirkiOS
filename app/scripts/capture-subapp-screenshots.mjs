@@ -176,11 +176,14 @@ try {
           const categoryText = await page.locator('#categories').innerText();
           assert.doesNotMatch(categoryText, /\bNetworking\b|\bDate \/ Time\b|\bOther\b/);
           if (size.name === 'mobile-375x812') {
+            const operationSearch = page.locator('#search');
             for (const [operation, label] of [
               ['To Base64', 'Codificar para Base64'],
               ['From Base64', 'Decodificar de Base64'],
               ['To Hex', 'Converter para hexadecimal'],
             ]) {
+              await operationSearch.fill(operation);
+              await operationSearch.press('Enter');
               await page.waitForFunction(({ operation, label }) =>
                 [...document.querySelectorAll('#search-results li.operation')].some((element) =>
                   element.getAttribute('data-vk-operation') === operation
@@ -189,6 +192,8 @@ try {
               { operation, label },
               { timeout: 10_000 });
             }
+            await operationSearch.fill('');
+            await operationSearch.press('Enter');
           }
           if (size.name === 'desktop-1280x800') {
             const controlsLayout = await page.evaluate(() => {
