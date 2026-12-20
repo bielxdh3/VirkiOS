@@ -75,8 +75,8 @@ const fake = vi.hoisted(() => {
 vi.mock('@ffmpeg/ffmpeg', () => ({ FFmpeg: fake.FakeFFmpeg }));
 vi.mock('@ffmpeg/core?url', () => ({ default: '/assets/ffmpeg-core.js' }));
 vi.mock('@ffmpeg/core/wasm?url', () => ({ default: '/assets/ffmpeg-core.wasm' }));
-vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url', () => ({ default: 'data:text/javascript;base64,dW1kLWNvcmU=' }));
-vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url', () => ({ default: 'data:application/wasm;base64,dW1kLXdhc20=' }));
+vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-core-umd.js' }));
+vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-core-umd.wasm' }));
 
 let kit: typeof Runner;
 
@@ -246,7 +246,13 @@ describe('ffmpeg runner: the engine does not load', () => {
       value: (url: string) => revoked.push(url),
     });
     try {
-      fake.workerURL = 'data:text/javascript;base64,d29ya2Vy';
+      window.__VIRKI_STANDALONE__ = '/audio-converter';
+      window.__VIRKI_ASSETS__ = {
+        'file:///virki-standalone/assets/ffmpeg-core-umd.js': 'data:text/javascript;base64,dW1kLWNvcmU=',
+        'file:///virki-standalone/assets/ffmpeg-core-umd.wasm': 'data:application/wasm;base64,dW1kLXdhc20=',
+        'file:///virki-standalone/assets/ffmpeg-worker-classic.js': 'data:text/javascript;base64,d29ya2Vy',
+      };
+      fake.workerURL = 'file:///virki-standalone/assets/ffmpeg-worker-classic.js';
       vi.resetModules();
       vi.doMock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
       kit = await import('./ffmpeg');
@@ -264,6 +270,8 @@ describe('ffmpeg runner: the engine does not load', () => {
       expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3']);
     }
     finally {
+      delete window.__VIRKI_STANDALONE__;
+      delete window.__VIRKI_ASSETS__;
       if (originalCreate) {
         Object.defineProperty(URL, 'createObjectURL', originalCreate);
       }

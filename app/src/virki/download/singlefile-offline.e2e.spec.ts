@@ -125,9 +125,15 @@ interface WorkerStartupEvent {
   data?: string;
 }
 
+interface WorkerStart {
+  url: string;
+  type: WorkerOptions['type'];
+}
+
 type WindowWithStandaloneErrors = Window & {
   __virkiStandaloneErrors?: StandaloneStartupError[];
   __virkiWorkerEvents?: WorkerStartupEvent[];
+  __virkiWorkerStarts?: WorkerStart[];
   __virkiCopiedDetails?: string;
 };
 
@@ -172,10 +178,12 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
       window.Worker = class extends OriginalWorker {
         constructor(scriptURL: string | URL, options?: WorkerOptions) {
           super(scriptURL, options);
+          const target = window as WindowWithStandaloneErrors;
+          target.__virkiWorkerStarts ??= [];
+          target.__virkiWorkerStarts.push({ url: String(scriptURL), type: options?.type ?? 'classic' });
           for (const type of ['error', 'messageerror'] as const) {
             this.addEventListener(type, (event) => {
               const detail = event as ErrorEvent & MessageEvent;
-              const target = window as WindowWithStandaloneErrors;
               target.__virkiWorkerEvents ??= [];
               target.__virkiWorkerEvents.push({
                 type,
@@ -247,6 +255,10 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
       const workerEvents = await offline.evaluate(() => (window as WindowWithStandaloneErrors).__virkiWorkerEvents ?? []);
       if (workerEvents.length) {
         technicalDetails += `\nWorker events: ${JSON.stringify(workerEvents).slice(0, 2000)}`;
+      }
+      const workerStarts = await offline.evaluate(() => (window as WindowWithStandaloneErrors).__virkiWorkerStarts ?? []);
+      if (workerStarts.length) {
+        technicalDetails += `\nWorker starts: ${JSON.stringify(workerStarts).slice(0, 2000)}`;
       }
       throw new Error(`${error instanceof Error ? error.message : String(error)}${technicalDetails}`);
     }
