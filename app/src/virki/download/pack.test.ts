@@ -427,10 +427,10 @@ describe('packTool', () => {
 
   it('refuses a pack above the hard file-size limit before fetching its assets', async () => {
     const originalBytes = manifest.core.bytes;
-    manifest.core.bytes = 96 * 1024 * 1024;
+    manifest.core.bytes = 121 * 1024 * 1024 + 1;
     const fetchMock = installFetch();
     try {
-      await expect(packTool('/a', vi.fn())).rejects.toThrow(/128 MB/);
+      await expect(packTool('/a', vi.fn())).rejects.toThrow(/160 MB/);
       expect(fetchMock).toHaveBeenCalledTimes(1);
     }
     finally {
@@ -469,7 +469,7 @@ describe('packTool', () => {
     const NativeBlob = Blob;
     class OversizedBlob extends NativeBlob {
       override get size() {
-        return 128 * 1024 * 1024 + 1;
+        return 160 * 1024 * 1024 + 1;
       }
     }
     vi.stubGlobal('Blob', OversizedBlob);
@@ -537,7 +537,7 @@ describe('packMany', () => {
     const NativeBlob = Blob;
     class OversizedBlob extends NativeBlob {
       override get size() {
-        return 128 * 1024 * 1024 + 1;
+        return 160 * 1024 * 1024 + 1;
       }
     }
     vi.stubGlobal('Blob', OversizedBlob);

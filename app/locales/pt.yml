@@ -15,7 +15,7 @@ virkiDownload:
     internet: "Esta ferramenta precisa de acesso \u00e0 internet."
   size:
     warning: "Este arquivo pode demorar para baixar e abrir."
-    tooLarge: "O arquivo ultrapassa o limite de 128 MB."
+    tooLarge: "O arquivo ultrapassa o limite de 160 MB."
     zipEstimate: "Estimativa antes da compactação; o limite vale para o ZIP final."
 home:
   discovery:
