@@ -6,7 +6,7 @@ import { FileSizeLimitError, packMany, packTool } from './pack';
 import buttonSource from './DownloadButton.vue?raw';
 import DownloadButton from './DownloadButton.vue';
 import DownloadDialog from './DownloadDialog.vue';
-import { estimatePackedSize, formatSize, MAX_FILE_BYTES, resetDownloadManifest, summarize } from './summary';
+import { estimatePackedSize, formatSize, resetDownloadManifest, summarize } from './summary';
 import { i18nPlugin, loadLocaleMessages, translate } from '@/plugins/i18n.plugin';
 
 vi.mock('./pack', async (importOriginal) => {
@@ -125,15 +125,13 @@ describe('summarize', () => {
       .toBe('This tool needs an internet connection.');
   });
 
-  it('warns above 50 MB and permits single files through the 160 MB hard cap', () => {
+  it('warns above 50 MB and rejects estimates beyond the 128 MB hard cap', () => {
     const warning = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 60 * MB } };
-    const tooLarge = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 121 * MB } };
+    const tooLarge = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 96 * MB } };
     expect(summarize(warning, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
-    expect(summarize(tooLarge, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: true });
-    const largeButSupported = { ...sharedManifest, sizes: { ...sharedManifest.sizes, 'core.js': 100 * MB } };
-    expect(summarize(largeButSupported, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
-    expect(summarize(largeButSupported, [{ path: '/a' }]).fileBytes).toBeGreaterThan(128 * MB);
-    expect(MAX_FILE_BYTES).toBe(160 * MB);
+    const summary = summarize(tooLarge, [{ path: '/a' }]);
+    expect(summary).toMatchObject({ fileWarning: true, fileTooLarge: true });
+    expect(summary.fileBytes).toBeGreaterThan(128 * MB);
   });
 
   it('does not apply the standalone HTML hard cap estimate to a ZIP selection', () => {
@@ -232,7 +230,7 @@ describe('DownloadDialog', () => {
     await w.get('[data-test=file-button]').trigger('click');
     await vi.waitFor(() => expect(w.find('[data-test=failure]').exists()).toBe(true));
     expect(w.get('[data-test=failure]').text()).toBe(translate('virkiDownload.size.tooLarge'));
-    expect(w.get('[data-test=failure]').text()).toBe('O arquivo ultrapassa o limite de 160 MB.');
+    expect(w.get('[data-test=failure]').text()).toBe('O arquivo ultrapassa o limite de 128 MB.');
 
     await loadLocaleMessages('en');
     i18n.locale = 'en';
@@ -240,7 +238,7 @@ describe('DownloadDialog', () => {
     const englishDialog = await mountDialog([{ path: '/a' }]);
     await englishDialog.get('[data-test=file-button]').trigger('click');
     await vi.waitFor(() => expect(englishDialog.find('[data-test=failure]').exists()).toBe(true));
-    expect(englishDialog.get('[data-test=failure]').text()).toBe('The file exceeds the 160 MB limit.');
+    expect(englishDialog.get('[data-test=failure]').text()).toBe('The file exceeds the 128 MB limit.');
   });
 
   it('provides the friendly file error in Portuguese and English', async () => {
@@ -262,12 +260,12 @@ describe('DownloadDialog', () => {
   it('shows the size warning and disables a file above the hard cap', async () => {
     const tooLarge = {
       ...sharedManifest,
-      sizes: { ...sharedManifest.sizes, 'core.js': 121 * MB },
+      sizes: { ...sharedManifest.sizes, 'core.js': 96 * MB },
     };
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(tooLarge))));
     const w = await mountDialog([{ path: '/a' }]);
     expect(w.find('[data-test=file-size-warning]').exists()).toBe(true);
-    expect(w.get('[data-test=file-too-large]').text()).toContain('160 MB');
+    expect(w.get('[data-test=file-too-large]').text()).toContain('128 MB');
     expect(w.get('[data-test=file-button]').attributes('disabled')).toBeDefined();
   });
 
