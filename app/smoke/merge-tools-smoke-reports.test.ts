@@ -13,8 +13,8 @@ describe('smoke report aggregation across rerun attempts', () => {
       import { join } from 'node:path';
 
       function writeShardArtifact(root, attempt, shardIndex, path, status) {
-        const artifactName = `virki-tools-smoke-987654321-${attempt}-shard-${shardIndex}`;
-        const shardDirectory = join(root, artifactName, `shard-${shardIndex}`);
+        const artifactName = 'virki-tools-smoke-987654321-' + attempt + '-shard-' + shardIndex;
+        const shardDirectory = join(root, artifactName, 'shard-' + shardIndex);
         mkdirSync(shardDirectory, { recursive: true });
         writeFileSync(join(shardDirectory, 'tool-smoke.json'), JSON.stringify({
           baseUrl: 'http://virki-os:8080',
@@ -22,10 +22,10 @@ describe('smoke report aggregation across rerun attempts', () => {
           catalogTotal: 8,
           shardCount: 8,
           shardIndex,
-          startedAt: `2026-12-20T19:00:0${shardIndex}Z`,
+          startedAt: '2026-12-20T19:00:0' + shardIndex + 'Z',
           results: [{
             path,
-            url: `http://virki-os:8080${path}`,
+            url: 'http://virki-os:8080' + path,
             kind: 'text',
             status,
             functional: { kind: 'text', status },
@@ -36,7 +36,7 @@ describe('smoke report aggregation across rerun attempts', () => {
       const outputDirectory = mkdtempSync(join(tmpdir(), 'virki-smoke-attempts-'));
       try {
         for (let shardIndex = 0; shardIndex < 7; shardIndex += 1) {
-          writeShardArtifact(outputDirectory, 1, shardIndex, `/tool-${shardIndex}`, 'passed');
+          writeShardArtifact(outputDirectory, 1, shardIndex, '/tool-' + shardIndex, 'passed');
         }
         writeShardArtifact(outputDirectory, 1, 7, '/stale-shard-7', 'failed');
         writeShardArtifact(outputDirectory, 2, 7, '/tool-7', 'passed');
