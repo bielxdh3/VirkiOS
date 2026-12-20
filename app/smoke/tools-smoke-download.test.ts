@@ -134,3 +134,42 @@ describe('closeSmokeContext', () => {
     expect(stopScheduling).toBe(true);
   });
 });
+
+describe('withSmokeWorkerContext', () => {
+  it('reuses one context for a worker and closes it after its route loop', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.withSmokeWorkerContext, 'withSmokeWorkerContext should scope one context to a worker').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    const context = { cache: 'worker-cache' };
+    const createContext = vi.fn(async () => context);
+    const close = vi.fn(async () => undefined);
+    const visited: typeof context[] = [];
+
+    await smokeDownload.withSmokeWorkerContext(createContext, async (workerContext) => {
+      visited.push(workerContext);
+      visited.push(workerContext);
+    }, close);
+
+    expect(createContext).toHaveBeenCalledOnce();
+    expect(visited).toEqual([context, context]);
+    expect(close).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledWith(context);
+  });
+
+  it('closes the worker context after a route loop fails', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    expect(smokeDownload?.withSmokeWorkerContext, 'withSmokeWorkerContext should close after failures').toBeTypeOf('function');
+    if (!smokeDownload) return;
+
+    const context = { cache: 'worker-cache' };
+    const close = vi.fn(async () => undefined);
+    await expect(smokeDownload.withSmokeWorkerContext(
+      async () => context,
+      async () => { throw new Error('route worker failed'); },
+      close,
+    )).rejects.toThrow('route worker failed');
+    expect(close).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledWith(context);
+  });
+});

@@ -67,3 +67,16 @@ export async function closeSmokeContext(
     throw new SmokeContextCloseError(timeoutMs);
   }
 }
+
+export async function withSmokeWorkerContext<TContext, TResult>(
+  createContext: () => Promise<TContext>,
+  run: (context: TContext) => Promise<TResult>,
+  close: (context: TContext) => Promise<void>,
+): Promise<TResult> {
+  const context = await createContext();
+  try {
+    return await run(context);
+  } finally {
+    await close(context);
+  }
+}

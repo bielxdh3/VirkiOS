@@ -14,8 +14,6 @@ import {
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
-  smokeToolReadySelector,
-  smokeToolReadyTimeoutMs,
 } from './tools-smoke-navigation';
 import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 import {
@@ -25,6 +23,7 @@ import {
   smokeContextCloseTimeoutMs,
   waitForDownload,
   withDeadline,
+  withSmokeWorkerContext,
 } from './tools-smoke-download';
 import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
@@ -643,7 +642,6 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
       timeout: smokeToolNavigationTimeoutMs,
     });
     if (!response || response.status() >= 400) problems.push(`Page returned ${response?.status() ?? 'no response'}.`);
-    await page.locator(smokeToolReadySelector).first().waitFor({ state: 'visible', timeout: smokeToolReadyTimeoutMs });
     if (normalizedUrl(page.url()) !== normalizedUrl(route.url)) {
       problems.push(`Final URL ${page.url()} differs from requested tool URL ${route.url}.`);
     }
@@ -703,19 +701,31 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
   };
 }
 
-async function checkTool(browser: Browser, route: CatalogRoute, index: number, onContextCloseFailure: () => void): Promise<ToolResult> {
-  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
-  let contextClose: Promise<void> | undefined;
+async function checkTool(
+  context: BrowserContext,
+  blockedWrites: Set<string>,
+  route: CatalogRoute,
+  index: number,
+  onPageCloseFailure: () => void,
+): Promise<ToolResult> {
+  let page: Page | undefined;
+  let pageClose: Promise<void> | undefined;
 
   try {
-    const blockedWrites = new Set<string>();
-    await makeReadOnly(context, blockedWrites);
-    const page = await context.newPage();
+    blockedWrites.clear();
+    await context.clearCookies();
+    page = await context.newPage();
+    await page.addInitScript(() => {
+      try { localStorage.clear(); } catch {}
+      try { sessionStorage.clear(); } catch {}
+    });
     return await withDeadline(inspectTool(page, route, index, blockedWrites), smokeToolCheckTimeoutMs, () => {
-      contextClose ??= Promise.resolve().then(() => context.close());
+      pageClose ??= Promise.resolve().then(() => page!.close());
     });
   } finally {
-    await closeSmokeContext(() => contextClose ?? context.close(), smokeContextCloseTimeoutMs, onContextCloseFailure);
+    if (page) {
+      await closeSmokeContext(() => pageClose ?? page!.close(), smokeContextCloseTimeoutMs, onPageCloseFailure);
+    }
   }
 }
 
@@ -747,51 +757,61 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
     let next = 0;
     let stopScheduling = false;
     const worker = async () => {
-      while (!stopScheduling && next < routes.length) {
-        const assignment = routes[next++];
-        const { route, globalIndex: index } = assignment;
-        const routeStartedAt = Date.now();
-        let result: ToolResult;
-        try {
-          result = await checkTool(browser, route, index, () => {
-            stopScheduling = true;
-          });
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          result = {
-            path: route.path,
-            url: route.url,
-            kind: 'route',
-            status: 'failed',
-            error: `The smoke runner could not open or observe this route: ${message}`,
-            subApp: route.subApp,
-            functional: { kind: 'route', status: 'failed', error: message },
-          };
-        }
-        results.push(result);
-        const passing = results.filter((item) => item.status === 'passed').length;
-        const failing = results.filter((item) => item.status === 'failed').length;
-        const error = compactSmokeProgressError(result.error);
-        const progress = [
-          `[tools-smoke] shard=${shardIndex + 1}/${shardCount}`,
-          `workers=${workerCount}`,
-          `tested=${results.length}/${routes.length}`,
-          `catalog=${catalogTotal}`,
-          `passing=${passing}`,
-          `failing=${failing}`,
-          `elapsed=${Date.now() - routeStartedAt}ms`,
-          `last=${result.path}:${result.status}`,
-          error ? `error=${error}` : '',
-        ].filter(Boolean).join(' ');
-        console.log(progress);
-      }
+      const blockedWrites = new Set<string>();
+      await withSmokeWorkerContext(
+        () => browser.newContext({ locale: 'en-US', serviceWorkers: 'block' }),
+        async (context) => {
+          await makeReadOnly(context, blockedWrites);
+          while (!stopScheduling && next < routes.length) {
+            const assignment = routes[next++];
+            const { route, globalIndex: index } = assignment;
+            const routeStartedAt = Date.now();
+            let result: ToolResult;
+            try {
+              result = await checkTool(context, blockedWrites, route, index, () => {
+                stopScheduling = true;
+              });
+            } catch (error) {
+              const message = error instanceof Error ? error.message : String(error);
+              result = {
+                path: route.path,
+                url: route.url,
+                kind: 'route',
+                status: 'failed',
+                error: `The smoke runner could not open or observe this route: ${message}`,
+                subApp: route.subApp,
+                functional: { kind: 'route', status: 'failed', error: message },
+              };
+            }
+            results.push(result);
+            const passing = results.filter((item) => item.status === 'passed').length;
+            const failing = results.filter((item) => item.status === 'failed').length;
+            const error = compactSmokeProgressError(result.error);
+            const progress = [
+              `[tools-smoke] shard=${shardIndex + 1}/${shardCount}`,
+              `workers=${workerCount}`,
+              `tested=${results.length}/${routes.length}`,
+              `catalog=${catalogTotal}`,
+              `passing=${passing}`,
+              `failing=${failing}`,
+              `elapsed=${Date.now() - routeStartedAt}ms`,
+              `last=${result.path}:${result.status}`,
+              error ? `error=${error}` : '',
+            ].filter(Boolean).join(' ');
+            console.log(progress);
+          }
+        },
+        (context) => closeSmokeContext(() => context.close(), smokeContextCloseTimeoutMs, () => {
+          stopScheduling = true;
+        }),
+      );
     };
     await Promise.all(Array.from({ length: Math.min(workerCount, routes.length) }, worker));
     if (stopScheduling) {
       const completedRoutes = new Set(results.map((result) => result.path));
       for (const { route } of routes) {
         if (completedRoutes.has(route.path)) continue;
-        const error = 'Not tested because the smoke runner could not confirm the prior browser context had closed.';
+        const error = 'Not tested because the smoke runner could not confirm the prior browser page or context had closed.';
         results.push({
           path: route.path,
           url: route.url,

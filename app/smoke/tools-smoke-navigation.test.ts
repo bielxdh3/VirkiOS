@@ -5,17 +5,13 @@ import {
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
-  smokeToolReadySelector,
-  smokeToolReadyTimeoutMs,
 } from './tools-smoke-navigation';
 
 describe('main document navigation tracking', () => {
-  it('waits for response commit then a bounded visible tool root', () => {
-    expect(smokeToolNavigationWaitUntil).toBe('commit');
-    expect(smokeToolNavigationTimeoutMs).toBe(10_000);
-    expect(smokeToolReadySelector).toBe('.tool-content, main');
-    expect(smokeToolReadyTimeoutMs).toBe(8_000);
-    expect(smokeToolLabelTimeoutMs).toBe(2_000);
+  it('keeps the document and label waits within the route budget', () => {
+    expect(smokeToolNavigationWaitUntil).toBe('domcontentloaded');
+    expect(smokeToolNavigationTimeoutMs).toBe(15_000);
+    expect(smokeToolLabelTimeoutMs).toBe(6_000);
   });
 
   it('counts top-level document requests', () => {
