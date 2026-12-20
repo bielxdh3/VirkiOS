@@ -38,7 +38,7 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
     if (index === 0) return 'Virki\nsmoke';
     if (index === 1) return '\\n';
   }
-  if (/number-generator/.test(route) && /separator/.test(field)) return '\\n';
+  if (/number-generator|\/number\/generate/.test(route) && /separator/.test(field)) return '\\n';
   if (/csr-generator/.test(route)) {
     if (/country/.test(field)) return 'US';
     if (/common name|domain/.test(field)) return 'example.test';
