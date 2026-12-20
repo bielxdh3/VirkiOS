@@ -103,8 +103,10 @@ const code: Record<string, string> = {
   'assets/worker-wasm-tool.js': 'new Worker(new URL("worker-wasm.mjs", import.meta.url), { type: "module" });',
   'assets/pdf-worker-url.js': 'export default new URL(`pdf.worker-test.mjs`, import.meta.url).href;',
   'assets/pdf.worker-test.mjs': 'export const workerReady = true;',
+  'assets/age-url-wrapper.js': 'export default new URL(`../age-wasm/wasm_exec.js`, import.meta.url).href;',
   'assets/url-worker-tool.js': 'const workerSource="/assets/browser-image-compression.js";new Worker(workerSource);',
   'assets/browser-image-compression.js': 'self.onmessage=()=>self.postMessage("image worker ready");',
+  'age-wasm/wasm_exec.js': 'globalThis.Go = function () {}',
   'assets/sample.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
   'assets/config.json': '{"locale":"pt"}',
 };
@@ -119,6 +121,7 @@ const manifest = {
     '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
     '/worker-wasm': { files: ['assets/worker-wasm-tool.js', 'assets/worker-wasm.mjs', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/pdf-worker-url': { files: ['assets/pdf-worker-url.js', 'assets/pdf.worker-test.mjs'], bytes: 1, packable: true },
+    '/age-url-wrapper': { files: ['assets/age-url-wrapper.js', 'age-wasm/wasm_exec.js'], bytes: 1, packable: true },
     '/url-worker': { files: ['assets/url-worker-tool.js', 'assets/browser-image-compression.js'], bytes: 1, packable: true },
     '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/json': { files: ['assets/json-tool.js', 'assets/config.json'], bytes: 1, packable: true },
@@ -126,12 +129,12 @@ const manifest = {
     '/internet': { files: [], bytes: 1, packable: false, reason: { type: 'internet' } },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
-  moduleFiles: Object.keys(code).filter((file) => file.endsWith('.js') && file !== 'assets/browser-image-compression.js'),
+  moduleFiles: Object.keys(code).filter((file) => file.endsWith('.js') && !['assets/browser-image-compression.js', 'age-wasm/wasm_exec.js'].includes(file)),
 };
 
 function installFetch(overrides: Record<string, () => Response> = {}) {
   const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url: string) => {
-    const file = String(url).replace(/^.*\/(?=virki-download\.json$|assets\/)/, '');
+    const file = String(url).replace(/^.*\/(?=virki-download\.json$|assets\/|age-wasm\/)/, '');
     if (overrides[file]) {
       return overrides[file]();
     }
@@ -304,6 +307,21 @@ describe('packTool', () => {
     expect(wrapper).toContain(`window.__VIRKI_ASSETS__["${workerKey}"]`);
     expect(workerUrl).toMatch(/^data:text\/javascript;base64,/);
     expect(atob(workerUrl.split(',')[1])).toBe(code['assets/pdf.worker-test.mjs']);
+  });
+
+  it('rewrites parent-relative ?url assets used by Vite wrappers', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/age-url-wrapper', vi.fn()));
+    const wrapper = decodeModule(importMapOf(html)['vk:age-url-wrapper.js']);
+    const assetKey = 'file:///virki-standalone/age-wasm/wasm_exec.js';
+    const { window } = runAssetBootstrap(html);
+    const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const assetUrl = assets[assetKey];
+
+    expect(wrapper).toContain(`window.__VIRKI_ASSETS__["${assetKey}"]`);
+    expect(wrapper).not.toContain('../age-wasm/wasm_exec.js');
+    expect(assetUrl).toMatch(/^data:text\/javascript;base64,/);
+    expect(atob(assetUrl.split(',')[1])).toBe(code['age-wasm/wasm_exec.js']);
   });
 
   it('inlines runtime assets used from inside a module worker', async () => {
