@@ -485,6 +485,43 @@ try {
       const screenshotPath = path.join(outputDirectory, `${tool.name}-${size.name}.png`);
       await page.screenshot({ path: screenshotPath, animations: 'disabled' });
       console.log(`Captured ${screenshotPath}`);
+      if (tool.name === 'pdf-multi-tool' && size.name === 'desktop-1280x800') {
+        const localizedResponse = await page.goto(`${baseUrl}/pdf/fr/split-pdf`, {
+          waitUntil: 'domcontentloaded',
+          timeout: 60_000,
+        });
+        assert.equal(localizedResponse?.status(), 200, 'localized BentoPDF route should return HTTP 200');
+
+        for (const [selector, expectedPath, expectedText] of [
+          ['#vk-subapp-header a[data-vk-en="License"]', '/pdf/LICENSE', /GNU AFFERO GENERAL PUBLIC LICENSE/i],
+          ['#vk-subapp-footer a[data-vk-en="BentoPDF license"]', '/pdf/LICENSE', /GNU AFFERO GENERAL PUBLIC LICENSE/i],
+          ['#vk-subapp-footer a[data-vk-en="Sora font license"]', '/pdf/fonts/SORA-OFL.txt', /SIL OPEN FONT LICENSE Version 1\.1/i],
+        ]) {
+          const licenseLink = page.locator(selector);
+          await licenseLink.waitFor({ state: 'visible' });
+          const href = await licenseLink.getAttribute('href');
+          assert.ok(href, `${selector} should have an href`);
+          assert.equal(new URL(href, page.url()).pathname, expectedPath, `${selector} should resolve from a localized route`);
+
+          const openedPage = context.waitForEvent('page');
+          await licenseLink.click();
+          const licensePage = await openedPage;
+          try {
+            await licensePage.waitForLoadState('domcontentloaded');
+            assert.equal(new URL(licensePage.url()).pathname, expectedPath, `${selector} should open the expected license file`);
+            assert.match(await licensePage.locator('body').innerText(), expectedText, `${selector} should display the license text`);
+          }
+          finally {
+            await licensePage.close();
+          }
+        }
+
+        const backLink = page.locator('#vk-subapp-header .vk-subapp-back');
+        assert.match(await backLink.innerText(), /Voltar/i, 'BentoPDF should show the Virki back action');
+        await backLink.click();
+        await page.waitForURL((url) => new URL(url).pathname === '/', { timeout: 60_000 });
+        assert.equal(new URL(page.url()).pathname, '/', 'BentoPDF back action should open the Virki portal');
+      }
       await context.close();
     }
   }
