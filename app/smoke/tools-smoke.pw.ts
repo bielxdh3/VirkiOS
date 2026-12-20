@@ -8,7 +8,7 @@ import {
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
 import { hasSmokePageLabel, isMainDocumentNavigationRequest } from './tools-smoke-navigation';
-import { smokeFileFixture, smokeInputValue } from './tools-smoke-input';
+import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 import {
   closeSmokeContext,
   firstSuccessfulDownload,
@@ -17,6 +17,7 @@ import {
   withDeadline,
 } from './tools-smoke-download';
 import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
+import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
 import {
   hasChangedPeerValue,
   hasSmokeOutput,
@@ -492,7 +493,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         const minAttr = await input.getAttribute('min');
         const maxAttr = await input.getAttribute('max');
         const stepAttr = await input.getAttribute('step');
-        const candidate = index === 0 ? 2 : 3;
+        const candidate = smokeNumericSample(route.path, index);
         const value = numericSample(minAttr, maxAttr, stepAttr, candidate);
         await input.fill(String(value));
       }
@@ -517,6 +518,15 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         ? new URL(page.url()).origin
         : smokeInputValue(route.path, hint, type, index);
       await field.fill(value);
+    }
+
+    if (route.path === '/json-linter') {
+      const editor = root.locator('.monaco-editor').first();
+      if (await editor.count()) {
+        await editor.click({ timeout: 3_000 });
+        await page.keyboard.press('Control+A');
+        await page.keyboard.type(smokeInputValue(route.path, 'JSON content'));
+      }
     }
 
     if (route.path === '/api-tester') {
@@ -586,8 +596,11 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
   page.on('requestfailed', (request) => {
     if (blockedWrites.has(`${request.method()} ${request.url()}`)) return;
     try {
-      if (new URL(request.url()).origin === sameOrigin && !isCloudflareInsightsUrl(request.url())) {
-        failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'request failed'}`);
+      const errorText = request.failure()?.errorText ?? 'request failed';
+      if (new URL(request.url()).origin === sameOrigin
+        && !isCloudflareInsightsUrl(request.url())
+        && !isExpectedAbortedAudioRequest(request.url(), errorText)) {
+        failedRequests.push(`${request.method()} ${request.url()}: ${errorText}`);
       }
     } catch {}
   });

@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { clickSmokeAction } from './tools-smoke-action';
-import { smokeInputValue } from './tools-smoke-input';
+import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
   it('recognizes a file processing action without treating file selection as work', async () => {
@@ -81,5 +81,24 @@ describe('tool smoke input samples', () => {
 
     expect(smokeFileFixture('image/png,image/*', '/pdf/image-to-pdf', 'fixtures'))
       .toBe(resolve('fixtures', 'face.png'));
+  });
+
+  it('uses valid samples for exact invalid-input failures in the prior report', () => {
+    expect(smokeInputValue('/base64-string-converter', 'Base64 string to decode')).toBe('aGVsbG8=');
+    expect(smokeInputValue('/chmod-calculator', 'Copy your symbolic permissions')).toBe('rwxr-xr-x');
+    expect(smokeInputValue('/epc-qrcode-generator', 'Account IBAN')).toBe('DE89370400440532013000');
+    expect(JSON.parse(smokeInputValue('/eth-transaction-decoder', 'Smart contract ABI'))[0].name).toBe('transfer');
+    expect(smokeInputValue('/eth-transaction-decoder', 'Raw transaction')).toMatch(/^0x[a-f\d]+$/i);
+    expect(smokeInputValue('/software-licence-compatibility', 'First license SPDX')).toBe('MIT');
+    expect(smokeInputValue('/ssh-key-converter', 'Input key')).toMatch(/^ssh-ed25519 /);
+    expect(smokeInputValue('/tcp-udp-port-tester', 'Target IP')).toBe('example.com');
+    expect(smokeInputValue('/vat-validator', 'VAT number')).toBe('BE0411905847');
+    expect(smokeNumericSample('/base-converter', 0)).toBe(10);
+    expect(smokeNumericSample('/tcp-udp-port-tester', 0)).toBe(443);
+  });
+
+  it('uses a readable markdown fixture for the EPUB converter route', () => {
+    expect(smokeFileFixture('text/markdown,text/plain,text/html,.docx', '/to-epub', 'fixtures'))
+      .toBe(resolve('fixtures', 'sample.md'));
   });
 });

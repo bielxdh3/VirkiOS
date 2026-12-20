@@ -2,6 +2,16 @@ import { resolve } from 'node:path';
 
 const JSON_SAMPLE = '{"value":"virki","count":2}';
 const JWT_SAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+const ETH_TRANSFER_ABI = '[{"type":"function","name":"transfer","inputs":[{"name":"to","type":"address"},{"name":"amount","type":"uint256"}],"outputs":[],"stateMutability":"nonpayable"}]';
+const ETH_TRANSFER_DATA = '0xa9059cbb0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002a';
+const OPENSSH_SAMPLE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMaABCDEFGHIJKLMNopqrstuvwxyz1234567890 test@example.com';
+
+export function smokeNumericSample(path: string, index: number): number {
+  const route = path.toLowerCase();
+  if (/base-converter/.test(route) && index === 0) return 10;
+  if (/tcp-udp-port-tester/.test(route)) return 443;
+  return index === 0 ? 2 : 3;
+}
 
 export function smokeInputValue(path: string, hint: string, inputType = 'text', index = 0): string {
   const route = path.toLowerCase();
@@ -10,6 +20,13 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
 
   if (/base64-hex-converter/.test(route) && /hex array.*encode/.test(field)) return '2a';
   if (/base64-hex-converter/.test(route) && /base64.*hex array.*decode/.test(field)) return 'NDI=';
+  if (/base64-string-converter/.test(route) && /base64.*decode/.test(field)) return 'aGVsbG8=';
+  if (/eth-transaction-decoder/.test(route) && /abi/.test(field)) return ETH_TRANSFER_ABI;
+  if (/eth-transaction-decoder/.test(route) && /transaction/.test(field)) return ETH_TRANSFER_DATA;
+  if (/ssh-key-converter/.test(route) && /key/.test(field)) return OPENSSH_SAMPLE;
+  if (/software-licence-compatibility/.test(route)) return 'MIT';
+  if (/vat-validator/.test(route)) return 'BE0411905847';
+  if (/tcp-udp-port-tester/.test(route) && /target|host|ip/.test(field)) return 'example.com';
   if (/jwt-parser/.test(route) && /secret|signing key/.test(field)) return 'your-256-bit-secret';
   if (inputType === 'password' || /password|secret|passphrase/.test(field)) return 'Virki-smoke-secret-42!';
   if (inputType === 'email' || /email address/.test(field)) return 'smoke@example.test';
@@ -28,10 +45,11 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/bech32/.test(route)) return 'A12UEL5L';
   if (/\bbic\b|bank identifier/.test(field)) return 'DEUTDEFF';
   if (/gtin|ean-validator|upc-validator/.test(route)) return '4006381333931';
+  if (/chmod/.test(route) && /symbolic/.test(field)) return 'rwxr-xr-x';
   if (/chmod/.test(route)) return '755';
   if (/binary-calculator/.test(route)) return '10';
   if (/credit-card/.test(route)) return '4242424242424242';
-  if (/iban/.test(context)) return 'FR7630006000011234567890189';
+  if (/iban/.test(context)) return 'DE89370400440532013000';
   if (/isbn/.test(route)) return '9783161484100';
   if (/ipv6-ula|mac address/.test(context)) return '02:00:5e:10:00:00';
   if (/ipv6/.test(context)) return '2001:db8::1/64';
@@ -61,6 +79,7 @@ export function smokeFileFixture(accept: string, path: string, fixtureDir: strin
   const route = path.toLowerCase();
   const file = (name: string) => resolve(fixtureDir, name);
 
+  if (/\/to-epub$/.test(route)) return file('sample.md');
   if (/pdf|\.pdf/.test(value)) return file('sample.pdf');
   if (/\.epub/.test(value)) return file('sample.epub');
   if (/\.docx/.test(value)) return file('sample.docx');
