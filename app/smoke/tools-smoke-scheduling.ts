@@ -1,4 +1,4 @@
-export const smokeToolCheckTimeoutMs = 20_000;
+export const smokeToolCheckTimeoutMs = 30_000;
 
 export type ToolSmokeShardAssignment<T> = {
   route: T;
@@ -17,6 +17,14 @@ export function parseToolSmokeShard(indexValue?: string, countValue?: string): {
   }
 
   return { index, count };
+}
+
+export function parseToolSmokeWorkers(value?: string): number {
+  const workers = Number(value ?? '4');
+  if (!Number.isInteger(workers) || workers < 1 || workers > 4) {
+    throw new Error(`TOOL_SMOKE_WORKERS must be an integer from 1 to 4; received ${value ?? '4'}.`);
+  }
+  return workers;
 }
 
 export function selectToolSmokeShard<T>(

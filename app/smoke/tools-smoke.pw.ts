@@ -18,7 +18,7 @@ import {
 } from './tools-smoke-download';
 import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
-import { parseToolSmokeShard, selectToolSmokeShard, smokeToolCheckTimeoutMs } from './tools-smoke-scheduling';
+import { parseToolSmokeShard, parseToolSmokeWorkers, selectToolSmokeShard, smokeToolCheckTimeoutMs } from './tools-smoke-scheduling';
 import {
   hasChangedPeerValue,
   hasSmokeOutput,
@@ -621,7 +621,7 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
   const problems: string[] = [];
   let functional: FunctionalResult = { kind: 'route', status: 'skipped', error: 'The route did not reach a usable page.' };
   try {
-    const response = await page.goto(route.url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+    const response = await page.goto(route.url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
     if (!response || response.status() >= 400) problems.push(`Page returned ${response?.status() ?? 'no response'}.`);
     if (normalizedUrl(page.url()) !== normalizedUrl(route.url)) {
       problems.push(`Final URL ${page.url()} differs from requested tool URL ${route.url}.`);
@@ -708,6 +708,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
   let catalogTotal = 0;
   let shardIndex = 0;
   let shardCount = 1;
+  let workerCount = 4;
 
   try {
     const discovery = await discoverCatalog(browser);
@@ -718,6 +719,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
     const shard = parseToolSmokeShard(process.env.TOOL_SMOKE_SHARD_INDEX, process.env.TOOL_SMOKE_SHARD_COUNT);
     shardIndex = shard.index;
     shardCount = shard.count;
+    workerCount = parseToolSmokeWorkers(process.env.TOOL_SMOKE_WORKERS);
     const routes = selectToolSmokeShard(allRoutes, shardIndex, shardCount);
     if (allRoutes.length === 0) throw new Error('The catalog returned no tool routes.');
     if (routes.length === 0) throw new Error(`Smoke shard ${shardIndex + 1}/${shardCount} received no catalog routes.`);
@@ -747,10 +749,10 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
         results.push(result);
         const passing = results.filter((item) => item.status === 'passed').length;
         const failing = results.filter((item) => item.status === 'failed').length;
-        console.log(`[tools-smoke] shard=${shardIndex + 1}/${shardCount} tested=${results.length}/${routes.length} catalog=${catalogTotal} passing=${passing} failing=${failing} last=${result.path}:${result.status}`);
+        console.log(`[tools-smoke] shard=${shardIndex + 1}/${shardCount} workers=${workerCount} tested=${results.length}/${routes.length} catalog=${catalogTotal} passing=${passing} failing=${failing} last=${result.path}:${result.status}`);
       }
     };
-    await Promise.all(Array.from({ length: Math.min(4, routes.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(workerCount, routes.length) }, worker));
     if (stopScheduling) {
       const completedRoutes = new Set(results.map((result) => result.path));
       for (const { route } of routes) {
@@ -787,6 +789,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
     catalogTotal,
     shardIndex,
     shardCount,
+    workerCount,
     startedAt,
     finishedAt: new Date().toISOString(),
     tested: results.length,

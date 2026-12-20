@@ -139,9 +139,11 @@ jobs:
 
       - name: Run catalog smoke suite in Playwright container
         run: |
-          shard_count=8
+          shard_count=16
+          worker_count=1
           if [ "$SMOKE_TARGET" = "production" ]; then
             shard_count=1
+            worker_count=4
           fi
           docker_args=(--rm --init --shm-size=1g)
           if [ "$SMOKE_TARGET" = "compose" ]; then
@@ -153,6 +155,7 @@ jobs:
             --env BASE_URL="$BASE_URL" \
             --env SMOKE_TARGET="$SMOKE_TARGET" \
             --env TOOL_SMOKE_SHARD_COUNT="$shard_count" \
+            --env TOOL_SMOKE_WORKERS="$worker_count" \
             --env TOOL_SMOKE_OUTPUT_DIR=test-results/tools-smoke \
             --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
             mcr.microsoft.com/playwright:v1.62.0-noble \
@@ -164,13 +167,15 @@ jobs:
               corepack prepare pnpm@12.6.0 --activate
               pnpm install --frozen-lockfile
 
-              shard_count="${TOOL_SMOKE_SHARD_COUNT:-8}"
+              shard_count="${TOOL_SMOKE_SHARD_COUNT:-16}"
+              worker_count="${TOOL_SMOKE_WORKERS:-4}"
               pids=()
               for ((shard = 0; shard < shard_count; shard += 1)); do
                 shard_dir="test-results/tools-smoke/shard-${shard}"
                 mkdir -p "$shard_dir"
                 TOOL_SMOKE_SHARD_INDEX="$shard" \
                 TOOL_SMOKE_SHARD_COUNT="$shard_count" \
+                TOOL_SMOKE_WORKERS="$worker_count" \
                 TOOL_SMOKE_OUTPUT_DIR="$shard_dir" \
                   pnpm test:tools-smoke > "$shard_dir/runner.log" 2>&1 &
                 pids+=("$!")
