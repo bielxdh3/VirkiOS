@@ -274,6 +274,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   const pdf = { name: 'offline-sample.pdf', mimeType: 'application/pdf', buffer: samplePdf() };
   const epubPage = await openOfflineFileTool(epubHtml);
   const epubPath = await runFileTool(epubPage, pdf, 'offline-sample.epub');
+  expect(epubPage.isClosed()).toBe(true);
   const epubFiles = unzipSync(await readFile(epubPath));
   expect(strFromU8(epubFiles['OEBPS/chapter1.xhtml'])).toContain('Offline single-file conversion sample');
 
@@ -299,6 +300,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     await agePage.getByRole('button').filter({ hasText: /encrypt|criptografar/i }).click();
     await expect(agePage.locator('[data-test-id="area-content"]:visible').last()).toContainText('-----BEGIN AGE ENCRYPTED FILE-----');
   }, { timeout: 2 * 60_000 });
+  expect(agePage.isClosed()).toBe(true);
 
   await test.step('Image compression runs offline', async () => {
     const imagePage = await openOfflineFileTool(imageHtml);
