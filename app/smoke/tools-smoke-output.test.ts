@@ -89,6 +89,34 @@ describe('tool smoke output detection', () => {
     expect(hasSmokeCalculatorOutput(identifiedDefault, identifiedDefault, false)).toBe(true);
   });
 
+  it('does not accept a stale calculator result from an earlier output-change signal', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    const hasSmokeFunctionalEvidence = Reflect.get(smokeOutput ?? {}, 'hasSmokeFunctionalEvidence') as
+      | ((evidence: {
+        kind: string;
+        before: string;
+        after: string;
+        calculatorInputsChanged: boolean;
+        changedUnitOutput: boolean;
+        downloaded: boolean;
+        outputChanged: boolean;
+      }) => boolean)
+      | undefined;
+    expect(hasSmokeFunctionalEvidence, 'calculator evidence should use the final result snapshot').toBeTypeOf('function');
+    if (!hasSmokeFunctionalEvidence) return;
+
+    const staleResult = JSON.stringify({ text: 'BMI: 20', values: [] });
+    expect(hasSmokeFunctionalEvidence({
+      kind: 'calculator',
+      before: staleResult,
+      after: staleResult,
+      calculatorInputsChanged: true,
+      changedUnitOutput: false,
+      downloaded: false,
+      outputChanged: true,
+    })).toBe(false);
+  });
+
   it('does not accept unchanged calculator labels as a calculated result', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should be available').toBeTypeOf('function');
