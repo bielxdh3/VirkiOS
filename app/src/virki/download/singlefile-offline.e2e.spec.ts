@@ -268,6 +268,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     ]);
     const path = testInfo.outputPath(label);
     await download.saveAs(path);
+    await offline.close();
     return path;
   }
 
@@ -299,6 +300,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     await encryptFields.nth(1).fill('Virki single-file runs age/WASM offline.');
     await agePage.getByRole('button').filter({ hasText: /encrypt|criptografar/i }).click();
     await expect(agePage.locator('[data-test-id="area-content"]:visible').last()).toContainText('-----BEGIN AGE ENCRYPTED FILE-----');
+    await agePage.close();
     expect(agePage.isClosed()).toBe(true);
   }, { timeout: 2 * 60_000 });
 
