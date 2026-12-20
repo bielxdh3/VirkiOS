@@ -112,24 +112,32 @@ jobs:
       - name: Build
         run: pnpm build
 
-  tool-smoke:
-    name: Smoke every catalog tool
+  tool-smoke-compose-shard:
+    name: Smoke catalog shard ${{ matrix.shard_index }}
+    if: inputs.smoke_target != 'production'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.smoke_target == 'production' && 120 || 20 }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard_index: [0, 1, 2, 3, 4, 5, 6, 7]
     defaults:
       run:
         working-directory: .
     env:
-      COMPOSE_PROJECT_NAME: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      COMPOSE_PROJECT_NAME: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard_index }}
       VIRKI_PORT: 18473
       VIRKI_WASM_ORIGIN: http://virki-os:8080
-      SMOKE_TARGET: ${{ inputs.smoke_target || 'compose' }}
-      BASE_URL: ${{ inputs.smoke_target == 'production' && 'https://util.biel.dev.br/' || 'http://virki-os:8080/' }}
+      SMOKE_TARGET: compose
+      BASE_URL: http://virki-os:8080/
+      TOOL_SMOKE_SHARD_INDEX: ${{ matrix.shard_index }}
+      TOOL_SMOKE_SHARD_COUNT: 8
+      TOOL_SMOKE_WORKERS: 4
+      TOOL_SMOKE_OUTPUT_DIR: test-results/tools-smoke/shard-${{ matrix.shard_index }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Start isolated Compose stack
-        if: inputs.smoke_target != 'production'
         run: >-
           docker compose
           -p "$COMPOSE_PROJECT_NAME"
@@ -137,26 +145,18 @@ jobs:
           -f docker-compose.tools-smoke.yml
           up --build --detach --wait --wait-timeout 240
 
-      - name: Run catalog smoke suite in Playwright container
+      - name: Run assigned catalog shard in Playwright container
         run: |
-          shard_count=8
-          worker_count=2
-          if [ "$SMOKE_TARGET" = "production" ]; then
-            shard_count=1
-            worker_count=4
-          fi
-          docker_args=(--rm --init --shm-size=1g)
-          if [ "$SMOKE_TARGET" = "compose" ]; then
-            docker_args+=(--network "${COMPOSE_PROJECT_NAME}_default")
-          fi
-          docker run "${docker_args[@]}" \
+          docker run --rm --init --shm-size=1g \
+            --network "${COMPOSE_PROJECT_NAME}_default" \
             --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
             --workdir /work \
             --env BASE_URL="$BASE_URL" \
             --env SMOKE_TARGET="$SMOKE_TARGET" \
-            --env TOOL_SMOKE_SHARD_COUNT="$shard_count" \
-            --env TOOL_SMOKE_WORKERS="$worker_count" \
-            --env TOOL_SMOKE_OUTPUT_DIR=test-results/tools-smoke \
+            --env TOOL_SMOKE_SHARD_INDEX="$TOOL_SMOKE_SHARD_INDEX" \
+            --env TOOL_SMOKE_SHARD_COUNT="$TOOL_SMOKE_SHARD_COUNT" \
+            --env TOOL_SMOKE_WORKERS="$TOOL_SMOKE_WORKERS" \
+            --env TOOL_SMOKE_OUTPUT_DIR="$TOOL_SMOKE_OUTPUT_DIR" \
             --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
             mcr.microsoft.com/playwright:v1.62.0-noble \
             bash -lc '
@@ -166,40 +166,104 @@ jobs:
               corepack enable
               corepack prepare pnpm@12.6.0 --activate
               pnpm install --frozen-lockfile
-
-              shard_count="${TOOL_SMOKE_SHARD_COUNT:-8}"
-              worker_count="${TOOL_SMOKE_WORKERS:-4}"
-              pids=()
-              for ((shard = 0; shard < shard_count; shard += 1)); do
-                shard_dir="test-results/tools-smoke/shard-${shard}"
-                mkdir -p "$shard_dir"
-                TOOL_SMOKE_SHARD_INDEX="$shard" \
-                TOOL_SMOKE_SHARD_COUNT="$shard_count" \
-                TOOL_SMOKE_WORKERS="$worker_count" \
-                TOOL_SMOKE_OUTPUT_DIR="$shard_dir" \
-                  pnpm test:tools-smoke > "$shard_dir/runner.log" 2>&1 &
-                pids+=("$!")
-              done
-
-              status=0
-              for pid in "${pids[@]}"; do
-                if ! wait "$pid"; then status=1; fi
-              done
-              if ! node smoke/merge-tools-smoke-reports.mjs "$shard_count"; then status=1; fi
-              exit "$status"
+              mkdir -p "$TOOL_SMOKE_OUTPUT_DIR"
+              pnpm test:tools-smoke 2>&1 | tee "$TOOL_SMOKE_OUTPUT_DIR/runner.log"
             '
 
-      - name: Upload smoke report and failure screenshots
+      - name: Upload shard report and failure screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-shard-${{ matrix.shard_index }}
           path: app/test-results/tools-smoke/
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Remove isolated Compose containers, volumes, and images
-        if: always() && inputs.smoke_target != 'production'
+        if: always()
         run: |
           docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
           docker image rm mcr.microsoft.com/playwright:v1.62.0-noble 2>/dev/null || true
+
+  tool-smoke:
+    name: Smoke every catalog tool
+    if: always() && inputs.smoke_target != 'production'
+    needs: [tool-smoke-compose-shard]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download shard reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-shard-*
+          path: app/test-results/tools-smoke
+          merge-multiple: true
+          if-no-artifact-found: warn
+
+      - name: Merge all catalog shard reports
+        run: node smoke/merge-tools-smoke-reports.mjs 8
+
+      - name: Upload aggregate smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-aggregate
+          path: app/test-results/tools-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  tool-smoke-production:
+    name: Smoke every catalog tool
+    if: inputs.smoke_target == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: .
+    env:
+      VIRKI_WASM_ORIGIN: http://virki-os:8080
+      SMOKE_TARGET: production
+      BASE_URL: https://util.biel.dev.br/
+      TOOL_SMOKE_SHARD_INDEX: 0
+      TOOL_SMOKE_SHARD_COUNT: 1
+      TOOL_SMOKE_WORKERS: 4
+      TOOL_SMOKE_OUTPUT_DIR: test-results/tools-smoke/shard-0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run read-only production catalog smoke suite
+        run: |
+          docker run --rm --init --shm-size=1g \
+            --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
+            --workdir /work \
+            --env BASE_URL="$BASE_URL" \
+            --env SMOKE_TARGET="$SMOKE_TARGET" \
+            --env TOOL_SMOKE_SHARD_INDEX="$TOOL_SMOKE_SHARD_INDEX" \
+            --env TOOL_SMOKE_SHARD_COUNT="$TOOL_SMOKE_SHARD_COUNT" \
+            --env TOOL_SMOKE_WORKERS="$TOOL_SMOKE_WORKERS" \
+            --env TOOL_SMOKE_OUTPUT_DIR="$TOOL_SMOKE_OUTPUT_DIR" \
+            --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
+            mcr.microsoft.com/playwright:v1.62.0-noble \
+            bash -lc '
+              set -euo pipefail
+              apt-get update
+              apt-get install -y --no-install-recommends ffmpeg
+              corepack enable
+              corepack prepare pnpm@12.6.0 --activate
+              pnpm install --frozen-lockfile
+              mkdir -p "$TOOL_SMOKE_OUTPUT_DIR"
+              pnpm test:tools-smoke 2>&1 | tee "$TOOL_SMOKE_OUTPUT_DIR/runner.log"
+            '
+
+      - name: Upload production smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-production
+          path: app/test-results/tools-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
