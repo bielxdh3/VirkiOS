@@ -82,15 +82,17 @@ function assetReferences(file: string): string[] {
 }
 
 function replaceAssetValues(code: string, reference: string, expression: string): string {
-  const quoted = JSON.stringify(reference);
-  return code.replaceAll(quoted, (match, offset: number, source: string) => {
-    let next = offset + match.length;
-    while (/\s/.test(source[next] ?? '')) {
-      next++;
-    }
-    // Keep object property names as strings; only URL values become lookups.
-    return source[next] === ':' ? match : expression;
-  });
+  for (const quoted of [JSON.stringify(reference), `'${reference}'`, `\`${reference}\``]) {
+    code = code.replaceAll(quoted, (match, offset: number, source: string) => {
+      let next = offset + match.length;
+      while (/\s/.test(source[next] ?? '')) {
+        next++;
+      }
+      // Keep object property names as strings; only URL values become lookups.
+      return source[next] === ':' ? match : expression;
+    });
+  }
+  return code;
 }
 
 function runtimeAssetReferences(code: string, assets: Map<string, string>): string {
