@@ -165,8 +165,10 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
         var blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
         try {
           return new OriginalWorker(blobUrl, options);
-        } finally {
+        } catch (error) {
+          // Module workers load asynchronously; revoking here can race the worker's module fetch.
           URL.revokeObjectURL(blobUrl);
+          throw error;
         }
       }
       return new OriginalWorker(input, options);
