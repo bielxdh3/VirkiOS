@@ -32,6 +32,7 @@ import {
   parseToolSmokeWorkers,
   selectToolSmokeShard,
   smokeToolCheckTimeoutMs,
+  smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
 } from './tools-smoke-scheduling';
@@ -458,8 +459,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const afterUpload = await outputSnapshot(page, false);
       const action = await firstActionButton(root);
       const outputChanged = action
-        ? waitForOutputChange(page, afterUpload, 10_000, false)
-        : afterUpload !== before ? Promise.resolve(true) : waitForOutputChange(page, before, 10_000, false);
+        ? waitForOutputChange(page, afterUpload, smokeToolFunctionalOutputTimeoutMs, false)
+        : afterUpload !== before ? Promise.resolve(true) : waitForOutputChange(page, before, smokeToolFunctionalOutputTimeoutMs, false);
       if (action) {
         downloadWaiters.push(waitForDownload(page));
         await clickSmokeAction(page, action);
@@ -577,7 +578,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
     }
 
-    const outputChanged = waitForOutputChange(page, before, 10_000, kind !== 'calculator');
+    const outputChanged = waitForOutputChange(page, before, smokeToolFunctionalOutputTimeoutMs, kind !== 'calculator');
     let download: Promise<Download | undefined> | undefined;
     if (action) {
       download = waitForDownload(page);

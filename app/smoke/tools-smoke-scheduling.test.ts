@@ -4,9 +4,11 @@ import {
   parseToolSmokeWorkers,
   selectToolSmokeShard,
   smokeToolCheckTimeoutMs,
+  smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
 } from './tools-smoke-scheduling';
+import { smokeToolLabelTimeoutMs, smokeToolNavigationTimeoutMs } from './tools-smoke-navigation';
 
 describe('catalog smoke scheduling', () => {
   it('distributes every catalog route across shards exactly once', () => {
@@ -19,8 +21,12 @@ describe('catalog smoke scheduling', () => {
     expect(shards[0].map(({ route }) => route)).toEqual(routes.filter((_, index) => index % 8 === 0));
   });
 
-  it('uses a bounded 20-second per-tool deadline', () => {
-    expect(smokeToolCheckTimeoutMs).toBe(20_000);
+  it('covers navigation, label, functional output, and observation waits within the per-tool deadline', () => {
+    expect(smokeToolCheckTimeoutMs).toBe(40_000);
+    expect(smokeToolFunctionalOutputTimeoutMs).toBe(10_000);
+    expect(smokeToolCheckTimeoutMs).toBeGreaterThanOrEqual(
+      smokeToolNavigationTimeoutMs + smokeToolLabelTimeoutMs + smokeToolFunctionalOutputTimeoutMs + smokeToolObservationWindowMs,
+    );
   });
 
   it('keeps passive navigation observation within a five-second window', () => {
