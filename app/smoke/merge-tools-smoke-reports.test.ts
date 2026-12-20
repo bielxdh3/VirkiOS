@@ -1,11 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const mergeScript = fileURLToPath(new URL('./merge-tools-smoke-reports.mjs', import.meta.url));
+const mergeScript = resolve(process.cwd(), 'smoke', 'merge-tools-smoke-reports.mjs');
 
 function writeShardArtifact(root: string, attempt: number, shardIndex: number, path: string, status: 'passed' | 'failed'): void {
   const artifactName = `virki-tools-smoke-987654321-${attempt}-shard-${shardIndex}`;
