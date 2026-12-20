@@ -4,13 +4,16 @@ const JSON_SAMPLE = '{"value":"virki","count":2}';
 const JWT_SAMPLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
 const ETH_TRANSFER_ABI = '[{"type":"function","name":"transfer","inputs":[{"name":"to","type":"address"},{"name":"amount","type":"uint256"}],"outputs":[],"stateMutability":"nonpayable"}]';
 const ETH_TRANSFER_DATA = '0xa9059cbb0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002a';
-const OPENSSH_SAMPLE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMaABCDEFGHIJKLMNopqrstuvwxyz1234567890 test@example.com';
+const OPENSSH_SAMPLE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lkBzoO4XLz2qYjJa8CGmj3B1Ea virki-smoke@example.test';
 
 export function smokeNumericSample(path: string, index: number): number {
   const route = path.toLowerCase();
   if (/bmi-calculator/.test(route)) return index === 0 ? 80 : 2;
+  if (/fitness-computer/.test(route)) return [30, 170, 70][index] ?? 2;
+  if (/swap-csv-columns/.test(route)) return index === 0 ? 1 : 2;
   if (/base-converter/.test(route) && index === 0) return 10;
-  if (/tcp-udp-port-tester/.test(route)) return 443;
+  if (/tcp-udp-port-tester/.test(route)) return 80;
+  if (/port-numbers/.test(route)) return 443;
   return index === 0 ? 2 : 3;
 }
 
@@ -19,11 +22,29 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   const field = hint.toLowerCase();
   const context = `${route} ${field}`;
 
+  if (/bip39-generator/.test(route) && /entropy|seed/.test(field)) return '000102030405060708090a0b0c0d0e0f';
+  if (/chart-maker/.test(route) && /number|data|csv/.test(field)) return 'Virki,42\nSmoke,24';
+  if (/fraction-decimal-converter/.test(route) && /fraction/.test(field)) return '1/2';
+  if (/swap-csv-columns/.test(route) && /column name/.test(field)) return index === 0 ? 'name' : 'count';
+  if (/date-duration-calculator|duration-calculator/.test(route)) return '1h 30m\n-15s';
+  if (/dns-queries/.test(route) && /name/.test(field)) return 'example.com';
+  if (/docker-pangolin-labels/.test(route)) {
+    return 'services:\n  app:\n    image: nginx:alpine\n    labels:\n      - traefik.enable=true';
+  }
+  if (/emv-tlv-decoder/.test(route)) {
+    return '4F07A00000000430605F2A02097882025C008407A0000000043060950500800080009A031508069C01009F02060000000001019F080200009F090200009F10120114000100000000000000E0DB2E438900FF';
+  }
+  if (/html-to-data/.test(route) && /html|content/.test(field)) {
+    return '<table><thead><tr><th>name</th><th>count</th></tr></thead><tbody><tr><td>Virki</td><td>2</td></tr></tbody></table>';
+  }
   if (/base64-hex-converter/.test(route) && /hex array.*encode/.test(field)) return '2a';
   if (/base64-hex-converter/.test(route) && /base64.*hex array.*decode/.test(field)) return 'NDI=';
   if (/base64-string-converter/.test(route) && /base64.*decode/.test(field)) return 'aGVsbG8=';
-  if (/eth-transaction-decoder/.test(route) && /abi/.test(field)) return ETH_TRANSFER_ABI;
-  if (/eth-transaction-decoder/.test(route) && /transaction/.test(field)) return ETH_TRANSFER_DATA;
+  if (/eth-transaction-decoder/.test(route)) {
+    if (/abi/.test(field)) return ETH_TRANSFER_ABI;
+    if (/transaction/.test(field)) return ETH_TRANSFER_DATA;
+    return index === 0 ? ETH_TRANSFER_ABI : ETH_TRANSFER_DATA;
+  }
   if (/case-converter/.test(route) && /regex/.test(field)) return '';
   if (/case-converter/.test(route)) return 'Virki smoke Test 123';
   if (/math-evaluator/.test(route)) return '1 + 2 * 3';

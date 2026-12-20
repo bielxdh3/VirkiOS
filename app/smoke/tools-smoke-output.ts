@@ -1,5 +1,5 @@
 export const smokeOutputGroupSelector = '.n-input';
-export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i]';
+export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i], button [class*="copy"]';
 
 type SmokeOutputDescriptor = { index: number; value: string; copyable: boolean };
 

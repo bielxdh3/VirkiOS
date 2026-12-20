@@ -19,6 +19,8 @@ describe('tool smoke action detection', () => {
       'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video',
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
+      'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Download BMI Calculator',
+      'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
       expect(isSmokeActionName(label), `${label} should be clicked as a tool operation`).toBe(true);
@@ -84,8 +86,7 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/math-evaluator', 'Your math expression')).toBe('1 + 2 * 3');
     expect(smokeInputValue('/mermaid-exporter', 'Mermaid code')).toBe('graph TD\nA[Start] --> B[Finish]');
     expect(smokeInputValue('/duplicate-line-finder', 'Text to search')).toBe('virki\nvirki\nsmoke');
-    expect(smokeInputValue('/date-duration-calculator', 'Start date', 'date', 0)).toBe('2024-01-15');
-    expect(smokeInputValue('/date-duration-calculator', 'End date', 'date', 1)).toBe('2024-01-20');
+    expect(smokeInputValue('/date-duration-calculator', 'Duration (s)')).toBe('1h 30m\n-15s');
   });
 
   it('uses valid samples for both sides of the base64-to-hex converter', () => {
@@ -123,11 +124,45 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/tcp-udp-port-tester', 'Target IP')).toBe('example.com');
     expect(smokeInputValue('/vat-validator', 'VAT number')).toBe('BE0411905847');
     expect(smokeNumericSample('/base-converter', 0)).toBe(10);
-    expect(smokeNumericSample('/tcp-udp-port-tester', 0)).toBe(443);
+    expect(smokeNumericSample('/tcp-udp-port-tester', 0)).toBe(80);
   });
 
   it('uses a readable markdown fixture for the EPUB converter route', () => {
     expect(smokeFileFixture('text/markdown,text/plain,text/html,.docx', '/to-epub', 'fixtures'))
       .toBe(resolve('fixtures', 'sample.md'));
+  });
+
+  it('provides accepted structured samples for catalog tools that rejected generic text', () => {
+    expect(smokeInputValue('/bip39-generator', 'Entropy seed'))
+      .toBe('000102030405060708090a0b0c0d0e0f');
+    expect(smokeInputValue('/chart-maker', 'Your numbers, one per line: name, value'))
+      .toBe('Virki,42\nSmoke,24');
+    expect(smokeInputValue('/chart-maker', 'Title (optional)')).toBe('Virki smoke test 123');
+    expect(smokeInputValue('/fraction-decimal-converter', 'Fraction')).toBe('1/2');
+    expect(smokeInputValue('/duration-calculator', 'Duration (s)'))
+      .toBe('1h 30m\n-15s');
+    expect(smokeInputValue('/dns-queries', 'Name')).toBe('example.com');
+    expect(smokeNumericSample('/port-numbers', 0)).toBe(443);
+    expect(smokeInputValue('/eth-transaction-decoder', 'Raw Transaction (0x...) or JSON Transaction', 'text', 1))
+      .toMatch(/^0xa9059cbb/);
+    expect(smokeInputValue('/docker-pangolin-labels', 'Docker Compose YAML')).toContain('services:');
+    const sshKey = smokeInputValue('/ssh-key-converter', 'Input key').split(' ')[1];
+    const sshBlob = Buffer.from(sshKey, 'base64');
+    expect(sshBlob.readUInt32BE(0)).toBe(11);
+    expect(sshBlob.subarray(4, 15).toString()).toBe('ssh-ed25519');
+    expect(sshBlob.readUInt32BE(15)).toBe(32);
+    expect(sshBlob).toHaveLength(51);
+    expect(smokeNumericSample('/fitness-computer', 0)).toBe(30);
+    expect(smokeNumericSample('/fitness-computer', 1)).toBe(170);
+    expect(smokeNumericSample('/fitness-computer', 2)).toBe(70);
+    expect(smokeNumericSample('/swap-csv-columns', 0)).toBe(1);
+    expect(smokeNumericSample('/swap-csv-columns', 1)).toBe(2);
+    expect(smokeInputValue('/swap-csv-columns', 'First column name', 'text', 0)).toBe('name');
+    expect(smokeInputValue('/swap-csv-columns', 'Second column name', 'text', 1)).toBe('count');
+    expect(smokeInputValue('/emv-tlv-decoder', 'TLV Hex Input'))
+      .toMatch(/^4F07A0000000043060[0-9A-F]+$/);
+    expect(smokeInputValue('/html-to-data', 'Paste your HTML content'))
+      .toContain('<table>');
+    expect(smokeInputValue('/color-wheel', 'Color', 'color')).toBe('#336699');
   });
 });

@@ -482,7 +482,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not([readonly]), .n-input-number input:visible:not([readonly])');
   const unitConverterInputs = root.locator('.n-input-group .n-input-number input:visible:not([readonly])');
   const unitConverter = await root.locator('.n-input-group').count() > 1 && await unitConverterInputs.count() > 1;
-  const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), [contenteditable="true"]:visible');
+  const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), input[type="color"]:visible:not([readonly]), [contenteditable="true"]:visible');
   const passwords = root.locator('input[type="password"]:visible:not([readonly])');
   const editableDescriptors = await editable.evaluateAll((fields, { groupSelector, copyButtonSelector }) =>
     fields.map((field, index) => ({
@@ -535,7 +535,16 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const value = route.path === '/api-tester' && /base api url/i.test(hint)
         ? new URL(page.url()).origin
         : smokeInputValue(route.path, hint, type, index);
-      await field.fill(value);
+      if (type === 'color') {
+        await field.evaluate((element, nextValue) => {
+          const input = element as HTMLInputElement;
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, nextValue);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }, value);
+      } else {
+        await field.fill(value);
+      }
     }
 
     if (route.path === '/json-linter') {
@@ -543,6 +552,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       if (await editor.count()) {
         await editor.click({ timeout: 3_000 });
         await page.keyboard.press('Control+A');
+        await page.keyboard.press('Backspace');
         await page.keyboard.type(smokeInputValue(route.path, 'JSON content'));
       }
     }

@@ -13,10 +13,17 @@ describe('tool smoke output detection', () => {
         <textarea>converted text</textarea>
         <span class="n-input__suffix"><button aria-label="Copy"></button></span>
       </div>
+      <div class="n-input">
+        <input value="calculator result">
+        <span class="n-input__suffix"><button><svg class="icon-tabler-copy"></svg></button></span>
+      </div>
     `;
 
     const fields = [...document.querySelectorAll('input, textarea')];
-    expect(smokeOutput.smokeOutputControls(fields)).toEqual([{ index: 1, value: 'converted text' }]);
+    expect(smokeOutput.smokeOutputControls(fields)).toEqual([
+      { index: 1, value: 'converted text' },
+      { index: 2, value: 'calculator result' },
+    ]);
   });
 
   it('accepts a visible numeric result that is unchanged because the sample matches its default', async () => {
