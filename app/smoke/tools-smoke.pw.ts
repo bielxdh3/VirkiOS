@@ -520,9 +520,9 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     }
 
     if (route.path === '/api-tester') {
-      const method = root.getByRole('combobox').first();
-      await method.click({ timeout: 3_000 });
-      await page.getByRole('option', { name: 'GET', exact: true }).click({ timeout: 3_000 });
+      const method = root.locator('.c-select').first();
+      await method.locator('.c-select-input').click({ timeout: 3_000 });
+      await method.getByText('GET', { exact: true }).click({ timeout: 3_000 });
     }
 
     for (let index = 0; index < await passwords.count(); index += 1) {
