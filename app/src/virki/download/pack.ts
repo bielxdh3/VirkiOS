@@ -110,11 +110,7 @@ function runtimeAssetReferences(code: string, assets: Map<string, string>): stri
 }
 
 function workerAssetReferences(code: string, assets: Map<string, string>, workers: Set<string>, assetKeys: Record<string, string>): string {
-  for (const file of assets.keys()) {
-    if (file.startsWith('file:') || workers.has(file)) {
-      continue;
-    }
-    const key = new URL(file, 'file:///virki-standalone/').href;
+  const tokenForAsset = (key: string) => {
     let token = Object.entries(assetKeys).find(([, assetKey]) => assetKey === key)?.[0];
     if (!token) {
       let index = Object.keys(assetKeys).length;
@@ -124,9 +120,29 @@ function workerAssetReferences(code: string, assets: Map<string, string>, worker
       }
       assetKeys[token] = key;
     }
+    return token;
+  };
+
+  for (const file of assets.keys()) {
+    if (file.startsWith('file:') || workers.has(file)) {
+      continue;
+    }
+    const key = new URL(file, 'file:///virki-standalone/').href;
+    const token = tokenForAsset(key);
     for (const reference of assetReferences(file)) {
       code = code.replaceAll(JSON.stringify(reference), JSON.stringify(token));
     }
+  }
+
+  // ffmpeg.wasm's worker has an unpkg default even when the app passes a local coreURL. Replace the fallback too so a
+  // copied worker cannot reach the network if its load config is absent or changes shape.
+  if (/https:\/\/unpkg\.com\/@ffmpeg\/core@[^/`"']+\/dist\/umd\/ffmpeg-core\.js/.test(code)) {
+    const coreFile = [...assets.keys()].find((file) => /(?:^|\/)ffmpeg-core(?:-[^/]+)?\.js$/i.test(file));
+    if (!coreFile) {
+      throw new Error('The standalone FFmpeg worker needs its embedded ffmpeg-core.js asset');
+    }
+    const token = tokenForAsset(new URL(coreFile, 'file:///virki-standalone/').href);
+    code = code.replace(/([`"'])https:\/\/unpkg\.com\/@ffmpeg\/core@[^/`"']+\/dist\/umd\/ffmpeg-core\.js\1/g, JSON.stringify(token));
   }
   return code;
 }

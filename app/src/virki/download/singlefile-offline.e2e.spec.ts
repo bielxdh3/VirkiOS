@@ -255,8 +255,8 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
 
   await test.step('Audio conversion runs offline', async () => {
     const audioPage = await openOfflineFileTool(audioHtml);
-    const audioPath = await runFileTool(audioPage, { name: 'offline-tone.wav', mimeType: 'audio/wav', buffer: sampleWav() }, 'offline-converted.mp3', 5 * 60_000);
+    const audioPath = await runFileTool(audioPage, { name: 'offline-tone.wav', mimeType: 'audio/wav', buffer: sampleWav() }, 'offline-converted.mp3', 2 * 60_000);
     expect((await readFile(audioPath)).length).toBeGreaterThan(0);
-  }, { timeout: 8 * 60_000 });
+  }, { timeout: 3 * 60_000 });
   expect(externalRequests).toEqual([]);
 });

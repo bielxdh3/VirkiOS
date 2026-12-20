@@ -98,6 +98,9 @@ const code: Record<string, string> = {
   'assets/f.ttf': 'TTFDATA',
   'assets/worker-tool.js': 'new Worker(new URL("inline.worker.mjs", import.meta.url), { type: "module" });',
   'assets/inline.worker.mjs': 'self.postMessage("worker ready");',
+  'assets/ffmpeg-worker.js': 'let e=`https://unpkg.com/@ffmpeg/core@0.12.9/dist/umd/ffmpeg-core.js`;self.onmessage=()=>{};',
+  'assets/ffmpeg-core-test.js': 'export default function createFFmpegCore(){return true}',
+  'assets/ffmpeg-core-test.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
   'assets/worker-wasm.mjs': 'fetch(new URL("sample.wasm", import.meta.url)); self.postMessage("worker ready");',
   'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
   'assets/worker-wasm-tool.js': 'new Worker(new URL("worker-wasm.mjs", import.meta.url), { type: "module" });',
@@ -119,6 +122,7 @@ const manifest = {
     '/s1': { files: ['assets/s1-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
+    '/ffmpeg': { files: ['assets/ffmpeg-worker.js', 'assets/ffmpeg-core-test.js', 'assets/ffmpeg-core-test.wasm'], bytes: 1, packable: true },
     '/worker-wasm': { files: ['assets/worker-wasm-tool.js', 'assets/worker-wasm.mjs', 'assets/sample.wasm'], bytes: 1, packable: true },
     '/pdf-worker-url': { files: ['assets/pdf-worker-url.js', 'assets/pdf.worker-test.mjs'], bytes: 1, packable: true },
     '/age-url-wrapper': { files: ['assets/age-url-wrapper.js', 'age-wasm/wasm_exec.js'], bytes: 1, packable: true },
@@ -129,7 +133,9 @@ const manifest = {
     '/internet': { files: [], bytes: 1, packable: false, reason: { type: 'internet' } },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
-  moduleFiles: Object.keys(code).filter((file) => file.endsWith('.js') && !['assets/browser-image-compression.js', 'age-wasm/wasm_exec.js'].includes(file)),
+  moduleFiles: Object.keys(code).filter((file) => file.endsWith('.js') && ![
+    'assets/browser-image-compression.js', 'age-wasm/wasm_exec.js', 'assets/ffmpeg-worker.js', 'assets/ffmpeg-core-test.js',
+  ].includes(file)),
 };
 
 function installFetch(overrides: Record<string, () => Response> = {}) {
@@ -257,6 +263,25 @@ describe('packTool', () => {
     expect(revoked).toEqual(['blob:asset-0']);
     expect(blobs[0].type).toBe('text/javascript');
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
+  });
+
+  it('embeds FFmpeg core assets and removes the worker unpkg fallback from the generated single file', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/ffmpeg', vi.fn()));
+    const workerKey = 'file:///virki-standalone/assets/ffmpeg-worker.js';
+    const coreKey = 'file:///virki-standalone/assets/ffmpeg-core-test.js';
+    const wasmKey = 'file:///virki-standalone/assets/ffmpeg-core-test.wasm';
+    const { window } = runAssetBootstrap(html);
+    const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const workerUrl = assets[workerKey];
+    const workerSource = decodeModule(workerUrl);
+
+    expect(html).not.toContain('unpkg.com/@ffmpeg/core');
+    expect(workerSource).not.toContain('unpkg.com/@ffmpeg/core');
+    expect(workerSource).not.toMatch(/https?:\/\/[^\s`"']*(?:ffmpeg-core|@ffmpeg\/core)/i);
+    expect(assets[coreKey]).toMatch(/^data:text\/javascript;base64,/);
+    expect(assets[wasmKey]).toMatch(/^data:application\/wasm;base64,/);
+    expect(workerSource).toContain(assets[coreKey]);
   });
 
   it('revokes an embedded worker URL when the Worker constructor throws', async () => {
