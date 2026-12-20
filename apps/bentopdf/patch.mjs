@@ -94,6 +94,15 @@ const languageReplacement = `export const getLanguageFromUrl = (): SupportedLang
   const basePath = import.meta.env.BASE_URL.replace(/\\/$/, '');`;
 write(i18nFile, replaceExactlyOnce(i18nFile, i18n, languageAnchor, languageReplacement));
 
+const i18nPagesFile = 'scripts/generate-i18n-pages.mjs';
+const i18nPages = read(i18nPagesFile);
+write(i18nPagesFile, replaceExactlyOnce(
+  i18nPagesFile,
+  i18nPages,
+  '    if (!href) return;',
+  "    if (!href || link.hasAttribute('data-vk-preserve-path')) return;",
+));
+
 const cssFile = 'src/css/styles.css';
 const css = read(cssFile);
 const cssMarker = '/* Virki sub-app chrome */';
