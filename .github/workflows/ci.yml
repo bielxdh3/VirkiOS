@@ -114,7 +114,7 @@ jobs:
 
   tool-smoke-compose-shard:
     name: Smoke catalog shard ${{ matrix.shard_index }}
-    if: inputs.smoke_target != 'production'
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke_target != 'production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -187,7 +187,7 @@ jobs:
 
   tool-smoke:
     name: Smoke every catalog tool
-    if: always() && inputs.smoke_target != 'production'
+    if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.smoke_target != 'production') }}
     needs: [tool-smoke-compose-shard]
     runs-on: ubuntu-latest
     defaults:
@@ -218,7 +218,7 @@ jobs:
 
   tool-smoke-production:
     name: Smoke every catalog tool
-    if: inputs.smoke_target == 'production'
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.smoke_target == 'production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
