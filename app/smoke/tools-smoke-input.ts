@@ -9,6 +9,9 @@ const OPENSSH_SAMPLE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lk
 export function smokeNumericSample(path: string, index: number): number {
   const route = path.toLowerCase();
   if (/bmi-calculator/.test(route)) return index === 0 ? 80 : 2;
+  if (/ping/.test(route)) return 1;
+  if (/csr-generator/.test(route)) return 2048;
+  if (/which-day/.test(route)) return [15, 1, 2024, 2024][index] ?? 2024;
   if (/fitness-computer/.test(route)) return [30, 170, 70][index] ?? 2;
   if (/swap-csv-columns/.test(route)) return index === 0 ? 1 : 2;
   if (/base-converter/.test(route) && index === 0) return 10;
@@ -21,6 +24,30 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   const route = path.toLowerCase();
   const field = hint.toLowerCase();
   const context = `${route} ${field}`;
+
+  if (/^\/ping(?:\/|$)/.test(route)) return '127.0.0.1';
+  if (/iso-3166-searcher/.test(route)) return 'United States';
+  if (/iso-639-searcher/.test(route)) return 'English';
+  if (/emoji-picker/.test(route)) return 'smile';
+  if (/\/list\/chunk$|\/list-chunk$/.test(route)) {
+    return ['alpha\nbeta\ngamma', ',', ', ', '\\n', '', '', ''][index] ?? 'virki';
+  }
+  if (/\/list\/(?:duplicate|duplicates)$|\/list-duplicates$/.test(route) && index === 0) return 'virki\nvirki\nsmoke';
+  if (/repeat-text|\/string\/repeat$/.test(route)) {
+    if (index === 0) return 'Virki\nsmoke';
+    if (index === 1) return '\\n';
+  }
+  if (/number-generator/.test(route) && /separator/.test(field)) return '\\n';
+  if (/csr-generator/.test(route)) {
+    if (/country/.test(field)) return 'US';
+    if (/common name|domain/.test(field)) return 'example.test';
+    if (/email/.test(field)) return 'smoke@example.test';
+    if (/subject alternative names/.test(field)) return 'example.test';
+    if (/organization unit/.test(field)) return 'QA';
+    if (/organization/.test(field)) return 'Virki Smoke';
+    if (/state/.test(field)) return 'California';
+    if (/city/.test(field)) return 'Springfield';
+  }
 
   if (/bip39-generator/.test(route) && /entropy|seed/.test(field)) return '000102030405060708090a0b0c0d0e0f';
   if (/chart-maker/.test(route) && /number|data|csv/.test(field)) return 'Virki,42\nSmoke,24';

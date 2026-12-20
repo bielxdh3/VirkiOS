@@ -46,6 +46,11 @@ export function hasSmokeOutput(before: string, after: string, requireIdentifiedO
   return hasSnapshotOutput(after, requireIdentifiedOutput) && (before !== after || requireIdentifiedOutput);
 }
 
+export function hasSmokeCalculatorOutput(before: string, after: string, inputsChanged: boolean): boolean {
+  return hasSnapshotOutput(after, false)
+    && (before !== after || (!inputsChanged && hasSnapshotOutput(after, true)));
+}
+
 export function hasChangedPeerValue(before: readonly string[], after: readonly string[], sourceIndex = 0): boolean {
   return after.some((value, index) => {
     if (index === sourceIndex) return false;

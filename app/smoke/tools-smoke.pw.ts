@@ -41,6 +41,7 @@ import {
 } from './tools-smoke-scheduling';
 import {
   hasChangedPeerValue,
+  hasSmokeCalculatorOutput,
   hasSmokeOutput,
   serializeSmokeOutputSnapshot,
   smokeOutputControls,
@@ -488,13 +489,14 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
-  const requireIdentifiedOutput = kind === 'calculator';
-  const includeVisibleText = !requireIdentifiedOutput;
+  const includeVisibleText = true;
   const before = await outputSnapshot(page, includeVisibleText);
   let changedUnitOutput = false;
+  let calculatorInputsChanged = false;
 
   try {
     if (kind === 'calculator') {
+      const calculatorValuesBefore = await numberInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
       const valuesBefore = unitConverter
         ? await unitConverterInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value))
         : [];
@@ -508,6 +510,9 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         const value = numericSample(minAttr, maxAttr, stepAttr, candidate);
         await input.fill(String(value));
       }
+      const calculatorValuesAfter = await numberInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
+      calculatorInputsChanged = calculatorValuesBefore.some((value, index) => value !== calculatorValuesAfter[index])
+        || calculatorValuesBefore.length !== calculatorValuesAfter.length;
       if (unitConverter) {
         const valuesAfter = await unitConverterInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
         changedUnitOutput = hasChangedPeerValue(valuesBefore, valuesAfter);
@@ -593,7 +598,11 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     const result = await firstToolActionResult(download ?? Promise.resolve(undefined), outputChanged);
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
-    if (result.download || result.outputChanged || changedUnitOutput || hasSmokeOutput(before, await outputSnapshot(page, includeVisibleText), requireIdentifiedOutput)) {
+    const finalSnapshot = await outputSnapshot(page, includeVisibleText);
+    const outputEvidence = kind === 'calculator'
+      ? hasSmokeCalculatorOutput(before, finalSnapshot, calculatorInputsChanged)
+      : hasSmokeOutput(before, finalSnapshot);
+    if (result.download || result.outputChanged || changedUnitOutput || outputEvidence) {
       return { kind, status: 'passed' };
     }
     if (kind === 'interactive') {
