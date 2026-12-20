@@ -123,7 +123,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       globalThis.Worker = class extends NativeWorker {
         constructor(url: string | URL, options?: WorkerOptions) {
           const classWorker = standalone && String(url) === standaloneWorkerURL;
-          super(url, classWorker ? { ...(options ?? {}), type: 'classic' } : options);
+          super(url, classWorker ? { ...options, type: 'classic' } : options);
           this.addEventListener('error', (event) => {
             const message = 'message' in event && typeof event.message === 'string' ? event.message : '';
             const detail = message ? `: ${message}` : '';
