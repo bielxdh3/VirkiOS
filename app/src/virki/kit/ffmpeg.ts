@@ -102,7 +102,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       reject(new MediaEngineError('FFmpeg worker assets were not prepared'));
       return;
     }
-    const classWorkerURL = worker.url;
+    const standaloneWorkerURL = worker.url;
     let settled = false;
     const release = () => {
       core.release();
@@ -122,7 +122,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
     if (NativeWorker) {
       globalThis.Worker = class extends NativeWorker {
         constructor(url: string | URL, options?: WorkerOptions) {
-          const classWorker = standalone && String(url) === classWorkerURL;
+          const classWorker = standalone && String(url) === standaloneWorkerURL;
           super(url, classWorker ? { ...(options ?? {}), type: 'classic' } : options);
           this.addEventListener('error', (event) => {
             const message = 'message' in event && typeof event.message === 'string' ? event.message : '';
