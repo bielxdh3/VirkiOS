@@ -101,7 +101,7 @@ const code: Record<string, string> = {
   'assets/worker-wasm.mjs': 'fetch(new URL("sample.wasm", import.meta.url)); self.postMessage("worker ready");',
   'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
   'assets/worker-wasm-tool.js': 'new Worker(new URL("worker-wasm.mjs", import.meta.url), { type: "module" });',
-  'assets/pdf-worker-url.js': 'export default new URL("pdf.worker-test.mjs", import.meta.url).href;',
+  'assets/pdf-worker-url.js': 'export default new URL(`pdf.worker-test.mjs`, import.meta.url).href;',
   'assets/pdf.worker-test.mjs': 'export const workerReady = true;',
   'assets/url-worker-tool.js': 'const workerSource="/assets/browser-image-compression.js";new Worker(workerSource);',
   'assets/browser-image-compression.js': 'self.onmessage=()=>self.postMessage("image worker ready");',
