@@ -500,10 +500,13 @@ const runtimeFiles = [...everything].filter((file) => {
 function transformChunk(code: string, file: string, files: string[], assets: Map<string, string>, workers: Set<string>): { code: string; helper: boolean } {
   const imported = runtimeAssetReferences(rewriteImports(code, files), assets, workers);
   const rewritten = patchPreloadHelper(imported, file);
+  const moduleUrl = JSON.stringify(`file:///virki-standalone/${file}`);
   // import.meta.url of a data: module is itself a data: URL, which cannot be the base of `new URL(rel, base)`.
   // A harmless fake file: base keeps that call working; anything that truly fetches through it can only fail.
   return {
-    code: rewritten.replace(/import\.meta\.url/g, JSON.stringify(`file:///virki-standalone/${file}`)),
+    code: rewritten.replace(/import\.meta\.url/g, (match, offset: number, source: string) =>
+      /^\s*=(?!=|>)/.test(source.slice(offset + match.length)) ? match : moduleUrl,
+    ),
     helper: rewritten !== imported,
   };
 }
