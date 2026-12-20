@@ -299,8 +299,8 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
     await encryptFields.nth(1).fill('Virki single-file runs age/WASM offline.');
     await agePage.getByRole('button').filter({ hasText: /encrypt|criptografar/i }).click();
     await expect(agePage.locator('[data-test-id="area-content"]:visible').last()).toContainText('-----BEGIN AGE ENCRYPTED FILE-----');
+    expect(agePage.isClosed()).toBe(true);
   }, { timeout: 2 * 60_000 });
-  expect(agePage.isClosed()).toBe(true);
 
   await test.step('Image compression runs offline', async () => {
     const imagePage = await openOfflineFileTool(imageHtml);
