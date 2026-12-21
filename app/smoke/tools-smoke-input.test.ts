@@ -21,7 +21,7 @@ describe('tool smoke action detection', () => {
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
       'Draw waveform', 'Test DNS', 'Play sound', 'Update other calendars', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Lookup', 'Expand All', 'Get GEO Location Infos', 'Download BMI Calculator',
-      'Encrypt', 'Decrypt', 'Connect', 'Baixar BIP39 passphrase generator',
+      'Encrypt', 'Decrypt', 'Connect', 'Confirm', 'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
       expect(isSmokeActionName(label), `${label} should be clicked as a tool operation`).toBe(true);

@@ -74,7 +74,9 @@ const generateRandomId = () => `id-${random().toString(36).substring(2, 12)}`;
 
 export function ensureCryptoRandomUUID(): void {
   const cryptoProvider = globalThis.crypto;
-  if (typeof cryptoProvider.randomUUID === 'function') return;
+  if (typeof cryptoProvider.randomUUID === 'function') {
+    return;
+  }
 
   Object.defineProperty(cryptoProvider, 'randomUUID', {
     configurable: true,
