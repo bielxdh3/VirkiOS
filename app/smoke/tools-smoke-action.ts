@@ -43,8 +43,15 @@ export async function firstSmokeDownloadButton<T extends {
 
 export async function clickSmokeAction(
   page: { keyboard: { press(key: string): Promise<void> } },
-  action: { click(options: { timeout: number; noWaitAfter: true }): Promise<void> },
+  action: {
+    getAttribute?(name: string): Promise<string | null>;
+    innerText?(): Promise<string>;
+    click(options: { timeout: number; noWaitAfter: true }): Promise<void>;
+  },
 ): Promise<void> {
-  await page.keyboard.press('Escape');
+  const ariaLabel = action.getAttribute ? await action.getAttribute('aria-label') ?? '' : '';
+  const text = action.innerText ? await action.innerText().catch(() => '') : '';
+  const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+  if (!/\bconfirm\b/i.test(name)) await page.keyboard.press('Escape');
   await action.click({ timeout: 3_000, noWaitAfter: true });
 }

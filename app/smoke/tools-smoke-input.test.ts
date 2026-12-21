@@ -118,6 +118,22 @@ describe('tool smoke action detection', () => {
       ['click', { timeout: 3_000, noWaitAfter: true }],
     ]);
   });
+
+  it('keeps confirmation popups open until the confirmation action is clicked', async () => {
+    const calls: unknown[] = [];
+    const page = { keyboard: { press: async (key: string) => { calls.push(['press', key]); } } };
+    const action = {
+      getAttribute: async () => null,
+      innerText: async () => 'Confirm',
+      click: async (options: { timeout: number; noWaitAfter: true }) => { calls.push(['click', options]); },
+    };
+
+    await clickSmokeAction(page, action);
+
+    expect(calls).toEqual([
+      ['click', { timeout: 3_000, noWaitAfter: true }],
+    ]);
+  });
 });
 
 describe('tool smoke input samples', () => {
@@ -242,7 +258,7 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/software-licence-compatibility', 'First license SPDX')).toBe('MIT');
     expect(smokeInputValue('/ssh-key-converter', 'Input key')).toMatch(/^ssh-ed25519 /);
     expect(smokeInputValue('/tcp-udp-port-tester', 'Target IP')).toBe('example.com');
-    expect(smokeInputValue('/vat-validator', 'VAT number')).toBe('BE0411905847');
+    expect(smokeInputValue('/vat-validator', 'VAT number')).toBe('BE0477472701');
     expect(smokeInputValue('/ipv6-address-converter', 'IPv6 address')).toBe('2001:db8::1');
     expect(smokeInputValue('/ip-geo-location', 'IPv4/6 address')).toBe('8.8.8.8');
     expect(smokeInputValue('/short-urls-expander', 'Short URLs to expand')).toBe('https://example.com/');
