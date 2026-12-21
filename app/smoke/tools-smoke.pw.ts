@@ -461,10 +461,10 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     }
     const downloadWaiters = [waitForDownload(page)];
     try {
+      const beforeUpload = await outputSnapshot(page, true);
       for (const upload of uploads) {
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
       }
-      const afterUpload = await outputSnapshot(page, true);
       await fillFileToolMetadataOptions(root, route);
       if (route.path === '/csv-split') {
         const rowsPerPart = root.locator('.n-input-number input:visible').first();
@@ -491,7 +491,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         }
       }
       const action = await firstActionButton(root, page);
-      const outputChanged = waitForOutputChange(page, afterUpload, smokeToolFunctionalOutputTimeoutMs, true);
+      const outputChanged = waitForOutputChange(page, beforeUpload, smokeToolFunctionalOutputTimeoutMs, true);
       const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
       if (action) {
         downloadWaiters.push(waitForDownload(page));
@@ -512,7 +512,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const finalError = await visibleToolError(root);
       if (finalError) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${finalError}` };
       const finalSnapshot = await outputSnapshot(page, true);
-      return downloaded || hasSmokeOutput(afterUpload, finalSnapshot)
+      return downloaded || hasSmokeOutput(beforeUpload, finalSnapshot)
         ? { kind: 'file', status: 'passed' }
         : { kind: 'file', status: 'failed', error: 'The uploaded fixture produced no visible result or download.' };
     } catch (error) {
