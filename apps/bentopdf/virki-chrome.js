@@ -18,8 +18,13 @@
 
   const locale = getLocale();
   const localizedText = (element, language) => element.getAttribute(`data-vk-${language}`);
+  const restorePreservedPath = (element) => {
+    const path = element.getAttribute('data-vk-preserve-path');
+    if (path && element.getAttribute('href') !== path) element.setAttribute('href', path);
+  };
 
   const updateChrome = () => {
+    document.querySelectorAll('a[data-vk-preserve-path]').forEach(restorePreservedPath);
     const language = locale === 'pt' ? 'pt' : 'en';
     const root = document.documentElement;
     const documentLanguage = locale === 'pt' ? 'pt-BR' : 'en';
@@ -63,6 +68,11 @@
   };
 
   updateChrome();
-  const observer = new MutationObserver(updateChrome);
-  observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+  const observer = new MutationObserver((mutations) => {
+    if (mutations.some((mutation) => mutation.type !== 'attributes')) updateChrome();
+    mutations.forEach((mutation) => {
+      if (mutation.type === 'attributes' && mutation.attributeName === 'href') restorePreservedPath(mutation.target);
+    });
+  });
+  observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['href'] });
 })();
