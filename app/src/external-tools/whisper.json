@@ -2,8 +2,8 @@
   "prefix": "/whisper/",
   "tools": [
     {
-      "name": "Transcrição de áudio (Whisper)",
-      "description": "Transcreva ou traduza áudio para texto localmente no navegador, com whisper.cpp (WebAssembly). O áudio não sai do seu computador.",
+      "name": "Audio transcription (Whisper)",
+      "description": "Transcribe or translate audio to text locally in your browser with whisper.cpp (WebAssembly). Your audio never leaves your device.",
       "path": "/whisper/",
       "keywords": [
         "whisper",

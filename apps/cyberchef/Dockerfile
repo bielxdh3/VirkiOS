@@ -21,12 +21,20 @@ COPY --from=source /src/package.json /src/package-lock.json ./
 ENV HUSKY=0 CI=true
 RUN npm config set fetch-retries 5 && npm ci --ignore-scripts
 COPY --from=source /src /app
+COPY patch.mjs patch.test.mjs virki-navbar.html virki-chrome.css virki-chrome.js ./virki-patch/
+COPY assets ./virki-patch/assets
 # "Show on map" busca o Leaflet no unpkg: o Leaflet 1.9.4 (mesma versao) vem do npm (integridade
 # conferida pelo npm) e e servido pelo proprio sub-app em /cyberchef/leaflet/.
 RUN sed -i 's#https://unpkg.com/leaflet@1.9.4/dist/#leaflet/#g' src/core/operations/ShowOnMap.mjs \
     && grep -q '"leaflet/leaflet.js"' src/core/operations/ShowOnMap.mjs \
     && mkdir /leaflet && cd /leaflet && npm pack -q leaflet@1.9.4 && tar -xzf leaflet-1.9.4.tgz
-RUN npm run postinstall && npm run build \
+RUN node --test ./virki-patch/patch.test.mjs \
+    && node ./virki-patch/patch.mjs /app ./virki-patch \
+    && npm run postinstall && npm run build \
+    && mkdir -p build/prod/fonts \
+    && cp ./virki-patch/virki-chrome.css ./virki-patch/virki-chrome.js build/prod/ \
+    && cp ./virki-patch/assets/sora-latin-*-normal.woff2 build/prod/fonts/ \
+    && cp ./virki-patch/assets/SORA-OFL.txt build/prod/fonts/ \
     && cp -r /leaflet/package/dist build/prod/leaflet \
     && cp /leaflet/package/LICENSE build/prod/leaflet/LICENSE.txt \
     && ! grep -rq "unpkg.com" build/prod

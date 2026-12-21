@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { unzipSync, strFromU8 } from 'fflate';
-import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { packMany, packTool, patchPreloadHelper, rewriteImports, slimFonts, slugFor } from './pack';
+import { classicWorkerWithCore, workerAssetURL } from '../kit/ffmpeg-assets';
+import { FileSizeLimitError, packMany, packTool, patchPreloadHelper, rewriteImports, slimFonts, slugFor } from './pack';
+
+const { runInNewContext } = globalThis.process.getBuiltinModule('node:vm') as typeof import('node:vm');
 
 const HELPER =
   'var e=function(e,t){return new URL(e,t).href},a=function(a,o,s){let c=Promise.resolve();if(o&&o.length>0){function l(e){let t=new Event(`vite:preloadError`,{cancelable:!0});throw e}c=o.map(x=>{let r=document.createElement(`link`);r.rel=`modulepreload`})}return c.then(()=>a().catch(l))};export{a as t};';
@@ -62,11 +64,11 @@ describe('patchPreloadHelper', () => {
 });
 
 describe('slimFonts', () => {
-  it('drops cyrillic/greek/vietnamese faces and keeps only the woff2 source', () => {
+  it('keeps every referenced WOFF2 face and drops alternate font formats', () => {
     const css =
       '@font-face{font-family:A;src:url(a-cyrillic-400.woff2) format("woff2")}' +
       '/* latin */@font-face{font-family:A;src:url(a.woff2) format("woff2"),url(a.woff) format("woff"),url(a.ttf) format("truetype")}';
-    expect(slimFonts(css)).toBe('/* latin */@font-face{font-family:A;src:url(a.woff2) format("woff2")}');
+    expect(slimFonts(css)).toBe('@font-face{font-family:A;src:url(a-cyrillic-400.woff2) format("woff2")}/* latin */@font-face{font-family:A;src:url(a.woff2) format("woff2")}');
   });
 });
 
@@ -95,6 +97,22 @@ const code: Record<string, string> = {
   'assets/shared.css': '.shared{color:green}',
   'assets/f.woff2': 'FONTDATA',
   'assets/f.ttf': 'TTFDATA',
+  'assets/worker-tool.js': 'new Worker(new URL("inline.worker.mjs", import.meta.url), { type: "module" });',
+  'assets/inline.worker.mjs': 'self.postMessage("worker ready");',
+  'assets/ffmpeg-worker.js': 'let e=`https://unpkg.com/@ffmpeg/core@0.12.9/dist/umd/ffmpeg-core.js`;self.onmessage=()=>{};',
+  'assets/ffmpeg-core-test.js': 'export default function createFFmpegCore(){return true}',
+  'assets/ffmpeg-core-test.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
+  'assets/worker-wasm.mjs': 'fetch(new URL("sample.wasm", import.meta.url)); self.postMessage("worker ready");',
+  'assets/wasm-tool.js': 'fetch(new URL("sample.wasm", import.meta.url));',
+  'assets/worker-wasm-tool.js': 'new Worker(new URL("worker-wasm.mjs", import.meta.url), { type: "module" });',
+  'assets/pdf-worker-url.js': 'export default new URL(`pdf.worker-test.mjs`, import.meta.url).href;',
+  'assets/pdf.worker-test.mjs': 'export const workerReady = true;',
+  'assets/age-url-wrapper.js': 'export default new URL(`../age-wasm/wasm_exec.js`, import.meta.url).href;',
+  'assets/url-worker-tool.js': 'const workerSource="/assets/browser-image-compression.js";new Worker(workerSource);',
+  'assets/browser-image-compression.js': 'self.onmessage=()=>self.postMessage("image worker ready");',
+  'age-wasm/wasm_exec.js': 'globalThis.Go = function () {}',
+  'assets/sample.wasm': '\u0000asm\u0001\u0000\u0000\u0000',
+  'assets/config.json': '{"locale":"pt"}',
 };
 
 const manifest = {
@@ -104,14 +122,26 @@ const manifest = {
     '/b': { files: ['assets/b-1.js'], bytes: 1, packable: true },
     '/s1': { files: ['assets/s1-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
     '/s2': { files: ['assets/s2-1.js', 'assets/shared-S.js', 'assets/shared.css'], bytes: 1, packable: true },
-    '/wasm': { files: ['assets/w.wasm'], bytes: 1, packable: false, reason: 'Usa WebAssembly (.wasm) carregado por URL.' },
+    '/worker': { files: ['assets/worker-tool.js', 'assets/inline.worker.mjs'], bytes: 1, packable: true },
+    '/ffmpeg': { files: ['assets/ffmpeg-worker.js', 'assets/ffmpeg-core-test.js', 'assets/ffmpeg-core-test.wasm'], bytes: 1, packable: true },
+    '/worker-wasm': { files: ['assets/worker-wasm-tool.js', 'assets/worker-wasm.mjs', 'assets/sample.wasm'], bytes: 1, packable: true },
+    '/pdf-worker-url': { files: ['assets/pdf-worker-url.js', 'assets/pdf.worker-test.mjs'], bytes: 1, packable: true },
+    '/age-url-wrapper': { files: ['assets/age-url-wrapper.js', 'age-wasm/wasm_exec.js'], bytes: 1, packable: true },
+    '/url-worker': { files: ['assets/url-worker-tool.js', 'assets/browser-image-compression.js'], bytes: 1, packable: true },
+    '/wasm': { files: ['assets/wasm-tool.js', 'assets/sample.wasm'], bytes: 1, packable: true },
+    '/json': { files: ['assets/json-tool.js', 'assets/config.json'], bytes: 1, packable: true },
+    '/server': { files: [], bytes: 1, packable: false, reason: { type: 'serverService' } },
+    '/internet': { files: [], bytes: 1, packable: false, reason: { type: 'internet' } },
   },
   locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
+  moduleFiles: Object.keys(code).filter((file) => file.endsWith('.js') && ![
+    'assets/browser-image-compression.js', 'age-wasm/wasm_exec.js', 'assets/ffmpeg-worker.js', 'assets/ffmpeg-core-test.js',
+  ].includes(file)),
 };
 
 function installFetch(overrides: Record<string, () => Response> = {}) {
   const fetchMock = vi.fn<(url: string) => Promise<Response>>(async (url: string) => {
-    const file = String(url).replace(/^.*\/(?=virki-download\.json$|assets\/)/, '');
+    const file = String(url).replace(/^.*\/(?=virki-download\.json$|assets\/|age-wasm\/)/, '');
     if (overrides[file]) {
       return overrides[file]();
     }
@@ -119,7 +149,7 @@ function installFetch(overrides: Record<string, () => Response> = {}) {
       return new Response(JSON.stringify(manifest));
     }
     if (file in code) {
-      const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'font/woff2';
+      const type = /\.m?js$/i.test(file) ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.wasm') ? 'application/wasm' : file.endsWith('.json') ? 'application/json' : 'font/woff2';
       return new Response(code[file], { headers: { 'content-type': type } });
     }
     return new Response('<html>spa</html>', { headers: { 'content-type': 'text/html' } });
@@ -140,6 +170,40 @@ const bytesOf = (blob: Blob) =>
 const textOf = async (blob: Blob) => strFromU8(await bytesOf(blob));
 const decodeModule = (dataUrl: string) => atob(dataUrl.split(',')[1]);
 const importMapOf = (html: string) => JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)![1]).imports as Record<string, string>;
+
+function runAssetBootstrap(html: string, workerClass?: unknown) {
+  const script = html.match(/<script data-virki-assets>([\s\S]*?)<\/script>/)?.[1];
+  if (!script) {
+    throw new Error('standalone asset bootstrap is missing');
+  }
+  const blobs: Blob[] = [];
+  const revoked: string[] = [];
+  class CapturedURL extends URL {
+    static createObjectURL(blob: Blob) {
+      blobs.push(blob);
+      return `blob:asset-${blobs.length - 1}`;
+    }
+
+    static revokeObjectURL(url: string) {
+      revoked.push(url);
+    }
+  }
+  class FakeWorker {
+    constructor(public url: string | URL, public options?: WorkerOptions) {}
+  }
+  const fetch = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) => {
+    if (url.startsWith('data:')) {
+      const [metadata, encoded] = url.split(',');
+      const bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
+      return new Response(bytes, { headers: { 'content-type': metadata.slice(5).split(';')[0] } });
+    }
+    return new Response(url);
+  });
+  const location = { href: 'file:///virki-standalone/tool.html' };
+  const window = { Worker: workerClass ?? FakeWorker, fetch, location };
+  runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, TextDecoder, TextEncoder, atob, btoa, location, Request });
+  return { blobs, fetch, revoked, window, URLConstructor: CapturedURL };
+}
 
 describe('packTool', () => {
   it('builds one html with core, tool, locale, css and the standalone route', async () => {
@@ -184,8 +248,254 @@ describe('packTool', () => {
 
   it('throws the manifest reason for a tool that cannot be a file, before fetching any file', async () => {
     const fetchMock = installFetch();
-    await expect(packTool('/wasm', vi.fn())).rejects.toThrow('Usa WebAssembly (.wasm) carregado por URL.');
+    await expect(packTool('/server', vi.fn())).rejects.toThrow('This tool needs a server service.');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a module worker from a Blob URL when the HTML is opened from disk', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/worker', vi.fn()));
+    const { blobs, revoked, window } = runAssetBootstrap(html);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => { url: string | URL; options?: WorkerOptions };
+    const worker = new WorkerConstructor(new URL('inline.worker.mjs', 'file:///virki-standalone/assets/worker-tool.js'), { type: 'module' });
+
+    expect(worker.url).toBe('blob:asset-0');
+    expect(worker.options).toEqual({ type: 'module' });
+    expect(revoked).toEqual(['blob:asset-0']);
+    expect(blobs[0].type).toBe('text/javascript');
+    expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
+  });
+
+  it('preserves FFmpeg core bytes until the classic worker can embed them', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/ffmpeg', vi.fn()));
+    const workerKey = 'file:///virki-standalone/assets/ffmpeg-worker.js';
+    const coreKey = 'file:///virki-standalone/assets/ffmpeg-core-test.js';
+    const wasmKey = 'file:///virki-standalone/assets/ffmpeg-core-test.wasm';
+    const { blobs, window, URLConstructor } = runAssetBootstrap(html);
+    const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const workerUrl = assets[workerKey];
+    const workerSource = decodeModule(workerUrl);
+
+    expect(html).not.toContain('unpkg.com/@ffmpeg/core');
+    expect(workerSource).not.toContain('unpkg.com/@ffmpeg/core');
+    expect(workerSource).not.toMatch(/https?:\/\/[^\s`"']*(?:ffmpeg-core|@ffmpeg\/core)/i);
+    expect(assets[coreKey]).toMatch(/^data:text\/javascript;base64,/);
+    expect(assets[wasmKey]).toMatch(/^data:application\/wasm;base64,/);
+    expect(blobs).toHaveLength(0);
+    expect(atob(assets[coreKey].split(',')[1])).toBe(code['assets/ffmpeg-core-test.js']);
+    expect([...Uint8Array.from(atob(assets[wasmKey].split(',')[1]), (character) => character.charCodeAt(0))])
+      .toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
+    expect(workerSource).toContain(assets[coreKey]);
+
+    vi.stubGlobal('URL', URLConstructor);
+    const core = workerAssetURL(assets[coreKey]);
+    const wasm = workerAssetURL(assets[wasmKey]);
+    const worker = workerAssetURL(workerUrl);
+    const combinedWorker = classicWorkerWithCore(core, worker);
+    try {
+      expect(core.blob).toBeDefined();
+      expect(wasm.blob).toBeDefined();
+      expect(worker.blob).toBeDefined();
+      expect(combinedWorker.blob).toBeDefined();
+      expect(await combinedWorker.blob!.text()).toBe(`${code['assets/ffmpeg-core-test.js']}\n${workerSource}`);
+    }
+    finally {
+      core.release();
+      wasm.release();
+      combinedWorker.release();
+    }
+  });
+
+  it('revokes an embedded worker URL when the Worker constructor throws', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/worker', vi.fn()));
+    class ThrowingWorker {
+      constructor() {
+        throw new Error('worker construction failed');
+      }
+    }
+    const { revoked, window } = runAssetBootstrap(html, ThrowingWorker);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => Worker;
+
+    expect(() => new WorkerConstructor(new URL('inline.worker.mjs', 'file:///virki-standalone/assets/worker-tool.js'), { type: 'module' }))
+      .toThrow('worker construction failed');
+    expect(revoked).toEqual(['blob:asset-0']);
+  });
+
+  it('resolves a JavaScript asset imported with ?url for a classic worker', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/url-worker', vi.fn()));
+    const imports = importMapOf(html);
+    expect(imports).toHaveProperty('vk:url-worker-tool.js');
+    const module = decodeModule(imports['vk:url-worker-tool.js']);
+    expect(module).toContain('window.__VIRKI_ASSETS__');
+    expect(module).not.toContain('"/assets/browser-image-compression.js"');
+
+    const { blobs, window } = runAssetBootstrap(html);
+    const assetUrls = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const dataUrl = assetUrls['file:///virki-standalone/assets/browser-image-compression.js'];
+    expect(dataUrl).toMatch(/^data:text\/javascript;base64,/);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options?: WorkerOptions) => { url: string | URL };
+    const worker = new WorkerConstructor(dataUrl);
+
+    expect(worker.url).toBe('blob:asset-0');
+    expect(await blobs[0].text()).toBe(code['assets/browser-image-compression.js']);
+  });
+
+  it('provides a data URL for a PDF worker ?url wrapper so its fake worker can import from file URLs', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/pdf-worker-url', vi.fn()));
+    const wrapper = decodeModule(importMapOf(html)['vk:pdf-worker-url.js']);
+    const workerKey = 'file:///virki-standalone/assets/pdf.worker-test.mjs';
+    const { window } = runAssetBootstrap(html);
+    const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const workerUrl = assets[workerKey];
+
+    expect(wrapper).toContain(`window.__VIRKI_ASSETS__["${workerKey}"]`);
+    expect(workerUrl).toMatch(/^data:text\/javascript;base64,/);
+    expect(atob(workerUrl.split(',')[1])).toBe(code['assets/pdf.worker-test.mjs']);
+  });
+
+  it('rewrites parent-relative ?url assets used by Vite wrappers', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/age-url-wrapper', vi.fn()));
+    const wrapper = decodeModule(importMapOf(html)['vk:age-url-wrapper.js']);
+    const assetKey = 'file:///virki-standalone/age-wasm/wasm_exec.js';
+    const { window } = runAssetBootstrap(html);
+    const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
+    const assetUrl = assets[assetKey];
+
+    expect(wrapper).toContain(`window.__VIRKI_ASSETS__["${assetKey}"]`);
+    expect(wrapper).not.toContain('../age-wasm/wasm_exec.js');
+    expect(assetUrl).toMatch(/^data:text\/javascript;base64,/);
+    expect(atob(assetUrl.split(',')[1])).toBe(code['age-wasm/wasm_exec.js']);
+  });
+
+  it('inlines runtime assets used from inside a module worker', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/worker-wasm', vi.fn()));
+    const wasmUrl = `data:application/wasm;base64,${btoa(code['assets/sample.wasm'])}`;
+    expect(html.split(wasmUrl)).toHaveLength(2);
+    const { blobs, window } = runAssetBootstrap(html);
+    const WorkerConstructor = window.Worker as unknown as new (url: string | URL, options: WorkerOptions) => { url: string | URL };
+    new WorkerConstructor(new URL('worker-wasm.mjs', 'file:///virki-standalone/assets/worker-wasm-tool.js'), { type: 'module' });
+
+    expect(blobs).toHaveLength(1);
+    expect(await blobs[0].text()).toContain('data:application/wasm;base64,');
+    expect(blobs[0].type).toBe('text/javascript');
+  });
+
+  it('embeds WASM bytes and redirects file URL fetches to application/wasm data URLs', async () => {
+    installFetch();
+    const html = await textOf(await packTool('/wasm', vi.fn()));
+    const module = decodeModule(importMapOf(html)['vk:wasm-tool.js']);
+    expect(module).toContain('window.__VIRKI_ASSETS__');
+    expect(module).not.toContain('data:application/wasm;base64,');
+    expect(html.split(`data:application/wasm;base64,${btoa(code['assets/sample.wasm'])}`)).toHaveLength(2);
+    const { blobs, fetch, window } = runAssetBootstrap(html);
+    const response = await window.fetch('file:///virki-standalone/assets/sample.wasm');
+
+    expect(blobs).toHaveLength(0);
+    expect(response.headers.get('content-type')).toContain('application/wasm');
+    expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^data:application\/wasm;base64,/), undefined);
+  });
+
+  it('keeps runtime asset names used as object keys valid while rewriting URL values', async () => {
+    const original = code['assets/wasm-tool.js'];
+    code['assets/wasm-tool.js'] = 'const labels={"sample.wasm":"engine"};fetch(new URL("sample.wasm",import.meta.url));';
+    installFetch();
+    try {
+      const html = await textOf(await packTool('/wasm', vi.fn()));
+      const module = decodeModule(importMapOf(html)['vk:wasm-tool.js']);
+
+      expect(module).toContain('{"sample.wasm":"engine"}');
+      expect(module).toContain('window.__VIRKI_ASSETS__');
+    }
+    finally {
+      code['assets/wasm-tool.js'] = original;
+    }
+  });
+
+  it('preserves import.meta.url fallback assignments in packed modules', async () => {
+    const original = code['assets/wasm-tool.js'];
+    code['assets/wasm-tool.js'] = 'if(import.meta.url===undefined&&(import.meta.url="https://localhost"))throw new Error("unreachable");export const moduleUrl=import.meta.url;';
+    installFetch();
+    try {
+      const html = await textOf(await packTool('/wasm', vi.fn()));
+      const module = await import(importMapOf(html)['vk:wasm-tool.js']);
+
+      expect(module.moduleUrl).toBe('file:///virki-standalone/assets/wasm-tool.js');
+    }
+    finally {
+      code['assets/wasm-tool.js'] = original;
+    }
+  });
+
+  it('serves an embedded JSON runtime asset without making a file URL request', async () => {
+    code['assets/json-tool.js'] = 'fetch(new URL("config.json", import.meta.url));';
+    installFetch();
+    const html = await textOf(await packTool('/json', vi.fn()));
+    const { fetch, window } = runAssetBootstrap(html);
+
+    const response = await window.fetch('file:///virki-standalone/assets/config.json');
+
+    expect(await response.json()).toEqual({ locale: 'pt' });
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^data:application\/json;base64,/), undefined);
+  });
+
+  it('refuses a pack above the hard file-size limit before fetching its assets', async () => {
+    const originalBytes = manifest.core.bytes;
+    manifest.core.bytes = 121 * 1024 * 1024 + 1;
+    const fetchMock = installFetch();
+    try {
+      await expect(packTool('/a', vi.fn())).rejects.toThrow(/160 MB/);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+    finally {
+      manifest.core.bytes = originalBytes;
+    }
+  });
+
+  it('packs a runtime asset at its estimated size without duplicating its payload', async () => {
+    const runtimeAssetManifest = {
+      ...manifest,
+      core: {
+        files: ['assets/index-A.js', 'assets/vue-B.js', 'assets/preload-helper-H.js', 'assets/sample.wasm'],
+        bytes: 42 * 1024 * 1024,
+        entry: 'assets/index-A.js',
+      },
+      tools: { ...manifest.tools, '/a': { files: ['assets/a-1.js'], bytes: 1, packable: true } },
+      locales: { pt: { files: ['assets/pt-C.js'], bytes: 1 } },
+      moduleFiles: ['assets/index-A.js', 'assets/vue-B.js', 'assets/preload-helper-H.js', 'assets/a-1.js', 'assets/pt-C.js'],
+      sizes: {
+        'assets/index-A.js': 1,
+        'assets/vue-B.js': 1,
+        'assets/preload-helper-H.js': 1,
+        'assets/a-1.js': 1,
+        'assets/pt-C.js': 1,
+        'assets/sample.wasm': 42 * 1024 * 1024,
+      },
+    };
+    const fetchMock = installFetch({ 'virki-download.json': () => new Response(JSON.stringify(runtimeAssetManifest)) });
+
+    const file = await packTool('/a', vi.fn());
+    expect(file.type).toContain('text/html');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('assets/sample.wasm'))).toBe(true);
+  });
+
+  it('uses a typed error when the finished standalone file exceeds the size limit', async () => {
+    const NativeBlob = Blob;
+    class OversizedBlob extends NativeBlob {
+      override get size() {
+        return 160 * 1024 * 1024 + 1;
+      }
+    }
+    vi.stubGlobal('Blob', OversizedBlob);
+    installFetch();
+
+    await expect(packTool('/a', vi.fn())).rejects.toBeInstanceOf(FileSizeLimitError);
   });
 
   it('throws for a tool missing from the manifest', async () => {
@@ -227,6 +537,35 @@ describe('packTool', () => {
 });
 
 describe('packMany', () => {
+  it('checks the compressed ZIP size instead of rejecting it with the standalone HTML estimate', async () => {
+    const originalBytes = manifest.core.bytes;
+    manifest.core.bytes = 100 * 1024 * 1024 + 1;
+    installFetch();
+
+    try {
+      const zip = await packMany(['/a', '/b'], vi.fn());
+
+      expect(zip.type).toContain('application/zip');
+      expect(zip.size).toBeLessThan(128 * 1024 * 1024);
+    }
+    finally {
+      manifest.core.bytes = originalBytes;
+    }
+  });
+
+  it('uses a typed error when the finished ZIP exceeds the hard size limit', async () => {
+    const NativeBlob = Blob;
+    class OversizedBlob extends NativeBlob {
+      override get size() {
+        return 160 * 1024 * 1024 + 1;
+      }
+    }
+    vi.stubGlobal('Blob', OversizedBlob);
+    installFetch();
+
+    await expect(packMany(['/a', '/b'], vi.fn())).rejects.toBeInstanceOf(FileSizeLimitError);
+  });
+
   it('zips virki-core.js once plus one html per tool, with no core file repeated', async () => {
     installFetch();
     const progress = vi.fn<(done: number, total: number) => void>();
@@ -309,14 +648,15 @@ describe('packMany', () => {
     // evaluates cleanly (no network, no real DOM needed) and registers the boot function
     const element = () => ({});
     const result = runInNewContext(`${core};typeof window.virkiBoot`, {
-      window: {},
+      window: { fetch: vi.fn<() => Promise<Response>>(async () => new Response()) },
       document: { createElement: element, head: { appendChild: element }, body: { appendChild: element } },
     });
     expect(result).toBe('function');
   });
 
-  it('names zip entries by tool and rejects an unpackable tool with its reason', async () => {
+  it('names zip entries and rejects unpackable tools with their reasons', async () => {
     installFetch();
-    await expect(packMany(['/a', '/wasm'], vi.fn())).rejects.toThrow('Usa WebAssembly (.wasm) carregado por URL.');
+    await expect(packMany(['/a', '/server'], vi.fn())).rejects.toThrow('This tool needs a server service.');
+    await expect(packTool('/internet', vi.fn())).rejects.toThrow('This tool needs an internet connection.');
   });
 });

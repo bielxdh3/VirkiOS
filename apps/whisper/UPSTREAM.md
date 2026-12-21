@@ -7,6 +7,7 @@
   com a imagem `emscripten/emsdk` fixada em ARG `EMSDK_IMAGE` (padrao `4.0.10`)
 - Arquivos servidos (os mesmos do deploy do upstream): `index.html`, `main.js` (wasm embutido,
   `WHISPER_WASM_SINGLE_FILE=ON`), `helpers.js`, `libmain.js`, `coi-serviceworker.js`
+- `patch.mjs` troca a pagina de exemplo por texto em portugues, aplica o cabecalho Virki e as fontes Sora; links discretos levam ao codigo original e ao codigo do Virki, e o rodape mantem as licencas MIT e Sora acessiveis.
 - Threads (SharedArrayBuffer): COOP `same-origin` + COEP `require-corp` em `default.conf` (nginx do
   container); `proxy.inc` nao adiciona cabecalhos de isolamento para nao duplicar os do container.
 - Menu: `app/src/external-tools/whisper.json`
@@ -19,11 +20,14 @@ Aqui eles sao baixados no build (ARG `WHISPER_MODELS`, padrao `tiny base`, multi
 `"tiny-q5_1 base-q5_1"` (menores). Os botoes de modelos nao incluidos continuam na pagina e dao 404.
 Tamanhos de referencia: tiny 75 MiB, base 142 MiB, tiny-q5_1 31 MiB, base-q5_1 57 MiB.
 
-## Patch no HTML (unico)
+## Patches no HTML
 
 ```sh
 sed -i 's#https://huggingface.co/ggerganov/whisper.cpp/resolve/main/#/whisper/models/#g' index.html
 ```
 
-Troca o prefixo das URLs do mapa `urls` de `loadWhisper` (e so isso; o build falha se sobrar
-`huggingface.co`). O JS do upstream nao e alterado.
+O prefixo das URLs do mapa `urls` de `loadWhisper` aponta para os modelos locais; o build falha se
+sobrar `huggingface.co`. Em seguida, `patch.mjs` substitui a identificacao do exemplo e a navegacao
+do upstream pelo cabecalho Virki, preserva o seletor de idioma e os controles de transcricao e move
+as licencas MIT e OFL para um rodape discreto. `patch.test.mjs` verifica esse contrato com HTML
+isolado antes do build.
