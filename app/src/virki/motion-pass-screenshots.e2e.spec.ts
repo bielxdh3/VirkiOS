@@ -148,14 +148,8 @@ for (const viewport of viewports) {
 
       await openAfter(page, '/uuid-generator');
       await expect(page.locator('.tool-header h1')).toBeVisible();
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('Tab');
       const focusedRailItem = rail.locator(':focus-visible');
-      for (let attempt = 0; attempt < 12; attempt++) {
-        await page.keyboard.press('Tab');
-        if (await focusedRailItem.count()) {
-          break;
-        }
-      }
       await expect(focusedRailItem).toBeVisible();
       expect(await focusedRailItem.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe('2px');
       await capture(page, `after-tool-rail-keyboard-focus-${viewport.name}`);
