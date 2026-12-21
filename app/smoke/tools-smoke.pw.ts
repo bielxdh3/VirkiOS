@@ -43,6 +43,7 @@ import {
   hasChangedPeerValue,
   hasSmokeFunctionalEvidence,
   hasSmokeOutput,
+  smokeIncludesEditableValues,
   serializeSmokeOutputSnapshot,
   smokeOutputControls,
   smokeOutputCopyButtonSelector,
@@ -541,7 +542,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
   const includeVisibleText = true;
-  const includeEditableValues = route.path === '/paste-as-markdown';
+  const includeEditableValues = smokeIncludesEditableValues(route.path);
   const before = await outputSnapshot(page, includeVisibleText, includeEditableValues);
   let changedUnitOutput = false;
   let calculatorInputsChanged = false;

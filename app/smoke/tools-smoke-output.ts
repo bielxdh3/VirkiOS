@@ -2,6 +2,10 @@ export const smokeOutputGroupSelector = '.c-input-text';
 // InputCopyable's suffix action is an unlabeled circular CButton in this wrapper.
 export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i], button [class*="copy"], .input-wrapper button.c-button.circle:not([aria-label]):not([title])';
 
+export function smokeIncludesEditableValues(routePath: string): boolean {
+  return routePath === '/paste-as-markdown' || routePath === '/bip39-generator';
+}
+
 export function serializeSmokeOutputSnapshot(text: string, values: readonly string[], includeText = true): string {
   return JSON.stringify({ text: includeText ? text : '', values });
 }

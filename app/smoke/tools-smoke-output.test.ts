@@ -2,6 +2,16 @@
 import { describe, expect, it } from 'vitest';
 
 describe('tool smoke output detection', () => {
+  it('includes editable values for tools whose generated output lives in inputs', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.smokeIncludesEditableValues, 'smokeIncludesEditableValues should identify editable output tools').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    expect(smokeOutput.smokeIncludesEditableValues('/paste-as-markdown')).toBe(true);
+    expect(smokeOutput.smokeIncludesEditableValues('/bip39-generator')).toBe(true);
+    expect(smokeOutput.smokeIncludesEditableValues('/ipv6-address-converter')).toBe(false);
+  });
+
   it('serializes value-only snapshots consistently for calculator polls', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     const serialize = Reflect.get(smokeOutput ?? {}, 'serializeSmokeOutputSnapshot') as
