@@ -19,6 +19,12 @@ test('captures the most-used tools and footer at desktop and mobile widths', asy
     await expect(mostUsed).toBeVisible();
     await expect(mostUsed.locator('a')).toHaveCount(8);
     await expect(footer).toBeVisible();
+    if (viewport.width <= 640) {
+      const creditIntro = footer.locator('.credit-intro');
+      await expect(creditIntro).toHaveCSS('display', 'inline-flex');
+      await expect(creditIntro).toHaveCSS('align-items', 'center');
+      await expect(creditIntro).toHaveCSS('min-height', '44px');
+    }
     expect(await footer.locator('a').evaluateAll((links) =>
       links.every((link) => getComputedStyle(link).whiteSpace === 'nowrap'))).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
