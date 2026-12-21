@@ -2,8 +2,8 @@
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { clickSmokeAction, firstSmokeActionButton, firstSmokeDownloadButton, isSmokeActionName } from './tools-smoke-action';
-import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
+import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeActionName } from './tools-smoke-action';
+import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample, smokeSelectOptions } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
   it('recognizes a file processing action without treating file selection as work', async () => {
@@ -90,6 +90,16 @@ describe('tool smoke action detection', () => {
     const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
 
     await expect(firstSmokeActionButton(collection)).resolves.toBe(buttons[1]);
+  });
+
+  it('finds a visible confirmation action in page-level buttons', async () => {
+    const buttons = [
+      { getAttribute: async () => null, innerText: async () => 'Calculate' },
+      { getAttribute: async () => null, innerText: async () => 'Confirm' },
+    ];
+    const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
+
+    await expect(firstSmokeConfirmationButton(collection)).resolves.toBe(buttons[1]);
   });
 
   it('recognizes the API tester submit action', async () => {
@@ -327,7 +337,8 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/duration-calculator', 'Duration (s)'))
       .toBe('1h 30m\n-15s');
     expect(smokeInputValue('/dns-queries', 'Name')).toBe('example.com');
-    expect(smokeNumericSample('/port-numbers', 0)).toBe(443);
+    expect(smokeNumericSample('/port-numbers', 0)).toBe(22);
+    expect(smokeSelectOptions('/gitignore-generator')).toEqual(['Node']);
     expect(smokeInputValue('/eth-transaction-decoder', 'Raw Transaction (0x...) or JSON Transaction', 'text', 1))
       .toMatch(/^0xa9059cbb/);
     expect(smokeInputValue('/docker-pangolin-labels', 'Docker Compose YAML')).toContain('services:');

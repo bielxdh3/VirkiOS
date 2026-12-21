@@ -18,8 +18,13 @@ export function smokeNumericSample(path: string, index: number): number {
   if (/swap-csv-columns/.test(route)) return index === 0 ? 1 : 2;
   if (/base-converter/.test(route) && index === 0) return 10;
   if (/tcp-udp-port-tester/.test(route)) return 80;
-  if (/port-numbers/.test(route)) return 443;
+  if (/port-numbers/.test(route)) return 22;
   return index === 0 ? 2 : 3;
+}
+
+export function smokeSelectOptions(path: string): string[] {
+  if (path === '/gitignore-generator') return ['Node'];
+  return [];
 }
 
 export function shouldFillNumericSmokeInputs(kind: string): boolean {

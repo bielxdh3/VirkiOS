@@ -17,7 +17,7 @@ import {
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
 } from './tools-smoke-navigation';
-import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
+import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample, smokeSelectOptions } from './tools-smoke-input';
 import {
   closeSmokeContext,
   firstToolActionResult,
@@ -27,7 +27,7 @@ import {
   withDeadline,
   withSmokeWorkerContext,
 } from './tools-smoke-download';
-import { clickSmokeAction, firstSmokeActionButton, firstSmokeDownloadButton } from './tools-smoke-action';
+import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest, isSmokeBlobUrl, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
@@ -339,7 +339,9 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
   return serializeSmokeOutputSnapshot(snapshot.text, snapshot.values, includeVisibleText);
 }
 
-async function firstActionButton(root: ReturnType<Page['locator']>) {
+async function firstActionButton(root: ReturnType<Page['locator']>, page: Page) {
+  const confirmation = await firstSmokeConfirmationButton(page.locator('button:visible:not([disabled])'));
+  if (confirmation) return confirmation;
   const buttons = root.locator('button:visible:not([disabled])');
   return firstSmokeActionButton(buttons);
 }
@@ -488,7 +490,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
           }
         }
       }
-      const action = await firstActionButton(root);
+      const action = await firstActionButton(root, page);
       const outputChanged = waitForOutputChange(page, afterUpload, smokeToolFunctionalOutputTimeoutMs, true);
       const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
       if (action) {
@@ -518,7 +520,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     }
   }
 
-  const action = await firstActionButton(root);
+  const action = await firstActionButton(root, page);
   const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not([readonly]), .n-input-number input:visible:not([readonly])');
   const unitConverterInputs = root.locator('.n-input-group .n-input-number input:visible:not([readonly])');
   const unitConverter = await root.locator('.n-input-group').count() > 1 && await unitConverterInputs.count() > 1;
@@ -562,6 +564,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         const candidate = smokeNumericSample(route.path, index);
         const value = numericSample(minAttr, maxAttr, stepAttr, candidate);
         await input.fill(String(value));
+        await input.evaluate((element) => (element as HTMLElement).blur());
       }
       const calculatorValuesAfter = await numberInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
       calculatorInputsChanged = calculatorValuesBefore.some((value, index) => value !== calculatorValuesAfter[index])
@@ -590,6 +593,14 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       } else {
         await field.fill(value);
       }
+    }
+
+    for (const optionName of smokeSelectOptions(route.path)) {
+      const select = root.getByRole('combobox').first();
+      if (!await select.count()) break;
+      await select.click({ timeout: 3_000 });
+      await select.fill(optionName, { timeout: 3_000 });
+      await page.getByRole('option', { name: optionName, exact: true }).click({ timeout: 5_000 });
     }
 
     if (route.path === '/paste-as-markdown') {
@@ -645,7 +656,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
     }
 
-    const actionAfterInput = await firstActionButton(root);
+    const actionAfterInput = await firstActionButton(root, page);
     const outputChanged = waitForOutputChange(
       page,
       before,
