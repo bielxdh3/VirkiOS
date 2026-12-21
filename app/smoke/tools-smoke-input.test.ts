@@ -19,7 +19,7 @@ describe('tool smoke action detection', () => {
       'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video', 'Refresh roll',
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
-      'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
+      'Draw waveform', 'Test DNS', 'Play sound', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
       'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
@@ -28,6 +28,7 @@ describe('tool smoke action detection', () => {
     expect(isSmokeActionName('Remove file')).toBe(false);
     expect(isSmokeActionName('Remove specks')).toBe(false);
     expect(isSmokeActionName('Copy roll result')).toBe(false);
+    expect(isSmokeActionName('Display settings')).toBe(false);
     expect(isSmokeActionName('Back')).toBe(false);
   });
 
@@ -119,8 +120,12 @@ describe('tool smoke input samples', () => {
   it('uses meaningful search, list, and network samples instead of generic text', () => {
     expect(smokeInputValue('/iso-3166-searcher', 'Search countries')).toBe('United States');
     expect(smokeInputValue('/iso-639-searcher', 'Search languages')).toBe('English');
-    expect(smokeInputValue('/ping', 'Targets (IPs/CIDRs/Hostnames)')).toBe('127.0.0.1');
+    expect(smokeInputValue('/ping', 'Targets (IPs/CIDRs/Hostnames)')).toBe('example.com');
     expect(smokeNumericSample('/ping', 0)).toBe(1);
+    expect(smokeInputValue('/https-tester', 'Host')).toBe('example.com');
+    expect(smokeInputValue('/https-tester', 'Port')).toBe('443');
+    expect(smokeInputValue('/multi-link-downloader', 'Link to download', 'url')).toBe('https://example.com/');
+    expect(smokeInputValue('/user-agent-parser', 'User agent')).toContain('Mozilla/5.0');
     expect(smokeInputValue('/list-chunk', 'List', 'text', 0)).toBe('alpha\nbeta\ngamma');
     expect(smokeInputValue('/list-chunk', 'Separator of the input list', 'text', 1)).toBe(',');
     expect(smokeInputValue('/list-duplicates', 'List', 'text', 0)).toBe('virki\nvirki\nsmoke');
@@ -132,6 +137,10 @@ describe('tool smoke input samples', () => {
       expect(smokeNumericSample(route, 2)).toBe(3);
       expect(smokeInputValue(route, 'Separator')).toBe('\\n');
     }
+  });
+
+  it('uses tabular clipboard content for the paste-to-Markdown tool', () => {
+    expect(smokeInputValue('/paste-as-markdown', 'Content')).toBe('Name\tCount\nVirki\t2');
   });
 
   it('uses valid CSR fields and a real calendar range', () => {
@@ -186,6 +195,7 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/vat-validator', 'VAT number')).toBe('BE0411905847');
     expect(smokeNumericSample('/base-converter', 0)).toBe(10);
     expect(smokeNumericSample('/tcp-udp-port-tester', 0)).toBe(80);
+    expect(smokeNumericSample('/csv-split', 0)).toBe(1);
   });
 
   it('uses a readable markdown fixture for the EPUB converter route', () => {

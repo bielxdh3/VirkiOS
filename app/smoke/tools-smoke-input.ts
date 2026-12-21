@@ -8,6 +8,7 @@ const OPENSSH_SAMPLE = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINdamAGCsQq31Uv+08lk
 
 export function smokeNumericSample(path: string, index: number): number {
   const route = path.toLowerCase();
+  if (/csv-split/.test(route)) return 1;
   if (/bmi-calculator/.test(route)) return index === 0 ? 80 : 2;
   if (/number-generator|\/number\/generate/.test(route)) return index === 0 ? 10 : index === 1 ? 2 : 3;
   if (/ping/.test(route)) return 1;
@@ -26,7 +27,13 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   const field = hint.toLowerCase();
   const context = `${route} ${field}`;
 
-  if (/^\/ping(?:\/|$)/.test(route)) return '127.0.0.1';
+  if (/^\/ping(?:\/|$)/.test(route)) return 'example.com';
+  if (/https-tester/.test(route)) return /port/.test(field) ? '443' : 'example.com';
+  if (/multi-link-downloader/.test(route)) return 'https://example.com/';
+  if (/paste-as-markdown/.test(route)) return 'Name\tCount\nVirki\t2';
+  if (/user-agent-parser/.test(route)) {
+    return 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  }
   if (/list-comparer/.test(route) && /list\s*1|first list/.test(field)) return 'alpha\nshared';
   if (/list-comparer/.test(route) && /list\s*2|second list/.test(field)) return 'shared\nbeta';
   if (/iso-3166-searcher/.test(route)) return 'United States';

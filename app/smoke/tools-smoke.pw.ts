@@ -274,8 +274,8 @@ function isCloudflareInsightsUrl(value: string): boolean {
   }
 }
 
-async function outputSnapshot(page: Page, includeVisibleText = true): Promise<string> {
-  const snapshot = await page.locator('.tool-content, main').first().evaluate((root, { groupSelector, copyButtonSelector }) => {
+async function outputSnapshot(page: Page, includeVisibleText = true, includeEditableValues = false): Promise<string> {
+  const snapshot = await page.locator('.tool-content, main').first().evaluate((root, { groupSelector, copyButtonSelector, includeEditableValues }) => {
     const visibleOutputText = root.cloneNode(true) as HTMLElement;
     visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
     const selectors = [
@@ -323,10 +323,16 @@ async function outputSnapshot(page: Page, includeVisibleText = true): Promise<st
       .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
       .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
       .filter(Boolean);
-    return { text: visibleOutputText.innerText.trim(), values: [...values, ...copyableValues] };
+    const editableValues = includeEditableValues
+      ? [...root.querySelectorAll('input:not([readonly]), textarea:not([readonly])')]
+        .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
+        .filter(Boolean)
+      : [];
+    return { text: visibleOutputText.innerText.trim(), values: [...values, ...copyableValues, ...editableValues] };
   }, {
     groupSelector: smokeOutputGroupSelector,
     copyButtonSelector: smokeOutputCopyButtonSelector,
+    includeEditableValues,
   });
   return serializeSmokeOutputSnapshot(snapshot.text, snapshot.values, includeVisibleText);
 }
@@ -336,9 +342,15 @@ async function firstActionButton(root: ReturnType<Page['locator']>) {
   return firstSmokeActionButton(buttons);
 }
 
-async function waitForOutputChange(page: Page, before: string, timeout = 4_000, includeVisibleText = true): Promise<boolean> {
+async function waitForOutputChange(
+  page: Page,
+  before: string,
+  timeout = 4_000,
+  includeVisibleText = true,
+  includeEditableValues = false,
+): Promise<boolean> {
   try {
-    await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector }) => {
+    await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues }) => {
       const root = document.querySelector('.tool-content, main');
       if (!root) return false;
       const visibleOutputText = root.cloneNode(true) as HTMLElement;
@@ -368,7 +380,12 @@ async function waitForOutputChange(page: Page, before: string, timeout = 4_000, 
         .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
         .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
         .filter(Boolean);
-      const outputValues = [...values, ...copyableValues];
+      const editableValues = includeEditableValues
+        ? [...root.querySelectorAll('input:not([readonly]), textarea:not([readonly])')]
+          .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
+          .filter(Boolean)
+        : [];
+      const outputValues = [...values, ...copyableValues, ...editableValues];
       const text = includeText ? visibleOutputText.innerText.trim() : '';
       const snapshot = JSON.stringify({ text, values: outputValues });
       return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0);
@@ -377,6 +394,7 @@ async function waitForOutputChange(page: Page, before: string, timeout = 4_000, 
       includeText: includeVisibleText,
       groupSelector: smokeOutputGroupSelector,
       copyButtonSelector: smokeOutputCopyButtonSelector,
+      includeEditableValues,
     }, { timeout });
     return true;
   } catch {
@@ -430,6 +448,12 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     try {
       for (const upload of uploads) {
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
+      }
+      if (route.path === '/csv-split') {
+        const rowsPerPart = root.locator('.n-input-number input:visible').first();
+        if (await rowsPerPart.count()) {
+          await rowsPerPart.fill(String(smokeNumericSample(route.path, 0)));
+        }
       }
       if (route.path === '/audio-converter') {
         const outputFormat = root.locator('[role="combobox"]:visible').first();
@@ -489,7 +513,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
   const includeVisibleText = true;
-  const before = await outputSnapshot(page, includeVisibleText);
+  const includeEditableValues = route.path === '/paste-as-markdown';
+  const before = await outputSnapshot(page, includeVisibleText, includeEditableValues);
   let changedUnitOutput = false;
   let calculatorInputsChanged = false;
 
@@ -544,6 +569,22 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
     }
 
+    if (route.path === '/paste-as-markdown') {
+      const field = editable.first();
+      await field.fill('');
+      await field.evaluate((element, text) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData('text/plain', text);
+        clipboardData.setData('text/html', '<table><thead><tr><th>Name</th><th>Count</th></tr></thead><tbody><tr><td>Virki</td><td>2</td></tr></tbody></table>');
+        element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+      }, smokeInputValue(route.path, 'Content'));
+    }
+
+    if (route.path === '/color-wheel') {
+      const palette = root.getByRole('radio').first();
+      if (await palette.count()) await palette.click({ timeout: 3_000 });
+    }
+
     if (route.path === '/json-linter') {
       const editor = root.locator('.monaco-editor').first();
       if (await editor.count()) {
@@ -588,7 +629,13 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     }
 
     const actionAfterInput = await firstActionButton(root);
-    const outputChanged = waitForOutputChange(page, before, smokeToolFunctionalOutputTimeoutMs, includeVisibleText);
+    const outputChanged = waitForOutputChange(
+      page,
+      before,
+      smokeToolFunctionalOutputTimeoutMs,
+      includeVisibleText,
+      includeEditableValues,
+    );
     let download: Promise<Download | undefined> | undefined;
     if (actionAfterInput) {
       download = waitForDownload(page);
@@ -597,7 +644,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     const result = await firstToolActionResult(download ?? Promise.resolve(undefined), outputChanged);
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
-    const finalSnapshot = await outputSnapshot(page, includeVisibleText);
+    const finalSnapshot = await outputSnapshot(page, includeVisibleText, includeEditableValues);
     if (hasSmokeFunctionalEvidence({
       kind,
       before,
