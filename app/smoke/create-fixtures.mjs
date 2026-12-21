@@ -187,13 +187,13 @@ function ffmpegPath() {
 
 const ffmpeg = ffmpegPath();
 const audio = spawnSync(ffmpeg, [
-  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=22050:duration=0.25',
+  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=22050:duration=2',
   '-map_metadata', '-1', '-write_xing', '0', '-codec:a', 'libmp3lame', '-b:a', '32k', '-y', resolve(fixtureDir, 'sample.mp3'),
 ], { encoding: 'utf8' });
 if (audio.error || audio.status !== 0) throw new Error(`Could not create the synthetic MP3 fixture with ${ffmpeg}: ${audio.stderr || audio.error}`);
 
 const wave = spawnSync(ffmpeg, [
-  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=22050:duration=0.25',
+  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=22050:duration=2',
   '-map_metadata', '-1', '-codec:a', 'pcm_s16le', '-y', resolve(fixtureDir, 'sample.wav'),
 ], { encoding: 'utf8' });
 if (wave.error || wave.status !== 0) throw new Error(`Could not create the synthetic WAV fixture with ${ffmpeg}: ${wave.stderr || wave.error}`);
@@ -204,13 +204,13 @@ const imageFormats = spawnSync(ffmpeg, [
 if (imageFormats.error || imageFormats.status !== 0) throw new Error(`Could not create the synthetic JPEG fixture with ${ffmpeg}: ${imageFormats.stderr || imageFormats.error}`);
 
 const gif = spawnSync(ffmpeg, [
-  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=64x64:d=0.25:r=4', '-vf', 'format=rgb8', '-loop', '0', '-y', resolve(fixtureDir, 'sample.gif'),
+  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=64x64:d=2:r=4', '-vf', 'format=rgb8', '-loop', '0', '-y', resolve(fixtureDir, 'sample.gif'),
 ], { encoding: 'utf8' });
 if (gif.error || gif.status !== 0) throw new Error(`Could not create the synthetic GIF fixture with ${ffmpeg}: ${gif.stderr || gif.error}`);
 
 const video = spawnSync(ffmpeg, [
-  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=64x64:d=0.25',
-  '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=22050:duration=0.25', '-map_metadata', '-1',
+  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=64x64:d=2',
+  '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=22050:duration=2', '-map_metadata', '-1',
   '-c:v', 'mpeg4', '-q:v', '12', '-c:a', 'aac', '-b:a', '32k', '-shortest', '-y', resolve(fixtureDir, 'sample.mp4'),
 ], { encoding: 'utf8' });
 if (video.error || video.status !== 0) throw new Error(`Could not create the synthetic MP4 fixture with ${ffmpeg}: ${video.stderr || video.error}`);

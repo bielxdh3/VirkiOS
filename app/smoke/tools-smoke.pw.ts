@@ -445,8 +445,11 @@ async function visibleToolError(root: ReturnType<Page['locator']>): Promise<stri
 
 async function exerciseTool(page: Page, route: CatalogRoute): Promise<FunctionalResult> {
   const root = page.locator('.tool-content, main').first();
-  const fileInputs = root.locator('input[type="file"]');
-  const fileCount = await fileInputs.count();
+  const scopedFileInputs = root.locator('input[type="file"]');
+  const scopedFileCount = await scopedFileInputs.count();
+  // Some dropzones mount their native file input outside the tool content wrapper.
+  const fileInputs = scopedFileCount > 0 ? scopedFileInputs : page.locator('input[type="file"]');
+  const fileCount = scopedFileCount || await fileInputs.count();
 
   if (fileCount > 0) {
     const includeEditableValues = smokeIncludesEditableValues(route.path);
