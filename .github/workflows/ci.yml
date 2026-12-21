@@ -127,16 +127,16 @@ jobs:
 
           (
             cd "$before_root/app"
-            pnpm exec vite build --outDir "$before_dist"
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" build --outDir "$before_dist"
           )
           pnpm exec playwright install --with-deps chromium
 
           (
             cd "$before_root/app"
-            pnpm exec vite preview --outDir "$before_dist" --host 127.0.0.1 --port 5051 --strictPort
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" preview --outDir "$before_dist" --host 127.0.0.1 --port 5051 --strictPort
           ) > "$RUNNER_TEMP/virki-motion-before-preview.log" 2>&1 &
           before_pid=$!
-          pnpm exec vite preview --host 127.0.0.1 --port 5050 --strictPort > "$RUNNER_TEMP/virki-motion-after-preview.log" 2>&1 &
+          "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" preview --host 127.0.0.1 --port 5050 --strictPort > "$RUNNER_TEMP/virki-motion-after-preview.log" 2>&1 &
           after_pid=$!
           trap 'kill "$before_pid" "$after_pid" 2>/dev/null || true' EXIT
 
