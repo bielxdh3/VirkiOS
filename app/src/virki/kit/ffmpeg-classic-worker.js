@@ -49,30 +49,37 @@ function embeddedWasm(value) {
 }
 
 async function load({ coreURL, wasmURL, workerURL }) {
+  if (ffmpeg) {
+    return false;
+  }
   if (!coreURL) {
     throw new Error('FFmpeg core URL is required');
   }
-  const first = !ffmpeg;
   const resolvedCoreURL = embeddedBlobURL(coreURL, 'core');
   const wasm = embeddedWasm(wasmURL || coreURL.replace(/\.js$/i, '.wasm'));
-  const resolvedWasmURL = wasm.url;
-  const resolvedWorkerURL = workerURL ? embeddedBlobURL(workerURL, 'worker') : resolvedCoreURL;
-  if (typeof self.createFFmpegCore !== 'function') {
-    importScripts(resolvedCoreURL);
+  try {
+    const resolvedWorkerURL = workerURL ? embeddedBlobURL(workerURL, 'worker') : resolvedCoreURL;
+    if (typeof self.createFFmpegCore !== 'function') {
+      importScripts(resolvedCoreURL);
+    }
+    if (typeof self.createFFmpegCore !== 'function') {
+      throw new Error('The classic FFmpeg core did not expose createFFmpegCore');
+    }
+    const loaded = await self.createFFmpegCore({
+      wasmBinary: wasm.bytes,
+      mainScriptUrlOrBlob: `${resolvedCoreURL}#${btoa(JSON.stringify({
+        wasmURL: wasm.url,
+        workerURL: resolvedWorkerURL,
+      }))}`,
+    });
+    loaded.setLogger((data) => self.postMessage({ type: Type.LOG, data }));
+    loaded.setProgress((data) => self.postMessage({ type: Type.PROGRESS, data }));
+    ffmpeg = loaded;
+    return true;
   }
-  if (typeof self.createFFmpegCore !== 'function') {
-    throw new Error('The classic FFmpeg core did not expose createFFmpegCore');
+  finally {
+    URL.revokeObjectURL(wasm.url);
   }
-  ffmpeg = await self.createFFmpegCore({
-    wasmBinary: wasm.bytes,
-    mainScriptUrlOrBlob: `${resolvedCoreURL}#${btoa(JSON.stringify({
-      wasmURL: resolvedWasmURL,
-      workerURL: resolvedWorkerURL,
-    }))}`,
-  });
-  ffmpeg.setLogger((data) => self.postMessage({ type: Type.LOG, data }));
-  ffmpeg.setProgress((data) => self.postMessage({ type: Type.PROGRESS, data }));
-  return first;
 }
 
 function exec({ args, timeout = -1 }) {

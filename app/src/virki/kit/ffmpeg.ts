@@ -64,6 +64,12 @@ const LOG_LINES_KEPT = 20;
 interface Engine {
   ffmpeg: FFmpeg;
   ready: Promise<unknown>;
+  cancelLoad: () => void;
+}
+
+interface LoadOperation {
+  ready: Promise<unknown>;
+  cancel: () => void;
 }
 
 // One engine for the whole app, kept between tasks.
@@ -71,9 +77,14 @@ let current: Engine | null = null;
 
 /** Ends the Worker (stopping whatever it runs); the next task loads a new one. */
 function discard(engine: Engine) {
-  engine.ffmpeg.terminate();
-  if (current === engine) {
-    current = null;
+  try {
+    engine.ffmpeg.terminate();
+  }
+  finally {
+    engine.cancelLoad();
+    if (current === engine) {
+      current = null;
+    }
   }
 }
 
@@ -82,13 +93,35 @@ function discard(engine: Engine) {
  * that does not load leaves the promise pending forever. The library keeps its Worker private but creates it inside
  * `load()` before returning, so the global is swapped for that one synchronous call to listen for its `error`.
  */
-function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
-  return new Promise((resolve, reject) => {
+function loadCore(ffmpeg: FFmpeg): LoadOperation {
+  let cancel = () => {};
+  const ready = new Promise((resolve, reject) => {
     const standalone = isStandalone();
     let core: ReturnType<typeof workerAssetURL> | undefined;
     let wasm: ReturnType<typeof workerAssetURL> | undefined;
     let wasmURLForLoad = '';
     let worker: ReturnType<typeof workerAssetURL> | undefined;
+    let settled = false;
+    let released = false;
+    const release = () => {
+      if (released) {
+        return;
+      }
+      released = true;
+      core?.release();
+      wasm?.release();
+      worker?.release();
+    };
+    const finish = (callback: (value: unknown) => void, value: unknown) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      release();
+      callback(value);
+    };
+    const fail = (error: unknown) => finish(reject, new MediaEngineError(errorText(error)));
+    cancel = () => fail(new Error('FFmpeg load was cancelled'));
     try {
       core = workerAssetURL(standalone ? standaloneAssetURL(classicCoreURL) : coreURL);
       if (standalone) {
@@ -104,32 +137,14 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       }
     }
     catch (error) {
-      core?.release();
-      wasm?.release();
-      worker?.release();
-      reject(new MediaEngineError(errorText(error)));
+      fail(error);
       return;
     }
     if (!core || !wasmURLForLoad || !worker) {
-      reject(new MediaEngineError('FFmpeg worker assets were not prepared'));
+      fail(new Error('FFmpeg worker assets were not prepared'));
       return;
     }
     const standaloneWorkerURL = worker.url;
-    let settled = false;
-    const release = () => {
-      core.release();
-      wasm?.release();
-      worker.release();
-    };
-    const finish = (callback: (value: unknown) => void, value: unknown) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      release();
-      callback(value);
-    };
-    const fail = (error: unknown) => finish(reject, new MediaEngineError(errorText(error)));
     const NativeWorker = globalThis.Worker;
     if (NativeWorker) {
       globalThis.Worker = class extends NativeWorker {
@@ -156,11 +171,12 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       }
     }
   });
+  return { ready, cancel: () => cancel() };
 }
 
 function createEngine(): Engine {
   const ffmpeg = new FFmpeg();
-  const engine = { ffmpeg } as Engine;
+  const engine: Engine = { ffmpeg, ready: Promise.resolve(), cancelLoad: () => {} };
 
   let tail: string[] = [];
   let unreadable = false;
@@ -193,7 +209,9 @@ function createEngine(): Engine {
     return code;
   };
 
-  engine.ready = loadCore(ffmpeg);
+  const loading = loadCore(ffmpeg);
+  engine.ready = loading.ready;
+  engine.cancelLoad = loading.cancel;
   return engine;
 }
 
