@@ -68,6 +68,8 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/^\/ipv6-address-converter$/.test(route)) return '2001:db8::1';
   if (/^\/ip-geo-location$/.test(route)) return '8.8.8.8';
   if (/^\/short-urls-expander$/.test(route)) return 'https://example.com/';
+  if (/^\/safelink-decoder$/.test(route)) return 'https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2F';
+  if (/^\/websocket-tester$/.test(route) && /url/.test(field)) return 'wss://ws.postman-echo.com/raw';
   if (/https-tester/.test(route)) return /port/.test(field) ? '443' : 'example.com';
   if (/multi-link-downloader/.test(route)) return 'https://example.com/';
   if (/paste-as-markdown/.test(route)) return 'Name\tCount\nVirki\t2';

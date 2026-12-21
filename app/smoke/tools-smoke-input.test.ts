@@ -21,7 +21,7 @@ describe('tool smoke action detection', () => {
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
       'Draw waveform', 'Test DNS', 'Play sound', 'Update other calendars', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Lookup', 'Expand All', 'Get GEO Location Infos', 'Download BMI Calculator',
-      'Baixar BIP39 passphrase generator',
+      'Encrypt', 'Decrypt', 'Connect', 'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
       expect(isSmokeActionName(label), `${label} should be clicked as a tool operation`).toBe(true);
@@ -246,6 +246,8 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/ipv6-address-converter', 'IPv6 address')).toBe('2001:db8::1');
     expect(smokeInputValue('/ip-geo-location', 'IPv4/6 address')).toBe('8.8.8.8');
     expect(smokeInputValue('/short-urls-expander', 'Short URLs to expand')).toBe('https://example.com/');
+    expect(smokeInputValue('/safelink-decoder', 'Your input Outlook SafeLink Url')).toBe('https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2F');
+    expect(smokeInputValue('/websocket-tester', 'Url')).toBe('wss://ws.postman-echo.com/raw');
     expect(smokeNumericSample('/base-converter', 0)).toBe(10);
     expect(smokeNumericSample('/tcp-udp-port-tester', 0)).toBe(80);
     expect(smokeNumericSample('/csv-split', 0)).toBe(1);

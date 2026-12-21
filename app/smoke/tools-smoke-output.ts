@@ -11,8 +11,15 @@ type SmokeOutputDescriptor = { index: number; value: string; copyable: boolean; 
 export function smokeOutputControls(fields: readonly (Element | SmokeOutputDescriptor)[], routePath = ''): { index: number; value: string }[] {
   const controls = fields.flatMap((field, index) => {
     if ('copyable' in field) {
-      const sourceInput = routePath === '/bip39-generator' && /entropy|seed/i.test(field.hint ?? '');
-      return field.copyable && !sourceInput ? [{ index: field.index, value: field.value.trim() }] : [];
+      const value = field.value.trim();
+      if (routePath === '/bip39-generator') {
+        const sourceInput = /entropy|seed/i.test(field.hint ?? '') || /^[\da-f]{32,64}$/i.test(value);
+        const mnemonicOutput = /mnemonic|passphrase/i.test(field.hint ?? '') || value.split(/\s+/).length >= 12;
+        if (sourceInput) return [];
+        if (mnemonicOutput) return [{ index: field.index, value }];
+      }
+      if (routePath === '/hdd-calculator' && field.index === 0) return [];
+      return field.copyable ? [{ index: field.index, value }] : [];
     }
 
     const control = field as HTMLInputElement | HTMLTextAreaElement;

@@ -77,6 +77,36 @@ describe('tool smoke output detection', () => {
     ]);
   });
 
+  it('identifies BIP39 entropy and mnemonic fields from their values when labels are absent', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.smokeOutputControls, 'smokeOutputControls should protect generated BIP39 output').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const controls = [
+      { index: 0, value: '00000000000000000000000000000000', copyable: true },
+      { index: 1, value: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', copyable: false },
+    ];
+
+    expect(smokeOutput.smokeOutputControls(controls, '/bip39-generator')).toEqual([
+      { index: 1, value: controls[1].value },
+    ]);
+  });
+
+  it('keeps one HDD capacity field editable while protecting the remaining converted values', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.smokeOutputControls, 'smokeOutputControls should preserve an HDD source field').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const controls = [
+      { index: 0, value: '1000000000', copyable: true, hint: 'kB' },
+      { index: 1, value: '976562500', copyable: true, hint: 'KiB' },
+    ];
+
+    expect(smokeOutput.smokeOutputControls(controls, '/hdd-calculator')).toEqual([
+      { index: 1, value: controls[1].value },
+    ]);
+  });
+
   it('accepts a visible numeric result that is unchanged because the sample matches its default', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should accept an existing result value').toBeTypeOf('function');
