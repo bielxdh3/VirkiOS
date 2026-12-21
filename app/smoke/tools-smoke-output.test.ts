@@ -9,6 +9,8 @@ describe('tool smoke output detection', () => {
 
     expect(smokeOutput.smokeIncludesEditableValues('/paste-as-markdown')).toBe(true);
     expect(smokeOutput.smokeIncludesEditableValues('/bip39-generator')).toBe(true);
+    expect(smokeOutput.smokeIncludesEditableValues('/markdown-editor')).toBe(true);
+    expect(smokeOutput.smokeIncludesEditableValues('/unicode-formatter')).toBe(true);
     expect(smokeOutput.smokeIncludesEditableValues('/ipv6-address-converter')).toBe(false);
   });
 

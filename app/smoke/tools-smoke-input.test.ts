@@ -278,6 +278,9 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/websocket-tester', 'Url')).toBe('wss://ws.postman-echo.com/raw');
     expect(smokeInputValue('/http-status-codes', 'Search')).toBe('404');
     expect(smokeInputValue('/timezone-converter', 'Search POSIX timezones')).toBe('America/New_York');
+    expect(smokeInputValue('/sharepoint-decoder', 'Your input SharePoint Url')).toContain('contoso.sharepoint.com');
+    expect(smokeInputValue('/trigo-viewer', 'Equation in term of x')).toBe('sin(x)');
+    expect(smokeInputValue('/unicode-formatter', 'Text')).toBe('Virki Unicode 42');
     expect(smokeInputValue('/levenshtein-calculator', 'First string', 'text', 0)).toBe('kitten');
     expect(smokeInputValue('/levenshtein-calculator', 'Second string', 'text', 1)).toBe('sitting');
     expect(smokeInputValue('/uuid-converter', 'UUID')).toBe('550e8400-e29b-41d4-a716-446655440000');

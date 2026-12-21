@@ -3,7 +3,7 @@ export const smokeOutputGroupSelector = '.c-input-text';
 export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i], button [class*="copy"], .input-wrapper button.c-button.circle:not([aria-label]):not([title])';
 
 export function smokeIncludesEditableValues(routePath: string): boolean {
-  return routePath === '/paste-as-markdown' || routePath === '/bip39-generator';
+  return ['/paste-as-markdown', '/bip39-generator', '/markdown-editor', '/unicode-formatter'].includes(routePath);
 }
 
 export function serializeSmokeOutputSnapshot(text: string, values: readonly string[], includeText = true): string {

@@ -449,6 +449,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const fileCount = await fileInputs.count();
 
   if (fileCount > 0) {
+    const includeEditableValues = smokeIncludesEditableValues(route.path);
     const uploads: { input: ReturnType<typeof root.locator>; fixture: string; multiple: boolean }[] = [];
     for (let index = 0; index < fileCount; index += 1) {
       const input = fileInputs.nth(index);
@@ -461,7 +462,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     }
     const downloadWaiters = [waitForDownload(page)];
     try {
-      const beforeUpload = await outputSnapshot(page, true);
+      const beforeUpload = await outputSnapshot(page, true, includeEditableValues);
       for (const upload of uploads) {
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
       }
@@ -491,7 +492,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         }
       }
       const action = await firstActionButton(root, page);
-      const outputChanged = waitForOutputChange(page, beforeUpload, smokeToolFunctionalOutputTimeoutMs, true);
+      const outputChanged = waitForOutputChange(page, beforeUpload, smokeToolFunctionalOutputTimeoutMs, true, includeEditableValues);
       const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
       if (action) {
         downloadWaiters.push(waitForDownload(page));
@@ -511,7 +512,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
       const finalError = await visibleToolError(root);
       if (finalError) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${finalError}` };
-      const finalSnapshot = await outputSnapshot(page, true);
+      const finalSnapshot = await outputSnapshot(page, true, includeEditableValues);
       return downloaded || hasSmokeOutput(beforeUpload, finalSnapshot)
         ? { kind: 'file', status: 'passed' }
         : { kind: 'file', status: 'failed', error: 'The uploaded fixture produced no visible result or download.' };
