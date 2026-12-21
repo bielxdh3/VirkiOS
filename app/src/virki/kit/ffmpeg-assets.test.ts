@@ -65,19 +65,27 @@ describe('FFmpeg worker asset URLs', () => {
     const wasmBytes = [0, 97, 115, 109, 1, 0, 0, 0];
     const wasmDataUrl = `data:application/wasm;base64,${btoa(String.fromCharCode(...wasmBytes))}`;
     const wasmBlobs: Blob[] = [];
+    const revoked: string[] = [];
     const coreCalls: Record<string, unknown>[] = [];
     const messages: unknown[] = [];
+    type Core = { setLogger: () => void; setProgress: () => void };
+    let resolveCore!: (core: Core) => void;
+    const coreReady = new Promise<Core>((resolve) => (resolveCore = resolve));
     class WorkerURL extends URL {
       static createObjectURL(blob: Blob) {
         wasmBlobs.push(blob);
         return `blob:null/worker-wasm-${wasmBlobs.length}`;
       }
+
+      static revokeObjectURL(url: string) {
+        revoked.push(url);
+      }
     }
     const self = {
       location: { origin: 'null' },
-      createFFmpegCore: async (options: Record<string, unknown>) => {
+      createFFmpegCore: (options: Record<string, unknown>) => {
         coreCalls.push(options);
-        return { setLogger: () => {}, setProgress: () => {} };
+        return coreReady;
       },
       postMessage: (message: unknown) => messages.push(message),
     } as unknown as {
@@ -88,7 +96,7 @@ describe('FFmpeg worker asset URLs', () => {
     };
 
     runInNewContext(classicWorkerSource, { self, URL: WorkerURL, Blob, Uint8Array, atob, btoa });
-    await self.onmessage?.({
+    const firstLoad = self.onmessage?.({
       data: {
         id: 'load',
         type: 'LOAD',
@@ -97,12 +105,71 @@ describe('FFmpeg worker asset URLs', () => {
     });
 
     expect(coreCalls).toHaveLength(1);
+    expect(revoked).toEqual([]);
+    resolveCore({ setLogger: () => {}, setProgress: () => {} });
+    await firstLoad;
+
     expect(Array.from(coreCalls[0].wasmBinary as Uint8Array)).toEqual(wasmBytes);
     expect(wasmBlobs).toHaveLength(1);
     expect(wasmBlobs[0].type).toBe('application/wasm');
     expect([...new Uint8Array(await wasmBlobs[0].arrayBuffer())]).toEqual(wasmBytes);
+    expect(revoked).toEqual(['blob:null/worker-wasm-1']);
     const metadata = new URL(String(coreCalls[0].mainScriptUrlOrBlob)).hash.slice(1);
     expect(JSON.parse(atob(metadata))).toMatchObject({ wasmURL: 'blob:null/worker-wasm-1', workerURL: 'blob:null/worker.js' });
     expect(messages).toEqual([{ id: 'load', type: 'LOAD', data: true }]);
+
+    await self.onmessage?.({
+      data: {
+        id: 'load-again',
+        type: 'LOAD',
+        data: { coreURL: 'blob:null/core.js', wasmURL: wasmDataUrl, workerURL: 'blob:null/worker.js' },
+      },
+    });
+
+    expect(coreCalls).toHaveLength(1);
+    expect(wasmBlobs).toHaveLength(1);
+    expect(revoked).toEqual(['blob:null/worker-wasm-1']);
+    expect(messages).toEqual([
+      { id: 'load', type: 'LOAD', data: true },
+      { id: 'load-again', type: 'LOAD', data: false },
+    ]);
+  });
+
+  it('revokes the worker-local WASM URL when core initialization fails', async () => {
+    const revoked: string[] = [];
+    class WorkerURL extends URL {
+      static createObjectURL() {
+        return 'blob:null/worker-wasm';
+      }
+
+      static revokeObjectURL(url: string) {
+        revoked.push(url);
+      }
+    }
+    const messages: unknown[] = [];
+    const self = {
+      location: { origin: 'null' },
+      createFFmpegCore: async () => {
+        throw new Error('core initialization failed');
+      },
+      postMessage: (message: unknown) => messages.push(message),
+    } as unknown as {
+      location: { origin: string };
+      onmessage?: (event: { data: { id: string; type: string; data: { coreURL: string; wasmURL: string; workerURL: string } } }) => Promise<void>;
+      createFFmpegCore: () => Promise<never>;
+      postMessage: (message: unknown) => void;
+    };
+
+    runInNewContext(classicWorkerSource, { self, URL: WorkerURL, Blob, Uint8Array, atob, btoa });
+    await self.onmessage?.({
+      data: {
+        id: 'failed-load',
+        type: 'LOAD',
+        data: { coreURL: 'blob:null/core.js', wasmURL: 'data:application/wasm;base64,AAE=', workerURL: 'blob:null/worker.js' },
+      },
+    });
+
+    expect(revoked).toEqual(['blob:null/worker-wasm']);
+    expect(messages).toEqual([{ id: 'failed-load', type: 'ERROR', data: 'Error: core initialization failed' }]);
   });
 });
