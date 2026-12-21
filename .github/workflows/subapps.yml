@@ -49,6 +49,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: app/pnpm-lock.yaml
 
+      - name: Test sub-app chrome markup
+        run: node --test apps/subapp-chrome.test.mjs
+
       - name: Install screenshot dependencies
         run: pnpm install --frozen-lockfile
         working-directory: app

@@ -18,6 +18,12 @@
     if (text) element.textContent = text;
     if (element.matches('a,button,input[type="file"]')) element.setAttribute('aria-label', text);
   });
+  const backLink = document.querySelector('#vk-subapp-header .vk-subapp-back');
+  const backLabel = backLink?.querySelector('[data-vk-en][data-vk-pt]');
+  const backText = backLabel?.getAttribute(`data-vk-${language}`);
+  if (backLink && backText && backLink.getAttribute('aria-label') !== backText) {
+    backLink.setAttribute('aria-label', backText);
+  }
   document.querySelectorAll('[data-vk-file-picker]').forEach((picker) => {
     const input = picker.querySelector('input[type="file"]');
     const filename = picker.querySelector('.vk-file-picker-name');

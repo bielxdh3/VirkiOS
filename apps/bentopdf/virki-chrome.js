@@ -19,7 +19,7 @@
   const locale = getLocale();
   const localizedText = (element, language) => element.getAttribute(`data-vk-${language}`);
   const getPreservedPath = (element) => {
-    if (element.matches('#vk-subapp-header .vk-subapp-back')) return '../../';
+    if (element.matches('#vk-subapp-header .vk-subapp-back')) return '/';
     if (element.matches('#vk-subapp-header a[data-vk-en="License"], #vk-subapp-footer a[data-vk-en="BentoPDF license"]')) return '/pdf/LICENSE';
     if (element.matches('#vk-subapp-footer a[data-vk-en="Sora font license"]')) return '/pdf/fonts/SORA-OFL.txt';
     return null;
@@ -46,6 +46,13 @@
       if (text && element.textContent.trim() !== text) element.textContent = text;
       if (element.matches('a,button')) element.setAttribute('aria-label', text);
     });
+
+    const backLink = document.querySelector('#vk-subapp-header .vk-subapp-back');
+    const backLabel = backLink?.querySelector('[data-vk-en][data-vk-pt]');
+    const backText = backLabel && localizedText(backLabel, language);
+    if (backLink && backText && backLink.getAttribute('aria-label') !== backText) {
+      backLink.setAttribute('aria-label', backText);
+    }
 
     const pageHeading = document.querySelector('#tool-uploader h1, main h1, h1[data-i18n], h1');
     const title = pageHeading?.textContent?.replace(/\s+/g, ' ').trim();

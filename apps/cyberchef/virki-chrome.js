@@ -158,6 +158,12 @@
       if (text && element.textContent.trim() !== text) element.textContent = text;
       if (element.matches('a,button')) element.setAttribute('aria-label', text);
     });
+    const backLink = document.querySelector('#vk-subapp-header .vk-subapp-back');
+    const backLabel = backLink?.querySelector('[data-vk-en][data-vk-pt]');
+    const backText = backLabel?.getAttribute(`data-vk-${language}`);
+    if (backLink && backText && backLink.getAttribute('aria-label') !== backText) {
+      backLink.setAttribute('aria-label', backText);
+    }
   };
   const updateWorkspace = () => {
     if (locale !== 'pt') return;

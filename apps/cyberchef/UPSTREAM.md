@@ -3,7 +3,7 @@
 - Repositorio: https://github.com/gchq/CyberChef
 - Commit fixado: `32d7d4e3257205120125203034b3b5213cfb0d07` (ARG `CYBERCHEF_SHA` do Dockerfile), branch `master`
 - Versao no `package.json` do SHA: 11.6.0 (o SHA e posterior a tag `v11.6.0`, que aponta para outro commit; por isso nao ha zip de release equivalente e o build e feito do fonte)
-- Licenca: Apache-2.0 (o codigo nao e copiado para este repo; o Dockerfile o busca no SHA, sem modificacoes). O texto da licenca do mesmo SHA e copiado para a imagem servida e fica em `/cyberchef/LICENSE.txt`; o upstream nao tem arquivo NOTICE
+- Licenca: Apache-2.0 (o codigo nao e copiado para este repo; o Dockerfile o busca no SHA e aplica ajustes de build com `sed` e `patch.mjs` para integrar o chrome Virki). O texto da licenca do mesmo SHA e copiado para a imagem servida e fica em `/cyberchef/LICENSE.txt`; o upstream nao tem arquivo NOTICE
 - Build: `npm ci --ignore-scripts`, `npm run postinstall`, `npm run build` (`npx grunt prod`) no node 24 (`engines` do upstream: `>=24 <27`); a saida `build/prod` vai para `/cyberchef/` do nginx-unprivileged
 - `patch.mjs` insere o cabecalho Virki, oculta a barra de marca e suporte do upstream e carrega Sora; links discretos levam ao codigo original, codigo do Virki e licenca Apache-2.0
 - Caminhos relativos (`publicPath: ""`): o app so funciona com barra final (`/cyberchef/`); `/cyberchef` redireciona no nginx do portal
