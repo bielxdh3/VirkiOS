@@ -205,6 +205,24 @@ describe('DropZone', () => {
     w.unmount();
   });
 
+  it('uses only the highest-fidelity accepted representation from each clipboard item', async () => {
+    const textBlob = new Blob(['copied table'], { type: 'text/plain' });
+    const imageBlob = new Blob(['image bytes'], { type: 'image/png' });
+    const getType = vi.fn<ClipboardReadItem['getType']>().mockImplementation(async type => type === 'text/plain' ? textBlob : imageBlob);
+    const read = vi.fn<() => Promise<ClipboardReadItem[]>>().mockResolvedValue([{ types: ['text/plain', 'image/png'], getType }]);
+    stubClipboard({ read });
+    const w = mountIt({ accept: { mime: ['image/*', 'text/plain'], ext: ['.png', '.txt'] } });
+
+    await flushPromises();
+    await w.get('[data-test="clipboard-paste"]').trigger('click');
+    await flushPromises();
+
+    const pasted = (w.emitted('files')?.[0]?.[0] as File[] | undefined) ?? [];
+    expect(pasted).toHaveLength(1);
+    expect(pasted[0]).toMatchObject({ name: 'pasted.png', type: 'image/png' });
+    w.unmount();
+  });
+
   it('keeps the 3G2 extension for video/3gpp2 clipboard data', async () => {
     const blob = new Blob(['video'], { type: 'video/3gpp2' });
     const getType = vi.fn<ClipboardReadItem['getType']>().mockResolvedValue(blob);

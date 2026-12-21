@@ -8,6 +8,7 @@ import CFileUpload from './c-file-upload.vue';
 
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 const stubClipboard = (clipboard: unknown) => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+type ClipboardReadItem = { types: string[]; getType: (type: string) => Promise<Blob> };
 const restoreClipboard = () => {
   if (originalClipboard) {
     Object.defineProperty(navigator, 'clipboard', originalClipboard);
@@ -126,6 +127,27 @@ describe('CFileUpload clipboard support', () => {
 
     expect(wrapper.emitted('fileUpload')).toBeUndefined();
     expect(useToasts().toasts.value.some(toast => toast.label.includes('pasted.txt'))).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('uploads only the highest-fidelity accepted representation from each clipboard item', async () => {
+    const textBlob = new Blob(['copied table'], { type: 'text/plain' });
+    const imageBlob = new Blob(['image bytes'], { type: 'image/png' });
+    const getType = vi.fn<ClipboardReadItem['getType']>().mockImplementation(async type => type === 'text/plain' ? textBlob : imageBlob);
+    const read = vi.fn<() => Promise<ClipboardReadItem[]>>().mockResolvedValue([{ types: ['text/plain', 'image/png'], getType }]);
+    stubClipboard({ read });
+    const wrapper = mount(CFileUpload, {
+      props: { accept: 'image/*,.txt', multiple: true },
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': cButtonStub } },
+    });
+    await wrapper.vm.$nextTick();
+
+    await wrapper.get('[data-test="clipboard-paste"]').trigger('click');
+    await flushPromises();
+
+    const uploaded = (wrapper.emitted('filesUpload')?.[0]?.[0] as File[] | undefined) ?? [];
+    expect(uploaded).toHaveLength(1);
+    expect(uploaded[0]).toMatchObject({ name: 'pasted.png', type: 'image/png' });
     wrapper.unmount();
   });
 

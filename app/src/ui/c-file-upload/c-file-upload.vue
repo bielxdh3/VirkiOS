@@ -256,26 +256,45 @@ async function pasteFromClipboard() {
     const clipboard = navigator.clipboard;
     const files: File[] = [];
     let text = '';
+    let hasText = false;
     let readFailed = false;
     if (clipboard.read) {
       try {
         for (const item of await clipboard.read()) {
-          for (const type of item.types) {
-            if (type === 'text/html' || type === 'text/uri-list') {
-              continue;
-            }
+          let firstFile: File | undefined;
+          let acceptedFile: File | undefined;
+          for (const type of item.types.filter((value) => value !== 'text/plain' && value !== 'text/html' && value !== 'text/uri-list')) {
             try {
-              const blob = await item.getType(type);
-              if (type === 'text/plain') {
-                text = await blob.text();
-              }
-              else {
-                files.push(makeClipboardFile(blob, type));
+              const file = makeClipboardFile(await item.getType(type), type);
+              firstFile ??= file;
+              if (accepts(file)) {
+                acceptedFile = file;
+                break;
               }
             }
             catch {
               // Some clipboard formats may be listed but not readable by this browser.
             }
+          }
+          if (acceptedFile) {
+            files.push(acceptedFile);
+            continue;
+          }
+          if (item.types.includes('text/plain')) {
+            try {
+              const itemText = await (await item.getType('text/plain')).text();
+              hasText ||= Boolean(itemText);
+              if (itemText && acceptsPastedText()) {
+                files.push(makeTextFile(itemText));
+                continue;
+              }
+            }
+            catch {
+              // Some clipboard formats may be listed but not readable by this browser.
+            }
+          }
+          if (firstFile) {
+            files.push(firstFile);
           }
         }
       }
@@ -283,10 +302,10 @@ async function pasteFromClipboard() {
         readFailed = true;
       }
     }
-    if (!files.length && !text && clipboard.readText) {
+    if (!files.length && !hasText && clipboard.readText) {
       text = await clipboard.readText();
     }
-    else if (!files.length && !text && readFailed) {
+    else if (!files.length && !hasText && readFailed) {
       throw new Error('Clipboard read failed');
     }
     if (text && acceptsPastedText()) {

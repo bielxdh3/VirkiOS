@@ -141,6 +141,18 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   test.setTimeout(10 * 60 * 1000);
   await page.setViewportSize({ width: 1280, height: 800 });
 
+  async function captureUploadControls(route: string, label: string) {
+    await page.goto(route);
+    await expect(page.getByTestId('clipboard-paste')).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`upload-controls-${label}-desktop-1280.png`), fullPage: true });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.screenshot({ path: testInfo.outputPath(`upload-controls-${label}-mobile-375.png`), fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 800 });
+  }
+
+  await captureUploadControls('/pdf-to-epub', 'dropzone');
+  await captureUploadControls('/crop-image', 'c-file-upload');
+
   async function saveStandalone(route: string, screenshots = false): Promise<string> {
     await page.goto(route);
     const launch = page.locator('[data-test="download-button"]');
