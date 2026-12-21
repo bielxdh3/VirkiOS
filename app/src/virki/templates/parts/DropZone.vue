@@ -32,6 +32,15 @@ const mimeExtensions: Record<string, string> = {
   'application/x-ndjson': '.jsonl',
   'application/x-yaml': '.yaml',
   'application/yaml': '.yaml',
+  'audio/aac': '.aac',
+  'audio/flac': '.flac',
+  'audio/mp4': '.m4a',
+  'audio/mpeg': '.mp3',
+  'audio/ogg': '.ogg',
+  'audio/opus': '.opus',
+  'audio/wav': '.wav',
+  'audio/webm': '.webm',
+  'audio/x-wav': '.wav',
   'image/avif': '.avif',
   'image/bmp': '.bmp',
   'image/gif': '.gif',
@@ -45,6 +54,17 @@ const mimeExtensions: Record<string, string> = {
   'text/markdown': '.md',
   'text/plain': '.txt',
   'text/xml': '.xml',
+  'video/3g2': '.3g2',
+  'video/3gpp': '.3gp',
+  'video/mp4': '.mp4',
+  'video/mpeg': '.mpg',
+  'video/ogg': '.ogv',
+  'video/quicktime': '.mov',
+  'video/webm': '.webm',
+  'video/x-m4v': '.m4v',
+  'video/x-matroska': '.mkv',
+  'video/x-msvideo': '.avi',
+  'video/x-ms-wmv': '.wmv',
 };
 
 function isTextMime(type: string) {
@@ -109,7 +129,9 @@ async function take(list: FileList | File[] | null | undefined, fromClipboard = 
     }
     // The browser reports only what really changed, so clearing and refilling at once says nothing the second time:
     // a repeated message gets a no-break space, which is heard the same and counts as a change.
-    added.value = added.value === said ? `${said} ` : said;
+    if (!fromClipboard) {
+      added.value = added.value === said ? `${said} ` : said;
+    }
   }
 }
 
@@ -270,10 +292,12 @@ onUnmounted(() => {
       <span>{{ t('vkParts.drop.prompt') }}</span>
       <span class="vk-drop-actions">
         <button type="button" class="vk-drop-action" @click.stop="openInput">{{ t('vkParts.drop.choose') }}</button>
-        <button v-if="clipboardSupported" type="button" class="vk-drop-action" data-test="clipboard-paste" :disabled="readingClipboard" :aria-busy="readingClipboard" @click.stop="pasteFromClipboard">
-          <Clipboard aria-hidden="true" />
-          {{ readingClipboard ? t('vkParts.drop.readingClipboard') : t('vkParts.drop.paste') }}
-        </button>
+        <span data-test="clipboard-paste-wrapper" @click.stop>
+          <button v-if="clipboardSupported" type="button" class="vk-drop-action" data-test="clipboard-paste" :disabled="readingClipboard" :aria-busy="readingClipboard" @click.stop="pasteFromClipboard">
+            <Clipboard aria-hidden="true" />
+            {{ readingClipboard ? t('vkParts.drop.readingClipboard') : t('vkParts.drop.paste') }}
+          </button>
+        </span>
       </span>
     </div>
     <input ref="input" type="file" class="vk-hidden" :multiple="multiple" :accept="acceptAttr" tabindex="-1" aria-hidden="true" data-test="file-input" @change="onChange">

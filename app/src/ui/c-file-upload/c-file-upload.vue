@@ -13,7 +13,6 @@ const props = withDefaults(
   {
     multiple: false,
     accept: undefined,
-    title: 'Drag and drop files here, or click to select files',
     pasteImage: false,
   },
 );
@@ -31,7 +30,6 @@ const isOverDropZone = ref(false);
 const clipboardSupported = ref(false);
 const readingClipboard = ref(false);
 const uploadZone = ref<HTMLDivElement | null>(null);
-const clipboardAnnouncement = ref('');
 
 const mimeExtensions: Record<string, string> = {
   'application/json': '.json',
@@ -40,6 +38,17 @@ const mimeExtensions: Record<string, string> = {
   'application/xml': '.xml',
   'application/yaml': '.yaml',
   'application/x-yaml': '.yaml',
+  'video/3g2': '.3g2',
+  'video/3gpp': '.3gp',
+  'video/mp4': '.mp4',
+  'video/mpeg': '.mpg',
+  'video/ogg': '.ogv',
+  'video/quicktime': '.mov',
+  'video/webm': '.webm',
+  'video/x-m4v': '.m4v',
+  'video/x-matroska': '.mkv',
+  'video/x-msvideo': '.avi',
+  'video/x-ms-wmv': '.wmv',
   'image/avif': '.avif',
   'image/bmp': '.bmp',
   'image/gif': '.gif',
@@ -83,10 +92,6 @@ function makeTextFile(text: string) {
 
 function makeClipboardFile(blob: Blob, type: string) {
   return new File([blob], `pasted${mimeExtensions[type] ?? '.bin'}`, { type });
-}
-
-function announceClipboard(message: string) {
-  clipboardAnnouncement.value = clipboardAnnouncement.value === message ? `${message} ` : message;
 }
 
 function toBase64(file: File) {
@@ -149,9 +154,6 @@ async function handleUpload(files: FileList | File[] | null | undefined, fromCli
       ? t('vkParts.drop.wrongOne', { name: rejectedFiles[0].name })
       : t('vkParts.drop.wrongMany', { n: rejectedFiles.length });
     notice({ text: message, tone: 'warn' });
-    if (fromClipboard) {
-      announceClipboard(message);
-    }
   }
   if (!acceptedFiles.length) {
     return;
@@ -162,7 +164,6 @@ async function handleUpload(files: FileList | File[] | null | undefined, fromCli
     if (fromClipboard) {
       const message = t('vkParts.drop.pastedMany', { n: acceptedFiles.length });
       notice({ text: message, tone: 'info' });
-      announceClipboard(message);
     }
     return;
   }
@@ -176,7 +177,6 @@ async function handleUpload(files: FileList | File[] | null | undefined, fromCli
   if (fromClipboard) {
     const message = t('vkParts.drop.pastedOne', { name: file.name });
     notice({ text: message, tone: 'info' });
-    announceClipboard(message);
   }
 }
 
@@ -269,13 +269,11 @@ async function pasteFromClipboard() {
     else {
       const message = t('vkParts.drop.clipboardEmpty');
       notice({ text: message, tone: 'warn' });
-      announceClipboard(message);
     }
   }
   catch {
     const message = t('vkParts.drop.clipboardError');
     notice({ text: message, tone: 'warn' });
-    announceClipboard(message);
   }
   finally {
     readingClipboard.value = false;
@@ -303,7 +301,8 @@ onUnmounted(() => window.removeEventListener('paste', onPaste));
     class="flex flex-col cursor-pointer items-center justify-center border-2px border-gray-300 border-opacity-50 rounded-lg border-dashed p-8 transition-colors"
     role="group"
     tabindex="0"
-    :aria-label="title"
+    :aria-label="title || t('vkParts.fileUpload.title')"
+    data-test="file-upload"
     data-file-upload-zone
     :class="{
       'border-primary border-opacity-100': isOverDropZone,
@@ -319,37 +318,38 @@ onUnmounted(() => window.removeEventListener('paste', onPaste));
 
     <slot>
       <span op-70>
-        {{ title }}
+        {{ title || t('vkParts.fileUpload.title') }}
       </span>
 
       <!-- separator -->
       <div my-4 w-full flex items-center justify-center op-70>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
-        <div class="mx-2 text-gray-400">or</div>
+        <div class="mx-2 text-gray-400">{{ t('vkParts.fileUpload.separator') }}</div>
         <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
       </div>
 
       <div flex flex-wrap items-center justify-center gap-2>
-        <c-button> Browse files </c-button>
-        <c-button v-if="clipboardSupported" data-test="clipboard-paste" :disabled="readingClipboard" :aria-busy="readingClipboard" @click.stop="pasteFromClipboard">
-          {{ readingClipboard ? t('vkParts.drop.readingClipboard') : t('vkParts.drop.paste') }}
-        </c-button>
+        <c-button>{{ t('vkParts.fileUpload.browse') }}</c-button>
+        <span data-test="clipboard-paste-wrapper" @click.stop>
+          <c-button v-if="clipboardSupported" data-test="clipboard-paste" :disabled="readingClipboard" :aria-busy="readingClipboard" @click.stop="pasteFromClipboard">
+            {{ readingClipboard ? t('vkParts.drop.readingClipboard') : t('vkParts.drop.paste') }}
+          </c-button>
+        </span>
       </div>
 
       <div v-if="pasteImage">
         <!-- separator -->
         <div my-4 w-full flex items-center justify-center op-70>
           <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
-          <div class="mx-2 text-gray-400">or</div>
+          <div class="mx-2 text-gray-400">{{ t('vkParts.fileUpload.separator') }}</div>
           <div class="h-1px max-w-100px flex-1 bg-gray-300 op-50" />
         </div>
 
-        <p>Paste an image from clipboard</p>
+        <p>{{ t('vkParts.fileUpload.pasteImage') }}</p>
       </div>
     </slot>
     <div mt-2>
       <img ref="imgPreview" width="150" />
     </div>
-    <span class="sr-only" aria-live="polite">{{ clipboardAnnouncement }}</span>
   </div>
 </template>
