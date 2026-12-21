@@ -141,6 +141,44 @@ describe('DropZone', () => {
     w.unmount();
   });
 
+  it('ignores plain text for a PDF-only tool and omits text from mixed paste payloads', async () => {
+    const w = mountIt();
+    const textEvent = await pasteOn(document.body, { text: 'clipboard notes' });
+    expect(textEvent.defaultPrevented).toBe(false);
+    expect(w.emitted('files')).toBeUndefined();
+    expect(useToasts().toasts.value).toHaveLength(0);
+
+    const mixedEvent = await pasteOn(document.body, { files: [pdf()], text: 'clipboard notes' });
+    expect(mixedEvent.defaultPrevented).toBe(true);
+    expect((w.emitted('files')?.[0]?.[0] as File[] | undefined)?.map(file => file.name)).toEqual(['a.pdf']);
+    expect(useToasts().toasts.value.some(toast => toast.tone === 'warn')).toBe(false);
+    w.unmount();
+  });
+
+  it('does not create a text file from the clipboard button for a PDF-only tool', async () => {
+    stubClipboard({ readText: vi.fn<Clipboard['readText']>().mockResolvedValue('clipboard notes') });
+    const w = mountIt();
+    await flushPromises();
+    await w.get('[data-test="clipboard-paste"]').trigger('click');
+    await flushPromises();
+
+    expect(w.emitted('files')).toBeUndefined();
+    expect(useToasts().toasts.value.some(toast => toast.label.includes('pasted.txt'))).toBe(false);
+    w.unmount();
+  });
+
+  it('routes page paste only to the dropzone containing the paste target', async () => {
+    const first = mountIt();
+    const second = mountIt();
+    const event = await pasteOn(second.get('.vk-drop').element, { files: [pdf()] });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(first.emitted('files')).toBeUndefined();
+    expect(second.emitted('files')?.[0]).toEqual([[expect.any(File)]]);
+    first.unmount();
+    second.unmount();
+  });
+
   it('accepts an image exposed as a clipboard item', async () => {
     const image = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'image.png', { type: 'image/png' });
     const w = mountIt({ accept: { mime: ['image/*'], ext: ['.png'] } });
@@ -164,6 +202,22 @@ describe('DropZone', () => {
     expect(pasted?.type).toBe('image/png');
     expect(w.find('[aria-live="polite"]').text()).toBe('');
     expect(useToasts().toasts.value[0]?.label.toLowerCase()).toContain('transferência');
+    w.unmount();
+  });
+
+  it('keeps the 3G2 extension for video/3gpp2 clipboard data', async () => {
+    const blob = new Blob(['video'], { type: 'video/3gpp2' });
+    const getType = vi.fn<ClipboardReadItem['getType']>().mockResolvedValue(blob);
+    const read = vi.fn<() => Promise<ClipboardReadItem[]>>().mockResolvedValue([{ types: ['video/3gpp2'], getType }]);
+    stubClipboard({ read });
+    const w = mountIt({ accept: { mime: ['video/*'], ext: [] } });
+    await flushPromises();
+    await w.get('[data-test="clipboard-paste"]').trigger('click');
+    await flushPromises();
+
+    const pasted = (w.emitted('files')?.[0]?.[0] as File[] | undefined)?.[0];
+    expect(pasted?.name).toBe('pasted.3g2');
+    expect(pasted?.type).toBe('video/3gpp2');
     w.unmount();
   });
 

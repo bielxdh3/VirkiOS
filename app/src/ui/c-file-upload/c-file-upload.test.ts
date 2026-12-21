@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetToasts, useToasts } from '../../virki/kit/toasts';
 import { i18nPlugin, setup } from '../../virki/templates/parts/test-utils';
+import DropZone from '@/virki/templates/parts/DropZone.vue';
 import CFileUpload from './c-file-upload.vue';
 
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
@@ -16,13 +17,22 @@ const restoreClipboard = () => {
   }
 };
 
-const pasteFileOnPage = async (file: File) => {
+const pasteOn = async (el: Element, payload: { files?: File[]; text?: string } = {}) => {
   const event = new Event('paste', { bubbles: true, cancelable: true });
-  Object.defineProperty(event, 'clipboardData', { value: { files: [file], items: [], types: ['Files'], getData: () => '' } });
-  document.body.dispatchEvent(event);
+  Object.defineProperty(event, 'clipboardData', {
+    value: {
+      files: payload.files ?? [],
+      items: [],
+      types: [...(payload.files?.length ? ['Files'] : []), ...(payload.text ? ['text/plain'] : [])],
+      getData: (type: string) => type === 'text/plain' ? payload.text ?? '' : '',
+    },
+  });
+  el.dispatchEvent(event);
   await flushPromises();
   return event;
 };
+
+const pasteFileOnPage = (file: File) => pasteOn(document.body, { files: [file] });
 
 const dropFileOn = async (el: Element, file: File) => {
   const event = new Event('drop', { bubbles: true, cancelable: true });
@@ -83,6 +93,42 @@ describe('CFileUpload clipboard support', () => {
     wrapper.unmount();
   });
 
+  it('ignores plain text for a PDF-only upload and omits it from mixed paste payloads', async () => {
+    const wrapper = mount(CFileUpload, {
+      props: { accept: '.pdf' },
+      attachTo: document.body,
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } },
+    });
+    const textEvent = await pasteOn(wrapper.element, { text: 'clipboard notes' });
+    expect(textEvent.defaultPrevented).toBe(false);
+    expect(wrapper.emitted('fileUpload')).toBeUndefined();
+    expect(useToasts().toasts.value).toHaveLength(0);
+
+    const mixedEvent = await pasteOn(wrapper.element, {
+      files: [new File(['%PDF-1.7'], 'a.pdf', { type: 'application/pdf' })],
+      text: 'clipboard notes',
+    });
+    expect(mixedEvent.defaultPrevented).toBe(true);
+    expect(wrapper.emitted('fileUpload')?.[0]?.[0]).toMatchObject({ name: 'a.pdf' });
+    expect(useToasts().toasts.value.some(toast => toast.tone === 'warn')).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('does not create a text file from the clipboard button for a PDF-only upload', async () => {
+    stubClipboard({ readText: vi.fn<Clipboard['readText']>().mockResolvedValue('clipboard notes') });
+    const wrapper = mount(CFileUpload, {
+      props: { accept: '.pdf' },
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': cButtonStub } },
+    });
+    await wrapper.vm.$nextTick();
+    await wrapper.get('[data-test="clipboard-paste"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.emitted('fileUpload')).toBeUndefined();
+    expect(useToasts().toasts.value.some(toast => toast.label.includes('pasted.txt'))).toBe(false);
+    wrapper.unmount();
+  });
+
   it('accepts an empty-MIME video through the existing drag-and-drop path', async () => {
     const wrapper = mount(CFileUpload, {
       props: { accept: 'video/*' },
@@ -92,6 +138,38 @@ describe('CFileUpload clipboard support', () => {
     await dropFileOn(wrapper.element, new File(['video'], 'film.mp4'));
     expect(wrapper.emitted('fileUpload')?.[0]?.[0]).toMatchObject({ name: 'film.mp4', type: '' });
     wrapper.unmount();
+  });
+
+  it('matches the standard video/3gpp2 MIME for empty-MIME .3g2 files', async () => {
+    const wrapper = mount(CFileUpload, {
+      props: { accept: 'video/3gpp2' },
+      attachTo: document.body,
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } },
+    });
+    await dropFileOn(wrapper.element, new File(['video'], 'film.3g2'));
+    expect(wrapper.emitted('fileUpload')?.[0]?.[0]).toMatchObject({ name: 'film.3g2', type: '' });
+    wrapper.unmount();
+  });
+
+  it('does not let a DropZone intercept paste targeted to this upload', async () => {
+    const dropZone = mount(DropZone, {
+      props: { accept: { mime: ['application/pdf'], ext: ['.pdf'] } },
+      attachTo: document.body,
+      global: { plugins: [i18nPlugin()] },
+    });
+    const wrapper = mount(CFileUpload, {
+      props: { accept: '.txt' },
+      attachTo: document.body,
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } },
+    });
+    const event = await pasteOn(wrapper.element, { text: 'clipboard text' });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(wrapper.emitted('fileUpload')?.[0]?.[0]).toMatchObject({ name: 'pasted.txt' });
+    expect(dropZone.emitted('files')).toBeUndefined();
+    expect(useToasts().toasts.value.some(toast => toast.tone === 'warn')).toBe(false);
+    wrapper.unmount();
+    dropZone.unmount();
   });
 
   it('does not open the file picker when the clipboard button is clicked during a pending read', async () => {
