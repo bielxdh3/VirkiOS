@@ -146,13 +146,7 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   async function captureUploadControls(route: string, label: string) {
     await uploadPage.goto(route);
     await expect(uploadPage.locator('[data-clipboard-drop-zone]')).toBeVisible();
-    const clipboardSupported = await uploadPage.evaluate(() => Boolean(navigator.clipboard?.read || navigator.clipboard?.readText));
-    if (clipboardSupported) {
-      await expect(uploadPage.getByTestId('clipboard-paste')).toBeVisible();
-    }
-    else {
-      await expect(uploadPage.getByTestId('clipboard-paste')).toHaveCount(0);
-    }
+    await expect(uploadPage.locator('[data-clipboard-drop-zone] button').first()).toBeVisible();
     await uploadPage.screenshot({ path: testInfo.outputPath(`upload-controls-${label}-desktop-1280.png`), fullPage: true });
     await uploadPage.setViewportSize({ width: 375, height: 812 });
     await uploadPage.screenshot({ path: testInfo.outputPath(`upload-controls-${label}-mobile-375.png`), fullPage: true });

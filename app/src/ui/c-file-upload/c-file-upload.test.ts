@@ -82,11 +82,11 @@ describe('CFileUpload clipboard support', () => {
 
   it('hides the clipboard button when the browser exposes no clipboard read API', async () => {
     stubClipboard({});
-    const wrapper = mount(CFileUpload, { global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } } });
+    const wrapper = mount(CFileUpload, { global: { plugins: [i18nPlugin()], stubs: { 'c-button': cButtonStub } } });
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find('[data-test="clipboard-paste"]').exists()).toBe(false);
-    expect(wrapper.find('[data-clipboard-drop-zone]').exists()).toBe(true);
+    expect(wrapper.find('[data-clipboard-drop-zone] button').exists()).toBe(true);
     wrapper.unmount();
   });
 
