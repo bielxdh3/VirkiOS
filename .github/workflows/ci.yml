@@ -104,9 +104,11 @@ jobs:
         run: pnpm build
 
       - name: Capture legacy tool screenshots before and after
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 92
+        if: >-
+          (github.event_name == 'pull_request' && github.event.pull_request.number == 92) ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/motion-pass')
         env:
-          MOTION_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          MOTION_BASE_REF: ${{ github.event.pull_request.base.ref || 'main' }}
           MOTION_BEFORE_URL: http://127.0.0.1:5051
           MOTION_AFTER_URL: http://127.0.0.1:5050
           MOTION_EVIDENCE_CAPTURE: 'true'
@@ -154,10 +156,14 @@ jobs:
           pnpm exec playwright test src/virki/motion-pass-screenshots.e2e.spec.ts --project=chromium
 
       - name: Upload motion screenshots
-        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 92
+        if: >-
+          always() && (
+            (github.event_name == 'pull_request' && github.event.pull_request.number == 92) ||
+            (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/motion-pass')
+          )
         uses: actions/upload-artifact@v4
         with:
-          name: motion-pass-${{ github.event.pull_request.head.sha }}
+          name: motion-pass-${{ github.event.pull_request.head.sha || github.sha }}
           path: app/output/playwright/motion-pass/*.png
           if-no-files-found: warn
           retention-days: 30
