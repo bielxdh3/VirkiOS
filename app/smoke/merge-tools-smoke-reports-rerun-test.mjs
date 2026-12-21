@@ -76,7 +76,7 @@ try {
     ],
   });
   assert.deepEqual(report.results.map(({ path }) => path).sort(), [
-    '[aggregation]', '[aggregation]', '[aggregation]', '/tool-0', '/tool-1', '/tool-2', '/tool-3', '/tool-4', '/tool-5', '/tool-6',
+    '/tool-0', '/tool-1', '/tool-2', '/tool-3', '/tool-4', '/tool-5', '/tool-6', '[aggregation]', '[aggregation]', '[aggregation]',
   ]);
   console.log('A shard with no report in the current attempt failed aggregation despite its prior report.');
 } finally {
