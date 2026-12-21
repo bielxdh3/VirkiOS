@@ -38,6 +38,20 @@ describe('catalog smoke scheduling', () => {
     expect(smokeFailureScreenshotTimeoutMs).toBe(2_000);
   });
 
+  it('treats only the non-loopback HTTP Compose origin as secure in the smoke browser', async () => {
+    const smokeScheduling = await import('./tools-smoke-scheduling').catch(() => undefined);
+    const smokeBrowserLaunchArgs = Reflect.get(smokeScheduling ?? {}, 'smokeBrowserLaunchArgs') as
+      | ((baseUrl: string, target: string) => string[])
+      | undefined;
+    expect(smokeBrowserLaunchArgs, 'smokeBrowserLaunchArgs should scope secure-origin simulation to Compose').toBeTypeOf('function');
+    if (!smokeBrowserLaunchArgs) return;
+
+    expect(smokeBrowserLaunchArgs('http://virki-os:8080/', 'compose'))
+      .toEqual(['--unsafely-treat-insecure-origin-as-secure=http://virki-os:8080']);
+    expect(smokeBrowserLaunchArgs('http://127.0.0.1:8473/', 'compose')).toEqual([]);
+    expect(smokeBrowserLaunchArgs('https://util.biel.dev.br/', 'production')).toEqual([]);
+  });
+
   it('waits for every started worker after one rejects', async () => {
     const smokeScheduling = await import('./tools-smoke-scheduling').catch(() => undefined);
     const settleSmokeWorkers = Reflect.get(smokeScheduling ?? {}, 'settleSmokeWorkers') as

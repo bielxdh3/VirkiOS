@@ -205,6 +205,11 @@ describe('tool smoke input samples', () => {
     expect(smokeNumericSample('/csv-split', 0)).toBe(1);
   });
 
+  it('uses a valid BIP39 mnemonic when smoke-testing the mnemonic field', () => {
+    expect(smokeInputValue('/bip39-generator', 'Passphrase (mnemonic)'))
+      .toBe('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about');
+  });
+
   it('uses a readable markdown fixture for the EPUB converter route', () => {
     expect(smokeFileFixture('text/markdown,text/plain,text/html,.docx', '/to-epub', 'fixtures'))
       .toBe(resolve('fixtures', 'sample.md'));

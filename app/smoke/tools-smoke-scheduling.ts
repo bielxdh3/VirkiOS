@@ -3,6 +3,15 @@ export const smokeToolFunctionalOutputTimeoutMs = 10_000;
 export const smokeToolObservationWindowMs = 5_000;
 export const smokeFailureScreenshotTimeoutMs = 2_000;
 
+export function smokeBrowserLaunchArgs(baseUrl: string, target: string): string[] {
+  if (target !== 'compose') return [];
+  const url = new URL(baseUrl);
+  if (url.protocol !== 'http:' || url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]') return [];
+
+  // Compose uses a non-loopback HTTP hostname; match the secure context used by production without changing its headers.
+  return [`--unsafely-treat-insecure-origin-as-secure=${url.origin}`];
+}
+
 export async function settleSmokeWorkers(
   workers: readonly (() => Promise<void>)[],
 ): Promise<PromiseSettledResult<void>[]> {

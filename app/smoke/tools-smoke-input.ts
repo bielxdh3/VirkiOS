@@ -64,6 +64,9 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   }
 
   if (/bip39-generator/.test(route) && /entropy|seed/.test(field)) return '000102030405060708090a0b0c0d0e0f';
+  if (/bip39-generator/.test(route) && /mnemonic|passphrase/.test(field)) {
+    return 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+  }
   if (/chart-maker/.test(route) && /number|data|csv/.test(field)) return 'Virki,42\nSmoke,24';
   if (/fraction-decimal-converter/.test(route) && /fraction/.test(field)) return '1/2';
   if (/swap-csv-columns/.test(route) && /column name/.test(field)) return index === 0 ? 'name' : 'count';

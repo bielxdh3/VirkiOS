@@ -549,7 +549,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const hint = await field.evaluate((element) => {
         const control = element as HTMLInputElement | HTMLTextAreaElement;
         const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
-        return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, group?.textContent]
+        const formItemLabel = element.closest('.n-form-item')?.querySelector('.n-form-item-label')?.textContent;
+        return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, formItemLabel, group?.textContent]
           .filter(Boolean)
           .join(' ');
       });
@@ -582,7 +583,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
 
     if (route.path === '/color-wheel') {
       const palette = root.getByRole('radio').first();
-      if (await palette.count()) await palette.click({ timeout: 3_000 });
+      if (await palette.count()) await palette.locator('xpath=ancestor::label[1]').click({ timeout: 3_000 });
     }
 
     if (route.path === '/json-linter') {

@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
+import { smokeBrowserLaunchArgs } from './smoke/tools-smoke-scheduling';
+
+const baseURL = process.env.BASE_URL || 'http://127.0.0.1:8473/';
+const smokeTarget = process.env.SMOKE_TARGET ?? 'compose';
 
 export default defineConfig({
   testDir: './smoke',
@@ -14,8 +18,9 @@ export default defineConfig({
   outputDir: resolve(process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke', 'playwright'),
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   use: {
-    baseURL: process.env.BASE_URL || 'http://127.0.0.1:8473/',
+    baseURL,
     locale: 'en-US',
     serviceWorkers: 'block',
+    launchOptions: { args: smokeBrowserLaunchArgs(baseURL, smokeTarget) },
   },
 });
