@@ -101,13 +101,14 @@ jobs:
         run: pnpm exec vitest run
 
       - name: Build
+        id: build
         run: pnpm build
 
       - name: Verify download manifest files
         run: pnpm test:download-manifest
 
-      - name: Install Chrome and Edge for offline download acceptance
-        run: pnpm exec playwright install --with-deps chrome msedge
+      - name: Install Chromium, Chrome and Edge for browser acceptance
+        run: pnpm exec playwright install --with-deps chromium chrome msedge
 
       - name: Verify standalone conversions opened from file URLs
         timeout-minutes: 12
@@ -120,4 +121,19 @@ jobs:
           name: virki-singlefile-evidence-${{ github.sha }}
           path: app/test-results/singlefile-offline/
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Capture the home tools and footer at desktop and mobile widths
+        if: always() && steps.build.outcome == 'success'
+        run: pnpm exec playwright test src/virki/office-fallback-layout.e2e.spec.ts --project=chromium --reporter=line
+
+      - name: Upload responsive screenshots
+        if: always() && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-home-footer-screenshots-${{ github.sha }}
+          path: |
+            app/test-results/**/home-*.png
+            app/test-results/**/footer-*.png
+          if-no-files-found: error
           retention-days: 14

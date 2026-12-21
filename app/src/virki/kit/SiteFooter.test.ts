@@ -40,6 +40,20 @@ describe('site footer', () => {
     }
   });
 
+  it('keeps each credit name and license inside one wrapping item', () => {
+    const wrapper = render('pt');
+    const items = wrapper.findAll('[data-test="credit-item"]');
+
+    expect(items).toHaveLength(6);
+    for (const item of items) {
+      const link = item.find('a');
+      expect(link.exists()).toBe(true);
+      expect(link.classes()).toContain('credit-link');
+      expect(item.find('.lic').exists()).toBe(true);
+    }
+    expect(wrapper.get('[data-test="licenses-link"]').text()).toBe('Licenças e créditos');
+  });
+
   it('is rendered on every page layout except the standalone download', () => {
     expect(baseLayout.match(/<SiteFooter\s*\/>/g)?.length).toBe(2);
     expect(baseLayout).toContain("import SiteFooter from '@/virki/kit/SiteFooter.vue'");
