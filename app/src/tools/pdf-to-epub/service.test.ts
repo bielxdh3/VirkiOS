@@ -28,7 +28,21 @@ vi.mock('pdfjs-dist', () => ({
       : Promise.resolve({
         numPages: pdf.pages.length,
         getMetadata: async () => ({ info: { Language: pdf.language } }),
-        getPage: async (n: number) => ({ getTextContent: async () => ({ items: pdf.pages[n - 1].map((str) => ({ str })) }) }),
+        getPage: async (n: number) => {
+          const strings = pdf.pages[n - 1];
+          const nonEmptyCount = strings.filter((str) => str.trim()).length;
+          let nonEmptyIndex = 0;
+          return {
+            view: [0, 0, 612, 792],
+            getTextContent: async () => ({
+              items: strings.map((str) => {
+                const position = str.trim() ? nonEmptyIndex++ : -1;
+                const y = position === 0 ? 750 : position === 1 ? 500 : position === nonEmptyCount - 1 ? 36 : 396;
+                return { str, transform: [12, 0, 0, 12, 54, y], width: str.length * 6, height: 12 };
+              }),
+            }),
+          };
+        },
       });
     return {
       promise,
@@ -59,7 +73,44 @@ describe('convertPdfToEpub', () => {
     expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:title>My Book</dc:title>');
     expect(await text(zip, 'OEBPS/content.opf')).toContain('<itemref idref="chapter2"/>');
     expect(await text(zip, 'OEBPS/toc.ncx')).toContain('<content src="chapter2.xhtml"/>');
-    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>Hello world</p>\n<p>Second paragraph</p>');
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Hello</h1>');
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>world</p>\n<p>Second paragraph</p>');
+  });
+
+  it('keeps all three PDF pages in order without repeated headers or page-number lines', async () => {
+    pdf.pages = [
+      ['VIRKI RUNNING HEADER', 'FIRST PAGE TITLE', 'FIRST PAGE BODY', '1'],
+      ['VIRKI RUNNING HEADER', 'SECOND PAGE TITLE', 'SECOND PAGE BODY', '2'],
+      ['VIRKI RUNNING HEADER', 'THIRD PAGE TITLE', 'THIRD PAGE BODY', '3'],
+    ];
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapters = await Promise.all([1, 2, 3].map((n) => text(zip, `OEBPS/chapter${n}.xhtml`)));
+    const allText = chapters.join('\n');
+    const pagePositions = ['FIRST PAGE TITLE', 'FIRST PAGE BODY', 'SECOND PAGE TITLE', 'SECOND PAGE BODY', 'THIRD PAGE TITLE', 'THIRD PAGE BODY'].map((page) => allText.indexOf(page));
+
+    expect(pagePositions.every((position) => position >= 0)).toBe(true);
+    expect(pagePositions).toEqual([...pagePositions].sort((a, b) => a - b));
+    expect(allText).not.toContain('VIRKI RUNNING HEADER');
+
+    chapters.forEach((chapter, index) => {
+      const document = new DOMParser().parseFromString(chapter, 'application/xhtml+xml');
+      const heading = document.querySelector('h1')?.textContent?.trim() ?? '';
+      const bodyText = [...document.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+      const pageNumber = String(index + 1);
+
+      expect(heading).toBe(['FIRST PAGE TITLE', 'SECOND PAGE TITLE', 'THIRD PAGE TITLE'][index]);
+      expect(bodyText).toContain(['FIRST PAGE BODY', 'SECOND PAGE BODY', 'THIRD PAGE BODY'][index]);
+      expect(bodyText).not.toMatch(new RegExp(`(?:^|\\s)${pageNumber}(?:\\s|$)`));
+    });
+  });
+
+  it('keeps a standalone number that appears in page content', async () => {
+    pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>Body text 42 Footer note</p>');
   });
 
   it('escapes text that would break the XML of the book', async () => {
@@ -68,7 +119,7 @@ describe('convertPdfToEpub', () => {
 
     const zip = await open(await convertPdfToEpub(file));
 
-    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>if a &lt; b &amp;&amp; b &gt; c</p>');
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>if a &lt; b &amp;&amp; b &gt; c</h1>');
     expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:title>Q&amp;A &lt;draft&gt;</dc:title>');
     expect(await text(zip, 'OEBPS/toc.ncx')).toContain('<text>Q&amp;A &lt;draft&gt;</text>');
   });
@@ -78,7 +129,7 @@ describe('convertPdfToEpub', () => {
 
     const zip = await open(await convertPdfToEpub(input()));
 
-    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>abc</p>');
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>abc</h1>');
   });
 
   it('does not sign the book as another app', async () => {
@@ -160,10 +211,11 @@ describe('convertPdfToEpub: review fixes', () => {
       const doc = new DOMParser().parseFromString(await text(zip, path), 'application/xml');
       expect([path, doc.querySelector('parsererror')?.textContent]).toEqual([path, undefined]);
     }
-    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>Ação é útil &amp; &lt;rápida&gt; 漢字 😀</p>');
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Ação é útil &amp; &lt;rápida&gt; 漢字 😀</h1>');
   });
 
   it('writes the language and page headings it is given', async () => {
+    pdf.pages = [['Introduction'], ['2']];
     const zip = await open(await convertPdfToEpub(input(), { language: 'pt', pageTitle: (n) => `Página ${n}` }));
 
     expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:language>pt</dc:language>');
@@ -195,7 +247,7 @@ describe('convertPdfToEpub: review fixes', () => {
 
     const zip = await open(result.blob!);
     expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:language>pt</dc:language>');
-    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Página 1</h1>');
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Hello</h1>');
   });
 
   it('adds .epub to a PDF whose name has no extension', async () => {

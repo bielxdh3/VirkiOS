@@ -28,6 +28,110 @@ interface ConvertOptions {
   progress?: (fraction: number) => void;
 }
 
+interface PdfTextContentItem {
+  str?: string;
+  transform?: number[];
+  width?: number;
+  height?: number;
+}
+
+interface PageTextLine {
+  text: string;
+  y: number;
+  itemIndexes: number[];
+}
+
+interface ExtractedPage {
+  items: PdfTextContentItem[];
+  lines: PageTextLine[];
+  minY: number;
+  maxY: number;
+}
+
+interface PageContent {
+  title?: string;
+  body: string;
+}
+
+const PAGE_NUMBER = /^(?:page|p(?:a|á)g(?:ina)?\.?)?\s*[-\u2013\u2014\s]*\d+(?:\s*(?:\/|of|de)\s*\d+)?[-\u2013\u2014\s]*$/iu;
+
+function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
+  const positioned = items.flatMap((item, index) => {
+    if (!item.str?.trim() || !item.transform) {
+      return [];
+    }
+    const [a, b, , , x, y] = item.transform;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return [];
+    }
+    return [{ index, str: item.str, x, y, width: item.width ?? 0, size: Math.hypot(a ?? 0, b ?? 0) || item.height || 1 }];
+  });
+  const rows: typeof positioned[] = [];
+  for (const item of [...positioned].sort((a, b) => b.y - a.y || a.x - b.x)) {
+    const row = rows.find((candidate) => Math.abs(candidate[0].y - item.y) <= Math.max(candidate[0].size, item.size) * 0.4);
+    if (row) {
+      row.push(item);
+    }
+    else {
+      rows.push([item]);
+    }
+  }
+  return rows.map((row) => {
+    row.sort((a, b) => a.x - b.x);
+    let text = '';
+    let end = 0;
+    for (const [index, item] of row.entries()) {
+      if (index > 0 && item.x - end > item.size * 0.15 && !/\s$/.test(text) && !/^\s/.test(item.str)) {
+        text += ' ';
+      }
+      text += item.str;
+      end = item.x + item.width;
+    }
+    return { text: text.replace(/\s+/g, ' ').trim(), y: row[0].y, itemIndexes: row.map((item) => item.index) };
+  });
+}
+
+function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
+  const isMarginLine = (line: PageTextLine, page: ExtractedPage) => {
+    const height = page.maxY - page.minY;
+    if (height <= 0) {
+      return false;
+    }
+    const position = (line.y - page.minY) / height;
+    // shortcut: the outer 12% marks page furniture; widen only when a real PDF places it lower.
+    return position <= 0.12 || position >= 0.88;
+  };
+  const edgePages = new Map<string, Set<number>>();
+  pages.forEach((page, pageIndex) => {
+    for (const line of page.lines) {
+      if (isMarginLine(line, page)) {
+        const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (text) {
+          const pageIndexes = edgePages.get(text) ?? new Set<number>();
+          pageIndexes.add(pageIndex);
+          edgePages.set(text, pageIndexes);
+        }
+      }
+    }
+  });
+  const repeatedEdges = new Set([...edgePages].filter(([, pageIndexes]) => pageIndexes.size > 1).map(([text]) => text));
+  return pages.map((page) => {
+    const removedItems = new Set<number>();
+    for (const line of page.lines) {
+      const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (isMarginLine(line, page) && (PAGE_NUMBER.test(text) || repeatedEdges.has(text))) {
+        line.itemIndexes.forEach((index) => removedItems.add(index));
+      }
+    }
+    const titleLine = page.lines.find((line) => line.itemIndexes.some((index) => !removedItems.has(index)));
+    const titleItems = new Set(titleLine?.itemIndexes ?? []);
+    return {
+      title: titleLine?.text || undefined,
+      body: page.items.map((item, index) => (removedItems.has(index) || titleItems.has(index) ? '' : item.str ?? '')).join('\n'),
+    };
+  });
+}
+
 async function extractPages(pdfFile: File, { password, signal, progress }: ConvertOptions) {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker?url')).default;
@@ -35,16 +139,17 @@ async function extractPages(pdfFile: File, { password, signal, progress }: Conve
   const loadingTask = pdfjs.getDocument({ data: await pdfFile.arrayBuffer(), password });
   try {
     const pdfDoc = await loadingTask.promise;
-    const pages: string[] = [];
+    const pages: ExtractedPage[] = [];
     for (let i = 1; i <= pdfDoc.numPages; i++) {
       signal?.throwIfAborted();
       const page = await pdfDoc.getPage(i);
       const textContent = await page.getTextContent();
-      pages.push(textContent.items.map((item) => ('str' in item ? item.str : '')).join('\n'));
+      const items = textContent.items as PdfTextContentItem[];
+      pages.push({ items, lines: pageTextLines(items), minY: page.view[1], maxY: page.view[3] });
       progress?.(i / pdfDoc.numPages);
     }
     const { info } = await pdfDoc.getMetadata();
-    return { pages, declaredLanguage: (info as { Language?: string }).Language };
+    return { pages: removePageFurniture(pages), declaredLanguage: (info as { Language?: string }).Language };
   }
   finally {
     await loadingTask.destroy();
@@ -54,11 +159,11 @@ async function extractPages(pdfFile: File, { password, signal, progress }: Conve
 export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = {}): Promise<File> {
   const { pages, declaredLanguage } = await extractPages(pdfFile, options);
   // A scanned PDF is only pictures of text.
-  if (!pages.some((page) => page.trim())) {
+  if (!pages.some((page) => `${page.title ?? ''}${page.body}`.trim())) {
     throw new NoTextError('No text in this PDF');
   }
   const language = escapeXml(declaredLanguage || options.language || 'en');
-  const pageTitle = (page: number) => escapeXml(options.pageTitle?.(page) ?? `Page ${page}`);
+  const chapterTitles = pages.map((page, index) => escapeXml(page.title || options.pageTitle?.(index + 1) || `Page ${index + 1}`));
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
 
@@ -116,7 +221,7 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
     .map(
       (_, i) => `<navPoint id="navpoint-${i + 1}" playOrder="${i + 1}">
         <navLabel>
-          <text>${pageTitle(i + 1)}</text>
+          <text>${chapterTitles[i]}</text>
         </navLabel>
         <content src="chapter${i + 1}.xhtml"/>
       </navPoint>`,
@@ -126,14 +231,15 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
 </ncx>`,
   );
 
-  pages.forEach((pageText, i) => {
+  pages.forEach((pageContent, i) => {
+    const title = chapterTitles[i];
     oebps.file(
       `chapter${i + 1}.xhtml`,
       `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
-  <title>${pageTitle(i + 1)}</title>
+  <title>${title}</title>
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <style>
     body {
@@ -148,8 +254,8 @@ export async function convertPdfToEpub(pdfFile: File, options: ConvertOptions = 
   </style>
 </head>
 <body>
-  <h1>${pageTitle(i + 1)}</h1>
-  ${formatTextToParagraphs(pageText)}
+  <h1>${title}</h1>
+  ${formatTextToParagraphs(pageContent.body)}
 </body>
 </html>`,
     );
