@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 
 const beforeUrl = process.env.MOTION_BEFORE_URL?.replace(/\/$/, '');
 const afterUrl = process.env.MOTION_AFTER_URL?.replace(/\/$/, '');
@@ -19,6 +19,31 @@ const viewports = [
   { name: 'desktop-1280', width: 1280, height: 800 },
   { name: 'mobile-375', width: 375, height: 812 },
 ];
+
+async function createEvidencePage(browser: Browser, viewport: typeof viewports[number], reducedMotion?: 'reduce') {
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    deviceScaleFactor: 1,
+    locale: 'pt-BR',
+    colorScheme: 'dark',
+    ...(reducedMotion ? { reducedMotion } : {}),
+  });
+  await context.addInitScript(() => localStorage.setItem('locale', 'pt'));
+  return { context, page: await context.newPage() };
+}
+
+async function openAfter(page: Page, route: string) {
+  if (!afterUrl) {
+    throw new Error('CI must provide MOTION_AFTER_URL.');
+  }
+  const response = await page.goto(`${afterUrl}${route}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  expect(response?.status(), `after ${route} should return HTTP 200`).toBe(200);
+}
+
+async function capture(page: Page, name: string, animations: 'allow' | 'disabled' = 'allow') {
+  await page.evaluate(async () => { await document.fonts.ready; });
+  await page.screenshot({ path: path.join(outputDirectory, `${name}.png`), fullPage: true, animations });
+}
 
 for (const tool of tools) {
   for (const viewport of viewports) {
@@ -58,4 +83,162 @@ for (const tool of tools) {
       }
     });
   }
+}
+
+for (const viewport of viewports) {
+  test(`captures home console and sidebar states at ${viewport.width}px`, async ({ browser }) => {
+    test.skip(process.env.MOTION_EVIDENCE_CAPTURE !== 'true', 'Only runs in the dedicated CI evidence step.');
+    test.setTimeout(120_000);
+    await mkdir(outputDirectory, { recursive: true });
+
+    const { context, page } = await createEvidencePage(browser, viewport);
+    try {
+      await openAfter(page, '/');
+      await expect(page.locator('.console h1')).toBeVisible();
+      await capture(page, `after-home-console-${viewport.name}`);
+
+      const sidebar = page.locator('.vk-sidebar');
+      if (viewport.width <= 900) {
+        await page.locator('.navbar button').first().click();
+        await expect(sidebar.locator('a.item').first()).toBeVisible();
+        await capture(page, `after-sidebar-open-${viewport.name}`);
+      }
+      else {
+        await expect(sidebar).toBeVisible();
+      }
+
+      await sidebar.locator('.items > a.item').nth(1).click();
+      await expect(page).toHaveURL(/\/c\/[a-z0-9-]+$/);
+      if (viewport.width <= 900) {
+        await expect(page.locator('.n-layout-sider')).not.toHaveClass(/drawer-open/);
+        await page.locator('.navbar button').first().click();
+      }
+      await expect(sidebar.locator('.subitems')).toBeVisible();
+      await capture(page, `after-sidebar-category-${viewport.name}`);
+    }
+    finally {
+      await context.close();
+    }
+  });
+
+  test(`captures tool rail and control feedback at ${viewport.width}px`, async ({ browser }) => {
+    test.skip(process.env.MOTION_EVIDENCE_CAPTURE !== 'true', 'Only runs in the dedicated CI evidence step.');
+    test.setTimeout(120_000);
+    await mkdir(outputDirectory, { recursive: true });
+
+    const { context, page } = await createEvidencePage(browser, viewport);
+    try {
+      await openAfter(page, '/uuid-generator');
+      await expect(page.locator('.tool-header h1')).toBeVisible();
+      const rail = page.locator('.vk-rail');
+      await expect(rail).toBeVisible();
+
+      if (viewport.width > 900) {
+        const toggle = page.getByTestId('rail-toggle');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(rail).toHaveClass(/open/);
+        await capture(page, `after-tool-rail-expanded-${viewport.name}`);
+      }
+      else {
+        await expect(rail).toHaveClass(/phone/);
+        await capture(page, `after-tool-rail-phone-${viewport.name}`);
+      }
+
+      await openAfter(page, '/uuid-generator');
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('Tab');
+      const focusedRailItem = rail.locator(':focus-visible');
+      await expect(focusedRailItem).toBeVisible();
+      expect(await focusedRailItem.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe('2px');
+      await capture(page, `after-tool-rail-keyboard-focus-${viewport.name}`);
+
+      const control = page.locator('.tool-content .c-button').first();
+      await expect(control).toBeVisible();
+      await control.hover();
+      await capture(page, `after-control-hover-${viewport.name}`);
+      const bounds = await control.boundingBox();
+      if (!bounds) {
+        throw new Error('The first generator control must have a visible hit target.');
+      }
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      await page.mouse.down();
+      try {
+        expect(await control.evaluate((element) => getComputedStyle(element).transform)).not.toBe('none');
+        await capture(page, `after-control-press-${viewport.name}`);
+      }
+      finally {
+        await page.mouse.up();
+      }
+    }
+    finally {
+      await context.close();
+    }
+  });
+
+  test(`captures search result enter and leave state at ${viewport.width}px`, async ({ browser }) => {
+    test.skip(process.env.MOTION_EVIDENCE_CAPTURE !== 'true', 'Only runs in the dedicated CI evidence step.');
+    test.setTimeout(120_000);
+    await mkdir(outputDirectory, { recursive: true });
+
+    const { context, page } = await createEvidencePage(browser, viewport);
+    try {
+      await openAfter(page, '/');
+      const search = page.getByRole('combobox');
+      await page.keyboard.press('/');
+      await expect(search).toBeFocused();
+      expect(await search.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+      await capture(page, `after-search-keyboard-focus-${viewport.name}`);
+      await page.keyboard.press('Escape');
+
+      await search.fill('base64');
+      await expect(search).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('option').first()).toBeVisible();
+      await capture(page, `after-search-results-enter-${viewport.name}`);
+
+      await search.fill('xqvnonexistent9f58');
+      await expect(search).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByRole('status')).toBeVisible();
+      await capture(page, `after-search-results-leave-${viewport.name}`, 'disabled');
+
+      await search.fill('base64');
+      await expect(page.getByRole('option').first()).toBeVisible();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/base64-string-converter$/);
+      await expect(page.locator('.tool-header h1')).toBeVisible();
+      await capture(page, `after-search-route-transition-${viewport.name}`);
+    }
+    finally {
+      await context.close();
+    }
+  });
+
+  test(`captures and verifies reduced motion at ${viewport.width}px`, async ({ browser }) => {
+    test.skip(process.env.MOTION_EVIDENCE_CAPTURE !== 'true', 'Only runs in the dedicated CI evidence step.');
+    test.setTimeout(120_000);
+    await mkdir(outputDirectory, { recursive: true });
+
+    const { context, page } = await createEvidencePage(browser, viewport, 'reduce');
+    try {
+      await openAfter(page, '/');
+      await expect(page.locator('html')).toHaveClass(/vk-motion-reduzidas/);
+      expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+
+      const search = page.getByRole('combobox');
+      await search.fill('base64');
+      const result = page.getByRole('option').first();
+      await expect(result).toBeVisible();
+      expect(await result.evaluate((element) => getComputedStyle(element).transitionProperty)).toBe('opacity');
+      await capture(page, `after-reduced-motion-results-${viewport.name}`);
+
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/base64-string-converter$/);
+      await expect(page.locator('.tool-header h1')).toBeVisible();
+      await capture(page, `after-reduced-motion-route-${viewport.name}`);
+    }
+    finally {
+      await context.close();
+    }
+  });
 }

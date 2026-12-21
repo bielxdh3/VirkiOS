@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      baseline_sha:
+        description: Exact base commit SHA for the motion before screenshots
+        required: false
+        type: string
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -108,7 +113,8 @@ jobs:
           (github.event_name == 'pull_request' && github.event.pull_request.number == 92) ||
           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/motion-pass')
         env:
-          MOTION_BASE_REF: ${{ github.event.pull_request.base.ref || 'main' }}
+          MOTION_BEFORE_SHA: ${{ github.event.pull_request.base.sha || github.event.inputs.baseline_sha }}
+          MOTION_AFTER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           MOTION_BEFORE_URL: http://127.0.0.1:5051
           MOTION_AFTER_URL: http://127.0.0.1:5050
           MOTION_EVIDENCE_CAPTURE: 'true'
@@ -120,10 +126,19 @@ jobs:
           before_dist="$RUNNER_TEMP/virki-motion-before-dist"
           mkdir -p "$before_root"
 
-          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MOTION_BASE_REF"
-          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD app | tar -x -C "$before_root"
+          if [[ ! "$MOTION_BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Provide a full baseline_sha when dispatching CI manually."
+            exit 1
+          fi
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MOTION_BEFORE_SHA"
+          git -C "$GITHUB_WORKSPACE" archive "$MOTION_BEFORE_SHA" app | tar -x -C "$before_root"
           ln -s "$GITHUB_WORKSPACE/app/node_modules" "$before_root/app/node_modules"
           cmp pnpm-lock.yaml "$before_root/app/pnpm-lock.yaml"
+
+          mkdir -p "$MOTION_EVIDENCE_DIR"
+          printf '{"base_sha":"%s","head_sha":"%s","checkout_sha":"%s"}\n' \
+            "$MOTION_BEFORE_SHA" "$MOTION_AFTER_SHA" "$GITHUB_SHA" \
+            > "$MOTION_EVIDENCE_DIR/metadata.json"
 
           (
             cd "$before_root/app"
