@@ -16154,6 +16154,13 @@ vkParts:
   drop:
     prompt: Arraste arquivos aqui ou
     choose: escolha arquivos
+    paste: Colar
+    readingClipboard: Lendo a área de transferência…
+    zoneLabel: Área para soltar arquivos. Solte um arquivo aqui ou escolha uma ação.
+    pastedOne: "Colado da área de transferência: {name}"
+    pastedMany: "{n} arquivos colados da área de transferência"
+    clipboardEmpty: A área de transferência não tem conteúdo compatível.
+    clipboardError: O navegador não conseguiu ler a área de transferência. Pressione Ctrl+V.
     wrongOne: "\"{name}\" não é um tipo aceito aqui e foi ignorado."
     wrongMany: "{n} arquivos não são de um tipo aceito aqui e foram ignorados."
     bigOne: "\"{name}\" é grande demais para esta ferramenta e foi ignorado."
