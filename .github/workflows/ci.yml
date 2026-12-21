@@ -102,3 +102,62 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Capture legacy tool screenshots before and after
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 92
+        env:
+          MOTION_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          MOTION_BEFORE_URL: http://127.0.0.1:5051
+          MOTION_AFTER_URL: http://127.0.0.1:5050
+          MOTION_EVIDENCE_CAPTURE: 'true'
+          MOTION_EVIDENCE_DIR: output/playwright/motion-pass
+          E2E_BASE_URL: http://127.0.0.1:5050
+        run: |
+          set -euo pipefail
+          before_root="$RUNNER_TEMP/virki-motion-before"
+          before_dist="$RUNNER_TEMP/virki-motion-before-dist"
+          mkdir -p "$before_root"
+
+          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MOTION_BASE_REF"
+          git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD app | tar -x -C "$before_root"
+          ln -s "$GITHUB_WORKSPACE/app/node_modules" "$before_root/app/node_modules"
+          cmp package.json "$before_root/app/package.json"
+          cmp pnpm-lock.yaml "$before_root/app/pnpm-lock.yaml"
+
+          (
+            cd "$before_root/app"
+            pnpm exec vite build --outDir "$before_dist"
+          )
+          pnpm exec playwright install --with-deps chromium
+
+          (
+            cd "$before_root/app"
+            pnpm exec vite preview --outDir "$before_dist" --host 127.0.0.1 --port 5051 --strictPort
+          ) > "$RUNNER_TEMP/virki-motion-before-preview.log" 2>&1 &
+          before_pid=$!
+          pnpm exec vite preview --host 127.0.0.1 --port 5050 --strictPort > "$RUNNER_TEMP/virki-motion-after-preview.log" 2>&1 &
+          after_pid=$!
+          trap 'kill "$before_pid" "$after_pid" 2>/dev/null || true' EXIT
+
+          for url in "$MOTION_BEFORE_URL/" "$MOTION_AFTER_URL/"; do
+            ready=false
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent --show-error "$url" >/dev/null; then
+                ready=true
+                break
+              fi
+              sleep 2
+            done
+            test "$ready" = true
+          done
+
+          pnpm exec playwright test src/virki/motion-pass-screenshots.e2e.spec.ts --project=chromium
+
+      - name: Upload motion screenshots
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 92
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-pass-${{ github.event.pull_request.head.sha }}
+          path: app/output/playwright/motion-pass/*.png
+          if-no-files-found: warn
+          retention-days: 30
