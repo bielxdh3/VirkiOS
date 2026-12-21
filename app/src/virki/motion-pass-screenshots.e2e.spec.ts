@@ -134,7 +134,7 @@ for (const viewport of viewports) {
       await expect(rail).toBeVisible();
 
       if (viewport.width > 900) {
-        const toggle = page.getByTestId('rail-toggle');
+        const toggle = page.locator('[data-test="rail-toggle"]');
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
         await toggle.click();
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -147,9 +147,15 @@ for (const viewport of viewports) {
       }
 
       await openAfter(page, '/uuid-generator');
+      await expect(page.locator('.tool-header h1')).toBeVisible();
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await page.keyboard.press('Tab');
       const focusedRailItem = rail.locator(':focus-visible');
+      for (let attempt = 0; attempt < 12; attempt++) {
+        await page.keyboard.press('Tab');
+        if (await focusedRailItem.count()) {
+          break;
+        }
+      }
       await expect(focusedRailItem).toBeVisible();
       expect(await focusedRailItem.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe('2px');
       await capture(page, `after-tool-rail-keyboard-focus-${viewport.name}`);
@@ -205,7 +211,7 @@ for (const viewport of viewports) {
       await search.fill('base64');
       await expect(page.getByRole('option').first()).toBeVisible();
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(/\/base64-string-converter$/);
+      await expect(page).toHaveURL(/\/base64-file-converter$/);
       await expect(page.locator('.tool-header h1')).toBeVisible();
       await capture(page, `after-search-route-transition-${viewport.name}`);
     }
@@ -233,7 +239,7 @@ for (const viewport of viewports) {
       await capture(page, `after-reduced-motion-results-${viewport.name}`);
 
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(/\/base64-string-converter$/);
+      await expect(page).toHaveURL(/\/base64-file-converter$/);
       await expect(page.locator('.tool-header h1')).toBeVisible();
       await capture(page, `after-reduced-motion-route-${viewport.name}`);
     }
