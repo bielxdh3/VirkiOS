@@ -19,14 +19,17 @@ const credits = [
   <footer class="vk-site-footer" data-test="site-footer">
     <p class="notice" data-test="agpl-notice">
       {{ t('siteFooter.notice') }}
-      <a data-test="source-link" :href="REPO" target="_blank" rel="noopener noreferrer">{{ t('siteFooter.source') }}</a>
+      <a class="notice-link" data-test="source-link" :href="REPO" target="_blank" rel="noopener noreferrer">{{ t('siteFooter.source') }}</a>
       ·
-      <a data-test="licenses-link" :href="`${REPO}/blob/main/docs/licencas-terceiros.md`" target="_blank" rel="noopener noreferrer">{{ t('siteFooter.licenses') }}</a>
+      <a class="notice-link" data-test="licenses-link" :href="`${REPO}/blob/main/docs/licencas-terceiros.md`" target="_blank" rel="noopener noreferrer">{{ t('siteFooter.licenses') }}</a>
     </p>
     <p class="credits" data-test="credits">
-      <span>{{ t('siteFooter.credits') }}</span>
+      <span class="credit-intro">{{ t('siteFooter.credits') }}</span>
       <template v-for="credit in credits" :key="credit.name">
-        <a :href="credit.href" target="_blank" rel="noopener noreferrer">{{ credit.name }}</a><span class="lic"> {{ credit.license }}</span>
+        <span class="credit-item" data-test="credit-item">
+          <a class="credit-link" :href="credit.href" target="_blank" rel="noopener noreferrer">{{ credit.name }}</a>
+          <span class="lic">{{ credit.license }}</span>
+        </span>
       </template>
     </p>
   </footer>
@@ -38,17 +41,20 @@ const credits = [
   font-size: 12px;
   line-height: 1.6;
   color: var(--vk-text-2);
-  text-align: right;
+  text-align: left;
 }
 .vk-site-footer p { margin: 0 0 4px; }
-.credits { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; align-items: baseline; }
-.lic { opacity: 0.8; margin-left: -6px; }
-a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.credits { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px 12px; align-items: baseline; }
+.credit-item { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.lic { opacity: 0.8; }
+a { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 a:hover { color: var(--vk-text); }
 a:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: 2px; border-radius: 4px; }
 @media (max-width: 640px) {
   .vk-site-footer { padding: 8px 16px 20px; text-align: left; }
-  .credits { justify-content: flex-start; }
-  a { display: inline-block; padding: 10px 2px; }
+  .credits { justify-content: flex-start; align-items: flex-start; gap: 4px 12px; }
+  .credit-intro { display: inline-flex; align-items: center; min-height: 44px; }
+  .credit-item { min-height: 44px; align-items: center; }
+  .credit-link, .notice-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 }
 </style>
