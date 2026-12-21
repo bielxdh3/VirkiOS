@@ -62,6 +62,34 @@ describe('convertPdfToEpub', () => {
     expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>Hello world</p>\n<p>Second paragraph</p>');
   });
 
+  it('keeps all three PDF pages in order without repeated headers or page-number lines', async () => {
+    pdf.pages = [
+      ['VIRKI RUNNING HEADER', 'FIRST PAGE BODY', '1'],
+      ['VIRKI RUNNING HEADER', 'SECOND PAGE BODY', '2'],
+      ['VIRKI RUNNING HEADER', 'THIRD PAGE BODY', '3'],
+    ];
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapters = await Promise.all([1, 2, 3].map((n) => text(zip, `OEBPS/chapter${n}.xhtml`)));
+    const allText = chapters.join('\n');
+    const pagePositions = ['FIRST PAGE BODY', 'SECOND PAGE BODY', 'THIRD PAGE BODY'].map((page) => allText.indexOf(page));
+
+    expect(pagePositions.every((position) => position >= 0)).toBe(true);
+    expect(pagePositions).toEqual([...pagePositions].sort((a, b) => a - b));
+    expect(allText).not.toContain('VIRKI RUNNING HEADER');
+
+    chapters.forEach((chapter, index) => {
+      const document = new DOMParser().parseFromString(chapter, 'application/xhtml+xml');
+      const heading = document.querySelector('h1')?.textContent?.trim() ?? '';
+      const bodyText = [...document.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+      const pageNumber = String(index + 1);
+
+      expect(heading).not.toBe('VIRKI RUNNING HEADER');
+      expect(heading).not.toBe(pageNumber);
+      expect(bodyText).not.toMatch(new RegExp(`(?:^|\\s)${pageNumber}(?:\\s|$)`));
+    });
+  });
+
   it('escapes text that would break the XML of the book', async () => {
     pdf.pages = [['if a < b && b > c']];
     const file = new File(['%PDF-1.7'], 'Q&A <draft>.pdf', { type: 'application/pdf' });
