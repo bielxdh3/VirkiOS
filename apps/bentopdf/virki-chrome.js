@@ -18,8 +18,14 @@
 
   const locale = getLocale();
   const localizedText = (element, language) => element.getAttribute(`data-vk-${language}`);
+  const getPreservedPath = (element) => {
+    if (element.matches('#vk-subapp-header .vk-subapp-back')) return '../../';
+    if (element.matches('#vk-subapp-header a[data-vk-en="License"], #vk-subapp-footer a[data-vk-en="BentoPDF license"]')) return '/pdf/LICENSE';
+    if (element.matches('#vk-subapp-footer a[data-vk-en="Sora font license"]')) return '/pdf/fonts/SORA-OFL.txt';
+    return null;
+  };
   const restorePreservedPath = (element) => {
-    const path = element.getAttribute('data-vk-preserve-path');
+    const path = getPreservedPath(element);
     if (path && element.getAttribute('href') !== path) element.setAttribute('href', path);
   };
 
