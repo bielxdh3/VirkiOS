@@ -28,7 +28,7 @@ import {
   withSmokeWorkerContext,
 } from './tools-smoke-download';
 import { clickSmokeAction, firstSmokeActionButton, firstSmokeDownloadButton } from './tools-smoke-action';
-import { isExpectedAbortedAudioRequest, shouldBlockSmokeRequest } from './tools-smoke-request';
+import { isExpectedAbortedAudioRequest, isSmokeBlobUrl, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
   parseToolSmokeWorkers,
@@ -699,6 +699,7 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
     try {
       const errorText = request.failure()?.errorText ?? 'request failed';
       if (new URL(request.url()).origin === sameOrigin
+        && !isSmokeBlobUrl(request.url())
         && !isCloudflareInsightsUrl(request.url())
         && !isExpectedAbortedAudioRequest(request.url(), errorText)) {
         failedRequests.push(`${request.method()} ${request.url()}: ${errorText}`);
@@ -711,7 +712,9 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
         const header = response.headers()['x-virki-sub-app'];
         if (header) subAppHeader = header;
       }
-      if (response.status() >= 400 && new URL(response.url()).origin === sameOrigin && !isCloudflareInsightsUrl(response.url())) {
+      if (response.status() >= 400 && new URL(response.url()).origin === sameOrigin
+        && !isSmokeBlobUrl(response.url())
+        && !isCloudflareInsightsUrl(response.url())) {
         failedRequests.push(`${response.status()} ${response.url()}`);
       }
     } catch {}

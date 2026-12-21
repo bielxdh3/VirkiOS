@@ -188,6 +188,11 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/paste-as-markdown', 'Content')).toBe('Name\tCount\nVirki\t2');
   });
 
+  it('uses a valid censor symbol for local and Omni censor tools', () => {
+    expect(smokeInputValue('/censor-words', 'Symbol to replace words')).toBe('*');
+    expect(smokeInputValue('/omni/string/censor', 'Character to censor with')).toBe('*');
+  });
+
   it('uses valid CSR fields and a real calendar range', () => {
     expect(smokeInputValue('/csr-generator', 'Country')).toBe('US');
     expect(smokeNumericSample('/csr-generator', 0)).toBe(2048);

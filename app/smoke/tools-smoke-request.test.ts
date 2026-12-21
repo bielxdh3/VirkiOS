@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
+import { isExpectedAbortedAudioRequest, isSmokeBlobUrl } from './tools-smoke-request';
 
 describe('smoke request failure filtering', () => {
   it('allows local Compose writes but blocks production and cross-origin writes', async () => {
@@ -23,5 +23,10 @@ describe('smoke request failure filtering', () => {
     expect(isExpectedAbortedAudioRequest('http://virki-os:8080/Beep.mp3', 'net::ERR_ABORTED')).toBe(true);
     expect(isExpectedAbortedAudioRequest('http://virki-os:8080/Beep.mp3', 'net::ERR_CONNECTION_REFUSED')).toBe(false);
     expect(isExpectedAbortedAudioRequest('http://virki-os:8080/api', 'net::ERR_ABORTED')).toBe(false);
+  });
+
+  it('does not classify revoked blob URLs as failed network requests', () => {
+    expect(isSmokeBlobUrl('blob:http://virki-os:8080/8f53211b-3941-4aa8-8e4e-7c5588a0b4aa')).toBe(true);
+    expect(isSmokeBlobUrl('http://virki-os:8080/api/tools')).toBe(false);
   });
 });

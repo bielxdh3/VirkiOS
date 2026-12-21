@@ -6,6 +6,15 @@ export function isExpectedAbortedAudioRequest(url: string, errorText: string): b
   }
 }
 
+export function isSmokeBlobUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'blob:';
+  }
+  catch {
+    return false;
+  }
+}
+
 export function shouldBlockSmokeRequest(method: string, target: string | undefined, requestUrl: string, baseOrigin: string): boolean {
   if (['GET', 'HEAD'].includes(method.toUpperCase())) return false;
   if (target !== 'compose') return true;

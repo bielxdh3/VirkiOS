@@ -68,6 +68,7 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/https-tester/.test(route)) return /port/.test(field) ? '443' : 'example.com';
   if (/multi-link-downloader/.test(route)) return 'https://example.com/';
   if (/paste-as-markdown/.test(route)) return 'Name\tCount\nVirki\t2';
+  if (/censor-words|\/string\/censor/.test(route) && /symbol|character|censor with/.test(field)) return '*';
   if (/user-agent-parser/.test(route)) {
     return 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
   }
