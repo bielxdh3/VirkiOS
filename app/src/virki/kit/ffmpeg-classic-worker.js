@@ -27,13 +27,35 @@ function embeddedBlobURL(value, name) {
   return url.href;
 }
 
+function embeddedWasm(value) {
+  const prefix = 'data:application/wasm;base64,';
+  if (!value.startsWith(prefix)) {
+    throw new Error('FFmpeg WASM must be embedded as base64 bytes');
+  }
+  const payload = value.slice(prefix.length);
+  const padding = payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0;
+  const bytes = new Uint8Array(Math.floor(payload.length * 3 / 4) - padding);
+  const chunkSize = 1_048_576; // Keep atob's temporary binary strings bounded for large WASM files.
+  let outputOffset = 0;
+  for (let offset = 0; offset < payload.length; offset += chunkSize) {
+    const binary = atob(payload.slice(offset, offset + chunkSize));
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[outputOffset + index] = binary.charCodeAt(index);
+    }
+    outputOffset += binary.length;
+  }
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/wasm' }));
+  return { bytes, url };
+}
+
 async function load({ coreURL, wasmURL, workerURL }) {
   if (!coreURL) {
     throw new Error('FFmpeg core URL is required');
   }
   const first = !ffmpeg;
   const resolvedCoreURL = embeddedBlobURL(coreURL, 'core');
-  const resolvedWasmURL = embeddedBlobURL(wasmURL || coreURL.replace(/\.js$/i, '.wasm'), 'WASM');
+  const wasm = embeddedWasm(wasmURL || coreURL.replace(/\.js$/i, '.wasm'));
+  const resolvedWasmURL = wasm.url;
   const resolvedWorkerURL = workerURL ? embeddedBlobURL(workerURL, 'worker') : resolvedCoreURL;
   if (typeof self.createFFmpegCore !== 'function') {
     importScripts(resolvedCoreURL);
@@ -42,6 +64,7 @@ async function load({ coreURL, wasmURL, workerURL }) {
     throw new Error('The classic FFmpeg core did not expose createFFmpegCore');
   }
   ffmpeg = await self.createFFmpegCore({
+    wasmBinary: wasm.bytes,
     mainScriptUrlOrBlob: `${resolvedCoreURL}#${btoa(JSON.stringify({
       wasmURL: resolvedWasmURL,
       workerURL: resolvedWorkerURL,

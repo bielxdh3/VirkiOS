@@ -229,7 +229,7 @@ describe('ffmpeg runner: the engine does not load', () => {
     expect(workers[0]).toBeInstanceOf(FakeWorker);
   });
 
-  it('starts a standalone FFmpeg worker as classic and passes only embedded Blob assets', async () => {
+  it('starts a standalone FFmpeg worker as classic and keeps WASM bytes for worker-side instantiation', async () => {
     const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
     const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
     const blobs: Blob[] = [];
@@ -265,19 +265,19 @@ describe('ffmpeg runner: the engine does not load', () => {
       expect(workers[0].options).toEqual({ type: 'classic' });
       expect(fake.instances[0].loadConfig).toEqual({
         coreURL: 'blob:ffmpeg-standalone-1',
-        wasmURL: 'blob:ffmpeg-standalone-2',
-        classWorkerURL: 'blob:ffmpeg-standalone-4',
+        wasmURL: 'data:application/wasm;base64,dW1kLXdhc20=',
+        classWorkerURL: 'blob:ffmpeg-standalone-3',
       });
-      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm', 'text/javascript', 'text/javascript']);
+      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'text/javascript', 'text/javascript']);
       expect(await blobs[0].text()).toBe('umd-core');
-      expect(await blobs[1].text()).toBe('umd-wasm');
-      expect(await blobs[3].text()).toBe('umd-core\nworker');
+      expect(await blobs[1].text()).toBe('worker');
+      expect(await blobs[2].text()).toBe('umd-core\nworker');
       expect(classicWorkerSource).toContain('importScripts(resolvedCoreURL)');
       expect(classicWorkerSource).toContain('wasmURL: resolvedWasmURL');
       expect(classicWorkerSource).toContain("url.protocol !== 'blob:' || url.origin !== self.location.origin");
       expect(classicWorkerSource).toContain("typeof self.createFFmpegCore !== 'function'");
       expect(classicWorkerSource).not.toMatch(/\bimport\s*\(/);
-      expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3', 'blob:ffmpeg-standalone-4']);
+      expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3']);
     }
     finally {
       if (originalCreate) {

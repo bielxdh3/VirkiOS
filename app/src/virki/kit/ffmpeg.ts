@@ -87,10 +87,17 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
     const standalone = isStandalone();
     let core: ReturnType<typeof workerAssetURL> | undefined;
     let wasm: ReturnType<typeof workerAssetURL> | undefined;
+    let wasmURLForLoad = '';
     let worker: ReturnType<typeof workerAssetURL> | undefined;
     try {
       core = workerAssetURL(standalone ? standaloneAssetURL(classicCoreURL) : coreURL);
-      wasm = workerAssetURL(standalone ? standaloneAssetURL(classicWasmURL) : wasmURL);
+      if (standalone) {
+        wasmURLForLoad = standaloneAssetURL(classicWasmURL);
+      }
+      else {
+        wasm = workerAssetURL(wasmURL);
+        wasmURLForLoad = wasm.url;
+      }
       worker = workerAssetURL(standalone ? standaloneAssetURL(standaloneClassWorkerURL) : classWorkerURL);
       if (standalone) {
         worker = classicWorkerWithCore(core, worker);
@@ -103,7 +110,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       reject(new MediaEngineError(errorText(error)));
       return;
     }
-    if (!core || !wasm || !worker) {
+    if (!core || !wasmURLForLoad || !worker) {
       reject(new MediaEngineError('FFmpeg worker assets were not prepared'));
       return;
     }
@@ -111,7 +118,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
     let settled = false;
     const release = () => {
       core.release();
-      wasm.release();
+      wasm?.release();
       worker.release();
     };
     const finish = (callback: (value: unknown) => void, value: unknown) => {
@@ -138,7 +145,7 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       };
     }
     try {
-      ffmpeg.load({ coreURL: core.url, wasmURL: wasm.url, classWorkerURL: worker.url }).then((value) => finish(resolve, value), fail);
+      ffmpeg.load({ coreURL: core.url, wasmURL: wasmURLForLoad, classWorkerURL: worker.url }).then((value) => finish(resolve, value), fail);
     }
     catch (error) {
       fail(error);
