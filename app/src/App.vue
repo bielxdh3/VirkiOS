@@ -59,7 +59,7 @@ syncRef(locale, useStorage('locale', locale));
           <BaseLayout>
             <component :is="layout">
               <RouterView v-slot="{ Component, route: viewRoute }">
-                <Transition name="vk-page">
+                <Transition name="vk-page" mode="out-in">
                   <component :is="Component" :key="viewRoute.path" />
                 </Transition>
               </RouterView>

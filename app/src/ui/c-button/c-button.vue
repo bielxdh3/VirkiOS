@@ -108,6 +108,7 @@ const size = computed(() => theme.value.size[sizeName.value]);
     }
 
     &:active {
+      color: v-bind('variantTheme.pressed.textColor');
       background-color: v-bind('variantTheme.pressed.backgroundColor');
       transform: scale(0.98);
     }

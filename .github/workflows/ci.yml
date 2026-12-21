@@ -178,6 +178,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: motion-pass-${{ github.event.pull_request.head.sha || github.sha }}
-          path: app/output/playwright/motion-pass/*.png
+          path: |
+            app/output/playwright/motion-pass/*.png
+            app/output/playwright/motion-pass/metadata.json
           if-no-files-found: warn
           retention-days: 30

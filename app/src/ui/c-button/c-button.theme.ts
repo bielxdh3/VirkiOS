@@ -60,6 +60,7 @@ function createTheme({ style }: { style: 'light' | 'dark' }) {
         backgroundColor: brand,
         hoverBackground: brandHover,
         pressedBackground: brandPressed,
+        pressedTextColor: style === 'light' ? '#FFFFFF' : undefined,
       }),
       warning: createState({
         textColor: theme.warning.color,
@@ -103,7 +104,7 @@ function createTheme({ style }: { style: 'light' | 'dark' }) {
   };
 }
 
-export const { useTheme } = defineThemes({
+export const { themes, useTheme } = defineThemes({
   dark: createTheme({ style: 'dark' }),
   light: createTheme({ style: 'light' }),
 });
