@@ -67,15 +67,16 @@ try {
   }, {
     tested: 7,
     passing: 7,
-    failing: 1,
+    failing: 3,
     shardReports: 7,
     aggregationErrors: [
       'Smoke shard 8/8 did not write a report.',
       'Smoke shard matrix job finished with status failure.',
+      'Smoke shards covered 7 unique routes; catalog discovery found 8.',
     ],
   });
   assert.deepEqual(report.results.map(({ path }) => path).sort(), [
-    '[aggregation]', '/tool-0', '/tool-1', '/tool-2', '/tool-3', '/tool-4', '/tool-5', '/tool-6',
+    '[aggregation]', '[aggregation]', '[aggregation]', '/tool-0', '/tool-1', '/tool-2', '/tool-3', '/tool-4', '/tool-5', '/tool-6',
   ]);
   console.log('A shard with no report in the current attempt failed aggregation despite its prior report.');
 } finally {
