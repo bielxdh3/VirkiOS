@@ -35,6 +35,13 @@ describe('checkFile', () => {
     expect(await checkFile(file('x', 'a.png', 'text/plain'), { mime: ['image/*'], ext: ['png'] })).toBe('tipo');
   });
 
+  it('infers a missing video MIME from known extensions without accepting other files', async () => {
+    const video = { mime: ['video/*'], ext: [] };
+
+    expect(await checkFile(file('video', 'film.mp4'), video)).toBe('ok');
+    expect(await checkFile(file('text', 'notes.txt'), video)).toBe('tipo');
+  });
+
   it('refuses a file shorter than the signature', async () => {
     expect(await checkFile(file('%P', 'a.pdf'), accept)).toBe('tipo');
   });

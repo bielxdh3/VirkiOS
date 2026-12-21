@@ -2,9 +2,15 @@
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import classWorkerURL from '@ffmpeg/ffmpeg/worker?worker&url';
+import { classicWorkerWithCore, workerAssetURL } from './ffmpeg-assets';
+import { isStandalone, standaloneAssetURL } from '../download/standalone';
+import standaloneClassWorkerURL from './ffmpeg-classic-worker.js?worker&url';
 // Shipped with the app, never a CDN (same files as tools/gif-to-mp4).
 import coreURL from '@ffmpeg/core?url';
 import wasmURL from '@ffmpeg/core/wasm?url';
+// A standalone file needs the classic loader's UMD build; module workers cannot start from its opaque file origin.
+import classicCoreURL from '../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url';
+import classicWasmURL from '../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url';
 
 export { runFFmpegTask, fetchFile, mediaError, MediaUnreadableError };
 export type { FFmpegTaskContext, MediaErrorCode };
@@ -58,6 +64,12 @@ const LOG_LINES_KEPT = 20;
 interface Engine {
   ffmpeg: FFmpeg;
   ready: Promise<unknown>;
+  cancelLoad: () => void;
+}
+
+interface LoadOperation {
+  ready: Promise<unknown>;
+  cancel: () => void;
 }
 
 // One engine for the whole app, kept between tasks.
@@ -65,9 +77,14 @@ let current: Engine | null = null;
 
 /** Ends the Worker (stopping whatever it runs); the next task loads a new one. */
 function discard(engine: Engine) {
-  engine.ffmpeg.terminate();
-  if (current === engine) {
-    current = null;
+  try {
+    engine.ffmpeg.terminate();
+  }
+  finally {
+    engine.cancelLoad();
+    if (current === engine) {
+      current = null;
+    }
   }
 }
 
@@ -76,20 +93,74 @@ function discard(engine: Engine) {
  * that does not load leaves the promise pending forever. The library keeps its Worker private but creates it inside
  * `load()` before returning, so the global is swapped for that one synchronous call to listen for its `error`.
  */
-function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    const fail = (error: unknown) => reject(new MediaEngineError(errorText(error)));
+function loadCore(ffmpeg: FFmpeg): LoadOperation {
+  let cancel = () => {};
+  const ready = new Promise((resolve, reject) => {
+    const standalone = isStandalone();
+    let core: ReturnType<typeof workerAssetURL> | undefined;
+    let wasm: ReturnType<typeof workerAssetURL> | undefined;
+    let wasmURLForLoad = '';
+    let worker: ReturnType<typeof workerAssetURL> | undefined;
+    let settled = false;
+    let released = false;
+    const release = () => {
+      if (released) {
+        return;
+      }
+      released = true;
+      core?.release();
+      wasm?.release();
+      worker?.release();
+    };
+    const finish = (callback: (value: unknown) => void, value: unknown) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      release();
+      callback(value);
+    };
+    const fail = (error: unknown) => finish(reject, new MediaEngineError(errorText(error)));
+    cancel = () => fail(new Error('FFmpeg load was cancelled'));
+    try {
+      core = workerAssetURL(standalone ? standaloneAssetURL(classicCoreURL) : coreURL);
+      if (standalone) {
+        wasmURLForLoad = standaloneAssetURL(classicWasmURL);
+      }
+      else {
+        wasm = workerAssetURL(wasmURL);
+        wasmURLForLoad = wasm.url;
+      }
+      worker = workerAssetURL(standalone ? standaloneAssetURL(standaloneClassWorkerURL) : classWorkerURL);
+      if (standalone) {
+        worker = classicWorkerWithCore(core, worker);
+      }
+    }
+    catch (error) {
+      fail(error);
+      return;
+    }
+    if (!core || !wasmURLForLoad || !worker) {
+      fail(new Error('FFmpeg worker assets were not prepared'));
+      return;
+    }
+    const standaloneWorkerURL = worker.url;
     const NativeWorker = globalThis.Worker;
     if (NativeWorker) {
       globalThis.Worker = class extends NativeWorker {
         constructor(url: string | URL, options?: WorkerOptions) {
-          super(url, options);
-          this.addEventListener('error', () => fail(`the ffmpeg worker did not load: ${url}`));
+          const classWorker = standalone && String(url) === standaloneWorkerURL;
+          super(url, classWorker ? { ...options, type: 'classic' } : options);
+          this.addEventListener('error', (event) => {
+            const message = 'message' in event && typeof event.message === 'string' ? event.message : '';
+            const detail = message ? `: ${message}` : '';
+            fail(`the ffmpeg worker did not load${detail}: ${url}`);
+          });
         }
       };
     }
     try {
-      ffmpeg.load({ coreURL, wasmURL, classWorkerURL }).then(resolve, fail);
+      ffmpeg.load({ coreURL: core.url, wasmURL: wasmURLForLoad, classWorkerURL: worker.url }).then((value) => finish(resolve, value), fail);
     }
     catch (error) {
       fail(error);
@@ -100,11 +171,12 @@ function loadCore(ffmpeg: FFmpeg): Promise<unknown> {
       }
     }
   });
+  return { ready, cancel: () => cancel() };
 }
 
 function createEngine(): Engine {
   const ffmpeg = new FFmpeg();
-  const engine = { ffmpeg } as Engine;
+  const engine: Engine = { ffmpeg, ready: Promise.resolve(), cancelLoad: () => {} };
 
   let tail: string[] = [];
   let unreadable = false;
@@ -137,7 +209,9 @@ function createEngine(): Engine {
     return code;
   };
 
-  engine.ready = loadCore(ffmpeg);
+  const loading = loadCore(ffmpeg);
+  engine.ready = loading.ready;
+  engine.cancelLoad = loading.cancel;
   return engine;
 }
 

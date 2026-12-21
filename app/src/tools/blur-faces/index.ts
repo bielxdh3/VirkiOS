@@ -15,13 +15,13 @@ export const tool = defineVkTool({
   errors: ['unreadable', 'no-face', 'face-engine'],
   options: [
     { kind: 'segmented', key: 'effect', values: [...EFFECTS], default: 'blur' },
-    { kind: 'range', key: 'strength', min: 1, max: 100, default: 70 },
+    { kind: 'range', key: 'strength', min: 1, max: 100, default: 60 },
     { kind: 'range', key: 'padding', min: 0, max: 100, default: 20 },
   ],
   run: (input, opts) =>
     runWithFaces(input, (px, faces) => hideFaces(px, faces, {
       effect: pick(opts.effect, EFFECTS),
-      strength: num(opts.strength, 70, 1, 100),
+      strength: num(opts.strength, 60, 1, 100),
       padding: num(opts.padding, 20, 0, 100),
     }), { suffix: '-faces-hidden' }),
 });

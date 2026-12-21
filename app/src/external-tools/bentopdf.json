@@ -26,18 +26,6 @@
       "category": "PDF"
     },
     {
-      "name": "Merge PDF",
-      "description": "Combine multiple PDFs into one file. Preserves Bookmarks.",
-      "path": "/pdf/merge-pdf",
-      "keywords": [
-        "pdf",
-        "bentopdf",
-        "merge"
-      ],
-      "category": "PDF",
-      "replaces": "/pdf-concat"
-    },
-    {
       "name": "Split PDF",
       "description": "Extract a range of pages into a new PDF.",
       "path": "/pdf/split-pdf",
@@ -47,18 +35,6 @@
         "split"
       ],
       "category": "PDF"
-    },
-    {
-      "name": "Compress PDF",
-      "description": "Reduce the file size of your PDF.",
-      "path": "/pdf/compress-pdf",
-      "keywords": [
-        "pdf",
-        "bentopdf",
-        "compress"
-      ],
-      "category": "PDF",
-      "replaces": "/pdf-compressor"
     },
     {
       "name": "PDF Editor",
@@ -1205,18 +1181,6 @@
       "category": "PDF"
     },
     {
-      "name": "Linearize PDF",
-      "description": "Optimize PDF for fast web viewing.",
-      "path": "/pdf/linearize-pdf",
-      "keywords": [
-        "pdf",
-        "bentopdf",
-        "linearize"
-      ],
-      "category": "PDF",
-      "replaces": "/pdf-linearize"
-    },
-    {
       "name": "Page Dimensions",
       "description": "Analyze page size, orientation, and units.",
       "path": "/pdf/page-dimensions",
@@ -1343,19 +1307,6 @@
         "signature"
       ],
       "category": "PDF"
-    },
-    {
-      "name": "Validate Signature",
-      "description": "Verify digital signatures and view certificate details.",
-      "path": "/pdf/validate-signature-pdf",
-      "keywords": [
-        "pdf",
-        "bentopdf",
-        "validate",
-        "signature"
-      ],
-      "category": "PDF",
-      "replaces": "/pdf-signature-checker"
     }
   ]
 }

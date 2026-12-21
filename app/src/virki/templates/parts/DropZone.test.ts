@@ -76,6 +76,21 @@ describe('DropZone', () => {
     w.unmount();
   });
 
+  it('accepts a video with no declared MIME on drop and rejects an unrelated blank-MIME file', async () => {
+    const videoAccept = { mime: ['video/*'], ext: [] };
+    const video = new File(['video'], 'film.mp4');
+    const videoZone = mountIt({ accept: videoAccept });
+    await dropOn(videoZone.get('.vk-drop').element, [video]);
+    expect(videoZone.emitted('files')?.[0]?.[0]).toEqual([video]);
+    videoZone.unmount();
+
+    const wrongZone = mountIt({ accept: videoAccept });
+    await dropOn(wrongZone.get('.vk-drop').element, [new File(['text'], 'notes.txt')]);
+    expect(wrongZone.emitted('files')).toBeUndefined();
+    expect(useToasts().toasts.value[0]?.label).toContain('notes.txt');
+    wrongZone.unmount();
+  });
+
   it('refuses a PNG renamed to .pdf (magic bytes)', async () => {
     const w = mountIt();
     await dropOn(w.get('button').element, [new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'falso.pdf', { type: 'application/pdf' })]);
@@ -147,7 +162,22 @@ describe('DropZone', () => {
     expect(read).toHaveBeenCalledOnce();
     expect(pasted).toBeInstanceOf(File);
     expect(pasted?.type).toBe('image/png');
-    expect(w.find('[aria-live="polite"]').text().toLowerCase()).toContain('transferência');
+    expect(w.find('[aria-live="polite"]').text()).toBe('');
+    expect(useToasts().toasts.value[0]?.label.toLowerCase()).toContain('transferência');
+    w.unmount();
+  });
+
+  it('does not open the file picker when the clipboard button is clicked during a pending read', async () => {
+    stubClipboard({ readText: vi.fn<Clipboard['readText']>(() => new Promise<string>(() => {})) });
+    const w = mountIt();
+    await flushPromises();
+    const inputClick = vi.spyOn(w.get('[data-test="file-input"]').element as HTMLInputElement, 'click').mockImplementation(() => {});
+    const button = w.get('[data-test="clipboard-paste"]');
+    await button.trigger('click');
+    expect(button.attributes('disabled')).toBeDefined();
+
+    button.element.parentElement?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(inputClick).not.toHaveBeenCalled();
     w.unmount();
   });
 

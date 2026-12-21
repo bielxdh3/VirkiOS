@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as Runner from './ffmpeg';
+import classicWorkerSource from './ffmpeg-classic-worker.js?raw';
 import en from '../../../locales/en.yml';
 import pt from '../../../locales/pt.yml';
 
@@ -11,7 +12,9 @@ const fake = vi.hoisted(() => {
   const behaviour = {
     load: async (): Promise<unknown> => true,
     exec: async (_ffmpeg: FakeFFmpeg, _args: string[]): Promise<number> => 0,
+    terminateLeavesLoadPending: false,
   };
+  let workerURL = '/assets/worker.js';
 
   class FakeFFmpeg {
     loaded = false;
@@ -46,8 +49,10 @@ const fake = vi.hoisted(() => {
 
     terminate = vi.fn<() => void>(() => {
       this.loaded = false;
-      this.pending.forEach((reject) => reject(new Error('called FFmpeg.terminate()')));
-      this.pending.clear();
+      if (!behaviour.terminateLeavesLoadPending) {
+        this.pending.forEach((reject) => reject(new Error('called FFmpeg.terminate()')));
+        this.pending.clear();
+      }
     });
 
     deleteFile = vi.fn<(path: string) => Promise<boolean>>(async (path: string) => {
@@ -68,13 +73,15 @@ const fake = vi.hoisted(() => {
     }
   }
 
-  return { FakeFFmpeg, instances, behaviour };
+  return { FakeFFmpeg, instances, behaviour, get workerURL() { return workerURL; }, set workerURL(value: string) { workerURL = value; } };
 });
 
 vi.mock('@ffmpeg/ffmpeg', () => ({ FFmpeg: fake.FakeFFmpeg }));
-vi.mock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: '/assets/worker.js' }));
 vi.mock('@ffmpeg/core?url', () => ({ default: '/assets/ffmpeg-core.js' }));
 vi.mock('@ffmpeg/core/wasm?url', () => ({ default: '/assets/ffmpeg-core.wasm' }));
+vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-core-umd.js' }));
+vi.mock('../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-core-umd.wasm' }));
+vi.mock('./ffmpeg-classic-worker.js?worker&url', () => ({ default: 'file:///virki-standalone/assets/ffmpeg-worker-classic.js' }));
 
 let kit: typeof Runner;
 
@@ -83,6 +90,9 @@ beforeEach(async () => {
   fake.instances.length = 0;
   fake.behaviour.load = async () => true;
   fake.behaviour.exec = async () => 0;
+  fake.behaviour.terminateLeavesLoadPending = false;
+  fake.workerURL = '/assets/worker.js';
+  vi.doMock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
   kit = await import('./ffmpeg');
 });
 
@@ -163,7 +173,7 @@ describe('ffmpeg runner: loading', () => {
 describe('ffmpeg runner: the engine does not load', () => {
   const workers: FakeWorker[] = [];
   class FakeWorker extends EventTarget {
-    constructor(readonly url: string) {
+    constructor(readonly url: string | URL, readonly options?: WorkerOptions) {
       super();
       workers.push(this);
     }
@@ -223,6 +233,72 @@ describe('ffmpeg runner: the engine does not load', () => {
     expect(workers[0]).toBeInstanceOf(FakeWorker);
   });
 
+  it('starts a standalone FFmpeg worker as classic and keeps WASM bytes for worker-side instantiation', async () => {
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const blobs: Blob[] = [];
+    const revoked: string[] = [];
+    let nextURL = 0;
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: (blob: Blob) => {
+        blobs.push(blob);
+        nextURL += 1;
+        return `blob:ffmpeg-standalone-${nextURL}`;
+      },
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: (url: string) => revoked.push(url),
+    });
+    try {
+      vi.stubGlobal('window', {
+        __VIRKI_STANDALONE__: '/audio-converter',
+        __VIRKI_ASSETS__: {
+          'file:///virki-standalone/assets/ffmpeg-core-umd.js': 'data:text/javascript;base64,dW1kLWNvcmU=',
+          'file:///virki-standalone/assets/ffmpeg-core-umd.wasm': 'data:application/wasm;base64,dW1kLXdhc20=',
+          'file:///virki-standalone/assets/ffmpeg-worker-classic.js': 'data:text/javascript;base64,d29ya2Vy',
+        },
+      });
+      fake.workerURL = 'file:///virki-standalone/assets/ffmpeg-worker-classic.js';
+      vi.resetModules();
+      vi.doMock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
+      kit = await import('./ffmpeg');
+      await expect(convert()).resolves.toBe('done');
+
+      expect(workers[0].options).toEqual({ type: 'classic' });
+      expect(fake.instances[0].loadConfig).toEqual({
+        coreURL: 'blob:ffmpeg-standalone-1',
+        wasmURL: 'data:application/wasm;base64,dW1kLXdhc20=',
+        classWorkerURL: 'blob:ffmpeg-standalone-3',
+      });
+      expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'text/javascript', 'text/javascript']);
+      expect(await blobs[0].text()).toBe('umd-core');
+      expect(await blobs[1].text()).toBe('worker');
+      expect(await blobs[2].text()).toBe('umd-core\nworker');
+      expect(classicWorkerSource).toContain('importScripts(resolvedCoreURL)');
+      expect(classicWorkerSource).toContain('wasmURL: resolvedWasmURL');
+      expect(classicWorkerSource).toContain("url.protocol !== 'blob:' || url.origin !== self.location.origin");
+      expect(classicWorkerSource).toContain("typeof self.createFFmpegCore !== 'function'");
+      expect(classicWorkerSource).not.toMatch(/\bimport\s*\(/);
+      expect(revoked).toEqual(['blob:ffmpeg-standalone-1', 'blob:ffmpeg-standalone-2', 'blob:ffmpeg-standalone-3']);
+    }
+    finally {
+      if (originalCreate) {
+        Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      }
+      else {
+        Reflect.deleteProperty(URL, 'createObjectURL');
+      }
+      if (originalRevoke) {
+        Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      }
+      else {
+        Reflect.deleteProperty(URL, 'revokeObjectURL');
+      }
+    }
+  });
+
   it.each([['pt', pt], ['en', en]])('has the engine texts in %s', (_, messages: any) => {
     expect(messages.vkParts.media.engine?.what).toBeTruthy();
     expect(messages.vkParts.media.engine?.todo).toBeTruthy();
@@ -274,6 +350,67 @@ describe('ffmpeg runner: cancel', () => {
 
     fake.behaviour.load = async () => true;
     await expect(convert()).resolves.toBe('done');
+  });
+
+  it('releases standalone worker URLs when abort leaves FFmpeg.load pending', async () => {
+    const originalCreate = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+    const originalRevoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+    const revoked: string[] = [];
+    let nextURL = 0;
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: () => {
+        nextURL += 1;
+        return `blob:ffmpeg-abort-${nextURL}`;
+      },
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      value: (url: string) => revoked.push(url),
+    });
+    try {
+      vi.stubGlobal('window', {
+        __VIRKI_STANDALONE__: '/audio-converter',
+        __VIRKI_ASSETS__: {
+          'file:///virki-standalone/assets/ffmpeg-core-umd.js': 'data:text/javascript;base64,dW1kLWNvcmU=',
+          'file:///virki-standalone/assets/ffmpeg-core-umd.wasm': 'data:application/wasm;base64,dW1kLXdhc20=',
+          'file:///virki-standalone/assets/ffmpeg-worker-classic.js': 'data:text/javascript;base64,d29ya2Vy',
+        },
+      });
+      vi.stubGlobal('Worker', class extends EventTarget {});
+      fake.workerURL = 'file:///virki-standalone/assets/ffmpeg-worker-classic.js';
+      fake.behaviour.load = never;
+      fake.behaviour.terminateLeavesLoadPending = true;
+      vi.resetModules();
+      vi.doMock('@ffmpeg/ffmpeg/worker?worker&url', () => ({ default: fake.workerURL }));
+      kit = await import('./ffmpeg');
+
+      const controller = new AbortController();
+      const running = caught(kit.runFFmpegTask(async () => {}, { signal: controller.signal }));
+      await vi.waitFor(() => expect(fake.instances).toHaveLength(1));
+
+      controller.abort();
+
+      expect(await running).toMatchObject({ name: 'AbortError' });
+      expect(fake.instances[0].terminate).toHaveBeenCalled();
+      expect(revoked).toEqual(['blob:ffmpeg-abort-1', 'blob:ffmpeg-abort-2', 'blob:ffmpeg-abort-3']);
+    }
+    finally {
+      vi.unstubAllGlobals();
+      fake.behaviour.terminateLeavesLoadPending = false;
+      if (originalCreate) {
+        Object.defineProperty(URL, 'createObjectURL', originalCreate);
+      }
+      else {
+        Reflect.deleteProperty(URL, 'createObjectURL');
+      }
+      if (originalRevoke) {
+        Object.defineProperty(URL, 'revokeObjectURL', originalRevoke);
+      }
+      else {
+        Reflect.deleteProperty(URL, 'revokeObjectURL');
+      }
+    }
   });
 
   it('cancels a task still waiting for its turn at once, without touching the one running', async () => {
