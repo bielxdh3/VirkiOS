@@ -38,6 +38,15 @@ const mimeExtensions: Record<string, string> = {
   'application/xml': '.xml',
   'application/yaml': '.yaml',
   'application/x-yaml': '.yaml',
+  'audio/aac': '.aac',
+  'audio/flac': '.flac',
+  'audio/mp4': '.m4a',
+  'audio/mpeg': '.mp3',
+  'audio/ogg': '.ogg',
+  'audio/opus': '.opus',
+  'audio/wav': '.wav',
+  'audio/webm': '.webm',
+  'audio/x-wav': '.wav',
   'video/3gpp2': '.3g2',
   'video/3gpp': '.3gp',
   'video/mp4': '.mp4',
@@ -158,8 +167,6 @@ function handleDrop(event: DragEvent) {
 }
 
 async function handleUpload(files: FileList | File[] | null | undefined, fromClipboard = false) {
-  clearPreview();
-
   if (_.isNil(files) || _.isEmpty(files)) {
     return;
   }
@@ -178,6 +185,8 @@ async function handleUpload(files: FileList | File[] | null | undefined, fromCli
   if (!acceptedFiles.length) {
     return;
   }
+
+  clearPreview();
 
   if (multiple.value) {
     emit('filesUpload', acceptedFiles);

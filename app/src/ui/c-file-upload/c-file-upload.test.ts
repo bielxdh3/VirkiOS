@@ -140,6 +140,34 @@ describe('CFileUpload clipboard support', () => {
     wrapper.unmount();
   });
 
+  it('preserves the image preview when a pasted file is rejected', async () => {
+    const wrapper = mount(CFileUpload, {
+      props: { accept: 'image/*' },
+      attachTo: document.body,
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } },
+    });
+    await dropFileOn(wrapper.element, new File(['image bytes'], 'preview.png', { type: 'image/png' }));
+    await vi.waitFor(() => expect(wrapper.get('img').attributes('src')).toContain('data:image/png;base64,'));
+    const preview = wrapper.get('img').attributes('src');
+
+    await pasteFileOnPage(new File(['document'], 'unsupported.pdf', { type: 'application/pdf' }));
+
+    expect(wrapper.get('img').attributes('src')).toBe(preview);
+    wrapper.unmount();
+  });
+
+  it('accepts an empty-MIME audio through the existing drag-and-drop path', async () => {
+    const wrapper = mount(CFileUpload, {
+      props: { accept: 'audio/*' },
+      attachTo: document.body,
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } },
+    });
+    await dropFileOn(wrapper.element, new File(['audio bytes'], 'track.mp3'));
+
+    expect(wrapper.emitted('fileUpload')?.[0]?.[0]).toMatchObject({ name: 'track.mp3', type: '' });
+    wrapper.unmount();
+  });
+
   it('matches the standard video/3gpp2 MIME for empty-MIME .3g2 files', async () => {
     const wrapper = mount(CFileUpload, {
       props: { accept: 'video/3gpp2' },
