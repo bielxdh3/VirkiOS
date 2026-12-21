@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import classicWorkerSource from './ffmpeg-classic-worker.js?raw';
 import { classicWorkerWithCore, workerAssetURL } from './ffmpeg-assets';
 
@@ -75,10 +75,10 @@ describe('FFmpeg worker asset URLs', () => {
     }
     const self = {
       location: { origin: 'null' },
-      createFFmpegCore: vi.fn(async (options: Record<string, unknown>) => {
+      createFFmpegCore: async (options: Record<string, unknown>) => {
         coreCalls.push(options);
-        return { setLogger: vi.fn(), setProgress: vi.fn() };
-      }),
+        return { setLogger: () => {}, setProgress: () => {} };
+      },
       postMessage: (message: unknown) => messages.push(message),
     } as unknown as {
       location: { origin: string };
