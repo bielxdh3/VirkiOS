@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
-import { shouldFillNumericSmokeInputs, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
+import { clickSmokeAction, firstSmokeDownloadButton, isSmokeActionName } from './tools-smoke-action';
+import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
   it('recognizes a file processing action without treating file selection as work', async () => {
@@ -52,6 +53,16 @@ describe('tool smoke action detection', () => {
     const buttons = { count: async () => 1, nth: () => matchedButton };
 
     await expect(firstSmokeActionButton(buttons)).resolves.toBe(matchedButton);
+  });
+
+  it('finds a newly available download action after a file operation', async () => {
+    const buttons = [
+      { getAttribute: async () => null, innerText: async () => 'Merge' },
+      { getAttribute: async () => null, innerText: async () => 'Download merged CSV' },
+    ];
+    const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
+
+    await expect(firstSmokeDownloadButton(collection)).resolves.toBe(buttons[1]);
   });
 
   it('recognizes the API tester submit action', async () => {
@@ -213,6 +224,29 @@ describe('tool smoke input samples', () => {
   it('uses a readable markdown fixture for the EPUB converter route', () => {
     expect(smokeFileFixture('text/markdown,text/plain,text/html,.docx', '/to-epub', 'fixtures'))
       .toBe(resolve('fixtures', 'sample.md'));
+  });
+
+  it('uses file fixtures in formats required by image metadata tools and a safe raster for Vips', () => {
+    expect(smokeFileFixture('image/jpeg,.jpg,.jpeg', '/edit-image-metadata', 'fixtures'))
+      .toBe(resolve('fixtures', 'sample.jpg'));
+    expect(smokeFileFixture('image/png,image/svg+xml,.svg', '/vips-converter', 'fixtures'))
+      .toBe(resolve('fixtures', 'face.png'));
+  });
+
+  it('supplies changed metadata values when exercising metadata file tools', () => {
+    expect(smokeInputValue('/audio-metadata', 'Title')).toBe('Virki smoke test');
+    expect(smokeInputValue('/audio-metadata', 'Artist')).toBe('Virki smoke test');
+    expect(smokeInputValue('/audio-metadata', 'Year')).toBe('2024');
+    expect(smokeInputValue('/edit-image-metadata', 'Author')).toBe('Virki smoke test');
+    expect(smokeInputValue('/edit-image-metadata', 'Date')).toBe('2024-01-15');
+  });
+
+  it('finds an adjacent field label when a smoke input has no associated label', () => {
+    document.body.innerHTML = '<div class="option-row"><span class="field-label">Separator</span><div><input type="text"></div></div>';
+    const field = document.querySelector('input');
+
+    expect(field).not.toBeNull();
+    expect(smokeFieldHint(field!)).toContain('Separator');
   });
 
   it('provides accepted structured samples for catalog tools that rejected generic text', () => {

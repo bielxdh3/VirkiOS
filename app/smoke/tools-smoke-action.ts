@@ -20,6 +20,20 @@ export async function firstSmokeActionButton<T extends {
   return undefined;
 }
 
+export async function firstSmokeDownloadButton<T extends {
+  getAttribute(name: string): Promise<string | null>;
+  innerText(): Promise<string>;
+}>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
+  for (let index = 0; index < await buttons.count(); index += 1) {
+    const button = buttons.nth(index);
+    const ariaLabel = await button.getAttribute('aria-label') ?? '';
+    const text = await button.innerText().catch(() => '');
+    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+    if (/download|baixar/i.test(name) && !nonActionPattern.test(name)) return button;
+  }
+  return undefined;
+}
+
 export async function clickSmokeAction(
   page: { keyboard: { press(key: string): Promise<void> } },
   action: { click(options: { timeout: number; noWaitAfter: true }): Promise<void> },

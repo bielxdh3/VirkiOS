@@ -28,6 +28,24 @@ function hasVisibleValue(value: unknown): boolean {
   return Boolean(value);
 }
 
+function withoutProgressText(text: string): string {
+  return text.split(/\r?\n/)
+    .filter((line) => !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(line.trim()))
+    .join('\n')
+    .trim();
+}
+
+function normalizeSmokeSnapshot(snapshot: string): string {
+  try {
+    const parsed = JSON.parse(snapshot) as { text?: unknown };
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return snapshot;
+    return JSON.stringify({ ...parsed, text: typeof parsed.text === 'string' ? withoutProgressText(parsed.text) : parsed.text });
+  }
+  catch {
+    return withoutProgressText(snapshot);
+  }
+}
+
 function hasSnapshotOutput(snapshot: string, requireIdentifiedOutput: boolean): boolean {
   try {
     const parsed: unknown = JSON.parse(snapshot);
@@ -35,15 +53,17 @@ function hasSnapshotOutput(snapshot: string, requireIdentifiedOutput: boolean): 
     if (!parsed || typeof parsed !== 'object') return hasVisibleValue(parsed);
 
     const result = parsed as { text?: unknown; values?: unknown };
+    const text = typeof result.text === 'string' ? withoutProgressText(result.text) : result.text;
     if (requireIdentifiedOutput) return Array.isArray(result.values) && result.values.some(hasVisibleValue);
-    return hasVisibleValue(result.text) || (Array.isArray(result.values) && result.values.some(hasVisibleValue));
+    return hasVisibleValue(text) || (Array.isArray(result.values) && result.values.some(hasVisibleValue));
   } catch {
     return !requireIdentifiedOutput && snapshot.trim().length > 0;
   }
 }
 
 export function hasSmokeOutput(before: string, after: string, requireIdentifiedOutput = false): boolean {
-  return hasSnapshotOutput(after, requireIdentifiedOutput) && (before !== after || requireIdentifiedOutput);
+  return hasSnapshotOutput(after, requireIdentifiedOutput)
+    && (normalizeSmokeSnapshot(before) !== normalizeSmokeSnapshot(after) || requireIdentifiedOutput);
 }
 
 export function hasSmokeCalculatorOutput(before: string, after: string, inputsChanged: boolean): boolean {

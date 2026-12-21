@@ -26,10 +26,43 @@ export function shouldFillNumericSmokeInputs(kind: string): boolean {
   return kind === 'calculator' || kind === 'generator';
 }
 
+export function smokeFieldHint(element: Element): string {
+  const control = element as HTMLInputElement | HTMLTextAreaElement;
+  const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
+  const formItemLabel = element.closest('.n-form-item')?.querySelector('.n-form-item-label')?.textContent;
+  let nearbyLabel = '';
+  let ancestor = element.parentElement;
+  for (let depth = 0; ancestor && depth < 5; depth += 1, ancestor = ancestor.parentElement) {
+    const labels = [...ancestor.querySelectorAll('label, [class*="label"]')]
+      .filter((label) => !label.contains(element) && label.textContent?.trim());
+    if (labels.length === 1) {
+      nearbyLabel = labels[0].textContent ?? '';
+      break;
+    }
+  }
+  return [
+    control.getAttribute('aria-label'),
+    control.getAttribute('placeholder'),
+    control.labels?.[0]?.innerText,
+    formItemLabel,
+    nearbyLabel,
+    group?.textContent,
+  ].filter(Boolean).join(' ');
+}
+
 export function smokeInputValue(path: string, hint: string, inputType = 'text', index = 0): string {
   const route = path.toLowerCase();
   const field = hint.toLowerCase();
   const context = `${route} ${field}`;
+
+  if (/audio-metadata/.test(route)) {
+    if (/year/.test(field)) return '2024';
+    if (/title|artist|album/.test(field)) return 'Virki smoke test';
+  }
+  if (/edit-image-metadata/.test(route)) {
+    if (/date/.test(field)) return '2024-01-15';
+    if (/author|description|copyright/.test(field)) return 'Virki smoke test';
+  }
 
   if (/^\/ping(?:\/|$)/.test(route)) return 'example.com';
   if (/https-tester/.test(route)) return /port/.test(field) ? '443' : 'example.com';
@@ -159,6 +192,8 @@ export function smokeFileFixture(accept: string, path: string, fixtureDir: strin
   const route = path.toLowerCase();
   const file = (name: string) => resolve(fixtureDir, name);
 
+  if (/^\/edit-image-metadata$/.test(route)) return file('sample.jpg');
+  if (/^\/vips-converter$/.test(route)) return file('face.png');
   if (/\/to-epub$/.test(route)) return file('sample.md');
   if (/pdf|\.pdf/.test(value)) return file('sample.pdf');
   if (/\.epub/.test(value)) return file('sample.epub');

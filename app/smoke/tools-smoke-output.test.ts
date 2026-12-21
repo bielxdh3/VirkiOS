@@ -152,6 +152,29 @@ describe('tool smoke output detection', () => {
     expect(smokeOutput.hasSmokeOutput('{"text":"","values":[]}', '{"text":"converted","values":[]}')).toBe(true);
   });
 
+  it('recognizes file-tool status text that changes after an upload baseline', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should detect changed file results').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const afterUpload = '{"text":"Merge CSV\\nsample.csv","values":[]}';
+    const afterMerge = '{"text":"Merge CSV\\nsample.csv\\nMerged file ready","values":[]}';
+
+    expect(smokeOutput.hasSmokeOutput(afterUpload, afterMerge)).toBe(true);
+    expect(smokeOutput.hasSmokeOutput(afterUpload, afterUpload)).toBe(false);
+  });
+
+  it('does not count a progress message as a finished file result', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should reject progress-only changes').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const afterUpload = '{"text":"Merge CSV\\nsample.csv","values":[]}';
+    const whileProcessing = '{"text":"Merge CSV\\nsample.csv\\nProcessing...","values":[]}';
+
+    expect(smokeOutput.hasSmokeOutput(afterUpload, whileProcessing)).toBe(false);
+  });
+
   it('recognizes a computed number in another unit field after changing the source field', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     const hasChangedPeerValue = Reflect.get(smokeOutput ?? {}, 'hasChangedPeerValue') as

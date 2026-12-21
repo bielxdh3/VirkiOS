@@ -17,7 +17,7 @@ import {
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
 } from './tools-smoke-navigation';
-import { shouldFillNumericSmokeInputs, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
+import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 import {
   closeSmokeContext,
   firstToolActionResult,
@@ -27,7 +27,7 @@ import {
   withDeadline,
   withSmokeWorkerContext,
 } from './tools-smoke-download';
-import { clickSmokeAction, firstSmokeActionButton } from './tools-smoke-action';
+import { clickSmokeAction, firstSmokeActionButton, firstSmokeDownloadButton } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
@@ -42,6 +42,7 @@ import {
 import {
   hasChangedPeerValue,
   hasSmokeFunctionalEvidence,
+  hasSmokeOutput,
   serializeSmokeOutputSnapshot,
   smokeOutputControls,
   smokeOutputCopyButtonSelector,
@@ -342,6 +343,18 @@ async function firstActionButton(root: ReturnType<Page['locator']>) {
   return firstSmokeActionButton(buttons);
 }
 
+async function fillFileToolMetadataOptions(root: ReturnType<Page['locator']>, route: CatalogRoute): Promise<void> {
+  if (route.path !== '/audio-metadata' && route.path !== '/edit-image-metadata') return;
+
+  const fields = root.locator('input[type="text"]:visible:not([readonly]), input[type="number"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), textarea:visible:not([readonly])');
+  for (let index = 0; index < await fields.count(); index += 1) {
+    const field = fields.nth(index);
+    const hint = await field.evaluate(smokeFieldHint);
+    const type = await field.getAttribute('type') ?? 'text';
+    await field.fill(smokeInputValue(route.path, hint, type, index));
+  }
+}
+
 async function waitForOutputChange(
   page: Page,
   before: string,
@@ -443,12 +456,12 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
       uploads.push({ input, fixture, multiple: await input.getAttribute('multiple') !== null });
     }
-    const before = await outputSnapshot(page, false);
     const downloadWaiters = [waitForDownload(page)];
     try {
       for (const upload of uploads) {
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
       }
+      await fillFileToolMetadataOptions(root, route);
       if (route.path === '/csv-split') {
         const rowsPerPart = root.locator('.n-input-number input:visible').first();
         if (await rowsPerPart.count()) {
@@ -473,11 +486,10 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
           }
         }
       }
-      const afterUpload = await outputSnapshot(page, false);
+      const afterUpload = await outputSnapshot(page, true);
       const action = await firstActionButton(root);
-      const outputChanged = action
-        ? waitForOutputChange(page, afterUpload, smokeToolFunctionalOutputTimeoutMs, false)
-        : afterUpload !== before ? Promise.resolve(true) : waitForOutputChange(page, before, smokeToolFunctionalOutputTimeoutMs, false);
+      const outputChanged = waitForOutputChange(page, afterUpload, smokeToolFunctionalOutputTimeoutMs, true);
+      const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
       if (action) {
         downloadWaiters.push(waitForDownload(page));
         await clickSmokeAction(page, action);
@@ -485,7 +497,19 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const result = await firstToolActionResult(firstSuccessfulDownload(downloadWaiters), outputChanged);
       const error = await visibleToolError(root);
       if (error) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${error}` };
-      return result.download || result.outputChanged
+      let downloaded = Boolean(result.download);
+      if (!result.download && action && !/download|baixar/i.test(actionName)) {
+        const downloadAction = await firstSmokeDownloadButton(root.locator('button:visible:not([disabled])'));
+        if (downloadAction) {
+          const download = waitForDownload(page);
+          await clickSmokeAction(page, downloadAction);
+          downloaded = Boolean(await download);
+        }
+      }
+      const finalError = await visibleToolError(root);
+      if (finalError) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${finalError}` };
+      const finalSnapshot = await outputSnapshot(page, true);
+      return downloaded || hasSmokeOutput(afterUpload, finalSnapshot)
         ? { kind: 'file', status: 'passed' }
         : { kind: 'file', status: 'failed', error: 'The uploaded fixture produced no visible result or download.' };
     } catch (error) {
@@ -546,14 +570,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     for (let index = 0; index < editableDescriptors.length; index += 1) {
       if (outputControlIndexes.has(index) || numericWidgetIndexes.has(index)) continue;
       const field = editable.nth(index);
-      const hint = await field.evaluate((element) => {
-        const control = element as HTMLInputElement | HTMLTextAreaElement;
-        const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
-        const formItemLabel = element.closest('.n-form-item')?.querySelector('.n-form-item-label')?.textContent;
-        return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, formItemLabel, group?.textContent]
-          .filter(Boolean)
-          .join(' ');
-      });
+      const hint = await field.evaluate(smokeFieldHint);
       const type = await field.getAttribute('type') ?? 'text';
       const value = route.path === '/api-tester' && /base api url/i.test(hint)
         ? new URL(page.url()).origin
@@ -613,13 +630,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       if (encrypted.startsWith('$ANSIBLE_VAULT;')) {
         for (let index = 0; index < await editable.count(); index += 1) {
           const field = editable.nth(index);
-          const hint = (await field.evaluate((element) => {
-            const control = element as HTMLInputElement | HTMLTextAreaElement;
-            const group = element.closest('.n-form-item, .c-input-text, [class*="form-item"]');
-            return [control.getAttribute('aria-label'), control.getAttribute('placeholder'), control.labels?.[0]?.innerText, group?.textContent]
-              .filter(Boolean)
-              .join(' ');
-          })).toLowerCase();
+          const hint = (await field.evaluate(smokeFieldHint)).toLowerCase();
           if (/decrypt|encrypted/.test(hint)) {
             await field.fill(encrypted);
           } else if (/decryption password/.test(hint)) {
