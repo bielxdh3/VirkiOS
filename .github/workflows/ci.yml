@@ -101,6 +101,7 @@ jobs:
         run: pnpm exec vitest run
 
       - name: Build
+        id: build
         run: pnpm build
 
       - name: Verify download manifest files
@@ -123,13 +124,16 @@ jobs:
           retention-days: 14
 
       - name: Capture the home tools and footer at desktop and mobile widths
+        if: always() && steps.build.outcome == 'success'
         run: pnpm exec playwright test src/virki/office-fallback-layout.e2e.spec.ts --project=chromium --reporter=line
 
       - name: Upload responsive screenshots
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: virki-home-footer-screenshots-${{ github.sha }}
-          path: app/test-results/**/*.png
+          path: |
+            app/test-results/**/home-*.png
+            app/test-results/**/footer-*.png
           if-no-files-found: error
           retention-days: 14
