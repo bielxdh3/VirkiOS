@@ -22,7 +22,7 @@ const curatedFallbackPaths = [
   '/image-resizer',
   '/passphrase-generator',
   '/pdf/split-pdf',
-  '/pdf/pdf-to-epub',
+  '/pdf-to-epub',
   '/pdf-extract',
   '/audio-converter',
   '/video-to-gif',

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fetchMostUsedToolPaths, reportToolOpen, type PrivacySignals } from './tool-stats';
+import { tools as catalogTools } from '@/tools';
 
 const officePaths = [
   '/pdf/merge-pdf',
@@ -13,7 +14,7 @@ const officePaths = [
   '/image-resizer',
   '/passphrase-generator',
   '/pdf/split-pdf',
-  '/pdf/pdf-to-epub',
+  '/pdf-to-epub',
   '/pdf-extract',
   '/audio-converter',
   '/video-to-gif',
@@ -121,6 +122,12 @@ describe('anonymous tool stats transport', () => {
       '/image-compress',
       '/image-resizer',
     ]);
+  });
+
+  it('resolves every curated fallback path from the real tool catalog', async () => {
+    const empty = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }));
+
+    await expect(fetchMostUsedToolPaths(catalogTools, empty, {}, officePaths.length)).resolves.toEqual(officePaths);
   });
 
   it('never includes developer utilities in the empty-stats fallback', async () => {
