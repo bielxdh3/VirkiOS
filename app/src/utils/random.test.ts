@@ -1,9 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { randFromArray, randIndex, randIntFromInterval, random, shuffleArray } from './random';
+import { ensureCryptoRandomUUID, randFromArray, randIndex, randIntFromInterval, random, shuffleArray } from './random';
 
 describe('random', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('adds a randomUUID fallback when Web Crypto does not expose it', () => {
+    const cryptoWithoutUUID = {
+      getRandomValues: (bytes: Uint8Array) => {
+        bytes.fill(0);
+        return bytes;
+      },
+    };
+    vi.stubGlobal('crypto', cryptoWithoutUUID);
+
+    ensureCryptoRandomUUID();
+
+    expect(cryptoWithoutUUID).toHaveProperty('randomUUID');
+    expect((cryptoWithoutUUID as typeof cryptoWithoutUUID & { randomUUID: () => string }).randomUUID())
+      .toBe('00000000-0000-4000-8000-000000000000');
   });
 
   it('does not use Math.random', () => {

@@ -4,8 +4,10 @@ import slugify from '@sindresorhus/slugify';
 import ical, { ICalCalendarMethod } from 'ical-generator';
 import { Base64 } from 'js-base64';
 import { useDownloadFileFromBase64 } from '@/composable/downloadBase64';
+import { ensureCryptoRandomUUID } from '@/utils/random';
 
 const { t } = useI18n();
+ensureCryptoRandomUUID();
 
 interface Event {
   startend: [number, number];

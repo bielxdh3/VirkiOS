@@ -70,6 +70,11 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/^\/short-urls-expander$/.test(route)) return 'https://example.com/';
   if (/^\/safelink-decoder$/.test(route)) return 'https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2F';
   if (/^\/websocket-tester$/.test(route) && /url/.test(field)) return 'wss://ws.postman-echo.com/raw';
+  if (/^\/http-status-codes$/.test(route)) return '404';
+  if (/^\/levenshtein-calculator$/.test(route)) return index === 0 ? 'kitten' : 'sitting';
+  if (/^\/uuid-converter$/.test(route)) return '550e8400-e29b-41d4-a716-446655440000';
+  if (/^\/vat-validator$/.test(route)) return 'BE0477472701';
+  if (/^\/days-calculator$/.test(route)) return index === 0 ? '2024-01-15' : '2024-01-20';
   if (/https-tester/.test(route)) return /port/.test(field) ? '443' : 'example.com';
   if (/multi-link-downloader/.test(route)) return 'https://example.com/';
   if (/paste-as-markdown/.test(route)) return 'Name\tCount\nVirki\t2';
