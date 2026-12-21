@@ -507,7 +507,7 @@ try {
           await licenseLink.click();
           const licensePage = await openedPage;
           try {
-            await licensePage.waitForLoadState('domcontentloaded');
+            await licensePage.getByText(expectedText).waitFor({ state: 'visible' });
             assert.equal(new URL(licensePage.url()).pathname, expectedPath, `${selector} should open the expected license file`);
             assert.match(await licensePage.locator('body').innerText(), expectedText, `${selector} should display the license text`);
           }
