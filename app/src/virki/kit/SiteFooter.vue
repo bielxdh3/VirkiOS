@@ -53,6 +53,7 @@ a:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: 2px; borde
 @media (max-width: 640px) {
   .vk-site-footer { padding: 8px 16px 20px; text-align: left; }
   .credits { justify-content: flex-start; align-items: flex-start; gap: 4px 12px; }
+  .credit-intro { display: inline-flex; align-items: center; min-height: 44px; }
   .credit-item { min-height: 44px; align-items: center; }
   .credit-link, .notice-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
 }
