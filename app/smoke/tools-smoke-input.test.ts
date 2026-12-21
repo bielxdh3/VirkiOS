@@ -21,7 +21,7 @@ describe('tool smoke action detection', () => {
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
       'Draw waveform', 'Test DNS', 'Play sound', 'Update other calendars', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Lookup', 'Expand All', 'Get GEO Location Infos', 'Download BMI Calculator',
-      'Encrypt', 'Decrypt', 'Connect', 'Confirm', 'Baixar BIP39 passphrase generator',
+      'Encrypt', 'Decrypt', 'Connect', 'Confirm', 'Add Option', 'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
       expect(isSmokeActionName(label), `${label} should be clicked as a tool operation`).toBe(true);
@@ -257,6 +257,8 @@ describe('tool smoke input samples', () => {
 
     expect(smokeFileFixture('image/png,image/*', '/pdf/image-to-pdf', 'fixtures'))
       .toBe(resolve('fixtures', 'face.png'));
+    expect(smokeFileFixture('*/*', '/file-type', 'fixtures'))
+      .toBe(resolve('fixtures', 'face.png'));
   });
 
   it('uses valid samples for exact invalid-input failures in the prior report', () => {
@@ -275,6 +277,7 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/safelink-decoder', 'Your input Outlook SafeLink Url')).toBe('https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2F');
     expect(smokeInputValue('/websocket-tester', 'Url')).toBe('wss://ws.postman-echo.com/raw');
     expect(smokeInputValue('/http-status-codes', 'Search')).toBe('404');
+    expect(smokeInputValue('/timezone-converter', 'Search POSIX timezones')).toBe('America/New_York');
     expect(smokeInputValue('/levenshtein-calculator', 'First string', 'text', 0)).toBe('kitten');
     expect(smokeInputValue('/levenshtein-calculator', 'Second string', 'text', 1)).toBe('sitting');
     expect(smokeInputValue('/uuid-converter', 'UUID')).toBe('550e8400-e29b-41d4-a716-446655440000');
