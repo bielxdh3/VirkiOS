@@ -523,20 +523,18 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const unitConverter = await root.locator('.n-input-group').count() > 1 && await unitConverterInputs.count() > 1;
   const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), input[type="color"]:visible:not([readonly]), [contenteditable="true"]:visible');
   const passwords = root.locator('input[type="password"]:visible:not([readonly])');
-  const editableDescriptors = await editable.evaluateAll((fields, { groupSelector, copyButtonSelector }) =>
-    fields.map((field, index) => ({
-      index,
-      value: field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : field.textContent ?? '',
-      copyable: Boolean(field.closest(groupSelector)?.querySelector(copyButtonSelector)),
-      numericWidget: Boolean(field.closest('.n-input-number, [role="spinbutton"]')),
-      hint: [
-        field.getAttribute('aria-label'),
-        field.getAttribute('placeholder'),
-        (field as HTMLInputElement).labels?.[0]?.innerText,
-        field.closest('.n-form-item')?.querySelector('.n-form-item-label')?.textContent,
-      ].filter(Boolean).join(' '),
-    })),
-  { groupSelector: smokeOutputGroupSelector, copyButtonSelector: smokeOutputCopyButtonSelector });
+  const editableDescriptors = await Promise.all(Array.from({ length: await editable.count() }, async (_, index) => {
+    const field = editable.nth(index);
+    const [descriptor, hint] = await Promise.all([
+      field.evaluate((element, { groupSelector, copyButtonSelector }) => ({
+        value: element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : element.textContent ?? '',
+        copyable: Boolean(element.closest(groupSelector)?.querySelector(copyButtonSelector)),
+        numericWidget: Boolean(element.closest('.n-input-number, [role="spinbutton"]')),
+      }), { groupSelector: smokeOutputGroupSelector, copyButtonSelector: smokeOutputCopyButtonSelector }),
+      field.evaluate(smokeFieldHint),
+    ]);
+    return { index, ...descriptor, hint };
+  }));
   const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors, route.path).map(({ index }) => index));
   const numericWidgetIndexes = new Set(editableDescriptors.filter(({ numericWidget }) => numericWidget).map(({ index }) => index));
   const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';

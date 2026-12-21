@@ -20,7 +20,7 @@ describe('tool smoke action detection', () => {
       'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video', 'Refresh roll', 'Save tags', 'Write tags',
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
-      'Draw waveform', 'Test DNS', 'Play sound', 'Update other calendars', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
+      'Draw waveform', 'Test DNS', 'Play sound', 'Update other calendars', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Lookup', 'Expand All', 'Get GEO Location Infos', 'Download BMI Calculator',
       'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
@@ -243,6 +243,9 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/ssh-key-converter', 'Input key')).toMatch(/^ssh-ed25519 /);
     expect(smokeInputValue('/tcp-udp-port-tester', 'Target IP')).toBe('example.com');
     expect(smokeInputValue('/vat-validator', 'VAT number')).toBe('BE0411905847');
+    expect(smokeInputValue('/ipv6-address-converter', 'IPv6 address')).toBe('2001:db8::1');
+    expect(smokeInputValue('/ip-geo-location', 'IPv4/6 address')).toBe('8.8.8.8');
+    expect(smokeInputValue('/short-urls-expander', 'Short URLs to expand')).toBe('https://example.com/');
     expect(smokeNumericSample('/base-converter', 0)).toBe(10);
     expect(smokeNumericSample('/tcp-udp-port-tester', 0)).toBe(80);
     expect(smokeNumericSample('/csv-split', 0)).toBe(1);
@@ -279,6 +282,14 @@ describe('tool smoke input samples', () => {
 
     expect(field).not.toBeNull();
     expect(smokeFieldHint(field!)).toContain('Separator');
+  });
+
+  it('finds the c-input-text label used to distinguish the BIP39 entropy source from its copyable output', () => {
+    document.body.innerHTML = '<div class="c-input-text"><label>Entropy (seed)</label><div class="input-wrapper"><input type="text" value="00000000000000000000000000000000"></div></div>';
+    const field = document.querySelector('input');
+
+    expect(field).not.toBeNull();
+    expect(smokeFieldHint(field!)).toContain('Entropy (seed)');
   });
 
   it('provides accepted structured samples for catalog tools that rejected generic text', () => {
