@@ -152,32 +152,6 @@ function assetBootstrapScript(assets: EmbeddedAssets): string {
   var urls = ${scriptJson(assets.urls)};
   var workers = ${scriptJson(assets.workers)};
   var workerAssetKeys = ${scriptJson(assets.workerAssetKeys)};
-  function workerAssetBlobURL(dataURL) {
-    var comma = dataURL.indexOf(',');
-    if (comma < 0) return dataURL;
-    var metadata = dataURL.slice(5, comma);
-    var payload = dataURL.slice(comma + 1);
-    var mimeType = metadata.split(';')[0] || 'text/plain;charset=US-ASCII';
-    var chunks = [];
-    if (metadata.split(';').indexOf('base64') >= 0) {
-      var chunkSize = 0x100000;
-      for (var offset = 0; offset < payload.length; offset += chunkSize) {
-        var binary = atob(payload.slice(offset, offset + chunkSize));
-        var buffer = new ArrayBuffer(binary.length);
-        var bytes = new Uint8Array(buffer);
-        for (var index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-        chunks.push(buffer);
-      }
-    } else {
-      chunks.push(decodeURIComponent(payload));
-    }
-    return URL.createObjectURL(new Blob(chunks, { type: mimeType }));
-  }
-  for (var assetUrl in urls) {
-    if (assetUrl.indexOf('file:///virki-standalone/') === 0 && /(?:^|\\/)ffmpeg-core(?:-[^/]+)?\\.(?:js|wasm)$/i.test(assetUrl) && urls[assetUrl].startsWith('data:')) {
-      urls[assetUrl] = workerAssetBlobURL(urls[assetUrl]);
-    }
-  }
   function workerDataUrl(source) {
     var bytes = new TextEncoder().encode(source);
     var binary = '';
