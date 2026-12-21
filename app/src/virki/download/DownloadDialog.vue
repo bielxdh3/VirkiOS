@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { translate as t } from '@/plugins/i18n.plugin';
 import { canUseOffline, offlinePaths, saveOffline } from './offline';
-import { packMany, packTool, slugFor } from './pack';
+import { FileSizeLimitError, packMany, packTool, slugFor } from './pack';
 import { type DownloadManifest, type ToolRef, formatSize, loadDownloadManifest, saveBlob, summarize } from './summary';
 
 const props = defineProps<{
@@ -71,8 +72,11 @@ async function run(kind: 'file' | 'offline') {
     if ((error as Error).name === 'AbortError') {
       message.value = 'Cancelado';
     }
+    else if (error instanceof FileSizeLimitError) {
+      failure.value = t('virkiDownload.size.tooLarge');
+    }
     else {
-      failure.value = `Não deu certo: ${(error as Error).message}`;
+      failure.value = t('virkiDownload.errors.buildFailed');
     }
   }
   finally {
@@ -116,13 +120,13 @@ function close() {
             <div class="muted">
               {{ summary.packable.length > 1 ? 'Um .zip com uma página por ferramenta.' : 'Um único .html que abre direto do disco.' }}
               <template v-if="summary.packable.length">Tamanho aprox.: {{ formatSize(summary.fileBytes) }}.</template>
+              <template v-if="summary.packable.length > 1"> {{ t('virkiDownload.size.zipEstimate') }}</template>
             </div>
-            <div v-if="summary.fileReason" class="reason" data-test="file-reason">{{ summary.fileReason }}</div>
-            <div v-else-if="summary.excluded" class="reason" data-test="excluded">
-              {{ summary.excluded }} {{ summary.excluded === 1 ? 'ferramenta fica' : 'ferramentas ficam' }} de fora (precisam do portal)
-            </div>
+            <div v-for="item in summary.excludedReasons" :key="item.path" class="reason" data-test="file-reason">{{ item.path }}: {{ item.reason }}</div>
+            <div v-if="summary.fileWarning" class="reason" data-test="file-size-warning">{{ t('virkiDownload.size.warning') }}</div>
+            <div v-if="summary.fileTooLarge" class="error" data-test="file-too-large">{{ t('virkiDownload.size.tooLarge') }}</div>
           </div>
-          <n-button :disabled="!!summary.fileReason || !!busy" data-test="file-button" @click="run('file')">Baixar arquivo</n-button>
+          <n-button :disabled="summary.fileTooLarge || !!busy || !summary.packable.length" data-test="file-button" @click="run('file')">Baixar arquivo</n-button>
         </section>
 
         <div v-if="busy" class="progress" data-test="progress">
@@ -130,7 +134,7 @@ function close() {
           <n-button size="small" data-test="cancel" @click="cancel">Cancelar</n-button>
         </div>
         <p v-if="message" class="muted" data-test="message">{{ message }}</p>
-        <p v-if="failure" class="error" data-test="failure">{{ failure }}</p>
+        <p v-if="failure" class="error" role="alert" aria-live="assertive" data-test="failure">{{ failure }}</p>
       </template>
       <template #footer>
         <n-button :disabled="!!busy" data-test="close" @click="close">Fechar</n-button>
