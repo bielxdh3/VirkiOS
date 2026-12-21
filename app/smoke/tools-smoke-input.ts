@@ -27,6 +27,8 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   const context = `${route} ${field}`;
 
   if (/^\/ping(?:\/|$)/.test(route)) return '127.0.0.1';
+  if (/list-comparer/.test(route) && /list\s*1|first list/.test(field)) return 'alpha\nshared';
+  if (/list-comparer/.test(route) && /list\s*2|second list/.test(field)) return 'shared\nbeta';
   if (/iso-3166-searcher/.test(route)) return 'United States';
   if (/iso-639-searcher/.test(route)) return 'English';
   if (/emoji-picker/.test(route)) return 'smile';

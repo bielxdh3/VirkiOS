@@ -31,6 +31,11 @@ describe('tool smoke action detection', () => {
     expect(isSmokeActionName('Back')).toBe(false);
   });
 
+  it('recognizes a refresh button as a generator operation', () => {
+    expect(isSmokeActionName('Refresh')).toBe(true);
+    expect(isSmokeActionName('Refresh UUIDs')).toBe(true);
+  });
+
   it('returns the matched button object without reselecting by accessible name', async () => {
     const smokeActions = await import('./tools-smoke-action').catch(() => undefined);
     const firstSmokeActionButton = Reflect.get(smokeActions ?? {}, 'firstSmokeActionButton') as
@@ -83,6 +88,11 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/jq-tester', 'JSON input')).toBe('{"value":"virki","count":2}');
     expect(smokeInputValue('/json-linter', 'JSON content')).toBe('{"value":"virki","count":2}');
     expect(smokeInputValue('/jwt-generator', 'JSON payload')).toBe('{"value":"virki","count":2}');
+  });
+
+  it('gives the list comparer distinct lists to compare', () => {
+    expect(smokeInputValue('/list-comparer', 'List 1', 'text', 1)).toBe('alpha\nshared');
+    expect(smokeInputValue('/list-comparer', 'List 2', 'text', 2)).toBe('shared\nbeta');
   });
 
   it('uses the input format for converters whose output format appears in the route', () => {

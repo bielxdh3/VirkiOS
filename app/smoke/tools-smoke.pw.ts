@@ -28,7 +28,7 @@ import {
   withSmokeWorkerContext,
 } from './tools-smoke-download';
 import { clickSmokeAction, firstSmokeActionButton } from './tools-smoke-action';
-import { isExpectedAbortedAudioRequest } from './tools-smoke-request';
+import { isExpectedAbortedAudioRequest, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
   parseToolSmokeWorkers,
@@ -86,7 +86,7 @@ const fixtures = resolve(outputDir, 'fixtures');
 const sameOrigin = base.origin;
 const sourceTools = resolve(appRoot, 'src/tools');
 const publicDir = resolve(appRoot, 'public');
-const generatorPattern = /generate|create|random|gerar|criar|aleat[oó]rio/i;
+const generatorPattern = /generate|create|random|refresh|gerar|criar|aleat[oó]rio/i;
 
 function normalizedUrl(value: string): string {
   const url = new URL(value);
@@ -172,7 +172,7 @@ function repositoryCatalogRoutes(): CatalogRoute[] {
   return [...routes.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
-async function makeReadOnly(context: BrowserContext, blockedWrites: Set<string>) {
+async function configureSmokeContext(context: BrowserContext, blockedWrites: Set<string>) {
   await context.addInitScript(() => {
     try {
       Object.defineProperty(navigator, 'doNotTrack', { configurable: true, get: () => '1' });
@@ -182,7 +182,7 @@ async function makeReadOnly(context: BrowserContext, blockedWrites: Set<string>)
     } catch {}
   });
   await context.route('**/*', async (route) => {
-    if (!['GET', 'HEAD'].includes(route.request().method().toUpperCase())) {
+    if (shouldBlockSmokeRequest(route.request().method(), process.env.SMOKE_TARGET, route.request().url(), sameOrigin)) {
       blockedWrites.add(`${route.request().method()} ${route.request().url()}`);
       await route.abort('blockedbyclient');
       return;
@@ -195,7 +195,7 @@ async function discoverLiveCatalog(browser: Browser): Promise<CatalogRoute[]> {
   const routes = new Map<string, CatalogRoute>();
   const blockedWrites = new Set<string>();
   const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
-  await makeReadOnly(context, blockedWrites);
+  await configureSmokeContext(context, blockedWrites);
   const page = await context.newPage();
 
   try {
@@ -789,7 +789,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
       await withSmokeWorkerContext(
         () => browser.newContext({ locale: 'en-US', serviceWorkers: 'block' }),
         async (context) => {
-          await makeReadOnly(context, blockedWrites);
+          await configureSmokeContext(context, blockedWrites);
           while (!stopScheduling && next < routes.length) {
             const assignment = routes[next++];
             const { route, globalIndex: index } = assignment;

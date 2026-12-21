@@ -5,3 +5,13 @@ export function isExpectedAbortedAudioRequest(url: string, errorText: string): b
     return false;
   }
 }
+
+export function shouldBlockSmokeRequest(method: string, target: string | undefined, requestUrl: string, baseOrigin: string): boolean {
+  if (['GET', 'HEAD'].includes(method.toUpperCase())) return false;
+  if (target !== 'compose') return true;
+  try {
+    return new URL(requestUrl).origin !== baseOrigin;
+  } catch {
+    return true;
+  }
+}

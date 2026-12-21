@@ -13,6 +13,7 @@ VIRKI_WASM_ORIGIN=http://virki-os:8080 docker compose -p virki-tools-smoke -f do
 docker run --rm --init --network virki-tools-smoke_default --shm-size=1g \
   --mount "type=bind,src=$(pwd)/app,dst=/work" --workdir /work \
   --env BASE_URL=http://virki-os:8080 \
+  --env SMOKE_TARGET=compose \
   mcr.microsoft.com/playwright:v1.62.0-noble \
   bash -lc 'apt-get update && apt-get install -y --no-install-recommends ffmpeg && corepack enable && corepack prepare pnpm@12.6.0 --activate && pnpm install --frozen-lockfile && pnpm test:tools-smoke'
 docker compose -p virki-tools-smoke -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
