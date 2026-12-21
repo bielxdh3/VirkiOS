@@ -504,9 +504,18 @@ try {
           assert.equal(new URL(href, page.url()).pathname, expectedPath, `${selector} should resolve from a localized route`);
 
           const openedPage = context.waitForEvent('page');
+          const licenseResponse = context.waitForEvent('response', (response) =>
+            response.request().isNavigationRequest() && new URL(response.url()).pathname === expectedPath,
+          );
           await licenseLink.click();
-          const licensePage = await openedPage;
+          const [licensePage, response] = await Promise.all([openedPage, licenseResponse]);
           try {
+            assert.equal(response.status(), 200, `${selector} should return HTTP 200`);
+            assert.match(
+              response.headers()['content-type'] ?? '',
+              /^text\/plain(?:;|$)/i,
+              `${selector} should be served as text so browsers render the license instead of downloading it`,
+            );
             await licensePage.getByText(expectedText).waitFor({ state: 'visible' });
             assert.equal(new URL(licensePage.url()).pathname, expectedPath, `${selector} should open the expected license file`);
             assert.match(await licensePage.locator('body').innerText(), expectedText, `${selector} should display the license text`);
