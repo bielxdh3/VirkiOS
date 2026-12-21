@@ -80,6 +80,16 @@ describe('CFileUpload clipboard support', () => {
     wrapper.unmount();
   });
 
+  it('hides the clipboard button when the browser exposes no clipboard read API', async () => {
+    stubClipboard({});
+    const wrapper = mount(CFileUpload, { global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } } });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('[data-test="clipboard-paste"]').exists()).toBe(false);
+    expect(wrapper.find('[data-clipboard-drop-zone]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
   it('emits accepted pasted files through the existing fileUpload event', async () => {
     const wrapper = mount(CFileUpload, {
       props: { accept: '.pdf' },
