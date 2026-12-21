@@ -595,6 +595,13 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
     }
 
+    if (route.path === '/docker-pangolin-labels') {
+      const composeInput = root.locator('textarea:visible').first();
+      if (await composeInput.count()) {
+        await composeInput.fill(smokeInputValue(route.path, 'Docker Compose YAML'));
+      }
+    }
+
     for (const optionName of smokeSelectOptions(route.path)) {
       const select = root.locator('.n-base-selection').first();
       if (!await select.count()) break;
