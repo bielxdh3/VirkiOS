@@ -6,12 +6,13 @@ export function serializeSmokeOutputSnapshot(text: string, values: readonly stri
   return JSON.stringify({ text: includeText ? text : '', values });
 }
 
-type SmokeOutputDescriptor = { index: number; value: string; copyable: boolean };
+type SmokeOutputDescriptor = { index: number; value: string; copyable: boolean; hint?: string };
 
 export function smokeOutputControls(fields: readonly (Element | SmokeOutputDescriptor)[], routePath = ''): { index: number; value: string }[] {
   const controls = fields.flatMap((field, index) => {
     if ('copyable' in field) {
-      return field.copyable ? [{ index: field.index, value: field.value.trim() }] : [];
+      const sourceInput = routePath === '/bip39-generator' && /entropy|seed/i.test(field.hint ?? '');
+      return field.copyable && !sourceInput ? [{ index: field.index, value: field.value.trim() }] : [];
     }
 
     const control = field as HTMLInputElement | HTMLTextAreaElement;
@@ -20,7 +21,7 @@ export function smokeOutputControls(fields: readonly (Element | SmokeOutputDescr
       ? [{ index, value: control.value.trim() }]
       : [];
   });
-  return controls.filter(({ index }) => routePath !== '/bip39-generator' || index !== 0);
+  return controls;
 }
 
 function hasVisibleValue(value: unknown): boolean {

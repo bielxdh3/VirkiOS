@@ -529,6 +529,12 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       value: field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : field.textContent ?? '',
       copyable: Boolean(field.closest(groupSelector)?.querySelector(copyButtonSelector)),
       numericWidget: Boolean(field.closest('.n-input-number, [role="spinbutton"]')),
+      hint: [
+        field.getAttribute('aria-label'),
+        field.getAttribute('placeholder'),
+        (field as HTMLInputElement).labels?.[0]?.innerText,
+        field.closest('.n-form-item')?.querySelector('.n-form-item-label')?.textContent,
+      ].filter(Boolean).join(' '),
     })),
   { groupSelector: smokeOutputGroupSelector, copyButtonSelector: smokeOutputCopyButtonSelector });
   const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors, route.path).map(({ index }) => index));

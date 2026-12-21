@@ -68,8 +68,8 @@ describe('tool smoke output detection', () => {
     if (!smokeOutput) return;
 
     const controls = [
-      { index: 0, value: '000102030405060708090a0b0c0d0e0f', copyable: true },
-      { index: 1, value: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', copyable: true },
+      { index: 0, value: '000102030405060708090a0b0c0d0e0f', copyable: true, hint: 'Entropy (seed)' },
+      { index: 1, value: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', copyable: true, hint: 'Passphrase (mnemonic)' },
     ];
 
     expect(smokeOutput.smokeOutputControls(controls, '/bip39-generator')).toEqual([

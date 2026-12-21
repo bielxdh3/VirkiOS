@@ -82,6 +82,16 @@ describe('tool smoke action detection', () => {
     await expect(firstSmokeActionButton(collection)).resolves.toBe(buttons[1]);
   });
 
+  it('prefers a button with the tool template run hook', async () => {
+    const buttons = [
+      { getAttribute: async (name: string) => name === 'data-test' ? null : null, innerText: async () => 'Download' },
+      { getAttribute: async (name: string) => name === 'data-test' ? 'run' : null, innerText: async () => 'Run' },
+    ];
+    const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
+
+    await expect(firstSmokeActionButton(collection)).resolves.toBe(buttons[1]);
+  });
+
   it('recognizes the API tester submit action', async () => {
     const smokeActions = await import('./tools-smoke-action').catch(() => undefined);
     expect(smokeActions?.isSmokeActionName, 'isSmokeActionName should recognize API submission').toBeTypeOf('function');

@@ -10,18 +10,21 @@ export async function firstSmokeActionButton<T extends {
   getAttribute(name: string): Promise<string | null>;
   innerText(): Promise<string>;
 }>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
+  let firstPrimaryAction: T | undefined;
   let firstAdditionalAction: T | undefined;
   for (let index = 0; index < await buttons.count(); index += 1) {
     const button = buttons.nth(index);
+    const testHook = await button.getAttribute('data-test');
+    if (testHook === 'run') return button;
     const ariaLabel = await button.getAttribute('aria-label') ?? '';
     const text = await button.innerText().catch(() => '');
     const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
-    if (actionPattern.test(name) && !nonActionPattern.test(name)) return button;
+    if (!firstPrimaryAction && actionPattern.test(name) && !nonActionPattern.test(name)) firstPrimaryAction = button;
     if (!firstAdditionalAction && additionalCatalogOperationPattern.test(name) && !nonActionPattern.test(name)) {
       firstAdditionalAction = button;
     }
   }
-  return firstAdditionalAction;
+  return firstPrimaryAction ?? firstAdditionalAction;
 }
 
 export async function firstSmokeDownloadButton<T extends {
