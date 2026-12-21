@@ -35,7 +35,7 @@ RUN set -eu; for m in $WHISPER_MODELS; do \
     done; ls -l
 
 # production
-FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc
+FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:41186d0f4620ce732fbd36d2119ddc33df5b8e608cebbda849bf46ffbbfa2eaa
 LABEL org.opencontainers.image.source="https://github.com/ggml-org/whisper.cpp"
 USER root
 RUN apk upgrade --no-cache
