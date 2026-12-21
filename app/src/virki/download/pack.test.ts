@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { unzipSync, strFromU8 } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { classicWorkerWithCore, workerAssetURL } from '../kit/ffmpeg-assets';
 import { FileSizeLimitError, packMany, packTool, patchPreloadHelper, rewriteImports, slimFonts, slugFor } from './pack';
 
 const { runInNewContext } = globalThis.process.getBuiltinModule('node:vm') as typeof import('node:vm');
@@ -201,7 +202,7 @@ function runAssetBootstrap(html: string, workerClass?: unknown) {
   const location = { href: 'file:///virki-standalone/tool.html' };
   const window = { Worker: workerClass ?? FakeWorker, fetch, location };
   runInNewContext(script, { window, URL: CapturedURL, Blob, Uint8Array, TextDecoder, TextEncoder, atob, btoa, location, Request });
-  return { blobs, fetch, revoked, window };
+  return { blobs, fetch, revoked, window, URLConstructor: CapturedURL };
 }
 
 describe('packTool', () => {
@@ -265,13 +266,13 @@ describe('packTool', () => {
     expect(await blobs[0].text()).toBe('self.postMessage("worker ready");');
   });
 
-  it('embeds FFmpeg core assets and removes the worker unpkg fallback from the generated single file', async () => {
+  it('preserves FFmpeg core bytes until the classic worker can embed them', async () => {
     installFetch();
     const html = await textOf(await packTool('/ffmpeg', vi.fn()));
     const workerKey = 'file:///virki-standalone/assets/ffmpeg-worker.js';
     const coreKey = 'file:///virki-standalone/assets/ffmpeg-core-test.js';
     const wasmKey = 'file:///virki-standalone/assets/ffmpeg-core-test.wasm';
-    const { blobs, window } = runAssetBootstrap(html);
+    const { blobs, window, URLConstructor } = runAssetBootstrap(html);
     const assets = (window as unknown as { __VIRKI_ASSETS__: Record<string, string> }).__VIRKI_ASSETS__;
     const workerUrl = assets[workerKey];
     const workerSource = decodeModule(workerUrl);
@@ -279,12 +280,31 @@ describe('packTool', () => {
     expect(html).not.toContain('unpkg.com/@ffmpeg/core');
     expect(workerSource).not.toContain('unpkg.com/@ffmpeg/core');
     expect(workerSource).not.toMatch(/https?:\/\/[^\s`"']*(?:ffmpeg-core|@ffmpeg\/core)/i);
-    expect(assets[coreKey]).toMatch(/^blob:asset-/);
-    expect(assets[wasmKey]).toMatch(/^blob:asset-/);
-    expect(blobs.map(({ type }) => type)).toEqual(['text/javascript', 'application/wasm']);
-    expect(await blobs[0].text()).toBe(code['assets/ffmpeg-core-test.js']);
-    expect([...new Uint8Array(await blobs[1].arrayBuffer())]).toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
+    expect(assets[coreKey]).toMatch(/^data:text\/javascript;base64,/);
+    expect(assets[wasmKey]).toMatch(/^data:application\/wasm;base64,/);
+    expect(blobs).toHaveLength(0);
+    expect(atob(assets[coreKey].split(',')[1])).toBe(code['assets/ffmpeg-core-test.js']);
+    expect([...Uint8Array.from(atob(assets[wasmKey].split(',')[1]), (character) => character.charCodeAt(0))])
+      .toEqual([0, 97, 115, 109, 1, 0, 0, 0]);
     expect(workerSource).toContain(assets[coreKey]);
+
+    vi.stubGlobal('URL', URLConstructor);
+    const core = workerAssetURL(assets[coreKey]);
+    const wasm = workerAssetURL(assets[wasmKey]);
+    const worker = workerAssetURL(workerUrl);
+    const combinedWorker = classicWorkerWithCore(core, worker);
+    try {
+      expect(core.blob).toBeDefined();
+      expect(wasm.blob).toBeDefined();
+      expect(worker.blob).toBeDefined();
+      expect(combinedWorker.blob).toBeDefined();
+      expect(await combinedWorker.blob!.text()).toBe(`${code['assets/ffmpeg-core-test.js']}\n${workerSource}`);
+    }
+    finally {
+      core.release();
+      wasm.release();
+      combinedWorker.release();
+    }
   });
 
   it('revokes an embedded worker URL when the Worker constructor throws', async () => {
