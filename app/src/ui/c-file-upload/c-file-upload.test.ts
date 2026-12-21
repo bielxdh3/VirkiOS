@@ -151,6 +151,18 @@ describe('CFileUpload clipboard support', () => {
     wrapper.unmount();
   });
 
+  it('accepts dropped files when the upload accepts any MIME type', async () => {
+    const wrapper = mount(CFileUpload, {
+      props: { accept: '*/*' },
+      attachTo: document.body,
+      global: { plugins: [i18nPlugin()], stubs: { 'c-button': true } },
+    });
+    await dropFileOn(wrapper.element, new File(['document'], 'document.pdf', { type: 'application/pdf' }));
+
+    expect(wrapper.emitted('fileUpload')?.[0]?.[0]).toMatchObject({ name: 'document.pdf', type: 'application/pdf' });
+    wrapper.unmount();
+  });
+
   it('does not let a DropZone intercept paste targeted to this upload', async () => {
     const dropZone = mount(DropZone, {
       props: { accept: { mime: ['application/pdf'], ext: ['.pdf'] } },

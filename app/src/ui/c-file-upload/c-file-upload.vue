@@ -83,7 +83,7 @@ function acceptsPastedText() {
 }
 
 function accepts(file: File) {
-  if (!props.accept) {
+  if (!props.accept || props.accept.split(',').some(filter => filter.trim() === '*/*')) {
     return true;
   }
   const name = file.name.toLowerCase();
