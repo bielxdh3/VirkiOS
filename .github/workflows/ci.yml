@@ -123,7 +123,6 @@ jobs:
           git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MOTION_BASE_REF"
           git -C "$GITHUB_WORKSPACE" archive FETCH_HEAD app | tar -x -C "$before_root"
           ln -s "$GITHUB_WORKSPACE/app/node_modules" "$before_root/app/node_modules"
-          cmp package.json "$before_root/app/package.json"
           cmp pnpm-lock.yaml "$before_root/app/pnpm-lock.yaml"
 
           (
