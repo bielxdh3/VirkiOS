@@ -17,7 +17,7 @@ import {
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
 } from './tools-smoke-navigation';
-import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
+import { shouldFillNumericSmokeInputs, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 import {
   closeSmokeContext,
   firstToolActionResult,
@@ -519,7 +519,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   let calculatorInputsChanged = false;
 
   try {
-    if (kind === 'calculator') {
+    if (shouldFillNumericSmokeInputs(kind)) {
       const calculatorValuesBefore = await numberInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value));
       const valuesBefore = unitConverter
         ? await unitConverterInputs.evaluateAll((fields) => fields.map((field) => (field as HTMLInputElement).value))

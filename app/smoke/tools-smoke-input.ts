@@ -22,6 +22,10 @@ export function smokeNumericSample(path: string, index: number): number {
   return index === 0 ? 2 : 3;
 }
 
+export function shouldFillNumericSmokeInputs(kind: string): boolean {
+  return kind === 'calculator' || kind === 'generator';
+}
+
 export function smokeInputValue(path: string, hint: string, inputType = 'text', index = 0): string {
   const route = path.toLowerCase();
   const field = hint.toLowerCase();

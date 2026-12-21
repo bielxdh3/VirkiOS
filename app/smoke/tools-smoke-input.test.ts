@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { clickSmokeAction, isSmokeActionName } from './tools-smoke-action';
-import { smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
+import { shouldFillNumericSmokeInputs, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
   it('recognizes a file processing action without treating file selection as work', async () => {
@@ -19,7 +19,7 @@ describe('tool smoke action detection', () => {
       'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video', 'Refresh roll',
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
-      'Draw waveform', 'Test DNS', 'Play sound', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
+      'Draw waveform', 'Test DNS', 'Play sound', 'Update other calendars', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
       'Baixar BIP39 passphrase generator',
     ];
     for (const label of labels) {
@@ -83,6 +83,13 @@ describe('tool smoke action detection', () => {
 });
 
 describe('tool smoke input samples', () => {
+  it('fills numeric inputs for calculators and generators', () => {
+    expect(shouldFillNumericSmokeInputs('calculator')).toBe(true);
+    expect(shouldFillNumericSmokeInputs('generator')).toBe(true);
+    expect(shouldFillNumericSmokeInputs('text')).toBe(false);
+    expect(shouldFillNumericSmokeInputs('interactive')).toBe(false);
+  });
+
   it('uses valid structured input for the JSON tools that rejected generic text', () => {
     expect(smokeInputValue('/javascript-to-json', 'Paste your JavaScript object here')).toBe('({ value: "virki", count: 2 })');
     expect(smokeInputValue('/jq-tester', 'JQ or JSONPath expression')).toBe('.value');
