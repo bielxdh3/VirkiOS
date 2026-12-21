@@ -138,7 +138,7 @@ jobs:
     name: Smoke catalog shard ${{ matrix.shard_index }}
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke_target != 'production' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:

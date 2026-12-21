@@ -2,7 +2,7 @@
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { clickSmokeAction, firstSmokeDownloadButton, isSmokeActionName } from './tools-smoke-action';
+import { clickSmokeAction, firstSmokeActionButton, firstSmokeDownloadButton, isSmokeActionName } from './tools-smoke-action';
 import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
@@ -84,7 +84,7 @@ describe('tool smoke action detection', () => {
 
   it('prefers a button with the tool template run hook', async () => {
     const buttons = [
-      { getAttribute: async (name: string) => name === 'data-test' ? null : null, innerText: async () => 'Download' },
+      { getAttribute: async () => null, innerText: async () => 'Download' },
       { getAttribute: async (name: string) => name === 'data-test' ? 'run' : null, innerText: async () => 'Run' },
     ];
     const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
