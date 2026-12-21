@@ -11,8 +11,8 @@ interface ToolPath {
 export const MOST_USED_LIMIT = 8;
 
 const curatedFallbackPaths = [
-  '/pdf/merge-pdf',
-  '/pdf/compress-pdf',
+  '/pdf-concat',
+  '/pdf-compressor',
   '/percentage-calculator',
   '/pdf/pdf-to-markdown',
   '/date-duration-calculator',

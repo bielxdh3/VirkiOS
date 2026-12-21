@@ -3,8 +3,8 @@ import { fetchMostUsedToolPaths, reportToolOpen, type PrivacySignals } from './t
 import { tools as catalogTools } from '@/tools';
 
 const officePaths = [
-  '/pdf/merge-pdf',
-  '/pdf/compress-pdf',
+  '/pdf-concat',
+  '/pdf-compressor',
   '/percentage-calculator',
   '/pdf/pdf-to-markdown',
   '/date-duration-calculator',
