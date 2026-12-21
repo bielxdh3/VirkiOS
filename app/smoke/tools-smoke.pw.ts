@@ -596,11 +596,17 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     }
 
     for (const optionName of smokeSelectOptions(route.path)) {
-      const select = root.getByRole('combobox').first();
+      const select = root.locator('.n-base-selection').first();
       if (!await select.count()) break;
       await select.click({ timeout: 3_000 });
-      await select.fill(optionName, { timeout: 3_000 });
-      await page.getByRole('option', { name: optionName, exact: true }).click({ timeout: 5_000 });
+      const filter = select.locator('input').first();
+      if (await filter.count()) {
+        await filter.fill(optionName, { timeout: 3_000 });
+        await filter.press('ArrowDown');
+        await filter.press('Enter');
+      } else {
+        await page.getByText(optionName, { exact: true }).last().click({ timeout: 5_000 });
+      }
     }
 
     if (route.path === '/paste-as-markdown') {

@@ -79,7 +79,7 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/^\/levenshtein-calculator$/.test(route)) return index === 0 ? 'kitten' : 'sitting';
   if (/^\/uuid-converter$/.test(route)) return '550e8400-e29b-41d4-a716-446655440000';
   if (/^\/vat-validator$/.test(route)) return 'BE0477472701';
-  if (/^\/days-calculator$/.test(route)) return index === 0 ? '2024-01-15' : '2024-01-20';
+  if (/^\/days-calculator$/.test(route)) return index === 0 ? '2024-01-15 09:00:00' : '2024-01-20 18:00:00';
   if (/https-tester/.test(route)) return /port/.test(field) ? '443' : 'example.com';
   if (/multi-link-downloader/.test(route)) return 'https://example.com/';
   if (/paste-as-markdown/.test(route)) return 'Name\tCount\nVirki\t2';

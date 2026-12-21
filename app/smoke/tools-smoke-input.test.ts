@@ -279,8 +279,8 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/levenshtein-calculator', 'Second string', 'text', 1)).toBe('sitting');
     expect(smokeInputValue('/uuid-converter', 'UUID')).toBe('550e8400-e29b-41d4-a716-446655440000');
     expect(smokeInputValue('/vat-validator', 'VAT number')).toBe('BE0477472701');
-    expect(smokeInputValue('/days-calculator', 'Start date', 'date', 0)).toBe('2024-01-15');
-    expect(smokeInputValue('/days-calculator', 'End date', 'date', 1)).toBe('2024-01-20');
+    expect(smokeInputValue('/days-calculator', 'Start date', 'date', 0)).toBe('2024-01-15 09:00:00');
+    expect(smokeInputValue('/days-calculator', 'End date', 'date', 1)).toBe('2024-01-20 18:00:00');
     expect(smokeNumericSample('/base-converter', 0)).toBe(10);
     expect(smokeNumericSample('/tcp-udp-port-tester', 0)).toBe(80);
     expect(smokeNumericSample('/csv-split', 0)).toBe(1);
