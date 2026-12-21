@@ -461,6 +461,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       for (const upload of uploads) {
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
       }
+      const afterUpload = await outputSnapshot(page, true);
       await fillFileToolMetadataOptions(root, route);
       if (route.path === '/csv-split') {
         const rowsPerPart = root.locator('.n-input-number input:visible').first();
@@ -486,7 +487,6 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
           }
         }
       }
-      const afterUpload = await outputSnapshot(page, true);
       const action = await firstActionButton(root);
       const outputChanged = waitForOutputChange(page, afterUpload, smokeToolFunctionalOutputTimeoutMs, true);
       const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
@@ -531,7 +531,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       numericWidget: Boolean(field.closest('.n-input-number, [role="spinbutton"]')),
     })),
   { groupSelector: smokeOutputGroupSelector, copyButtonSelector: smokeOutputCopyButtonSelector });
-  const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors).map(({ index }) => index));
+  const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors, route.path).map(({ index }) => index));
   const numericWidgetIndexes = new Set(editableDescriptors.filter(({ numericWidget }) => numericWidget).map(({ index }) => index));
   const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
   const hasGeneratorAction = generatorPattern.test(actionName);

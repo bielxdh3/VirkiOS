@@ -194,7 +194,7 @@ export function smokeFileFixture(accept: string, path: string, fixtureDir: strin
 
   if (/^\/edit-image-metadata$/.test(route)) return file('sample.jpg');
   if (/^\/vips-converter$/.test(route)) return file('face.png');
-  if (/\/to-epub$/.test(route)) return file('sample.md');
+  if (/\/to-epub$/.test(route)) return file('sample.html');
   if (/pdf|\.pdf/.test(value)) return file('sample.pdf');
   if (/\.epub/.test(value)) return file('sample.epub');
   if (/\.docx/.test(value)) return file('sample.docx');

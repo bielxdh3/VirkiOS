@@ -17,7 +17,7 @@ describe('tool smoke action detection', () => {
 
   it('recognizes the operation verbs exposed by the catalog', () => {
     const labels = [
-      'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video', 'Refresh roll',
+      'Loop', 'Trim audio', 'Extract audio', 'Fade in', 'Reverse video', 'Normalize audio', 'Flip video', 'Refresh roll', 'Save tags', 'Write tags',
       'Spin wheel', 'Randomize port', 'Burn subtitles', 'Embed subtitles', 'Rename files', 'Mute video',
       'Stabilize video', 'Add watermark', 'Render HTML', 'Remove background', 'Adjust volume', 'Find duplicates',
       'Draw waveform', 'Test DNS', 'Play sound', 'Update other calendars', 'Make the chart', 'Parse TLV', 'Ask the resolvers', 'Send DNS query', 'Query DNS', 'Download BMI Calculator',
@@ -63,6 +63,23 @@ describe('tool smoke action detection', () => {
     const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
 
     await expect(firstSmokeDownloadButton(collection)).resolves.toBe(buttons[1]);
+  });
+
+  it('prefers a primary operation over a download button earlier in the DOM', async () => {
+    const smokeActions = await import('./tools-smoke-action').catch(() => undefined);
+    const firstSmokeActionButton = Reflect.get(smokeActions ?? {}, 'firstSmokeActionButton') as
+      | ((buttons: { count(): Promise<number>; nth(index: number): unknown }) => Promise<unknown>)
+      | undefined;
+    expect(firstSmokeActionButton, 'firstSmokeActionButton should prioritize the tool operation').toBeTypeOf('function');
+    if (!firstSmokeActionButton) return;
+
+    const buttons = [
+      { getAttribute: async () => null, innerText: async () => 'Download Number list generator' },
+      { getAttribute: async () => null, innerText: async () => 'Generate numbers' },
+    ];
+    const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
+
+    await expect(firstSmokeActionButton(collection)).resolves.toBe(buttons[1]);
   });
 
   it('recognizes the API tester submit action', async () => {
@@ -221,9 +238,9 @@ describe('tool smoke input samples', () => {
       .toBe('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about');
   });
 
-  it('uses a readable markdown fixture for the EPUB converter route', () => {
+  it('uses a readable HTML fixture for the EPUB converter route', () => {
     expect(smokeFileFixture('text/markdown,text/plain,text/html,.docx', '/to-epub', 'fixtures'))
-      .toBe(resolve('fixtures', 'sample.md'));
+      .toBe(resolve('fixtures', 'sample.html'));
   });
 
   it('uses file fixtures in formats required by image metadata tools and a safe raster for Vips', () => {

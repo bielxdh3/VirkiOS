@@ -8,8 +8,8 @@ export function serializeSmokeOutputSnapshot(text: string, values: readonly stri
 
 type SmokeOutputDescriptor = { index: number; value: string; copyable: boolean };
 
-export function smokeOutputControls(fields: readonly (Element | SmokeOutputDescriptor)[]): { index: number; value: string }[] {
-  return fields.flatMap((field, index) => {
+export function smokeOutputControls(fields: readonly (Element | SmokeOutputDescriptor)[], routePath = ''): { index: number; value: string }[] {
+  const controls = fields.flatMap((field, index) => {
     if ('copyable' in field) {
       return field.copyable ? [{ index: field.index, value: field.value.trim() }] : [];
     }
@@ -20,6 +20,7 @@ export function smokeOutputControls(fields: readonly (Element | SmokeOutputDescr
       ? [{ index, value: control.value.trim() }]
       : [];
   });
+  return controls.filter(({ index }) => routePath !== '/bip39-generator' || index !== 0);
 }
 
 function hasVisibleValue(value: unknown): boolean {

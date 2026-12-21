@@ -62,6 +62,21 @@ describe('tool smoke output detection', () => {
     ]);
   });
 
+  it('keeps the BIP39 entropy control editable while protecting the generated mnemonic output', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    expect(smokeOutput?.smokeOutputControls, 'smokeOutputControls should distinguish the BIP39 source input').toBeTypeOf('function');
+    if (!smokeOutput) return;
+
+    const controls = [
+      { index: 0, value: '000102030405060708090a0b0c0d0e0f', copyable: true },
+      { index: 1, value: 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about', copyable: true },
+    ];
+
+    expect(smokeOutput.smokeOutputControls(controls, '/bip39-generator')).toEqual([
+      { index: 1, value: controls[1].value },
+    ]);
+  });
+
   it('accepts a visible numeric result that is unchanged because the sample matches its default', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should accept an existing result value').toBeTypeOf('function');
