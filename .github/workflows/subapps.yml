@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - 'apps/**'
+      - 'app/package.json'
+      - 'app/pnpm-lock.yaml'
+      - 'app/scripts/capture-subapp-screenshots.mjs'
       - 'app/nginx.conf'
       - 'docker-compose.yml'
       - 'scripts/smoke-subapps.sh'
@@ -35,6 +38,39 @@ jobs:
 
       - name: Smoke test
         run: sh scripts/smoke-subapps.sh http://127.0.0.1:8473
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Test sub-app chrome markup
+        run: node --test apps/subapp-chrome.test.mjs
+
+      - name: Install screenshot dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: app
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: app
+
+      - name: Capture desktop and mobile screenshots
+        run: node scripts/capture-subapp-screenshots.mjs
+        working-directory: app
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: subapp-chrome-${{ github.sha }}
+          path: app/artifacts/subapp-chrome/*.png
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Logs on failure
         if: failure()

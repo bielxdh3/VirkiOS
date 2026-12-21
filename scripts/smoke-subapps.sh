@@ -21,11 +21,28 @@ check() {
   if [ "$ok" = 1 ]; then echo "ok   $path ($code)"; else echo "FAIL $path (HTTP $code)"; fail=1; fi
 }
 
+check_redirect() {
+  path="$1"; expected="$2"
+  headers=$(curl -sS -I --max-time 30 "$BASE$path" | tr -d '\r') || headers=""
+  code=$(printf '%s\n' "$headers" | awk '/^HTTP\//{c=$2} END{print c}')
+  location=$(printf '%s\n' "$headers" | awk 'tolower($1)=="location:"{print $2; exit}')
+  if [ "$code" = "301" ] && [ "$location" = "$expected" ]; then
+    echo "ok   $path -> $location ($code)"
+  else
+    echo "FAIL $path (HTTP $code, Location $location; expected $expected)"
+    fail=1
+  fi
+}
+
 check /                              -
 check /cyberchef/                    cyberchef 'content-security-policy: .*tile\.openstreetmap\.org'
 check /cyberchef/leaflet/leaflet.js  cyberchef
 check /cyberchef/leaflet/leaflet.css cyberchef
-check /pdf/compress-pdf.html         bentopdf
+check_redirect /pdf/merge-pdf /pdf-concat
+check_redirect /pdf/compress-pdf /pdf-compressor
+check_redirect '/pdf/compress-pdf.html?source=smoke' '/pdf-compressor?source=smoke'
+check_redirect /pdf/linearize-pdf /pdf-linearize
+check_redirect /pdf/validate-signature-pdf /pdf-signature-checker
 check /omni/                         omnitools
 check /whisper/                      whisper 'cross-origin-embedder-policy: require-corp'
 check /whisper/models/ggml-tiny.bin  whisper
