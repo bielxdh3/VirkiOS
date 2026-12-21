@@ -38,7 +38,7 @@ const mimeExtensions: Record<string, string> = {
   'application/xml': '.xml',
   'application/yaml': '.yaml',
   'application/x-yaml': '.yaml',
-  'video/3g2': '.3g2',
+  'video/3gpp2': '.3g2',
   'video/3gpp': '.3gp',
   'video/mp4': '.mp4',
   'video/mpeg': '.mpg',
@@ -62,6 +62,26 @@ const mimeExtensions: Record<string, string> = {
   'text/yaml': '.yaml',
 };
 
+const textExtensions = new Set(['.csv', '.json', '.jsonl', '.md', '.markdown', '.txt', '.xml', '.yaml', '.yml']);
+
+function isTextMime(type: string) {
+  return type.startsWith('text/') || ['application/json', 'application/csv', 'application/x-ndjson', 'application/x-yaml', 'application/yaml', 'application/xml'].includes(type);
+}
+
+function isTextExtension(filter: string) {
+  return textExtensions.has(filter.toLowerCase());
+}
+
+function acceptsPastedText() {
+  if (!props.accept || props.accept.split(',').some(filter => filter.trim() === '*/*')) {
+    return true;
+  }
+  return props.accept.split(',').some((value) => {
+    const filter = value.trim().toLowerCase();
+    return isTextMime(filter) || isTextExtension(filter);
+  });
+}
+
 function accepts(file: File) {
   if (!props.accept) {
     return true;
@@ -82,8 +102,8 @@ function accepts(file: File) {
 
 function makeTextFile(text: string) {
   const filters = props.accept?.split(',').map((filter) => filter.trim().toLowerCase()) ?? [];
-  const extension = filters.find((filter) => filter.startsWith('.') && ['.csv', '.json', '.jsonl', '.md', '.markdown', '.txt', '.xml', '.yaml', '.yml'].includes(filter));
-  const acceptedMime = filters.find((filter) => filter.startsWith('text/') || ['application/json', 'application/xml', 'application/yaml', 'application/x-yaml'].includes(filter));
+  const extension = filters.find(isTextExtension);
+  const acceptedMime = filters.find(isTextMime);
   const type = acceptedMime && !acceptedMime.endsWith('/*')
     ? acceptedMime
     : Object.entries(mimeExtensions).find(([, ext]) => ext === extension)?.[0] ?? 'text/plain';
@@ -188,8 +208,8 @@ function onPaste(event: ClipboardEvent) {
   if (isEditableTarget(event.target) || !uploadZone.value) {
     return;
   }
-  const target = event.target instanceof Element ? event.target.closest('[data-file-upload-zone]') : null;
-  const zones = document.querySelectorAll('[data-file-upload-zone]');
+  const target = event.target instanceof Element ? event.target.closest('[data-clipboard-drop-zone]') : null;
+  const zones = document.querySelectorAll('[data-clipboard-drop-zone]');
   if (target ? target !== uploadZone.value : zones[0] !== uploadZone.value) {
     return;
   }
@@ -208,7 +228,7 @@ function onPaste(event: ClipboardEvent) {
     }
   }
   const text = data.getData('text/plain');
-  if (text) {
+  if (text && acceptsPastedText()) {
     files.push(makeTextFile(text));
   }
   if (!files.length) {
@@ -260,7 +280,7 @@ async function pasteFromClipboard() {
     else if (!files.length && !text && readFailed) {
       throw new Error('Clipboard read failed');
     }
-    if (text) {
+    if (text && acceptsPastedText()) {
       files.push(makeTextFile(text));
     }
     if (files.length) {
@@ -304,6 +324,7 @@ onUnmounted(() => window.removeEventListener('paste', onPaste));
     :aria-label="title || t('vkParts.fileUpload.title')"
     data-test="file-upload"
     data-file-upload-zone
+    data-clipboard-drop-zone
     :class="{
       'border-primary border-opacity-100': isOverDropZone,
     }"

@@ -17,6 +17,7 @@ const emit = defineEmits<{ (e: 'files', files: File[]): void }>();
 const { t } = useI18n();
 const { notice } = useToasts();
 const input = ref<HTMLInputElement>();
+const dropZone = ref<HTMLDivElement>();
 const over = ref(false);
 const added = ref('');
 const clipboardSupported = ref(false);
@@ -54,7 +55,7 @@ const mimeExtensions: Record<string, string> = {
   'text/markdown': '.md',
   'text/plain': '.txt',
   'text/xml': '.xml',
-  'video/3g2': '.3g2',
+  'video/3gpp2': '.3g2',
   'video/3gpp': '.3gp',
   'video/mp4': '.mp4',
   'video/mpeg': '.mpg',
@@ -71,8 +72,24 @@ function isTextMime(type: string) {
   return type.startsWith('text/') || ['application/json', 'application/csv', 'application/x-ndjson', 'application/x-yaml', 'application/yaml', 'application/xml'].includes(type);
 }
 
+const textExtensions = new Set(['.csv', '.json', '.jsonl', '.md', '.markdown', '.txt', '.xml', '.yaml', '.yml']);
+
 function isTextExtension(extension: string) {
-  return Object.entries(mimeExtensions).some(([type, value]) => isTextMime(type) && value === extension);
+  const normalized = extension.toLowerCase();
+  return textExtensions.has(normalized.startsWith('.') ? normalized : `.${normalized}`);
+}
+
+function acceptsPastedText() {
+  const accept = props.accept;
+  if (!accept) {
+    return true;
+  }
+  if (accept.magic?.length) {
+    return false;
+  }
+  const acceptsTextMime = accept.mime.length === 0 || accept.mime.some(isTextMime);
+  const acceptsTextExtension = accept.ext.length === 0 || accept.ext.some(isTextExtension);
+  return acceptsTextMime && acceptsTextExtension;
 }
 
 function makeTextFile(text: string) {
@@ -84,7 +101,7 @@ function makeTextFile(text: string) {
     : acceptedTextExtension
       ? Object.entries(mimeExtensions).find(([mime, extension]) => isTextMime(mime) && extension === acceptedTextExtension)?.[0] ?? 'text/plain'
       : 'text/plain';
-  const extension = extensions.find((value) => value === mimeExtensions[type]) ?? mimeExtensions[type] ?? acceptedTextExtension ?? '.txt';
+  const extension = extensions.find((value) => value === mimeExtensions[type]) ?? acceptedTextExtension ?? mimeExtensions[type] ?? '.txt';
   return new File([text], `pasted${extension}`, { type });
 }
 
@@ -164,7 +181,12 @@ function isEditableTarget(target: EventTarget | null) {
 }
 
 function onPaste(event: ClipboardEvent) {
-  if (isEditableTarget(event.target)) {
+  if (isEditableTarget(event.target) || !dropZone.value) {
+    return;
+  }
+  const target = event.target instanceof Element ? event.target.closest('[data-clipboard-drop-zone]') : null;
+  const zones = document.querySelectorAll('[data-clipboard-drop-zone]');
+  if (target ? target !== dropZone.value : zones[0] !== dropZone.value) {
     return;
   }
   const data = event.clipboardData;
@@ -182,7 +204,7 @@ function onPaste(event: ClipboardEvent) {
     }
   }
   const text = data.getData('text/plain');
-  if (text) {
+  if (text && acceptsPastedText()) {
     files.push(makeTextFile(text));
   }
   if (!files.length) {
@@ -234,7 +256,7 @@ async function pasteFromClipboard() {
     else if (!files.length && !text && readFailed) {
       throw new Error('Clipboard read failed');
     }
-    if (text) {
+    if (text && acceptsPastedText()) {
       files.push(makeTextFile(text));
     }
     if (files.length) {
@@ -275,12 +297,14 @@ onUnmounted(() => {
 <template>
   <div>
     <div
+      ref="dropZone"
       class="vk-drop"
       role="group"
       tabindex="0"
       :aria-label="t('vkParts.drop.zoneLabel')"
       :class="{ 'vk-drop-over': over, 'vk-drop-big': big }"
       data-vk-entrance
+      data-clipboard-drop-zone
       @click="input?.click()"
       @keydown="onZoneKeydown"
       @dragenter.prevent="over = true"
