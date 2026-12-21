@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 const outputDir = resolve(process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke');
 const shardCount = Number(process.argv[2] || 8);
+const currentRunId = process.env.GITHUB_RUN_ID;
+const currentRunAttempt = Number(process.env.GITHUB_RUN_ATTEMPT);
 const shardReports = [];
 const aggregationErrors = [];
 const artifactDirectories = existsSync(outputDir)
@@ -13,10 +15,23 @@ function shardReportPath(shardIndex) {
   const attempts = artifactDirectories.flatMap((entry) => {
     const match = /^virki-tools-smoke-\d+-(\d+)-shard-(\d+)$/.exec(entry.name);
     if (!match || Number(match[2]) !== shardIndex) return [];
+    if (currentRunId && !entry.name.startsWith(`virki-tools-smoke-${currentRunId}-`)) return [];
 
     const path = resolve(outputDir, entry.name, `shard-${shardIndex}`, 'tool-smoke.json');
     return existsSync(path) ? [{ attempt: Number(match[1]), path }] : [];
   });
+  if (currentRunId && Number.isInteger(currentRunAttempt) && currentRunAttempt > 0) {
+    const currentAttemptDirectory = artifactDirectories.find((entry) => {
+      const match = /^virki-tools-smoke-(\d+)-(\d+)-shard-(\d+)$/.exec(entry.name);
+      return match
+        && match[1] === currentRunId
+        && Number(match[2]) === currentRunAttempt
+        && Number(match[3]) === shardIndex;
+    });
+    if (currentAttemptDirectory) {
+      return resolve(outputDir, currentAttemptDirectory.name, `shard-${shardIndex}`, 'tool-smoke.json');
+    }
+  }
   attempts.sort((left, right) => right.attempt - left.attempt);
   return attempts[0]?.path ?? resolve(outputDir, `shard-${shardIndex}`, 'tool-smoke.json');
 }
@@ -49,6 +64,11 @@ for (const shardReport of shardReports) {
   for (const error of workerErrors) {
     aggregationErrors.push(`Smoke shard ${Number(shardReport.shardIndex) + 1} worker failed: ${String(error)}`);
   }
+}
+
+const shardJobResult = process.env.TOOL_SMOKE_SHARD_JOB_RESULT;
+if (shardJobResult && shardJobResult !== 'success') {
+  aggregationErrors.push(`Smoke shard matrix job finished with status ${shardJobResult}.`);
 }
 
 const baseUrl = shardReports[0]?.baseUrl || process.env.BASE_URL || '';

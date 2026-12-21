@@ -27,19 +27,35 @@ function writeShardArtifact(attempt, shardIndex, path, status) {
   }));
 }
 
+function writeShardAttemptLog(attempt, shardIndex) {
+  const artifactName = `virki-tools-smoke-987654321-${attempt}-shard-${shardIndex}`;
+  const shardDirectory = join(outputDirectory, artifactName, `shard-${shardIndex}`);
+  mkdirSync(shardDirectory, { recursive: true });
+  writeFileSync(join(shardDirectory, 'runner.log'), 'Playwright failed before writing tool-smoke.json.\n');
+}
+
 try {
   for (let shardIndex = 0; shardIndex < 7; shardIndex += 1) {
     writeShardArtifact(1, shardIndex, `/tool-${shardIndex}`, 'passed');
   }
-  writeShardArtifact(1, 7, '/stale-shard-7', 'failed');
-  writeShardArtifact(2, 7, '/tool-7', 'passed');
+  writeShardArtifact(1, 7, '/tool-7', 'passed');
+  for (let shardIndex = 0; shardIndex < 7; shardIndex += 1) {
+    writeShardArtifact(2, shardIndex, `/tool-${shardIndex}`, 'passed');
+  }
+  writeShardAttemptLog(2, 7);
 
   const result = spawnSync(process.execPath, [resolve('smoke/merge-tools-smoke-reports.mjs'), '8'], {
-    env: { ...process.env, TOOL_SMOKE_OUTPUT_DIR: outputDirectory },
+    env: {
+      ...process.env,
+      GITHUB_RUN_ID: '987654321',
+      GITHUB_RUN_ATTEMPT: '2',
+      TOOL_SMOKE_SHARD_JOB_RESULT: 'failure',
+      TOOL_SMOKE_OUTPUT_DIR: outputDirectory,
+    },
     encoding: 'utf8',
   });
   assert.equal(result.error, undefined);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.status, 1, result.stderr || result.stdout);
 
   const report = JSON.parse(readFileSync(join(outputDirectory, 'tool-smoke.json'), 'utf8'));
   assert.deepEqual({
@@ -49,16 +65,19 @@ try {
     shardReports: report.shardReports,
     aggregationErrors: report.aggregationErrors,
   }, {
-    tested: 8,
-    passing: 8,
-    failing: 0,
-    shardReports: 8,
-    aggregationErrors: [],
+    tested: 7,
+    passing: 7,
+    failing: 1,
+    shardReports: 7,
+    aggregationErrors: [
+      'Smoke shard 8/8 did not write a report.',
+      'Smoke shard matrix job finished with status failure.',
+    ],
   });
   assert.deepEqual(report.results.map(({ path }) => path).sort(), [
-    '/tool-0', '/tool-1', '/tool-2', '/tool-3', '/tool-4', '/tool-5', '/tool-6', '/tool-7',
+    '[aggregation]', '/tool-0', '/tool-1', '/tool-2', '/tool-3', '/tool-4', '/tool-5', '/tool-6',
   ]);
-  console.log('Merged seven successful attempt-1 shards and the successful attempt-2 shard.');
+  console.log('A shard with no report in the current attempt failed aggregation despite its prior report.');
 } finally {
   rmSync(outputDirectory, { recursive: true, force: true });
 }

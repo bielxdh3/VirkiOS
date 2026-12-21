@@ -245,6 +245,8 @@ jobs:
 
       - name: Merge all catalog shard reports
         if: env.SMOKE_TARGET == 'compose'
+        env:
+          TOOL_SMOKE_SHARD_JOB_RESULT: ${{ needs.tool-smoke-compose-shard.result }}
         run: node smoke/merge-tools-smoke-reports.mjs 8
 
       - name: Upload aggregate smoke report
