@@ -57,6 +57,7 @@ async function load({ coreURL, wasmURL, workerURL }) {
   }
   const resolvedCoreURL = embeddedBlobURL(coreURL, 'core');
   const wasm = embeddedWasm(wasmURL || coreURL.replace(/\.js$/i, '.wasm'));
+  const resolvedWasmURL = wasm.url;
   try {
     const resolvedWorkerURL = workerURL ? embeddedBlobURL(workerURL, 'worker') : resolvedCoreURL;
     if (typeof self.createFFmpegCore !== 'function') {
@@ -68,7 +69,7 @@ async function load({ coreURL, wasmURL, workerURL }) {
     const loaded = await self.createFFmpegCore({
       wasmBinary: wasm.bytes,
       mainScriptUrlOrBlob: `${resolvedCoreURL}#${btoa(JSON.stringify({
-        wasmURL: wasm.url,
+        wasmURL: resolvedWasmURL,
         workerURL: resolvedWorkerURL,
       }))}`,
     });
