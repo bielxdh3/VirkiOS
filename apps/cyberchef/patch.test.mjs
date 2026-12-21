@@ -79,6 +79,7 @@ test('CyberChef chrome sets its document title once instead of feeding the mutat
   const document = {
     documentElement: { lang: 'en' },
     querySelectorAll: () => [],
+    querySelector: () => null,
   };
   Object.defineProperty(document, 'title', {
     get: () => title,
@@ -113,10 +114,12 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   const chrome = readFileSync(new URL('./virki-chrome.js', import.meta.url), 'utf8');
   const makeTextNode = (value, parentElement) => ({ nodeValue: value, parentElement });
   const makeElement = (text = '', attributes = {}) => ({
+    textContent: text,
     textNodes: text ? [makeTextNode(text)] : [],
     attributes: { ...attributes },
     getAttribute(name) { return this.attributes[name] ?? null; },
     setAttribute(name, value) { this.attributes[name] = value; },
+    matches: () => false,
   });
 
   const operationsTitle = makeElement('Operations');
@@ -128,6 +131,12 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   const inputStatus = makeTextNode('Raw Bytes');
   const outputStatus = makeTextNode('Raw Bytes');
   const step = makeElement('Step');
+  const backLabel = makeElement('Voltar ao Virki', {
+    'data-vk-en': 'Back to Virki',
+    'data-vk-pt': 'Voltar ao Virki',
+  });
+  const backLink = makeElement();
+  backLink.querySelector = (selector) => selector === '[data-vk-en][data-vk-pt]' ? backLabel : null;
   const bakeText = makeElement('Bake!');
   const autoBake = makeElement('Auto Bake');
   const categories = makeElement('Favorites');
@@ -215,6 +224,8 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   const bodyClasses = new Set();
 
   const selectors = new Map([
+    ['[data-vk-en][data-vk-pt]', [backLabel]],
+    ['#vk-subapp-header .vk-subapp-back', [backLink]],
     ['#operations > .title', [operationsTitle]],
     ['#recipe > .title', [recipeTitle]],
     ['#input', [input]],
@@ -269,6 +280,7 @@ test('CyberChef Portuguese mode localizes workspace labels and accessible contro
   });
 
   assert.equal(document.documentElement.lang, 'pt-BR');
+  assert.equal(backLink.getAttribute('aria-label'), 'Voltar ao Virki');
   assert.equal(operationsTitle.textNodes[0].nodeValue, 'Operações');
   assert.equal(recipeTitle.textNodes[0].nodeValue, 'Receita');
   assert.equal(input.textNodes[0].nodeValue, 'Entrada');

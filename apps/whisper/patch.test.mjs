@@ -116,6 +116,18 @@ Quantized models:<br><br></div>
         textContent: 'Transcribe',
         matches: () => false,
       }];
+      const backLabel = {
+        getAttribute: (name) => ({ 'data-vk-en': 'Back to Virki', 'data-vk-pt': 'Voltar ao Virki' })[name] ?? null,
+        textContent: 'Voltar ao Virki',
+        matches: () => false,
+      };
+      localizedElements.push(backLabel);
+      const backLink = {
+        attributes: { 'aria-label': 'Voltar ao Virki' },
+        querySelector: (selector) => selector === '[data-vk-en][data-vk-pt]' ? backLabel : null,
+        getAttribute(name) { return this.attributes[name] ?? null; },
+        setAttribute(name, value) { this.attributes[name] = value; },
+      };
       const blocks = ['en', 'pt'].map((blockLocale) => ({
         locale: blockLocale,
         hidden: blockLocale !== 'en',
@@ -131,7 +143,11 @@ Quantized models:<br><br></div>
           if (selector === '#language option') return languageOptions;
           return [];
         },
-        querySelector: () => ({ textContent: 'Audio transcription' }),
+        querySelector(selector) {
+          if (selector === '#vk-subapp-header .vk-subapp-back') return backLink;
+          if (selector === '.vk-subapp-current-tool') return { textContent: 'Audio transcription' };
+          return null;
+        },
       };
       runInNewContext(chrome, {
         document: doc,
@@ -142,6 +158,8 @@ Quantized models:<br><br></div>
       assert.equal(doc.documentElement.lang, locale === 'pt' ? 'pt-BR' : 'en');
       assert.equal(doc.title, 'Audio transcription | Virki OS');
       assert.equal(localizedElements[0].textContent, translated);
+      assert.equal(backLink.getAttribute('aria-label'), locale === 'pt' ? 'Voltar ao Virki' : 'Back to Virki');
+      assert.equal(backLabel.textContent, locale === 'pt' ? 'Voltar ao Virki' : 'Back to Virki');
       assert.equal(blocks.find((block) => block.locale === locale).hidden, false);
       assert.equal(blocks.find((block) => block.locale !== locale).hidden, true);
       if (locale === 'pt') {
