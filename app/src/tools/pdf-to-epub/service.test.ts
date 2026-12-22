@@ -159,6 +159,17 @@ describe('convertPdfToEpub', () => {
     expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Page 3</h1>');
   });
 
+  it('does not count larger headings as evidence against a body-sized one', async () => {
+    pdf.sizes = { 'Page 1': 24, 'Page 2': 24 };
+    pdf.pages = [1, 2, 3].map((n) => [`Page ${n}`, `Body ${n}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const n of [1, 2, 3]) {
+      expect(await text(zip, `OEBPS/chapter${n}.xhtml`)).toContain(`<h1>Page ${n}</h1>`);
+    }
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 

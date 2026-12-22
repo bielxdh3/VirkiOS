@@ -104,12 +104,15 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     // shortcut: the outer 12% marks page furniture; widen only when a real PDF places it lower.
     return position <= 0.12 || position >= 0.88;
   };
+  // Set larger than its own page's body text, a margin line is a heading: neither removed nor counted as evidence.
+  const isCandidate = (line: PageTextLine, page: ExtractedPage) => isMarginLine(line, page)
+    && line.size <= Math.max(0, ...page.lines.filter((other) => !isMarginLine(other, page)).map((other) => other.size));
   const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
   const numberLines = new Map<number, { pageIndex: number; y: number }[]>();
   pages.forEach((page, pageIndex) => {
     for (const line of page.lines) {
-      if (isMarginLine(line, page)) {
+      if (isCandidate(line, page)) {
         const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
         if (text) {
           const seen = edgeLines.get(text) ?? [];
@@ -124,22 +127,20 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
       }
     }
   });
-  // Deleting real text is worse than keeping page furniture: it has to sit at the same height on three pages
-  // and be no larger than the page's body text, or it may be a heading the author wrote.
-  const isFurniture = (matches: { pageIndex: number; y: number }[], line: PageTextLine, page: ExtractedPage) => {
-    const bodySize = Math.max(0, ...page.lines.filter((other) => !isMarginLine(other, page)).map((other) => other.size));
+  // Deleting real text is worse than keeping page furniture: it has to sit at the same height on three pages.
+  const isFurniture = (matches: { pageIndex: number; y: number }[], line: PageTextLine) => {
     const sameHeight = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
-    return line.size <= bodySize && new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
+    return new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
   };
-  const isPageNumber = (text: string, line: PageTextLine, page: ExtractedPage, pageIndex: number) => {
+  const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
-    return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line, page);
+    return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line);
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
       const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (isMarginLine(line, page) && (isPageNumber(text, line, page, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line, page))) {
+      if (isCandidate(line, page) && (isPageNumber(text, line, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }
