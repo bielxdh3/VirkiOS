@@ -184,7 +184,12 @@ const groups = computed(() => {
   });
 });
 
-function subOf(tool: { path: string; category: string; rawCategory?: string }) {
+// A link fading out is still in the DOM: take it out of pointer, keyboard and screen-reader reach.
+function makeInert(el: Element) {
+  el.setAttribute('inert', '');
+}
+
+function subOf(tool:{ path: string; category: string; rawCategory?: string }) {
   return subLabel(classifyTool(tool).subcategory);
 }
 </script>
@@ -211,7 +216,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
       <span class="chip">Ctrl K</span>
     </div>
 
-    <TransitionGroup v-if="(categoryMode || query) && results.length" id="home-search-results" name="vk-list" tag="div" class="results" role="listbox">
+    <TransitionGroup v-if="(categoryMode || query) && results.length" id="home-search-results" name="vk-list" @before-leave="makeInert" tag="div" class="results" role="listbox">
       <router-link
         v-for="(r, i) in results"
         :key="r.key"
@@ -252,7 +257,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
 
     <template v-if="favoriteTools.length">
       <h2>{{ t('home.discovery.favoritesTitle') }}</h2>
-      <TransitionGroup name="vk-list" tag="div" class="favorites">
+      <TransitionGroup name="vk-list" @before-leave="makeInert" tag="div" class="favorites">
         <router-link v-for="tool in favoriteTools" :key="tool.path" :to="tool.path" class="card">
           <CategoryIcon :category="classifyTool(tool).category" :size="30" solid />
           <div class="card-text">
@@ -275,7 +280,7 @@ function subOf(tool: { path: string; category: string; rawCategory?: string }) {
         {{ t('home.discovery.clearRecent') }}
       </button>
     </div>
-    <TransitionGroup v-if="groups.length" name="vk-list" tag="div" class="groups" data-test="recent-tools">
+    <TransitionGroup v-if="groups.length" name="vk-list" @before-leave="makeInert" tag="div" class="groups" data-test="recent-tools">
       <section
         v-for="g in groups"
         :key="g.category.id"
