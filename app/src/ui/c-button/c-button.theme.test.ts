@@ -33,3 +33,30 @@ describe('light primary button contrast', () => {
     expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+// Paints an rgba() overlay (or 'transparent') over an opaque hex surface.
+function composite(overlay: string, surface: string) {
+  const [red = 0, green = 0, blue = 0, alpha = 0] = overlay.match(/[\d.]+/g)?.map(Number) ?? [];
+  const channels = [red, green, blue].map((channel, index) => {
+    const base = parseInt(surface.slice(1 + index * 2, 3 + index * 2), 16);
+    return Math.round(channel * alpha + base * (1 - alpha));
+  });
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
+describe('light text primary button contrast', () => {
+  const { textColor, backgroundColor, hover, pressed } = themes.light.text.primary;
+  const states = [
+    ['default', textColor, backgroundColor],
+    ['hover', hover.textColor, hover.backgroundColor],
+    ['pressed', pressed.textColor, pressed.backgroundColor],
+  ] as const;
+  // White (sidebar, cards) and the light --vk-surface, --vk-bg and --vk-surface-active tokens.
+  const surfaces = ['#FFFFFF', '#F8FAFC', '#F1F5F9', '#E8EDF4'];
+
+  test.each(states)('%s label meets WCAG AA on every light surface', (_state, foreground, overlay) => {
+    for (const surface of surfaces) {
+      expect(contrastRatio(foreground, composite(overlay, surface)), surface).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

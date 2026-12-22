@@ -83,7 +83,8 @@ function createTheme({ style }: { style: 'light' | 'dark' }) {
         pressedBackground: theme.default.colorPressed,
       }),
       primary: createState({
-        textColor: brand,
+        // Brand blue is too light for a label on light surfaces, above all under the blue overlays.
+        textColor: style === 'dark' ? brand : '#135696',
         backgroundColor: 'transparent',
         hoverBackground: style === 'dark' ? 'rgba(79, 168, 255, 0.16)' : 'rgba(31, 122, 219, 0.14)',
         pressedBackground: style === 'dark' ? 'rgba(79, 168, 255, 0.24)' : 'rgba(31, 122, 219, 0.22)',
