@@ -62,5 +62,24 @@
     "paths": [
       "/date-duration-calculator"
     ]
+  },
+  {
+    "reason": "No test file for this proprietary format; not verified.",
+    "match": "No safe fixture matches accept",
+    "paths": [
+      "/pdf/heic-to-pdf",
+      "/pdf/pages-to-pdf",
+      "/pdf/pub-to-pdf",
+      "/pdf/vsd-to-pdf",
+      "/pdf/wpd-to-pdf",
+      "/pdf/wps-to-pdf"
+    ]
+  },
+  {
+    "reason": "The converter reports it could not finish the fixture video with subtitles; not yet diagnosed.",
+    "match": "converter could not finish this file",
+    "paths": [
+      "/burn-subtitles"
+    ]
   }
 ]

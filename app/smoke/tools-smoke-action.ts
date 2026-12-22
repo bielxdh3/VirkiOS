@@ -1,6 +1,6 @@
 const actionPattern = /generate|create|convert|calculate|run|process|start|apply|save|write|encode|decode|encrypt|decrypt|connect|confirm|translate|format|compress|merge|split|search|lookup|check|\btest\b|\bplay\b|transcribe|rotate|resize|change|call api|add bars|pad|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
-const additionalCatalogOperationPattern = /loop|trim|extract|expand|fade|reverse|normalize|flip|spin|draw|refresh|roll dice|reroll|random|burn|embed|rename|mute|stabilize|watermark|render|remove background|remove duplicates?|deduplicate|obfuscate|repeat|chunk|insert|swap|truncate|ping|adjust|find|update|make(?: the)? chart|parse|download|add options?|baixar|ask the resolvers|send dns query|query dns|get geo location info/i;
-const nonActionPattern = /choose|select file|browse|upload file|pick file|remove file|remove upload|delete file|close|cancel|\bback\b|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
+const additionalCatalogOperationPattern = /loop|trim|extract|expand|fade|reverse|normalize|flip|spin|draw|refresh|roll dice|reroll|random|burn|embed|rename|mute|stabilize|watermark|render|remove background|remove duplicates?|deduplicate|obfuscate|repeat|chunk|insert|swap|truncate|ping|adjust|find|update|make(?: the)? chart|parse|download|add options?|baixar|export|ask the resolvers|send dns query|query dns|get geo location info/i;
+const nonActionPattern = /search tools|choose|select file|browse|upload file|pick file|remove file|remove upload|delete file|close|cancel|\bback\b|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
 
 export function isSmokeActionName(name: string): boolean {
   return (actionPattern.test(name) || additionalCatalogOperationPattern.test(name)) && !nonActionPattern.test(name);
@@ -17,6 +17,13 @@ type SmokeButton = {
 // vanished entry waits forever, so each read is short and a vanished button simply has no name.
 export const smokeButtonReadTimeoutMs = 1_000;
 
+// Actions sit near the top of a tool. Result tables can hold thousands of copy buttons, too many to read one by one.
+const maxButtonsRead = 100;
+
+async function buttonCount(buttons: { count(): Promise<number> }): Promise<number> {
+  return Math.min(await buttons.count(), maxButtonsRead);
+}
+
 async function smokeButtonAttribute(button: Partial<SmokeButton>, name: string): Promise<string | null> {
   return await button.getAttribute?.(name, { timeout: smokeButtonReadTimeoutMs }).catch(() => null) ?? null;
 }
@@ -28,7 +35,7 @@ export async function smokeButtonName(button: Partial<SmokeButton>): Promise<str
 }
 
 export async function firstSmokeConfirmationButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
-  for (let index = 0; index < await buttons.count(); index += 1) {
+  for (let index = 0, count = await buttonCount(buttons); index < count; index += 1) {
     const button = buttons.nth(index);
     const name = await smokeButtonName(button);
     if (/\bconfirm\b/i.test(name) && !nonActionPattern.test(name)) return button;
@@ -39,7 +46,7 @@ export async function firstSmokeConfirmationButton<T extends SmokeButton>(button
 export async function firstSmokeActionButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
   let firstPrimaryAction: T | undefined;
   let firstAdditionalAction: T | undefined;
-  for (let index = 0; index < await buttons.count(); index += 1) {
+  for (let index = 0, count = await buttonCount(buttons); index < count; index += 1) {
     const button = buttons.nth(index);
     const testHook = await smokeButtonAttribute(button, 'data-test');
     if (testHook === 'run') return button;
@@ -53,7 +60,7 @@ export async function firstSmokeActionButton<T extends SmokeButton>(buttons: { c
 }
 
 export async function firstSmokeDownloadButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
-  for (let index = 0; index < await buttons.count(); index += 1) {
+  for (let index = 0, count = await buttonCount(buttons); index < count; index += 1) {
     const button = buttons.nth(index);
     const name = await smokeButtonName(button);
     if (/download|baixar/i.test(name) && !nonActionPattern.test(name)) return button;

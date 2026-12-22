@@ -108,6 +108,16 @@ describe('tool smoke action detection', () => {
     expect(timeouts).toEqual([1_000, 1_000, 1_000]);
   });
 
+  it('ignores the site search and stops reading a huge button list', async () => {
+    let read = 0;
+    const button = (name: string) => ({ getAttribute: async () => null, innerText: async () => name });
+    const collection = { count: async () => 3_000, nth: (index: number) => { read += 1; return button(index ? 'Copy' : 'Search tools'); } };
+
+    await expect(firstSmokeActionButton(collection)).resolves.toBeUndefined();
+    expect(read).toBe(100);
+    expect(isSmokeActionName('Export PDF')).toBe(true);
+  });
+
   it('finds a visible confirmation action in page-level buttons', async () => {
     const buttons = [
       { getAttribute: async () => null, innerText: async () => 'Calculate' },
@@ -397,5 +407,16 @@ describe('tool smoke input samples', () => {
 
   it('uses valid dice notation instead of generic text', () => {
     expect(smokeInputValue('/dice-roller', 'Dice Roll Notations')).toBe('3d6');
+  });
+});
+
+describe('tool smoke format fixtures', () => {
+  it('feeds each PDF converter its own format and leaves proprietary ones unverified', () => {
+    for (const format of ['bmp', 'tiff', 'odg', 'odp', 'ods']) {
+      expect(smokeFileFixture('', `/pdf/${format}-to-pdf`, '/fixtures')).toBe(resolve('/fixtures', `sample.${format}`));
+    }
+    for (const format of ['heic', 'pages', 'pub', 'vsd', 'wpd', 'wps']) {
+      expect(smokeFileFixture('', `/pdf/${format}-to-pdf`, '/fixtures')).toBeUndefined();
+    }
   });
 });

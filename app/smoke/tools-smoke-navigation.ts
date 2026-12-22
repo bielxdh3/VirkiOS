@@ -15,11 +15,11 @@ export function isMainDocumentNavigationRequest(request: Request, mainFrame: Fra
 
 // A lazy tool sits in a Suspense with no fallback: the title shows while .tool-content is still empty.
 // Runs in the browser through page.waitForFunction, so it must not use anything outside its body.
-export function isSmokeToolContentReady(): boolean {
+export function isSmokeToolContentReady(isSubApp: boolean): boolean {
   const content = document.querySelector('.tool-content');
   return content
     ? content.querySelector('input, textarea, select, button, canvas, [contenteditable="true"]') !== null
-    : document.readyState === 'complete';
+    : isSubApp && document.readyState === 'complete';
 }
 
 // Most specific first: main also holds the site search. Sub-app pages have neither, and waiting for one stalls the route.

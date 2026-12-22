@@ -214,6 +214,10 @@ export function smokeFileFixture(accept: string, path: string, fixtureDir: strin
   const route = path.toLowerCase();
   const file = (name: string) => resolve(fixtureDir, name);
 
+  // Proprietary formats have no license-free test file, so these routes are reported as not verified.
+  if (/^\/pdf\/(?:heic|pages|pub|vsd|wpd|wps)-to-pdf$/.test(route)) return undefined;
+  const converted = /^\/pdf\/(bmp|tiff|odg|odp|ods)-to-pdf$/.exec(route)?.[1];
+  if (converted) return file(`sample.${converted}`);
   if (/^\/edit-image-metadata$/.test(route)) return file('sample.jpg');
   if (/^\/vips-converter$/.test(route)) return file('face.png');
   if (/^\/file-type$/.test(route)) return file('face.png');

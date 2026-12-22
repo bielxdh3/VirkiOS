@@ -18,13 +18,15 @@ describe('tool content readiness', () => {
     });
 
     page(0);
-    expect(isSmokeToolContentReady()).toBe(false);
+    expect(isSmokeToolContentReady(false).toBe(false);
     page(1);
-    expect(isSmokeToolContentReady()).toBe(true);
+    expect(isSmokeToolContentReady(false).toBe(true);
     page(undefined, 'interactive');
-    expect(isSmokeToolContentReady()).toBe(false);
+    expect(isSmokeToolContentReady(true)).toBe(false);
     page(undefined);
-    expect(isSmokeToolContentReady()).toBe(true);
+    expect(isSmokeToolContentReady(true)).toBe(true);
+    // A native route that has not mounted yet still shows only the site shell and its search button.
+    expect(isSmokeToolContentReady(false)).toBe(false);
     vi.unstubAllGlobals();
   });
 });

@@ -143,7 +143,23 @@ async function writeZip(name, entries, storedFirst = false) {
   writeFileSync(resolve(fixtureDir, name), bytes);
 }
 
+const odfRoot = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.2"';
+
+function writeOpenDocument(name, type, body) {
+  const mimetype = `application/vnd.oasis.opendocument.${type}`;
+  return writeZip(name, [
+    ['mimetype', mimetype],
+    ['META-INF/manifest.xml', `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mimetype}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>`],
+    ['content.xml', `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${odfRoot}><office:body>${body}</office:body></office:document-content>`],
+  ], true);
+}
+
+const odfPage = '<draw:page draw:name="page1"><draw:frame svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="3cm"><draw:text-box><text:p>Virki smoke fixture</text:p></draw:text-box></draw:frame></draw:page>';
+
 await Promise.all([
+  writeOpenDocument('sample.odg', 'graphics', `<office:drawing>${odfPage}</office:drawing>`),
+  writeOpenDocument('sample.odp', 'presentation', `<office:presentation>${odfPage}</office:presentation>`),
+  writeOpenDocument('sample.ods', 'spreadsheet', '<office:spreadsheet><table:table table:name="Smoke"><table:table-row><table:table-cell office:value-type="string"><text:p>Virki smoke fixture</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet>'),
   writeZip('sample.epub', [
     ['mimetype', 'application/epub+zip'],
     ['META-INF/container.xml', '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'],
@@ -202,6 +218,13 @@ const imageFormats = spawnSync(ffmpeg, [
   '-hide_banner', '-loglevel', 'error', '-i', resolve(fixtureDir, 'face.png'), '-frames:v', '1', '-y', resolve(fixtureDir, 'sample.jpg'),
 ], { encoding: 'utf8' });
 if (imageFormats.error || imageFormats.status !== 0) throw new Error(`Could not create the synthetic JPEG fixture with ${ffmpeg}: ${imageFormats.stderr || imageFormats.error}`);
+
+for (const name of ['sample.bmp', 'sample.tiff']) {
+  const image = spawnSync(ffmpeg, [
+    '-hide_banner', '-loglevel', 'error', '-i', resolve(fixtureDir, 'face.png'), '-frames:v', '1', '-pix_fmt', 'rgb24', '-y', resolve(fixtureDir, name),
+  ], { encoding: 'utf8' });
+  if (image.error || image.status !== 0) throw new Error(`Could not create the synthetic ${name} fixture with ${ffmpeg}: ${image.stderr || image.error}`);
+}
 
 const gif = spawnSync(ffmpeg, [
   '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=64x64:d=2:r=4', '-vf', 'format=rgb8', '-loop', '0', '-y', resolve(fixtureDir, 'sample.gif'),
