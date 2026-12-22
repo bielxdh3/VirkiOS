@@ -15,6 +15,7 @@ import {
   hasSmokePageLabel,
   isExpectedSmokeRouteRedirect,
   isMainDocumentNavigationRequest,
+  isSmokeToolContentReady,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
@@ -479,6 +480,8 @@ async function exerciseUnicodeFormatter(root: ReturnType<Page['locator']>, route
 }
 
 async function exerciseTool(page: Page, route: CatalogRoute): Promise<FunctionalResult> {
+  // A tool that never mounts is still judged by the checks below.
+  await page.waitForFunction(isSmokeToolContentReady, undefined, { timeout: smokeToolLabelTimeoutMs }).catch(() => undefined);
   const root = page.locator('.tool-content, main').first();
   if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
   const scopedFileInputs = root.locator('input[type="file"]');

@@ -13,6 +13,13 @@ export function isMainDocumentNavigationRequest(request: Request, mainFrame: Fra
   }
 }
 
+// A lazy tool sits in a Suspense with no fallback: the title shows while .tool-content is still empty.
+// Runs in the browser through page.waitForFunction, so it must not use anything outside its body.
+export function isSmokeToolContentReady(): boolean {
+  const content = document.querySelector('.tool-content');
+  return content ? content.childElementCount > 0 : document.readyState === 'complete';
+}
+
 export function hasSmokePageLabel(title: string, headings: readonly string[]): boolean {
   return Boolean(title.trim() || headings.some((heading) => heading.trim()));
 }

@@ -3,10 +3,30 @@ import type { Frame, Request } from '@playwright/test';
 import {
   isMainDocumentNavigationRequest,
   isExpectedSmokeRouteRedirect,
+  isSmokeToolContentReady,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
 } from './tools-smoke-navigation';
+
+describe('tool content readiness', () => {
+  it('waits for a lazy tool to mount before its controls are counted', () => {
+    const page = (childElementCount: number | undefined, readyState = 'complete') => vi.stubGlobal('document', {
+      readyState,
+      querySelector: () => childElementCount === undefined ? null : { childElementCount },
+    });
+
+    page(0);
+    expect(isSmokeToolContentReady()).toBe(false);
+    page(1);
+    expect(isSmokeToolContentReady()).toBe(true);
+    page(undefined, 'interactive');
+    expect(isSmokeToolContentReady()).toBe(false);
+    page(undefined);
+    expect(isSmokeToolContentReady()).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});
 
 describe('main document navigation tracking', () => {
   it('keeps the document and label waits within the route budget', () => {
