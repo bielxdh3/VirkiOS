@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactSmokeProgressError, markdownReport, smokeFunctionalProblem } from './tools-smoke-report';
+import { compactSmokeProgressError, markdownReport, smokeFunctionalProblem, knownSmokeFailure } from './tools-smoke-report';
 
 describe('tool smoke Markdown report', () => {
   it('keeps per-route failure details compact and on one runner log line', () => {
@@ -74,5 +74,18 @@ describe('tool smoke functional skip handling', () => {
     expect(missingFileFixture)
       .toBe('Functional file check was skipped: No safe fixture matched the file input.');
     expect(invalidText).toBe('Functional text check: No output.');
+  });
+});
+
+describe('knownSmokeFailure', () => {
+  const groups = [{ reason: 'no camera', match: 'device not found', paths: ['/camera'] }];
+  const failed = (path: string, error: string) => ({
+    path, error, url: path, kind: 'route', status: 'failed' as const, functional: { kind: 'route', status: 'failed' as const },
+  });
+
+  it('excuses only the listed route failing the listed way', () => {
+    expect(knownSmokeFailure(failed('/camera', 'Requested device not found'), groups)).toBe('no camera');
+    expect(knownSmokeFailure(failed('/camera', 'something else broke'), groups)).toBeUndefined();
+    expect(knownSmokeFailure(failed('/other', 'Requested device not found'), groups)).toBeUndefined();
   });
 });

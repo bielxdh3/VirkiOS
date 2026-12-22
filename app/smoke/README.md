@@ -1,5 +1,7 @@
 # Tool smoke fixtures
 
+`known-failures.json` lists routes that fail on the Compose stack, with the reason. They stay in the report as `failed (known)` but do not fail CI. Any other failure does. Remove a route from the list once it passes.
+
 `create-fixtures.mjs` generates small synthetic text, image, audio, video, PDF, archive, and office-document fixtures for the all-tools browser smoke run. The files contain no user data or third-party media and are generated inside the throwaway test container.
 
 The MP3, WAV, JPEG, GIF, and MP4 fixtures are encoded by `ffmpeg` inside the throwaway Playwright test container. Reports and generated files are written under `test-results/tools-smoke/`, which is ignored by Git.

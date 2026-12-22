@@ -127,10 +127,11 @@ const markdown = [
   `- Passing: ${report.passing}`,
   `- Failing: ${report.failing}`,
   `- Functional checks skipped: ${report.functionalSkipped}`,
+  `- Known failures (app/smoke/known-failures.json): ${results.filter((result) => result.known).length}`,
   '',
   '| Tool | Kind | Status | Error | Screenshot |',
   '| --- | --- | --- | --- | --- |',
-  ...results.map((result) => `| ${cell(result.path)} | ${cell(result.kind)} | ${cell(result.status)} | ${cell(result.error)} | ${cell(result.screenshot)} |`),
+  ...results.map((result) => `| ${cell(result.path)} | ${cell(result.kind)} | ${cell(result.known ? 'failed (known)' : result.status)} | ${cell(result.error)} | ${cell(result.screenshot)} |`),
   '',
   '## Failures',
   '',
@@ -145,4 +146,4 @@ writeFileSync(resolve(outputDir, 'tool-smoke.json'), `${JSON.stringify(report, n
 writeFileSync(resolve(outputDir, 'tool-smoke.md'), markdown);
 
 console.log(`Aggregated ${shardReports.length}/${shardCount} smoke shard reports: ${report.tested}/${catalogTotal} routes, ${report.passing} passing, ${report.failing} failing.`);
-if (report.failing > 0 || shardReports.length !== shardCount || report.tested !== catalogTotal) process.exitCode = 1;
+if (results.some((result) => result.status === 'failed' && !result.known) || shardReports.length !== shardCount || report.tested !== catalogTotal) process.exitCode = 1;

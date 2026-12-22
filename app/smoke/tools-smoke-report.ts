@@ -14,8 +14,17 @@ export type SmokeToolResult = {
   error?: string;
   screenshot?: string;
   subApp?: string;
+  known?: string;
   functional: SmokeFunctionalResult;
 };
+
+export type SmokeKnownFailureGroup = { reason: string; match: string; paths: string[] };
+
+/** A listed route is excused only while it fails the listed way; it is still reported as failed. */
+export function knownSmokeFailure(result: SmokeToolResult, groups: readonly SmokeKnownFailureGroup[]): string | undefined {
+  if (result.status !== 'failed') return undefined;
+  return groups.find((group) => group.paths.includes(result.path) && result.error?.includes(group.match))?.reason;
+}
 
 export function smokeFunctionalProblem(result: SmokeFunctionalResult): string | undefined {
   if (result.status === 'failed') {
@@ -72,7 +81,7 @@ export function markdownReport(
   );
   for (const result of results) {
     lines.push(
-      `| ${codeCell(result.path)} | ${tableCell(result.kind)} | ${tableCell(result.status)} | ${tableCell(result.error)} | ${codeCell(result.screenshot)} |`,
+      `| ${codeCell(result.path)} | ${tableCell(result.kind)} | ${tableCell(result.known ? 'failed (known)' : result.status)} | ${tableCell(result.error)} | ${codeCell(result.screenshot)} |`,
     );
   }
   lines.push('');

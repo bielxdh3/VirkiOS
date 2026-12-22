@@ -4,11 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import {
   compactSmokeProgressError,
+  knownSmokeFailure,
   markdownReport,
   smokeFunctionalProblem,
   type SmokeFunctionalResult as FunctionalResult,
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
+import knownFailures from './known-failures.json';
 import {
   hasSmokePageLabel,
   isExpectedSmokeRouteRedirect,
@@ -922,6 +924,8 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
                 functional: { kind: 'route', status: 'failed', error: message },
               };
             }
+            // The list was recorded on the Compose stack, so it never excuses a production failure.
+            if (process.env.SMOKE_TARGET !== 'production') result.known = knownSmokeFailure(result, knownFailures);
             results.push(result);
             const passing = results.filter((item) => item.status === 'passed').length;
             const failing = results.filter((item) => item.status === 'failed').length;
@@ -1006,6 +1010,6 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
   await testInfo.attach('tool-smoke.md', { path: markdownPath, contentType: 'text/markdown' });
 
   expect(workerErrors, 'Every smoke worker should finish and close its browser context').toEqual([]);
-  const failures = results.filter((result) => result.status === 'failed');
+  const failures = results.filter((result) => result.status === 'failed' && !result.known);
   expect(failures.map(({ path, error }) => `${path}: ${error}`), 'Every visible catalog tool should pass its route and functional smoke checks').toEqual([]);
 });
