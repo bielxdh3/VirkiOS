@@ -124,17 +124,25 @@ jobs:
         run: |
           set -euo pipefail
           before_root="$RUNNER_TEMP/virki-motion-before"
+          after_root="$RUNNER_TEMP/virki-motion-after"
           before_dist="$RUNNER_TEMP/virki-motion-before-dist"
-          mkdir -p "$before_root"
+          after_dist="$RUNNER_TEMP/virki-motion-after-dist"
 
           if [[ ! "$MOTION_BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Provide a full baseline_sha when dispatching CI manually."
             exit 1
           fi
-          git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$MOTION_BEFORE_SHA"
-          git -C "$GITHUB_WORKSPACE" archive "$MOTION_BEFORE_SHA" app | tar -x -C "$before_root"
-          ln -s "$GITHUB_WORKSPACE/app/node_modules" "$before_root/app/node_modules"
-          cmp pnpm-lock.yaml "$before_root/app/pnpm-lock.yaml"
+          # Each side is built from its own exported tree: on pull_request the workspace is the
+          # synthetic merge commit, which is not what the "after" SHA names.
+          export_tree() {
+            mkdir -p "$2"
+            git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$1"
+            git -C "$GITHUB_WORKSPACE" archive "$1" app | tar -x -C "$2"
+            ln -s "$GITHUB_WORKSPACE/app/node_modules" "$2/app/node_modules"
+            cmp pnpm-lock.yaml "$2/app/pnpm-lock.yaml"
+          }
+          export_tree "$MOTION_BEFORE_SHA" "$before_root"
+          export_tree "$MOTION_AFTER_SHA" "$after_root"
 
           mkdir -p "$MOTION_EVIDENCE_DIR"
           printf '{"base_sha":"%s","head_sha":"%s","checkout_sha":"%s"}\n' \
@@ -145,6 +153,10 @@ jobs:
             cd "$before_root/app"
             "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" build --outDir "$before_dist"
           )
+          (
+            cd "$after_root/app"
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" build --outDir "$after_dist"
+          )
           pnpm exec playwright install --with-deps chromium
 
           (
@@ -152,7 +164,10 @@ jobs:
             "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" preview --outDir "$before_dist" --host 127.0.0.1 --port 5051 --strictPort
           ) > "$RUNNER_TEMP/virki-motion-before-preview.log" 2>&1 &
           before_pid=$!
-          "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" preview --host 127.0.0.1 --port 5050 --strictPort > "$RUNNER_TEMP/virki-motion-after-preview.log" 2>&1 &
+          (
+            cd "$after_root/app"
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" preview --outDir "$after_dist" --host 127.0.0.1 --port 5050 --strictPort
+          ) > "$RUNNER_TEMP/virki-motion-after-preview.log" 2>&1 &
           after_pid=$!
           trap 'kill "$before_pid" "$after_pid" 2>/dev/null || true' EXIT
 
