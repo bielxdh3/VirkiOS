@@ -48,7 +48,14 @@ const stubs = {
   Progress: { props: ['percentage'], template: '<div data-test="bar">{{ percentage }}</div>' },
 };
 
-beforeEach(() => {
+async function useLocale(locale: 'pt' | 'en') {
+  const app = createApp({}).use(i18nPlugin);
+  await loadLocaleMessages(locale);
+  (app.config.globalProperties.$i18n as { locale: string }).locale = locale;
+}
+
+beforeEach(async () => {
+  await useLocale('pt');
   localStorage.clear();
   resetDownloadManifest();
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(manifest))));
@@ -163,13 +170,39 @@ describe('summarize', () => {
     expect(summarize(runtimeAssetManifest, [{ path: '/a' }])).toMatchObject({ fileWarning: true, fileTooLarge: false });
   });
 
-  it('formats sizes in pt-BR', () => {
-    expect(formatSize(7.5 * 1024 * 1024)).toBe('7,5 MB');
+  it('formats sizes in the language of the app', async () => {
+    expect(formatSize(7.5 * MB)).toBe('7,5 MB');
     expect(formatSize(512 * 1024)).toBe('512,0 KB');
+    await useLocale('en');
+    expect(formatSize(7.5 * MB)).toBe('7.5 MB');
+    expect(formatSize(512 * 1024)).toBe('512.0 KB');
+  });
+
+  it('does not call a file missing from the build a large model', async () => {
+    const missing = {
+      ...manifest,
+      tools: { ...manifest.tools, '/wasm': { ...manifest.tools['/wasm'], reason: { type: 'missingAsset' as const, asset: 'pandoc.wasm' } } },
+    };
+    expect(summarize(missing, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('Um arquivo que esta ferramenta usa (pandoc.wasm) não vai junto no download.');
+    await useLocale('en');
+    expect(summarize(missing, [{ path: '/wasm' }]).excludedReasons[0].reason)
+      .toBe('A file this tool needs (pandoc.wasm) is not part of the download.');
   });
 });
 
 describe('DownloadDialog', () => {
+  it('follows the app language, sizes included, even after it is already open', async () => {
+    const w = await mountDialog([{ path: '/a' }]);
+    expect(w.text()).toContain('Tamanho aprox.: 6,0 MB.');
+    await useLocale('en');
+    await flushPromises();
+    expect(w.text()).toContain('Approx. size: 6.0 MB.');
+    expect(w.get('[data-test=file-button]').text()).toBe('Download file');
+    expect(w.get('[data-test=close]').text()).toBe('Close');
+    expect(w.text()).not.toMatch(/Baixar arquivo|Tamanho|Fechar|navegador/);
+  });
+
   it('shows estimated sizes of both options', async () => {
     const w = await mountDialog([{ path: '/a' }, { path: '/b' }]);
     expect(w.get('[data-test=option-offline]').text()).toContain('aprox.');

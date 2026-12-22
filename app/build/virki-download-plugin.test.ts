@@ -446,7 +446,7 @@ describe('virkiDownloadManifest final output', () => {
 
       const manifest = JSON.parse(readFileSync(join(outputDir, 'virki-download.json'), 'utf8'));
       expect(manifest.tools['/pandoc-converter'].packable).toBe(false);
-      expect(manifest.tools['/pandoc-converter'].reason).toEqual({ type: 'runtimeAsset', asset: 'pandoc.wasm' });
+      expect(manifest.tools['/pandoc-converter'].reason).toEqual({ type: 'missingAsset', asset: 'pandoc.wasm' });
     }
     finally {
       rmSync(root, { recursive: true, force: true });

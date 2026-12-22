@@ -1,5 +1,5 @@
 import { appBaseUrl } from '@/utils/base-url';
-import { translate } from '@/plugins/i18n.plugin';
+import { getCurrentLocale, translate } from '@/plugins/i18n.plugin';
 import { STANDALONE_LOCALE } from './standalone';
 
 export interface DownloadManifest {
@@ -12,7 +12,7 @@ export interface DownloadManifest {
   sizes?: Record<string, number>;
 }
 
-export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
+export type DownloadReason = { type: 'runtimeAsset'; asset: string } | { type: 'missingAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
 
 export const MAX_FILE_BYTES = 160 * 1024 * 1024;
 
@@ -103,6 +103,9 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
     if (reason?.type === 'runtimeAsset') {
       return translate('virkiDownload.reasons.runtimeAsset', { asset: reason.asset });
     }
+    if (reason?.type === 'missingAsset') {
+      return translate('virkiDownload.reasons.missingAsset', { asset: reason.asset });
+    }
     if (reason?.type === 'internet') {
       return translate('virkiDownload.reasons.internet');
     }
@@ -128,10 +131,9 @@ export function summarize(manifest: DownloadManifest, tools: ToolRef[]): Downloa
   };
 }
 
-const sizeFormat = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** `7,5 MB`, `320,0 KB`. */
+/** `7,5 MB` in Portuguese, `7.5 MB` in English: the number follows the app's language. */
 export function formatSize(bytes: number): string {
+  const sizeFormat = new Intl.NumberFormat(getCurrentLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return bytes >= 1024 * 1024 ? `${sizeFormat.format(bytes / 1024 / 1024)} MB` : `${sizeFormat.format(bytes / 1024)} KB`;
 }
 
