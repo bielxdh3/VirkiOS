@@ -333,3 +333,41 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   }, { timeout: 3 * 60_000 });
   expect(externalRequests).toEqual([]);
 });
+
+for (const { language, locale, sizeLabel, missingReason, title } of [
+  { language: 'pt', locale: 'pt-BR', sizeLabel: /Tamanho aprox\.: \d+,\d [KM]B\./, missingReason: 'não vai junto no download', title: /^\s*Baixar / },
+  { language: 'en', locale: 'en-GB', sizeLabel: /Approx\. size: \d+\.\d [KM]B\./, missingReason: 'is not part of the download', title: /^\s*Download / },
+]) {
+  test(`download dialog follows the ${language} language`, async ({ browser, baseURL }, testInfo) => {
+    const context = await browser.newContext({ baseURL, locale, serviceWorkers: 'block' });
+    const page = await context.newPage();
+
+    async function capture(name: string) {
+      await page.goto('/pdf-to-epub');
+      await page.locator('[data-test="download-button"]').click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.locator('[data-test="option-offline"]')).toContainText(sizeLabel);
+      await expect(page.locator('[data-test="download-button"]')).toHaveText(title);
+      for (const [width, height] of [[1280, 800], [375, 812]]) {
+        await page.setViewportSize({ width, height });
+        // The dialog text must keep a readable column, on a phone too.
+        const textBox = await dialog.locator('[data-test="option-offline"] .option-text').boundingBox();
+        expect(textBox?.width).toBeGreaterThan(200);
+        await page.screenshot({ path: testInfo.outputPath(`${name}-${language}-${width}.png`), fullPage: true });
+      }
+      return dialog;
+    }
+
+    await capture('dialog');
+    // The real build decides which tools miss a file, so the reason is shown from an edited manifest.
+    await page.route('**/virki-download.json', async (route) => {
+      const response = await route.fetch();
+      const manifest = await response.json();
+      Object.assign(manifest.tools['/pdf-to-epub'], { packable: false, reason: { type: 'missingAsset', asset: 'pandoc.wasm' } });
+      await route.fulfill({ response, json: manifest });
+    });
+    const dialog = await capture('dialog-missing-asset');
+    await expect(dialog.locator('[data-test="file-reason"]')).toContainText(missingReason);
+    await context.close();
+  });
+}

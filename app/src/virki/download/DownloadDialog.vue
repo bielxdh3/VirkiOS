@@ -14,10 +14,10 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:show': [value: boolean] }>();
 
 const manifest = ref<DownloadManifest>();
-const loadError = ref('');
+const loadError = ref(false);
 const busy = ref<'file' | 'offline' | ''>('');
 const progress = ref({ done: 0, total: 1 });
-const message = ref('');
+const message = ref<'saved' | 'downloaded' | 'cancelled' | ''>('');
 const failure = ref('');
 let controller: AbortController | undefined;
 
@@ -33,11 +33,11 @@ watch(
     if (!open || manifest.value) {
       return;
     }
-    loadError.value = '';
+    loadError.value = false;
     try {
       manifest.value = await loadDownloadManifest();
     } catch {
-      loadError.value = 'Não foi possível carregar a lista de arquivos. Tente de novo.';
+      loadError.value = true;
     }
   },
   { immediate: true },
@@ -59,18 +59,18 @@ async function run(kind: 'file' | 'offline') {
     if (kind === 'offline') {
       await saveOffline(summary.value.native, onProgress, controller.signal);
       saved.value = [...new Set([...saved.value, ...summary.value.native])];
-      message.value = 'Disponível offline';
+      message.value = 'saved';
     }
     else {
       const paths = summary.value.packable;
       const blob = paths.length === 1 ? await packTool(paths[0], onProgress, controller.signal) : await packMany(paths, onProgress, controller.signal);
       saveBlob(blob, paths.length === 1 ? `${slugFor(paths[0], new Set())}.html` : props.zipName);
-      message.value = 'Arquivo baixado';
+      message.value = 'downloaded';
     }
   }
   catch (error) {
     if ((error as Error).name === 'AbortError') {
-      message.value = 'Cancelado';
+      message.value = 'cancelled';
     }
     else if (error instanceof FileSizeLimitError) {
       failure.value = t('virkiDownload.size.tooLarge');
@@ -99,45 +99,45 @@ function close() {
 <template>
   <n-modal :show="show" :mask-closable="!busy" @update:show="(v: boolean) => (v ? emit('update:show', true) : close())">
     <n-card :title="title" class="download-dialog" size="medium" :bordered="true" role="dialog" aria-modal="true">
-      <p v-if="loadError" class="error" data-test="load-error">{{ loadError }}</p>
-      <p v-else-if="!summary" class="muted">Carregando...</p>
+      <p v-if="loadError" class="error" data-test="load-error">{{ t('virkiDownload.dialog.loadError') }}</p>
+      <p v-else-if="!summary" class="muted">{{ t('virkiDownload.dialog.loading') }}</p>
       <template v-else>
         <section class="option" data-test="option-offline">
           <div class="option-text">
-            <div class="option-title">Usar offline neste navegador</div>
-            <div class="muted">Guarda no navegador e abre sem internet. Tamanho aprox.: {{ formatSize(summary.offlineBytes) }}.</div>
-            <div v-if="!offlineSupported" class="reason" data-test="offline-reason">Seu navegador não permite guardar offline aqui.</div>
+            <div class="option-title">{{ t('virkiDownload.dialog.offlineButton') }}</div>
+            <div class="muted">{{ t('virkiDownload.dialog.offlineDescription') }} {{ t('virkiDownload.dialog.approxSize', { size: formatSize(summary.offlineBytes) }) }}</div>
+            <div v-if="!offlineSupported" class="reason" data-test="offline-reason">{{ t('virkiDownload.dialog.offlineUnsupported') }}</div>
           </div>
-          <span v-if="allSaved" class="saved" data-test="saved">Disponível offline</span>
+          <span v-if="allSaved" class="saved" data-test="saved">{{ t('virkiDownload.dialog.saved') }}</span>
           <n-button v-else :disabled="!offlineSupported || !!busy || !summary.native.length" type="primary" data-test="offline-button" @click="run('offline')">
-            Usar offline neste navegador
+            {{ t('virkiDownload.dialog.offlineButton') }}
           </n-button>
         </section>
 
         <section class="option" data-test="option-file">
           <div class="option-text">
-            <div class="option-title">Baixar arquivo</div>
+            <div class="option-title">{{ t('virkiDownload.dialog.fileButton') }}</div>
             <div class="muted">
-              {{ summary.packable.length > 1 ? 'Um .zip com uma página por ferramenta.' : 'Um único .html que abre direto do disco.' }}
-              <template v-if="summary.packable.length">Tamanho aprox.: {{ formatSize(summary.fileBytes) }}.</template>
+              {{ t(summary.packable.length > 1 ? 'virkiDownload.dialog.zipDescription' : 'virkiDownload.dialog.htmlDescription') }}
+              <template v-if="summary.packable.length">{{ t('virkiDownload.dialog.approxSize', { size: formatSize(summary.fileBytes) }) }}</template>
               <template v-if="summary.packable.length > 1"> {{ t('virkiDownload.size.zipEstimate') }}</template>
             </div>
             <div v-for="item in summary.excludedReasons" :key="item.path" class="reason" data-test="file-reason">{{ item.path }}: {{ item.reason }}</div>
             <div v-if="summary.fileWarning" class="reason" data-test="file-size-warning">{{ t('virkiDownload.size.warning') }}</div>
             <div v-if="summary.fileTooLarge" class="error" data-test="file-too-large">{{ t('virkiDownload.size.tooLarge') }}</div>
           </div>
-          <n-button :disabled="summary.fileTooLarge || !!busy || !summary.packable.length" data-test="file-button" @click="run('file')">Baixar arquivo</n-button>
+          <n-button :disabled="summary.fileTooLarge || !!busy || !summary.packable.length" data-test="file-button" @click="run('file')">{{ t('virkiDownload.dialog.fileButton') }}</n-button>
         </section>
 
         <div v-if="busy" class="progress" data-test="progress">
           <n-progress type="line" :percentage="percentage" :show-indicator="true" />
-          <n-button size="small" data-test="cancel" @click="cancel">Cancelar</n-button>
+          <n-button size="small" data-test="cancel" @click="cancel">{{ t('virkiDownload.dialog.cancel') }}</n-button>
         </div>
-        <p v-if="message" class="muted" data-test="message">{{ message }}</p>
+        <p v-if="message" class="muted" data-test="message">{{ t(`virkiDownload.dialog.${message}`) }}</p>
         <p v-if="failure" class="error" role="alert" aria-live="assertive" data-test="failure">{{ failure }}</p>
       </template>
       <template #footer>
-        <n-button :disabled="!!busy" data-test="close" @click="close">Fechar</n-button>
+        <n-button :disabled="!!busy" data-test="close" @click="close">{{ t('virkiDownload.dialog.close') }}</n-button>
       </template>
     </n-card>
   </n-modal>
@@ -153,4 +153,6 @@ function close() {
 .saved { font-size: 13px; font-weight: 600; color: var(--vk-brand); white-space: nowrap; }
 .progress { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .progress :deep(.n-progress) { flex: 1; }
+/* A long button label would squeeze the text to a few letters per line on a phone: stack them instead. */
+@media (max-width: 520px) { .option { flex-direction: column; align-items: stretch; } }
 </style>

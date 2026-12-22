@@ -23,7 +23,7 @@ export interface ClosureResult {
   files: string[];
   bytes: number;
   packable: boolean;
-  reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
+  reason?: { type: 'runtimeAsset'; asset: string } | { type: 'missingAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' };
 }
 
 export interface ClosureOptions {
@@ -38,7 +38,7 @@ export interface ClosureOptions {
 export interface DownloadManifest {
   /** `entry` is the app's entry chunk: the standalone page imports it. */
   core: { files: string[]; bytes: number; entry: string };
-  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: { type: 'runtimeAsset'; asset: string } | { type: 'serverService' } | { type: 'internet' } }>;
+  tools: Record<string, { files: string[]; bytes: number; packable: boolean; reason?: ClosureResult['reason'] }>;
   /** Extra files per locale (core excluded): a standalone page ships these so its UI is not English. */
   locales: Record<string, { files: string[]; bytes: number }>;
   /** Bundle chunks are modules; JS assets emitted for `?url` imports must be embedded as runtime assets instead. */
@@ -408,7 +408,7 @@ export function virkiDownloadManifest(toolsDir = resolve(import.meta.dirname, '.
           bundle[file] = { type: 'asset', source };
           files.add(file);
         }
-        reason ??= missingRuntimeAsset ? { type: 'runtimeAsset', asset: missingRuntimeAsset } : undefined;
+        reason ??= missingRuntimeAsset ? { type: 'missingAsset', asset: missingRuntimeAsset } : undefined;
         packable &&= !missingRuntimeAsset;
         if (requiresInternet) {
           packable = false;

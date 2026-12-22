@@ -174,7 +174,7 @@ const linkTheme = useTheme();
         </Suspense>
       </div>
 
-      <DownloadButton :label="`Baixar ${toolTitle}`" :tools="downloadTools" :zip-name="`${slugify(toolTitle)}.zip`" />
+      <DownloadButton :label="t('virkiDownload.button.tool', { name: toolTitle })" :tools="downloadTools" :zip-name="`${slugify(toolTitle)}.zip`" />
 
       <div class="tool-footer">
         <VueMarkdown :source="toolFooter" />

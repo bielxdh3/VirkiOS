@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import ToolRow from './ToolRow.vue';
 import DownloadButton from './download/DownloadButton.vue';
 import { CATEGORIES, type CategoryId, classifyTool, slugify } from './taxonomy';
@@ -20,6 +21,7 @@ const nativeCount = computed(() => items.value.filter((tool) => !(tool as { exte
 const zipName = computed(() => `${[route.params.category, route.params.sub].filter(Boolean).join('-')}.zip`);
 const known = computed(() => CATEGORIES.some((c) => c.id === route.params.category));
 const title = computed(() => known.value ? categoryLabel(route.params.category as CategoryId) : '');
+const { t } = useI18n();
 </script>
 
 <template>
@@ -34,7 +36,7 @@ const title = computed(() => known.value ? categoryLabel(route.params.category a
     </router-link>
     <DownloadButton
       v-if="known && items.length"
-      :label="`Baixar ${title} (${nativeCount} ferramentas)`"
+      :label="t('virkiDownload.button.category', { name: title, count: nativeCount })"
       :tools="items"
       :zip-name="zipName"
     />

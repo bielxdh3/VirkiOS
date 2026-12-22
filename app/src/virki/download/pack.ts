@@ -214,6 +214,9 @@ function reasonText(reason: DownloadReason | undefined): string {
   if (reason?.type === 'runtimeAsset') {
     return `This tool uses a large model (${reason.asset}) that must be loaded separately.`;
   }
+  if (reason?.type === 'missingAsset') {
+    return `A file this tool needs (${reason.asset}) is not part of the download.`;
+  }
   return reason?.type === 'internet' ? 'This tool needs an internet connection.' : 'This tool needs a server service.';
 }
 

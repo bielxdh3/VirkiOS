@@ -2,6 +2,7 @@
 import IconDownload from '~icons/tabler/download';
 import DownloadDialog from './DownloadDialog.vue';
 import { offlinePaths } from './offline';
+import { translate as t } from '@/plugins/i18n.plugin';
 import type { ToolRef } from './summary';
 
 const props = defineProps<{
@@ -21,13 +22,13 @@ const allSaved = computed(() => native.value.length > 0 && native.value.every((t
 <template>
   <div class="download-footer">
     <button v-if="subAppOnly" type="button" class="download-button" disabled data-test="download-button">
-      <IconDownload /> Disponível quando tiver tela própria
+      <IconDownload /> {{ t('virkiDownload.button.subAppOnly') }}
     </button>
     <template v-else>
       <button type="button" class="download-button" data-test="download-button" @click="open = true">
         <IconDownload /> {{ label }}
       </button>
-      <span v-if="allSaved" class="offline-badge" data-test="offline-badge">Disponível offline</span>
+      <span v-if="allSaved" class="offline-badge" data-test="offline-badge">{{ t('virkiDownload.dialog.saved') }}</span>
       <DownloadDialog v-model:show="open" :title="label" :tools="tools" :zip-name="zipName" />
     </template>
   </div>
