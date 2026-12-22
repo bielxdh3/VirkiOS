@@ -1,4 +1,4 @@
-import type { Frame, Request } from '@playwright/test';
+import type { Frame, Page, Request } from '@playwright/test';
 import { OMNI_MIGRATED } from '../src/virki/omni/migrated';
 
 export const smokeToolNavigationWaitUntil = 'domcontentloaded' as const;
@@ -17,7 +17,17 @@ export function isMainDocumentNavigationRequest(request: Request, mainFrame: Fra
 // Runs in the browser through page.waitForFunction, so it must not use anything outside its body.
 export function isSmokeToolContentReady(): boolean {
   const content = document.querySelector('.tool-content');
-  return content ? content.childElementCount > 0 : document.readyState === 'complete';
+  return content
+    ? content.querySelector('input, textarea, select, button, canvas, [contenteditable="true"]') !== null
+    : document.readyState === 'complete';
+}
+
+export const smokeToolRootSelector = '.tool-content, main';
+
+// Sub-app pages have neither element, and waiting for one stalls the whole route.
+export async function smokeToolRoot(page: Pick<Page, 'locator'>) {
+  const root = page.locator(smokeToolRootSelector);
+  return await root.count() ? root.first() : page.locator('body');
 }
 
 export function hasSmokePageLabel(title: string, headings: readonly string[]): boolean {

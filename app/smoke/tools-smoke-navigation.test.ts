@@ -4,6 +4,7 @@ import {
   isMainDocumentNavigationRequest,
   isExpectedSmokeRouteRedirect,
   isSmokeToolContentReady,
+  smokeToolRoot,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
@@ -11,9 +12,9 @@ import {
 
 describe('tool content readiness', () => {
   it('waits for a lazy tool to mount before its controls are counted', () => {
-    const page = (childElementCount: number | undefined, readyState = 'complete') => vi.stubGlobal('document', {
+    const page = (controls: number | undefined, readyState = 'complete') => vi.stubGlobal('document', {
       readyState,
-      querySelector: () => childElementCount === undefined ? null : { childElementCount },
+      querySelector: () => controls === undefined ? null : { querySelector: () => controls ? {} : null },
     });
 
     page(0);
@@ -25,6 +26,17 @@ describe('tool content readiness', () => {
     page(undefined);
     expect(isSmokeToolContentReady()).toBe(true);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('tool root', () => {
+  it('falls back to the body on pages without a tool root', async () => {
+    const page = (matches: number) => ({
+      locator: (selector: string) => ({ count: async () => matches, first: () => `first ${selector}`, selector }),
+    }) as unknown as Parameters<typeof smokeToolRoot>[0];
+
+    await expect(smokeToolRoot(page(1))).resolves.toBe('first .tool-content, main');
+    await expect(smokeToolRoot(page(0))).resolves.toMatchObject({ selector: 'body' });
   });
 });
 

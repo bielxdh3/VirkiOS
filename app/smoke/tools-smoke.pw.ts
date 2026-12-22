@@ -16,6 +16,7 @@ import {
   isExpectedSmokeRouteRedirect,
   isMainDocumentNavigationRequest,
   isSmokeToolContentReady,
+  smokeToolRoot,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
@@ -298,7 +299,7 @@ function isCloudflareInsightsUrl(value: string): boolean {
 }
 
 async function outputSnapshot(page: Page, includeVisibleText = true, includeEditableValues = false): Promise<string> {
-  const snapshot = await page.locator('.tool-content, main').first().evaluate((root, { groupSelector, copyButtonSelector, includeEditableValues }) => {
+  const snapshot = await (await smokeToolRoot(page)).evaluate((root, { groupSelector, copyButtonSelector, includeEditableValues }) => {
     const visibleOutputText = root.cloneNode(true) as HTMLElement;
     visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
     const selectors = [
@@ -388,8 +389,7 @@ async function waitForOutputChange(
 ): Promise<boolean> {
   try {
     await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues }) => {
-      const root = document.querySelector('.tool-content, main');
-      if (!root) return false;
+      const root = document.querySelector('.tool-content, main') ?? document.body;
       const visibleOutputText = root.cloneNode(true) as HTMLElement;
       visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
       const selectors = [
@@ -483,7 +483,7 @@ async function exerciseUnicodeFormatter(root: ReturnType<Page['locator']>, route
 async function exerciseTool(page: Page, route: CatalogRoute): Promise<FunctionalResult> {
   // A tool that never mounts is still judged by the checks below.
   await page.waitForFunction(isSmokeToolContentReady, undefined, { timeout: smokeToolLabelTimeoutMs }).catch(() => undefined);
-  const root = page.locator('.tool-content, main').first();
+  const root = await smokeToolRoot(page);
   if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
   const scopedFileInputs = root.locator('input[type="file"]');
   const scopedFileCount = await scopedFileInputs.count();

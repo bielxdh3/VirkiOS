@@ -297,6 +297,8 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/sharepoint-decoder', 'Your input SharePoint Url')).toContain('contoso.sharepoint.com');
     expect(smokeInputValue('/trigo-viewer', 'Equation in term of x')).toBe('sin(x)');
     expect(smokeInputValue('/unicode-formatter', 'Text')).toBe('Virki Unicode 42');
+    expect(smokeInputValue('/snowflake-id-extractor', 'Snowflake ID')).toBe('1263785187301658678');
+    expect(smokeInputValue('/snowflake-id-extractor', 'Epoch')).toBe('1420070400000');
     expect(smokeInputValue('/levenshtein-calculator', 'First string', 'text', 0)).toBe('kitten');
     expect(smokeInputValue('/levenshtein-calculator', 'Second string', 'text', 1)).toBe('sitting');
     expect(smokeInputValue('/uuid-converter', 'UUID')).toBe('550e8400-e29b-41d4-a716-446655440000');
