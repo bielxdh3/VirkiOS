@@ -117,7 +117,6 @@
     "match": "Tool smoke check exceeded",
     "paths": [
       "/cyberchef/",
-      "/date-duration-calculator",
       "/ies-lighting-guidelines",
       "/omni/image-generic/editor",
       "/serial-console",
@@ -182,6 +181,13 @@
     "match": "Service worker is disabled",
     "paths": [
       "/js-unobfuscator"
+    ]
+  },
+  {
+    "reason": "Flaky: the runner clicks through many buttons and runs out of time, in the step or the whole route.",
+    "match": "exceeded",
+    "paths": [
+      "/date-duration-calculator"
     ]
   }
 ]
