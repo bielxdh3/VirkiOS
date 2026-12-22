@@ -59,7 +59,7 @@ syncRef(locale, useStorage('locale', locale));
           <BaseLayout>
             <component :is="layout">
               <RouterView v-slot="{ Component, route: viewRoute }">
-                <!-- Keyed, no <Transition>: the new page mounts with the route; its entrance is CSS only (tokens.css). -->
+                <!-- Keyed, with no transition wrapper: the new page mounts with the route; its entrance is CSS only (tokens.css). -->
                 <component :is="Component" :key="viewRoute.path" />
               </RouterView>
             </component>
