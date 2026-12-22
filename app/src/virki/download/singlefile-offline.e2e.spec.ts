@@ -319,8 +319,8 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
 });
 
 for (const { language, locale, sizeLabel, missingReason, title } of [
-  { language: 'pt', locale: 'pt-BR', sizeLabel: /Tamanho aprox\.: \d+,\d [KM]B\./, missingReason: 'não vai junto no download', title: /^Baixar / },
-  { language: 'en', locale: 'en-GB', sizeLabel: /Approx\. size: \d+\.\d [KM]B\./, missingReason: 'is not part of the download', title: /^Download / },
+  { language: 'pt', locale: 'pt-BR', sizeLabel: /Tamanho aprox\.: \d+,\d [KM]B\./, missingReason: 'não vai junto no download', title: /^\s*Baixar / },
+  { language: 'en', locale: 'en-GB', sizeLabel: /Approx\. size: \d+\.\d [KM]B\./, missingReason: 'is not part of the download', title: /^\s*Download / },
 ]) {
   test(`download dialog follows the ${language} language`, async ({ browser, baseURL }, testInfo) => {
     const context = await browser.newContext({ baseURL, locale, serviceWorkers: 'block' });
