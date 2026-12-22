@@ -153,4 +153,6 @@ function close() {
 .saved { font-size: 13px; font-weight: 600; color: var(--vk-brand); white-space: nowrap; }
 .progress { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .progress :deep(.n-progress) { flex: 1; }
+/* A long button label would squeeze the text to a few letters per line on a phone: stack them instead. */
+@media (max-width: 520px) { .option { flex-direction: column; align-items: stretch; } }
 </style>

@@ -318,9 +318,9 @@ test('single-file downloads work offline and the dialog fits desktop and mobile'
   expect(externalRequests).toEqual([]);
 });
 
-for (const { language, locale, sizeLabel, missingReason } of [
-  { language: 'pt', locale: 'pt-BR', sizeLabel: /Tamanho aprox\.: \d+,\d [KM]B\./, missingReason: 'não vai junto no download' },
-  { language: 'en', locale: 'en-GB', sizeLabel: /Approx\. size: \d+\.\d [KM]B\./, missingReason: 'is not part of the download' },
+for (const { language, locale, sizeLabel, missingReason, title } of [
+  { language: 'pt', locale: 'pt-BR', sizeLabel: /Tamanho aprox\.: \d+,\d [KM]B\./, missingReason: 'não vai junto no download', title: /^Baixar / },
+  { language: 'en', locale: 'en-GB', sizeLabel: /Approx\. size: \d+\.\d [KM]B\./, missingReason: 'is not part of the download', title: /^Download / },
 ]) {
   test(`download dialog follows the ${language} language`, async ({ browser, baseURL }, testInfo) => {
     const context = await browser.newContext({ baseURL, locale, serviceWorkers: 'block' });
@@ -331,8 +331,12 @@ for (const { language, locale, sizeLabel, missingReason } of [
       await page.locator('[data-test="download-button"]').click();
       const dialog = page.getByRole('dialog');
       await expect(dialog.locator('[data-test="option-offline"]')).toContainText(sizeLabel);
+      await expect(page.locator('[data-test="download-button"]')).toHaveText(title);
       for (const [width, height] of [[1280, 800], [375, 812]]) {
         await page.setViewportSize({ width, height });
+        // The dialog text must keep a readable column, on a phone too.
+        const textBox = await dialog.locator('[data-test="option-offline"] .option-text').boundingBox();
+        expect(textBox?.width).toBeGreaterThan(200);
         await page.screenshot({ path: testInfo.outputPath(`${name}-${language}-${width}.png`), fullPage: true });
       }
       return dialog;

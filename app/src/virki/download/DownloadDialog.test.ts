@@ -328,6 +328,16 @@ describe('DownloadDialog', () => {
 });
 
 describe('DownloadButton', () => {
+  it('writes its own texts in the app language', async () => {
+    await useLocale('en');
+    localStorage.setItem('virkiOffline', JSON.stringify(['/a']));
+    const saved = mount(DownloadButton, { props: { label: 'Download A', tools: [{ path: '/a' }], zipName: 'a.zip' }, global: { stubs } });
+    const subApp = mount(DownloadButton, { props: { label: 'Download Foo', tools: [{ path: '/foo', externalUrl: 'https://foo' }], zipName: 'foo.zip' }, global: { stubs } });
+    expect(saved.get('[data-test=offline-badge]').text()).toBe('Available offline');
+    expect(subApp.get('[data-test=download-button]').text()).toBe('Available once it has its own screen');
+    expect(translate('virkiDownload.button.tool', { name: 'PDF to EPUB' })).toBe('Download PDF to EPUB');
+  });
+
   it('is disabled with the sub-app text when every tool is external', () => {
     const w = mount(DownloadButton, { props: { label: 'Baixar Foo', tools: [{ path: '/foo', externalUrl: 'https://foo' }], zipName: 'foo.zip' }, global: { stubs } });
     const button = w.get('[data-test=download-button]');

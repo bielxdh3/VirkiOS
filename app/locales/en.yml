@@ -96,6 +96,10 @@ virkiDownload:
     runtimeAsset: "This tool uses a large model ({asset}) that must be loaded separately."
     internet: "This tool needs an internet connection."
     missingAsset: "A file this tool needs ({asset}) is not part of the download."
+  button:
+    tool: "Download {name}"
+    category: "Download {name} ({count} tools)"
+    subAppOnly: "Available once it has its own screen"
   dialog:
     loadError: "Could not load the file list. Try again."
     loading: "Loading..."

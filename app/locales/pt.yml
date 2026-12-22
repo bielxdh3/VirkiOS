@@ -14,6 +14,10 @@ virkiDownload:
     runtimeAsset: "Esta ferramenta usa um modelo grande ({asset}) que precisa ser carregado à parte."
     internet: "Esta ferramenta precisa de acesso \u00e0 internet."
     missingAsset: "Um arquivo que esta ferramenta usa ({asset}) não vai junto no download."
+  button:
+    tool: "Baixar {name}"
+    category: "Baixar {name} ({count} ferramentas)"
+    subAppOnly: "Disponível quando tiver tela própria"
   dialog:
     loadError: "Não foi possível carregar a lista de arquivos. Tente de novo."
     loading: "Carregando..."
