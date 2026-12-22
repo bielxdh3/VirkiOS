@@ -45,6 +45,7 @@ import {
   hasChangedPeerValue,
   hasSmokeFunctionalEvidence,
   hasSmokeOutput,
+  isSmokeBoldTransform,
   smokeIncludesEditableValues,
   serializeSmokeOutputSnapshot,
   smokeOutputControls,
@@ -461,8 +462,25 @@ async function visibleToolError(root: ReturnType<Page['locator']>): Promise<stri
   return messages.length ? [...new Set(messages)].join(' | ') : undefined;
 }
 
+// Filling the textarea changes the page by itself, so only a change made by a format button counts.
+async function exerciseUnicodeFormatter(root: ReturnType<Page['locator']>, route: CatalogRoute): Promise<FunctionalResult> {
+  try {
+    const textarea = root.locator('textarea:visible').first();
+    await textarea.fill(smokeInputValue(route.path, 'Text'));
+    const baseline = await textarea.inputValue();
+    await textarea.selectText();
+    await root.locator('button[title="Bold"]').click({ timeout: 3_000 });
+    return isSmokeBoldTransform(baseline, await textarea.inputValue())
+      ? { kind: 'text', status: 'passed' }
+      : { kind: 'text', status: 'failed', error: 'The Bold button did not transform the selected text.' };
+  } catch (error) {
+    return { kind: 'text', status: 'failed', error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 async function exerciseTool(page: Page, route: CatalogRoute): Promise<FunctionalResult> {
   const root = page.locator('.tool-content, main').first();
+  if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
   const scopedFileInputs = root.locator('input[type="file"]');
   const scopedFileCount = await scopedFileInputs.count();
   // Some dropzones mount their native file input outside the tool content wrapper.
@@ -815,8 +833,8 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
   if (navigations.filter((time) => time - startedAt <= smokeToolObservationWindowMs).length > 2) {
     problems.push(`Main document requested ${navigations.length} top-level navigations within ${smokeToolObservationWindowMs / 1_000} seconds.`);
   }
-  if (errors.length) problems.push(`Uncaught JavaScript errors: ${[...new Set(errors)].join(' | ')}`);
-  if (failedRequests.length) problems.push(`Failed same-origin requests: ${[...new Set(failedRequests)].join(' | ')}`);
+  problems.push(...[...new Set(errors)].map((error) => `Uncaught JavaScript errors: ${error}`));
+  problems.push(...[...new Set(failedRequests)].map((request) => `Failed same-origin requests: ${request}`));
 
   let screenshot: string | undefined;
   if (problems.length) {
@@ -835,6 +853,7 @@ async function inspectTool(page: Page, route: CatalogRoute, index: number, block
     kind: functional.kind,
     status: problems.length ? 'failed' : 'passed',
     error: problems.length ? problems.join(' ') : undefined,
+    problems: problems.length ? problems : undefined,
     screenshot,
     subApp: route.subApp,
     functional,

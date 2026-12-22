@@ -3,7 +3,12 @@ export const smokeOutputGroupSelector = '.c-input-text';
 export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i], button [class*="copy"], .input-wrapper button.c-button.circle:not([aria-label]):not([title])';
 
 export function smokeIncludesEditableValues(routePath: string): boolean {
-  return ['/paste-as-markdown', '/bip39-generator', '/markdown-editor', '/unicode-formatter'].includes(routePath);
+  return ['/paste-as-markdown', '/bip39-generator', '/markdown-editor'].includes(routePath);
+}
+
+/** True only when every ASCII letter and digit became its Unicode styled form. */
+export function isSmokeBoldTransform(source: string, result: string): boolean {
+  return !/[a-z0-9]/i.test(result) && result.normalize('NFKC') === source;
 }
 
 export function serializeSmokeOutputSnapshot(text: string, values: readonly string[], includeText = true): string {

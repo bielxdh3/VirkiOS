@@ -88,4 +88,13 @@ describe('knownSmokeFailure', () => {
     expect(knownSmokeFailure(failed('/camera', 'something else broke'), groups)).toBeUndefined();
     expect(knownSmokeFailure(failed('/other', 'Requested device not found'), groups)).toBeUndefined();
   });
+
+  it('does not excuse a listed route that also has an unlisted problem', () => {
+    const problems = ['Requested device not found', 'Uncaught JavaScript errors: boom'];
+    const mixed = { ...failed('/camera', problems.join(' ')), problems };
+
+    expect(knownSmokeFailure(mixed, groups)).toBeUndefined();
+    expect(knownSmokeFailure(mixed, [...groups, { reason: 'listed crash', match: 'boom', paths: ['/camera'] }]))
+      .toBe('no camera listed crash');
+  });
 });

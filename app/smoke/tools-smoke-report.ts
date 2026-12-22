@@ -12,6 +12,8 @@ export type SmokeToolResult = {
   kind: string;
   status: 'passed' | 'failed';
   error?: string;
+  /** The separate problems behind `error`, so each one is classified on its own. */
+  problems?: string[];
   screenshot?: string;
   subApp?: string;
   known?: string;
@@ -20,10 +22,13 @@ export type SmokeToolResult = {
 
 export type SmokeKnownFailureGroup = { reason: string; match: string; paths: string[] };
 
-/** A listed route is excused only while it fails the listed way; it is still reported as failed. */
+/** A listed route is excused only while every problem is a listed one; it is still reported as failed. */
 export function knownSmokeFailure(result: SmokeToolResult, groups: readonly SmokeKnownFailureGroup[]): string | undefined {
   if (result.status !== 'failed') return undefined;
-  return groups.find((group) => group.paths.includes(result.path) && result.error?.includes(group.match))?.reason;
+  const listed = groups.filter((group) => group.paths.includes(result.path));
+  const matches = (result.problems ?? [result.error ?? '']).map((problem) => listed.find((group) => problem.includes(group.match)));
+  if (!matches.length || matches.some((group) => !group)) return undefined;
+  return [...new Set(matches.map((group) => group!.reason))].join(' ');
 }
 
 export function smokeFunctionalProblem(result: SmokeFunctionalResult): string | undefined {

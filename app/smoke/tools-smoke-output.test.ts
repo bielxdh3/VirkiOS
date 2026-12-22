@@ -10,8 +10,18 @@ describe('tool smoke output detection', () => {
     expect(smokeOutput.smokeIncludesEditableValues('/paste-as-markdown')).toBe(true);
     expect(smokeOutput.smokeIncludesEditableValues('/bip39-generator')).toBe(true);
     expect(smokeOutput.smokeIncludesEditableValues('/markdown-editor')).toBe(true);
-    expect(smokeOutput.smokeIncludesEditableValues('/unicode-formatter')).toBe(true);
+    expect(smokeOutput.smokeIncludesEditableValues('/unicode-formatter')).toBe(false);
     expect(smokeOutput.smokeIncludesEditableValues('/ipv6-address-converter')).toBe(false);
+  });
+
+  it('accepts only the selection the Bold button really transformed', async () => {
+    const { isSmokeBoldTransform } = await import('./tools-smoke-output');
+    const { formatTextPart } = await import('../src/tools/unicode-formatter/unicode-formatter.service');
+    const sample = 'Virki Unicode 42';
+
+    expect(isSmokeBoldTransform(sample, formatTextPart(sample, 0, sample.length, 'sansBold', {}).text)).toBe(true);
+    expect(isSmokeBoldTransform(sample, sample)).toBe(false);
+    expect(isSmokeBoldTransform(sample, 'something else')).toBe(false);
   });
 
   it('serializes value-only snapshots consistently for calculator polls', async () => {
