@@ -18,6 +18,8 @@ export default defineConfig({
   outputDir: resolve(process.env.TOOL_SMOKE_OUTPUT_DIR || 'test-results/tools-smoke', 'playwright'),
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   use: {
+    // The default headless shell ignores --unsafely-treat-insecure-origin-as-secure; full Chromium honors it.
+    channel: 'chromium',
     baseURL,
     locale: 'en-US',
     serviceWorkers: 'block',

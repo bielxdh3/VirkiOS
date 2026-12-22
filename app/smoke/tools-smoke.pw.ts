@@ -250,6 +250,21 @@ async function discoverLiveCatalog(browser: Browser): Promise<CatalogRoute[]> {
   return [...routes.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
+// Without a secure context, Web Crypto, AudioWorklet and SharedArrayBuffer are missing and tools fail for the wrong reason.
+async function assertSecureContext(browser: Browser) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  try {
+    await configureSmokeContext(context, new Set());
+    const page = await context.newPage();
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    if (!(await page.evaluate(() => window.isSecureContext))) {
+      throw new Error(`The smoke browser does not treat ${sameOrigin} as a secure context.`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 async function discoverCatalog(browser: Browser): Promise<CatalogDiscovery> {
   try {
     return { routes: await discoverLiveCatalog(browser), source: 'live' };
@@ -865,6 +880,7 @@ test('discovers and smoke-tests every tool in the catalog', async ({ browser }, 
   let workerCount = 4;
 
   try {
+    await assertSecureContext(browser);
     const discovery = await discoverCatalog(browser);
     const allRoutes = discovery.routes;
     catalogSource = discovery.source;
