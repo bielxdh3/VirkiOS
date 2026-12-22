@@ -95,6 +95,7 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
 }
 
 function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
+  const isTopLine = (line: PageTextLine, page: ExtractedPage) => (line.y - page.minY) / (page.maxY - page.minY) >= 0.88;
   const isMarginLine = (line: PageTextLine, page: ExtractedPage) => {
     const height = page.maxY - page.minY;
     if (height <= 0) {
@@ -140,15 +141,19 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     const sameHeight = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
     return new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
   };
-  const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
+  const isPageNumber = (text: string, line: PageTextLine, page: ExtractedPage, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
-    return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line);
+    // At the top, a bare number in body type cannot be told from a title (2025, 2026, 2027), so it stays.
+    if (number === undefined || (isTopLine(line, page) && text === number && roundSize(line.size) >= bodySize)) {
+      return false;
+    }
+    return isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line);
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
       const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (isCandidate(line, page) && (isPageNumber(text, line, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line))) {
+      if (isCandidate(line, page) && (isPageNumber(text, line, page, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }

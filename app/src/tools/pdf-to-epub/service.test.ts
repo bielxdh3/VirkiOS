@@ -158,6 +158,31 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it('keeps consecutive year titles at the top set at the body size on three pages', async () => {
+    const years = ['2025', '2026', '2027'];
+    pdf.pages = years.map((year) => [year, `Body of ${year}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const [i, year] of years.entries()) {
+      expect(await text(zip, `OEBPS/chapter${i + 1}.xhtml`)).toContain(`<h1>${year}</h1>`);
+    }
+  });
+
+  it.each([
+    ['labelled', ['Page 1', 'Page 2', 'Page 3'], 12],
+    ['set smaller than the body text', ['1', '2', '3'], 8],
+  ])('removes top page numbers that are %s', async (_, numbers, size) => {
+    pdf.sizes = Object.fromEntries(numbers.map((number) => [number, size]));
+    pdf.pages = numbers.map((number, i) => [number, `Title ${i}`, `Body ${i}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const i of [0, 1, 2]) {
+      expect(await text(zip, `OEBPS/chapter${i + 1}.xhtml`)).toContain(`<h1>Title ${i}</h1>`);
+    }
+  });
+
   it.each([
     ['set larger than the body text', 24],
     ['at the body size', 12],
