@@ -28,6 +28,7 @@ ENV VITE_PLAUSIBLE_API_HOST=${VITE_PLAUSIBLE_API_HOST}
 ENV VITE_VERCEL_ENV=production
 # Precompress hashed assets once instead of compressing each response at runtime.
 RUN pnpm build \
+    && pnpm test:download-manifest \
     && find dist/assets -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.wasm' \) \
         -exec gzip -9 -n -k {} +
 

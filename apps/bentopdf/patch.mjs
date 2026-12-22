@@ -1,0 +1,189 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const [sourceRootArg = '/app', patchRootArg = path.dirname(fileURLToPath(import.meta.url))] = process.argv.slice(2);
+const sourceRoot = path.resolve(sourceRootArg);
+const patchRoot = path.resolve(patchRootArg);
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(sourceRoot, relativePath), 'utf8');
+}
+
+function write(relativePath, contents) {
+  fs.writeFileSync(path.join(sourceRoot, relativePath), contents);
+}
+
+function requireMarkers(file, contents, markers) {
+  for (const marker of markers) {
+    if (!contents.includes(marker)) throw new Error(`${file}: expected upstream marker not found: ${marker}`);
+  }
+}
+
+function replaceExactlyOnce(file, contents, from, to) {
+  const first = contents.indexOf(from);
+  if (first < 0 || contents.indexOf(from, first + from.length) >= 0) {
+    throw new Error(`${file}: expected source text exactly once: ${from}`);
+  }
+  return `${contents.slice(0, first)}${to}${contents.slice(first + from.length)}`;
+}
+
+function setJsonPath(file, object, keys, expected, replacement) {
+  let parent = object;
+  for (const key of keys.slice(0, -1)) {
+    parent = parent?.[key];
+  }
+  const leaf = keys.at(-1);
+  if (parent?.[leaf] !== expected) {
+    throw new Error(`${file}: expected ${keys.join('.')} to equal ${JSON.stringify(expected)}`);
+  }
+  parent[leaf] = replacement;
+}
+
+function replaceUiPhrase(node, phrase, replacement, file) {
+  let matches = 0;
+  const walk = (value) => {
+    if (!value || typeof value !== 'object') return;
+    for (const [key, child] of Object.entries(value)) {
+      if (typeof child === 'string' && key === phrase && child === phrase) {
+        value[key] = replacement;
+        matches += 1;
+      }
+      else if (child && typeof child === 'object') {
+        walk(child);
+      }
+    }
+  };
+  walk(node);
+  if (!matches) throw new Error(`${file}: expected untranslated UI phrase: ${phrase}`);
+}
+
+const navbarFile = 'src/partials/navbar.html';
+const navbar = read(navbarFile);
+requireMarkers(navbarFile, navbar, ['id="home-logo"', 'id="mobile-menu-button"', 'BentoPDF']);
+write(navbarFile, fs.readFileSync(path.join(patchRoot, 'virki-navbar.html'), 'utf8'));
+
+const footerFile = 'src/partials/footer.html';
+const footer = read(footerFile);
+requireMarkers(footerFile, footer, ['id="footer-brand"', 'footer.copyright', 'BentoPDF']);
+write(footerFile, fs.readFileSync(path.join(patchRoot, 'virki-footer.html'), 'utf8'));
+
+const compactFooterFile = 'src/partials/footer-compact.html';
+const compactFooter = read(compactFooterFile);
+requireMarkers(compactFooterFile, compactFooter, ['<footer', '<nav', 'aria-label="Site links"']);
+write(compactFooterFile, fs.readFileSync(path.join(patchRoot, 'virki-footer.html'), 'utf8'));
+
+const multiToolPageFile = 'src/pages/pdf-multi-tool.html';
+const multiToolPage = read(multiToolPageFile);
+const seoHeading = '<h1 class="sr-only">PDF Multi Tool Free Online - Edit & Organize PDFs</h1>';
+const localizedHeading = '<h1 class="sr-only" data-vk-en="PDF Multi Tool" data-vk-pt="Organizador de PDF">PDF Multi Tool</h1>';
+write(multiToolPageFile, replaceExactlyOnce(multiToolPageFile, multiToolPage, seoHeading, localizedHeading));
+
+const i18nFile = 'src/js/i18n/i18n.ts';
+const i18n = read(i18nFile);
+const languageAnchor = "export const getLanguageFromUrl = (): SupportedLanguage => {\n  const basePath = import.meta.env.BASE_URL.replace(/\\/$/, '');";
+const languageReplacement = `export const getLanguageFromUrl = (): SupportedLanguage => {
+  try {
+    const virkiLocale = window.localStorage.getItem('locale')?.toLowerCase();
+    if (virkiLocale?.startsWith('pt')) return 'pt';
+    if (virkiLocale?.startsWith('en')) return 'en';
+  } catch {
+    // Fall back to the browser language when storage is unavailable.
+  }
+  if (window.navigator.language?.toLowerCase().startsWith('pt')) return 'pt';
+  const basePath = import.meta.env.BASE_URL.replace(/\\/$/, '');`;
+write(i18nFile, replaceExactlyOnce(i18nFile, i18n, languageAnchor, languageReplacement));
+
+const i18nPagesFile = 'scripts/generate-i18n-pages.mjs';
+const i18nPages = read(i18nPagesFile);
+write(i18nPagesFile, replaceExactlyOnce(
+  i18nPagesFile,
+  i18nPages,
+  '    if (!href) return;',
+  "    if (!href || link.hasAttribute('data-vk-preserve-path')) return;",
+));
+
+const cssFile = 'src/css/styles.css';
+const css = read(cssFile);
+const cssMarker = '/* Virki sub-app chrome */';
+if (css.includes(cssMarker)) throw new Error(`${cssFile}: Virki chrome was already applied`);
+const baseUrl = process.env.BASE_URL || '/pdf/';
+const chromeCss = fs.readFileSync(path.join(patchRoot, 'virki-chrome.css'), 'utf8')
+  .replaceAll('__BASE_URL__', baseUrl);
+write(cssFile, `${css}\n${cssMarker}\n${chromeCss}\n`);
+
+const publicRoot = path.join(sourceRoot, 'public');
+fs.mkdirSync(path.join(publicRoot, 'fonts'), { recursive: true });
+for (const filename of [
+  'sora-latin-400-normal.woff2',
+  'sora-latin-500-normal.woff2',
+  'sora-latin-600-normal.woff2',
+  'sora-latin-700-normal.woff2',
+]) {
+  const fontPath = path.join(patchRoot, 'assets', filename);
+  if (!fs.existsSync(fontPath)) throw new Error(`missing bundled Sora font: ${fontPath}`);
+  fs.copyFileSync(fontPath, path.join(publicRoot, 'fonts', filename));
+}
+fs.copyFileSync(path.join(patchRoot, 'virki-chrome.js'), path.join(publicRoot, 'virki-chrome.js'));
+fs.copyFileSync(path.join(patchRoot, 'assets', 'SORA-OFL.txt'), path.join(publicRoot, 'fonts', 'SORA-OFL.txt'));
+
+const ptToolsFile = 'public/locales/pt/tools.json';
+const ptTools = JSON.parse(read(ptToolsFile));
+const toolOverrides = [
+  [['mergePdf', 'name'], 'Mesclar PDF', 'Juntar PDF'],
+  [['pdfMultiTool', 'name'], 'Multiferramenta PDF', 'Organizador de PDF'],
+  [['adjustColors', 'gamma'], 'Gamma', 'Gama'],
+  [['pdfToCbz', 'numberLabel'], '#', 'N.º'],
+  [['pdfToCbz', 'volumeLabel'], 'Vol.', 'Volume'],
+  [['ocrPdf', 'resolutionUltra'], 'Ultra (384 DPI)', 'Muito alta (384 DPI)'],
+  [['ocrPdf', 'statusPrefix'], 'Status: {{status}}', 'Situação: {{status}}'],
+  [['comparePdfs', 'original'], 'Original', 'Arquivo original'],
+  [['markdownToPdf', 'paneMarkdown'], 'Markdown', 'Arquivo Markdown'],
+  [['pdfWorkflow', 'ok'], 'OK', 'Certo'],
+];
+for (const [keys, expected, replacement] of toolOverrides) {
+  setJsonPath(ptToolsFile, ptTools, keys, expected, replacement);
+}
+write(ptToolsFile, `${JSON.stringify(ptTools, null, 2)}\n`);
+
+const ptCommonFile = 'public/locales/pt/common.json';
+const ptCommon = JSON.parse(read(ptCommonFile));
+for (const [keys, expected, replacement] of [
+  [['nav', 'docs'], 'Docs', 'Documentação'],
+  [['features', 'bentoPdf'], 'BentoPDF?', 'Gostou desta ferramenta?'],
+  [['alert', 'ok'], 'OK', 'Certo'],
+  [['footer', 'faqLink'], 'FAQ', 'Perguntas frequentes'],
+]) {
+  setJsonPath(ptCommonFile, ptCommon, keys, expected, replacement);
+}
+write(ptCommonFile, `${JSON.stringify(ptCommon, null, 2)}\n`);
+
+const ptUiFile = 'public/locales/pt/ui.json';
+const ptUi = JSON.parse(read(ptUiFile));
+for (const [phrase, replacement] of [
+  ['({{value}} KB)', '({{value}} kB)'],
+  ['/ {{total}}', 'de {{total}}'],
+  ['2x2 (4-up)', '2 × 2 (4 páginas por folha)'],
+  ['2x4 (8-up)', '2 × 4 (8 páginas por folha)'],
+  ['4x4 (16-up)', '4 × 4 (16 páginas por folha)'],
+  ['Horizontal', 'Paisagem'],
+  ['Info Dictionary', 'Dicionário de informações'],
+  ['Item 1', 'Elemento 1'],
+  ['N-Up', 'Páginas por folha'],
+  ['Normal', 'Padrão'],
+  ['OCR: {{status}}', 'Reconhecimento de texto (OCR): {{status}}'],
+  ['OK', 'Certo'],
+  ['Ultra (384 DPI)', 'Muito alta (384 DPI)'],
+  ['Vertical', 'Retrato'],
+  ['Word', 'Microsoft Word'],
+  ['Zoom(%)', 'Ampliação (%)'],
+  ['X: {{pdfX}}, Y: {{pdfY}} ', 'Coordenadas: X {{pdfX}}, Y {{pdfY}}'],
+  ['https://example.com', 'https://exemplo.com'],
+  ['{{value}}x', '{{value}}×'],
+  ['{{width}} x {{height}} {{unit}}', '{{width}} × {{height}} {{unit}}'],
+]) {
+  replaceUiPhrase(ptUi, phrase, replacement, ptUiFile);
+}
+write(ptUiFile, `${JSON.stringify(ptUi, null, 2)}\n`);
+
+console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with native Virki chrome and Sora.`);

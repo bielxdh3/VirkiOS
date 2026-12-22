@@ -14,6 +14,21 @@ interface FileLimits {
 
 type FileCheck = 'ok' | 'tipo' | 'grande';
 
+const videoMimeByExtension: Record<string, string> = {
+  '.3g2': 'video/3gpp2',
+  '.3gp': 'video/3gpp',
+  '.avi': 'video/x-msvideo',
+  '.m4v': 'video/x-m4v',
+  '.mkv': 'video/x-matroska',
+  '.mov': 'video/quicktime',
+  '.mp4': 'video/mp4',
+  '.mpeg': 'video/mpeg',
+  '.mpg': 'video/mpeg',
+  '.ogv': 'video/ogg',
+  '.webm': 'video/webm',
+  '.wmv': 'video/x-ms-wmv',
+};
+
 async function readHead(file: Blob, length: number): Promise<Uint8Array> {
   const part = file.slice(0, length);
   if (typeof part.arrayBuffer === 'function') {
@@ -47,9 +62,16 @@ async function checkFile(file: File, accept?: FileAccept, limits?: FileLimits): 
   if (!extOk) {
     return 'tipo';
   }
-  // A declared type that clearly contradicts the list is refused; an empty one (common for odd extensions) is not.
+  // A declared type that clearly contradicts the list is refused; an empty one uses extension validation where available.
   if (file.type && accept.mime.length > 0 && !mimeMatches(file.type, accept.mime)) {
     return 'tipo';
+  }
+  if (!file.type && accept.ext.length === 0 && accept.mime.length > 0 && accept.mime.every((mime) => mime.startsWith('video/'))) {
+    const extension = name.slice(name.lastIndexOf('.'));
+    const inferredMime = videoMimeByExtension[extension];
+    if (!inferredMime || !mimeMatches(inferredMime, accept.mime)) {
+      return 'tipo';
+    }
   }
   if (accept.magic && accept.magic.length > 0) {
     const longest = Math.max(...accept.magic.map((m) => m.length));

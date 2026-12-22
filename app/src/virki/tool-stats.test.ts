@@ -1,11 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fetchMostUsedToolPaths, reportToolOpen, type PrivacySignals } from './tool-stats';
+import { tools as catalogTools } from '@/tools';
 
-const visibleTools = [
-  { path: '/json-prettify', name: 'JSON prettify' },
-  { path: '/image-compress', name: 'Image compression' },
-  { path: '/uuid-generator', name: 'UUID generator' },
+const officePaths = [
+  '/pdf-concat',
+  '/pdf-compressor',
+  '/percentage-calculator',
+  '/pdf/pdf-to-markdown',
+  '/date-duration-calculator',
+  '/currency-converter',
+  '/lorem-ipsum-generator',
+  '/image-compress',
+  '/image-resizer',
+  '/passphrase-generator',
+  '/pdf/split-pdf',
+  '/pdf-to-epub',
+  '/pdf-extract',
+  '/audio-converter',
+  '/video-to-gif',
 ];
+const developerPaths = [
+  '/json-prettify',
+  '/uuid-generator',
+  '/hash-text',
+  '/base64-string-converter',
+  '/regex-tester',
+  '/jwt-decoder',
+];
+const visibleTools = [...officePaths, ...developerPaths].map(path => ({ path }));
 
 const response = (body: unknown, ok = true) => ({ ok, json: async () => body }) as Response;
 
@@ -18,7 +40,16 @@ describe('anonymous tool stats transport', () => {
       ],
     }));
 
-    await expect(fetchMostUsedToolPaths(visibleTools, fetcher, {})).resolves.toEqual(['/image-compress', '/json-prettify']);
+    await expect(fetchMostUsedToolPaths(visibleTools, fetcher, {})).resolves.toEqual([
+      '/image-compress',
+      '/json-prettify',
+      '/pdf-concat',
+      '/pdf-compressor',
+      '/percentage-calculator',
+      '/pdf/pdf-to-markdown',
+      '/date-duration-calculator',
+      '/currency-converter',
+    ]);
     expect(fetcher).toHaveBeenCalledWith('/api/v1/stats/top?limit=8', expect.objectContaining({
       method: 'GET',
       credentials: 'omit',
@@ -26,13 +57,90 @@ describe('anonymous tool stats transport', () => {
     }));
   });
 
-  it('uses the curated visible-tool fallback when the API is unavailable or empty', async () => {
+  it('uses eight everyday office tools when the stats response is empty', async () => {
+    const empty = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }));
+
+    await expect(fetchMostUsedToolPaths(visibleTools, empty, {})).resolves.toEqual([
+      '/pdf-concat',
+      '/pdf-compressor',
+      '/percentage-calculator',
+      '/pdf/pdf-to-markdown',
+      '/date-duration-calculator',
+      '/currency-converter',
+      '/lorem-ipsum-generator',
+      '/image-compress',
+    ]);
+  });
+
+  it('uses the office fallback when the stats endpoint returns 503', async () => {
+    const unavailable = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }, false));
+
+    await expect(fetchMostUsedToolPaths(visibleTools, unavailable, {})).resolves.toEqual([
+      '/pdf-concat',
+      '/pdf-compressor',
+      '/percentage-calculator',
+      '/pdf/pdf-to-markdown',
+      '/date-duration-calculator',
+      '/currency-converter',
+      '/lorem-ipsum-generator',
+      '/image-compress',
+    ]);
+  });
+
+  it('keeps real results first and fills a partial stats response without duplicates', async () => {
+    const partial = vi.fn<typeof fetch>().mockResolvedValue(response({
+      tools: [
+        { toolId: '/uuid-generator', opens: 20 },
+        { toolId: '/pdf-concat', opens: 10 },
+        { toolId: '/uuid-generator', opens: 5 },
+      ],
+    }));
+
+    await expect(fetchMostUsedToolPaths(visibleTools, partial, {})).resolves.toEqual([
+      '/uuid-generator',
+      '/pdf-concat',
+      '/pdf-compressor',
+      '/percentage-calculator',
+      '/pdf/pdf-to-markdown',
+      '/date-duration-calculator',
+      '/currency-converter',
+      '/lorem-ipsum-generator',
+    ]);
+  });
+
+  it('skips fallback paths missing from the catalog and fills from the next available office tools', async () => {
+    const empty = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }));
+    const catalogWithoutFirstFallback = visibleTools.filter(({ path }) => path !== '/pdf-concat');
+
+    await expect(fetchMostUsedToolPaths(catalogWithoutFirstFallback, empty, {})).resolves.toEqual([
+      '/pdf-compressor',
+      '/percentage-calculator',
+      '/pdf/pdf-to-markdown',
+      '/date-duration-calculator',
+      '/currency-converter',
+      '/lorem-ipsum-generator',
+      '/image-compress',
+      '/image-resizer',
+    ]);
+  });
+
+  it('resolves every curated fallback path from the real tool catalog', async () => {
+    const empty = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }));
+
+    await expect(fetchMostUsedToolPaths(catalogTools, empty, {}, officePaths.length)).resolves.toEqual(officePaths);
+  });
+
+  it('never includes developer utilities in the empty-stats fallback', async () => {
     const unavailable = vi.fn<typeof fetch>().mockRejectedValue(new Error('offline'));
     const empty = vi.fn<typeof fetch>().mockResolvedValue(response({ tools: [] }));
-    const expected = ['/json-prettify', '/uuid-generator'];
 
-    await expect(fetchMostUsedToolPaths(visibleTools, unavailable, {})).resolves.toEqual(expected);
-    await expect(fetchMostUsedToolPaths(visibleTools, empty, {})).resolves.toEqual(expected);
+    for (const fetcher of [unavailable, empty]) {
+      const paths = await fetchMostUsedToolPaths(visibleTools, fetcher, {});
+      expect(paths).toHaveLength(8);
+      expect(paths.some(path => developerPaths.includes(path))).toBe(false);
+    }
+
+    await expect(fetchMostUsedToolPaths(developerPaths.map(path => ({ path })), empty, {})).resolves.toEqual([]);
   });
 
   it('posts only the tool id and omits cookies and referrer data', async () => {
