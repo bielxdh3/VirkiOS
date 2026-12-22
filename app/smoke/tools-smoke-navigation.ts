@@ -22,12 +22,13 @@ export function isSmokeToolContentReady(): boolean {
     : document.readyState === 'complete';
 }
 
-export const smokeToolRootSelector = '.tool-content, main';
-
-// Sub-app pages have neither element, and waiting for one stalls the whole route.
+// Most specific first: main also holds the site search. Sub-app pages have neither, and waiting for one stalls the route.
 export async function smokeToolRoot(page: Pick<Page, 'locator'>) {
-  const root = page.locator(smokeToolRootSelector);
-  return await root.count() ? root.first() : page.locator('body');
+  for (const selector of ['.tool-content', 'main']) {
+    const root = page.locator(selector);
+    if (await root.count()) return root.first();
+  }
+  return page.locator('body');
 }
 
 export function hasSmokePageLabel(title: string, headings: readonly string[]): boolean {

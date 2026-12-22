@@ -371,7 +371,7 @@ async function firstActionButton(root: ReturnType<Page['locator']>, page: Page) 
 async function fillFileToolMetadataOptions(root: ReturnType<Page['locator']>, route: CatalogRoute): Promise<void> {
   if (route.path !== '/audio-metadata' && route.path !== '/edit-image-metadata') return;
 
-  const fields = root.locator('input[type="text"]:visible:not([readonly]), input[type="number"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), textarea:visible:not([readonly])');
+  const fields = root.locator('input[type="text"]:visible:not([readonly]):not([disabled]), input[type="number"]:visible:not([readonly]):not([disabled]), input[type="date"]:visible:not([readonly]):not([disabled]), textarea:visible:not([readonly]):not([disabled])');
   for (let index = 0; index < await fields.count(); index += 1) {
     const field = fields.nth(index);
     const hint = await field.evaluate(smokeFieldHint);
@@ -389,7 +389,7 @@ async function waitForOutputChange(
 ): Promise<boolean> {
   try {
     await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues }) => {
-      const root = document.querySelector('.tool-content, main') ?? document.body;
+      const root = document.querySelector('.tool-content') ?? document.querySelector('main') ?? document.body;
       const visibleOutputText = root.cloneNode(true) as HTMLElement;
       visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
       const selectors = [
@@ -485,10 +485,10 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   await page.waitForFunction(isSmokeToolContentReady, undefined, { timeout: smokeToolLabelTimeoutMs }).catch(() => undefined);
   const root = await smokeToolRoot(page);
   if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
-  const scopedFileInputs = root.locator('input[type="file"]');
+  const scopedFileInputs = root.locator('input[type="file"]:not([webkitdirectory])');
   const scopedFileCount = await scopedFileInputs.count();
   // Some dropzones mount their native file input outside the tool content wrapper.
-  const fileInputs = scopedFileCount > 0 ? scopedFileInputs : page.locator('input[type="file"]');
+  const fileInputs = scopedFileCount > 0 ? scopedFileInputs : page.locator('input[type="file"]:not([webkitdirectory])');
   const fileCount = scopedFileCount || await fileInputs.count();
 
   if (fileCount > 0) {
@@ -507,6 +507,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     try {
       const beforeUpload = await outputSnapshot(page, true, includeEditableValues);
       for (const upload of uploads) {
+        // The first upload can replace the page's other inputs.
+        if (!await upload.input.count()) continue;
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
       }
       await fillFileToolMetadataOptions(root, route);
@@ -565,11 +567,11 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   }
 
   const action = await firstActionButton(root, page);
-  const numberInputs = root.locator('input[type="number"]:visible:not([readonly]), [role="spinbutton"]:visible:not([readonly]), .n-input-number input:visible:not([readonly])');
-  const unitConverterInputs = root.locator('.n-input-group .n-input-number input:visible:not([readonly])');
+  const numberInputs = root.locator('input[type="number"]:visible:not([readonly]):not([disabled]), [role="spinbutton"]:visible:not([readonly]):not([disabled]), .n-input-number input:visible:not([readonly]):not([disabled])');
+  const unitConverterInputs = root.locator('.n-input-group .n-input-number input:visible:not([readonly]):not([disabled])');
   const unitConverter = await root.locator('.n-input-group').count() > 1 && await unitConverterInputs.count() > 1;
-  const editable = root.locator('textarea:visible:not([readonly]), input[type="text"]:visible:not([readonly]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]), input[type="url"]:visible:not([readonly]), input[type="email"]:visible:not([readonly]), input[type="date"]:visible:not([readonly]), input[type="color"]:visible:not([readonly]), [contenteditable="true"]:visible');
-  const passwords = root.locator('input[type="password"]:visible:not([readonly])');
+  const editable = root.locator('textarea:visible:not([readonly]):not([disabled]), input[type="text"]:visible:not([readonly]):not([disabled]):not([role="spinbutton"]), input[type="search"]:visible:not([readonly]):not([disabled]), input[type="url"]:visible:not([readonly]):not([disabled]), input[type="email"]:visible:not([readonly]):not([disabled]), input[type="date"]:visible:not([readonly]):not([disabled]), input[type="color"]:visible:not([readonly]):not([disabled]), [contenteditable="true"]:visible');
+  const passwords = root.locator('input[type="password"]:visible:not([readonly]):not([disabled])');
   const editableDescriptors = await Promise.all(Array.from({ length: await editable.count() }, async (_, index) => {
     const field = editable.nth(index);
     const [descriptor, hint] = await Promise.all([

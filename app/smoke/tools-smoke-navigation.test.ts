@@ -30,13 +30,14 @@ describe('tool content readiness', () => {
 });
 
 describe('tool root', () => {
-  it('falls back to the body on pages without a tool root', async () => {
-    const page = (matches: number) => ({
-      locator: (selector: string) => ({ count: async () => matches, first: () => `first ${selector}`, selector }),
+  it('prefers the tool content over main and falls back to the body', async () => {
+    const page = (...present: string[]) => ({
+      locator: (selector: string) => ({ count: async () => Number(present.includes(selector)), first: () => `first ${selector}`, selector }),
     }) as unknown as Parameters<typeof smokeToolRoot>[0];
 
-    await expect(smokeToolRoot(page(1))).resolves.toBe('first .tool-content, main');
-    await expect(smokeToolRoot(page(0))).resolves.toMatchObject({ selector: 'body' });
+    await expect(smokeToolRoot(page('main', '.tool-content'))).resolves.toBe('first .tool-content');
+    await expect(smokeToolRoot(page('main'))).resolves.toBe('first main');
+    await expect(smokeToolRoot(page())).resolves.toMatchObject({ selector: 'body' });
   });
 });
 
