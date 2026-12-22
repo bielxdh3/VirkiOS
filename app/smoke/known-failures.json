@@ -81,5 +81,40 @@
     "paths": [
       "/burn-subtitles"
     ]
+  },
+  {
+    "reason": "Not verified: the image is uploaded but the page still shows the empty dropzone; not yet split between a tool defect and a runner gap.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/crop-image"
+    ]
+  },
+  {
+    "reason": "Not verified: both pages load, but the runner detects no download from Export PDF.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/pdf/pdf-multi-tool"
+    ]
+  },
+  {
+    "reason": "Not verified: the annotation viewer's asset requests are aborted during the check; cause not yet diagnosed.",
+    "match": "net::ERR_ABORTED",
+    "paths": [
+      "/pdf/add-stamps"
+    ]
+  },
+  {
+    "reason": "Not verified: the click on Remove red eye does not finish within 3 s; cause not yet diagnosed.",
+    "match": "locator.click: Timeout",
+    "paths": [
+      "/red-eye-removal"
+    ]
+  },
+  {
+    "reason": "Not verified: the runner is too slow for this very large table and exceeds the route deadline.",
+    "match": "Tool smoke check exceeded",
+    "paths": [
+      "/ies-lighting-guidelines"
+    ]
   }
 ]

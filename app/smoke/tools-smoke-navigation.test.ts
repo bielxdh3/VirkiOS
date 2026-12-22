@@ -18,9 +18,9 @@ describe('tool content readiness', () => {
     });
 
     page(0);
-    expect(isSmokeToolContentReady(false).toBe(false);
+    expect(isSmokeToolContentReady(false)).toBe(false);
     page(1);
-    expect(isSmokeToolContentReady(false).toBe(true);
+    expect(isSmokeToolContentReady(false)).toBe(true);
     page(undefined, 'interactive');
     expect(isSmokeToolContentReady(true)).toBe(false);
     page(undefined);
