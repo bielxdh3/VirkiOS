@@ -125,26 +125,25 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
       }
     }
   });
-  // Deleting real text is worse than keeping a header: it has to sit at the same height on three pages
-  // and be no larger than the page's body text, or it may be a heading the author repeated.
-  const isRunningLine = (text: string, line: PageTextLine, page: ExtractedPage) => {
+  // Deleting real text is worse than keeping page furniture: it has to sit at the same height on three pages
+  // and be no larger than the page's body text, or it may be a heading the author wrote.
+  const isFurniture = (matches: { pageIndex: number; y: number }[], line: PageTextLine, page: ExtractedPage) => {
     const bodySize = Math.max(0, ...page.lines.filter((other) => !isMarginLine(other, page)).map((other) => other.size));
-    const sameHeight = (edgeLines.get(text) ?? []).filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
+    const sameHeight = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
     return line.size <= bodySize && new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
   };
-  const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
+  const isPageNumber = (text: string, line: PageTextLine, page: ExtractedPage, pageIndex: number) => {
     if (LABELLED_PAGE_NUMBER.test(text)) {
       return true;
     }
     const number = BARE_NUMBER.exec(text)?.[1];
-    return number !== undefined && (numberLines.get(Number(number) - pageIndex) ?? [])
-      .some((other) => other.pageIndex !== pageIndex && Math.abs(other.y - line.y) <= line.size * 0.5);
+    return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line, page);
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
       const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (isMarginLine(line, page) && (isPageNumber(text, line, pageIndex) || isRunningLine(text, line, page))) {
+      if (isMarginLine(line, page) && (isPageNumber(text, line, page, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line, page))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }

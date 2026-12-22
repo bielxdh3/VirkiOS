@@ -133,6 +133,20 @@ describe('convertPdfToEpub', () => {
     expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>2026</h1>');
   });
 
+  it.each([
+    ['on only two pages', ['2025', '2026'], 12],
+    ['set larger than the body text', ['2025', '2026', '2027'], 24],
+  ])('keeps consecutive year titles at the top %s', async (_, years, size) => {
+    pdf.sizes = Object.fromEntries(years.map((year) => [year, size]));
+    pdf.pages = years.map((year) => [year, `Body of ${year}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const [i, year] of years.entries()) {
+      expect(await text(zip, `OEBPS/chapter${i + 1}.xhtml`)).toContain(`<h1>${year}</h1>`);
+    }
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 
