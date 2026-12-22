@@ -8,9 +8,9 @@ import {
   markdownReport,
   smokeFunctionalProblem,
   type SmokeFunctionalResult as FunctionalResult,
+  type SmokeKnownFailureGroup,
   type SmokeToolResult as ToolResult,
 } from './tools-smoke-report';
-import knownFailures from './known-failures.json';
 import {
   hasSmokePageLabel,
   isExpectedSmokeRouteRedirect,
@@ -90,6 +90,7 @@ const fixtures = resolve(outputDir, 'fixtures');
 const sameOrigin = base.origin;
 const sourceTools = resolve(appRoot, 'src/tools');
 const publicDir = resolve(appRoot, 'public');
+const knownFailures = JSON.parse(readFileSync(resolve(appRoot, 'smoke/known-failures.json'), 'utf8')) as SmokeKnownFailureGroup[];
 const generatorPattern = /generate|create|random|refresh|gerar|criar|aleat[oó]rio/i;
 
 function normalizedUrl(value: string): string {
