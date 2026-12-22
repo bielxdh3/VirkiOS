@@ -6,33 +6,44 @@ export function isSmokeActionName(name: string): boolean {
   return (actionPattern.test(name) || additionalCatalogOperationPattern.test(name)) && !nonActionPattern.test(name);
 }
 
-export async function firstSmokeConfirmationButton<T extends {
-  getAttribute(name: string): Promise<string | null>;
-  innerText(): Promise<string>;
-}>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
+type ReadOptions = { timeout: number };
+
+type SmokeButton = {
+  getAttribute(name: string, options?: ReadOptions): Promise<string | null>;
+  innerText(options?: ReadOptions): Promise<string>;
+};
+
+// A button list can shrink while it is read (a button disables once work starts). An untimed read of the
+// vanished entry waits forever, so each read is short and a vanished button simply has no name.
+export const smokeButtonReadTimeoutMs = 1_000;
+
+async function smokeButtonAttribute(button: Partial<SmokeButton>, name: string): Promise<string | null> {
+  return await button.getAttribute?.(name, { timeout: smokeButtonReadTimeoutMs }).catch(() => null) ?? null;
+}
+
+export async function smokeButtonName(button: Partial<SmokeButton>): Promise<string> {
+  const ariaLabel = await smokeButtonAttribute(button, 'aria-label') ?? '';
+  const text = await button.innerText?.({ timeout: smokeButtonReadTimeoutMs }).catch(() => '') ?? '';
+  return `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+}
+
+export async function firstSmokeConfirmationButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
   for (let index = 0; index < await buttons.count(); index += 1) {
     const button = buttons.nth(index);
-    const ariaLabel = await button.getAttribute('aria-label') ?? '';
-    const text = await button.innerText().catch(() => '');
-    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+    const name = await smokeButtonName(button);
     if (/\bconfirm\b/i.test(name) && !nonActionPattern.test(name)) return button;
   }
   return undefined;
 }
 
-export async function firstSmokeActionButton<T extends {
-  getAttribute(name: string): Promise<string | null>;
-  innerText(): Promise<string>;
-}>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
+export async function firstSmokeActionButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
   let firstPrimaryAction: T | undefined;
   let firstAdditionalAction: T | undefined;
   for (let index = 0; index < await buttons.count(); index += 1) {
     const button = buttons.nth(index);
-    const testHook = await button.getAttribute('data-test');
+    const testHook = await smokeButtonAttribute(button, 'data-test');
     if (testHook === 'run') return button;
-    const ariaLabel = await button.getAttribute('aria-label') ?? '';
-    const text = await button.innerText().catch(() => '');
-    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+    const name = await smokeButtonName(button);
     if (!firstPrimaryAction && actionPattern.test(name) && !nonActionPattern.test(name)) firstPrimaryAction = button;
     if (!firstAdditionalAction && additionalCatalogOperationPattern.test(name) && !nonActionPattern.test(name)) {
       firstAdditionalAction = button;
@@ -41,15 +52,10 @@ export async function firstSmokeActionButton<T extends {
   return firstPrimaryAction ?? firstAdditionalAction;
 }
 
-export async function firstSmokeDownloadButton<T extends {
-  getAttribute(name: string): Promise<string | null>;
-  innerText(): Promise<string>;
-}>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
+export async function firstSmokeDownloadButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
   for (let index = 0; index < await buttons.count(); index += 1) {
     const button = buttons.nth(index);
-    const ariaLabel = await button.getAttribute('aria-label') ?? '';
-    const text = await button.innerText().catch(() => '');
-    const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+    const name = await smokeButtonName(button);
     if (/download|baixar/i.test(name) && !nonActionPattern.test(name)) return button;
   }
   return undefined;
@@ -57,15 +63,11 @@ export async function firstSmokeDownloadButton<T extends {
 
 export async function clickSmokeAction(
   page: { keyboard: { press(key: string): Promise<void> } },
-  action: {
-    getAttribute?(name: string): Promise<string | null>;
-    innerText?(): Promise<string>;
+  action: Partial<SmokeButton> & {
     click(options: { timeout: number; noWaitAfter: true }): Promise<void>;
   },
 ): Promise<void> {
-  const ariaLabel = action.getAttribute ? await action.getAttribute('aria-label') ?? '' : '';
-  const text = action.innerText ? await action.innerText().catch(() => '') : '';
-  const name = `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
+  const name = await smokeButtonName(action);
   if (!/\bconfirm\b/i.test(name)) await page.keyboard.press('Escape');
   await action.click({ timeout: 3_000, noWaitAfter: true });
 }

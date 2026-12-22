@@ -1,4 +1,5 @@
 export const smokeToolCheckTimeoutMs = 40_000;
+export const smokeToolLocatorTimeoutMs = 10_000;
 export const smokeToolFunctionalOutputTimeoutMs = 10_000;
 export const smokeToolObservationWindowMs = 5_000;
 export const smokeFailureScreenshotTimeoutMs = 2_000;

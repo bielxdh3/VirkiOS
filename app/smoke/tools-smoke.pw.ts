@@ -30,13 +30,14 @@ import {
   withDeadline,
   withSmokeWorkerContext,
 } from './tools-smoke-download';
-import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton } from './tools-smoke-action';
+import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, smokeButtonName } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest, isSmokeBlobUrl, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
   parseToolSmokeWorkers,
   selectToolSmokeShard,
   smokeToolCheckTimeoutMs,
+  smokeToolLocatorTimeoutMs,
   smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
@@ -535,7 +536,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
       const action = await firstActionButton(root, page);
       const outputChanged = waitForOutputChange(page, beforeUpload, smokeToolFunctionalOutputTimeoutMs, true, includeEditableValues);
-      const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
+      const actionName = action ? await smokeButtonName(action) : '';
       if (action) {
         downloadWaiters.push(waitForDownload(page));
         await clickSmokeAction(page, action);
@@ -583,7 +584,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   }));
   const outputControlIndexes = new Set(smokeOutputControls(editableDescriptors, route.path).map(({ index }) => index));
   const numericWidgetIndexes = new Set(editableDescriptors.filter(({ numericWidget }) => numericWidget).map(({ index }) => index));
-  const actionName = action ? `${await action.getAttribute('aria-label') ?? ''} ${await action.innerText().catch(() => '')}` : '';
+  const actionName = action ? await smokeButtonName(action) : '';
   const hasGeneratorAction = generatorPattern.test(actionName);
   const kind = hasGeneratorAction ? 'generator' : await numberInputs.count() > 0 ? 'calculator' : await editable.count() > 0 ? 'text' : 'interactive';
   const includeVisibleText = true;
@@ -877,6 +878,8 @@ async function checkTool(
     blockedWrites.clear();
     await context.clearCookies();
     page = await context.newPage();
+    // Without this a locator that never resolves stalls the whole route and the report cannot say where.
+    page.setDefaultTimeout(smokeToolLocatorTimeoutMs);
     await page.addInitScript(() => {
       try { localStorage.clear(); } catch {}
       try { sessionStorage.clear(); } catch {}

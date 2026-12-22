@@ -92,6 +92,22 @@ describe('tool smoke action detection', () => {
     await expect(firstSmokeActionButton(collection)).resolves.toBe(buttons[1]);
   });
 
+  it('skips a button that vanished while the list was read instead of waiting for it', async () => {
+    const timeouts: unknown[] = [];
+    const vanished = async (options?: { timeout: number }) => {
+      timeouts.push(options?.timeout);
+      throw new Error('Timeout exceeded.');
+    };
+    const buttons = [
+      { getAttribute: (_name: string, options?: { timeout: number }) => vanished(options), innerText: vanished },
+      { getAttribute: async () => null, innerText: async () => 'Generate' },
+    ];
+    const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
+
+    await expect(firstSmokeActionButton(collection)).resolves.toBe(buttons[1]);
+    expect(timeouts).toEqual([1_000, 1_000, 1_000]);
+  });
+
   it('finds a visible confirmation action in page-level buttons', async () => {
     const buttons = [
       { getAttribute: async () => null, innerText: async () => 'Calculate' },
