@@ -121,6 +121,17 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it('keeps a repeated top title when one exceptionally large line sits in the body', async () => {
+    pdf.sizes = { 'Top title': 16, 'Body paragraph that carries most of the text on the page': 10, 'Callout': 24 };
+    pdf.pages = [1, 2, 3].map((n) => ['Top title', 'Body paragraph that carries most of the text on the page', 'Callout', `End ${n}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const n of [1, 2, 3]) {
+      expect(await text(zip, `OEBPS/chapter${n}.xhtml`)).toContain('<h1>Top title</h1>');
+    }
+  });
+
   it.each([
     ['above the body', [['2026', 'Body text']]],
     ['as the only text', [['2026']]],

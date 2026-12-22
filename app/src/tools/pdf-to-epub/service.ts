@@ -104,9 +104,17 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     // shortcut: the outer 12% marks page furniture; widen only when a real PDF places it lower.
     return position <= 0.12 || position >= 0.88;
   };
-  // Set larger than its own page's body text, a margin line is a heading: neither removed nor counted as evidence.
-  const isCandidate = (line: PageTextLine, page: ExtractedPage) => isMarginLine(line, page)
-    && line.size <= Math.max(0, ...page.lines.filter((other) => !isMarginLine(other, page)).map((other) => other.size));
+  // The body size is the one most characters of the whole book are set in: a callout or a pull quote cannot move it.
+  const roundSize = (size: number) => Math.round(size * 10) / 10;
+  const charsBySize = new Map<number, number>();
+  for (const page of pages) {
+    for (const line of page.lines.filter((other) => !isMarginLine(other, page))) {
+      charsBySize.set(roundSize(line.size), (charsBySize.get(roundSize(line.size)) ?? 0) + line.text.length);
+    }
+  }
+  const [bodySize = 0] = [...charsBySize].sort(([sizeA, a], [sizeB, b]) => b - a || sizeA - sizeB)[0] ?? [];
+  // Set larger than the body text, a margin line is a heading: neither removed nor counted as evidence.
+  const isCandidate = (line: PageTextLine, page: ExtractedPage) => isMarginLine(line, page) && roundSize(line.size) <= bodySize;
   const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
   const numberLines = new Map<number, { pageIndex: number; y: number }[]>();
