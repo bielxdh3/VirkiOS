@@ -8,6 +8,7 @@ import { convertPdfToEpub } from './service';
 
 const pdf = vi.hoisted(() => ({
   pages: [] as string[][],
+  sizes: {} as Record<string, number>,
   failure: null as Error | null,
   language: undefined as string | undefined,
   workerSrc: '',
@@ -38,7 +39,8 @@ vi.mock('pdfjs-dist', () => ({
               items: strings.map((str) => {
                 const position = str.trim() ? nonEmptyIndex++ : -1;
                 const y = position === 0 ? 750 : position === 1 ? 500 : position === nonEmptyCount - 1 ? 36 : 396;
-                return { str, transform: [12, 0, 0, 12, 54, y], width: str.length * 6, height: 12 };
+                const size = pdf.sizes[str] ?? 12;
+                return { str, transform: [size, 0, 0, size, 54, y], width: str.length * 6, height: size };
               }),
             }),
           };
@@ -54,7 +56,7 @@ vi.mock('pdfjs-dist', () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], failure: null, language: undefined, destroyed: 0, passwords: [] });
+  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], failure: null, language: undefined, sizes: {}, destroyed: 0, passwords: [] });
 });
 
 const input = () => new File(['%PDF-1.7'], 'My Book.pdf', { type: 'application/pdf' });
@@ -103,6 +105,20 @@ describe('convertPdfToEpub', () => {
       expect(bodyText).toContain(['FIRST PAGE BODY', 'SECOND PAGE BODY', 'THIRD PAGE BODY'][index]);
       expect(bodyText).not.toMatch(new RegExp(`(?:^|\\s)${pageNumber}(?:\\s|$)`));
     });
+  });
+
+  it.each([
+    ['on only two pages', 2, 12],
+    ['set larger than the body text', 3, 24],
+  ])('keeps a heading the author repeated %s', async (_, count, size) => {
+    pdf.sizes = { 'Repeated heading': size };
+    pdf.pages = Array.from({ length: count }, (_page, i) => ['Repeated heading', `Body ${i}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (let n = 1; n <= count; n++) {
+      expect(await text(zip, `OEBPS/chapter${n}.xhtml`)).toContain('<h1>Repeated heading</h1>');
+    }
   });
 
   it('keeps a standalone number that appears in page content', async () => {

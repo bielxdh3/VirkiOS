@@ -38,6 +38,7 @@ interface PdfTextContentItem {
 interface PageTextLine {
   text: string;
   y: number;
+  size: number;
   itemIndexes: number[];
 }
 
@@ -88,7 +89,7 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
       end = item.x + item.width;
     }
     // XML-forbidden characters go first: \s would turn U+000B and U+000C into real spaces.
-    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), y: row[0].y, itemIndexes: row.map((item) => item.index) };
+    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.map((item) => item.index) };
   });
 }
 
@@ -102,25 +103,31 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     // shortcut: the outer 12% marks page furniture; widen only when a real PDF places it lower.
     return position <= 0.12 || position >= 0.88;
   };
-  const edgePages = new Map<string, Set<number>>();
+  const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
   pages.forEach((page, pageIndex) => {
     for (const line of page.lines) {
       if (isMarginLine(line, page)) {
         const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
         if (text) {
-          const pageIndexes = edgePages.get(text) ?? new Set<number>();
-          pageIndexes.add(pageIndex);
-          edgePages.set(text, pageIndexes);
+          const seen = edgeLines.get(text) ?? [];
+          seen.push({ pageIndex, y: line.y });
+          edgeLines.set(text, seen);
         }
       }
     }
   });
-  const repeatedEdges = new Set([...edgePages].filter(([, pageIndexes]) => pageIndexes.size > 1).map(([text]) => text));
+  // Deleting real text is worse than keeping a header: it has to sit at the same height on three pages
+  // and be no larger than the page's body text, or it may be a heading the author repeated.
+  const isRunningLine = (text: string, line: PageTextLine, page: ExtractedPage) => {
+    const bodySize = Math.max(0, ...page.lines.filter((other) => !isMarginLine(other, page)).map((other) => other.size));
+    const sameHeight = (edgeLines.get(text) ?? []).filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
+    return line.size <= bodySize && new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
+  };
   return pages.map((page) => {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
       const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (isMarginLine(line, page) && (PAGE_NUMBER.test(text) || repeatedEdges.has(text))) {
+      if (isMarginLine(line, page) && (PAGE_NUMBER.test(text) || isRunningLine(text, line, page))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }
