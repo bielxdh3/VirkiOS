@@ -23,7 +23,9 @@ describe('shared legacy tool presentation', () => {
     const home = source('src/virki/HomeConsole.vue');
     const sidebar = source('src/virki/VirkiSidebar.vue');
 
-    expect(app).toContain('name="vk-page"');
+    // Enter-only: the next page mounts with the route, never after a leave animation.
+    expect(app).not.toContain('<Transition');
+    expect(app).toContain(':key="viewRoute.path"');
     expect(home.match(/<TransitionGroup[^>]*name="vk-list"/g)?.length).toBeGreaterThanOrEqual(3);
     expect(sidebar).toContain('<Transition name="vk-fade">');
   });
@@ -58,6 +60,14 @@ describe('shared legacy tool presentation', () => {
     expect(tokens).toContain('.n-radio--checked .n-radio__dot');
     expect(tokens).toContain('.n-color-picker-trigger');
     expect(tokens).toContain('font-family: var(--vk-font)');
+  });
+
+  it('never interpolates button colors, so the label stays readable on press and release', () => {
+    const button = source('src/ui/c-button/c-button.vue');
+    const transition = button.match(/transition:([^;]*);/)?.[1];
+
+    expect(transition).toContain('transform');
+    expect(transition).not.toMatch(/color|all/);
   });
 
   it('uses the shared short motion tokens for common interactions', () => {

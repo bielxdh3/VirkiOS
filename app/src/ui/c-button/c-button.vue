@@ -75,9 +75,9 @@ const size = computed(() => theme.value.size[sizeName.value]);
   color: v-bind('variantTheme.textColor');
   padding: 0 14px;
   border-radius: 10px;
-  transition: background-color var(--vk-motion-fast) var(--vk-motion-ease-out),
-    color var(--vk-motion-fast) var(--vk-motion-ease-out),
-    transform var(--vk-motion-fast) var(--vk-motion-ease-out);
+  // Colors switch at once: interpolating label and background together can cross
+  // through a frame with no contrast (black on blue -> white on darker blue).
+  transition: transform var(--vk-motion-fast) var(--vk-motion-ease-out);
 
   background-color: v-bind('variantTheme.backgroundColor');
   display: inline-flex;

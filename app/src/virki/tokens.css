@@ -80,8 +80,6 @@ html.vk-motion-reduzidas [data-vk-particles] {
 
 html.vk-motion-reduzidas .vk-fade-enter-active,
 html.vk-motion-reduzidas .vk-fade-leave-active,
-html.vk-motion-reduzidas .vk-page-enter-active,
-html.vk-motion-reduzidas .vk-page-leave-active,
 html.vk-motion-reduzidas .vk-list-enter-active,
 html.vk-motion-reduzidas .vk-list-leave-active,
 html.vk-motion-reduzidas .vk-list-move {
@@ -106,22 +104,18 @@ html.vk-motion-desligadas *::after {
   opacity: 0;
 }
 
-.vk-page-enter-active {
-  transition:
-    opacity var(--vk-motion-enter) var(--vk-motion-ease-out),
-    transform var(--vk-motion-enter) var(--vk-motion-ease-out);
+/* Page entrance: plays when a route's elements are inserted. There is no leave step,
+   so navigation never waits for an animation. */
+.tool-content > *,
+.menu-layout .page-content > * {
+  animation: vk-page-enter var(--vk-motion-enter) var(--vk-motion-ease-out);
 }
 
-.vk-page-leave-active {
-  transition:
-    opacity var(--vk-motion-leave) var(--vk-motion-ease-in),
-    transform var(--vk-motion-leave) var(--vk-motion-ease-in);
-}
-
-.vk-page-enter-from,
-.vk-page-leave-to {
-  opacity: 0;
-  transform: translateY(8px);
+@keyframes vk-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .vk-list-enter-active,

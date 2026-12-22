@@ -42,7 +42,7 @@ describe('tema Virki', () => {
     expect(css).toContain('--vk-motion-fast: 150ms;');
     expect(css).toContain('--vk-motion-enter: 240ms;');
     expect(css).toContain('--vk-motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);');
-    expect(css).toContain('.vk-page-enter-active');
+    expect(css).toMatch(/\.tool-content > \*[^{]*{[^}]*animation: vk-page-enter/);
     expect(css).toContain('.vk-list-enter-active');
   });
 });
