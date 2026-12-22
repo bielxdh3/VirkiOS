@@ -121,6 +121,18 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it.each([
+    ['above the body', [['2026', 'Body text']]],
+    ['as the only text', [['2026']]],
+    ['on pages that do not count up with it', [['2026', 'Body text'], ['2026', 'More text']]],
+  ])('keeps a numeric title in the margin %s', async (_, pages) => {
+    pdf.pages = pages;
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>2026</h1>');
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 
@@ -231,7 +243,7 @@ describe('convertPdfToEpub: review fixes', () => {
   });
 
   it('writes the language and page headings it is given', async () => {
-    pdf.pages = [['Introduction'], ['2']];
+    pdf.pages = [['Introduction'], ['Page 2']];
     const zip = await open(await convertPdfToEpub(input(), { language: 'pt', pageTitle: (n) => `Página ${n}` }));
 
     expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:language>pt</dc:language>');
