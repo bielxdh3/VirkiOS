@@ -147,6 +147,18 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it.each([
+    ['set larger than the body text', 24],
+    ['at the body size', 12],
+  ])('keeps a lone "Page 3" title %s', async (_, size) => {
+    pdf.sizes = { 'Page 3': size };
+    pdf.pages = [['Page 3', 'Body text']];
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Page 3</h1>');
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 
@@ -257,7 +269,7 @@ describe('convertPdfToEpub: review fixes', () => {
   });
 
   it('writes the language and page headings it is given', async () => {
-    pdf.pages = [['Introduction'], ['Page 2']];
+    pdf.pages = [['Introduction'], ['']];
     const zip = await open(await convertPdfToEpub(input(), { language: 'pt', pageTitle: (n) => `Página ${n}` }));
 
     expect(await text(zip, 'OEBPS/content.opf')).toContain('<dc:language>pt</dc:language>');

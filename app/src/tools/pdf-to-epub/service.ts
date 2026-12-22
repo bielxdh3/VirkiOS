@@ -54,9 +54,8 @@ interface PageContent {
   body: string;
 }
 
-// "Page 3" says what it is; a bare "3" or "3/10" may be a year or a title and needs a sequence across pages.
-const LABELLED_PAGE_NUMBER = /^(?:page|p[aá]g(?:ina)?\.?|p\.)[-\u2013\u2014\s]*\d+(?:\s*(?:\/|of|de)\s*\d+)?[-\u2013\u2014\s]*$/iu;
-const BARE_NUMBER = /^[-\u2013\u2014\s]*(\d+)(?:\s*(?:\/|of|de)\s*\d+)?[-\u2013\u2014\s]*$/iu;
+// "Page 3", "3" and "3/10" can all be titles too, so the label alone never removes a line.
+const PAGE_NUMBER = /^(?:page|p[aá]g(?:ina)?\.?|p\.)?[-\u2013\u2014\s]*(\d+)(?:\s*(?:\/|of|de)\s*\d+)?[-\u2013\u2014\s]*$/iu;
 
 function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
   const positioned = items.flatMap((item, index) => {
@@ -106,7 +105,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     return position <= 0.12 || position >= 0.88;
   };
   const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
-  // Bare numbers grouped by how far they are from the page's own position, which page numbering keeps constant.
+  // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
   const numberLines = new Map<number, { pageIndex: number; y: number }[]>();
   pages.forEach((page, pageIndex) => {
     for (const line of page.lines) {
@@ -116,7 +115,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
           const seen = edgeLines.get(text) ?? [];
           seen.push({ pageIndex, y: line.y });
           edgeLines.set(text, seen);
-          const number = BARE_NUMBER.exec(text)?.[1];
+          const number = PAGE_NUMBER.exec(text)?.[1];
           if (number) {
             const offset = Number(number) - pageIndex;
             numberLines.set(offset, [...(numberLines.get(offset) ?? []), { pageIndex, y: line.y }]);
@@ -133,10 +132,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     return line.size <= bodySize && new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
   };
   const isPageNumber = (text: string, line: PageTextLine, page: ExtractedPage, pageIndex: number) => {
-    if (LABELLED_PAGE_NUMBER.test(text)) {
-      return true;
-    }
-    const number = BARE_NUMBER.exec(text)?.[1];
+    const number = PAGE_NUMBER.exec(text)?.[1];
     return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line, page);
   };
   return pages.map((page, pageIndex) => {
