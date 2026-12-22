@@ -87,7 +87,8 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
       text += item.str;
       end = item.x + item.width;
     }
-    return { text: text.replace(/\s+/g, ' ').trim(), y: row[0].y, itemIndexes: row.map((item) => item.index) };
+    // XML-forbidden characters go first: \s would turn U+000B and U+000C into real spaces.
+    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), y: row[0].y, itemIndexes: row.map((item) => item.index) };
   });
 }
 
