@@ -115,7 +115,11 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   }
   const [bodySize = 0] = [...charsBySize].sort(([sizeA, a], [sizeB, b]) => b - a || sizeA - sizeB)[0] ?? [];
   // Set larger than the body text, a margin line is a heading: neither removed nor counted as evidence.
-  const isCandidate = (line: PageTextLine, page: ExtractedPage) => isMarginLine(line, page) && roundSize(line.size) <= bodySize;
+  // At the top, a bare number in body type cannot be told from a title (a year, repeated or counting up), so it stays.
+  const isAmbiguousTitle = (line: PageTextLine, page: ExtractedPage) => isTopLine(line, page)
+    && PAGE_NUMBER.exec(line.text)?.[1] === line.text && roundSize(line.size) >= bodySize;
+  const isCandidate = (line: PageTextLine, page: ExtractedPage) => isMarginLine(line, page)
+    && roundSize(line.size) <= bodySize && !isAmbiguousTitle(line, page);
   const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
   const numberLines = new Map<number, { pageIndex: number; y: number }[]>();
@@ -141,19 +145,15 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     const sameHeight = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
     return new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
   };
-  const isPageNumber = (text: string, line: PageTextLine, page: ExtractedPage, pageIndex: number) => {
+  const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
-    // At the top, a bare number in body type cannot be told from a title (2025, 2026, 2027), so it stays.
-    if (number === undefined || (isTopLine(line, page) && text === number && roundSize(line.size) >= bodySize)) {
-      return false;
-    }
-    return isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line);
+    return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line);
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
       const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (isCandidate(line, page) && (isPageNumber(text, line, page, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line))) {
+      if (isCandidate(line, page) && (isPageNumber(text, line, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }

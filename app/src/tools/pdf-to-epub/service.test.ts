@@ -158,8 +158,10 @@ describe('convertPdfToEpub', () => {
     }
   });
 
-  it('keeps consecutive year titles at the top set at the body size on three pages', async () => {
-    const years = ['2025', '2026', '2027'];
+  it.each([
+    ['consecutive year titles', ['2025', '2026', '2027']],
+    ['the same year title', ['2026', '2026', '2026']],
+  ])('keeps %s at the top set at the body size on three pages', async (_, years) => {
     pdf.pages = years.map((year) => [year, `Body of ${year}`]);
 
     const zip = await open(await convertPdfToEpub(input()));
