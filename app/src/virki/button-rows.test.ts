@@ -1,11 +1,13 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'vue/compiler-sfc';
 
+const { readFileSync, readdirSync } = globalThis.process.getBuiltinModule('node:fs') as typeof import('node:fs');
+const { dirname, join, resolve } = globalThis.process.getBuiltinModule('node:path') as typeof import('node:path');
+const { fileURLToPath } = globalThis.process.getBuiltinModule('node:url') as typeof import('node:url');
+
 // c-button never shrinks, so a row of them that cannot wrap is clipped at 375px
 // (the app hides the overflow).
-const toolsDir = resolve(__dirname, '../tools');
+const toolsDir = resolve(dirname(fileURLToPath(import.meta.url)), '../tools');
 const buttons = ['c-button', 'n-button'];
 
 function vueFiles(dir: string): string[] {
