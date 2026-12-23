@@ -756,7 +756,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         },
         wait: () => page.waitForTimeout(500),
         findAction: async () => smokeProcessesOnUpload(route.path) ? undefined : firstActionButton(root, page),
-        waitForAction: !smokeProcessesOnUpload(route.path),
+        hasAction: async () => !smokeProcessesOnUpload(route.path)
+          && Boolean(await firstSmokeActionButton(root.locator('button:visible'))),
       });
       const outputChanged = waitForOutputChange(page, baseline, timeouts.functionalOutput, true, includeEditableValues);
       const actionName = action ? await smokeButtonName(action) : '';

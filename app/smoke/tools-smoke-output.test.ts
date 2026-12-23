@@ -7,23 +7,25 @@ describe('tool smoke output detection', () => {
     const empty = serializeSmokeOutputSnapshot('', []);
     const selected = serializeSmokeOutputSnapshot('sample.png', []);
     const preview = serializeSmokeOutputSnapshot('sample.png', ['1x1:blob:preview']);
+    const processed = serializeSmokeOutputSnapshot('', ['1x1:blob:converted']);
     // The preview renders after the filename; the convert button then does nothing.
-    const run = async (action: string | undefined) => {
-      const states = [selected, preview];
+    const run = async (action: string | undefined, afterUpload = preview, actionExpected = action !== undefined) => {
+      const states = [selected, afterUpload];
       const snapshot = async () => states.length > 1 ? states.shift()! : states[0];
       const found = await smokeFileBaseline({
         beforeUpload: empty,
         snapshot,
         wait: async () => {},
         findAction: async () => action,
-        waitForAction: action !== undefined,
+        hasAction: async () => actionExpected,
       });
       return hasSmokeOutput(found.baseline, await snapshot());
     };
 
     await expect(run('Convert')).resolves.toBe(false);
-    // Without a button the upload itself is the action.
-    await expect(run(undefined)).resolves.toBe(true);
+    await expect(run(undefined, preview, true)).resolves.toBe(false);
+    // A real output created by upload is still accepted for auto-processing tools.
+    await expect(run(undefined, processed, false)).resolves.toBe(true);
   });
 
   it('waits for a delayed file action while the upload preview stays unchanged', async () => {
@@ -36,8 +38,8 @@ describe('tool smoke output detection', () => {
       snapshot: async () => uploadedPreview,
       wait: async () => { polls += 1; },
       findAction: async () => polls >= 2 ? 'Convert' : undefined,
+      hasAction: async () => true,
       maxPolls: 3,
-      waitForAction: true,
     });
 
     expect(result.action).toBe('Convert');
