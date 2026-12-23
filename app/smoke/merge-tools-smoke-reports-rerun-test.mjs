@@ -6,17 +6,18 @@ import { join, resolve } from 'node:path';
 
 const outputDirectory = mkdtempSync(join(tmpdir(), 'virki-smoke-attempts-'));
 
-function writeShardArtifact(attempt, shardIndex, path, status) {
+function writeShardArtifact(attempt, shardIndex, path, status, discoveryWarning) {
   const artifactName = `virki-tools-smoke-987654321-${attempt}-shard-${shardIndex}`;
   const shardDirectory = join(outputDirectory, artifactName, `shard-${shardIndex}`);
   mkdirSync(shardDirectory, { recursive: true });
   writeFileSync(join(shardDirectory, 'tool-smoke.json'), JSON.stringify({
     baseUrl: 'http://virki-os:8080',
-    catalogSource: 'test catalog',
+    catalogSource: 'repository',
     catalogTotal: 8,
     shardCount: 8,
     shardIndex,
     startedAt: `2026-12-20T19:00:0${shardIndex}Z`,
+    discoveryWarning,
     results: [{
       path,
       url: `http://virki-os:8080${path}`,
@@ -40,7 +41,7 @@ try {
   }
   writeShardArtifact(1, 7, '/tool-7', 'passed');
   for (let shardIndex = 0; shardIndex < 7; shardIndex += 1) {
-    writeShardArtifact(2, shardIndex, `/tool-${shardIndex}`, 'passed');
+    writeShardArtifact(2, shardIndex, `/tool-${shardIndex}`, 'passed', 'Catalog home returned HTTP 403; using repository routes.');
   }
   writeShardAttemptLog(2, 7);
 
@@ -63,12 +64,14 @@ try {
     passing: report.passing,
     failing: report.failing,
     shardReports: report.shardReports,
+    discoveryWarnings: report.discoveryWarnings,
     aggregationErrors: report.aggregationErrors,
   }, {
     tested: 7,
     passing: 7,
     failing: 3,
     shardReports: 7,
+    discoveryWarnings: ['Catalog home returned HTTP 403; using repository routes.'],
     aggregationErrors: [
       'Smoke shard 8/8 did not write a report.',
       'Smoke shard matrix job finished with status failure.',
@@ -78,6 +81,9 @@ try {
   assert.deepEqual(report.results.map(({ path }) => path).sort(), [
     '/tool-0', '/tool-1', '/tool-2', '/tool-3', '/tool-4', '/tool-5', '/tool-6', '[aggregation]', '[aggregation]', '[aggregation]',
   ]);
+  const markdown = readFileSync(join(outputDirectory, 'tool-smoke.md'), 'utf8');
+  assert.equal(markdown.match(/## Catalog discovery notes/g)?.length, 1);
+  assert.equal(markdown.match(/- Catalog home returned HTTP 403; using repository routes\./g)?.length, 1);
   console.log('A shard with no report in the current attempt failed aggregation despite its prior report.');
 } finally {
   rmSync(outputDirectory, { recursive: true, force: true });
