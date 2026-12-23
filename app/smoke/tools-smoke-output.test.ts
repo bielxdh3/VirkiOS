@@ -47,6 +47,20 @@ describe('tool smoke output detection', () => {
     expect(hasSmokeOutput(result.baseline, uploadedPreview)).toBe(false);
   });
 
+  it('keeps the upload baseline for file tools without a delayed action contract', async () => {
+    const { serializeSmokeOutputSnapshot, smokeFileBaseline } = await import('./tools-smoke-output');
+    const beforeUpload = serializeSmokeOutputSnapshot('', []);
+    const uploadedPreview = serializeSmokeOutputSnapshot('sample.csv', []);
+    const result = await smokeFileBaseline({
+      beforeUpload,
+      snapshot: async () => uploadedPreview,
+      wait: async () => {},
+      findAction: async () => undefined,
+    });
+
+    expect(result.baseline).toBe(beforeUpload);
+  });
+
   it('includes editable values for tools whose generated output lives in inputs', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.smokeIncludesEditableValues, 'smokeIncludesEditableValues should identify editable output tools').toBeTypeOf('function');

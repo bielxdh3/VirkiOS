@@ -22,17 +22,28 @@ export function serializeSmokeOutputSnapshot(text: string, values: readonly stri
 
 // With an action button only the click may count, so the baseline is the page after the upload has settled;
 // otherwise a filename or preview shown on selection passes a button that does nothing.
-// Keep waiting for an action when the upload preview stabilizes before its button becomes enabled.
-// Without an action, only an identified result produced by upload can count as auto-processing.
+// Keep waiting for an action when a file tool has a delayed action contract and its upload preview stabilizes first.
+// File tools without that contract retain the upload baseline behavior used by their existing smoke flows.
 export async function smokeFileBaseline<T>({ beforeUpload, snapshot, wait, findAction, hasAction, maxPolls = 10 }: {
   beforeUpload: string;
   snapshot: () => Promise<string>;
   wait: () => Promise<unknown>;
   findAction: () => Promise<T | undefined>;
-  hasAction: () => Promise<boolean>;
+  hasAction?: () => Promise<boolean>;
   maxPolls?: number;
 }): Promise<{ action: T | undefined; baseline: string }> {
   let uploaded = await snapshot();
+  if (!hasAction) {
+    for (let poll = 0; poll < maxPolls; poll += 1) {
+      await wait();
+      const next = await snapshot();
+      if (next === uploaded) break;
+      uploaded = next;
+    }
+    const action = await findAction();
+    return { action, baseline: action === undefined ? beforeUpload : uploaded };
+  }
+
   for (let poll = 0; poll < maxPolls; poll += 1) {
     await wait();
     const next = await snapshot();

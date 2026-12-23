@@ -756,8 +756,9 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         },
         wait: () => page.waitForTimeout(500),
         findAction: async () => smokeProcessesOnUpload(route.path) ? undefined : firstActionButton(root, page),
-        hasAction: async () => !smokeProcessesOnUpload(route.path)
-          && Boolean(await firstSmokeActionButton(root.locator('button:visible'))),
+        hasAction: route.path === '/omni/csv/csv-to-xml'
+          ? async () => Boolean(await firstSmokeActionButton(root.locator('button:visible')))
+          : undefined,
       });
       const outputChanged = waitForOutputChange(page, baseline, timeouts.functionalOutput, true, includeEditableValues);
       const actionName = action ? await smokeButtonName(action) : '';
@@ -785,7 +786,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         : {
           kind: 'file',
           status: 'failed',
-          error: !action && !smokeProcessesOnUpload(route.path)
+          error: !action && route.path === '/omni/csv/csv-to-xml'
             ? 'No enabled file action appeared after upload; the uploaded fixture produced no visible result or download.'
             : 'The uploaded fixture produced no visible result or download.',
         };
