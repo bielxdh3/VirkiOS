@@ -414,11 +414,11 @@ async function exerciseMicrophoneTester(root: ReturnType<Page['locator']>): Prom
     const start = controls.nth(0);
     const stop = controls.nth(1);
     await start.click();
-    await expect(start).toBeDisabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
-    await expect(stop).toBeEnabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(start).toHaveClass(/(?:^|\s)disabled(?:\s|$)/, { timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(stop).not.toHaveClass(/(?:^|\s)disabled(?:\s|$)/, { timeout: smokeToolFunctionalOutputTimeoutMs });
     await stop.click();
-    await expect(start).toBeEnabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
-    await expect(stop).toBeDisabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(start).not.toHaveClass(/(?:^|\s)disabled(?:\s|$)/, { timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(stop).toHaveClass(/(?:^|\s)disabled(?:\s|$)/, { timeout: smokeToolFunctionalOutputTimeoutMs });
     return { kind: 'interactive', status: 'passed' };
   } catch (error) {
     return { kind: 'interactive', status: 'failed', error: error instanceof Error ? error.message : String(error) };

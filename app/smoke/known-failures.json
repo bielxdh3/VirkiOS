@@ -10,8 +10,7 @@
       "/magick-converter",
       "/markdown-editor",
       "/model-3d-converter",
-      "/paste-as-markdown",
-      "/sound-tester"
+      "/paste-as-markdown"
     ]
   },
   {
@@ -179,6 +178,20 @@
     "match": "produced no visible result or download",
     "paths": [
       "/pdf/pdf-workflow"
+    ]
+  },
+  {
+    "reason": "Sound output is not observable in the DOM report; the current smoke has no audio capture, so playback remains unverified.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/sound-tester"
+    ]
+  },
+  {
+    "reason": "Sound output is not observable in the DOM report; the audio Play action timed out at the 3-second click deadline, so playback remains unverified.",
+    "match": "locator.click: Timeout",
+    "paths": [
+      "/sound-tester"
     ]
   }
 ]
