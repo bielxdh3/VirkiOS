@@ -262,6 +262,25 @@ describe('convertPdfToEpub', () => {
     expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>עמודה ימנית ראשונה</h1>');
   });
 
+  it.each([
+    ['right-to-left', ['ימין ראשונה', 'ימין שנייה', 'שמאל ראשונה', 'שמאל שנייה'], 320, 54],
+    ['left-to-right', ['Left first', 'Left second', 'Right first', 'Right second'], 54, 320],
+  ])('keeps the %s reading order when the second column starts higher than the first', async (_, lines, firstX, secondX) => {
+    pdf.positions = {
+      [lines[0]]: [firstX, 730],
+      [lines[1]]: [firstX, 710],
+      [lines[2]]: [secondX, 750],
+      [lines[3]]: [secondX, 730],
+    };
+    pdf.pages = [lines];
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapter = await text(zip, 'OEBPS/chapter1.xhtml');
+
+    expect(chapter).toContain(`<h1>${lines[0]}</h1>`);
+    expect(chapter).toContain(`<p>${lines.slice(1).join(' ')}</p>`);
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 
