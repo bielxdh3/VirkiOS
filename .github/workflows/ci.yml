@@ -149,6 +149,12 @@ jobs:
             "$MOTION_BEFORE_SHA" "$MOTION_AFTER_SHA" "$GITHUB_SHA" \
             > "$MOTION_EVIDENCE_DIR/metadata.json"
 
+          metadata_after_sha="$(jq -r '.after_checkout_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          if [[ "$metadata_after_sha" != "$MOTION_AFTER_SHA" ]]; then
+            echo "::error::Motion after metadata source $metadata_after_sha does not match capture source $MOTION_AFTER_SHA."
+            exit 1
+          fi
+
           (
             cd "$before_root/app"
             "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" build --outDir "$before_dist"
