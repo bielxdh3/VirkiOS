@@ -281,6 +281,17 @@ describe('convertPdfToEpub', () => {
     expect(chapter).toContain(`<p>${lines.slice(1).join(' ')}</p>`);
   });
 
+  it('uses the generic heading when the runs of the first line are interleaved with another line', async () => {
+    pdf.positions = { 'first run': [54, 750], 'second run': [54, 700], 'third run': [110, 750] };
+    pdf.pages = [['first run', 'second run', 'third run']];
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapter = await text(zip, 'OEBPS/chapter1.xhtml');
+
+    expect(chapter).toContain('<h1>Page 1</h1>');
+    expect(chapter).toContain('<p>first run second run third run</p>');
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 

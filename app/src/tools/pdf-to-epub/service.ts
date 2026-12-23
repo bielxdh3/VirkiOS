@@ -181,11 +181,10 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }
-    // The heading is the first line left in pdf.js order, never the highest one: with columns (right-to-left too) the
-    // highest can be in the middle of the text, and taking it would move that text to the start of the chapter.
-    const [titleLine] = page.lines
-      .filter((line) => !removedItems.has(line.itemIndexes[0]))
-      .sort((a, b) => a.itemIndexes[0] - b.itemIndexes[0]);
+    // Only a line made of the very first runs left, in pdf.js order, can become the heading: anything else would move
+    // text ahead of earlier text. Otherwise the chapter gets the generic title and all the text stays in the body.
+    const kept = page.items.flatMap((item, index) => (item.str?.trim() && !removedItems.has(index) ? [index] : []));
+    const titleLine = page.lines.find((line) => line.itemIndexes.every((index, i) => index === kept[i]));
     const titleItems = new Set(titleLine?.itemIndexes ?? []);
     return {
       title: titleLine?.text || undefined,
