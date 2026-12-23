@@ -192,6 +192,13 @@ describe('convertPdfToEpub', () => {
 
       expect(epub.name).toBe('My Book.epub');
       expect(comparisonCount + evidenceVisits).toBeLessThan(pageCount * 40);
+      const zip = await open(epub);
+      for (let page = 1; page <= pageCount; page++) {
+        const chapter = await text(zip, `OEBPS/chapter${page}.xhtml`);
+        expect(chapter).toContain(`<h1>Unique body text ${page}</h1>`);
+        expect(chapter).not.toContain('RUNNING HEADER');
+        expect(chapter).not.toContain(`<p>${page}</p>`);
+      }
     }
     finally {
       Object.defineProperty(Array.prototype, Symbol.iterator, iteratorDescriptor);

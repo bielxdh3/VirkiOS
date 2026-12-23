@@ -178,23 +178,68 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
       if (isCandidate(line, page)) {
         const text = lineKey(line);
         if (text) {
-          const seen = edgeLines.get(text) ?? [];
-          seen.push({ pageIndex, y: line.y });
-          edgeLines.set(text, seen);
+          const seen = edgeLines.get(text);
+          if (seen) {
+            seen.push({ pageIndex, y: line.y });
+          }
+          else {
+            edgeLines.set(text, [{ pageIndex, y: line.y }]);
+          }
           const number = PAGE_NUMBER.exec(text)?.[1];
           if (number) {
             const offset = Number(number) - pageIndex;
-            numberLines.set(offset, [...(numberLines.get(offset) ?? []), { pageIndex, y: line.y, x: line.x, right: line.right }]);
+            const numbered = numberLines.get(offset);
+            if (numbered) {
+              numbered.push({ pageIndex, y: line.y, x: line.x, right: line.right });
+            }
+            else {
+              numberLines.set(offset, [{ pageIndex, y: line.y, x: line.x, right: line.right }]);
+            }
           }
         }
       }
     }
   });
-  // Deleting real text is worse than keeping page furniture: it has to sit at the same height on three pages.
-  const isFurniture = (matches: { pageIndex: number; y: number }[], line: PageTextLine) => {
-    const sameHeight = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
-    return new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
+  for (const matches of edgeLines.values()) {
+    matches.sort((a, b) => a.y - b.y);
+  }
+  for (const matches of numberLines.values()) {
+    matches.sort((a, b) => a.y - b.y);
+  }
+  const hasThreePagesAtSameHeight = <T extends { pageIndex: number; y: number }>(
+    matches: T[],
+    line: PageTextLine,
+    isAligned?: (other: T) => boolean,
+  ) => {
+    const tolerance = line.size * 0.5;
+    let first = 0;
+    let afterLast = matches.length;
+    while (first < afterLast) {
+      const middle = Math.floor((first + afterLast) / 2);
+      if (matches[middle]!.y < line.y - tolerance) {
+        first = middle + 1;
+      }
+      else {
+        afterLast = middle;
+      }
+    }
+    const pagesAtSameHeight = new Set<number>();
+    for (let index = first; index < matches.length; index++) {
+      const other = matches[index]!;
+      if (other.y > line.y + tolerance) {
+        break;
+      }
+      if (!isAligned || isAligned(other)) {
+        pagesAtSameHeight.add(other.pageIndex);
+        if (pagesAtSameHeight.size >= 3) {
+          return true;
+        }
+      }
+    }
+    return false;
   };
+  // Deleting real text is worse than keeping page furniture: it has to sit at the same height on three pages.
+  const isFurniture = (matches: { pageIndex: number; y: number }[], line: PageTextLine) => hasThreePagesAtSameHeight(matches, line);
   const isRepeatedText = (text: string, line: PageTextLine, page: ExtractedPage) => {
     // A repeated footer number can be content; only its page sequence proves it is furniture.
     if (isBottomLine(line, page) && PAGE_NUMBER.exec(text)) {
@@ -206,11 +251,10 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     const number = PAGE_NUMBER.exec(text)?.[1];
     const matches = number === undefined ? [] : numberLines.get(Number(number) - pageIndex) ?? [];
     const horizontalEdges = (candidate: Pick<PageTextLine, 'x' | 'right'>) => [candidate.x, (candidate.x + candidate.right) / 2, candidate.right];
-    return horizontalEdges(line).some((edge, edgeIndex) => {
-      const aligned = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5
-        && Math.abs(horizontalEdges(other)[edgeIndex] - edge) <= line.size * 0.5);
-      return new Set(aligned.map((other) => other.pageIndex)).size >= 3;
-    });
+    const edges = horizontalEdges(line);
+    return hasThreePagesAtSameHeight(matches, line, (other) => edges.some((edge, edgeIndex) => (
+      Math.abs(horizontalEdges(other)[edgeIndex] - edge) <= line.size * 0.5
+    )));
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
