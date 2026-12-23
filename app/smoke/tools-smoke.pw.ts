@@ -405,16 +405,15 @@ async function exerciseDeadPixelTool(page: Page, root: ReturnType<Page['locator'
   }
 }
 
-async function exerciseMicrophoneTester(page: Page, root: ReturnType<Page['locator']>): Promise<FunctionalResult> {
+async function exerciseMicrophoneTester(root: ReturnType<Page['locator']>): Promise<FunctionalResult> {
   const controls = root.locator('.control-buttons button:visible');
   try {
     if (await controls.count() < 2) {
       return { kind: 'interactive', status: 'failed', error: 'The microphone start and stop controls are unavailable.' };
     }
-    const start = await firstActionButton(root, page);
-    if (!start) return { kind: 'interactive', status: 'failed', error: 'The microphone start control is unavailable.' };
+    const start = controls.nth(0);
     const stop = controls.nth(1);
-    await clickSmokeAction(page, start);
+    await start.click();
     await expect(start).toBeDisabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
     await expect(stop).toBeEnabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
     await stop.click();
@@ -626,7 +625,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   if (mountProblem) return { kind: 'route', status: 'failed', error: mountProblem };
   const root = await smokeToolRoot(page);
   if (route.path === '/dead-pixel') return exerciseDeadPixelTool(page, root);
-  if (route.path === '/mic-tester') return exerciseMicrophoneTester(page, root);
+  if (route.path === '/mic-tester') return exerciseMicrophoneTester(root);
   if (route.path === '/security-checklist') return exerciseSecurityChecklist(page, root);
   if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
   const scopedFileInputs = root.locator('input[type="file"]:not([webkitdirectory])');
