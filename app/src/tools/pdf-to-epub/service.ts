@@ -92,9 +92,8 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
         parts.at(-1)!.push(item);
       }
     }
-    // Geometry only separates the columns. pdf.js order is the reading order, inside a column and between columns:
-    // right-to-left text goes down in x.
-    return parts.map((part) => part.sort((a, b) => a.index - b.index)).sort((a, b) => a[0].index - b[0].index);
+    // Geometry only separates the columns. Inside one, pdf.js order is the reading order: right-to-left runs go down in x.
+    return parts.map((part) => part.sort((a, b) => a.index - b.index));
   });
   return segments.map((row) => {
     let text = '';
@@ -182,7 +181,11 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }
-    const titleLine = page.lines.find((line) => line.itemIndexes.some((index) => !removedItems.has(index)));
+    // The heading is the first line left in pdf.js order, never the highest one: with columns (right-to-left too) the
+    // highest can be in the middle of the text, and taking it would move that text to the start of the chapter.
+    const [titleLine] = page.lines
+      .filter((line) => !removedItems.has(line.itemIndexes[0]))
+      .sort((a, b) => a.itemIndexes[0] - b.itemIndexes[0]);
     const titleItems = new Set(titleLine?.itemIndexes ?? []);
     return {
       title: titleLine?.text || undefined,
