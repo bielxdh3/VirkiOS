@@ -252,12 +252,33 @@ describe('tool smoke output detection', () => {
   it('does not count a progress message as a finished file result', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should reject progress-only changes').toBeTypeOf('function');
+    const hasSmokeFunctionalEvidence = Reflect.get(smokeOutput ?? {}, 'hasSmokeFunctionalEvidence') as
+      | ((evidence: {
+        kind: string;
+        before: string;
+        after: string;
+        calculatorInputsChanged: boolean;
+        changedUnitOutput: boolean;
+        downloaded: boolean;
+        outputChanged: boolean;
+      }) => boolean)
+      | undefined;
+    expect(hasSmokeFunctionalEvidence, 'functional evidence should reject progress-only changes').toBeTypeOf('function');
     if (!smokeOutput) return;
 
     const afterUpload = '{"text":"Merge CSV\\nsample.csv","values":[]}';
     const whileProcessing = '{"text":"Merge CSV\\nsample.csv\\nProcessing...","values":[]}';
 
     expect(smokeOutput.hasSmokeOutput(afterUpload, whileProcessing)).toBe(false);
+    expect(hasSmokeFunctionalEvidence?.({
+      kind: 'file',
+      before: afterUpload,
+      after: whileProcessing,
+      calculatorInputsChanged: false,
+      changedUnitOutput: false,
+      downloaded: false,
+      outputChanged: true,
+    })).toBe(false);
   });
 
   it('recognizes a computed number in another unit field after changing the source field', async () => {
