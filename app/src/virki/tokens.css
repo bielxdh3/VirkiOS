@@ -4,6 +4,7 @@
   --vk-surface: #16181F;
   --vk-surface-active: #1D2029;
   --vk-border: #23262E;
+  --vk-control-border: #626875;
   --vk-text: #E8EAED;
   --vk-text-2: #9AA0AA;
   --vk-brand: #4FA8FF;
@@ -33,6 +34,7 @@ html:not(.dark) {
   --vk-surface: #F8FAFC;
   --vk-surface-active: #E8EDF4;
   --vk-border: #E2E8F0;
+  --vk-control-border: #64748B;
   --vk-surface-2: #CBD5E1;
   --vk-text: #1E293B;
   --vk-text-2: #64748B;

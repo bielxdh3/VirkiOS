@@ -101,7 +101,8 @@ for (const tool of tools) {
               const style = getComputedStyle(element);
               return { border: style.borderColor, background: style.backgroundColor };
             });
-            expect(contrastRatio(colors.border, colors.background)).toBeGreaterThanOrEqual(3);
+            const ratio = contrastRatio(colors.border, colors.background);
+            expect(ratio, `resting input border ${colors.border} against ${colors.background}`).toBeGreaterThanOrEqual(3);
           }
         }
       }
@@ -216,6 +217,7 @@ for (const viewport of viewports) {
     const { context, page } = await createEvidencePage(browser, viewport);
     try {
       await openAfter(page, '/');
+      await expect(page.locator('.console h1')).toBeVisible();
       const search = page.getByRole('combobox');
       await page.keyboard.press('/');
       await expect(search).toBeFocused();
@@ -238,8 +240,9 @@ for (const viewport of viewports) {
       const optionIds = await results.locator('[role="option"]').evaluateAll((options) => options.map((option) => option.id));
       expect(new Set(optionIds).size).toBe(optionIds.length);
       const activeId = await search.getAttribute('aria-activedescendant');
-      const selectedOptionId = await page.getByRole('option').first().getAttribute('id');
-      expect(activeId).toBe(selectedOptionId);
+      const selectedOption = page.getByRole('option').first();
+      const selectedOptionPath = await selectedOption.getAttribute('href');
+      expect(activeId).toBe(`home-search-result-${selectedOptionPath}`);
       expect(await oldResult.count()).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
       await capture(page, `after-search-results-replacement-${viewport.name}`);

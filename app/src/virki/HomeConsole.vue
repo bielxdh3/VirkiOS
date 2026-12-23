@@ -206,7 +206,7 @@ function subOf(tool:{ path: string; category: string; rawCategory?: string }) {
         aria-autocomplete="list"
         aria-controls="home-search-results"
         :aria-expanded="Boolean(results.length)"
-        :aria-activedescendant="results.length ? `home-search-result-${activeIndex}` : undefined"
+        :aria-activedescendant="results[activeIndex] ? `home-search-result-${results[activeIndex].key}` : undefined"
         @keydown="onKeydown"
       >
       <span class="chip">Ctrl K</span>
@@ -216,7 +216,7 @@ function subOf(tool:{ path: string; category: string; rawCategory?: string }) {
       <router-link
         v-for="(r, i) in results"
         :key="r.key"
-        :id="`home-search-result-${i}`"
+        :id="`home-search-result-${r.key}`"
         :to="r.to"
         class="result-link"
         tabindex="-1"
@@ -343,7 +343,7 @@ h2 { font-size: 16px; font-weight: 600; margin: 32px 0 12px; }
 input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--vk-text); font: 18px 'JetBrains Mono', monospace; }
 .chip, kbd { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--vk-text-2); background: var(--vk-surface-active); border: 1px solid var(--vk-border); border-radius: 6px; padding: 3px 8px; }
 .results { position: relative; margin-top: 8px; padding: 6px; background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 12px; }
-.results > .vk-list-leave-active { inset-inline: 6px; }
+.results > .vk-list-leave-active { display: none; transition: none !important; }
 .result-link { display: block; text-decoration: none; }
 .cat-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; color: var(--vk-text); }
 .cat-row.active { background: var(--vk-surface-active); }

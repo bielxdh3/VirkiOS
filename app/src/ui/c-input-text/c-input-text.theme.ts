@@ -3,7 +3,7 @@ import { defineThemes } from '../theme/theme.models';
 export const { useTheme } = defineThemes({
   dark: {
     backgroundColor: 'var(--vk-surface)',
-    borderColor: 'var(--vk-border)',
+    borderColor: 'var(--vk-control-border)',
 
     focus: {
       backgroundColor: 'var(--vk-surface-active)',
@@ -11,7 +11,7 @@ export const { useTheme } = defineThemes({
   },
   light: {
     backgroundColor: 'var(--vk-surface)',
-    borderColor: 'var(--vk-border)',
+    borderColor: 'var(--vk-control-border)',
 
     focus: {
       backgroundColor: 'var(--vk-surface-active)',
