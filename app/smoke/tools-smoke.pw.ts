@@ -756,6 +756,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         },
         wait: () => page.waitForTimeout(500),
         findAction: async () => smokeProcessesOnUpload(route.path) ? undefined : firstActionButton(root, page),
+        waitForAction: !smokeProcessesOnUpload(route.path),
       });
       const outputChanged = waitForOutputChange(page, baseline, timeouts.functionalOutput, true, includeEditableValues);
       const actionName = action ? await smokeButtonName(action) : '';
@@ -780,7 +781,13 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const finalSnapshot = await outputSnapshot(page, true, includeEditableValues);
       return downloaded || hasSmokeOutput(baseline, finalSnapshot)
         ? { kind: 'file', status: 'passed' }
-        : { kind: 'file', status: 'failed', error: 'The uploaded fixture produced no visible result or download.' };
+        : {
+          kind: 'file',
+          status: 'failed',
+          error: !action && !smokeProcessesOnUpload(route.path)
+            ? 'No enabled file action appeared after upload; the uploaded fixture produced no visible result or download.'
+            : 'The uploaded fixture produced no visible result or download.',
+        };
     } catch (error) {
       return { kind: 'file', status: 'failed', error: error instanceof Error ? error.message : String(error) };
     }

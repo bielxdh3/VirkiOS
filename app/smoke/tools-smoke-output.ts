@@ -22,23 +22,27 @@ export function serializeSmokeOutputSnapshot(text: string, values: readonly stri
 
 // With an action button only the click may count, so the baseline is the page after the upload has settled;
 // otherwise a filename or preview shown on selection passes a button that does nothing.
-// A tool without a button processes on upload, so it is compared with the page before the upload.
-export async function smokeFileBaseline<T>({ beforeUpload, snapshot, wait, findAction, maxPolls = 10 }: {
+// Keep waiting for an action when the upload preview stabilizes before its button becomes enabled.
+// A tool without a button processes on upload, so compare it with the page before the upload.
+export async function smokeFileBaseline<T>({ beforeUpload, snapshot, wait, findAction, maxPolls = 10, waitForAction = true }: {
   beforeUpload: string;
   snapshot: () => Promise<string>;
   wait: () => Promise<unknown>;
   findAction: () => Promise<T | undefined>;
   maxPolls?: number;
+  waitForAction?: boolean;
 }): Promise<{ action: T | undefined; baseline: string }> {
   let uploaded = await snapshot();
   for (let poll = 0; poll < maxPolls; poll += 1) {
     await wait();
     const next = await snapshot();
-    if (next === uploaded) break;
-    uploaded = next;
+    if (next !== uploaded) uploaded = next;
+    const action = await findAction();
+    if (action !== undefined) return { action, baseline: uploaded };
+    if (!waitForAction && hasSmokeOutput(beforeUpload, uploaded)) return { action: undefined, baseline: beforeUpload };
   }
   const action = await findAction();
-  return { action, baseline: action === undefined ? beforeUpload : uploaded };
+  return { action, baseline: waitForAction ? uploaded : beforeUpload };
 }
 
 type SmokeOutputDescriptor = { index: number; value: string; copyable: boolean; hint?: string };

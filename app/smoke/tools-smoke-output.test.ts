@@ -11,13 +11,38 @@ describe('tool smoke output detection', () => {
     const run = async (action: string | undefined) => {
       const states = [selected, preview];
       const snapshot = async () => states.length > 1 ? states.shift()! : states[0];
-      const found = await smokeFileBaseline({ beforeUpload: empty, snapshot, wait: async () => {}, findAction: async () => action });
+      const found = await smokeFileBaseline({
+        beforeUpload: empty,
+        snapshot,
+        wait: async () => {},
+        findAction: async () => action,
+        waitForAction: action !== undefined,
+      });
       return hasSmokeOutput(found.baseline, await snapshot());
     };
 
     await expect(run('Convert')).resolves.toBe(false);
     // Without a button the upload itself is the action.
     await expect(run(undefined)).resolves.toBe(true);
+  });
+
+  it('waits for a delayed file action while the upload preview stays unchanged', async () => {
+    const { hasSmokeOutput, serializeSmokeOutputSnapshot, smokeFileBaseline } = await import('./tools-smoke-output');
+    const beforeUpload = serializeSmokeOutputSnapshot('', []);
+    const uploadedPreview = serializeSmokeOutputSnapshot('sample.csv', []);
+    let polls = 0;
+    const result = await smokeFileBaseline({
+      beforeUpload,
+      snapshot: async () => uploadedPreview,
+      wait: async () => { polls += 1; },
+      findAction: async () => polls >= 2 ? 'Convert' : undefined,
+      maxPolls: 3,
+      waitForAction: true,
+    });
+
+    expect(result.action).toBe('Convert');
+    expect(result.baseline).toBe(uploadedPreview);
+    expect(hasSmokeOutput(result.baseline, uploadedPreview)).toBe(false);
   });
 
   it('includes editable values for tools whose generated output lives in inputs', async () => {
