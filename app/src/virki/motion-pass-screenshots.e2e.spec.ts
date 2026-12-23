@@ -199,12 +199,26 @@ for (const viewport of viewports) {
       await search.fill('base64');
       await expect(search).toHaveAttribute('aria-expanded', 'true');
       await expect(page.getByRole('option').first()).toBeVisible();
+      const leavingResult = page.locator('#home-search-results a.result-link[href$="/base64-string-converter"]');
+      await expect(leavingResult).toBeVisible();
       await capture(page, `after-search-results-enter-${viewport.name}`);
 
-      await search.fill('xqvnonexistent9f58');
-      await expect(search).toHaveAttribute('aria-expanded', 'false');
-      await expect(page.getByRole('status')).toBeVisible();
-      await capture(page, `after-search-results-leave-${viewport.name}`, 'disabled');
+      await search.fill('uuid');
+      await expect(search).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await expect(page.getByRole('option').first()).toBeVisible();
+      await expect(leavingResult).toHaveClass(/vk-list-leave-active/);
+      const leaveMotion = await leavingResult.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          properties: style.transitionProperty.split(',').map((value) => value.trim()),
+          durations: style.transitionDuration.split(',').map((value) => value.trim()),
+        };
+      });
+      expect(leaveMotion.properties).toContain('opacity');
+      expect(leaveMotion.properties).toContain('transform');
+      expect(leaveMotion.durations.some((duration) => Number.parseFloat(duration) > 0)).toBe(true);
+      await capture(page, `after-search-results-leave-${viewport.name}`);
 
       await search.fill('base64');
       await expect(page.getByRole('option').first()).toBeVisible();
