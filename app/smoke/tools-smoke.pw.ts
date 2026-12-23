@@ -470,6 +470,12 @@ async function waitForOutputChange(
     try {
       const changed = await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues, progressSelector }) => {
         const root = document.querySelector('.tool-content') ?? document.querySelector('main') ?? document.body;
+        const progressText = [...root.querySelectorAll(progressSelector)].map((node) => {
+          const element = node as HTMLElement;
+          const text = (typeof element.innerText === 'string' ? element.innerText : element.textContent ?? '').trim();
+          const value = element.getAttribute('aria-valuetext') ?? element.getAttribute('aria-valuenow');
+          return text || (value === null ? '' : value.endsWith('%') ? value : `${value}%`);
+        }).filter(Boolean);
         const visibleOutputText = root.cloneNode(true) as HTMLElement;
         visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
         visibleOutputText.querySelectorAll(progressSelector).forEach((node) => node.remove());
@@ -508,7 +514,7 @@ async function waitForOutputChange(
         const text = includeText ? visibleText.trim() : '';
         const snapshot = JSON.stringify({ text, values: outputValues });
         return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0)
-          ? snapshot
+          ? { text, values: outputValues, progressText }
           : false;
       }, {
         initial: lastObservedSnapshot,
@@ -519,10 +525,16 @@ async function waitForOutputChange(
         progressSelector: smokeProgressSelector,
       }, { timeout: remaining });
       try {
-        const snapshot = await changed.jsonValue();
-        if (typeof snapshot !== 'string') return false;
-        if (hasSmokeOutput(before, snapshot)) return true;
-        lastObservedSnapshot = snapshot;
+        const snapshot = await changed.jsonValue() as { text?: unknown; values?: unknown; progressText?: unknown } | false;
+        if (!snapshot || typeof snapshot !== 'object') return false;
+        const text = typeof snapshot.text === 'string' ? snapshot.text : '';
+        const values = Array.isArray(snapshot.values) ? snapshot.values.filter((value): value is string => typeof value === 'string') : [];
+        const progressText = Array.isArray(snapshot.progressText)
+          ? snapshot.progressText.filter((value): value is string => typeof value === 'string')
+          : [];
+        const normalizedSnapshot = serializeSmokeOutputSnapshot(text, values, includeVisibleText, progressText);
+        if (hasSmokeOutput(before, normalizedSnapshot)) return true;
+        lastObservedSnapshot = JSON.stringify({ text, values });
       } finally {
         await changed.dispose();
       }
@@ -535,14 +547,16 @@ async function waitForOutputChange(
 
 const smokeOutputRefreshTrackerKey = '__virkiSmokeOutputRefreshTracker';
 
-async function prepareSameValueOutputRefresh(page: Page): Promise<() => Promise<boolean>> {
+async function prepareSameValueOutputRefresh(page: Page, timeout = smokeToolFunctionalOutputTimeoutMs): Promise<() => Promise<boolean>> {
   const outputSelector = 'input[readonly], textarea[readonly], pre, code, output, [class*="output" i], [class*="result" i], canvas, img, audio, video';
-  await page.evaluate(({ key, progressSelector, outputSelector }) => {
+  await page.evaluate(({ key, progressSelector, outputSelector, groupSelector, copyButtonSelector }) => {
     const root = document.querySelector('.tool-content') ?? document.querySelector('main') ?? document.body;
     const collect = () => [...root.querySelectorAll('*')].flatMap((node) => {
       if (!(node instanceof HTMLElement) || node.closest(`button, label, [contenteditable="true"], ${progressSelector}`)) return [];
       const outputNode = node.matches(outputSelector);
-      if (!outputNode && node.childElementCount > 0) return [];
+      const copyableInput = (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement)
+        && Boolean(node.closest(groupSelector)?.querySelector(copyButtonSelector));
+      if (!outputNode && !copyableInput) return [];
       let value = '';
       if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) value = node.value.trim();
       else if (node instanceof HTMLCanvasElement) value = `${node.width}x${node.height}`;
@@ -561,12 +575,18 @@ async function prepareSameValueOutputRefresh(page: Page): Promise<() => Promise<
     });
     state.observer.observe(root, { childList: true, subtree: true, characterData: true });
     (window as unknown as Record<string, unknown>)[key] = state;
-  }, { key: smokeOutputRefreshTrackerKey, progressSelector: smokeProgressSelector, outputSelector });
+  }, {
+    key: smokeOutputRefreshTrackerKey,
+    progressSelector: smokeProgressSelector,
+    outputSelector,
+    groupSelector: smokeOutputGroupSelector,
+    copyButtonSelector: smokeOutputCopyButtonSelector,
+  });
 
   return () => page.waitForFunction((key) => {
     const state = (window as unknown as Record<string, unknown>)[key] as { refreshed?: boolean } | undefined;
     return state?.refreshed === true;
-  }, smokeOutputRefreshTrackerKey, { timeout: smokeToolFunctionalOutputTimeoutMs })
+  }, smokeOutputRefreshTrackerKey, { timeout })
     .then(async (refreshed) => Boolean(await refreshed.jsonValue()))
     .catch(() => false)
     .finally(async () => {
@@ -578,6 +598,45 @@ async function prepareSameValueOutputRefresh(page: Page): Promise<() => Promise<
       }, smokeOutputRefreshTrackerKey).catch(() => undefined);
     });
 }
+
+test('does not count remounted help text when an interactive result stays stale', async ({ page }) => {
+  await page.setContent('<main class="tool-content"><div class="result">Heads</div><p class="help">Click to flip.</p></main>');
+  const waitForRefresh = await prepareSameValueOutputRefresh(page, 100);
+  const refreshed = waitForRefresh();
+  await page.locator('.help').evaluate((node) => node.replaceWith(node.cloneNode(true)));
+
+  await expect(refreshed).resolves.toBe(false);
+});
+
+test('keeps waiting after a progress percentage changes before the result appears', async ({ page }) => {
+  await page.setContent(`
+    <main class="tool-content">
+      <div class="progress" role="progressbar" aria-valuenow="0">0%</div>
+      <div class="c-input-text"><input readonly value="0%"><button aria-label="Copy"></button></div>
+      <pre class="result"></pre>
+    </main>
+  `);
+  const before = await outputSnapshot(page);
+  let resolved = false;
+  const outputChange = waitForOutputChange(page, before, 300).then((changed) => {
+    resolved = true;
+    return changed;
+  });
+  await page.locator('[role="progressbar"]').evaluate((node) => {
+    node.textContent = '38%';
+    node.setAttribute('aria-valuenow', '38');
+  });
+  await page.locator('input').evaluate((node) => {
+    (node as HTMLInputElement).value = '38%';
+  });
+  await page.waitForTimeout(60);
+  expect(resolved).toBe(false);
+
+  await page.locator('.result').evaluate((node) => {
+    node.textContent = 'Converted result';
+  });
+  await expect(outputChange).resolves.toBe(true);
+});
 
 function numericSample(minAttr: string | null, maxAttr: string | null, stepAttr: string | null, preferred: number): number {
   const min = minAttr === null ? 0 : Number(minAttr);
