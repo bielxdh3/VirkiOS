@@ -415,15 +415,11 @@ async function exerciseMicrophoneTester(page: Page, root: ReturnType<Page['locat
     if (!start) return { kind: 'interactive', status: 'failed', error: 'The microphone start control is unavailable.' };
     const stop = controls.nth(1);
     await clickSmokeAction(page, start);
-    await page.waitForFunction(() => {
-      const buttons = document.querySelectorAll('.tool-content .control-buttons button');
-      return buttons.length >= 2 && (buttons[0] as HTMLButtonElement).disabled && !(buttons[1] as HTMLButtonElement).disabled;
-    }, undefined, { timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(start).toBeDisabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(stop).toBeEnabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
     await stop.click();
-    await page.waitForFunction(() => {
-      const buttons = document.querySelectorAll('.tool-content .control-buttons button');
-      return buttons.length >= 2 && !(buttons[0] as HTMLButtonElement).disabled && (buttons[1] as HTMLButtonElement).disabled;
-    }, undefined, { timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(start).toBeEnabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
+    await expect(stop).toBeDisabled({ timeout: smokeToolFunctionalOutputTimeoutMs });
     return { kind: 'interactive', status: 'passed' };
   } catch (error) {
     return { kind: 'interactive', status: 'failed', error: error instanceof Error ? error.message : String(error) };
