@@ -108,8 +108,10 @@ describe('convertPdfToEpub', () => {
 
     const zip = await open(await convertPdfToEpub(input()));
     const chapter = new DOMParser().parseFromString(await text(zip, 'OEBPS/chapter1.xhtml'), 'application/xhtml+xml');
+    const bodyParagraphs = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent?.trim() ?? '');
 
     expect(chapter.querySelector('h1')?.textContent).toBe('FIRST CHAPTER TITLE');
+    expect(bodyParagraphs).toEqual(['Body text']);
   });
 
   it('keeps all three PDF pages in order without repeated headers or page-number lines', async () => {
