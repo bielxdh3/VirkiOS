@@ -152,6 +152,54 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it('keeps furniture matching work bounded for a long PDF', async () => {
+    const pageCount = 128;
+    pdf.pages = Array.from({ length: pageCount }, (_, pageIndex) => [
+      'RUNNING HEADER',
+      `Unique body text ${pageIndex + 1}`,
+      String(pageIndex + 1),
+    ]);
+    const nativeAbs = Math.abs;
+    const nativeIterator = Array.prototype[Symbol.iterator];
+    let comparisonCount = 0;
+    let evidenceVisits = 0;
+    const absSpy = vi.spyOn(Math, 'abs').mockImplementation((value) => {
+      comparisonCount += 1;
+      return nativeAbs(value);
+    });
+    const iteratorSpy = vi.spyOn(Array.prototype, Symbol.iterator).mockImplementation(function (this: unknown[]) {
+      const first = this[0];
+      const isEvidenceGroup = typeof first === 'object' && first !== null && 'pageIndex' in first && 'y' in first;
+      const iterator = nativeIterator.call(this);
+      if (!isEvidenceGroup) {
+        return iterator;
+      }
+      return {
+        next() {
+          const result = iterator.next();
+          if (!result.done) {
+            evidenceVisits += 1;
+          }
+          return result;
+        },
+        [Symbol.iterator]() {
+          return this;
+        },
+      } as ReturnType<typeof nativeIterator>;
+    });
+
+    try {
+      const epub = await convertPdfToEpub(input());
+
+      expect(epub.name).toBe('My Book.epub');
+      expect(comparisonCount + evidenceVisits).toBeLessThan(pageCount * 40);
+    }
+    finally {
+      iteratorSpy.mockRestore();
+      absSpy.mockRestore();
+    }
+  });
+
   it.each([
     ['above the body', [['2026', 'Body text']]],
     ['as the only text', [['2026']]],
