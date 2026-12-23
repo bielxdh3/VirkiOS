@@ -4,6 +4,12 @@ export const smokeToolFunctionalOutputTimeoutMs = 10_000;
 export const smokeToolObservationWindowMs = 5_000;
 export const smokeFailureScreenshotTimeoutMs = 2_000;
 
+export function smokeToolTimeouts(path: string): { check: number; locator: number; functionalOutput: number } {
+  // RMBG-1.4 is about 45 MB and the tool says its first run can take a minute.
+  if (path === '/replace-background') return { check: 120_000, locator: 75_000, functionalOutput: 75_000 };
+  return { check: smokeToolCheckTimeoutMs, locator: smokeToolLocatorTimeoutMs, functionalOutput: smokeToolFunctionalOutputTimeoutMs };
+}
+
 export function smokeBrowserLaunchArgs(baseUrl: string, target: string): string[] {
   const args = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
   if (target !== 'compose') return args;

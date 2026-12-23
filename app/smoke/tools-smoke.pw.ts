@@ -37,11 +37,11 @@ import {
   parseToolSmokeShard,
   parseToolSmokeWorkers,
   selectToolSmokeShard,
-  smokeToolCheckTimeoutMs,
   smokeToolLocatorTimeoutMs,
   smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
+  smokeToolTimeouts,
   settleSmokeWorkers,
 } from './tools-smoke-scheduling';
 import {
@@ -621,6 +621,7 @@ async function exerciseUnicodeFormatter(root: ReturnType<Page['locator']>, route
 }
 
 async function exerciseTool(page: Page, route: CatalogRoute): Promise<FunctionalResult> {
+  const timeouts = smokeToolTimeouts(route.path);
   const mountProblem = await smokeToolMountProblem(page, Boolean(route.subApp));
   if (mountProblem) return { kind: 'route', status: 'failed', error: mountProblem };
   const root = await smokeToolRoot(page);
@@ -697,7 +698,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         wait: () => page.waitForTimeout(500),
         findAction: async () => smokeProcessesOnUpload(route.path) ? undefined : firstActionButton(root, page),
       });
-      const outputChanged = waitForOutputChange(page, baseline, smokeToolFunctionalOutputTimeoutMs, true, includeEditableValues);
+      const outputChanged = waitForOutputChange(page, baseline, timeouts.functionalOutput, true, includeEditableValues);
       const actionName = action ? await smokeButtonName(action) : '';
       if (action) {
         downloadWaiters.push(waitForDownload(page));
@@ -879,7 +880,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
     const outputChanged = waitForOutputChange(
       page,
       before,
-      smokeToolFunctionalOutputTimeoutMs,
+      timeouts.functionalOutput,
       includeVisibleText,
       includeEditableValues,
     );
@@ -1045,6 +1046,7 @@ async function checkTool(
   index: number,
   onPageCloseFailure: () => void,
 ): Promise<ToolResult> {
+  const timeouts = smokeToolTimeouts(route.path);
   let page: Page | undefined;
   let pageClose: Promise<void> | undefined;
 
@@ -1053,12 +1055,12 @@ async function checkTool(
     await context.clearCookies();
     page = await context.newPage();
     // Without this a locator that never resolves stalls the whole route and the report cannot say where.
-    page.setDefaultTimeout(smokeToolLocatorTimeoutMs);
+    page.setDefaultTimeout(timeouts.locator);
     await page.addInitScript(() => {
       try { localStorage.clear(); } catch {}
       try { sessionStorage.clear(); } catch {}
     });
-    return await withDeadline(inspectTool(page, route, index, blockedWrites), smokeToolCheckTimeoutMs, () => {
+    return await withDeadline(inspectTool(page, route, index, blockedWrites), timeouts.check, () => {
       pageClose ??= Promise.resolve().then(() => page!.close());
     });
   } finally {

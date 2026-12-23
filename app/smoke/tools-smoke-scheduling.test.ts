@@ -4,9 +4,11 @@ import {
   parseToolSmokeWorkers,
   selectToolSmokeShard,
   smokeToolCheckTimeoutMs,
+  smokeToolLocatorTimeoutMs,
   smokeToolFunctionalOutputTimeoutMs,
   smokeToolObservationWindowMs,
   smokeFailureScreenshotTimeoutMs,
+  smokeToolTimeouts,
 } from './tools-smoke-scheduling';
 import { smokeToolLabelTimeoutMs, smokeToolNavigationTimeoutMs } from './tools-smoke-navigation';
 
@@ -27,6 +29,21 @@ describe('catalog smoke scheduling', () => {
     expect(smokeToolCheckTimeoutMs).toBeGreaterThanOrEqual(
       smokeToolNavigationTimeoutMs + smokeToolLabelTimeoutMs + smokeToolFunctionalOutputTimeoutMs + smokeToolObservationWindowMs,
     );
+  });
+
+  it('allows the background replacement model its documented run time without skipping output checks', () => {
+    const timeouts = smokeToolTimeouts('/replace-background');
+
+    expect(timeouts.functionalOutput).toBeGreaterThanOrEqual(60_000);
+    expect(timeouts.check).toBeGreaterThanOrEqual(
+      smokeToolNavigationTimeoutMs + smokeToolLabelTimeoutMs + timeouts.functionalOutput + smokeToolObservationWindowMs,
+    );
+    expect(timeouts.locator).toBeGreaterThanOrEqual(timeouts.functionalOutput);
+    expect(smokeToolTimeouts('/slugify-string')).toEqual({
+      check: smokeToolCheckTimeoutMs,
+      locator: smokeToolLocatorTimeoutMs,
+      functionalOutput: smokeToolFunctionalOutputTimeoutMs,
+    });
   });
 
   it('keeps passive navigation observation within a five-second window', () => {
