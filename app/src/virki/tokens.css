@@ -164,7 +164,7 @@ html.vk-motion-desligadas *::after {
 .n-radio,
 .n-radio__label,
 .n-checkbox__label,
-.n-color-picker-trigger,
+.n-color-picker,
 .n-input,
 .n-button {
   font-family: var(--vk-font) !important;
@@ -196,7 +196,7 @@ html.vk-motion-desligadas *::after {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--vk-brand) 24%, transparent) !important;
 }
 
-.n-color-picker-trigger {
+.n-color-picker {
   min-height: 36px;
   min-width: 44px;
   overflow: hidden;
@@ -207,12 +207,12 @@ html.vk-motion-desligadas *::after {
   box-shadow: none !important;
 }
 
-.n-color-picker-trigger__fill {
+.n-color-picker__fill {
   background-image: none !important;
   border-radius: 5px;
 }
 
-.n-color-picker-trigger:focus-visible,
+.n-color-picker:focus-visible,
 input[type='color']:focus-visible {
   outline: 2px solid var(--vk-brand);
   outline-offset: 2px;
@@ -238,7 +238,7 @@ input[type='color']::-moz-color-swatch {
 }
 
 @media (max-width: 640px) {
-  .n-color-picker-trigger,
+  .n-color-picker,
   input[type='color'] {
     min-height: 44px;
   }

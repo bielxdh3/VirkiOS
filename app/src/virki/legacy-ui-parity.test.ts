@@ -53,12 +53,13 @@ describe('shared legacy tool presentation', () => {
     expect(copyField).toContain('height - 48 /* card vertical padding */');
   });
 
-  it('styles Naive radios and color controls with the shared palette', () => {
+  it('styles Naive radios and color picker controls with the shared palette', () => {
     const tokens = source('src/virki/tokens.css');
 
     expect(tokens).toContain('.n-radio__label');
     expect(tokens).toContain('.n-radio--checked .n-radio__dot');
-    expect(tokens).toContain('.n-color-picker-trigger');
+    expect(tokens).toContain('.n-color-picker');
+    expect(tokens).toContain('.n-color-picker__fill');
     expect(tokens).toContain('font-family: var(--vk-font)');
   });
 
