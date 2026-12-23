@@ -36,6 +36,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
       class="vk-toast"
       :class="{ 'vk-toast-leaving': item.leaving, 'vk-toast-note': item.kind === 'notice' }"
       data-vk-entrance
+      :inert="item.leaving ? '' : undefined"
       @mouseenter="setPaused(item.id, true)"
       @mouseleave="setPaused(item.id, false)"
       @focusin="setPaused(item.id, true, 'focus')"

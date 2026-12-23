@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue';
 import { useVirkiSession } from '@/virki/auth/session';
 import enMessages from '../../locales/en.yml';
+import { makeInert } from './inert';
 
 type ToolLocalePhrases = { title?: string; description?: string };
 type LocaleMessages = { tools?: Record<string, ToolLocalePhrases> };
@@ -183,11 +184,6 @@ const groups = computed(() => {
     return [{ category: categoryById(id as CategoryId), items }];
   });
 });
-
-// A link fading out is still in the DOM: take it out of pointer, keyboard and screen-reader reach.
-function makeInert(el: Element) {
-  el.setAttribute('inert', '');
-}
 
 function subOf(tool:{ path: string; category: string; rawCategory?: string }) {
   return subLabel(classifyTool(tool).subcategory);

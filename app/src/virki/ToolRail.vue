@@ -9,6 +9,7 @@ import CategoryIcon from './CategoryIcon.vue';
 import { CATEGORIES, categoryById, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
 import { useTaxonomyLabels } from './taxonomy-labels';
 import { useToolStore } from '@/tools/tools.store';
+import { makeInert } from './inert';
 
 const props = withDefaults(defineProps<{ phone?: boolean }>(), { phone: false });
 const emit = defineEmits<{ (e: 'prefs'): void }>();
@@ -130,7 +131,7 @@ onUnmounted(() => {
           </template>
           {{ categoryLabel(category.id) }}
         </n-tooltip>
-        <Transition name="vk-fade">
+        <Transition name="vk-fade" @before-leave="makeInert">
           <div v-if="open && activeCategory === category.id" :key="category.id" class="rail-subs">
             <RouterLink
               v-for="sub in subs"

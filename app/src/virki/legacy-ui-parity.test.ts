@@ -27,7 +27,7 @@ describe('shared legacy tool presentation', () => {
     expect(app).not.toContain('<Transition');
     expect(app).toContain(':key="viewRoute.path"');
     expect(home.match(/<TransitionGroup[^>]*name="vk-list"/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(sidebar).toContain('<Transition name="vk-fade">');
+    expect(sidebar).toContain('<Transition name="vk-fade"');
   });
 
   it('uses consistent rounded, token-backed shared controls', () => {

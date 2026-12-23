@@ -9,6 +9,7 @@ import { CATEGORIES, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
 import { useTaxonomyLabels } from './taxonomy-labels';
 import { useStyleStore } from '@/stores/style.store';
 import { useToolStore } from '@/tools/tools.store';
+import { makeInert } from './inert';
 
 const { t } = useI18n();
 const { categoryLabel, subLabel } = useTaxonomyLabels();
@@ -70,7 +71,7 @@ const isHome = computed(() => route.path === '/');
           <span class="count">{{ category.count }}</span>
         </RouterLink>
 
-        <Transition name="vk-fade">
+        <Transition name="vk-fade" @before-leave="makeInert">
           <div
             v-if="activeCategory === category.id"
             :key="category.id"

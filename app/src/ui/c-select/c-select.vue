@@ -5,6 +5,7 @@ import type { CSelectOption } from './c-select.types';
 import { useTheme } from './c-select.theme';
 import { clamp } from '@/modules/shared/number.models';
 import { useFlexSearch } from '@/composable/flexSearch';
+import { clearInert, makeInert } from '@/virki/inert';
 
 const props = withDefaults(
   defineProps<
@@ -182,7 +183,7 @@ function onSearchInput() {
         <icon-mdi-chevron-down class="chevron" />
       </div>
 
-      <transition name="dropdown">
+      <transition name="dropdown" @before-leave="makeInert" @before-enter="clearInert">
         <div
           v-show="isOpen"
           class="c-select-dropdown"
