@@ -314,6 +314,23 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it('keeps a one-off label in another column when the same text repeats as a header', async () => {
+    pdf.pages = [1, 2, 3].map((n) => n === 1
+      ? [`Title ${n}`, `Body ${n}`, 'Resumo', 'Resumo']
+      : [`Title ${n}`, `Body ${n}`, 'Resumo']);
+    pdf.positionsByPage = {
+      1: { 2: [500, 750], 3: [150, 750] },
+      2: { 2: [500, 750] },
+      3: { 2: [500, 750] },
+    };
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapter = new DOMParser().parseFromString(await text(zip, 'OEBPS/chapter1.xhtml'), 'application/xhtml+xml');
+    const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+
+    expect(bodyText).toBe('Body 1 Resumo');
+  });
+
   it('keeps left-aligned table values when right-aligned page numbers share their row', async () => {
     const pageNumbers = [41, 42, 43];
     pdf.positions = { '42': [54, 36], 'Page 41': [540, 36], 'Page 42': [540, 36], 'Page 43': [540, 36] };
