@@ -291,6 +291,68 @@ describe('tool smoke output detection', () => {
     })).toBe(true);
   });
 
+  it('does not treat a changing progress percentage as output', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    const serialize = Reflect.get(smokeOutput ?? {}, 'serializeSmokeOutputSnapshot') as
+      | ((text: string, values: readonly string[], includeText: boolean, progressText: readonly string[]) => string)
+      | undefined;
+    expect(serialize, 'serializeSmokeOutputSnapshot should identify progress regions').toBeTypeOf('function');
+    if (!smokeOutput || !serialize) return;
+
+    const before = serialize('Remove background\n0%', [], true, ['0%']);
+    const processing = serialize('Remove background\n38%', [], true, ['38%']);
+    const finished = serialize('Remove background\nBackground removed', [], true, []);
+    const percentageResult = serialize('Percentage result\n38%', [], true, []);
+
+    expect(smokeOutput.hasSmokeOutput(before, processing)).toBe(false);
+    expect(smokeOutput.hasSmokeOutput(before, finished)).toBe(true);
+    expect(smokeOutput.hasSmokeOutput(before, percentageResult)).toBe(true);
+  });
+
+  it('fails an interactive action that was exposed but produced no evidence', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    const status = Reflect.get(smokeOutput ?? {}, 'smokeFunctionalStatus') as
+      | ((kind: string, actionAvailable: boolean, hasEvidence: boolean) => 'passed' | 'failed' | 'skipped')
+      | undefined;
+    expect(status, 'smokeFunctionalStatus should distinguish an exposed no-op action').toBeTypeOf('function');
+    if (!status) return;
+
+    expect(status('interactive', false, false)).toBe('skipped');
+    expect(status('interactive', true, false)).toBe('failed');
+    expect(status('interactive', true, true)).toBe('passed');
+  });
+
+  it('accepts a repeated interactive result only when the output was refreshed', async () => {
+    const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
+    const hasSmokeFunctionalEvidence = Reflect.get(smokeOutput ?? {}, 'hasSmokeFunctionalEvidence') as
+      | ((evidence: {
+        kind: string;
+        before: string;
+        after: string;
+        calculatorInputsChanged: boolean;
+        changedUnitOutput: boolean;
+        downloaded: boolean;
+        sameValueOutputRefreshed: boolean;
+      }) => boolean)
+      | undefined;
+    expect(hasSmokeFunctionalEvidence, 'interactive evidence should accept a refreshed repeated value').toBeTypeOf('function');
+    if (!hasSmokeFunctionalEvidence) return;
+
+    const sameResult = JSON.stringify({ text: 'Heads', values: [] });
+    const evidence = (sameValueOutputRefreshed: boolean) => hasSmokeFunctionalEvidence({
+      kind: 'interactive',
+      before: sameResult,
+      after: sameResult,
+      calculatorInputsChanged: false,
+      changedUnitOutput: false,
+      downloaded: false,
+      sameValueOutputRefreshed,
+    });
+
+    expect(evidence(false)).toBe(false);
+    expect(evidence(true)).toBe(true);
+  });
+
   it('recognizes a computed number in another unit field after changing the source field', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     const hasChangedPeerValue = Reflect.get(smokeOutput ?? {}, 'hasChangedPeerValue') as

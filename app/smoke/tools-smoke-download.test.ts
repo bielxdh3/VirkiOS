@@ -83,6 +83,21 @@ describe('waitForDownload', () => {
     await expect(smokeDownload.firstToolActionResult(Promise.resolve(undefined), Promise.resolve(false)))
       .resolves.toEqual({ outputChanged: false });
   });
+
+  it('accepts a refreshed result node when the displayed value repeats', async () => {
+    const smokeDownload = await import('./tools-smoke-download').catch(() => undefined);
+    const firstToolActionResult = Reflect.get(smokeDownload ?? {}, 'firstToolActionResult') as
+      | ((download: Promise<Download | undefined>, ...outputSignals: Promise<boolean>[]) => Promise<{ outputChanged: boolean }>)
+      | undefined;
+    expect(firstToolActionResult, 'firstToolActionResult should accept repeated-value refresh evidence').toBeTypeOf('function');
+    if (!firstToolActionResult) return;
+
+    await expect(firstToolActionResult(
+      Promise.resolve(undefined),
+      Promise.resolve(false),
+      Promise.resolve(true),
+    )).resolves.toEqual({ outputChanged: true });
+  });
 });
 
 describe('withDeadline', () => {
