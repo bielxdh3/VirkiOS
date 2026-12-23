@@ -218,6 +218,7 @@ for (const viewport of viewports) {
       expect(leaveMotion.properties).toContain('opacity');
       expect(leaveMotion.properties).toContain('transform');
       expect(leaveMotion.durations.some((duration) => Number.parseFloat(duration) > 0)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
       await capture(page, `after-search-results-leave-${viewport.name}`);
 
       await search.fill('base64');
