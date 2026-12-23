@@ -1,9 +1,16 @@
 const actionPattern = /generate|create|convert|calculate|run|process|start|apply|save|write|encode|decode|encrypt|decrypt|connect|confirm|translate|format|compress|merge|collate|split|search|lookup|check|\btest\b|\bplay\b|transcribe|rotate|resize|change|call api|add bars|pad|gerar|criar|converter|calcular|executar|processar|iniciar|aplicar|codificar|decodificar|traduzir|formatar|compactar|juntar|dividir|buscar|verificar|transcrever|redimensionar/i;
 const additionalCatalogOperationPattern = /loop|trim|extract|expand|fade|reverse|normalize|flip|spin|draw|refresh|roll dice|reroll|random|burn|embed|rename|mute|stabilize|watermark|render|remove background|remove duplicates?|deduplicate|obfuscate|repeat|chunk|insert|swap|truncate|ping|adjust|find|update|make(?: the)? chart|parse|download|add options?|baixar|export|ask the resolvers|send dns query|query dns|get geo location info/i;
-const nonActionPattern = /auto-detect|search tools|choose|select file|browse|upload file|pick file|remove file|remove upload|delete file|close|cancel|\bback\b|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
+const nonActionPattern = /auto-detect|search tools|choose|select file|browse|upload file|pick file|remove file|remove upload|delete file|apply to all|aplicar a todos|close|cancel|\bback\b|favorite|login|sign in|escolher arquivo|selecionar arquivo|procurar|enviar arquivo|fechar|cancelar|voltar|entrar/i;
 
 export function isSmokeActionName(name: string): boolean {
   return (actionPattern.test(name) || additionalCatalogOperationPattern.test(name)) && !nonActionPattern.test(name);
+}
+
+// BentoPDF leaves a success dialog over the page after an import. Error dialogs stay, they are evidence.
+export function closeSmokeSuccessDialogs(): void {
+  for (const dialog of document.querySelectorAll('#modal-container .modal-overlay')) {
+    if (/^(?:success|sucesso)$/i.test(dialog.querySelector('h3')?.textContent?.trim() ?? '')) dialog.querySelector('button')?.click();
+  }
 }
 
 // c-button marks its disabled state with a class only, so [disabled] alone still matches it.

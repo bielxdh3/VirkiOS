@@ -2,7 +2,7 @@
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeActionName, smokeEnabledButtonSelector } from './tools-smoke-action';
+import { clickSmokeAction, closeSmokeSuccessDialogs, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeActionName, smokeEnabledButtonSelector } from './tools-smoke-action';
 import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeFillsTextBeforeAction, smokeInputValue, smokeNumericSample, smokeProcessesOnUpload, smokeSelectOptions } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
@@ -469,5 +469,28 @@ describe('tool smoke required inputs', () => {
     expect(button('class="c-button disabled"').matches(smokeEnabledButtonSelector)).toBe(false);
     expect(button('disabled').matches(smokeEnabledButtonSelector)).toBe(false);
     expect(button('class="c-button"').matches(smokeEnabledButtonSelector)).toBe(true);
+  });
+});
+
+describe('tool smoke dialogs and presets', () => {
+  it('closes a success dialog and leaves an error dialog open', () => {
+    document.body.innerHTML = ['Success', 'Error']
+      .map((title) => `<div class="modal-overlay"><h3>${title}</h3><button>OK</button></div>`)
+      .join('');
+    document.body.innerHTML = `<div id="modal-container">${document.body.innerHTML}</div>`;
+    const clicked: string[] = [];
+    for (const dialog of document.querySelectorAll('.modal-overlay')) {
+      dialog.querySelector('button')?.addEventListener('click', () => clicked.push(dialog.querySelector('h3')?.textContent ?? ''));
+    }
+
+    closeSmokeSuccessDialogs();
+
+    expect(clicked).toEqual(['Success']);
+    document.body.innerHTML = '';
+  });
+
+  it('does not take a batch preset for the tool action', () => {
+    expect(isSmokeActionName('Apply to All')).toBe(false);
+    expect(isSmokeActionName('Apply Rotations')).toBe(true);
   });
 });

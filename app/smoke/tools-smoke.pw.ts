@@ -31,7 +31,7 @@ import {
   withDeadline,
   withSmokeWorkerContext,
 } from './tools-smoke-download';
-import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, smokeButtonName, smokeEnabledButtonSelector } from './tools-smoke-action';
+import { clickSmokeAction, closeSmokeSuccessDialogs, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, smokeButtonName, smokeEnabledButtonSelector } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest, isSmokeBlobUrl, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
@@ -543,7 +543,11 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       }
       const { action, baseline } = await smokeFileBaseline({
         beforeUpload,
-        snapshot: () => outputSnapshot(page, true, includeEditableValues),
+        // Closed before each reading, so closing a dialog never counts as the action's output.
+        snapshot: async () => {
+          await page.evaluate(closeSmokeSuccessDialogs);
+          return outputSnapshot(page, true, includeEditableValues);
+        },
         wait: () => page.waitForTimeout(500),
         findAction: async () => smokeProcessesOnUpload(route.path) ? undefined : firstActionButton(root, page),
       });
