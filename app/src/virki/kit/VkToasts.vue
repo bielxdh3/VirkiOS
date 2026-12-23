@@ -121,7 +121,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
 .vk-toast-icon {
   flex-shrink: 0;
   font-size: 18px;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
 }
 
 .vk-toast-icon.vk-tone-warn {
@@ -136,7 +136,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
   padding: 0 10px;
   font: inherit;
   font-weight: 600;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   cursor: pointer;
   background: transparent;
   border: 1px solid var(--vk-surface-2);

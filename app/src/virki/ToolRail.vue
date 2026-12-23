@@ -205,7 +205,7 @@ onUnmounted(() => {
 }
 .it { transition: background-color var(--vk-motion-fast) var(--vk-motion-ease-out), color var(--vk-motion-fast) var(--vk-motion-ease-out); }
 .it:hover { background: var(--vk-surface-active); color: var(--vk-text); }
-.it.on { color: var(--vk-brand); background: rgba(79, 168, 255, 0.08); }
+.it.on { color: var(--vk-brand-text); background: rgba(79, 168, 255, 0.08); }
 .it:focus-visible { outline: 2px solid var(--vk-brand); outline-offset: 2px; }
 .ic { width: 26px; font-size: 20px; flex-shrink: 0; display: inline-flex; justify-content: center; }
 .lab { opacity: 0; transition: opacity var(--vk-motion-fast) var(--vk-motion-ease-out); }

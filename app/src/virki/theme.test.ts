@@ -73,13 +73,13 @@ describe('temas dos controles', () => {
     expect(darkThemeOverrides.Drawer).toMatchObject({ color: '#1D2029' });
     expect(darkThemeOverrides.Card).toMatchObject({ color: '#16181F', borderColor: '#23262E' });
     expect(lightThemeOverrides.Card).toMatchObject({ color: '#F8FAFC', borderColor: '#E2E8F0' });
-    expect(lightThemeOverrides.Slider).toMatchObject({ railColor: '#E8EDF4', handleBoxShadowFocus: expect.stringContaining('#1F7ADB59') });
+    expect(lightThemeOverrides.Slider).toMatchObject({ railColor: '#E8EDF4', handleBoxShadowFocus: expect.stringContaining('#1865B859') });
     expect(css).toContain('.n-base-select-menu {');
     expect(css).toContain('border: 1px solid var(--vk-surface-2);');
   });
 
   it('o menu usa a cor da marca de cada tema na opção marcada', () => {
     expect(darkThemeOverrides.Select?.peers?.InternalSelectMenu).toMatchObject({ optionTextColorActive: '#4FA8FF' });
-    expect(lightThemeOverrides.Select?.peers?.InternalSelectMenu).toMatchObject({ optionTextColorActive: '#1F7ADB' });
+    expect(lightThemeOverrides.Select?.peers?.InternalSelectMenu).toMatchObject({ optionTextColorActive: '#1865B8' });
   });
 });

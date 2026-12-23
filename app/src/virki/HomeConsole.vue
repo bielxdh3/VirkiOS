@@ -339,7 +339,7 @@ h1 { font-size: 26px; font-weight: 700; margin: 0 0 20px; }
 h2 { font-size: 16px; font-weight: 600; margin: 32px 0 12px; }
 .field { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 18px; background: var(--vk-surface); border: 1.5px solid var(--vk-brand); border-radius: 12px; }
 .field:focus-within { box-shadow: 0 0 0 4px rgba(79, 168, 255, 0.14); }
-.search-icon { width: 22px; height: 22px; color: var(--vk-brand); flex: none; }
+.search-icon { width: 22px; height: 22px; color: var(--vk-brand-text); flex: none; }
 input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--vk-text); font: 18px 'JetBrains Mono', monospace; }
 .chip, kbd { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--vk-text-2); background: var(--vk-surface-active); border: 1px solid var(--vk-border); border-radius: 6px; padding: 3px 8px; }
 .results { position: relative; margin-top: 8px; padding: 6px; background: var(--vk-surface); border: 1px solid var(--vk-border); border-radius: 12px; }
@@ -365,14 +365,14 @@ input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; c
 .dice-button { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--vk-border); border-radius: 11px; color: var(--vk-text); background: var(--vk-surface); font: inherit; cursor: pointer; transition: background-color var(--vk-motion-fast) var(--vk-motion-ease-out), border-color var(--vk-motion-fast) var(--vk-motion-ease-out), transform var(--vk-motion-fast) var(--vk-motion-ease-out); }
 .dice-button:hover { background: var(--vk-surface-active); border-color: var(--vk-brand); transform: translateY(-1px); }
 .dice-button:focus-visible { outline: 3px solid color-mix(in srgb, var(--vk-brand) 65%, transparent); outline-offset: 2px; }
-.dice-icon { width: 20px; height: 20px; color: var(--vk-brand); }
+.dice-icon { width: 20px; height: 20px; color: var(--vk-brand-text); }
 .dice-button.rolling .dice-icon { animation: dice-roll 240ms var(--vk-motion-ease-out); }
 @keyframes dice-roll { 0% { transform: rotate(0) scale(1); } 42% { transform: rotate(135deg) scale(1.08); } 72% { transform: rotate(285deg) scale(.98); } 100% { transform: rotate(360deg) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .dice-button { transition: none; } .dice-button.rolling .dice-icon { animation: none; } }
 .showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .showcase-card { border: 1px dashed var(--vk-border); }
 .showcase-card .card-sub { white-space: normal; }
-.showcase-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--vk-brand); background: color-mix(in srgb, var(--vk-brand) 16%, transparent); }
+.showcase-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border-radius: 8px; color: var(--vk-brand-text); background: color-mix(in srgb, var(--vk-brand) 16%, transparent); }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 0 12px; }
 .section-heading h2 { margin: 0; }
 .clear-recent-button { border: 0; padding: 7px 10px; border-radius: 8px; background: transparent; color: var(--vk-text-2); font: inherit; font-size: 13px; cursor: pointer; }

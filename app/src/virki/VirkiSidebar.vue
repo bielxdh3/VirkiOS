@@ -257,7 +257,7 @@ const isHome = computed(() => route.path === '/');
 }
 
 .shield {
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   flex: none;
 }
 </style>

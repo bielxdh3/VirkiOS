@@ -167,7 +167,7 @@ onUnmounted(() => clearTimeout(scrollTimer));
   margin: 0 0 2px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   text-transform: uppercase;
   letter-spacing: 0.07em;
 }

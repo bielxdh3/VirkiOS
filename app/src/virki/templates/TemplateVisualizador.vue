@@ -205,7 +205,7 @@ const modes = computed(() => props.config.viewer?.modes ?? []);
 }
 
 .vk-bar-on {
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   background: color-mix(in srgb, var(--vk-brand) 12%, transparent);
   border-color: var(--vk-brand);
 }

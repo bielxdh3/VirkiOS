@@ -260,7 +260,7 @@ const linkTheme = useTheme();
   font-size: 13px;
   color: var(--vk-text-2);
 
-  a { color: inherit; text-decoration: none; &:hover { color: var(--vk-brand); } }
+  a { color: inherit; text-decoration: none; &:hover { color: var(--vk-brand-text); } }
   b { color: var(--vk-text); font-weight: 500; }
 }
 .vk-topbar-end {

@@ -29,7 +29,7 @@ const darkPalette: Palette = {
 };
 
 const lightPalette: Palette = {
-  brand: '#1F7ADB',
+  brand: '#1865B8',
   surface: '#F8FAFC',
   menu: '#FFFFFF',
   border: '#E2E8F0',
@@ -163,10 +163,10 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     ...lightControls.common,
     // Keep <body> the same color as the Layout background: Safari 26+ ignores
     // theme-color and derives its browser chrome tint from the body background.
-    primaryColor: '#1F7ADB',
-    primaryColorHover: '#3D8FE8',
-    primaryColorPressed: '#1865B8',
-    primaryColorSuppl: '#3D8FE8',
+    primaryColor: '#1865B8',
+    primaryColorHover: '#135696',
+    primaryColorPressed: '#0F477D',
+    primaryColorSuppl: '#1865B8',
     bodyColor: '#f1f5f9',
     fontFamily: 'var(--vk-font), system-ui, sans-serif',
     fontFamilyMono: "'JetBrains Mono', monospace",

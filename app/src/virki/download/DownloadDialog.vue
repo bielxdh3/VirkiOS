@@ -148,9 +148,9 @@ function close() {
 .option { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px; margin-bottom: 10px; background: var(--vk-surface-active); border: 1px solid var(--vk-border); border-radius: 10px; }
 .option-title { font-size: 15px; font-weight: 600; color: var(--vk-text); }
 .muted { font-size: 13px; color: var(--vk-text-2); }
-.reason { margin-top: 4px; font-size: 13px; color: var(--vk-brand); }
+.reason { margin-top: 4px; font-size: 13px; color: var(--vk-brand-text); }
 .error { color: #e5484d; font-size: 13px; }
-.saved { font-size: 13px; font-weight: 600; color: var(--vk-brand); white-space: nowrap; }
+.saved { font-size: 13px; font-weight: 600; color: var(--vk-brand-text); white-space: nowrap; }
 .progress { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .progress :deep(.n-progress) { flex: 1; }
 </style>

@@ -28,7 +28,7 @@ export const { useTheme } = defineThemes({
         backgroundColor: 'var(--vk-surface-active)',
       },
       active: {
-        textColor: 'var(--vk-brand)',
+        textColor: 'var(--vk-brand-text)',
       },
     },
 
@@ -48,7 +48,7 @@ export const { useTheme } = defineThemes({
         backgroundColor: 'var(--vk-surface-active)',
       },
       active: {
-        textColor: 'var(--vk-brand)',
+        textColor: 'var(--vk-brand-text)',
       },
     },
 
