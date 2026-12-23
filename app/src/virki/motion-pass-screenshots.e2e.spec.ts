@@ -20,6 +20,24 @@ const viewports = [
   { name: 'mobile-375', width: 375, height: 812 },
 ];
 
+function luminance(color: string) {
+  const channels = color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+  if (!channels || channels.length !== 3) {
+    throw new Error(`Expected a computed RGB color, received ${color}.`);
+  }
+
+  const [red = 0, green = 0, blue = 0] = channels.map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastRatio(first: string, second: string) {
+  const [lighter = 0, darker = 0] = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 async function createEvidencePage(browser: Browser, viewport: typeof viewports[number], reducedMotion?: 'reduce') {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -76,6 +94,15 @@ for (const tool of tools) {
             fullPage: true,
             animations: 'disabled',
           });
+          if (version === 'after' && tool.name === 'converter') {
+            const input = page.locator('.c-input-text .input-wrapper').first();
+            await expect(input).toBeVisible();
+            const colors = await input.evaluate((element) => {
+              const style = getComputedStyle(element);
+              return { border: style.borderColor, background: style.backgroundColor };
+            });
+            expect(contrastRatio(colors.border, colors.background)).toBeGreaterThanOrEqual(3);
+          }
         }
       }
       finally {
@@ -181,7 +208,7 @@ for (const viewport of viewports) {
     }
   });
 
-  test(`captures search result enter and leave state at ${viewport.width}px`, async ({ browser }) => {
+  test(`captures search result entry and replacement state at ${viewport.width}px`, async ({ browser }) => {
     test.skip(process.env.MOTION_EVIDENCE_CAPTURE !== 'true', 'Only runs in the dedicated CI evidence step.');
     test.setTimeout(120_000);
     await mkdir(outputDirectory, { recursive: true });
@@ -199,30 +226,23 @@ for (const viewport of viewports) {
       await search.fill('base64');
       await expect(search).toHaveAttribute('aria-expanded', 'true');
       await expect(page.getByRole('option').first()).toBeVisible();
-      const leavingResult = page.locator('#home-search-results a.result-link[href$="/base64-string-converter"]');
-      await expect(leavingResult).toBeVisible();
+      const oldResult = page.locator('#home-search-results a.result-link[href$="/base64-string-converter"]');
+      await expect(oldResult).toBeVisible();
       await capture(page, `after-search-results-enter-${viewport.name}`);
 
       await search.fill('uuid');
       await expect(search).toHaveAttribute('aria-expanded', 'true');
-      await expect(page.getByRole('listbox')).toBeVisible();
+      const results = page.getByRole('listbox');
+      await expect(results).toBeVisible();
       await expect(page.getByRole('option').first()).toBeVisible();
-      await expect(leavingResult).toHaveClass(/vk-list-leave-active/);
-      const leaveMotion = await leavingResult.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return {
-          properties: style.transitionProperty.split(',').map((value) => value.trim()),
-          durations: style.transitionDuration.split(',').map((value) => value.trim()),
-        };
-      });
-      expect(leaveMotion.properties).toContain('opacity');
-      expect(leaveMotion.properties).toContain('transform');
-      expect(leaveMotion.durations.some((duration) => Number.parseFloat(duration) > 0)).toBe(true);
+      const optionIds = await results.locator('[role="option"]').evaluateAll((options) => options.map((option) => option.id));
+      expect(new Set(optionIds).size).toBe(optionIds.length);
+      const activeId = await search.getAttribute('aria-activedescendant');
+      const selectedOptionId = await page.getByRole('option').first().getAttribute('id');
+      expect(activeId).toBe(selectedOptionId);
+      expect(await oldResult.count()).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
-      const resultsWidth = await page.getByRole('listbox').evaluate((element) => element.clientWidth);
-      const leavingResultWidth = await leavingResult.evaluate((element) => element.getBoundingClientRect().width);
-      expect(leavingResultWidth).toBeLessThanOrEqual(resultsWidth);
-      await capture(page, `after-search-results-leave-${viewport.name}`);
+      await capture(page, `after-search-results-replacement-${viewport.name}`);
 
       await search.fill('base64');
       await expect(page.getByRole('option').first()).toBeVisible();
