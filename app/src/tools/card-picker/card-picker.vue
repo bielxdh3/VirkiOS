@@ -89,7 +89,7 @@ const { copy } = useCopy({
         {{ t('tools.card-picker.texts.tag-use-jokers') }}
       </n-checkbox>
     </div>
-    <div flex justify-center gap-3>
+    <div flex flex-wrap justify-center gap-3>
       <c-button @click="copy()">
         {{ t('tools.card-picker.texts.tag-copy-deck') }}
       </c-button>

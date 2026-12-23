@@ -100,7 +100,7 @@ function copyAsBulletList() {
           </n-form-item>
         </c-card>
 
-        <div flex justify-center>
+        <div flex flex-wrap gap-2 justify-center>
           <c-button v-if="suites.length > 1" variant="text" @click="suites.splice(index, 1)">
             <n-icon :component="Trash" depth="3" mr-2 size="18" />{{
               t('tools.benchmark-builder.texts.tag-delete-suite')
@@ -142,7 +142,7 @@ function copyAsBulletList() {
 
       <c-table :data="results" :headers="header" />
 
-      <div mt-5 flex justify-center gap-3>
+      <div mt-5 flex flex-wrap justify-center gap-3>
         <c-button @click="copyAsMarkdown()">
           {{ t('tools.benchmark-builder.texts.tag-copy-as-markdown-table') }}
         </c-button>

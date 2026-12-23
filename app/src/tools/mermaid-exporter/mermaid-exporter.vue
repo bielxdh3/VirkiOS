@@ -577,6 +577,7 @@ function exportAs(format: 'svg' | 'png' | 'jpg'): void {
     right: 8px;
     z-index: 10;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
     padding: 2px 6px;

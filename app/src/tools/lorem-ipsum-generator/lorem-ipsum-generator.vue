@@ -118,7 +118,7 @@ function printLorem() {
       rows="5"
     />
 
-    <div mt-5 flex justify-center gap-3>
+    <div mt-5 flex flex-wrap justify-center gap-3>
       <c-button autofocus @click="copy()">
         {{ t('tools.lorem-ipsum-generator.texts.tag-copy') }}
       </c-button>

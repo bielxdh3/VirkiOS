@@ -95,7 +95,7 @@ const { copy } = useCopy({ source: numbers, text: t('tools.random-numbers-genera
         word-wrap
       />
 
-      <div mt-5 flex justify-center gap-3>
+      <div mt-5 flex flex-wrap justify-center gap-3>
         <c-button @click="copy()">
           {{ t('tools.random-numbers-generator.button.copy') }}
         </c-button>

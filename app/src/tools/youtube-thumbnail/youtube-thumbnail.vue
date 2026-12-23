@@ -40,7 +40,7 @@ function onError(url: string) {
         <div v-if="failed[url]" op-70>{{ t('tools.youtube-thumbnail.texts.tag-not-available') }}</div>
         <template v-else>
           <img :src="url" :alt="quality" max-w-full rounded @error="onError(url)" />
-          <div mt-2 flex gap-2>
+          <div mt-2 flex flex-wrap gap-2>
             <c-button :href="url" target="_blank" rel="noopener noreferrer">
               {{ t('tools.youtube-thumbnail.texts.tag-open') }}
             </c-button>

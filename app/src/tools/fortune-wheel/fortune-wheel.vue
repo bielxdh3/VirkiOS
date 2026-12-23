@@ -455,6 +455,7 @@ function getTextPosition(index: number) {
 
 .add-option-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: end;
   margin-bottom: 20px;
@@ -518,6 +519,7 @@ function getTextPosition(index: number) {
 
 .option-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 2px;
 }
 

@@ -123,7 +123,7 @@ async function onUpload(file: File) {
       <div id="previewContainer" />
     </div>
 
-    <div flex justify-center gap-3>
+    <div flex flex-wrap justify-center gap-3>
       <c-button :disabled="base64Input === '' || !base64InputValidation.isValid" @click="previewImage()">
         {{ t('tools.base64-file-converter.texts.tag-preview-image') }}
       </c-button>

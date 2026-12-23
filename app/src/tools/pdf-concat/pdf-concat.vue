@@ -107,7 +107,7 @@ async function callMainWithManyInOutPdf(input_files: Array<ArrayBuffer>, args: s
           :create-button-props="{ id: 'pdf-concat-create' } as any"
         >
           <template #action="{ index, remove, move }">
-            <div ml-1 flex gap-1>
+            <div ml-1 flex flex-wrap gap-1>
               <n-button @click="() => remove(index)">
                 <n-icon size="25" :component="IconCircleMinus" />
               </n-button>

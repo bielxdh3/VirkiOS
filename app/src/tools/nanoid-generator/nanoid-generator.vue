@@ -133,7 +133,7 @@ const { copy } = useCopy({
       class="uuid-display"
     />
 
-    <div flex justify-center gap-3>
+    <div flex flex-wrap justify-center gap-3>
       <c-button autofocus @click="copy()">
         {{ t('tools.nanoid-generator.button.copy') }}
       </c-button>

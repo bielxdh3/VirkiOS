@@ -154,7 +154,7 @@ function switchToBlock({ count = 1 }: { count?: number }) {
         </tbody>
       </n-table>
 
-      <div mt-3 flex items-center justify-between>
+      <div mt-3 flex flex-wrap gap-2 items-center justify-between>
         <c-button @click="switchToBlock({ count: -1 })">
           <n-icon :component="ArrowLeft" />{{ t('tools.ipv4-subnet-calculator.texts.tag-previous-block') }}
         </c-button>

@@ -159,7 +159,7 @@ const { copy } = useCopy({ source: uuids, text: t('tools.uuid-generator.texts.te
       class="uuid-display"
     />
 
-    <div flex justify-center gap-3>
+    <div flex flex-wrap justify-center gap-3>
       <c-button autofocus @click="copy()">
         {{ t('tools.uuid-generator.texts.tag-copy') }}
       </c-button>

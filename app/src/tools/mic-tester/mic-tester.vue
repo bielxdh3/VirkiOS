@@ -43,6 +43,7 @@ const { startMicReplay, stopMicReplay, loudnessLevel, isPlaying } = useMicrophon
 }
 .control-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-bottom: 20px;
   justify-content: space-between;

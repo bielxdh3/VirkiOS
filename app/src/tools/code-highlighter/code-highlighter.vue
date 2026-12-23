@@ -118,7 +118,7 @@ const { copy: copyText } = useCopy({ source: code });
       mb-3
     />
 
-    <div flex justify-center gap-2>
+    <div flex flex-wrap justify-center gap-2>
       <n-form-item :label="t('tools.code-highlighter.texts.label-show-line-numbers')" label-placement="left">
         <n-switch v-model:value="showLineNumbers" />
       </n-form-item>
