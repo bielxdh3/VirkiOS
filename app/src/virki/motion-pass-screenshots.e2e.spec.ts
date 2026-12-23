@@ -161,15 +161,15 @@ for (const viewport of viewports) {
       const control = page.locator('.tool-content .c-button').first();
       await expect(control).toBeVisible();
       await control.hover();
+      await expect(control).toBeHovered();
       await capture(page, `after-control-hover-${viewport.name}`);
-      const bounds = await control.boundingBox();
-      if (!bounds) {
-        throw new Error('The first generator control must have a visible hit target.');
-      }
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+      const hoverTransform = await control.evaluate((element) => getComputedStyle(element).transform);
       await page.mouse.down();
       try {
-        expect(await control.evaluate((element) => getComputedStyle(element).transform)).not.toBe('none');
+        await expect.poll(() => control.evaluate((element) => element.matches(':active'))).toBe(true);
+        await expect(control).toHaveCSS('transform', 'matrix(0.98, 0, 0, 0.98, 0, 0)');
+        const pressedTransform = await control.evaluate((element) => getComputedStyle(element).transform);
+        expect(pressedTransform).not.toBe(hoverTransform);
         await capture(page, `after-control-press-${viewport.name}`);
       }
       finally {
