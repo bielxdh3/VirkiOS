@@ -78,8 +78,23 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
       rows.push([item]);
     }
   }
-  return rows.map((row) => {
+  // Items at one height can belong to different columns: a gap as wide as a gutter ends the line.
+  // Splitting one line by mistake loses no text; joining two columns moves body text into the heading.
+  const segments = rows.flatMap((row) => {
     row.sort((a, b) => a.x - b.x);
+    const parts = [[row[0]]];
+    for (const item of row.slice(1)) {
+      const previous = parts.at(-1)!.at(-1)!;
+      if (item.x - (previous.x + previous.width) > item.size * 0.9) {
+        parts.push([item]);
+      }
+      else {
+        parts.at(-1)!.push(item);
+      }
+    }
+    return parts;
+  });
+  return segments.map((row) => {
     let text = '';
     let end = 0;
     for (const [index, item] of row.entries()) {

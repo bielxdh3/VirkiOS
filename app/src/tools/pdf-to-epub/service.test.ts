@@ -9,6 +9,7 @@ import { convertPdfToEpub } from './service';
 const pdf = vi.hoisted(() => ({
   pages: [] as string[][],
   sizes: {} as Record<string, number>,
+  positions: {} as Record<string, [x: number, y: number]>,
   failure: null as Error | null,
   language: undefined as string | undefined,
   workerSrc: '',
@@ -40,7 +41,8 @@ vi.mock('pdfjs-dist', () => ({
                 const position = str.trim() ? nonEmptyIndex++ : -1;
                 const y = position === 0 ? 750 : position === 1 ? 500 : position === nonEmptyCount - 1 ? 36 : 396;
                 const size = pdf.sizes[str] ?? 12;
-                return { str, transform: [size, 0, 0, size, 54, y], width: str.length * 6, height: size };
+                const [x, atY] = pdf.positions[str] ?? [54, y];
+                return { str, transform: [size, 0, 0, size, x, atY], width: str.length * 6, height: size };
               }),
             }),
           };
@@ -56,7 +58,7 @@ vi.mock('pdfjs-dist', () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], failure: null, language: undefined, sizes: {}, destroyed: 0, passwords: [] });
+  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], failure: null, language: undefined, sizes: {}, positions: {}, destroyed: 0, passwords: [] });
 });
 
 const input = () => new File(['%PDF-1.7'], 'My Book.pdf', { type: 'application/pdf' });
@@ -206,6 +208,22 @@ describe('convertPdfToEpub', () => {
     for (const n of [1, 2, 3]) {
       expect(await text(zip, `OEBPS/chapter${n}.xhtml`)).toContain(`<h1>Page ${n}</h1>`);
     }
+  });
+
+  it('keeps the right column in the body when both columns start at the same height', async () => {
+    pdf.positions = {
+      'Left column first line': [54, 750],
+      'Right column first line': [320, 750],
+      'Left column second line': [54, 730],
+      'Right column second line': [320, 730],
+    };
+    pdf.pages = [['Left column first line', 'Left column second line', 'Right column first line', 'Right column second line']];
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapter = await text(zip, 'OEBPS/chapter1.xhtml');
+
+    expect(chapter).toContain('<h1>Left column first line</h1>');
+    expect(chapter).toContain('<p>Left column second line Right column first line Right column second line</p>');
   });
 
   it('keeps a standalone number that appears in page content', async () => {
