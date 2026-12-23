@@ -102,6 +102,16 @@ describe('convertPdfToEpub', () => {
     expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<p>world</p>\n<p>Second paragraph</p>');
   });
 
+  it('uses the first title after a whitespace-only line at the top of the page', async () => {
+    pdf.pages = [[' ', 'FIRST CHAPTER TITLE', 'Body text']];
+    pdf.positionsByPage = { 1: { 0: [54, 780], 1: [54, 750], 2: [54, 396] } };
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapter = new DOMParser().parseFromString(await text(zip, 'OEBPS/chapter1.xhtml'), 'application/xhtml+xml');
+
+    expect(chapter.querySelector('h1')?.textContent).toBe('FIRST CHAPTER TITLE');
+  });
+
   it('keeps all three PDF pages in order without repeated headers or page-number lines', async () => {
     pdf.pages = [
       ['VIRKI RUNNING HEADER', 'FIRST PAGE TITLE', 'FIRST PAGE BODY', '1'],
