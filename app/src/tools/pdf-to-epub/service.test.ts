@@ -131,11 +131,11 @@ describe('convertPdfToEpub', () => {
   });
 
   it('does not split a paragraph when removing an interleaved running header', async () => {
-    pdf.pages = [1, 2, 3].map((n) => [`Title ${n}`, `A${n}`, 'RUNNING HEADER', `B${n}`]);
+    pdf.pages = [1, 2, 3].map((n) => [`Title ${n}`, `A${n}`, 'RUNNING HEADER', `B${n}`, '', `C${n}`]);
     pdf.positionsByPage = {
-      1: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396] },
-      2: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396] },
-      3: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396] },
+      1: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396], 5: [90, 396] },
+      2: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396], 5: [90, 396] },
+      3: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396], 5: [90, 396] },
     };
 
     const zip = await open(await convertPdfToEpub(input()));
@@ -145,7 +145,7 @@ describe('convertPdfToEpub', () => {
       const bodyParagraphs = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent?.trim() ?? '');
 
       expect(chapter.querySelector('h1')?.textContent).toBe(`Title ${n}`);
-      expect(bodyParagraphs).toEqual([`A${n} B${n}`]);
+      expect(bodyParagraphs).toEqual([`A${n} B${n}`, `C${n}`]);
     }
   });
 

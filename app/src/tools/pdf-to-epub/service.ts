@@ -275,7 +275,9 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     const titleItems = new Set(titleLine?.itemIndexes ?? []);
     return {
       title: titleLine?.text || undefined,
-      body: page.items.map((item, index) => (removedItems.has(index) || titleItems.has(index) ? '' : item.str ?? '')).join('\n'),
+      body: page.items
+        .flatMap((item, index) => (removedItems.has(index) || titleItems.has(index) ? [] : [item.str ?? '']))
+        .join('\n'),
     };
   });
 }
