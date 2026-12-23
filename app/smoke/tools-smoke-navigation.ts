@@ -22,6 +22,23 @@ export function isSmokeToolContentReady(isSubApp: boolean): boolean {
     : isSubApp && document.readyState === 'complete';
 }
 
+// Passive tools have no control to wait for, but any mounted tool leaves an element in .tool-content.
+// Runs in the browser through page.evaluate, so it must not use anything outside its body.
+export function isSmokeToolMounted(isSubApp: boolean): boolean {
+  const content = document.querySelector('.tool-content');
+  return content ? content.childElementCount > 0 : isSubApp && document.readyState === 'complete';
+}
+
+export async function smokeToolMountProblem(
+  page: Pick<Page, 'waitForFunction' | 'evaluate'>,
+  isSubApp: boolean,
+  timeout = smokeToolLabelTimeoutMs,
+): Promise<string | undefined> {
+  const ready = await page.waitForFunction(isSmokeToolContentReady, isSubApp, { timeout }).then(() => true, () => false);
+  if (ready || await page.evaluate(isSmokeToolMounted, isSubApp)) return undefined;
+  return `The tool never mounted: no tool content appeared within ${timeout / 1_000} seconds.`;
+}
+
 // Most specific first: main also holds the site search. Sub-app pages have neither, and waiting for one stalls the route.
 export async function smokeToolRoot(page: Pick<Page, 'locator'>) {
   for (const selector of ['.tool-content', 'main']) {

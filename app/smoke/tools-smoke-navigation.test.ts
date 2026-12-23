@@ -4,6 +4,7 @@ import {
   isMainDocumentNavigationRequest,
   isExpectedSmokeRouteRedirect,
   isSmokeToolContentReady,
+  smokeToolMountProblem,
   smokeToolRoot,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
@@ -28,6 +29,36 @@ describe('tool content readiness', () => {
     // A native route that has not mounted yet still shows only the site shell and its search button.
     expect(isSmokeToolContentReady(false)).toBe(false);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('tool mount check', () => {
+  // The title is already there, as on a real route whose lazy tool chunk never renders.
+  const mountProblem = async (content: { childElementCount: number } | null, isSubApp = false) => {
+    vi.stubGlobal('document', {
+      title: 'Some tool - Virki OS',
+      readyState: 'complete',
+      querySelector: () => content && { ...content, querySelector: () => null },
+    });
+    const page = {
+      waitForFunction: async (predicate: (arg: boolean) => boolean, arg: boolean) => {
+        if (!predicate(arg)) throw new Error('Timeout');
+      },
+      evaluate: async (predicate: (arg: boolean) => boolean, arg: boolean) => predicate(arg),
+    } as unknown as Parameters<typeof smokeToolMountProblem>[0];
+    const problem = await smokeToolMountProblem(page, isSubApp, 6_000);
+    vi.unstubAllGlobals();
+    return problem;
+  };
+
+  it('reports a tool whose content stays empty or missing', async () => {
+    await expect(mountProblem({ childElementCount: 0 })).resolves.toMatch(/never mounted/);
+    await expect(mountProblem(null)).resolves.toMatch(/never mounted/);
+  });
+
+  it('accepts a mounted tool without controls and a loaded sub-app page', async () => {
+    await expect(mountProblem({ childElementCount: 1 })).resolves.toBeUndefined();
+    await expect(mountProblem(null, true)).resolves.toBeUndefined();
   });
 });
 

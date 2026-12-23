@@ -15,7 +15,7 @@ import {
   hasSmokePageLabel,
   isExpectedSmokeRouteRedirect,
   isMainDocumentNavigationRequest,
-  isSmokeToolContentReady,
+  smokeToolMountProblem,
   smokeToolRoot,
   smokeToolLabelTimeoutMs,
   smokeToolNavigationTimeoutMs,
@@ -481,8 +481,8 @@ async function exerciseUnicodeFormatter(root: ReturnType<Page['locator']>, route
 }
 
 async function exerciseTool(page: Page, route: CatalogRoute): Promise<FunctionalResult> {
-  // A tool that never mounts is still judged by the checks below.
-  await page.waitForFunction(isSmokeToolContentReady, Boolean(route.subApp), { timeout: smokeToolLabelTimeoutMs }).catch(() => undefined);
+  const mountProblem = await smokeToolMountProblem(page, Boolean(route.subApp));
+  if (mountProblem) return { kind: 'route', status: 'failed', error: mountProblem };
   const root = await smokeToolRoot(page);
   if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
   const scopedFileInputs = root.locator('input[type="file"]:not([webkitdirectory])');
