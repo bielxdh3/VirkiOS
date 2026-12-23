@@ -170,7 +170,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     && PAGE_NUMBER.exec(line.text)?.[1] === line.text && roundSize(line.size) >= bodySize;
   const isCandidate = (line: PageTextLine, page: ExtractedPage) => isMarginLine(line, page)
     && roundSize(line.size) <= bodySize && !isAmbiguousTitle(line, page);
-  const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
+  const edgeLines = new Map<string, { pageIndex: number; y: number; x: number; right: number }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
   const numberLines = new Map<number, { pageIndex: number; y: number; x: number; right: number }[]>();
   pages.forEach((page, pageIndex) => {
@@ -180,10 +180,10 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
         if (text) {
           const seen = edgeLines.get(text);
           if (seen) {
-            seen.push({ pageIndex, y: line.y });
+            seen.push({ pageIndex, y: line.y, x: line.x, right: line.right });
           }
           else {
-            edgeLines.set(text, [{ pageIndex, y: line.y }]);
+            edgeLines.set(text, [{ pageIndex, y: line.y, x: line.x, right: line.right }]);
           }
           const number = PAGE_NUMBER.exec(text)?.[1];
           if (number) {
@@ -239,7 +239,15 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     return false;
   };
   // Deleting real text is worse than keeping page furniture: it has to sit at the same height on three pages.
-  const isFurniture = (matches: { pageIndex: number; y: number }[], line: PageTextLine) => hasThreePagesAtSameHeight(matches, line);
+  const horizontalEdges = (candidate: Pick<PageTextLine, 'x' | 'right'>) => [candidate.x, (candidate.x + candidate.right) / 2, candidate.right];
+  const isHorizontallyAligned = (line: PageTextLine, other: Pick<PageTextLine, 'x' | 'right'>) => {
+    const edges = horizontalEdges(line);
+    const otherEdges = horizontalEdges(other);
+    return edges.some((edge, edgeIndex) => Math.abs(otherEdges[edgeIndex]! - edge) <= line.size * 0.5);
+  };
+  const isFurniture = (matches: { pageIndex: number; y: number; x: number; right: number }[], line: PageTextLine) => (
+    hasThreePagesAtSameHeight(matches, line, (other) => isHorizontallyAligned(line, other))
+  );
   const isRepeatedText = (text: string, line: PageTextLine, page: ExtractedPage) => {
     // A repeated footer number can be content; only its page sequence proves it is furniture.
     if (isBottomLine(line, page) && PAGE_NUMBER.exec(text)) {
@@ -250,11 +258,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
     const matches = number === undefined ? [] : numberLines.get(Number(number) - pageIndex) ?? [];
-    const horizontalEdges = (candidate: Pick<PageTextLine, 'x' | 'right'>) => [candidate.x, (candidate.x + candidate.right) / 2, candidate.right];
-    const edges = horizontalEdges(line);
-    return hasThreePagesAtSameHeight(matches, line, (other) => edges.some((edge, edgeIndex) => (
-      Math.abs(horizontalEdges(other)[edgeIndex] - edge) <= line.size * 0.5
-    )));
+    return hasThreePagesAtSameHeight(matches, line, (other) => isHorizontallyAligned(line, other));
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();

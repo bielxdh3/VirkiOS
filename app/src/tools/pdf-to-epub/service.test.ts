@@ -314,7 +314,7 @@ describe('convertPdfToEpub', () => {
     }
   });
 
-  it('keeps a one-off label in another column when the same text repeats as a header', async () => {
+  it('removes an aligned repeated header without deleting a matching label in another column', async () => {
     pdf.pages = [1, 2, 3].map((n) => n === 1
       ? [`Title ${n}`, `Body ${n}`, 'Resumo', 'Resumo']
       : [`Title ${n}`, `Body ${n}`, 'Resumo']);
@@ -325,10 +325,15 @@ describe('convertPdfToEpub', () => {
     };
 
     const zip = await open(await convertPdfToEpub(input()));
-    const chapter = new DOMParser().parseFromString(await text(zip, 'OEBPS/chapter1.xhtml'), 'application/xhtml+xml');
-    const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
 
-    expect(bodyText).toBe('Body 1 Resumo');
+    for (const n of [1, 2, 3]) {
+      const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${n}.xhtml`), 'application/xhtml+xml');
+      const heading = chapter.querySelector('h1')?.textContent?.trim();
+      const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+
+      expect(heading).toBe(`Title ${n}`);
+      expect(bodyText).toBe(n === 1 ? 'Body 1 Resumo' : `Body ${n}`);
+    }
   });
 
   it('keeps left-aligned table values when right-aligned page numbers share their row', async () => {
