@@ -135,25 +135,33 @@ jobs:
           # Each side is built from its own exported tree: on pull_request the workspace is the
           # synthetic merge commit, which is not what the "after" SHA names.
           export_tree() {
-            mkdir -p "$2"
-            git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 origin "$1"
-            git -C "$GITHUB_WORKSPACE" archive "$1" app | tar -x -C "$2"
-            ln -s "$GITHUB_WORKSPACE/app/node_modules" "$2/app/node_modules"
-            cmp pnpm-lock.yaml "$2/app/pnpm-lock.yaml"
+            local source_sha="$1"
+            local target_root="$2"
+            local resolved_sha
+
+            if [[ ! "$source_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Expected a full source commit SHA, got $source_sha." >&2
+              return 1
+            fi
+            mkdir -p "$target_root"
+            git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 --quiet origin "$source_sha"
+            resolved_sha="$(git -C "$GITHUB_WORKSPACE" rev-parse --verify "${source_sha}^{commit}")"
+            if [[ "$resolved_sha" != "$source_sha" ]]; then
+              echo "::error::Source SHA $source_sha resolved to $resolved_sha." >&2
+              return 1
+            fi
+            git -C "$GITHUB_WORKSPACE" archive "$resolved_sha" app | tar -x -C "$target_root"
+            ln -s "$GITHUB_WORKSPACE/app/node_modules" "$target_root/app/node_modules"
+            cmp pnpm-lock.yaml "$target_root/app/pnpm-lock.yaml"
+            printf '%s\n' "$resolved_sha"
           }
-          export_tree "$MOTION_BEFORE_SHA" "$before_root"
-          export_tree "$MOTION_AFTER_SHA" "$after_root"
+          before_checkout_sha="$(export_tree "$MOTION_BEFORE_SHA" "$before_root")"
+          after_checkout_sha="$(export_tree "$MOTION_AFTER_SHA" "$after_root")"
 
           mkdir -p "$MOTION_EVIDENCE_DIR"
-          printf '{"base_sha":"%s","head_sha":"%s","checkout_sha":"%s"}\n' \
-            "$MOTION_BEFORE_SHA" "$MOTION_AFTER_SHA" "$GITHUB_SHA" \
+          printf '{"base_sha":"%s","head_sha":"%s","before_checkout_sha":"%s","after_checkout_sha":"%s","workflow_checkout_sha":"%s"}\n' \
+            "$MOTION_BEFORE_SHA" "$MOTION_AFTER_SHA" "$before_checkout_sha" "$after_checkout_sha" "$GITHUB_SHA" \
             > "$MOTION_EVIDENCE_DIR/metadata.json"
-
-          metadata_after_sha="$(jq -r '.after_checkout_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
-          if [[ "$metadata_after_sha" != "$MOTION_AFTER_SHA" ]]; then
-            echo "::error::Motion after metadata source $metadata_after_sha does not match capture source $MOTION_AFTER_SHA."
-            exit 1
-          fi
 
           (
             cd "$before_root/app"
@@ -190,6 +198,16 @@ jobs:
           done
 
           pnpm exec playwright test src/virki/motion-pass-screenshots.e2e.spec.ts --project=chromium
+
+          metadata_base_sha="$(jq -r '.base_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          metadata_head_sha="$(jq -r '.head_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          metadata_before_sha="$(jq -r '.before_checkout_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          metadata_after_sha="$(jq -r '.after_checkout_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          if [[ "$metadata_before_sha" != "$MOTION_BEFORE_SHA" || "$metadata_before_sha" != "$metadata_base_sha" || \
+                "$metadata_after_sha" != "$MOTION_AFTER_SHA" || "$metadata_after_sha" != "$metadata_head_sha" ]]; then
+            echo "::error::Motion metadata does not match the captured source SHAs: base=$metadata_base_sha before=$metadata_before_sha head=$metadata_head_sha after=$metadata_after_sha."
+            exit 1
+          fi
 
       - name: Upload motion screenshots
         if: >-
