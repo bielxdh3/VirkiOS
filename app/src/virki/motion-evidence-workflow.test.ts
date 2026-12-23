@@ -13,4 +13,17 @@ describe('motion evidence capture', () => {
       expect(workflow).toContain(`preview --outDir "$${side}_dist"`);
     }
   });
+
+  it('fails explicitly on a lockfile mismatch before emitting the exported source SHA', () => {
+    const exportTree = workflow.match(/export_tree\(\) \{([\s\S]*?)^\s*\}/m)?.[1] ?? '';
+    const compareIndex = exportTree.indexOf('cmp pnpm-lock.yaml');
+    const emitShaIndex = exportTree.indexOf('printf');
+
+    expect(compareIndex).toBeGreaterThan(-1);
+    expect(emitShaIndex).toBeGreaterThan(compareIndex);
+    const mismatchGuard = exportTree.slice(compareIndex, emitShaIndex);
+    expect(mismatchGuard).toContain('cmp -s');
+    expect(mismatchGuard).toContain('::error::');
+    expect(mismatchGuard).toContain('return 1');
+  });
 });

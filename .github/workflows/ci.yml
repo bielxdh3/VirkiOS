@@ -197,7 +197,7 @@ jobs:
             test "$ready" = true
           done
 
-          pnpm exec playwright test src/virki/motion-pass-screenshots.e2e.spec.ts --project=chromium
+          pnpm exec playwright test src/virki/motion-pass-screenshots.e2e.spec.ts src/tools/uuid-generator/uuid-generator.e2e.spec.ts --project=chromium
 
           metadata_base_sha="$(jq -r '.base_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
           metadata_head_sha="$(jq -r '.head_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
