@@ -24,9 +24,12 @@ test.describe('Tool - UUID generator version selection', () => {
     expect(v7Bounds.y).toBeGreaterThan(firstOption.y);
     expect(v6.x + v6.width).toBeLessThanOrEqual(375);
     expect(v7Bounds.x + v7Bounds.width).toBeLessThanOrEqual(375);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByTestId('v4')).toHaveAttribute('aria-pressed', 'true');
 
     await v7.tap();
     await expect(v7).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('v4')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('lets keyboard users tab to v7 and activate it at 375px', async ({ page }) => {
