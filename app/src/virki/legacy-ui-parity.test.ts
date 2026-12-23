@@ -62,6 +62,13 @@ describe('shared legacy tool presentation', () => {
     expect(tokens).toContain('font-family: var(--vk-font)');
   });
 
+  it('preserves Naive UI’s solid radio focus ring', () => {
+    const tokens = source('src/virki/tokens.css');
+    const radioFocusRule = tokens.match(/([^{}]*\.n-radio:focus-within[^{}]*\.n-radio__dot[^{}]*)\{([^{}]*)\}/)?.[2] ?? '';
+
+    expect(radioFocusRule).toContain('box-shadow: var(--n-box-shadow-focus) !important;');
+  });
+
   it('never interpolates button colors, so the label stays readable on press and release', () => {
     const button = source('src/ui/c-button/c-button.vue');
     const transition = button.match(/transition:([^;]*);/)?.[1];
