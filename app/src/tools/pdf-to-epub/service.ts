@@ -92,8 +92,9 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
         parts.at(-1)!.push(item);
       }
     }
-    // Geometry only separates the columns. Inside one, pdf.js order is the reading order: right-to-left runs go down in x.
-    return parts.map((part) => part.sort((a, b) => a.index - b.index));
+    // Geometry only separates the columns. pdf.js order is the reading order, inside a column and between columns:
+    // right-to-left text goes down in x.
+    return parts.map((part) => part.sort((a, b) => a.index - b.index)).sort((a, b) => a[0].index - b[0].index);
   });
   return segments.map((row) => {
     let text = '';
