@@ -161,7 +161,7 @@ describe('convertPdfToEpub', () => {
     ]);
     const nativeAbs = Math.abs;
     const iteratorDescriptor = Object.getOwnPropertyDescriptor(Array.prototype, Symbol.iterator)!;
-    const nativeIterator = iteratorDescriptor.value as typeof Array.prototype[Symbol.iterator];
+    const nativeIterator = Array.prototype[Symbol.iterator];
     let comparisonCount = 0;
     let evidenceVisits = 0;
     const absSpy = vi.spyOn(Math, 'abs').mockImplementation((value) => {
