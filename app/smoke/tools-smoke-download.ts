@@ -25,15 +25,15 @@ export type SmokeToolActionResult = {
 
 export function firstToolActionResult(
   download: Promise<Download | undefined>,
-  outputChanged: Promise<boolean>,
+  ...outputSignals: Promise<boolean>[]
 ): Promise<SmokeToolActionResult> {
   const signals: Promise<SmokeToolActionResult>[] = [
     download.then((value) => value
       ? { download: value, outputChanged: false }
       : Promise.reject(new Error('No download arrived.'))),
-    outputChanged.then((changed) => changed
+    ...outputSignals.map((outputChanged) => outputChanged.then((changed) => changed
       ? { outputChanged: true }
-      : Promise.reject(new Error('No visible output changed.'))),
+      : Promise.reject(new Error('No visible output changed.')))),
   ];
 
   return Promise.any(signals).catch(() => ({ outputChanged: false }));

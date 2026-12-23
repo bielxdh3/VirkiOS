@@ -95,6 +95,7 @@ describe('waitForDownload', () => {
     await expect(firstToolActionResult(
       Promise.resolve(undefined),
       Promise.resolve(false),
+      Promise.resolve(false),
       Promise.resolve(true),
     )).resolves.toEqual({ outputChanged: true });
   });

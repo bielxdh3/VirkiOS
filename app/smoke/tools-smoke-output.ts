@@ -1,4 +1,5 @@
 export const smokeOutputGroupSelector = '.c-input-text';
+export const smokeProgressSelector = 'progress, [role="progressbar"], [aria-valuenow], [class*="progress" i]';
 // InputCopyable's suffix action is an unlabeled circular CButton in this wrapper.
 export const smokeOutputCopyButtonSelector = 'button[aria-label*="copy" i], button[title*="copy" i], button [class*="copy"], .input-wrapper button.c-button.circle:not([aria-label]):not([title])';
 
@@ -11,8 +12,12 @@ export function isSmokeBoldTransform(source: string, result: string): boolean {
   return !/[a-z0-9]/i.test(result) && result.normalize('NFKC') === source;
 }
 
-export function serializeSmokeOutputSnapshot(text: string, values: readonly string[], includeText = true): string {
-  return JSON.stringify({ text: includeText ? text : '', values });
+export function serializeSmokeOutputSnapshot(text: string, values: readonly string[], includeText = true, progressText: readonly string[] = []): string {
+  const progressLines = new Set(progressText.flatMap((value) => value.split(/\r?\n/).map((line) => line.trim())).filter(Boolean));
+  return JSON.stringify({
+    text: includeText ? withoutProgressText(text, progressLines) : '',
+    values: values.filter((value) => !progressLines.has(value.trim())),
+  });
 }
 
 // With an action button only the click may count, so the baseline is the page after the upload has settled;
@@ -67,9 +72,13 @@ function hasVisibleValue(value: unknown): boolean {
   return Boolean(value);
 }
 
-function withoutProgressText(text: string): string {
+function withoutProgressText(text: string, progressLines: ReadonlySet<string> = new Set<string>()): string {
   return text.split(/\r?\n/)
-    .filter((line) => !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(line.trim()))
+    .filter((line) => {
+      const value = line.trim();
+      return value.length > 0 && !progressLines.has(value)
+        && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value);
+    })
     .join('\n')
     .trim();
 }
@@ -117,6 +126,7 @@ type SmokeFunctionalEvidence = {
   calculatorInputsChanged: boolean;
   changedUnitOutput: boolean;
   downloaded: boolean;
+  sameValueOutputRefreshed?: boolean;
 };
 
 export function hasSmokeFunctionalEvidence({
@@ -126,11 +136,21 @@ export function hasSmokeFunctionalEvidence({
   calculatorInputsChanged,
   changedUnitOutput,
   downloaded,
+  sameValueOutputRefreshed = false,
 }: SmokeFunctionalEvidence): boolean {
   const outputEvidence = kind === 'calculator'
     ? hasSmokeCalculatorOutput(before, after, calculatorInputsChanged)
     : hasSmokeOutput(before, after);
-  return downloaded || changedUnitOutput || outputEvidence;
+  const repeatedOutputEvidence = kind === 'interactive'
+    && sameValueOutputRefreshed
+    && normalizeSmokeSnapshot(before) === normalizeSmokeSnapshot(after)
+    && hasSnapshotOutput(after, false);
+  return downloaded || changedUnitOutput || outputEvidence || repeatedOutputEvidence;
+}
+
+export function smokeFunctionalStatus(kind: string, actionAvailable: boolean, hasEvidence: boolean): 'passed' | 'failed' | 'skipped' {
+  if (hasEvidence) return 'passed';
+  return kind === 'interactive' && !actionAvailable ? 'skipped' : 'failed';
 }
 
 export function hasChangedPeerValue(before: readonly string[], after: readonly string[], sourceIndex = 0): boolean {

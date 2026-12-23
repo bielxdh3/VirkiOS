@@ -49,7 +49,9 @@ import {
   hasSmokeFunctionalEvidence,
   hasSmokeOutput,
   isSmokeBoldTransform,
+  smokeFunctionalStatus,
   smokeIncludesEditableValues,
+  smokeProgressSelector,
   serializeSmokeOutputSnapshot,
   smokeOutputControls,
   smokeOutputCopyButtonSelector,
@@ -300,9 +302,16 @@ function isCloudflareInsightsUrl(value: string): boolean {
 }
 
 async function outputSnapshot(page: Page, includeVisibleText = true, includeEditableValues = false): Promise<string> {
-  const snapshot = await (await smokeToolRoot(page)).evaluate((root, { groupSelector, copyButtonSelector, includeEditableValues }) => {
+  const snapshot = await (await smokeToolRoot(page)).evaluate((root, { groupSelector, copyButtonSelector, includeEditableValues, progressSelector }) => {
+    const progressText = [...root.querySelectorAll(progressSelector)].map((node) => {
+      const element = node as HTMLElement;
+      const text = element.innerText.trim();
+      const value = element.getAttribute('aria-valuetext') ?? element.getAttribute('aria-valuenow');
+      return text || (value === null ? '' : value.endsWith('%') ? value : `${value}%`);
+    }).filter(Boolean);
     const visibleOutputText = root.cloneNode(true) as HTMLElement;
     visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
+    visibleOutputText.querySelectorAll(progressSelector).forEach((node) => node.remove());
     const selectors = [
       'textarea[readonly]',
       'input[readonly]',
@@ -316,7 +325,7 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
       'audio',
       'video',
     ].join(',');
-    const values = [...root.querySelectorAll(selectors)].map((node) => {
+    const values = [...root.querySelectorAll(selectors)].filter((node) => !node.closest(progressSelector)).map((node) => {
       const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLElement;
       if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
         return element.value.trim();
@@ -353,13 +362,14 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
         .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
         .filter(Boolean)
       : [];
-    return { text: visibleOutputText.innerText.trim(), values: [...values, ...copyableValues, ...editableValues] };
+    return { text: visibleOutputText.innerText.trim(), values: [...values, ...copyableValues, ...editableValues], progressText };
   }, {
     groupSelector: smokeOutputGroupSelector,
     copyButtonSelector: smokeOutputCopyButtonSelector,
     includeEditableValues,
+    progressSelector: smokeProgressSelector,
   });
-  return serializeSmokeOutputSnapshot(snapshot.text, snapshot.values, includeVisibleText);
+  return serializeSmokeOutputSnapshot(snapshot.text, snapshot.values, includeVisibleText, snapshot.progressText);
 }
 
 async function firstActionButton(root: ReturnType<Page['locator']>, page: Page) {
@@ -394,15 +404,16 @@ async function waitForOutputChange(
     const remaining = deadline - Date.now();
     if (remaining <= 0) return false;
     try {
-      const changed = await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues }) => {
+      const changed = await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues, progressSelector }) => {
         const root = document.querySelector('.tool-content') ?? document.querySelector('main') ?? document.body;
         const visibleOutputText = root.cloneNode(true) as HTMLElement;
         visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
+        visibleOutputText.querySelectorAll(progressSelector).forEach((node) => node.remove());
         const selectors = [
           'textarea[readonly]', 'input[readonly]', 'pre', 'code', 'output', '[class*="output"]',
           '[class*="result"]', 'canvas', 'img', 'audio', 'video',
         ].join(',');
-        const values = [...root.querySelectorAll(selectors)].map((node) => {
+        const values = [...root.querySelectorAll(selectors)].filter((node) => !node.closest(progressSelector)).map((node) => {
           const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLCanvasElement | HTMLImageElement | HTMLElement;
           if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value.trim();
           if (element instanceof HTMLCanvasElement) {
@@ -440,6 +451,7 @@ async function waitForOutputChange(
         groupSelector: smokeOutputGroupSelector,
         copyButtonSelector: smokeOutputCopyButtonSelector,
         includeEditableValues,
+        progressSelector: smokeProgressSelector,
       }, { timeout: remaining });
       try {
         const snapshot = await changed.jsonValue();
@@ -454,6 +466,52 @@ async function waitForOutputChange(
     }
   }
   return false;
+}
+
+const smokeOutputRefreshTrackerKey = '__virkiSmokeOutputRefreshTracker';
+
+async function prepareSameValueOutputRefresh(page: Page): Promise<() => Promise<boolean>> {
+  const outputSelector = 'input[readonly], textarea[readonly], pre, code, output, [class*="output" i], [class*="result" i], canvas, img, audio, video';
+  await page.evaluate(({ key, progressSelector, outputSelector }) => {
+    const root = document.querySelector('.tool-content') ?? document.querySelector('main') ?? document.body;
+    const collect = () => [...root.querySelectorAll('*')].flatMap((node) => {
+      if (!(node instanceof HTMLElement) || node.closest(`button, label, [contenteditable="true"], ${progressSelector}`)) return [];
+      const outputNode = node.matches(outputSelector);
+      if (!outputNode && node.childElementCount > 0) return [];
+      let value = '';
+      if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) value = node.value.trim();
+      else if (node instanceof HTMLCanvasElement) value = `${node.width}x${node.height}`;
+      else if (node instanceof HTMLImageElement) value = `${node.naturalWidth}x${node.naturalHeight}:${node.currentSrc || node.src}`;
+      else if (node instanceof HTMLMediaElement) value = `${node.currentSrc || node.src}:${node.duration}`;
+      else value = node.innerText.trim();
+      return value ? [{ node, value }] : [];
+    });
+    const before = collect();
+    const state: { refreshed: boolean; observer?: MutationObserver } = { refreshed: false };
+    state.observer = new MutationObserver(() => {
+      const current = collect();
+      state.refreshed = before.some((previous) => !root.contains(previous.node)
+        && current.some((next) => next.node !== previous.node && next.value === previous.value));
+      if (state.refreshed) state.observer?.disconnect();
+    });
+    state.observer.observe(root, { childList: true, subtree: true, characterData: true });
+    (window as unknown as Record<string, unknown>)[key] = state;
+  }, { key: smokeOutputRefreshTrackerKey, progressSelector: smokeProgressSelector, outputSelector });
+
+  return () => page.waitForFunction((key) => {
+    const state = (window as unknown as Record<string, unknown>)[key] as { refreshed?: boolean } | undefined;
+    return state?.refreshed === true;
+  }, smokeOutputRefreshTrackerKey, { timeout: smokeToolFunctionalOutputTimeoutMs })
+    .then(async (refreshed) => Boolean(await refreshed.jsonValue()))
+    .catch(() => false)
+    .finally(async () => {
+      await page.evaluate((key) => {
+        const pageWindow = window as unknown as Record<string, unknown>;
+        const state = pageWindow[key] as { observer?: MutationObserver } | undefined;
+        state?.observer?.disconnect();
+        delete pageWindow[key];
+      }, smokeOutputRefreshTrackerKey).catch(() => undefined);
+    });
 }
 
 function numericSample(minAttr: string | null, maxAttr: string | null, stepAttr: string | null, preferred: number): number {
@@ -757,29 +815,42 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       includeVisibleText,
       includeEditableValues,
     );
+    let sameValueOutputRefreshed = false;
+    let sameValueOutputRefresh: Promise<boolean> = Promise.resolve(false);
+    if (actionAfterInput && kind === 'interactive') {
+      const waitForRefresh = await prepareSameValueOutputRefresh(page);
+      sameValueOutputRefresh = waitForRefresh().then((refreshed) => {
+        sameValueOutputRefreshed = refreshed;
+        return refreshed;
+      });
+    }
     let download: Promise<Download | undefined> | undefined;
     if (actionAfterInput) {
       download = waitForDownload(page);
       await clickSmokeAction(page, actionAfterInput);
     }
-    const result = await firstToolActionResult(download ?? Promise.resolve(undefined), outputChanged);
+    const result = await firstToolActionResult(download ?? Promise.resolve(undefined), outputChanged, sameValueOutputRefresh);
     const error = await visibleToolError(root);
     if (error) return { kind, status: 'failed', error: `The tool displayed an error: ${error}` };
     const finalSnapshot = await outputSnapshot(page, includeVisibleText, includeEditableValues);
-    if (hasSmokeFunctionalEvidence({
+    const hasEvidence = hasSmokeFunctionalEvidence({
       kind,
       before,
       after: finalSnapshot,
       calculatorInputsChanged,
       changedUnitOutput,
       downloaded: Boolean(result.download),
-    })) {
-      return { kind, status: 'passed' };
-    }
-    if (kind === 'interactive') {
-      return { kind, status: 'skipped', error: 'No safe text, numeric, file, or generate action was exposed.' };
-    }
-    return { kind, status: 'failed', error: 'The sample input produced no visible result or download.' };
+      sameValueOutputRefreshed,
+    });
+    const actionAvailable = action !== undefined || actionAfterInput !== undefined;
+    const status = smokeFunctionalStatus(kind, actionAvailable, hasEvidence);
+    if (status === 'passed') return { kind, status };
+    const errorMessage = status === 'skipped'
+      ? 'No safe text, numeric, file, or generate action was exposed.'
+      : actionAvailable
+        ? 'The interactive action produced no visible result or download.'
+        : 'The sample input produced no visible result or download.';
+    return { kind, status, error: errorMessage };
   } catch (error) {
     return { kind, status: 'failed', error: error instanceof Error ? error.message : String(error) };
   }

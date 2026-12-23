@@ -301,10 +301,12 @@ describe('tool smoke output detection', () => {
 
     const before = serialize('Remove background\n0%', [], true, ['0%']);
     const processing = serialize('Remove background\n38%', [], true, ['38%']);
+    const processingValue = serialize('Remove background\n38%', ['38%'], true, ['38%']);
     const finished = serialize('Remove background\nBackground removed', [], true, []);
     const percentageResult = serialize('Percentage result\n38%', [], true, []);
 
     expect(smokeOutput.hasSmokeOutput(before, processing)).toBe(false);
+    expect(smokeOutput.hasSmokeOutput(before, processingValue)).toBe(false);
     expect(smokeOutput.hasSmokeOutput(before, finished)).toBe(true);
     expect(smokeOutput.hasSmokeOutput(before, percentageResult)).toBe(true);
   });
@@ -320,6 +322,7 @@ describe('tool smoke output detection', () => {
     expect(status('interactive', false, false)).toBe('skipped');
     expect(status('interactive', true, false)).toBe('failed');
     expect(status('interactive', true, true)).toBe('passed');
+    expect(status('text', false, false)).toBe('failed');
   });
 
   it('accepts a repeated interactive result only when the output was refreshed', async () => {
@@ -351,6 +354,15 @@ describe('tool smoke output detection', () => {
 
     expect(evidence(false)).toBe(false);
     expect(evidence(true)).toBe(true);
+    expect(hasSmokeFunctionalEvidence({
+      kind: 'interactive',
+      before: JSON.stringify({ text: '', values: [] }),
+      after: JSON.stringify({ text: '', values: [] }),
+      calculatorInputsChanged: false,
+      changedUnitOutput: false,
+      downloaded: false,
+      sameValueOutputRefreshed: true,
+    })).toBe(false);
   });
 
   it('recognizes a computed number in another unit field after changing the source field', async () => {
