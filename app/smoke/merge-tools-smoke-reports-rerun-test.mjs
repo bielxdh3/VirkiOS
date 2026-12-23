@@ -40,8 +40,10 @@ try {
     writeShardArtifact(1, shardIndex, `/tool-${shardIndex}`, 'passed');
   }
   writeShardArtifact(1, 7, '/tool-7', 'passed');
+  const homeWarning = 'Catalog home returned HTTP 403; using repository routes.';
+  const categoryWarning = 'Catalog category returned HTTP 403; using repository routes.';
   for (let shardIndex = 0; shardIndex < 7; shardIndex += 1) {
-    writeShardArtifact(2, shardIndex, `/tool-${shardIndex}`, 'passed', 'Catalog home returned HTTP 403; using repository routes.');
+    writeShardArtifact(2, shardIndex, `/tool-${shardIndex}`, 'passed', shardIndex === 6 ? categoryWarning : homeWarning);
   }
   writeShardAttemptLog(2, 7);
 
@@ -71,7 +73,7 @@ try {
     passing: 7,
     failing: 3,
     shardReports: 7,
-    discoveryWarnings: ['Catalog home returned HTTP 403; using repository routes.'],
+    discoveryWarnings: [homeWarning, categoryWarning],
     aggregationErrors: [
       'Smoke shard 8/8 did not write a report.',
       'Smoke shard matrix job finished with status failure.',
@@ -84,7 +86,8 @@ try {
   const markdown = readFileSync(join(outputDirectory, 'tool-smoke.md'), 'utf8');
   assert.equal(markdown.match(/## Catalog discovery notes/g)?.length, 1);
   assert.equal(markdown.match(/- Catalog home returned HTTP 403; using repository routes\./g)?.length, 1);
-  console.log('A shard with no report in the current attempt failed aggregation despite its prior report.');
+  assert.equal(markdown.match(/- Catalog category returned HTTP 403; using repository routes\./g)?.length, 1);
+  console.log('Missing rerun reports fail aggregation, and repeated catalog fallback warnings appear once.');
 } finally {
   rmSync(outputDirectory, { recursive: true, force: true });
 }

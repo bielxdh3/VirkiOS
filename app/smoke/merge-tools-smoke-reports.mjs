@@ -74,6 +74,7 @@ if (shardJobResult && shardJobResult !== 'success') {
 const baseUrl = shardReports[0]?.baseUrl || process.env.BASE_URL || '';
 const catalogSource = shardReports[0]?.catalogSource || 'unavailable';
 const catalogTotal = shardReports[0]?.catalogTotal || 0;
+const discoveryWarnings = [...new Set(shardReports.map((report) => report.discoveryWarning).filter(Boolean))];
 if (shardReports.some((report) => report.catalogTotal !== catalogTotal || report.catalogSource !== catalogSource)) {
   aggregationErrors.push('Smoke shards did not discover the same catalog.');
 }
@@ -103,6 +104,7 @@ const report = {
   baseUrl,
   catalogSource,
   catalogTotal,
+  discoveryWarnings,
   shardCount,
   shardReports: shardReports.length,
   startedAt: shardReports.map((item) => item.startedAt).filter(Boolean).sort()[0] || new Date().toISOString(),
@@ -128,6 +130,9 @@ const markdown = [
   `- Failing: ${report.failing}`,
   `- Functional checks skipped: ${report.functionalSkipped}`,
   `- Known failures (app/smoke/known-failures.json): ${results.filter((result) => result.known).length}`,
+  ...(discoveryWarnings.length
+    ? ['', '## Catalog discovery notes', '', ...discoveryWarnings.map((warning) => `- ${cell(warning)}`), '']
+    : []),
   '',
   '| Tool | Kind | Status | Error | Screenshot |',
   '| --- | --- | --- | --- | --- |',
