@@ -105,6 +105,7 @@ for (const tool of tools) {
             expect(ratio, `resting input border ${colors.border} against ${colors.background}`).toBeGreaterThanOrEqual(3);
             const select = page.locator('.c-select-input').first();
             await expect(select).toBeVisible();
+            await expect(select).not.toBeFocused();
             const selectColors = await select.evaluate((element) => {
               const style = getComputedStyle(element);
               return { border: style.borderColor, background: style.backgroundColor };

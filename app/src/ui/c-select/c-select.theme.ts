@@ -20,7 +20,7 @@ export const { themes, useTheme } = defineThemes({
     sizes,
 
     backgroundColor: 'var(--vk-surface)',
-    borderColor: 'var(--vk-border)',
+    borderColor: 'var(--vk-control-border)',
     dropdownShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
 
     option: {
@@ -40,7 +40,7 @@ export const { themes, useTheme } = defineThemes({
     sizes,
 
     backgroundColor: 'var(--vk-surface)',
-    borderColor: 'var(--vk-border)',
+    borderColor: 'var(--vk-control-border)',
     dropdownShadow: '0 12px 30px rgba(15, 23, 42, 0.14)',
 
     option: {
