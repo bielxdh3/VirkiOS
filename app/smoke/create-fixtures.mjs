@@ -11,6 +11,8 @@ mkdirSync(fixtureDir, { recursive: true });
 writeFileSync(resolve(fixtureDir, 'sample.txt'), 'Virki smoke fixture\n');
 writeFileSync(resolve(fixtureDir, 'sample.csv'), 'name,value\nalpha,1\nbeta,2\n');
 writeFileSync(resolve(fixtureDir, 'sample.json'), '{"name":"alpha","value":1}\n');
+writeFileSync(resolve(fixtureDir, 'sample-bookmarks.json'), '[{"title":"Page 1","page":1,"children":[]}]\n');
+writeFileSync(resolve(fixtureDir, 'sample-bookmarks.csv'), 'title,page,level\nPage 1,1,0\n');
 writeFileSync(resolve(fixtureDir, 'sample.md'), '# Virki smoke fixture\n\nA small synthetic document.\n');
 writeFileSync(resolve(fixtureDir, 'sample.html'), '<!doctype html><html><head><title>Virki smoke fixture</title></head><body><p>Small synthetic document.</p></body></html>\n');
 writeFileSync(resolve(fixtureDir, 'sample.xml'), '<?xml version="1.0" encoding="UTF-8"?><root><item>smoke</item></root>\n');
@@ -237,5 +239,11 @@ const video = spawnSync(ffmpeg, [
   '-c:v', 'mpeg4', '-q:v', '12', '-c:a', 'aac', '-b:a', '32k', '-shortest', '-y', resolve(fixtureDir, 'sample.mp4'),
 ], { encoding: 'utf8' });
 if (video.error || video.status !== 0) throw new Error(`Could not create the synthetic MP4 fixture with ${ffmpeg}: ${video.stderr || video.error}`);
+
+const webm = spawnSync(ffmpeg, [
+  '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=blue:s=64x64:d=2:r=4',
+  '-map_metadata', '-1', '-c:v', 'libvpx', '-b:v', '32k', '-y', resolve(fixtureDir, 'sample-vp8.webm'),
+], { encoding: 'utf8' });
+if (webm.error || webm.status !== 0) throw new Error(`Could not create the synthetic WebM fixture with ${ffmpeg}: ${webm.stderr || webm.error}`);
 
 console.log(`Created ${readdirSync(fixtureDir).length} tiny, synthetic smoke fixtures in ${fixtureDir}.`);

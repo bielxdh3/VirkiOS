@@ -2,8 +2,8 @@
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeActionName } from './tools-smoke-action';
-import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample, smokeSelectOptions } from './tools-smoke-input';
+import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeActionName, smokeEnabledButtonSelector } from './tools-smoke-action';
+import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeFillsTextBeforeAction, smokeInputValue, smokeNumericSample, smokeProcessesOnUpload, smokeSelectOptions } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
   it('recognizes a file processing action without treating file selection as work', async () => {
@@ -432,5 +432,42 @@ describe('tool smoke format fixtures', () => {
     for (const format of ['heic', 'pages', 'pub', 'vsd', 'wpd', 'wps']) {
       expect(smokeFileFixture('', `/pdf/${format}-to-pdf`, '/fixtures')).toBeUndefined();
     }
+  });
+});
+
+describe('tool smoke required inputs', () => {
+  it('gives the bookmark importers files in their own format', () => {
+    expect(smokeFileFixture('.json', '/pdf/bookmark', '/fixtures')).toBe(resolve('/fixtures', 'sample-bookmarks.json'));
+    expect(smokeFileFixture('.csv', '/pdf/bookmark', '/fixtures')).toBe(resolve('/fixtures', 'sample-bookmarks.csv'));
+    expect(smokeFileFixture('.pdf', '/pdf/bookmark', '/fixtures')).toBe(resolve('/fixtures', 'sample.pdf'));
+  });
+
+  it('fills the caption of a tool that does nothing without text', () => {
+    expect(smokeFillsTextBeforeAction('/meme-generator')).toBe(true);
+    expect(smokeFillsTextBeforeAction('/text-overlay')).toBe(true);
+    expect(smokeFillsTextBeforeAction('/base64-file-converter')).toBe(false);
+  });
+
+  it('takes Collate as the action, not the split helper beside it', () => {
+    expect(isSmokeActionName('Collate PDF')).toBe(true);
+    expect(isSmokeActionName('Auto-detect split (half)')).toBe(false);
+  });
+
+  it('judges the comparison by the upload and gives the frame extractor a decodable video', () => {
+    expect(smokeProcessesOnUpload('/pdf/compare-pdfs')).toBe(true);
+    expect(smokeProcessesOnUpload('/pdf/merge')).toBe(false);
+    expect(smokeFileFixture('video/*', '/video-frame-extractor', '/fixtures')).toBe(resolve('/fixtures', 'sample-vp8.webm'));
+  });
+
+  it('does not offer a button disabled only by its class', () => {
+    const button = (attributes: string) => {
+      const host = document.createElement('div');
+      host.innerHTML = `<button ${attributes}>Download file</button>`;
+      return host.firstElementChild!;
+    };
+
+    expect(button('class="c-button disabled"').matches(smokeEnabledButtonSelector)).toBe(false);
+    expect(button('disabled').matches(smokeEnabledButtonSelector)).toBe(false);
+    expect(button('class="c-button"').matches(smokeEnabledButtonSelector)).toBe(true);
   });
 });

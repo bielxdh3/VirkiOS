@@ -211,6 +211,16 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   return 'Virki smoke test 123';
 }
 
+/** File tools that do nothing until their text fields are filled. */
+export function smokeFillsTextBeforeAction(path: string): boolean {
+  return ['/audio-metadata', '/edit-image-metadata', '/meme-generator', '/text-overlay'].includes(path);
+}
+
+/** The comparison is the result; its Export button only opens a menu. */
+export function smokeProcessesOnUpload(path: string): boolean {
+  return path === '/pdf/compare-pdfs';
+}
+
 export function smokeFileFixture(accept: string, path: string, fixtureDir: string): string | undefined {
   const value = accept.toLowerCase();
   const route = path.toLowerCase();
@@ -220,6 +230,11 @@ export function smokeFileFixture(accept: string, path: string, fixtureDir: strin
   if (/^\/pdf\/(?:heic|pages|pub|vsd|wpd|wps)-to-pdf$/.test(route)) return undefined;
   const converted = /^\/pdf\/(bmp|tiff|odg|odp|ods)-to-pdf$/.exec(route)?.[1];
   if (converted) return file(`sample.${converted}`);
+  // The bookmark importers reject the generic samples: the JSON one needs a list, the CSV one title,page,level.
+  if (route === '/pdf/bookmark' && value === '.json') return file('sample-bookmarks.json');
+  if (route === '/pdf/bookmark' && value === '.csv') return file('sample-bookmarks.csv');
+  // Chromium cannot decode the MPEG-4 Part 2 picture of sample.mp4, so there is no frame to extract.
+  if (route === '/video-frame-extractor') return file('sample-vp8.webm');
   if (/^\/edit-image-metadata$/.test(route)) return file('sample.jpg');
   if (/^\/vips-converter$/.test(route)) return file('face.png');
   if (/^\/file-type$/.test(route)) return file('face.png');

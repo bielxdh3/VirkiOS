@@ -21,7 +21,7 @@ import {
   smokeToolNavigationTimeoutMs,
   smokeToolNavigationWaitUntil,
 } from './tools-smoke-navigation';
-import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeInputValue, smokeNumericSample, smokeSelectOptions } from './tools-smoke-input';
+import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeFillsTextBeforeAction, smokeInputValue, smokeNumericSample, smokeProcessesOnUpload, smokeSelectOptions } from './tools-smoke-input';
 import {
   closeSmokeContext,
   firstToolActionResult,
@@ -31,7 +31,7 @@ import {
   withDeadline,
   withSmokeWorkerContext,
 } from './tools-smoke-download';
-import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, smokeButtonName } from './tools-smoke-action';
+import { clickSmokeAction, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, smokeButtonName, smokeEnabledButtonSelector } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest, isSmokeBlobUrl, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
@@ -363,14 +363,14 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
 }
 
 async function firstActionButton(root: ReturnType<Page['locator']>, page: Page) {
-  const confirmation = await firstSmokeConfirmationButton(page.locator('button:visible:not([disabled])'));
+  const confirmation = await firstSmokeConfirmationButton(page.locator(`${smokeEnabledButtonSelector}:visible`));
   if (confirmation) return confirmation;
-  const buttons = root.locator('button:visible:not([disabled])');
+  const buttons = root.locator(`${smokeEnabledButtonSelector}:visible`);
   return firstSmokeActionButton(buttons);
 }
 
 async function fillFileToolMetadataOptions(root: ReturnType<Page['locator']>, route: CatalogRoute): Promise<void> {
-  if (route.path !== '/audio-metadata' && route.path !== '/edit-image-metadata') return;
+  if (!smokeFillsTextBeforeAction(route.path)) return;
 
   const fields = root.locator('input[type="text"]:visible:not([readonly]):not([disabled]), input[type="number"]:visible:not([readonly]):not([disabled]), input[type="date"]:visible:not([readonly]):not([disabled]), textarea:visible:not([readonly]):not([disabled])');
   for (let index = 0; index < await fields.count(); index += 1) {
@@ -512,6 +512,10 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         if (!await upload.input.count()) continue;
         await upload.input.setInputFiles(upload.multiple ? [upload.fixture, upload.fixture] : upload.fixture);
       }
+      // The second picture's input only appears among the options once the first file is in.
+      if (route.path === '/image-compose') {
+        await root.locator('input[type="file"][accept="image/*"]').last().setInputFiles(uploads[0].fixture);
+      }
       await fillFileToolMetadataOptions(root, route);
       if (route.path === '/csv-split') {
         const rowsPerPart = root.locator('.n-input-number input:visible').first();
@@ -541,7 +545,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
         beforeUpload,
         snapshot: () => outputSnapshot(page, true, includeEditableValues),
         wait: () => page.waitForTimeout(500),
-        findAction: () => firstActionButton(root, page),
+        findAction: async () => smokeProcessesOnUpload(route.path) ? undefined : firstActionButton(root, page),
       });
       const outputChanged = waitForOutputChange(page, baseline, smokeToolFunctionalOutputTimeoutMs, true, includeEditableValues);
       const actionName = action ? await smokeButtonName(action) : '';
@@ -554,7 +558,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       if (error) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${error}` };
       let downloaded = Boolean(result.download);
       if (!result.download && action && !/download|baixar/i.test(actionName)) {
-        const downloadAction = await firstSmokeDownloadButton(root.locator('button:visible:not([disabled])'));
+        const downloadAction = await firstSmokeDownloadButton(root.locator(`${smokeEnabledButtonSelector}:visible`));
         if (downloadAction) {
           const download = waitForDownload(page);
           await clickSmokeAction(page, downloadAction);

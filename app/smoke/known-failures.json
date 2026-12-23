@@ -137,5 +137,27 @@
     "paths": [
       "/saml-parser"
     ]
+  },
+  {
+    "reason": "Not verified: the runner clicks the download button and sees no download; not yet split between a tool defect and a runner gap.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/pdf/form-creator",
+      "/pdf/form-filler"
+    ]
+  },
+  {
+    "reason": "Not verified: Export PDF opens the browser print dialog, which gives the runner no result to check.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/pdf/markdown-to-pdf"
+    ]
+  },
+  {
+    "reason": "Not verified: transcription needs a speech model that the runner does not load.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/whisper/"
+    ]
   }
 ]
