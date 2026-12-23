@@ -15,7 +15,7 @@ const sizes = {
   },
 };
 
-export const { useTheme } = defineThemes({
+export const { themes, useTheme } = defineThemes({
   dark: {
     sizes,
 
