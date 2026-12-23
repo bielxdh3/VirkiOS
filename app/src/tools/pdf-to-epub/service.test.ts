@@ -79,8 +79,12 @@ describe('convertPdfToEpub', () => {
     pdf.pages = [['Open', ' ', 'AI']];
 
     const zip = await open(await convertPdfToEpub(input()));
+    const chapter = await text(zip, 'OEBPS/chapter1.xhtml');
+    const toc = await text(zip, 'OEBPS/toc.ncx');
 
-    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Open AI</h1>');
+    expect(chapter).toContain('<title>Open AI</title>');
+    expect(chapter).toContain('<h1>Open AI</h1>');
+    expect(toc).toContain('<text>Open AI</text>');
   });
 
   it('writes an epub with one chapter per page, named after the PDF', async () => {

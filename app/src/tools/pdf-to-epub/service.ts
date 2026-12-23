@@ -66,7 +66,7 @@ function pageTextLines(items: PdfTextContentItem[], viewportTransform: number[],
     y: viewportB * x + viewportD * y + viewportF,
   });
   const positioned = items.flatMap((item, index) => {
-    if (!item.str?.trim() || !item.transform) {
+    if (!item.str || !item.transform) {
       return [];
     }
     const [a, b, , , x, y] = item.transform;
@@ -129,7 +129,7 @@ function pageTextLines(items: PdfTextContentItem[], viewportTransform: number[],
     // XML-forbidden characters go first: \s would turn U+000B and U+000C into real spaces.
     const x = Math.min(...row.map((item) => item.x));
     const right = Math.max(...row.map((item) => item.x + item.width));
-    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), x, right, y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.map((item) => item.index) };
+    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), x, right, y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.filter((item) => item.str.trim()).map((item) => item.index) };
   });
 }
 
