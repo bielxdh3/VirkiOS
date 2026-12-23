@@ -103,6 +103,14 @@ for (const tool of tools) {
             });
             const ratio = contrastRatio(colors.border, colors.background);
             expect(ratio, `resting input border ${colors.border} against ${colors.background}`).toBeGreaterThanOrEqual(3);
+            const select = page.locator('.c-select-input').first();
+            await expect(select).toBeVisible();
+            const selectColors = await select.evaluate((element) => {
+              const style = getComputedStyle(element);
+              return { border: style.borderColor, background: style.backgroundColor };
+            });
+            const selectRatio = contrastRatio(selectColors.border, selectColors.background);
+            expect(selectRatio, `resting select border ${selectColors.border} against ${selectColors.background}`).toBeGreaterThanOrEqual(3);
           }
         }
       }
