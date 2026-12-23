@@ -24,7 +24,7 @@ export function serializeSmokeOutputSnapshot(text: string, values: readonly stri
 // otherwise a filename or preview shown on selection passes a button that does nothing.
 // Keep waiting for an action when the upload preview stabilizes before its button becomes enabled.
 // Without an action, only an identified result produced by upload can count as auto-processing.
-export async function smokeFileBaseline<T>({ beforeUpload, snapshot, wait, findAction, maxPolls = 10 }: {
+export async function smokeFileBaseline<T>({ beforeUpload, snapshot, wait, findAction, hasAction, maxPolls = 10 }: {
   beforeUpload: string;
   snapshot: () => Promise<string>;
   wait: () => Promise<unknown>;
