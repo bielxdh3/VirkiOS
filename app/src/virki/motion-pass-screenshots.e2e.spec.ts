@@ -219,6 +219,9 @@ for (const viewport of viewports) {
       expect(leaveMotion.properties).toContain('transform');
       expect(leaveMotion.durations.some((duration) => Number.parseFloat(duration) > 0)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+      const resultsWidth = await page.getByRole('listbox').evaluate((element) => element.clientWidth);
+      const leavingResultWidth = await leavingResult.evaluate((element) => element.getBoundingClientRect().width);
+      expect(leavingResultWidth).toBeLessThanOrEqual(resultsWidth);
       await capture(page, `after-search-results-leave-${viewport.name}`);
 
       await search.fill('base64');
