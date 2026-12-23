@@ -130,6 +130,25 @@ describe('convertPdfToEpub', () => {
     });
   });
 
+  it('does not split a paragraph when removing an interleaved running header', async () => {
+    pdf.pages = [1, 2, 3].map((n) => [`Title ${n}`, `A${n}`, 'RUNNING HEADER', `B${n}`]);
+    pdf.positionsByPage = {
+      1: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396] },
+      2: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396] },
+      3: { 0: [54, 600], 1: [54, 396], 2: [54, 750], 3: [72, 396] },
+    };
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const n of [1, 2, 3]) {
+      const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${n}.xhtml`), 'application/xhtml+xml');
+      const bodyParagraphs = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent?.trim() ?? '');
+
+      expect(chapter.querySelector('h1')?.textContent).toBe(`Title ${n}`);
+      expect(bodyParagraphs).toEqual([`A${n} B${n}`]);
+    }
+  });
+
   it.each([
     ['on only two pages', 2, 12],
     ['set larger than the body text', 3, 24],
