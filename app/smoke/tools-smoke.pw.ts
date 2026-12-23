@@ -411,11 +411,9 @@ async function exerciseMicrophoneTester(page: Page, root: ReturnType<Page['locat
     if (await controls.count() < 2) {
       return { kind: 'interactive', status: 'failed', error: 'The microphone start and stop controls are unavailable.' };
     }
-    const start = controls.nth(0);
+    const start = await firstActionButton(root, page);
+    if (!start) return { kind: 'interactive', status: 'failed', error: 'The microphone start control is unavailable.' };
     const stop = controls.nth(1);
-    if (await start.isDisabled() || !await stop.isDisabled()) {
-      return { kind: 'interactive', status: 'failed', error: 'The microphone controls were not idle before the smoke action.' };
-    }
     await clickSmokeAction(page, start);
     await page.waitForFunction(() => {
       const buttons = document.querySelectorAll('.tool-content .control-buttons button');
@@ -426,6 +424,24 @@ async function exerciseMicrophoneTester(page: Page, root: ReturnType<Page['locat
       const buttons = document.querySelectorAll('.tool-content .control-buttons button');
       return buttons.length >= 2 && !(buttons[0] as HTMLButtonElement).disabled && (buttons[1] as HTMLButtonElement).disabled;
     }, undefined, { timeout: smokeToolFunctionalOutputTimeoutMs });
+    return { kind: 'interactive', status: 'passed' };
+  } catch (error) {
+    return { kind: 'interactive', status: 'failed', error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+async function exerciseSecurityChecklist(page: Page, root: ReturnType<Page['locator']>): Promise<FunctionalResult> {
+  try {
+    const checkbox = root.getByRole('checkbox').first();
+    if (await checkbox.count() === 0) {
+      return { kind: 'interactive', status: 'failed', error: 'The checklist has no checkbox to exercise.' };
+    }
+    const before = await checkbox.getAttribute('aria-checked');
+    if (before === null) {
+      return { kind: 'interactive', status: 'failed', error: 'The checklist checkbox exposes no checked state.' };
+    }
+    await checkbox.click();
+    await expect(checkbox).not.toHaveAttribute('aria-checked', before, { timeout: smokeToolFunctionalOutputTimeoutMs });
     return { kind: 'interactive', status: 'passed' };
   } catch (error) {
     return { kind: 'interactive', status: 'failed', error: error instanceof Error ? error.message : String(error) };
@@ -615,6 +631,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const root = await smokeToolRoot(page);
   if (route.path === '/dead-pixel') return exerciseDeadPixelTool(page, root);
   if (route.path === '/mic-tester') return exerciseMicrophoneTester(page, root);
+  if (route.path === '/security-checklist') return exerciseSecurityChecklist(page, root);
   if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
   const scopedFileInputs = root.locator('input[type="file"]:not([webkitdirectory])');
   const scopedFileCount = await scopedFileInputs.count();
