@@ -8,6 +8,7 @@ import { convertPdfToEpub } from './service';
 
 const pdf = vi.hoisted(() => ({
   pages: [] as string[][],
+  rotations: [] as number[],
   sizes: {} as Record<string, number>,
   positions: {} as Record<string, [x: number, y: number]>,
   failure: null as Error | null,
@@ -36,6 +37,9 @@ vi.mock('pdfjs-dist', () => ({
           let nonEmptyIndex = 0;
           return {
             view: [0, 0, 612, 792],
+            getViewport: ({ scale }: { scale: number }) => pdf.rotations[n - 1] === 180
+              ? { transform: [-scale, 0, 0, scale, 612 * scale, 0], width: 612 * scale, height: 792 * scale }
+              : { transform: [scale, 0, 0, -scale, 0, 792 * scale], width: 612 * scale, height: 792 * scale },
             getTextContent: async () => ({
               items: strings.map((str) => {
                 const position = str.trim() ? nonEmptyIndex++ : -1;
@@ -58,7 +62,7 @@ vi.mock('pdfjs-dist', () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], failure: null, language: undefined, sizes: {}, positions: {}, destroyed: 0, passwords: [] });
+  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], rotations: [], failure: null, language: undefined, sizes: {}, positions: {}, destroyed: 0, passwords: [] });
 });
 
 const input = () => new File(['%PDF-1.7'], 'My Book.pdf', { type: 'application/pdf' });
@@ -170,6 +174,38 @@ describe('convertPdfToEpub', () => {
 
     for (const [i, year] of years.entries()) {
       expect(await text(zip, `OEBPS/chapter${i + 1}.xhtml`)).toContain(`<h1>${year}</h1>`);
+    }
+  });
+
+  it('keeps consecutive year titles at the visible top of pages rotated 180 degrees', async () => {
+    const years = ['2025', '2026', '2027'];
+    pdf.rotations = [180, 180, 180];
+    pdf.positions = {
+      '2025': [54, 36], '2026': [54, 36], '2027': [54, 36],
+      'Body 1': [54, 396], 'Body 2': [54, 396], 'Body 3': [54, 396],
+    };
+    pdf.pages = years.map((year, index) => [year, `Body ${index + 1}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const [index, year] of years.entries()) {
+      expect(await text(zip, `OEBPS/chapter${index + 1}.xhtml`)).toContain(`<h1>${year}</h1>`);
+    }
+  });
+
+  it('removes right-aligned page numbers when their width changes across pages', async () => {
+    const pageNumbers = ['8', '9', '10'];
+    pdf.sizes = { '8': 10, '9': 10, '10': 10 };
+    pdf.positions = { '8': [554, 36], '9': [554, 36], '10': [548, 36] };
+    pdf.pages = pageNumbers.map((pageNumber, index) => [`Title ${index + 1}`, `Body ${index + 1}`, pageNumber]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const [index, pageNumber] of pageNumbers.entries()) {
+      const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${index + 1}.xhtml`), 'application/xhtml+xml');
+      const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+      expect(bodyText).toBe(`Body ${index + 1}`);
+      expect(bodyText).not.toContain(pageNumber);
     }
   });
 
