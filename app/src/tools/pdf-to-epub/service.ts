@@ -113,6 +113,10 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
 
 function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   const isTopLine = (line: PageTextLine, page: ExtractedPage) => (line.y - page.minY) / (page.maxY - page.minY) >= 0.88;
+  const isBottomLine = (line: PageTextLine, page: ExtractedPage) => {
+    const height = page.maxY - page.minY;
+    return height > 0 && (line.y - page.minY) / height <= 0.12;
+  };
   const isMarginLine = (line: PageTextLine, page: ExtractedPage) => {
     const height = page.maxY - page.minY;
     if (height <= 0) {
@@ -169,6 +173,13 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     const sameHeight = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5);
     return new Set(sameHeight.map((other) => other.pageIndex)).size >= 3;
   };
+  const isRepeatedText = (text: string, line: PageTextLine, page: ExtractedPage) => {
+    // A repeated footer number can be content; only its page sequence proves it is furniture.
+    if (isBottomLine(line, page) && PAGE_NUMBER.exec(text)) {
+      return false;
+    }
+    return isFurniture(edgeLines.get(text) ?? [], line);
+  };
   const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
     return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line);
@@ -177,7 +188,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
       const text = lineKey(line);
-      if (isCandidate(line, page) && (isPageNumber(text, line, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line))) {
+      if (isCandidate(line, page) && (isPageNumber(text, line, pageIndex) || isRepeatedText(text, line, page))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }
