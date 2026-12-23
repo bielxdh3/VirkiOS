@@ -122,11 +122,18 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   };
   // The body size is the one most characters of the whole book are set in: a callout or a pull quote cannot move it.
   const roundSize = (size: number) => Math.round(size * 10) / 10;
+  const lineKey = (line: PageTextLine) => line.text.toLowerCase().replace(/\s+/g, ' ').trim();
+  const allLines = pages.flatMap((page) => page.lines);
+  let samples = pages.flatMap((page) => page.lines.filter((line) => !isMarginLine(line, page)));
+  if (!samples.length) {
+    // Sparse pages: every line is in a margin. Only text that never repeats is surely content.
+    const counts = new Map<string, number>();
+    allLines.forEach((line) => counts.set(lineKey(line), (counts.get(lineKey(line)) ?? 0) + 1));
+    samples = allLines.filter((line) => counts.get(lineKey(line)) === 1);
+  }
   const charsBySize = new Map<number, number>();
-  for (const page of pages) {
-    for (const line of page.lines.filter((other) => !isMarginLine(other, page))) {
-      charsBySize.set(roundSize(line.size), (charsBySize.get(roundSize(line.size)) ?? 0) + line.text.length);
-    }
+  for (const line of samples) {
+    charsBySize.set(roundSize(line.size), (charsBySize.get(roundSize(line.size)) ?? 0) + line.text.length);
   }
   const [bodySize = 0] = [...charsBySize].sort(([sizeA, a], [sizeB, b]) => b - a || sizeA - sizeB)[0] ?? [];
   // Set larger than the body text, a margin line is a heading: neither removed nor counted as evidence.
@@ -141,7 +148,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   pages.forEach((page, pageIndex) => {
     for (const line of page.lines) {
       if (isCandidate(line, page)) {
-        const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
+        const text = lineKey(line);
         if (text) {
           const seen = edgeLines.get(text) ?? [];
           seen.push({ pageIndex, y: line.y });
@@ -167,7 +174,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
-      const text = line.text.toLowerCase().replace(/\s+/g, ' ').trim();
+      const text = lineKey(line);
       if (isCandidate(line, page) && (isPageNumber(text, line, pageIndex) || isFurniture(edgeLines.get(text) ?? [], line))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }

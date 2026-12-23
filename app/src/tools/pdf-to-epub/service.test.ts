@@ -123,6 +123,19 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it.each([
+    ['removes a repeated header', 12, 'Only line 1'],
+    ['keeps a repeated heading set larger than the text', 24, 'Repeated header'],
+  ])('%s when every line of sparse pages sits in the margins', async (_, size, firstHeading) => {
+    pdf.sizes = { 'Repeated header': size };
+    pdf.positions = { 'Only line 1': [54, 40], 'Only line 2': [54, 40], 'Only line 3': [54, 40] };
+    pdf.pages = [1, 2, 3].map((n) => ['Repeated header', `Only line ${n}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain(`<h1>${firstHeading}</h1>`);
+  });
+
   it('keeps a repeated top title when one exceptionally large line sits in the body', async () => {
     pdf.sizes = { 'Top title': 16, 'Body paragraph that carries most of the text on the page': 10, 'Callout': 24 };
     pdf.pages = [1, 2, 3].map((n) => ['Top title', 'Body paragraph that carries most of the text on the page', 'Callout', `End ${n}`]);
