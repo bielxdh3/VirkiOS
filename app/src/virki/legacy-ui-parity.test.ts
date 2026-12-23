@@ -69,6 +69,13 @@ describe('shared legacy tool presentation', () => {
     expect(radioFocusRule).toContain('box-shadow: var(--n-box-shadow-focus) !important;');
   });
 
+  it('keeps the shared focus halo on checkboxes', () => {
+    const tokens = source('src/virki/tokens.css');
+    const checkboxFocusRule = tokens.match(/([^{}]*\.n-checkbox:focus-within[^{}]*\.n-checkbox-box[^{}]*)\{([^{}]*)\}/)?.[2] ?? '';
+
+    expect(checkboxFocusRule).toContain('box-shadow: 0 0 0 3px color-mix(in srgb, var(--vk-brand) 24%, transparent) !important;');
+  });
+
   it('never interpolates button colors, so the label stays readable on press and release', () => {
     const button = source('src/ui/c-button/c-button.vue');
     const transition = button.match(/transition:([^;]*);/)?.[1];

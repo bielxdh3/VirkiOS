@@ -186,7 +186,10 @@ html.vk-motion-desligadas *::after {
   background-color: var(--vk-brand) !important;
 }
 
-.n-radio:focus-within .n-radio__dot,
+.n-radio:focus-within .n-radio__dot {
+  box-shadow: var(--n-box-shadow-focus) !important;
+}
+
 .n-checkbox:focus-within .n-checkbox-box {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--vk-brand) 24%, transparent) !important;
 }
