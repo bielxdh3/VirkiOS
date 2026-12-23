@@ -10,6 +10,7 @@ const pdf = vi.hoisted(() => ({
   pages: [] as string[][],
   rotations: [] as number[],
   sizes: {} as Record<string, number>,
+  widths: {} as Record<string, number>,
   positions: {} as Record<string, [x: number, y: number]>,
   positionsByPage: {} as Record<number, Record<number, [x: number, y: number]>>,
   failure: null as Error | null,
@@ -47,7 +48,7 @@ vi.mock('pdfjs-dist', () => ({
                 const y = position === 0 ? 750 : position === 1 ? 500 : position === nonEmptyCount - 1 ? 36 : 396;
                 const size = pdf.sizes[str] ?? 12;
                 const [x, atY] = pdf.positionsByPage[n]?.[itemIndex] ?? pdf.positions[str] ?? [54, y];
-                return { str, transform: [size, 0, 0, size, x, atY], width: str.length * 6, height: size };
+                return { str, transform: [size, 0, 0, size, x, atY], width: pdf.widths[str] ?? str.length * 6, height: size };
               }),
             }),
           };
@@ -63,7 +64,7 @@ vi.mock('pdfjs-dist', () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], rotations: [], failure: null, language: undefined, sizes: {}, positions: {}, positionsByPage: {}, destroyed: 0, passwords: [] });
+  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], rotations: [], failure: null, language: undefined, sizes: {}, widths: {}, positions: {}, positionsByPage: {}, destroyed: 0, passwords: [] });
 });
 
 const input = () => new File(['%PDF-1.7'], 'My Book.pdf', { type: 'application/pdf' });
@@ -71,6 +72,17 @@ const open = async (file: Blob) => JSZip.loadAsync(await file.arrayBuffer());
 const text = (zip: JSZip, path: string) => zip.file(path)!.async('string');
 
 describe('convertPdfToEpub', () => {
+  it('preserves an explicit narrow space between differently styled title runs', async () => {
+    pdf.sizes = { Open: 16, ' ': 6, AI: 12 };
+    pdf.widths = { ' ': 1.5 };
+    pdf.positionsByPage = { 1: { 0: [54, 750], 1: [78, 750], 2: [79.5, 750] } };
+    pdf.pages = [['Open', ' ', 'AI']];
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>Open AI</h1>');
+  });
+
   it('writes an epub with one chapter per page, named after the PDF', async () => {
     const epub = await convertPdfToEpub(input());
 
