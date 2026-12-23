@@ -94,6 +94,24 @@ for (const tool of tools) {
             fullPage: true,
             animations: 'disabled',
           });
+          if (version === 'after' && tool.name === 'ansi-tester') {
+            const picker = page.locator('.tool-content .n-color-picker').first();
+            await expect(picker).toBeVisible();
+            const pickerStyle = await picker.evaluate((element) => {
+              const style = getComputedStyle(element);
+              const fill = element.querySelector('.n-color-picker__fill');
+              return {
+                minHeight: style.minHeight,
+                minWidth: style.minWidth,
+                borderRadius: style.borderRadius,
+                fillBorderRadius: fill ? getComputedStyle(fill).borderRadius : '',
+              };
+            });
+            expect(pickerStyle.minHeight).toBe(viewport.width <= 640 ? '44px' : '36px');
+            expect(pickerStyle.minWidth).toBe('44px');
+            expect(pickerStyle.borderRadius).toBe('8px');
+            expect(pickerStyle.fillBorderRadius).toBe('5px');
+          }
           if (version === 'after' && tool.name === 'converter') {
             const input = page.locator('.c-input-text .input-wrapper').first();
             await expect(input).toBeVisible();
