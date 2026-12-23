@@ -239,6 +239,15 @@ describe('convertPdfToEpub', () => {
     expect(chapter).toContain('<p>Left column second line Right column first line Right column second line</p>');
   });
 
+  it('keeps the order of right-to-left runs, which go down in x', async () => {
+    pdf.positions = { 'שלום': [300, 750], 'עולם': [270, 750] };
+    pdf.pages = [['שלום', 'עולם', 'Body text']];
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>שלום עולם</h1>');
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 
