@@ -330,6 +330,7 @@ const linkTheme = useTheme();
       font-size: 24px;
       font-weight: 700;
       margin: 0;
+      overflow-wrap: anywhere;
       line-height: 1.2;
     }
 

@@ -112,7 +112,7 @@ const encodings = [
       <c-select
         :label="t('tools.base64-string-converter.texts.text-encoding')"
         label-position="left"
-        style="width: 400px"
+        style="width: min(400px, calc(100vw - 82px))"
         v-model:value="encoding"
         :options="encodings"
         searchable
@@ -155,7 +155,7 @@ const encodings = [
       <c-select
         :label="t('tools.base64-string-converter.texts.text-encoding')"
         label-position="left"
-        style="width: 400px"
+        style="width: min(400px, calc(100vw - 82px))"
         v-model:value="encoding"
         :options="encodings"
         searchable

@@ -72,3 +72,18 @@ describe('button rows in tools', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('narrow screens', () => {
+  const source = (path: string) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), 'utf8');
+
+  it('lets a long one-word tool title break beside the icon tile', () => {
+    expect(source('../layouts/tool.layout.vue')).toMatch(/\.n-h1 \{[^}]*overflow-wrap: anywhere;/);
+  });
+
+  it('keeps the encoding selects of the Base64 string converter inside the card', () => {
+    const converter = source('../tools/base64-string-converter/base64-string-converter.vue');
+
+    expect(converter).not.toContain('width: 400px');
+    expect(converter.match(/width: min\(400px, calc\(100vw - 82px\)\)/g)).toHaveLength(2);
+  });
+});
