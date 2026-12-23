@@ -11,6 +11,7 @@ const pdf = vi.hoisted(() => ({
   rotations: [] as number[],
   sizes: {} as Record<string, number>,
   positions: {} as Record<string, [x: number, y: number]>,
+  positionsByPage: {} as Record<number, Record<number, [x: number, y: number]>>,
   failure: null as Error | null,
   language: undefined as string | undefined,
   workerSrc: '',
@@ -41,11 +42,11 @@ vi.mock('pdfjs-dist', () => ({
               ? { transform: [-scale, 0, 0, scale, 612 * scale, 0], width: 612 * scale, height: 792 * scale }
               : { transform: [scale, 0, 0, -scale, 0, 792 * scale], width: 612 * scale, height: 792 * scale },
             getTextContent: async () => ({
-              items: strings.map((str) => {
+              items: strings.map((str, itemIndex) => {
                 const position = str.trim() ? nonEmptyIndex++ : -1;
                 const y = position === 0 ? 750 : position === 1 ? 500 : position === nonEmptyCount - 1 ? 36 : 396;
                 const size = pdf.sizes[str] ?? 12;
-                const [x, atY] = pdf.positions[str] ?? [54, y];
+                const [x, atY] = pdf.positionsByPage[n]?.[itemIndex] ?? pdf.positions[str] ?? [54, y];
                 return { str, transform: [size, 0, 0, size, x, atY], width: str.length * 6, height: size };
               }),
             }),
@@ -62,7 +63,7 @@ vi.mock('pdfjs-dist', () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], rotations: [], failure: null, language: undefined, sizes: {}, positions: {}, destroyed: 0, passwords: [] });
+  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], rotations: [], failure: null, language: undefined, sizes: {}, positions: {}, positionsByPage: {}, destroyed: 0, passwords: [] });
 });
 
 const input = () => new File(['%PDF-1.7'], 'My Book.pdf', { type: 'application/pdf' });
@@ -183,28 +184,37 @@ describe('convertPdfToEpub', () => {
     pdf.positions = {
       '2025': [54, 36], '2026': [54, 36], '2027': [54, 36],
       'Body 1': [54, 396], 'Body 2': [54, 396], 'Body 3': [54, 396],
+      'Page 1': [54, 750], 'Page 2': [54, 750], 'Page 3': [54, 750],
     };
-    pdf.pages = years.map((year, index) => [year, `Body ${index + 1}`]);
+    pdf.pages = years.map((year, index) => [year, `Body ${index + 1}`, `Page ${index + 1}`]);
 
     const zip = await open(await convertPdfToEpub(input()));
 
     for (const [index, year] of years.entries()) {
-      expect(await text(zip, `OEBPS/chapter${index + 1}.xhtml`)).toContain(`<h1>${year}</h1>`);
+      const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${index + 1}.xhtml`), 'application/xhtml+xml');
+      const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+      expect(chapter.querySelector('h1')?.textContent).toBe(year);
+      expect(bodyText).toBe(`Body ${index + 1}`);
+      expect(bodyText).not.toContain(`Page ${index + 1}`);
     }
   });
 
   it('removes right-aligned page numbers when their width changes across pages', async () => {
-    const pageNumbers = ['8', '9', '10'];
-    pdf.sizes = { '8': 10, '9': 10, '10': 10 };
-    pdf.positions = { '8': [554, 36], '9': [554, 36], '10': [548, 36] };
-    pdf.pages = pageNumbers.map((pageNumber, index) => [`Title ${index + 1}`, `Body ${index + 1}`, pageNumber]);
+    const pageNumbers = ['Page 8', 'Page 9', 'Page 10'];
+    pdf.sizes = { '9': 10, 'Page 8': 10, 'Page 9': 10, 'Page 10': 10 };
+    pdf.positionsByPage = {
+      1: { 2: [54, 36], 3: [524, 36] },
+      2: { 2: [54, 36], 3: [524, 36] },
+      3: { 2: [54, 36], 3: [518, 36] },
+    };
+    pdf.pages = pageNumbers.map((pageNumber, index) => [`Title ${index + 1}`, `Body ${index + 1}`, '9', pageNumber]);
 
     const zip = await open(await convertPdfToEpub(input()));
 
     for (const [index, pageNumber] of pageNumbers.entries()) {
       const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${index + 1}.xhtml`), 'application/xhtml+xml');
       const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
-      expect(bodyText).toBe(`Body ${index + 1}`);
+      expect(bodyText).toBe(`Body ${index + 1} 9`);
       expect(bodyText).not.toContain(pageNumber);
     }
   });

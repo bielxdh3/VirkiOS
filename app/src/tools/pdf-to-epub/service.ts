@@ -39,6 +39,7 @@ interface PageTextLine {
   text: string;
   y: number;
   x: number;
+  right: number;
   size: number;
   itemIndexes: number[];
 }
@@ -58,7 +59,12 @@ interface PageContent {
 // "Page 3", "3" and "3/10" can all be titles too, so the label alone never removes a line.
 const PAGE_NUMBER = /^(?:page|p[aá]g(?:ina)?\.?|p\.)?[-\u2013\u2014\s]*(\d+)(?:\s*(?:\/|of|de)\s*\d+)?[-\u2013\u2014\s]*$/iu;
 
-function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
+function pageTextLines(items: PdfTextContentItem[], viewportTransform: number[], viewportHeight: number): PageTextLine[] {
+  const [viewportA, viewportB, viewportC, viewportD, viewportE, viewportF] = viewportTransform;
+  const toViewport = (x: number, y: number) => ({
+    x: viewportA * x + viewportC * y + viewportE,
+    y: viewportB * x + viewportD * y + viewportF,
+  });
   const positioned = items.flatMap((item, index) => {
     if (!item.str?.trim() || !item.transform) {
       return [];
@@ -67,7 +73,20 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
       return [];
     }
-    return [{ index, str: item.str, x, y, width: item.width ?? 0, size: Math.hypot(a ?? 0, b ?? 0) || item.height || 1 }];
+    const textScale = Math.hypot(a ?? 0, b ?? 0);
+    const width = item.width ?? 0;
+    const advanceX = textScale ? width * (a ?? 0) / textScale : width;
+    const advanceY = textScale ? width * (b ?? 0) / textScale : 0;
+    const start = toViewport(x, y);
+    const end = toViewport(x + advanceX, y + advanceY);
+    return [{
+      index,
+      str: item.str,
+      x: Math.min(start.x, end.x),
+      y: viewportHeight - (start.y + end.y) / 2,
+      width: Math.abs(end.x - start.x),
+      size: textScale || item.height || 1,
+    }];
   });
   const rows: typeof positioned[] = [];
   for (const item of [...positioned].sort((a, b) => b.y - a.y || a.x - b.x)) {
@@ -108,7 +127,9 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
       text += item.str;
     }
     // XML-forbidden characters go first: \s would turn U+000B and U+000C into real spaces.
-    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), x: Math.min(...row.map((item) => item.x)), y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.map((item) => item.index) };
+    const x = Math.min(...row.map((item) => item.x));
+    const right = Math.max(...row.map((item) => item.x + item.width));
+    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), x, right, y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.map((item) => item.index) };
   });
 }
 
@@ -151,7 +172,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     && roundSize(line.size) <= bodySize && !isAmbiguousTitle(line, page);
   const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
-  const numberLines = new Map<number, { pageIndex: number; y: number; x: number }[]>();
+  const numberLines = new Map<number, { pageIndex: number; y: number; x: number; right: number }[]>();
   pages.forEach((page, pageIndex) => {
     for (const line of page.lines) {
       if (isCandidate(line, page)) {
@@ -163,7 +184,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
           const number = PAGE_NUMBER.exec(text)?.[1];
           if (number) {
             const offset = Number(number) - pageIndex;
-            numberLines.set(offset, [...(numberLines.get(offset) ?? []), { pageIndex, y: line.y, x: line.x }]);
+            numberLines.set(offset, [...(numberLines.get(offset) ?? []), { pageIndex, y: line.y, x: line.x, right: line.right }]);
           }
         }
       }
@@ -183,9 +204,13 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   };
   const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
-    const matches = number === undefined ? [] : (numberLines.get(Number(number) - pageIndex) ?? []).filter((other) =>
-      Math.abs(other.y - line.y) <= line.size * 0.5 && Math.abs(other.x - line.x) <= line.size * 0.5);
-    return new Set(matches.map((other) => other.pageIndex)).size >= 3;
+    const matches = number === undefined ? [] : numberLines.get(Number(number) - pageIndex) ?? [];
+    const horizontalEdges = (candidate: Pick<PageTextLine, 'x' | 'right'>) => [candidate.x, (candidate.x + candidate.right) / 2, candidate.right];
+    return horizontalEdges(line).some((edge, edgeIndex) => {
+      const aligned = matches.filter((other) => Math.abs(other.y - line.y) <= line.size * 0.5
+        && Math.abs(horizontalEdges(other)[edgeIndex] - edge) <= line.size * 0.5);
+      return new Set(aligned.map((other) => other.pageIndex)).size >= 3;
+    });
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
@@ -218,9 +243,10 @@ async function extractPages(pdfFile: File, { password, signal, progress }: Conve
     for (let i = 1; i <= pdfDoc.numPages; i++) {
       signal?.throwIfAborted();
       const page = await pdfDoc.getPage(i);
+      const viewport = page.getViewport({ scale: 1 });
       const textContent = await page.getTextContent();
       const items = textContent.items as PdfTextContentItem[];
-      pages.push({ items, lines: pageTextLines(items), minY: page.view[1], maxY: page.view[3] });
+      pages.push({ items, lines: pageTextLines(items, viewport.transform, viewport.height), minY: 0, maxY: viewport.height });
       progress?.(i / pdfDoc.numPages);
     }
     const { info } = await pdfDoc.getMetadata();
