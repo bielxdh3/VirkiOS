@@ -248,6 +248,20 @@ describe('convertPdfToEpub', () => {
     expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>שלום עולם</h1>');
   });
 
+  it('takes the heading from the column pdf.js delivers first, the right one in right-to-left pages', async () => {
+    pdf.positions = {
+      'עמודה ימנית ראשונה': [320, 750],
+      'עמודה ימנית שנייה': [320, 730],
+      'עמודה שמאלית ראשונה': [54, 750],
+      'עמודה שמאלית שנייה': [54, 730],
+    };
+    pdf.pages = [['עמודה ימנית ראשונה', 'עמודה ימנית שנייה', 'עמודה שמאלית ראשונה', 'עמודה שמאלית שנייה']];
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    expect(await text(zip, 'OEBPS/chapter1.xhtml')).toContain('<h1>עמודה ימנית ראשונה</h1>');
+  });
+
   it('keeps a standalone number that appears in page content', async () => {
     pdf.pages = [['Chapter title', 'Body text', '42', 'Footer note']];
 
