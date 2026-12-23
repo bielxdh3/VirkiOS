@@ -388,56 +388,72 @@ async function waitForOutputChange(
   includeVisibleText = true,
   includeEditableValues = false,
 ): Promise<boolean> {
-  try {
-    await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues }) => {
-      const root = document.querySelector('.tool-content') ?? document.querySelector('main') ?? document.body;
-      const visibleOutputText = root.cloneNode(true) as HTMLElement;
-      visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
-      const selectors = [
-        'textarea[readonly]', 'input[readonly]', 'pre', 'code', 'output', '[class*="output"]',
-        '[class*="result"]', 'canvas', 'img', 'audio', 'video',
-      ].join(',');
-      const values = [...root.querySelectorAll(selectors)].map((node) => {
-        const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLCanvasElement | HTMLImageElement | HTMLElement;
-        if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value.trim();
-        if (element instanceof HTMLCanvasElement) {
-          try {
-            const context = element.getContext('2d', { willReadFrequently: true });
-            if (!context || !element.width || !element.height) return `${element.width}x${element.height}`;
-            const points = [[0, 0], [Math.floor(element.width / 2), Math.floor(element.height / 2)], [element.width - 1, element.height - 1]];
-            const samples = points.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].join(','));
-            return `${element.width}x${element.height}:${samples.join(';')}`;
+  const deadline = Date.now() + timeout;
+  let lastObservedSnapshot = before;
+  while (Date.now() < deadline) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return false;
+    try {
+      const changed = await page.waitForFunction(({ initial, includeText, groupSelector, copyButtonSelector, includeEditableValues }) => {
+        const root = document.querySelector('.tool-content') ?? document.querySelector('main') ?? document.body;
+        const visibleOutputText = root.cloneNode(true) as HTMLElement;
+        visibleOutputText.querySelectorAll('input, textarea, select, button, label, [contenteditable="true"]').forEach((node) => node.remove());
+        const selectors = [
+          'textarea[readonly]', 'input[readonly]', 'pre', 'code', 'output', '[class*="output"]',
+          '[class*="result"]', 'canvas', 'img', 'audio', 'video',
+        ].join(',');
+        const values = [...root.querySelectorAll(selectors)].map((node) => {
+          const element = node as HTMLInputElement | HTMLTextAreaElement | HTMLCanvasElement | HTMLImageElement | HTMLElement;
+          if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) return element.value.trim();
+          if (element instanceof HTMLCanvasElement) {
+            try {
+              const context = element.getContext('2d', { willReadFrequently: true });
+              if (!context || !element.width || !element.height) return `${element.width}x${element.height}`;
+              const points = [[0, 0], [Math.floor(element.width / 2), Math.floor(element.height / 2)], [element.width - 1, element.height - 1]];
+              const samples = points.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data].join(','));
+              return `${element.width}x${element.height}:${samples.join(';')}`;
+            }
+            catch { return `${element.width}x${element.height}`; }
           }
-          catch { return `${element.width}x${element.height}`; }
-        }
-        if (element instanceof HTMLImageElement) return `${element.naturalWidth}x${element.naturalHeight}:${element.currentSrc || element.src}`;
-        if (element instanceof HTMLMediaElement) return `${element.currentSrc || element.src}:${element.duration}`;
-        return element.innerText.trim();
-      }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
-      const copyableValues = [...root.querySelectorAll('input, textarea')]
-        .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
-        .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
-        .filter(Boolean);
-      const editableValues = includeEditableValues
-        ? [...root.querySelectorAll('input:not([readonly]), textarea:not([readonly])')]
+          if (element instanceof HTMLImageElement) return `${element.naturalWidth}x${element.naturalHeight}:${element.currentSrc || element.src}`;
+          if (element instanceof HTMLMediaElement) return `${element.currentSrc || element.src}:${element.duration}`;
+          return element.innerText.trim();
+        }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
+        const copyableValues = [...root.querySelectorAll('input, textarea')]
+          .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
           .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
-          .filter(Boolean)
-        : [];
-      const outputValues = [...values, ...copyableValues, ...editableValues];
-      const text = includeText ? visibleOutputText.innerText.trim() : '';
-      const snapshot = JSON.stringify({ text, values: outputValues });
-      return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0);
-    }, {
-      initial: before,
-      includeText: includeVisibleText,
-      groupSelector: smokeOutputGroupSelector,
-      copyButtonSelector: smokeOutputCopyButtonSelector,
-      includeEditableValues,
-    }, { timeout });
-    return true;
-  } catch {
-    return false;
+          .filter(Boolean);
+        const editableValues = includeEditableValues
+          ? [...root.querySelectorAll('input:not([readonly]), textarea:not([readonly])')]
+            .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
+            .filter(Boolean)
+          : [];
+        const outputValues = [...values, ...copyableValues, ...editableValues];
+        const text = includeText ? visibleOutputText.innerText.trim() : '';
+        const snapshot = JSON.stringify({ text, values: outputValues });
+        return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0)
+          ? snapshot
+          : false;
+      }, {
+        initial: lastObservedSnapshot,
+        includeText: includeVisibleText,
+        groupSelector: smokeOutputGroupSelector,
+        copyButtonSelector: smokeOutputCopyButtonSelector,
+        includeEditableValues,
+      }, { timeout: remaining });
+      try {
+        const snapshot = await changed.jsonValue();
+        if (typeof snapshot !== 'string') return false;
+        if (hasSmokeOutput(before, snapshot)) return true;
+        lastObservedSnapshot = snapshot;
+      } finally {
+        await changed.dispose();
+      }
+    } catch {
+      return false;
+    }
   }
+  return false;
 }
 
 function numericSample(minAttr: string | null, maxAttr: string | null, stepAttr: string | null, preferred: number): number {
@@ -757,7 +773,6 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       calculatorInputsChanged,
       changedUnitOutput,
       downloaded: Boolean(result.download),
-      outputChanged: result.outputChanged,
     })) {
       return { kind, status: 'passed' };
     }

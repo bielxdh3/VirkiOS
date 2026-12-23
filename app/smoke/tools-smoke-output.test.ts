@@ -249,7 +249,7 @@ describe('tool smoke output detection', () => {
     expect(smokeOutput.hasSmokeOutput(afterUpload, afterUpload)).toBe(false);
   });
 
-  it('does not count a progress message as a finished file result', async () => {
+  it('does not count a progress message as functional evidence', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.hasSmokeOutput, 'hasSmokeOutput should reject progress-only changes').toBeTypeOf('function');
     const hasSmokeFunctionalEvidence = Reflect.get(smokeOutput ?? {}, 'hasSmokeFunctionalEvidence') as
@@ -268,10 +268,11 @@ describe('tool smoke output detection', () => {
 
     const afterUpload = '{"text":"Merge CSV\\nsample.csv","values":[]}';
     const whileProcessing = '{"text":"Merge CSV\\nsample.csv\\nProcessing...","values":[]}';
+    const completed = '{"text":"Merge CSV\\nsample.csv\\nMerged file ready","values":[]}';
 
     expect(smokeOutput.hasSmokeOutput(afterUpload, whileProcessing)).toBe(false);
     expect(hasSmokeFunctionalEvidence?.({
-      kind: 'file',
+      kind: 'generator',
       before: afterUpload,
       after: whileProcessing,
       calculatorInputsChanged: false,
@@ -279,6 +280,15 @@ describe('tool smoke output detection', () => {
       downloaded: false,
       outputChanged: true,
     })).toBe(false);
+    expect(hasSmokeFunctionalEvidence?.({
+      kind: 'generator',
+      before: afterUpload,
+      after: completed,
+      calculatorInputsChanged: false,
+      changedUnitOutput: false,
+      downloaded: false,
+      outputChanged: true,
+    })).toBe(true);
   });
 
   it('recognizes a computed number in another unit field after changing the source field', async () => {

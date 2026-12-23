@@ -117,7 +117,6 @@ type SmokeFunctionalEvidence = {
   calculatorInputsChanged: boolean;
   changedUnitOutput: boolean;
   downloaded: boolean;
-  outputChanged: boolean;
 };
 
 export function hasSmokeFunctionalEvidence({
@@ -127,12 +126,11 @@ export function hasSmokeFunctionalEvidence({
   calculatorInputsChanged,
   changedUnitOutput,
   downloaded,
-  outputChanged,
 }: SmokeFunctionalEvidence): boolean {
   const outputEvidence = kind === 'calculator'
     ? hasSmokeCalculatorOutput(before, after, calculatorInputsChanged)
     : hasSmokeOutput(before, after);
-  return downloaded || changedUnitOutput || outputEvidence || (kind !== 'calculator' && outputChanged);
+  return downloaded || changedUnitOutput || outputEvidence;
 }
 
 export function hasChangedPeerValue(before: readonly string[], after: readonly string[], sourceIndex = 0): boolean {
