@@ -5,9 +5,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      smoke_target:
+        description: Target for the catalog smoke job
+        type: choice
+        options:
+          - compose
+          - production
+        default: compose
+        required: true
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
@@ -100,6 +109,9 @@ jobs:
       - name: Unit tests
         run: pnpm exec vitest run
 
+      - name: Smoke report merger rerun regression
+        run: node smoke/merge-tools-smoke-reports-rerun-test.mjs
+
       - name: Build
         id: build
         run: pnpm build
@@ -145,4 +157,164 @@ jobs:
             app/test-results/**/home-*.png
             app/test-results/**/footer-*.png
           if-no-files-found: error
+          retention-days: 14
+
+  tool-smoke-compose-shard:
+    name: Smoke catalog shard ${{ matrix.shard_index }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.smoke_target != 'production' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard_index: [0, 1, 2, 3, 4, 5, 6, 7]
+    defaults:
+      run:
+        working-directory: .
+    env:
+      COMPOSE_PROJECT_NAME: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard_index }}
+      VIRKI_PORT: 18473
+      VIRKI_WASM_ORIGIN: http://virki-os:8080
+      SMOKE_TARGET: compose
+      BASE_URL: http://virki-os:8080/
+      TOOL_SMOKE_SHARD_INDEX: ${{ matrix.shard_index }}
+      TOOL_SMOKE_SHARD_COUNT: 8
+      TOOL_SMOKE_WORKERS: 4
+      TOOL_SMOKE_OUTPUT_DIR: test-results/tools-smoke/shard-${{ matrix.shard_index }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start isolated Compose stack
+        run: >-
+          docker compose
+          -p "$COMPOSE_PROJECT_NAME"
+          -f docker-compose.yml
+          -f docker-compose.tools-smoke.yml
+          up --build --detach --wait --wait-timeout 240
+
+      - name: Run assigned catalog shard in Playwright container
+        run: |
+          docker run --rm --init --shm-size=1g \
+            --network "${COMPOSE_PROJECT_NAME}_default" \
+            --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
+            --workdir /work \
+            --env BASE_URL="$BASE_URL" \
+            --env SMOKE_TARGET="$SMOKE_TARGET" \
+            --env TOOL_SMOKE_SHARD_INDEX="$TOOL_SMOKE_SHARD_INDEX" \
+            --env TOOL_SMOKE_SHARD_COUNT="$TOOL_SMOKE_SHARD_COUNT" \
+            --env TOOL_SMOKE_WORKERS="$TOOL_SMOKE_WORKERS" \
+            --env TOOL_SMOKE_OUTPUT_DIR="$TOOL_SMOKE_OUTPUT_DIR" \
+            --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
+            mcr.microsoft.com/playwright:v1.62.0-noble \
+            bash -lc '
+              set -euo pipefail
+              apt-get update
+              apt-get install -y --no-install-recommends ffmpeg
+              corepack enable
+              corepack prepare pnpm@12.6.0 --activate
+              pnpm install --frozen-lockfile
+              mkdir -p "$TOOL_SMOKE_OUTPUT_DIR"
+              pnpm test:tools-smoke 2>&1 | tee "$TOOL_SMOKE_OUTPUT_DIR/runner.log"
+            '
+
+      - name: Upload shard report and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-shard-${{ matrix.shard_index }}
+          path: app/test-results/tools-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove isolated Compose containers, volumes, and images
+        if: always()
+        run: |
+          docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml -f docker-compose.tools-smoke.yml down --volumes --rmi all --remove-orphans
+          docker image rm mcr.microsoft.com/playwright:v1.62.0-noble 2>/dev/null || true
+
+  tool-smoke:
+    name: Smoke every catalog tool
+    if: always()
+    needs: [tool-smoke-compose-shard]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      SMOKE_TARGET: ${{ inputs.smoke_target || 'compose' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download shard reports
+        if: env.SMOKE_TARGET == 'compose'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: virki-tools-smoke-${{ github.run_id }}-*-shard-*
+          path: app/test-results/tools-smoke
+
+      - name: Merge all catalog shard reports
+        if: env.SMOKE_TARGET == 'compose'
+        env:
+          TOOL_SMOKE_SHARD_JOB_RESULT: ${{ needs.tool-smoke-compose-shard.result }}
+        run: node smoke/merge-tools-smoke-reports.mjs 8
+
+      - name: Upload aggregate smoke report
+        if: always() && env.SMOKE_TARGET == 'compose'
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-aggregate
+          path: app/test-results/tools-smoke/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  tool-smoke-production:
+    name: Smoke every catalog tool (production)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.smoke_target == 'production' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: .
+    env:
+      VIRKI_WASM_ORIGIN: http://virki-os:8080
+      SMOKE_TARGET: production
+      BASE_URL: https://util.biel.dev.br/
+      TOOL_SMOKE_SHARD_INDEX: 0
+      TOOL_SMOKE_SHARD_COUNT: 1
+      TOOL_SMOKE_WORKERS: 4
+      TOOL_SMOKE_OUTPUT_DIR: test-results/tools-smoke/shard-0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run read-only production catalog smoke suite
+        run: |
+          docker run --rm --init --shm-size=1g \
+            --mount "type=bind,src=${GITHUB_WORKSPACE}/app,dst=/work" \
+            --workdir /work \
+            --env BASE_URL="$BASE_URL" \
+            --env SMOKE_TARGET="$SMOKE_TARGET" \
+            --env TOOL_SMOKE_SHARD_INDEX="$TOOL_SMOKE_SHARD_INDEX" \
+            --env TOOL_SMOKE_SHARD_COUNT="$TOOL_SMOKE_SHARD_COUNT" \
+            --env TOOL_SMOKE_WORKERS="$TOOL_SMOKE_WORKERS" \
+            --env TOOL_SMOKE_OUTPUT_DIR="$TOOL_SMOKE_OUTPUT_DIR" \
+            --env PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false \
+            mcr.microsoft.com/playwright:v1.62.0-noble \
+            bash -lc '
+              set -euo pipefail
+              apt-get update
+              apt-get install -y --no-install-recommends ffmpeg
+              corepack enable
+              corepack prepare pnpm@12.6.0 --activate
+              pnpm install --frozen-lockfile
+              mkdir -p "$TOOL_SMOKE_OUTPUT_DIR"
+              pnpm test:tools-smoke 2>&1 | tee "$TOOL_SMOKE_OUTPUT_DIR/runner.log"
+            '
+
+      - name: Upload production smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-tools-smoke-${{ github.run_id }}-${{ github.run_attempt }}-production
+          path: app/test-results/tools-smoke/
+          if-no-files-found: ignore
           retention-days: 14

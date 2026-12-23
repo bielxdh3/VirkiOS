@@ -1,0 +1,11 @@
+services:
+  virki-os:
+    container_name: ${COMPOSE_PROJECT_NAME:-virki-tools-smoke}-portal
+  bentopdf:
+    container_name: ${COMPOSE_PROJECT_NAME:-virki-tools-smoke}-bentopdf
+  cyberchef:
+    container_name: ${COMPOSE_PROJECT_NAME:-virki-tools-smoke}-cyberchef
+  whisper:
+    container_name: ${COMPOSE_PROJECT_NAME:-virki-tools-smoke}-whisper
+  omnitools:
+    container_name: ${COMPOSE_PROJECT_NAME:-virki-tools-smoke}-omnitools
