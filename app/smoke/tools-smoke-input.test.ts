@@ -118,6 +118,18 @@ describe('tool smoke action detection', () => {
     expect(isSmokeActionName('Export PDF')).toBe(true);
   });
 
+  it('does not take the Confirm of a date picker as the tool action', async () => {
+    const confirm = (inDatePicker: boolean) => ({
+      getAttribute: async () => null,
+      innerText: async () => 'Confirm',
+      evaluate: async () => inDatePicker,
+    });
+    const buttons = [confirm(true), confirm(false)];
+    const collection = { count: async () => buttons.length, nth: (index: number) => buttons[index] };
+
+    await expect(firstSmokeConfirmationButton(collection)).resolves.toBe(buttons[1]);
+  });
+
   it('finds a visible confirmation action in page-level buttons', async () => {
     const buttons = [
       { getAttribute: async () => null, innerText: async () => 'Calculate' },
@@ -307,6 +319,8 @@ describe('tool smoke input samples', () => {
     expect(smokeInputValue('/sharepoint-decoder', 'Your input SharePoint Url')).toContain('contoso.sharepoint.com');
     expect(smokeInputValue('/trigo-viewer', 'Equation in term of x')).toBe('sin(x)');
     expect(smokeInputValue('/unicode-formatter', 'Text')).toBe('Virki Unicode 42');
+    expect(smokeInputValue('/ip-range-to-cidr', 'Start IPv4/6 address...')).toBe('192.168.1.1');
+    expect(smokeInputValue('/ip-range-to-cidr', 'End IPv4/6 address...')).toBe('192.168.1.10');
     expect(smokeInputValue('/snowflake-id-extractor', 'Snowflake ID')).toBe('1263785187301658678');
     expect(smokeInputValue('/snowflake-id-extractor', 'Epoch')).toBe('1420070400000');
     expect(smokeInputValue('/levenshtein-calculator', 'First string', 'text', 0)).toBe('kitten');

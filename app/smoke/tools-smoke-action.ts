@@ -34,11 +34,18 @@ export async function smokeButtonName(button: Partial<SmokeButton>): Promise<str
   return `${ariaLabel} ${text}`.replace(/\s+/g, ' ').trim();
 }
 
-export async function firstSmokeConfirmationButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
+// A date picker has its own Confirm, which detaches while the panel closes and is not the tool's action.
+export async function firstSmokeConfirmationButton<T extends SmokeButton & { evaluate?(read: (element: Element) => boolean, arg?: undefined, options?: ReadOptions): Promise<boolean> }>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
   for (let index = 0, count = await buttonCount(buttons); index < count; index += 1) {
     const button = buttons.nth(index);
     const name = await smokeButtonName(button);
-    if (/\bconfirm\b/i.test(name) && !nonActionPattern.test(name)) return button;
+    if (!/\bconfirm\b/i.test(name) || nonActionPattern.test(name)) continue;
+    const inDatePicker = await button.evaluate?.(
+      element => element.closest('.n-date-panel') !== null,
+      undefined,
+      { timeout: smokeButtonReadTimeoutMs },
+    ).catch(() => true);
+    if (!inDatePicker) return button;
   }
   return undefined;
 }

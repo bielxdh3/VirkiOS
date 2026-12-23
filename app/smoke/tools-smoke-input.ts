@@ -81,6 +81,8 @@ export function smokeInputValue(path: string, hint: string, inputType = 'text', 
   if (/^\/trigo-viewer$/.test(route)) return 'sin(x)';
   if (/^\/nginx-formatter$/.test(route)) return 'server {\n  listen 80;\n  server_name example.test;\n  root /var/www/html;\n}';
   if (/^\/snowflake-id-extractor$/.test(route)) return /epoch/.test(field) ? '1420070400000' : '1263785187301658678';
+  // The tool lists every address of the range, so a range far from its defaults freezes the page.
+  if (/^\/ip-range-to-cidr$/.test(route)) return /end/.test(field) ? '192.168.1.10' : '192.168.1.1';
   if (/^\/unicode-formatter$/.test(route)) return 'Virki Unicode 42';
   if (/^\/levenshtein-calculator$/.test(route)) return index === 0 ? 'kitten' : 'sitting';
   if (/^\/uuid-converter$/.test(route)) return '550e8400-e29b-41d4-a716-446655440000';
