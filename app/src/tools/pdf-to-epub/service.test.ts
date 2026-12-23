@@ -198,6 +198,21 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it('keeps left-aligned table values when right-aligned page numbers share their row', async () => {
+    const pageNumbers = [41, 42, 43];
+    pdf.positions = { '42': [54, 36], 'Page 41': [540, 36], 'Page 42': [540, 36], 'Page 43': [540, 36] };
+    pdf.pages = pageNumbers.map((pageNumber, index) => [`Title ${index + 1}`, `Body ${index + 1}`, '42', `Page ${pageNumber}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const [index, pageNumber] of pageNumbers.entries()) {
+      const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${index + 1}.xhtml`), 'application/xhtml+xml');
+      const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+      expect(bodyText).toBe(`Body ${index + 1} 42`);
+      expect(bodyText).not.toContain(`Page ${pageNumber}`);
+    }
+  });
+
   it.each([
     ['labelled', ['Page 1', 'Page 2', 'Page 3'], 12],
     ['set smaller than the body text', ['1', '2', '3'], 8],
