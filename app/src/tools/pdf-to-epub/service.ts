@@ -38,6 +38,7 @@ interface PdfTextContentItem {
 interface PageTextLine {
   text: string;
   y: number;
+  x: number;
   size: number;
   itemIndexes: number[];
 }
@@ -107,7 +108,7 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
       text += item.str;
     }
     // XML-forbidden characters go first: \s would turn U+000B and U+000C into real spaces.
-    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.map((item) => item.index) };
+    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), x: Math.min(...row.map((item) => item.x)), y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.map((item) => item.index) };
   });
 }
 
@@ -150,7 +151,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     && roundSize(line.size) <= bodySize && !isAmbiguousTitle(line, page);
   const edgeLines = new Map<string, { pageIndex: number; y: number }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
-  const numberLines = new Map<number, { pageIndex: number; y: number }[]>();
+  const numberLines = new Map<number, { pageIndex: number; y: number; x: number }[]>();
   pages.forEach((page, pageIndex) => {
     for (const line of page.lines) {
       if (isCandidate(line, page)) {
@@ -162,7 +163,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
           const number = PAGE_NUMBER.exec(text)?.[1];
           if (number) {
             const offset = Number(number) - pageIndex;
-            numberLines.set(offset, [...(numberLines.get(offset) ?? []), { pageIndex, y: line.y }]);
+            numberLines.set(offset, [...(numberLines.get(offset) ?? []), { pageIndex, y: line.y, x: line.x }]);
           }
         }
       }
@@ -182,7 +183,9 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   };
   const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
-    return number !== undefined && isFurniture(numberLines.get(Number(number) - pageIndex) ?? [], line);
+    const matches = number === undefined ? [] : (numberLines.get(Number(number) - pageIndex) ?? []).filter((other) =>
+      Math.abs(other.y - line.y) <= line.size * 0.5 && Math.abs(other.x - line.x) <= line.size * 0.5);
+    return new Set(matches.map((other) => other.pageIndex)).size >= 3;
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
