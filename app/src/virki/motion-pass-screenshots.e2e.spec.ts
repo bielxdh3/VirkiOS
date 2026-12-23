@@ -104,6 +104,7 @@ for (const tool of tools) {
                 minHeight: style.minHeight,
                 minWidth: style.minWidth,
                 borderRadius: style.borderRadius,
+                fillBackgroundImage: fill ? getComputedStyle(fill).backgroundImage : '',
                 fillBorderRadius: fill ? getComputedStyle(fill).borderRadius : '',
               };
             }));
@@ -112,6 +113,7 @@ for (const tool of tools) {
               expect(pickerStyle.minHeight).toBe(viewport.width <= 640 ? '44px' : '36px');
               expect(pickerStyle.minWidth).toBe('44px');
               expect(pickerStyle.borderRadius).toBe('8px');
+              expect(pickerStyle.fillBackgroundImage).toBe('none');
               expect(pickerStyle.fillBorderRadius).toBe('5px');
             }
           }

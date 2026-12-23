@@ -209,7 +209,7 @@ html.vk-motion-desligadas *::after {
 
 .n-color-picker__fill {
   background-image: none !important;
-  border-radius: 5px;
+  border-radius: 5px !important;
 }
 
 .n-color-picker:focus-visible,
