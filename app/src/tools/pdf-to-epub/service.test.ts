@@ -160,32 +160,31 @@ describe('convertPdfToEpub', () => {
       String(pageIndex + 1),
     ]);
     const nativeAbs = Math.abs;
-    const nativeIterator = Array.prototype[Symbol.iterator];
+    const iteratorDescriptor = Object.getOwnPropertyDescriptor(Array.prototype, Symbol.iterator)!;
+    const nativeIterator = iteratorDescriptor.value as typeof Array.prototype[Symbol.iterator];
     let comparisonCount = 0;
     let evidenceVisits = 0;
     const absSpy = vi.spyOn(Math, 'abs').mockImplementation((value) => {
       comparisonCount += 1;
       return nativeAbs(value);
     });
-    const iteratorSpy = vi.spyOn(Array.prototype, Symbol.iterator).mockImplementation(function (this: unknown[]) {
-      const first = this[0];
-      const isEvidenceGroup = typeof first === 'object' && first !== null && 'pageIndex' in first && 'y' in first;
-      const iterator = nativeIterator.call(this);
-      if (!isEvidenceGroup) {
-        return iterator;
-      }
-      return {
-        next() {
+    Object.defineProperty(Array.prototype, Symbol.iterator, {
+      ...iteratorDescriptor,
+      value: (function* (this: unknown[]) {
+        const first = this[0];
+        const isEvidenceGroup = typeof first === 'object' && first !== null && 'pageIndex' in first && 'y' in first;
+        const iterator = nativeIterator.call(this);
+        while (true) {
           const result = iterator.next();
-          if (!result.done) {
+          if (result.done) {
+            return;
+          }
+          if (isEvidenceGroup) {
             evidenceVisits += 1;
           }
-          return result;
-        },
-        [Symbol.iterator]() {
-          return this;
-        },
-      } as ReturnType<typeof nativeIterator>;
+          yield result.value;
+        }
+      }) as typeof nativeIterator,
     });
 
     try {
@@ -195,7 +194,7 @@ describe('convertPdfToEpub', () => {
       expect(comparisonCount + evidenceVisits).toBeLessThan(pageCount * 40);
     }
     finally {
-      iteratorSpy.mockRestore();
+      Object.defineProperty(Array.prototype, Symbol.iterator, iteratorDescriptor);
       absSpy.mockRestore();
     }
   });
