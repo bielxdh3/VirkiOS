@@ -2,7 +2,7 @@
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { clickSmokeAction, closeSmokeSuccessDialogs, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeActionName, smokeEnabledButtonSelector } from './tools-smoke-action';
+import { clickSmokeAction, closeSmokeSuccessDialogs, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeActionName, isSmokeStampExporterReady, smokeEnabledButtonSelector } from './tools-smoke-action';
 import { shouldFillNumericSmokeInputs, smokeFieldHint, smokeFileFixture, smokeFillsTextBeforeAction, smokeInputValue, smokeNumericSample, smokeProcessesOnUpload, smokeSelectOptions } from './tools-smoke-input';
 
 describe('tool smoke action detection', () => {
@@ -474,7 +474,7 @@ describe('tool smoke required inputs', () => {
 
 describe('tool smoke dialogs and presets', () => {
   it('closes a success dialog and leaves an error dialog open', () => {
-    document.body.innerHTML = ['Success', 'Error']
+    document.body.innerHTML = ['Success', 'JSON Loaded', 'Error']
       .map((title) => `<div class="modal-overlay"><h3>${title}</h3><button>OK</button></div>`)
       .join('');
     document.body.innerHTML = `<div id="modal-container">${document.body.innerHTML}</div>`;
@@ -485,7 +485,27 @@ describe('tool smoke dialogs and presets', () => {
 
     closeSmokeSuccessDialogs();
 
-    expect(clicked).toEqual(['Success']);
+    expect(clicked).toEqual(['Success', 'JSON Loaded']);
+    document.body.innerHTML = '';
+  });
+
+  it('never takes the portal offline download for a tool button', async () => {
+    const offline = {
+      getAttribute: async (name: string) => (name === 'data-test' ? 'download-button' : null),
+      innerText: async () => 'Download Csv to Data',
+    };
+    const buttons = { count: async () => 1, nth: () => offline };
+
+    await expect(firstSmokeActionButton(buttons)).resolves.toBeUndefined();
+    await expect(firstSmokeDownloadButton(buttons)).resolves.toBeUndefined();
+  });
+
+  it('waits for the stamp exporter inside the viewer frame', () => {
+    expect(isSmokeStampExporterReady()).toBe(false);
+    document.body.innerHTML = '<iframe></iframe>';
+    expect(isSmokeStampExporterReady()).toBe(false);
+    Object.assign(document.querySelector('iframe')!.contentWindow!, { pdfjsAnnotationExtensionInstance: { exportPdf: () => {} } });
+    expect(isSmokeStampExporterReady()).toBe(true);
     document.body.innerHTML = '';
   });
 

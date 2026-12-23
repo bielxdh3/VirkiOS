@@ -31,7 +31,7 @@ import {
   withDeadline,
   withSmokeWorkerContext,
 } from './tools-smoke-download';
-import { clickSmokeAction, closeSmokeSuccessDialogs, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, smokeButtonName, smokeEnabledButtonSelector } from './tools-smoke-action';
+import { clickSmokeAction, closeSmokeSuccessDialogs, firstSmokeActionButton, firstSmokeConfirmationButton, firstSmokeDownloadButton, isSmokeStampExporterReady, smokeButtonName, smokeEnabledButtonSelector } from './tools-smoke-action';
 import { isExpectedAbortedAudioRequest, isSmokeBlobUrl, shouldBlockSmokeRequest } from './tools-smoke-request';
 import {
   parseToolSmokeShard,
@@ -540,6 +540,10 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
             }
           }
         }
+      }
+      if (route.path === '/pdf/add-stamps') {
+        // A viewer that never becomes ready still fails below, on the missing download.
+        await page.waitForFunction(isSmokeStampExporterReady, undefined, { timeout: 15_000 }).catch(() => undefined);
       }
       const { action, baseline } = await smokeFileBaseline({
         beforeUpload,

@@ -9,8 +9,16 @@ export function isSmokeActionName(name: string): boolean {
 // BentoPDF leaves a success dialog over the page after an import. Error dialogs stay, they are evidence.
 export function closeSmokeSuccessDialogs(): void {
   for (const dialog of document.querySelectorAll('#modal-container .modal-overlay')) {
-    if (/^(?:success|sucesso)$/i.test(dialog.querySelector('h3')?.textContent?.trim() ?? '')) dialog.querySelector('button')?.click();
+    if (/^(?:success|sucesso|(?:json|csv) loaded)$/i.test(dialog.querySelector('h3')?.textContent?.trim() ?? '')) dialog.querySelector('button')?.click();
   }
+}
+
+// Add Stamps shows Save before its viewer can export; an early click only raises an alert.
+export function isSmokeStampExporterReady(): boolean {
+  const viewer = document.querySelector('iframe')?.contentWindow as
+    | (Window & { pdfjsAnnotationExtensionInstance?: { exportPdf?: unknown } })
+    | null | undefined;
+  return typeof viewer?.pdfjsAnnotationExtensionInstance?.exportPdf === 'function';
 }
 
 // c-button marks its disabled state with a class only, so [disabled] alone still matches it.
@@ -67,6 +75,8 @@ export async function firstSmokeActionButton<T extends SmokeButton>(buttons: { c
     const button = buttons.nth(index);
     const testHook = await smokeButtonAttribute(button, 'data-test');
     if (testHook === 'run') return button;
+    // The portal's offline download saves the tool itself, it never runs it.
+    if (testHook === 'download-button') continue;
     const name = await smokeButtonName(button);
     if (!firstPrimaryAction && actionPattern.test(name) && !nonActionPattern.test(name)) firstPrimaryAction = button;
     if (!firstAdditionalAction && additionalCatalogOperationPattern.test(name) && !nonActionPattern.test(name)) {
@@ -79,6 +89,7 @@ export async function firstSmokeActionButton<T extends SmokeButton>(buttons: { c
 export async function firstSmokeDownloadButton<T extends SmokeButton>(buttons: { count(): Promise<number>; nth(index: number): T }): Promise<T | undefined> {
   for (let index = 0, count = await buttonCount(buttons); index < count; index += 1) {
     const button = buttons.nth(index);
+    if (await smokeButtonAttribute(button, 'data-test') === 'download-button') continue;
     const name = await smokeButtonName(button);
     if (/download|baixar/i.test(name) && !nonActionPattern.test(name)) return button;
   }
