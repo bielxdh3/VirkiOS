@@ -186,6 +186,18 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it('keeps the same numeric footer content on three pages when it is not a page sequence', async () => {
+    pdf.pages = [1, 2, 3].map((n) => [`Title ${n}`, `Body ${n}`, '42']);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const n of [1, 2, 3]) {
+      const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${n}.xhtml`), 'application/xhtml+xml');
+      const bodyText = [...chapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+      expect(bodyText).toContain('42');
+    }
+  });
+
   it.each([
     ['labelled', ['Page 1', 'Page 2', 'Page 3'], 12],
     ['set smaller than the body text', ['1', '2', '3'], 8],
