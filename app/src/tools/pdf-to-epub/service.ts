@@ -92,19 +92,17 @@ function pageTextLines(items: PdfTextContentItem[]): PageTextLine[] {
         parts.at(-1)!.push(item);
       }
     }
-    // Geometry only separates the columns. Inside one, pdf.js order is the reading order: right-to-left runs go down in x.
-    return parts.map((part) => part.sort((a, b) => a.index - b.index));
+    return parts;
   });
   return segments.map((row) => {
     let text = '';
+    let end = 0;
     for (const [index, item] of row.entries()) {
-      // The next run can be on either side of the previous one.
-      const previous = row[index - 1];
-      const gap = previous ? Math.max(item.x - (previous.x + previous.width), previous.x - (item.x + item.width)) : 0;
-      if (gap > item.size * 0.15 && !/\s$/.test(text) && !/^\s/.test(item.str)) {
+      if (index > 0 && item.x - end > item.size * 0.15 && !/\s$/.test(text) && !/^\s/.test(item.str)) {
         text += ' ';
       }
       text += item.str;
+      end = item.x + item.width;
     }
     // XML-forbidden characters go first: \s would turn U+000B and U+000C into real spaces.
     return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.map((item) => item.index) };
