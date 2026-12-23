@@ -305,7 +305,7 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
   const snapshot = await (await smokeToolRoot(page)).evaluate((root, { groupSelector, copyButtonSelector, includeEditableValues, progressSelector }) => {
     const progressText = [...root.querySelectorAll(progressSelector)].map((node) => {
       const element = node as HTMLElement;
-      const text = element.innerText.trim();
+      const text = (typeof element.innerText === 'string' ? element.innerText : element.textContent ?? '').trim();
       const value = element.getAttribute('aria-valuetext') ?? element.getAttribute('aria-valuenow');
       return text || (value === null ? '' : value.endsWith('%') ? value : `${value}%`);
     }).filter(Boolean);
@@ -351,7 +351,7 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
       if (element instanceof HTMLMediaElement) {
         return `${element.currentSrc || element.src}:${element.duration}`;
       }
-      return element.innerText.trim();
+      return (typeof element.innerText === 'string' ? element.innerText : element.textContent ?? '').trim();
     }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
     const copyableValues = [...root.querySelectorAll('input, textarea')]
       .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
@@ -362,7 +362,8 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
         .map((node) => (node as HTMLInputElement | HTMLTextAreaElement).value.trim())
         .filter(Boolean)
       : [];
-    return { text: visibleOutputText.innerText.trim(), values: [...values, ...copyableValues, ...editableValues], progressText };
+    const text = typeof visibleOutputText.innerText === 'string' ? visibleOutputText.innerText : visibleOutputText.textContent ?? '';
+    return { text: text.trim(), values: [...values, ...copyableValues, ...editableValues], progressText };
   }, {
     groupSelector: smokeOutputGroupSelector,
     copyButtonSelector: smokeOutputCopyButtonSelector,
@@ -372,11 +373,63 @@ async function outputSnapshot(page: Page, includeVisibleText = true, includeEdit
   return serializeSmokeOutputSnapshot(snapshot.text, snapshot.values, includeVisibleText, snapshot.progressText);
 }
 
+test('reads SVG progress text without failing the output snapshot', async ({ page }) => {
+  await page.setContent('<div class="tool-content"><svg role="progressbar" aria-valuenow="38"><text>38%</text></svg></div>');
+
+  await expect(outputSnapshot(page)).resolves.toBe('{"text":"","values":[]}');
+});
+
 async function firstActionButton(root: ReturnType<Page['locator']>, page: Page) {
   const confirmation = await firstSmokeConfirmationButton(page.locator(`${smokeEnabledButtonSelector}:visible`));
   if (confirmation) return confirmation;
   const buttons = root.locator(`${smokeEnabledButtonSelector}:visible`);
   return firstSmokeActionButton(buttons);
+}
+
+async function exerciseDeadPixelTool(page: Page, root: ReturnType<Page['locator']>): Promise<FunctionalResult> {
+  try {
+    const action = await firstActionButton(root, page);
+    if (!action) return { kind: 'interactive', status: 'failed', error: 'The dead-pixel start control is unavailable.' };
+    await clickSmokeAction(page, action);
+    const body = page.frameLocator('iframe.dead-pixel-iframe').locator('body');
+    await body.waitFor({ state: 'visible', timeout: smokeToolLocatorTimeoutMs });
+    const before = await body.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await body.press('ArrowRight');
+    const after = await body.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await page.keyboard.press('Escape').catch(() => undefined);
+    return before && after && before !== after
+      ? { kind: 'interactive', status: 'passed' }
+      : { kind: 'interactive', status: 'failed', error: 'ArrowRight did not change the dead-pixel test color.' };
+  } catch (error) {
+    return { kind: 'interactive', status: 'failed', error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+async function exerciseMicrophoneTester(page: Page, root: ReturnType<Page['locator']>): Promise<FunctionalResult> {
+  const controls = root.locator('.control-buttons button:visible');
+  try {
+    if (await controls.count() < 2) {
+      return { kind: 'interactive', status: 'failed', error: 'The microphone start and stop controls are unavailable.' };
+    }
+    const start = controls.nth(0);
+    const stop = controls.nth(1);
+    if (await start.isDisabled() || !await stop.isDisabled()) {
+      return { kind: 'interactive', status: 'failed', error: 'The microphone controls were not idle before the smoke action.' };
+    }
+    await clickSmokeAction(page, start);
+    await page.waitForFunction(() => {
+      const buttons = document.querySelectorAll('.tool-content .control-buttons button');
+      return buttons.length >= 2 && (buttons[0] as HTMLButtonElement).disabled && !(buttons[1] as HTMLButtonElement).disabled;
+    }, undefined, { timeout: smokeToolFunctionalOutputTimeoutMs });
+    await stop.click();
+    await page.waitForFunction(() => {
+      const buttons = document.querySelectorAll('.tool-content .control-buttons button');
+      return buttons.length >= 2 && !(buttons[0] as HTMLButtonElement).disabled && (buttons[1] as HTMLButtonElement).disabled;
+    }, undefined, { timeout: smokeToolFunctionalOutputTimeoutMs });
+    return { kind: 'interactive', status: 'passed' };
+  } catch (error) {
+    return { kind: 'interactive', status: 'failed', error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 async function fillFileToolMetadataOptions(root: ReturnType<Page['locator']>, route: CatalogRoute): Promise<void> {
@@ -428,7 +481,7 @@ async function waitForOutputChange(
           }
           if (element instanceof HTMLImageElement) return `${element.naturalWidth}x${element.naturalHeight}:${element.currentSrc || element.src}`;
           if (element instanceof HTMLMediaElement) return `${element.currentSrc || element.src}:${element.duration}`;
-          return element.innerText.trim();
+          return (typeof element.innerText === 'string' ? element.innerText : element.textContent ?? '').trim();
         }).filter((value) => value && !/^(?:processing|loading|converting|working|please wait|carregando|processando|convertendo|aguarde)(?:[.\s\u2026]*)$/i.test(value));
         const copyableValues = [...root.querySelectorAll('input, textarea')]
           .filter((node) => node.closest(groupSelector)?.querySelector(copyButtonSelector))
@@ -440,7 +493,8 @@ async function waitForOutputChange(
             .filter(Boolean)
           : [];
         const outputValues = [...values, ...copyableValues, ...editableValues];
-        const text = includeText ? visibleOutputText.innerText.trim() : '';
+        const visibleText = typeof visibleOutputText.innerText === 'string' ? visibleOutputText.innerText : visibleOutputText.textContent ?? '';
+        const text = includeText ? visibleText.trim() : '';
         const snapshot = JSON.stringify({ text, values: outputValues });
         return snapshot !== initial && (includeText ? text.length > 0 || outputValues.length > 0 : outputValues.length > 0)
           ? snapshot
@@ -559,6 +613,8 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
   const mountProblem = await smokeToolMountProblem(page, Boolean(route.subApp));
   if (mountProblem) return { kind: 'route', status: 'failed', error: mountProblem };
   const root = await smokeToolRoot(page);
+  if (route.path === '/dead-pixel') return exerciseDeadPixelTool(page, root);
+  if (route.path === '/mic-tester') return exerciseMicrophoneTester(page, root);
   if (route.path === '/unicode-formatter') return exerciseUnicodeFormatter(root, route);
   const scopedFileInputs = root.locator('input[type="file"]:not([webkitdirectory])');
   const scopedFileCount = await scopedFileInputs.count();

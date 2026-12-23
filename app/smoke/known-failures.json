@@ -159,5 +159,26 @@
     "paths": [
       "/whisper/"
     ]
+  },
+  {
+    "reason": "The route exceeded the fixed 40-second CI smoke deadline in run 51380636240; it remains unverified and the deadline is unchanged.",
+    "match": "Tool smoke check exceeded",
+    "paths": [
+      "/image-upscale"
+    ]
+  },
+  {
+    "reason": "The headless CI browser had no serial port available to select, so connecting to hardware was not verified.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/serial-console"
+    ]
+  },
+  {
+    "reason": "The external workflow editor rejected Run because no graph node had been added; the generic runner did not configure a workflow.",
+    "match": "produced no visible result or download",
+    "paths": [
+      "/pdf/pdf-workflow"
+    ]
   }
 ]

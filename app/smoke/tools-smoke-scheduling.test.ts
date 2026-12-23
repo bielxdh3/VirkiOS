@@ -38,7 +38,7 @@ describe('catalog smoke scheduling', () => {
     expect(smokeFailureScreenshotTimeoutMs).toBe(2_000);
   });
 
-  it('treats only the non-loopback HTTP Compose origin as secure in the smoke browser', async () => {
+  it('provides fake media devices while scoping secure-origin simulation to Compose', async () => {
     const smokeScheduling = await import('./tools-smoke-scheduling').catch(() => undefined);
     const smokeBrowserLaunchArgs = Reflect.get(smokeScheduling ?? {}, 'smokeBrowserLaunchArgs') as
       | ((baseUrl: string, target: string) => string[])
@@ -46,10 +46,11 @@ describe('catalog smoke scheduling', () => {
     expect(smokeBrowserLaunchArgs, 'smokeBrowserLaunchArgs should scope secure-origin simulation to Compose').toBeTypeOf('function');
     if (!smokeBrowserLaunchArgs) return;
 
+    const fakeMediaArgs = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
     expect(smokeBrowserLaunchArgs('http://virki-os:8080/', 'compose'))
-      .toEqual(['--unsafely-treat-insecure-origin-as-secure=http://virki-os:8080']);
-    expect(smokeBrowserLaunchArgs('http://127.0.0.1:8473/', 'compose')).toEqual([]);
-    expect(smokeBrowserLaunchArgs('https://util.biel.dev.br/', 'production')).toEqual([]);
+      .toEqual([...fakeMediaArgs, '--unsafely-treat-insecure-origin-as-secure=http://virki-os:8080']);
+    expect(smokeBrowserLaunchArgs('http://127.0.0.1:8473/', 'compose')).toEqual(fakeMediaArgs);
+    expect(smokeBrowserLaunchArgs('https://util.biel.dev.br/', 'production')).toEqual(fakeMediaArgs);
   });
 
   it('waits for every started worker after one rejects', async () => {

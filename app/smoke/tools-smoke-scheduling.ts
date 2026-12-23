@@ -5,12 +5,13 @@ export const smokeToolObservationWindowMs = 5_000;
 export const smokeFailureScreenshotTimeoutMs = 2_000;
 
 export function smokeBrowserLaunchArgs(baseUrl: string, target: string): string[] {
-  if (target !== 'compose') return [];
+  const args = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+  if (target !== 'compose') return args;
   const url = new URL(baseUrl);
-  if (url.protocol !== 'http:' || url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]') return [];
+  if (url.protocol !== 'http:' || url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]') return args;
 
   // Compose uses a non-loopback HTTP hostname; match the secure context used by production without changing its headers.
-  return [`--unsafely-treat-insecure-origin-as-secure=${url.origin}`];
+  return [...args, `--unsafely-treat-insecure-origin-as-secure=${url.origin}`];
 }
 
 export async function settleSmokeWorkers(
