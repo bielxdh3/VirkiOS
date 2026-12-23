@@ -161,9 +161,9 @@ for (const viewport of viewports) {
       const control = page.locator('.tool-content .c-button').first();
       await expect(control).toBeVisible();
       await control.hover();
-      await expect(control).toBeHovered();
       await capture(page, `after-control-hover-${viewport.name}`);
       const hoverTransform = await control.evaluate((element) => getComputedStyle(element).transform);
+      expect(await control.evaluate((element) => element.matches(':hover'))).toBe(true);
       await page.mouse.down();
       try {
         await expect.poll(() => control.evaluate((element) => element.matches(':active'))).toBe(true);
