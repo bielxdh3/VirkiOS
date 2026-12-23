@@ -152,7 +152,10 @@ jobs:
             fi
             git -C "$GITHUB_WORKSPACE" archive "$resolved_sha" app | tar -x -C "$target_root"
             ln -s "$GITHUB_WORKSPACE/app/node_modules" "$target_root/app/node_modules"
-            cmp pnpm-lock.yaml "$target_root/app/pnpm-lock.yaml"
+            if ! cmp -s pnpm-lock.yaml "$target_root/app/pnpm-lock.yaml"; then
+              echo "::error::Motion source lockfiles differ; refusing to print source SHA." >&2
+              return 1
+            fi
             printf '%s\n' "$resolved_sha"
           }
           before_checkout_sha="$(export_tree "$MOTION_BEFORE_SHA" "$before_root")"
