@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import CSelect from '@/ui/c-select/c-select.vue';
 
 const { readFileSync, readdirSync } = globalThis.process.getBuiltinModule('node:fs') as typeof import('node:fs');
@@ -32,7 +33,7 @@ describe('content fading out is inert', () => {
   it('makes a closing select dropdown inert and usable again when reopened', async () => {
     // Frames frozen: the dropdown stays in its leave state for the assertion.
     vi.stubGlobal('requestAnimationFrame', () => 0);
-    const wrapper = mount(CSelect, { props: { options: ['a', 'b'] }, global: { stubs: { transition: false } } });
+    const wrapper = mount(CSelect, { props: { options: ['a', 'b'] }, global: { plugins: [createPinia()], stubs: { transition: false } } });
     const trigger = wrapper.find('.c-select-input');
     const dropdown = () => wrapper.find('.c-select-dropdown').element;
 
