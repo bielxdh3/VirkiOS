@@ -54,6 +54,7 @@ import {
   smokeOutputControls,
   smokeOutputCopyButtonSelector,
   smokeOutputGroupSelector,
+  smokeFileBaseline,
 } from './tools-smoke-output';
 
 type CatalogRoute = {
@@ -536,8 +537,13 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
           }
         }
       }
-      const action = await firstActionButton(root, page);
-      const outputChanged = waitForOutputChange(page, beforeUpload, smokeToolFunctionalOutputTimeoutMs, true, includeEditableValues);
+      const { action, baseline } = await smokeFileBaseline({
+        beforeUpload,
+        snapshot: () => outputSnapshot(page, true, includeEditableValues),
+        wait: () => page.waitForTimeout(500),
+        findAction: () => firstActionButton(root, page),
+      });
+      const outputChanged = waitForOutputChange(page, baseline, smokeToolFunctionalOutputTimeoutMs, true, includeEditableValues);
       const actionName = action ? await smokeButtonName(action) : '';
       if (action) {
         downloadWaiters.push(waitForDownload(page));
@@ -558,7 +564,7 @@ async function exerciseTool(page: Page, route: CatalogRoute): Promise<Functional
       const finalError = await visibleToolError(root);
       if (finalError) return { kind: 'file', status: 'failed', error: `The tool displayed an error: ${finalError}` };
       const finalSnapshot = await outputSnapshot(page, true, includeEditableValues);
-      return downloaded || hasSmokeOutput(beforeUpload, finalSnapshot)
+      return downloaded || hasSmokeOutput(baseline, finalSnapshot)
         ? { kind: 'file', status: 'passed' }
         : { kind: 'file', status: 'failed', error: 'The uploaded fixture produced no visible result or download.' };
     } catch (error) {

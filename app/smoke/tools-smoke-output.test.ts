@@ -2,6 +2,24 @@
 import { describe, expect, it } from 'vitest';
 
 describe('tool smoke output detection', () => {
+  it('does not credit a no-op conversion with the preview shown on upload', async () => {
+    const { hasSmokeOutput, serializeSmokeOutputSnapshot, smokeFileBaseline } = await import('./tools-smoke-output');
+    const empty = serializeSmokeOutputSnapshot('', []);
+    const selected = serializeSmokeOutputSnapshot('sample.png', []);
+    const preview = serializeSmokeOutputSnapshot('sample.png', ['1x1:blob:preview']);
+    // The preview renders after the filename; the convert button then does nothing.
+    const run = async (action: string | undefined) => {
+      const states = [selected, preview];
+      const snapshot = async () => states.length > 1 ? states.shift()! : states[0];
+      const found = await smokeFileBaseline({ beforeUpload: empty, snapshot, wait: async () => {}, findAction: async () => action });
+      return hasSmokeOutput(found.baseline, await snapshot());
+    };
+
+    await expect(run('Convert')).resolves.toBe(false);
+    // Without a button the upload itself is the action.
+    await expect(run(undefined)).resolves.toBe(true);
+  });
+
   it('includes editable values for tools whose generated output lives in inputs', async () => {
     const smokeOutput = await import('./tools-smoke-output').catch(() => undefined);
     expect(smokeOutput?.smokeIncludesEditableValues, 'smokeIncludesEditableValues should identify editable output tools').toBeTypeOf('function');
