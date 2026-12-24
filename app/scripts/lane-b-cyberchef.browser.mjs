@@ -37,8 +37,8 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
     }, undefined, { timeout: 60_000 });
 
     const operationSearch = page.locator('#search');
-    await operationSearch.fill('');
-    await operationSearch.pressSequentially(operationName);
+    await operationSearch.fill(operationName);
+    await operationSearch.press('Enter');
     const operation = page.locator(`#search-results li.operation[data-vk-operation="${operationName}"]`);
     const diagnosticState = async () => page.evaluate(() => ({
       searchText: document.querySelector('#search')?.value,
@@ -57,7 +57,7 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
     } catch (error) {
       throw new Error(`CyberChef operation ${operationName} was not available; state=${JSON.stringify(await diagnosticState())}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
     }
-    await operation.click();
+    await operation.dblclick();
     try {
       await page.waitForFunction((name) => {
         const operations = [...document.querySelectorAll('#rec-list .op-title')];

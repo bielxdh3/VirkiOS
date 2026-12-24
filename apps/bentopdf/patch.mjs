@@ -393,20 +393,6 @@ alternateMergeWorker = replaceExactlyOnce(
     const rangesToMerge = [];`,
   `    const pdfsToMerge = [];
     const rangesToMerge = [];
-    const pageLabelRules = retainPageLabels ? loadedPdfs.map((pdf) => {
-      const labelCount = coherentpdf.startGetPageLabels(pdf);
-      const rules = [];
-      for (let labelIndex = 0; labelIndex < labelCount; labelIndex += 1) {
-        rules.push({
-          startPage: coherentpdf.getPageLabelRange(labelIndex),
-          style: coherentpdf.getPageLabelStyle(labelIndex),
-          prefix: coherentpdf.getPageLabelPrefix(labelIndex),
-          offset: coherentpdf.getPageLabelOffset(labelIndex),
-        });
-      }
-      coherentpdf.endGetPageLabels();
-      return rules;
-    }) : [];
     const pageLabels = [];`,
 );
 alternateMergeWorker = replaceExactlyOnce(
@@ -417,18 +403,7 @@ alternateMergeWorker = replaceExactlyOnce(
   `          pdfsToMerge.push(loadedPdfs[j]);
           rangesToMerge.push(coherentpdf.range(i, i));
           if (retainPageLabels) {
-            let pageLabelRule;
-            for (const rule of pageLabelRules[j]) {
-              if (rule.startPage > i) break;
-              pageLabelRule = rule;
-            }
-            pageLabels.push(pageLabelRule
-              ? {
-                style: pageLabelRule.style,
-                prefix: pageLabelRule.prefix,
-                offset: pageLabelRule.offset + (i - pageLabelRule.startPage),
-              }
-              : null);
+            pageLabels.push(coherentpdf.getPageLabelStringForPage(loadedPdfs[j], i));
           }`,
 );
 alternateMergeWorker = replaceExactlyOnce(
@@ -442,23 +417,21 @@ alternateMergeWorker = replaceExactlyOnce(
     );`,
   `    const mergedPdf = coherentpdf.mergeSame(
       pdfsToMerge,
-      false,
+      retainPageLabels,
       true,
       rangesToMerge
     );
     if (retainPageLabels) {
-      coherentpdf.removePageLabels(mergedPdf);
       pageLabels.forEach((label, index) => {
-        if (label) {
-          coherentpdf.addPageLabels(
-            mergedPdf,
-            label.style,
-            label.prefix,
-            label.offset,
-            coherentpdf.range(index + 1, index + 1),
-            false
-          );
-        }
+        const numberedLabel = /^(.*?)([0-9]+)$/.exec(label);
+        coherentpdf.addPageLabels(
+          mergedPdf,
+          numberedLabel ? 0 : 5,
+          numberedLabel ? numberedLabel[1] : label,
+          numberedLabel ? Number(numberedLabel[2]) - 1 : 0,
+          coherentpdf.range(index + 1, index + 1),
+          false
+        );
       });
     }`,
 );

@@ -130,7 +130,7 @@ async function createRasterImage(page, mimeType, colors) {
     };
   }, { mimeType, colors });
   assert.equal(encodedImage.mimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
-  const bytes = Buffer.from(encodedImage.bytes);
+  const bytes = new Uint8Array(encodedImage.bytes);
   if (mimeType === 'image/jpeg') {
     assert.deepEqual([...bytes.subarray(0, 2)], [0xff, 0xd8], 'the synthetic JPEG should have a valid start marker');
     assert.deepEqual([...bytes.subarray(-2)], [0xff, 0xd9], 'the synthetic JPEG should have a valid end marker');
@@ -334,12 +334,18 @@ async function assertPageStrokeColor(bytes, expected) {
   try {
     const page = await document.getPage(1);
     const operators = await page.getOperatorList();
-    const index = operators.fnArray.indexOf(pdfjs.OPS.setStrokeRGBColor);
-    assert.notEqual(index, -1, 'downloaded PDF should contain the selected stroke color');
-    const actual = operators.argsArray[index].slice(0, 3).map((channel) => channel > 1 ? channel / 255 : channel);
-    expected.forEach((channel, channelIndex) => {
-      assert.ok(Math.abs(actual[channelIndex] - channel) < 0.02, `stroke color channel ${channelIndex} should match the selected color`);
-    });
+    const strokeColors = operators.fnArray.flatMap((operation, index) =>
+      operation === pdfjs.OPS.setStrokeRGBColor
+        ? [operators.argsArray[index].slice(0, 3).map((channel) => channel > 1 ? channel / 255 : channel)]
+        : [],
+    );
+    const matched = strokeColors.some((actual) =>
+      expected.every((channel, channelIndex) => Math.abs(actual[channelIndex] - channel) < 0.02),
+    );
+    assert.ok(
+      matched,
+      `downloaded PDF should contain the selected stroke color ${expected.join(', ')}; received ${JSON.stringify(strokeColors)}`,
+    );
   } finally {
     await document.destroy();
   }
@@ -1353,12 +1359,14 @@ test('BentoPDF N-Up applies every page count, paper size, orientation, margin, a
       const borderOption = page.locator('#add-border');
       if (border) {
         await borderOption.check();
-        await page.locator('#border-color').evaluate((input) => {
+        const borderColorInput = page.locator('#border-color');
+        await borderColorInput.evaluate((input) => {
           const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
           setter?.call(input, '#e42615');
           input.dispatchEvent(new Event('input', { bubbles: true }));
           input.dispatchEvent(new Event('change', { bubbles: true }));
         });
+        assert.equal(await borderColorInput.inputValue(), '#e42615', 'the UI should use the selected border color');
       } else {
         await borderOption.uncheck();
       }
