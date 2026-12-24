@@ -498,6 +498,48 @@ async function decodedVideo(page: Page, bytes: Buffer): Promise<{ width: number;
   }, `data:video/mp4;base64,${bytes.toString('base64')}`);
 }
 
+async function decodedVideoCornerFrames(page: Page, bytes: Buffer, seconds: number[]): Promise<{
+  width: number;
+  height: number;
+  duration: number;
+  frames: number[][][];
+}> {
+  return page.evaluate(async ({ source, sampleTimes }) => {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    const metadata = new Promise<void>((resolve, reject) => {
+      video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+      video.addEventListener('error', () => reject(new Error('The browser could not read the converted video')), { once: true });
+    });
+    video.src = source;
+    await metadata;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d')!;
+    const points = [[5, 5], [canvas.width - 5, canvas.height - 5]];
+    const frames: number[][][] = [];
+    for (const requestedTime of sampleTimes) {
+      const time = Math.min(requestedTime, Math.max(0, video.duration - 0.05));
+      const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
+      video.currentTime = time;
+      await seeked;
+      context.drawImage(video, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      frames.push(points.map(([x, y]) => {
+        const start = (y * canvas.width + x) * 4;
+        return Array.from(pixels.slice(start, start + 4));
+      }));
+    }
+    return { width: video.videoWidth, height: video.videoHeight, duration: video.duration, frames };
+  }, { source: `data:video/mp4;base64,${bytes.toString('base64')}`, sampleTimes: seconds });
+}
+
+function rgbaDistance(first: number[], second: number[]): number {
+  return Math.max(...first.slice(0, 3).map((channel, index) => Math.abs(channel - second[index]!)));
+}
+
 async function recordedMp4Fixture(page: Page, testInfo: TestInfo): Promise<Buffer> {
   const video = await recordedVideoFixture(page, 64, 32);
   const extension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
@@ -1135,6 +1177,53 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.locator('[data-test="run"]').click();
     const exact = await decodedVideo(page, await downloadResult(page, testInfo, 'lane-a-resize-custom-exact.mp4'));
     expect([exact.width, exact.height]).toEqual([80, 60]);
+  });
+
+  test('video-loop parses repeated video frames and audio for the minimum, default and changed count', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const originalVideo = await decodedVideo(page, input);
+    const originalAudio = await decodedAudio(page, input, [440]);
+    const sampleTimes = [0.06, 0.16, 0.26, 0.36];
+    const originalFrames = await decodedVideoCornerFrames(page, input, sampleTimes);
+    expect(originalFrames.frames[0]![0]![1]).toBeGreaterThan(originalFrames.frames[0]![0]![0]! + 50);
+    expect(rgbaDistance(originalFrames.frames[0]![1]!, originalFrames.frames[1]![1]!)).toBeGreaterThan(40);
+
+    for (const loops of [1, 2, 3]) {
+      await openAndUpload(page, '/video-loop', { name: 'lane-a-loop-source.mp4', mimeType: 'video/mp4', buffer: input });
+      if (loops !== 2) {
+        await page.getByRole('spinbutton').fill(String(loops));
+      }
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-video-loop-${loops}.mp4`);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([originalVideo.width, originalVideo.height]);
+      expect(Math.abs(video.duration - originalVideo.duration * loops)).toBeLessThan(0.45);
+
+      const times = Array.from({ length: loops }, (_, repeat) => sampleTimes.map((time) => repeat * originalVideo.duration + time)).flat();
+      const frames = await decodedVideoCornerFrames(page, bytes, times);
+      for (let repeat = 0; repeat < loops; repeat += 1) {
+        for (let sample = 0; sample < sampleTimes.length; sample += 1) {
+          for (let corner = 0; corner < 2; corner += 1) {
+            expect(rgbaDistance(frames.frames[repeat * sampleTimes.length + sample]![corner]!, originalFrames.frames[sample]![corner]!)).toBeLessThan(40);
+          }
+        }
+      }
+
+      const audio = await decodedAudio(page, bytes, [440]);
+      expect(Math.abs(audio.duration - originalAudio.duration * loops)).toBeLessThan(0.45);
+      expect(Math.abs(audio.frequency - 440)).toBeLessThan(15);
+      expect(Math.abs(audio.rms - originalAudio.rms) / originalAudio.rms).toBeLessThan(0.2);
+    }
+  });
+
+  test('video-loop explains an unreadable video and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/video-loop', routeInput('lane-a-broken-video.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
   const postscriptDpis = [
