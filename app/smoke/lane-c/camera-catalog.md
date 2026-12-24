@@ -9,7 +9,7 @@ Fixed media input: `app/smoke/lane-c/fixtures/camera-quadrants.y4m`, 64x48 YUV4M
 It contains 12 identical frames. The grayscale quadrants use Y values 16, 64, 128, and 235 in reading order;
 U and V are 128.
 
-Chromium setup: `--use-fake-device-for-media-stream=device-count=1` and
+Chromium setup: `--use-fake-device-for-media-stream=device-count=1`, `--use-fake-ui-for-media-stream`, and
 `--use-file-for-fake-video-capture=<absolute fixture path>`. The browser context explicitly grants `camera` and
 `microphone` permissions.
 

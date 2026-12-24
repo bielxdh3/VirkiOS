@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function chooseOption(page: Page, select: Locator, optionName: string) {
   await select.click();
-  const option = page.locator('.n-base-select-option:visible').filter({ hasText: optionName });
+  const option = page.locator('.n-select-menu:visible .n-base-select-option').filter({ hasText: optionName });
   await expect(option).toHaveCount(1);
   await option.click();
 }
