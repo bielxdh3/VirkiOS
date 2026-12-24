@@ -47,10 +47,11 @@ const SI_PREFIX_NAMES = [
 
 const SI_PREFIX_NAMES_REGEX = new RegExp(`^((square|cubic) )?(${SI_PREFIX_NAMES.join('|')})`);
 
-// Units the `convert` library cannot parse or rounds (MTON as 1.133 m3, US dry bbl as 0.1156 m3),
+// Units the `convert` library cannot parse, rounds (MTON, US dry bbl) or gets wrong (dm² as 0.1 m²),
 // written as an exact multiple of a unit it gets right.
 const LIBRARY_UNITS: Record<string, [string, number]> = {
   'metric tf': ['tf', 1],
+  'dm²': ['cm²', 100],
   MTON: ['ft³', 40],
   'US dry bbl': ['in³', 7056],
 };
