@@ -74,6 +74,101 @@ function pptxFixture(): Buffer {
   }));
 }
 
+function sineWav(durationSeconds = 2, frequencyHz = 440): Buffer {
+  const sampleRate = 22_050;
+  const sampleCount = Math.floor(sampleRate * durationSeconds);
+  const wav = Buffer.alloc(44 + sampleCount * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(sampleCount * 2, 40);
+  for (let sample = 0; sample < sampleCount; sample += 1) {
+    wav.writeInt16LE(Math.round(Math.sin((2 * Math.PI * frequencyHz * sample) / sampleRate) * 16_000), 44 + sample * 2);
+  }
+  return wav;
+}
+
+function stereoWav(durationSeconds = 2): Buffer {
+  const sampleRate = 22_050;
+  const sampleCount = Math.floor(sampleRate * durationSeconds);
+  const wav = Buffer.alloc(44 + sampleCount * 4);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 4, 28);
+  wav.writeUInt16LE(4, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(sampleCount * 4, 40);
+  for (let sample = 0; sample < sampleCount; sample += 1) {
+    const time = sample / sampleRate;
+    wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 441 * time) * 19_661), 44 + sample * 4);
+    wav.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 882 * time) * 9_830), 46 + sample * 4);
+  }
+  return wav;
+}
+
+async function decodedAudio(page: Page, bytes: Buffer): Promise<{ duration: number; frequency: number; rms: number }> {
+  return page.evaluate(async (values) => {
+    const context = new AudioContext();
+    const decoded = await context.decodeAudioData(new Uint8Array(values).buffer);
+    const samples = decoded.getChannelData(0);
+    let crossings = 0;
+    let squares = 0;
+    for (let index = 0; index < samples.length; index += 1) {
+      squares += samples[index]! * samples[index]!;
+      if (index > 0 && samples[index - 1]! <= 0 && samples[index]! > 0) {
+        crossings += 1;
+      }
+    }
+    const result = { duration: decoded.duration, frequency: crossings / decoded.duration, rms: Math.sqrt(squares / samples.length) };
+    await context.close();
+    return result;
+  }, [...bytes]);
+}
+
+async function audioChannelSignals(page: Page, bytes: Buffer, frequenciesHz: number[]): Promise<{
+  channelCount: number;
+  duration: number;
+  amplitudes: number[][];
+  channelDifference: number | null;
+}> {
+  return page.evaluate(async ({ values, frequencies }) => {
+    const context = new AudioContext();
+    const decoded = await context.decodeAudioData(new Uint8Array(values).buffer);
+    const channelData = Array.from({ length: decoded.numberOfChannels }, (_, channel) => decoded.getChannelData(channel));
+    const sampleCount = Math.min(decoded.sampleRate, ...channelData.map((samples) => samples.length));
+    const amplitudes = channelData.map((samples) => frequencies.map((frequency) => {
+      let real = 0;
+      let imaginary = 0;
+      for (let index = 0; index < sampleCount; index += 1) {
+        const phase = (2 * Math.PI * frequency * index) / decoded.sampleRate;
+        real += samples[index]! * Math.cos(phase);
+        imaginary += samples[index]! * Math.sin(phase);
+      }
+      return (2 * Math.hypot(real, imaginary)) / sampleCount;
+    }));
+    const channelDifference = channelData.length < 2
+      ? null
+      : Math.sqrt(channelData[0]!.slice(0, sampleCount).reduce((sum, sample, index) => sum + (sample - channelData[1]![index]!) ** 2, 0) / sampleCount);
+    const result = { channelCount: decoded.numberOfChannels, duration: decoded.duration, amplitudes, channelDifference };
+    await context.close();
+    return result;
+  }, { values: [...bytes], frequencies: frequenciesHz });
+}
+
 function epubFile(bytes: Buffer, path: string): string {
   const file = unzipSync(new Uint8Array(bytes))[path];
   return file ? strFromU8(file) : '';
@@ -533,6 +628,86 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.locator('[data-test="file-input"]').setInputFiles(routeInput('lane-a-invalid.txt', '<p>Lane A content</p>', 'text/plain'));
     await expect(page.getByText('"lane-a-invalid.txt" is not an accepted type here and was skipped.')).toBeVisible();
     await expect(page.locator('[data-test="run"]')).toBeDisabled();
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const format of [
+    { label: 'MP3', extension: 'mp3' },
+    { label: 'AAC', extension: 'aac' },
+    { label: 'WAV', extension: 'wav' },
+  ] as const) {
+    test(`audio-trim parses its selected ${format.label} window`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/audio-trim', {
+        name: 'lane-a-tone.wav',
+        mimeType: 'audio/wav',
+        buffer: sineWav(),
+      });
+      await page.getByRole('textbox', { name: 'Start of the part' }).fill('00:00:00.5');
+      await page.getByRole('textbox', { name: 'End of the part' }).fill('00:00:01.5');
+      await selectRadio(page, 'Output format', format.label);
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-trimmed.${format.extension}`);
+      const audio = await decodedAudio(page, output);
+      expect(Math.abs(audio.duration - 1)).toBeLessThan(0.12);
+      expect(audio.frequency).toBeGreaterThan(420);
+      expect(audio.frequency).toBeLessThan(460);
+      expect(audio.rms).toBeGreaterThan(0.15);
+    });
+  }
+
+  test('audio-trim explains an end time before its start', async ({ page }) => {
+    await openAndUpload(page, '/audio-trim', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('textbox', { name: 'Start of the part' }).fill('00:00:01.5');
+    await page.getByRole('textbox', { name: 'End of the part' }).fill('00:00:00.5');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the start or the end is not a valid time, or the end does not come after the start.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  const channelModes = [
+    { label: 'Stereo to mono', value: 'stereo-to-mono', input: 'stereo', channels: 1, amplitudes: [[0.3, 0.15]] },
+    { label: 'Mono to stereo', value: 'mono-to-stereo', input: 'mono', channels: 2, amplitudes: [[0.48], [0.48]] },
+    { label: 'Swap left and right', value: 'swap', input: 'stereo', channels: 2, amplitudes: [[0, 0.3], [0.6, 0]] },
+    { label: 'Keep only the left side', value: 'keep-left', input: 'stereo', channels: 1, amplitudes: [[0.6, 0]] },
+    { label: 'Keep only the right side', value: 'keep-right', input: 'stereo', channels: 1, amplitudes: [[0, 0.3]] },
+  ] as const;
+
+  for (const mode of channelModes) {
+    test(`audio-channels parses the signal after ${mode.value}`, async ({ page }, testInfo) => {
+      const input = mode.input === 'stereo'
+        ? { name: 'lane-a-stereo.wav', mimeType: 'audio/wav', buffer: stereoWav() }
+        : { name: 'lane-a-mono.wav', mimeType: 'audio/wav', buffer: sineWav() };
+      await openAndUpload(page, '/audio-channels', input);
+      await selectOption(page, 'What to do', mode.label);
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-${mode.value}.wav`);
+      const audio = await audioChannelSignals(page, output, mode.input === 'mono' ? [440] : [441, 882]);
+      expect(audio.channelCount).toBe(mode.channels);
+      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.08);
+      for (let channel = 0; channel < mode.amplitudes.length; channel += 1) {
+        for (let tone = 0; tone < mode.amplitudes[channel]!.length; tone += 1) {
+          expect(Math.abs(audio.amplitudes[channel]![tone]! - mode.amplitudes[channel]![tone]!)).toBeLessThan(0.04);
+        }
+      }
+      if (mode.value === 'mono-to-stereo') {
+        expect(audio.channelDifference).not.toBeNull();
+        expect(audio.channelDifference!).toBeLessThan(0.001);
+      }
+    });
+  }
+
+  test('audio-channels explains that swapping requires a stereo input', async ({ page }) => {
+    await openAndUpload(page, '/audio-channels', { name: 'lane-a-mono.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await selectOption(page, 'What to do', 'Swap left and right');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'this file has only one channel, and this option needs two.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('audio-channels explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/audio-channels', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
