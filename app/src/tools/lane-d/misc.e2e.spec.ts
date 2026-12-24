@@ -229,11 +229,14 @@ test.describe('Tool - Zalgo', () => {
   const marks = /[\u0300-\u0361]/g;
 
   // The Copy button is what hands the generated text to the user, so read the result from the clipboard.
-  async function generate(page: Page, key: 'Home' | 'End', text: string) {
+  async function generate(page: Page, key: 'ArrowLeft' | 'ArrowRight', presses: number, text: string) {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/zalgo');
     await page.getByRole('slider').focus();
-    await page.keyboard.press(key);
+    // The slider only listens to arrow keys; it starts at 8 and stops at 1.
+    for (let press = 0; press < presses; press++) {
+      await page.keyboard.press(key);
+    }
     await box(page, 'Text to decorate with Zalgo').fill(text);
     await page.getByRole('button', { name: 'Generate', exact: true }).click();
     await page.getByRole('button', { name: 'Copy', exact: true }).click();
@@ -241,7 +244,7 @@ test.describe('Tool - Zalgo', () => {
   }
 
   test('decorates each letter at the lowest intensity and cleans it back', async ({ page }) => {
-    const zalgo = await generate(page, 'Home', 'abc');
+    const zalgo = await generate(page, 'ArrowLeft', 10, 'abc');
     // Intensity 1 gives exactly one middle, one top and one bottom mark per letter.
     expect(zalgo.match(marks)).toHaveLength(9);
     expect(zalgo.replace(marks, '')).toBe('abc');
@@ -251,9 +254,9 @@ test.describe('Tool - Zalgo', () => {
     await expect(output(page)).toHaveText('abc');
   });
 
-  test('adds far more marks at the highest intensity', async ({ page }) => {
-    const zalgo = await generate(page, 'End', 'abcdefghij');
-    // Ten letters at up to 300 marks above and below; 500 is far below the random average of 3000.
+  test('adds far more marks at a high intensity', async ({ page }) => {
+    const zalgo = await generate(page, 'ArrowRight', 100, 'abcdefghij');
+    // Ten letters at up to 108 marks above and below; 500 is far below the random average of 1000.
     expect(zalgo.match(marks)!.length).toBeGreaterThan(500);
     expect(zalgo.replace(marks, '')).toBe('abcdefghij');
   });
