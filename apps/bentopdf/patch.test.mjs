@@ -50,7 +50,8 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
 
   const excelToPdf = readFileSync(path.join(sourceRoot, 'src/js/logic/excel-to-pdf-page.ts'), 'utf8');
   assert.ok(
-    excelToPdf.includes('XLSX.write(workbook, { bookType: \'ods\', type: \'array\' })')
+    excelToPdf.includes('cellStyles: true')
+      && excelToPdf.includes("fitsXls ? 'biff8' : 'ods'")
       && excelToPdf.includes('normalizeXlsxForLibreOffice(originalFile)')
       && excelToPdf.includes('normalizeXlsxForLibreOffice(file)'),
     'Excel to PDF must normalize XLSX inputs for the browser LibreOffice converter',

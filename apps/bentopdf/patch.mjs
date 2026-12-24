@@ -488,10 +488,18 @@ import * as XLSX from 'xlsx';
 async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
   if (!file.name.toLowerCase().endsWith('.xlsx')) return file;
 
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-  const odsBytes = XLSX.write(workbook, { bookType: 'ods', type: 'array' });
-  return new File([odsBytes], file.name.replace(/\\.xlsx$/i, '.ods'), {
-    type: 'application/vnd.oasis.opendocument.spreadsheet',
+  // cellStyles keeps the column widths; without them LibreOffice clips long cell text.
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellStyles: true });
+  // shortcut: BIFF8 stops at 256 columns / 65536 rows; bigger sheets go through ODS and lose widths.
+  const fitsXls = Object.values(workbook.Sheets).every((sheet) => {
+    const end = XLSX.utils.decode_range(sheet['!ref'] || 'A1').e;
+    return end.c < 256 && end.r < 65536;
+  });
+  const bookType = fitsXls ? 'biff8' : 'ods';
+  const bytes = XLSX.write(workbook, { bookType, type: 'array', bookSST: true });
+  const extension = fitsXls ? '.xls' : '.ods';
+  return new File([bytes], file.name.replace(/\\.xlsx$/i, extension), {
+    type: fitsXls ? 'application/vnd.ms-excel' : 'application/vnd.oasis.opendocument.spreadsheet',
   });
 }
 
