@@ -814,9 +814,7 @@ test('BentoPDF Change Permissions preserves all seven checkbox choices and both 
           const shouldAllowExtraction = (scenario.changes['allow-copying'] ?? true) && (scenario.changes['allow-page-extraction'] ?? true);
           const flagExpected = id === 'allow-copying' || id === 'allow-page-extraction'
             ? shouldAllowExtraction
-            : id === 'allow-annotating'
-              ? expected && (scenario.changes['allow-modifying'] ?? true)
-              : expected;
+            : expected;
           assert.equal(permissions.includes(flags.get(id)), flagExpected, `${scenario.name}: ${id} should match its checkbox`);
         }
         const ownerOpened = await readPdfJs(output, { password: ownerPassword });

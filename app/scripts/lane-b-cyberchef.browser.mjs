@@ -29,6 +29,7 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
     await operationSearch.press('Enter');
     const operation = page.locator(`#search-results li.operation[data-vk-operation="${operationName}"]`);
     await operation.waitFor({ state: 'visible', timeout: 10_000 });
+    await operation.dblclick();
     await page.waitForFunction((name) => {
       const operations = [...document.querySelectorAll('#rec-list .op-title')];
       return operations.length === 1 && operations[0].getAttribute('data-vk-operation') === name;

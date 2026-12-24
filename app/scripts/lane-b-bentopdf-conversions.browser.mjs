@@ -126,7 +126,7 @@ async function makeOdf(mimeType, body) {
   const draw = 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0';
   const svg = 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0';
   const content = `<?xml version="1.0" encoding="UTF-8"?>\n<office:document-content xmlns:office="${office}" xmlns:text="${text}" xmlns:table="${table}" xmlns:draw="${draw}" xmlns:svg="${svg}" office:version="1.3"><office:automatic-styles/><office:body>${body}</office:body></office:document-content>`;
-  const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mimeType}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
+  const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mimeType}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
   const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="${office}" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" office:version="1.3"><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>`;
   return makeZip([
     ['mimetype', mimeType, { compression: 'STORE' }],
@@ -322,16 +322,15 @@ async function downloadFrom(page, buttonSelector) {
   const pendingAlert = page.waitForFunction(() => {
     const modal = document.querySelector('#alert-modal');
     if (!modal || modal.classList.contains('hidden')) return false;
-    return {
-      title: document.querySelector('#alert-title')?.textContent?.trim(),
-      message: document.querySelector('#alert-message')?.textContent?.trim(),
-    };
+    const title = document.querySelector('#alert-title')?.textContent?.trim() || '';
+    const message = document.querySelector('#alert-message')?.textContent?.trim() || '';
+    return /success|complete|finished/i.test(title) ? false : { title, message };
   }, undefined, { timeout: downloadTimeout })
     .then((alert) => ({ kind: 'alert', alert }), (error) => ({ kind: 'timeout', error }));
   await page.locator(buttonSelector).click();
   const result = await Promise.race([pendingDownload, pendingAlert]);
   if (result.kind === 'alert') {
-    throw new Error(`conversion stopped with a UI alert: ${JSON.stringify(result.alert)}`);
+    throw new Error(`conversion stopped with a UI alert: ${JSON.stringify(await result.alert.jsonValue())}`);
   }
   if (result.kind === 'timeout') throw result.error;
   const { download } = result;
@@ -668,6 +667,20 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       }
     });
 
+    await suite.test('PDF to BMP writes a ZIP with one valid BMP per source page', async () => {
+      await withToolPage(context, '/pdf/pdf-to-bmp', async (page) => {
+        await upload(page, '#file-input', file('two-pages.pdf', 'application/pdf', fixtures.twoPagePdf));
+        const download = await downloadFrom(page, '#process-btn');
+        assert.match(download.filename, /_bmps\.zip$/i);
+        const entries = await zipFiles(download.bytes);
+        assert.deepEqual(entries.map(([name]) => name).sort(), ['page_1.bmp', 'page_2.bmp']);
+        for (const [name, entry] of entries) {
+          const bytes = await entry.async('nodebuffer');
+          assertDimensions(bmpDimensions(bytes), 480, 240, name);
+        }
+      });
+    });
+
     await suite.test('PDF to TIFF selects every offered compression and color mode', async (group) => {
       const cases = [
         ['lzw', 'rgb', 5, 3],
@@ -807,8 +820,8 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
             const download = await downloadFrom(page, '#process-btn');
             assert.match(download.filename, /\.pdf$/i);
             const parsed = await assertPdfText(download.bytes, pdfSentinel);
-            assert.equal(parsed.xmp['pdfaid:part'], part, 'PDF/A metadata should match the selected conformance profile');
-            assert.equal(parsed.xmp['pdfaid:conformance'], 'B', 'PDF/A output should declare conformance level B');
+            assert.equal(parsed.xmp['pdfaid:part'], part, `PDF/A metadata should match ${level}; parsed XMP=${JSON.stringify(parsed.xmp)}`);
+            assert.equal(parsed.xmp['pdfaid:conformance'], 'B', `PDF/A output should declare conformance level B; parsed XMP=${JSON.stringify(parsed.xmp)}`);
           });
         });
       }

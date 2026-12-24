@@ -75,7 +75,7 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
     const rotationControls = page.locator('.FIE_rotate-slider').locator('..');
     await rotationControls.getByRole('button').last().click();
 
-    const saveButton = page.locator('.FIE_topbar-save');
+    const saveButton = page.locator('.FIE_topbar-save-button');
     try {
       await saveButton.waitFor({ state: 'visible', timeout: 30_000 });
     } catch (error) {

@@ -186,6 +186,51 @@ for (const [phrase, replacement] of [
 }
 write(ptUiFile, `${JSON.stringify(ptUi, null, 2)}\n`);
 
+const metadataFile = 'src/js/logic/edit-metadata-page.ts';
+const metadataSource = read(metadataFile);
+write(metadataFile, replaceExactlyOnce(
+  metadataFile,
+  metadataSource,
+  'const newPdfBytes = await pageState.pdfDoc.save();',
+  'const newPdfBytes = await pageState.pdfDoc.save({ updateMetadata: false });',
+));
+
+const pdfaFile = 'src/js/utils/ghostscript-loader.ts';
+const pdfaSource = read(pdfaFile);
+write(pdfaFile, replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  "'-sColorConversionStrategy=UseDeviceIndependentColor',",
+  "'-sColorConversionStrategy=RGB',",
+));
+
+const permissionsFile = 'src/js/logic/change-permissions-page.ts';
+const permissionsSource = read(permissionsFile);
+const restrictedPermissions = `      if (finalOwnerPassword) {
+        if (!allowModifying) args.push('--modify=none');
+        if (!allowCopying) args.push('--extract=n');
+        if (!allowPrinting) args.push('--print=none');
+        if (!allowAnnotating) args.push('--annotate=n');
+        if (!allowDocumentAssembly) args.push('--assemble=n');
+        if (!allowFillingForms) args.push('--form=n');
+        if (!allowPageExtraction) args.push('--extract=n');
+        if (!allowModifying) args.push('--modify-other=n');
+      } else if (finalUserPassword) {`;
+const independentPermissions = `      if (finalOwnerPassword) {
+        args.push(allowModifying ? '--modify-other=y' : '--modify-other=n');
+        args.push(allowAnnotating ? '--annotate=y' : '--annotate=n');
+        args.push(allowFillingForms ? '--form=y' : '--form=n');
+        args.push(allowDocumentAssembly ? '--assemble=y' : '--assemble=n');
+        args.push(allowCopying && allowPageExtraction ? '--extract=y' : '--extract=n');
+        args.push(allowPrinting ? '--print=full' : '--print=none');
+      } else if (finalUserPassword) {`;
+write(permissionsFile, replaceExactlyOnce(
+  permissionsFile,
+  permissionsSource,
+  restrictedPermissions,
+  independentPermissions,
+));
+
 const bmpFile = 'src/js/logic/pdf-to-bmp-page.ts';
 const bmpSource = read(bmpFile);
 const browserBmpEncoder = `  const width = canvas.width;
@@ -229,4 +274,4 @@ write(bmpFile, replaceExactlyOnce(
   browserBmpEncoder,
 ));
 
-console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with native Virki chrome and Sora.`);
+console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);
