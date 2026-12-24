@@ -2056,6 +2056,7 @@ tools:
     uuidhexlower: Notação HEX (inferior)
     uuidversion: Versão RFC
     input:
+      invalid: "Este não é um UUID válido."
       label: Sua contribuição
       placeholder: Seu UUID com/sem hífen
   ad-ldap-searcher:
@@ -4617,6 +4618,7 @@ tools:
     description: Gerador de chaves pré-compartilhadas WPA para converter uma senha
       WPA e SSID para a chave pré-compartilhada (&quot;bruta&quot;) de 256 bits
     texts:
+      message-passphrase-length: "A senha precisa ter de 8 a 63 caracteres, ou ser 64 dígitos hexadecimais."
       message-ssid-must-not-be-empty: O SSID não deve estar vazio.
       title-wifi-infos: Informações sobre Wi-Fi
       label-ssid: SSID
@@ -4629,6 +4631,7 @@ tools:
     title: Decodificador X-VR-SpamCause
     description: Decodificar cabeçalho X-VR-SPAMCAUSE em e-mails OVH
     texts:
+      message-incomplete: "O valor está incompleto: ele precisa ter um número par de caracteres."
       label-encoded-x-vr-spamcause: "X-VR-SPAMCAUSE codificado:"
       placeholder-your-x-vr-spamcause-header-value: O valor do seu cabeçalho X-VR-SPAMCAUSE...
       label-decoded: Decodificado
@@ -9114,7 +9117,7 @@ tools:
       title-suggestions: Sugestões
       tag-estimated-fast-offline-crack-time-1e10-s: "Tempo estimado de crack rápido offline (1e10/s):"
       tag-estimated-slow-offline-crack-time-1e4-s: "Tempo estimado de crack lento offline (1e4/s):"
-      tag-estimated-online-throttling-crack-time-10-s: "Tempo estimado de interrupção da limitação on-line (10/s):"
+      tag-estimated-online-throttling-crack-time-10-s: "Tempo estimado de interrupção da limitação on-line (100/hora):"
       tag-estimated-online-no-throttling-crack-time-10-s: "Tempo estimado de crack sem limitação on-line (10/s):"
   credit-card-checker:
     title: Verificador de cartão de crédito

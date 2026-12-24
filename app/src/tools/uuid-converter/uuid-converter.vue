@@ -6,6 +6,10 @@ import { useQueryParam } from '@/composable/queryParams';
 const { t } = useI18n();
 const input = useQueryParam({ tool: 'uuid-conv', name: 'd', defaultValue: '' });
 
+const validationRules = [
+  { validator: (v: string) => v === '' || normalizeUUID(v) !== '', message: t('tools.uuid-converter.input.invalid') },
+];
+
 const formats = computed(() => [
   {
     label: t('tools.uuid-converter.uuid'),
@@ -36,6 +40,7 @@ const inputLabelAlignmentConfig = {
   <c-card>
     <c-input-text
       v-model:value="input"
+      :validation-rules="validationRules"
       autofocus
       :label="t('tools.uuid-converter.input.label')"
       :placeholder="t('tools.uuid-converter.input.placeholder')"

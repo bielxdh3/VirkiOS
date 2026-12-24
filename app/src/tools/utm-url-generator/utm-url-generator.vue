@@ -21,7 +21,7 @@ const utmifiedUrl = computed(() => {
     if (utmContent.value) {
       utmUrl.searchParams.set('utm_content', utmContent.value);
     }
-    if (utmContent.value) {
+    if (utmTerm.value) {
       utmUrl.searchParams.set('utm_term', utmTerm.value);
     }
     return utmUrl.href;

@@ -2046,6 +2046,7 @@ tools:
     uuidhexlower: HEX notation (lower)
     uuidversion: RFC Version
     input:
+      invalid: "This is not a valid UUID."
       label: Your Input
       placeholder: Your UUID with/without hyphen
   ad-ldap-searcher:
@@ -4600,6 +4601,7 @@ tools:
     description: WPA Pre-shared Key Generator to convert a WPA passphrase and SSID
       to the 256-bit pre-shared ("raw") key
     texts:
+      message-passphrase-length: "The passphrase must have 8 to 63 characters, or be 64 hexadecimal digits."
       message-ssid-must-not-be-empty: SSID must not be empty.
       title-wifi-infos: Wifi Infos
       label-ssid: SSID
@@ -4612,6 +4614,7 @@ tools:
     title: X-VR-SpamCause Decoder
     description: Decode X-VR-SPAMCAUSE header in OVH mails
     texts:
+      message-incomplete: "The value is incomplete: it must have an even number of characters."
       label-encoded-x-vr-spamcause: "Encoded X-VR-SPAMCAUSE:"
       placeholder-your-x-vr-spamcause-header-value: Your X-VR-SPAMCAUSE header value...
       label-decoded: Decoded
@@ -9143,7 +9146,7 @@ tools:
       title-suggestions: Suggestions
       tag-estimated-fast-offline-crack-time-1e10-s: "Estimated fast offline crack time (1e10/s):"
       tag-estimated-slow-offline-crack-time-1e4-s: "Estimated slow offline crack time (1e4/s):"
-      tag-estimated-online-throttling-crack-time-10-s: "Estimated online throttling crack time (10/s):"
+      tag-estimated-online-throttling-crack-time-10-s: "Estimated online throttling crack time (100/hour):"
       tag-estimated-online-no-throttling-crack-time-10-s: "Estimated online no throttling crack time (10/s):"
   credit-card-checker:
     title: Credit Card Checker

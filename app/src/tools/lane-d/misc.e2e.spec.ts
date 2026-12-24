@@ -172,7 +172,7 @@ test.describe('Tool - YouTube thumbnail', () => {
 
       await expect(page.locator('code')).toHaveText('dQw4w9WgXcQ');
       for (const [index, url] of urls.entries()) {
-        await expect(page.getByRole('img', { name: qualities[index], exact: true })).toHaveAttribute('src', url);
+        await expect(page.locator(`img[alt="${qualities[index]}"]`)).toHaveAttribute('src', url);
         await expect(page.getByRole('link', { name: 'Open', exact: true }).nth(index)).toHaveAttribute('href', url);
         const download = page.getByRole('link', { name: 'Download', exact: true }).nth(index);
         await expect(download).toHaveAttribute('href', url);
@@ -192,12 +192,12 @@ test.describe('Tool - YouTube thumbnail', () => {
     await box(page, 'YouTube URL or video ID').fill('https://example.com/watch?v=dQw4w9WgXcQ');
 
     await expect(page.getByText('Could not find a valid YouTube video ID in this text', { exact: true })).toBeVisible();
-    await expect(page.getByRole('img')).toHaveCount(0);
+    await expect(page.locator('img[src*="ytimg"]')).toHaveCount(0);
   });
 });
 
 test.describe('Tool - Password strength', () => {
-  const line = (page: Page, label: string) => page.getByText(label);
+  const line = (page: Page, label: string) => page.getByText(label).locator('..');
 
   test('reports every estimate for a common password', async ({ page }) => {
     await page.goto('/zxcvbn-password-strength');
@@ -228,17 +228,22 @@ test.describe('Tool - Password strength', () => {
 test.describe('Tool - Zalgo', () => {
   const marks = /[\u0300-\u0361]/g;
 
-  test('decorates each letter at the lowest intensity and cleans it back', async ({ page }) => {
+  // The Copy button is what hands the generated text to the user, so read the result from the clipboard.
+  async function generate(page: Page, key: 'Home' | 'End', text: string) {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/zalgo');
     await page.getByRole('slider').focus();
-    await page.keyboard.press('Home');
-    await box(page, 'Text to decorate with Zalgo').fill('abc');
+    await page.keyboard.press(key);
+    await box(page, 'Text to decorate with Zalgo').fill(text);
     await page.getByRole('button', { name: 'Generate', exact: true }).click();
+    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    return page.evaluate(() => navigator.clipboard.readText());
+  }
 
-    const decorated = page.locator('.n-card__content div[style*="line-height"]');
+  test('decorates each letter at the lowest intensity and cleans it back', async ({ page }) => {
+    const zalgo = await generate(page, 'Home', 'abc');
     // Intensity 1 gives exactly one middle, one top and one bottom mark per letter.
-    await expect.poll(async () => ((await decorated.textContent())!.trim().match(marks) ?? []).length).toBe(9);
-    const zalgo = (await decorated.textContent())!.trim();
+    expect(zalgo.match(marks)).toHaveLength(9);
     expect(zalgo.replace(marks, '')).toBe('abc');
 
     await box(page, 'Zalgo text to clean').fill(zalgo);
@@ -247,15 +252,9 @@ test.describe('Tool - Zalgo', () => {
   });
 
   test('adds far more marks at the highest intensity', async ({ page }) => {
-    await page.goto('/zalgo');
-    await page.getByRole('slider').focus();
-    await page.keyboard.press('End');
-    await box(page, 'Text to decorate with Zalgo').fill('abcdefghij');
-    await page.getByRole('button', { name: 'Generate', exact: true }).click();
-
-    const decorated = page.locator('.n-card__content div[style*="line-height"]');
+    const zalgo = await generate(page, 'End', 'abcdefghij');
     // Ten letters at up to 300 marks above and below; 500 is far below the random average of 3000.
-    await expect.poll(async () => ((await decorated.textContent())!.match(marks) ?? []).length).toBeGreaterThan(500);
-    expect((await decorated.textContent())!.trim().replace(marks, '')).toBe('abcdefghij');
+    expect(zalgo.match(marks)!.length).toBeGreaterThan(500);
+    expect(zalgo.replace(marks, '')).toBe('abcdefghij');
   });
 });

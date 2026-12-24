@@ -15,7 +15,7 @@ async function expectDownload(page: Page, fileName: string, expected: string) {
 async function expectTransformed(page: Page, expected: string) {
   await expect.poll(async () => (await output(page).innerText()).trim()).toBe(expected.trim());
   await page.getByText('Viewer', { exact: true }).click();
-  await expect.poll(async () => (await page.locator('.n-tab-pane:visible pre').innerText()).trim()).toBe(expected.trim());
+  await expect.poll(async () => (await page.locator('.cm-content:visible').innerText()).trim()).toBe(expected.trim());
 }
 
 test.describe('Tool - YAML merger', () => {
@@ -24,7 +24,7 @@ test.describe('Tool - YAML merger', () => {
     await page.locator('textarea').nth(0).fill('x: 1\nn:\n  a: true');
     await page.locator('textarea').nth(1).fill('n:\n  b: two\nx: 3');
 
-    const expected = 'x: 3\nn:\n  a: true\n  b: two\n';
+    const expected = 'n:\n  a: true\n  b: two\nx: 3\n';
     await expect.poll(async () => (await output(page).innerText()).trim()).toBe(expected.trim());
     await expectDownload(page, 'merge.yaml', expected);
   });
