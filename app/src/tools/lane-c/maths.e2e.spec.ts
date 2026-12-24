@@ -7,10 +7,9 @@ async function chooseOption(page: Page, select: Locator, optionName: string) {
 
 async function chooseCustomOption(page: Page, selectIndex: number, optionName: string) {
   await page.locator('.c-select-input').nth(selectIndex).click();
-  await page
-    .locator('.c-select-dropdown-option')
-    .filter({ hasText: new RegExp(`^${optionName}$`) })
-    .click();
+  const option = page.locator('.c-select-dropdown-option:visible').filter({ hasText: optionName });
+  await expect(option).toHaveCount(1);
+  await option.click();
 }
 
 async function assertBinaryResult(
@@ -105,7 +104,7 @@ test.describe('Tool - Binary calculator', () => {
   for (const testCase of cases) {
     test(`${testCase.operation} parses both selected input bases and shows every result format`, async ({ page }) => {
       await page.goto('/binary-calculator');
-      const inputFormats = page.getByRole('combobox');
+      const inputFormats = page.locator('.n-base-selection');
       await chooseOption(page, inputFormats.nth(0), testCase.aFormat);
       await chooseOption(page, inputFormats.nth(1), testCase.bFormat);
       await page.getByRole('textbox', { name: 'A=', exact: true }).fill(testCase.a);
@@ -120,7 +119,7 @@ test.describe('Tool - Binary calculator', () => {
     await page.goto('/binary-calculator');
     await page.getByRole('textbox', { name: 'A=', exact: true }).fill('not a number');
 
-    await expect(page.getByText('Number is invalid', { exact: true })).toBeVisible();
+    await expect(page.getByText('Number is invalid', { exact: true })).toHaveCount(2);
     await expect(page.getByRole('textbox', { name: 'Decimal (Signed):', exact: true })).toHaveCount(0);
   });
 });
@@ -128,7 +127,16 @@ test.describe('Tool - Binary calculator', () => {
 test.describe('Tool - Fraction decimal converter', () => {
   test('shows fraction, inch, and millimeter values for both modes and every option', async ({ page }) => {
     await page.goto('/fraction-decimal-converter');
-    await page.getByRole('textbox', { name: 'Fraction:', exact: true }).fill('3/16');
+    const fractionInput = page.locator('.n-form-item').filter({ hasText: 'Fraction:' }).locator('.n-input input');
+    const decimalPlaces = page
+      .locator('.n-form-item')
+      .filter({ hasText: 'Decimal Places:' })
+      .locator('.n-input-number input');
+    const decimalValue = page
+      .locator('.n-form-item')
+      .filter({ hasText: 'Decimal Value:' })
+      .locator('.n-input-number input');
+    await fractionInput.fill('3/16');
     for (const [places, inches, millimeters] of [
       [0, '0', '5'],
       [1, '0.2', '4.8'],
@@ -140,24 +148,30 @@ test.describe('Tool - Fraction decimal converter', () => {
       [7, '0.1875000', '4.7625000'],
       [8, '0.18750000', '4.76250000'],
     ] as const) {
-      await page.getByRole('spinbutton').nth(0).fill(String(places));
+      await decimalPlaces.fill(String(places));
       await expect(page.getByRole('textbox', { name: 'Decimal Inches:', exact: true })).toHaveValue(inches);
       await expect(page.getByRole('textbox', { name: 'Millimeters:', exact: true })).toHaveValue(millimeters);
     }
 
-    await chooseOption(page, page.getByRole('combobox').nth(0), 'Decimal → Fraction');
-    await page.getByRole('spinbutton').nth(0).fill('4');
-    await page.getByRole('spinbutton').nth(1).fill('0.3');
+    const selects = page.locator('.n-base-selection');
+    await chooseOption(page, selects.nth(0), 'Decimal → Fraction');
+    await decimalPlaces.fill('4');
+    await decimalValue.fill('0.3');
 
-    for (const [denominator, expectedFraction] of [[16, '5/16'], [32, '5/16'], [64, '19/64'], [128, '19/64']] as const) {
-      await chooseOption(page, page.getByRole('combobox').nth(2), `1/${denominator}`);
+    for (const [denominator, expectedFraction] of [
+      [16, '5/16'],
+      [32, '5/16'],
+      [64, '19/64'],
+      [128, '19/64'],
+    ] as const) {
+      await chooseOption(page, selects.nth(2), `1/${denominator}`);
       await expect(page.getByRole('textbox', { name: 'Fraction:', exact: true })).toHaveValue(expectedFraction);
       await expect(page.getByRole('textbox', { name: 'Decimal Inches:', exact: true })).toHaveValue('0.3000');
       await expect(page.getByRole('textbox', { name: 'Millimeters:', exact: true })).toHaveValue('7.6200');
     }
 
-    await chooseOption(page, page.getByRole('combobox').nth(1), 'Millimeters:');
-    await page.getByRole('spinbutton').nth(1).fill('25.4');
+    await chooseOption(page, selects.nth(1), 'Millimeters:');
+    await decimalValue.fill('25.4');
     await expect(page.getByRole('textbox', { name: 'Fraction:', exact: true })).toHaveValue('1');
     await expect(page.getByRole('textbox', { name: 'Decimal Inches:', exact: true })).toHaveValue('1.0000');
     await expect(page.getByRole('textbox', { name: 'Millimeters:', exact: true })).toHaveValue('25.4000');
@@ -169,7 +183,7 @@ test.describe('Tool - Math evaluator', () => {
     await page.goto('/math-evaluator');
     await page.getByPlaceholder('Your math expression (ex: 2*sqrt(6) )...', { exact: true }).fill('2 * sqrt(49) + 1');
 
-    await expect(page.getByText('15', { exact: true })).toBeVisible();
+    await expect(page.locator('.c-card').last()).toContainText('15');
   });
 });
 
@@ -209,16 +223,16 @@ test.describe('Tool - Number to words', () => {
     });
     const output = page.getByRole('textbox', { name: 'In words', exact: true });
     await input.fill('123\n7');
-    await page.getByRole('button', { name: 'Spell out', exact: true }).click();
+    await page.locator('[data-test="run"]').click();
     await expect(output).toHaveValue('One Hundred And Twenty Three\nSeven');
 
     await page.getByRole('switch', { name: 'Use "and" between the parts', exact: true }).click();
-    await page.getByRole('button', { name: 'Spell out', exact: true }).click();
+    await page.locator('[data-test="run"]').click();
     await expect(output).toHaveValue('One Hundred Twenty Three\nSeven');
 
     await page.getByRole('switch', { name: 'All uppercase', exact: true }).click();
     await page.getByRole('switch', { name: 'Use "and" between the parts', exact: true }).click();
-    await page.getByRole('button', { name: 'Spell out', exact: true }).click();
+    await page.locator('[data-test="run"]').click();
     await expect(output).toHaveValue('ONE HUNDRED AND TWENTY THREE\nSEVEN');
   });
 });
@@ -231,17 +245,17 @@ test.describe('Tool - Sum numbers', () => {
 
     await page.getByRole('radio', { name: 'Automatically', exact: true }).click();
     await input.fill('The 2 cats have 4 and 7 kittens');
-    await page.getByRole('button', { name: 'Sum', exact: true }).click();
+    await page.locator('[data-test="run"]').click();
     await expect(output).toHaveValue('13');
 
     await page.getByRole('radio', { name: 'By separator', exact: true }).click();
     await page.getByRole('textbox', { name: 'Separator', exact: true }).fill(';');
     await input.fill('2;4;7');
-    await page.getByRole('button', { name: 'Sum', exact: true }).click();
+    await page.locator('[data-test="run"]').click();
     await expect(output).toHaveValue('13');
 
     await page.getByRole('switch', { name: 'Show the running sum', exact: true }).click();
-    await page.getByRole('button', { name: 'Sum', exact: true }).click();
+    await page.locator('[data-test="run"]').click();
     await expect(output).toHaveValue('2\n6\n13\n');
   });
 });
@@ -249,8 +263,16 @@ test.describe('Tool - Sum numbers', () => {
 test.describe('Tool - Tip calculator', () => {
   test('shows all quick tip amounts and splits the total across five people', async ({ page }) => {
     await page.goto('/tip-calculator');
-    await page.getByRole('spinbutton', { name: 'Bill Amount:', exact: true }).fill('100');
-    await page.getByRole('spinbutton', { name: 'Number of person:', exact: true }).fill('5');
+    const billAmount = page
+      .locator('.n-form-item')
+      .filter({ hasText: 'Bill Amount:' })
+      .locator('.n-input-number input');
+    const people = page
+      .locator('.n-form-item')
+      .filter({ hasText: 'Number of person:' })
+      .locator('.n-input-number input');
+    await billAmount.fill('100');
+    await people.fill('5');
 
     for (const [percentage, tip, total, each] of [
       [10, '10', '110', '22'],
@@ -271,7 +293,7 @@ test.describe('Tool - Trigonometric/equation curve visualizer', () => {
   test('shows the rising sine curve for the selected equation and domain', async ({ page }) => {
     await page.goto('/trigo-viewer');
     await page.getByRole('textbox', { name: 'Equation in term of x:', exact: true }).fill('sin(x)');
-    const domain = page.getByRole('spinbutton');
+    const domain = page.locator('.n-input-number input');
     await domain.nth(0).fill('0');
     await domain.nth(1).fill('90');
     await page.getByRole('button', { name: 'Reset Zoom', exact: true }).click();

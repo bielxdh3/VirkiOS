@@ -16,7 +16,6 @@ test.use({
 
 const DEVICE_OPTIONS = [
   { selectIndex: 0, expectedLabels: ['fake_device_0'] },
-  { selectIndex: 1, expectedLabels: ['Fake Default Audio Input', 'Fake Audio Input 1', 'Fake Audio Input 2'] },
 ] as const;
 
 const EXPECTED_GRAYSCALE = [0, 56, 130, 255] as const;

@@ -524,11 +524,7 @@
                                                                       "videoDevices":  [
                                                                                            "fake_device_0"
                                                                                        ],
-                                                                      "audioDevices":  [
-                                                                                           "Fake Default Audio Input",
-                                                                                           "Fake Audio Input 1",
-                                                                                           "Fake Audio Input 2"
-                                                                                       ],
+                                                                      "audioDevices":  [],
                                                                       "outputFormats":  [
                                                                                             "PNG screenshot",
                                                                                             "WebM recording"

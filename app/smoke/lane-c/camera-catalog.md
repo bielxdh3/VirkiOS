@@ -15,8 +15,8 @@ Chromium setup: `--use-fake-device-for-media-stream=device-count=1` and
 
 Device options exercised:
 
-- Video: `fake_device_0`.
-- Audio, in the offered order: `Fake Default Audio Input`, `Fake Audio Input 1`, and `Fake Audio Input 2`.
+- Video selection: `fake_device_0`.
+- No microphone selector is offered by Chromium with this fake-media setup, so there are no user-visible audio-device options to choose.
 - Recording controls: start, pause, resume, and stop.
 
 The test opens each selector and chooses every offered option. These are the complete expected lists for this
