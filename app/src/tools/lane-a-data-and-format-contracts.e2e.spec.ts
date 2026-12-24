@@ -152,7 +152,6 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await page.locator('[data-test="file-input"]').setInputFiles(upload('lane-a-empty.csv', ''));
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
-    await expect(page.getByText('this file has no rows.')).toBeVisible();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file has no rows.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
@@ -188,7 +187,6 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     ]);
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
-    await expect(page.getByText('all these files are empty.')).toBeVisible();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('all these files are empty.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
@@ -226,7 +224,6 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     });
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
-    await expect(page.getByText('this PDF has no text to convert.')).toBeVisible();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this PDF has no text to convert.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
@@ -261,7 +258,6 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await page.locator('[data-test="file-input"]').setInputFiles(upload('lane-a-empty.obj', 'o lane-a-empty\n', 'model/obj'));
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
-    await expect(page.getByText('this 3D file has no shapes to convert.')).toBeVisible();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this 3D file has no shapes to convert.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
@@ -285,7 +281,6 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await page.locator('[data-test="file-input"]').setInputFiles(upload('lane-a-broken.woff', 'not a font', 'font/woff'));
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
-    await expect(page.getByText('Virki could not read this font.')).toBeVisible();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('Virki could not read this font.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
