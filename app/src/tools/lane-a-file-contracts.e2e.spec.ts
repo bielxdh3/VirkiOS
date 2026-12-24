@@ -1105,4 +1105,84 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const target of [
+    { value: -30, label: 'minimum' },
+    { value: -16, label: 'default' },
+    { value: -5, label: 'maximum' },
+  ]) {
+    test(`normalize-audio parses the ${target.label} loudness target`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/normalize-audio', {
+        name: 'lane-a-quiet-tone.wav',
+        mimeType: 'audio/wav',
+        buffer: sineWav(2, 440, 1_000),
+      });
+      await page.getByRole('spinbutton', { name: 'Target loudness' }).fill(String(target.value));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-normalized-${target.value}.wav`);
+      const audio = await decodedAudio(page, output);
+      const loudness = 20 * Math.log10(audio.rms);
+      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.16);
+      expect(Math.abs(loudness - target.value)).toBeLessThan(2.5);
+    });
+  }
+
+  test('normalize-audio explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/normalize-audio', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const mode of [
+    { label: 'Every few seconds', name: 'time' },
+    { label: 'Equal parts', name: 'parts' },
+  ] as const) {
+    test(`split-audio parses every segment in ${mode.name} mode`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/split-audio', {
+        name: 'lane-a-sequence.wav',
+        mimeType: 'audio/wav',
+        buffer: sequenceWav([220, 440, 660, 880]),
+      });
+      await selectRadio(page, 'How to split', mode.label);
+      if (mode.name === 'time') {
+        await page.getByRole('spinbutton', { name: 'Length of each part (seconds)' }).fill('1');
+      }
+      else {
+        await page.getByRole('spinbutton', { name: 'Number of parts' }).fill('2');
+      }
+      await page.locator('[data-test="run"]').click();
+      const downloaded = await downloadResult(page, testInfo, `lane-a-split-${mode.name}.zip`);
+      const parts = unzipSync(new Uint8Array(downloaded));
+      const names = Object.keys(parts).sort();
+      expect(names).toEqual(['lane-a-sequence_part-1.wav', 'lane-a-sequence_part-2.wav']);
+      const expectedSections = [[220, 440], [660, 880]];
+      for (const [index, name] of names.entries()) {
+        const audio = await audioSectionFrequencies(page, Buffer.from(parts[name]!), 2);
+        expect(Math.abs(audio.duration - 1)).toBeLessThan(0.08);
+        for (const [section, expected] of expectedSections[index]!.entries()) {
+          expect(audio.frequencies[section]).toBeGreaterThan(expected - 25);
+          expect(audio.frequencies[section]).toBeLessThan(expected + 25);
+        }
+      }
+    });
+  }
+
+  test('split-audio explains when the default segment would leave one part', async ({ page }) => {
+    await openAndUpload(page, '/split-audio', {
+      name: 'lane-a-sequence.wav',
+      mimeType: 'audio/wav',
+      buffer: sequenceWav([220, 440, 660, 880]),
+    });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the audio is shorter than one part, so there is nothing to split.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('split-audio explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/split-audio', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
