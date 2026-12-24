@@ -9824,6 +9824,7 @@ tools:
   UnitsConverter:
     texts:
       exclude-si-prefixes: Exclude SI Prefixes
+      message-invalid-number: Enter a valid number.
     text:
       si-converter: Goto SI Prefixes Converter
   geo-coordinates-converter:

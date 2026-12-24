@@ -9828,6 +9828,7 @@ tools:
   UnitsConverter:
     texts:
       exclude-si-prefixes: Excluir prefixos SI
+      message-invalid-number: Insira um número válido.
     text:
       si-converter: Acesse o Conversor de Prefixos SI
   geo-coordinates-converter:

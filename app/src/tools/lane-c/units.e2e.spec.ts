@@ -27,6 +27,11 @@ async function expectInvalidNumberError(page: Page, route: string, inputLabel: s
   await page.goto(route);
   await (await unitInput(page, inputLabel)).fill('');
   await expect(page.getByRole('alert')).toHaveText('Enter a valid number.');
+
+  const inputs = page.locator('.n-input-number input');
+  for (let index = 0; index < (await inputs.count()); index++) {
+    await expect(inputs.nth(index)).toHaveValue('');
+  }
 }
 
 test.describe('Tool - Acceleration converter', () => {

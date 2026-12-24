@@ -47,7 +47,7 @@ const SI_PREFIX_NAMES = [
 
 const SI_PREFIX_NAMES_REGEX = new RegExp(`^(${SI_PREFIX_NAMES.join('|')})`);
 
-const units = reactive<Record<string, { local_title: string; eng_title: string; unit: string; ref: number }>>(
+const units = reactive<Record<string, { local_title: string; eng_title: string; unit: string; ref: number | null }>>(
   Object.entries(supportedUnits.value)
     .map(([key, { label, value }]) => ({
       eng_title: value,
@@ -65,6 +65,7 @@ const units = reactive<Record<string, { local_title: string; eng_title: string; 
 );
 
 const excludeSIPrefixes = ref(true);
+const invalidInput = ref(false);
 const filteredUnits = computed(() => {
   if (!excludeSIPrefixes.value) {
     return Object.entries(units);
@@ -77,7 +78,16 @@ function update(key: string) {
   if (!units[key]) {
     return;
   }
-  const { ref: value } = units[key];
+  const value = units[key].ref;
+  if (value === null || !Number.isFinite(value)) {
+    invalidInput.value = true;
+    Object.values(units).forEach((unit) => {
+      unit.ref = null;
+    });
+    return;
+  }
+
+  invalidInput.value = false;
 
   if (converterType.value === 'convert') {
     const converter = convert(value, key as Unit);
@@ -93,6 +103,9 @@ function update(key: string) {
       });
   } else {
     const mapUnit = (unit: string) => {
+      if (converterType.value === 'acceleration' && unit === 'g-force') {
+        return 'g';
+      }
       // npm units-converter uses wrong symbol for miles per hour, so we need to fix it
       if (converterType.value === 'speed' && unit === 'mi/h') {
         return 'm/h';
@@ -126,6 +139,9 @@ update(defaultUnit.value);
         {{ $t('tools.UnitsConverter.text.si-converter') }}
       </c-link>
     </n-space>
+    <n-alert v-if="invalidInput" type="error" role="alert" mb-3>
+      {{ $t('tools.UnitsConverter.texts.message-invalid-number') }}
+    </n-alert>
     <n-input-group v-for="[key, { local_title, unit }] in filteredUnits" :key="key" mb-3 w-full>
       <n-input-group-label :style="{ minWidth: labelWidth }">
         {{ local_title }}
