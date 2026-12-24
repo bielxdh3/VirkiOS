@@ -65,6 +65,13 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
   page.on('pageerror', onPageError);
   page.on('console', onConsole);
   page.on('requestfailed', onRequestFailed);
+  // A route that stays blank is waiting on something: keep what never finished.
+  const pending = new Set<Request>();
+  const onRequest = (request: Request) => pending.add(request);
+  const onRequestDone = (request: Request) => pending.delete(request);
+  page.on('request', onRequest);
+  page.on('requestfinished', onRequestDone);
+  page.on('requestfailed', onRequestDone);
   try {
     await page.goto(route);
     const fileInput = page.locator('[data-test="file-input"]');
@@ -75,8 +82,15 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
     catch (error) {
       const body = await page.locator('body').innerText().catch(() => 'unavailable');
       const diagnostics = browserErrors.length ? browserErrors.slice(-12).join('\n') : 'none';
+      const state = await page.evaluate(async () => ({
+        readyState: document.readyState,
+        controller: navigator.serviceWorker?.controller?.state ?? 'none',
+        workers: (await navigator.serviceWorker?.getRegistrations())?.map(r => [r.installing?.state, r.waiting?.state, r.active?.state]),
+        resources: performance.getEntriesByType('resource').length,
+      })).catch(e => String(e));
+      const unfinished = [...pending].slice(0, 20).map(r => `${r.url()} (${r.serviceWorker() ? 'worker' : 'page'})`).join('\n') || 'none';
       throw new Error(
-        `Tool route ${route} did not mount its file input. URL: ${page.url()}. App mounted: ${await page.locator('.app-root').count() === 1}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}`,
+        `Tool route ${route} did not mount its file input. URL: ${page.url()}. App mounted: ${await page.locator('.app-root').count() === 1}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}. State: ${JSON.stringify(state)}. Unfinished requests: ${unfinished}`,
         { cause: error },
       );
     }
@@ -87,6 +101,9 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
     page.off('pageerror', onPageError);
     page.off('console', onConsole);
     page.off('requestfailed', onRequestFailed);
+    page.off('request', onRequest);
+    page.off('requestfinished', onRequestDone);
+    page.off('requestfailed', onRequestDone);
   }
 }
 
@@ -1495,7 +1512,8 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect(wrapped.toString('utf8').trim().split(/\r?\n/).length).toBeGreaterThan(1);
 
     for (const from of ['Markdown', 'GitHub Markdown']) {
-      const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'Plain text', `lane-a-pandoc-from-${from}.txt`, { from });
+      // Markdown source: pandoc's plain writer drops raw HTML tags and what they hold.
+      const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', `# ${marker}`, 'Plain text', `lane-a-pandoc-from-${from}.txt`, { from });
       expect(bytes.toString('utf8')).toContain(marker);
     }
   });
@@ -1670,7 +1688,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       }
       else if (adjustment.expected === 'gray') {
         if (adjustment.label === 'Contrast') {
-          expect(corners.every((pixel) => luma(pixel) > 110 && luma(pixel) < 150), JSON.stringify({ corners, baselineCorners })).toBe(true);
+          // FFmpeg's eq contrast flattens brightness only (BT.601) and keeps the colour, so clipped RGB lands near mid gray.
+          const levels = corners.map((pixel) => 0.299 * pixel[0]! + 0.587 * pixel[1]! + 0.114 * pixel[2]!);
+          expect(levels.every((level) => level > 115 && level < 145), JSON.stringify({ corners, baselineCorners })).toBe(true);
+          expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(15);
         }
         else {
           expect(corners.every((pixel) => rgbSpread(pixel) < 20)).toBe(true);

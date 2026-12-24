@@ -64,3 +64,12 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
 
       - run: pnpm exec playwright test src/tools/lane-a-${{ matrix.suite }}-contracts.e2e.spec.ts --project=chromium --shard=${{ matrix.shard }} ${{ matrix.args }} --reporter=line
+
+      # Traces of the retries, to see why a test failed or only passed on retry.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces-${{ matrix.suite }}-${{ strategy.job-index }}
+          path: app/test-results
+          if-no-files-found: ignore
+          retention-days: 3
