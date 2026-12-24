@@ -73,6 +73,17 @@ async function solidRectPng(page: Page, width: number, height: number, color: [n
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function composeFixture(page: Page, baseColor: [number, number, number, number], overlayColor: [number, number, number, number]) {
+  await page.goto('/image-compose');
+  await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-base.png', mimeType: 'image/png', buffer: await solidPng(page, baseColor) });
+  await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({
+    name: 'lane-a-overlay.png',
+    mimeType: 'image/png',
+    buffer: await solidRectPng(page, 2, 2, overlayColor),
+  });
+  await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+}
+
 async function transparencyPng(page: Page): Promise<Buffer> {
   const dataUrl = await page.evaluate(() => {
     const colors = [[255, 255, 255, 255], [250, 255, 255, 255], [0, 0, 0, 255], [255, 0, 0, 255], [0, 0, 255, 255]];
@@ -1444,6 +1455,106 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const position of [
+    { label: 'Top left', point: [0, 0] },
+    { label: 'Top', point: [3, 0] },
+    { label: 'Top right', point: [5, 0] },
+    { label: 'Left', point: [0, 3] },
+    { label: 'Middle', point: [3, 3] },
+    { label: 'Right', point: [5, 3] },
+    { label: 'Bottom left', point: [0, 5] },
+    { label: 'Bottom', point: [3, 5] },
+    { label: 'Bottom right', point: [5, 5] },
+    { label: 'Custom', point: [3, 3] },
+  ] as const) {
+    test(`image-compose places its overlay at ${position.label.toLowerCase()}`, async ({ page }, testInfo) => {
+      await composeFixture(page, [0, 0, 255, 255], [255, 0, 0, 255]);
+      await selectOption(page, 'Position', position.label);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-compose-${position.label.toLowerCase().replace(/\s+/g, '-')}.png`));
+      expect([image.width, image.height]).toEqual([8, 8]);
+      expect(pixelAt(image, position.point[0], position.point[1])).toEqual([255, 0, 0, 255]);
+    });
+  }
+
+  for (const blend of [
+    { label: 'Normal', expected: [20, 120, 220] },
+    { label: 'Darken colors', expected: [16, 38, 35] },
+    { label: 'Lighten colors', expected: [204, 162, 225] },
+    { label: 'Increase contrast', expected: [154, 75, 69] },
+    { label: 'Keep darker parts', expected: [20, 80, 40] },
+    { label: 'Keep lighter parts', expected: [200, 120, 220] },
+    { label: 'Show differences', expected: [180, 40, 180] },
+  ] as const) {
+    test(`image-compose parses its ${blend.label.toLowerCase()} blend output`, async ({ page }, testInfo) => {
+      await composeFixture(page, [200, 80, 40, 255], [20, 120, 220, 255]);
+      await selectOption(page, 'Effect when combining pictures', blend.label);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-compose-${blend.label.toLowerCase().replace(/\s+/g, '-')}.png`));
+      expect([image.width, image.height]).toEqual([8, 8]);
+      const actual = pixelAt(image, 4, 4);
+      expect(actual[3]).toBe(255);
+      for (let channel = 0; channel < 3; channel += 1) {
+        expect(Math.abs(actual[channel]! - blend.expected[channel]!)).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+
+  for (const scale of [
+    { label: 'minimum', edge: 'Home' as const, corner: [0, 0, 255, 255] },
+    { label: 'default', edge: 'default' as const, corner: [0, 0, 255, 255] },
+    { label: 'maximum', edge: 'End' as const, corner: [255, 0, 0, 255] },
+  ]) {
+    test(`image-compose parses its ${scale.label} overlay scale`, async ({ page }, testInfo) => {
+      await composeFixture(page, [0, 0, 255, 255], [255, 0, 0, 255]);
+      if (scale.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Width of the top picture (% of the first)' }).press(scale.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-compose-scale-${scale.label}.png`));
+      expect([image.width, image.height]).toEqual([8, 8]);
+      expect(pixelAt(image, 0, 0)).toEqual(scale.corner);
+      expect(pixelAt(image, 4, 4)).toEqual([255, 0, 0, 255]);
+    });
+  }
+
+  test('image-compose parses zero, default, and partial opacity', async ({ page }, testInfo) => {
+    await composeFixture(page, [0, 0, 255, 255], [255, 0, 0, 255]);
+    const zero = page.getByRole('slider', { name: 'Opacity' });
+    await zero.press('Home');
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const invisible = await readPng(await download(page, testInfo, 'lane-a-compose-opacity-zero.png'));
+    expect(pixelAt(invisible, 4, 4)).toEqual([0, 0, 255, 255]);
+
+    await zero.press('End');
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const full = await readPng(await download(page, testInfo, 'lane-a-compose-opacity-full.png'));
+    expect(pixelAt(full, 4, 4)).toEqual([255, 0, 0, 255]);
+
+    await zero.press('Home');
+    for (let step = 0; step < 50; step += 1) {
+      await zero.press('ArrowRight');
+    }
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const half = await readPng(await download(page, testInfo, 'lane-a-compose-opacity-half.png'));
+    expect(pixelAt(half, 4, 4)).toEqual([128, 0, 128, 255]);
+  });
+
+  test('image-compose explains an unreadable overlay', async ({ page }) => {
+    await page.goto('/image-compose');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-base.png', mimeType: 'image/png', buffer: await solidPng(page, [0, 0, 255, 255]) });
+    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('the picture to place on top did not open.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('image-compose explains when no overlay is selected', async ({ page }) => {
+    await page.goto('/image-compose');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-base.png', mimeType: 'image/png', buffer: await solidPng(page, [0, 0, 255, 255]) });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('no picture was chosen to place on top.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
