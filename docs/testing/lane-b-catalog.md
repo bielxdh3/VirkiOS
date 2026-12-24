@@ -174,14 +174,14 @@ This list is generated from the four live sub-app menu JSON files at the startin
 | OmniTools | Change image Opacity | /omni/image-generic/change-opacity | The route URL itself; no input is needed before the redirect. | Redirects to /image-opacity; its native target's lane case asserts the exact output. |
 | OmniTools | Compress Images | /omni/image-generic/compress | The route URL itself; no input is needed before the redirect. | Redirects to /image-compress; its native target's lane case asserts the exact output. |
 | OmniTools | Create transparent PNG | /omni/image-generic/create-transparent | The route URL itself; no input is needed before the redirect. | Redirects to /image-transparent; its native target's lane case asserts the exact output. |
-| OmniTools | Image Editor | /omni/image-generic/editor | 64x64 PNG with top-left #FF0000, top-right #00FF00, bottom-left #0000FF, and bottom-right #FFFFFF; rotate 90 degrees. | For the 64x64 color-marker image, rotate 90 degrees and assert the decoded output's dimensions and moved color marker. |
+| OmniTools | Image Editor | /omni/image-generic/editor | 40x20 PNG: left half #FF0000 and right half #0000FF; rotate 90 degrees. | For PNG, JPEG, JPG, and WebP downloads, decode the bytes, assert 20x40 dimensions, and verify the red and blue halves moved to opposite vertical halves. |
 | OmniTools | Rotate Image | /omni/image-generic/rotate | The route URL itself; no input is needed before the redirect. | Redirects to /image-rotate; its native target's lane case asserts the exact output. |
 | OmniTools | Split Image into Pages | /omni/image-generic/split-to-pages | The route URL itself; no input is needed before the redirect. | Redirects to /image-to-pdf-pages; its native target's lane case asserts the exact output. |
 | OmniTools | Check Leap Years | /omni/time/check-leap-years | The route URL itself; no input is needed before the redirect. | Redirects to /check-leap-years; its native target's lane case asserts the exact output. |
 | OmniTools | Discord Timestamp Generator | /omni/time/discord-timestamp | The route URL itself; no input is needed before the redirect. | Redirects to /discord-timestamp; its native target's lane case asserts the exact output. |
 | OmniTools | Truncate Clock Time | /omni/time/truncate-clock-time | The route URL itself; no input is needed before the redirect. | Redirects to /truncate-clock-time; its native target's lane case asserts the exact output. |
-| CyberChef | CyberChef | /cyberchef/ | Text: Ola Virki. Recipe: To Base64. | Exact text: T2xhIFZpcmtp |
-| Whisper | Audio transcription (Whisper) | /whisper/ | License-free synthesized speech: Virki lane B transcription test. | Exact transcript: Virki lane B transcription test. |
+| CyberChef | CyberChef | /cyberchef/ | To Base64: Ola Virki. From Base64: T2xhIFZpcmtp. | To Base64 shows exactly T2xhIFZpcmtp; From Base64 shows exactly Ola Virki. |
+| Whisper | Audio transcription (Whisper) | /whisper/ | Sound generated WAV saying “The blue square has four sides.”; bundled tiny/base models. | File and microphone UI runs display the exact spoken words; Transcribe and Translate output is checked, with all 16 thread values exercised in file mode. |
 
 ## Option and error coverage
 
@@ -189,6 +189,10 @@ This list is generated from the four live sub-app menu JSON files at the startin
 - For every route, submit malformed or missing input and assert a user-facing error with a specific reason.
 - For OmniTools and BentoPDF legacy aliases, assert the exact redirect target; the native A/C lane owns the operation output for redirected aliases.
 - No route is exempted through a known-failure list. A route without a usable fixture or verifiable output remains failing and is reported as blocked.
+
+## Native PDF aliases
+
+The four BentoPDF aliases for merge, compress, linearize, and signature validation redirect to native Virki tools. Their browser tests continue through the redirect, use the native UI, and assert the downloaded PDF or displayed signature result. They are not extra menu entries in the 178-route catalog count.
 
 ## Starting catalog counts
 

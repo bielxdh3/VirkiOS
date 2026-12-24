@@ -9,8 +9,11 @@ on:
       - 'app/package.json'
       - 'app/pnpm-lock.yaml'
       - 'app/scripts/capture-subapp-screenshots.mjs'
-      - 'app/scripts/lane-b-subapp-routes.test.mjs'
       - 'app/scripts/lane-b-cyberchef.test.mjs'
+      - 'app/scripts/lane-b-omni-editor-browser.test.mjs'
+      - 'app/scripts/lane-b-whisper-browser.test.mjs'
+      - 'app/scripts/lane-b-migrated-pdf-aliases.test.mjs'
+      - 'app/scripts/fixtures/lane-b-whisper.wav'
       - 'app/nginx.conf'
       - 'docker-compose.yml'
       - 'scripts/smoke-subapps.sh'
@@ -51,10 +54,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: app/pnpm-lock.yaml
 
-      - name: Check every lane B sub-app route
-        run: node --test scripts/lane-b-subapp-routes.test.mjs
-        working-directory: app
-
       - name: Test sub-app chrome markup
         run: node --test apps/subapp-chrome.test.mjs
 
@@ -66,8 +65,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
         working-directory: app
 
-      - name: Verify CyberChef output
-        run: node --test scripts/lane-b-cyberchef.test.mjs
+      - name: Verify lane B sub-app outputs in Chromium
+        run: node --test scripts/lane-b-cyberchef.test.mjs scripts/lane-b-omni-editor-browser.test.mjs scripts/lane-b-whisper-browser.test.mjs scripts/lane-b-migrated-pdf-aliases.test.mjs
         working-directory: app
 
       - name: Capture desktop and mobile screenshots
