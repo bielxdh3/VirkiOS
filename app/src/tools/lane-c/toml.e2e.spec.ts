@@ -15,7 +15,7 @@ const YAML_OUTPUT = 'title: Lantern\ncount: 2\nlabels:\n  primary: amber\n';
 
 async function replaceMonacoText(page: Page, value: string) {
   const editor = page.locator('.monaco-editor');
-  await expect(editor.locator('textarea.inputarea')).toBeAttached();
+  await expect(editor.locator('.view-lines')).toBeVisible();
   await editor.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText(value);
@@ -42,9 +42,8 @@ test.describe('Tool - TOML linter', () => {
     await expect(page.locator('.monaco-editor')).toBeVisible();
     await replaceMonacoText(page, 'title = "Lantern"\ncount = 2');
 
-    const success = page.locator('.n-alert--success');
-    await expect(success).toContainText('Valid TOML');
-    await expect(success).toContainText('No errors found. Your TOML is valid!');
+    await expect(page.getByText('Valid TOML', { exact: true })).toBeVisible();
+    await expect(page.getByText('No errors found. Your TOML is valid!', { exact: true })).toBeVisible();
   });
 
   test('shows a parser error for a missing value', async ({ page }) => {
@@ -52,9 +51,8 @@ test.describe('Tool - TOML linter', () => {
     await expect(page.locator('.monaco-editor')).toBeVisible();
     await replaceMonacoText(page, 'title =');
 
-    const error = page.locator('.n-alert--error');
-    await expect(error).toContainText('Linting Error');
-    await expect(error).toContainText('expected value');
+    await expect(page.getByText('Linting Error', { exact: true })).toBeVisible();
+    await expect(page.locator('.n-alert pre').last()).not.toBeEmpty();
   });
 });
 

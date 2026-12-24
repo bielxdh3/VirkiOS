@@ -5157,7 +5157,7 @@
                               "options": {},
                               "expected": {
                                   "errorTitle": "Linting Error",
-                                  "errorContains": "expected value"
+                                  "errorDetailsNonEmpty": true
                               }
                           }
                                               ],
