@@ -605,7 +605,7 @@
                       "name":  "censor-words",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  { "text":  "Bad wolf and BAD bird" },
@@ -995,7 +995,7 @@
                       "name":  "css-xpath-converter",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"css":"div > p","xpath":"//div/p"},"options":{},"expected":{"xpath":"//div/p","css":"div > p"}},
                                                   {"input":{"xpath":"//*["},"options":{},"expected":{"cssErrorContains":"Error"}}
@@ -2613,7 +2613,7 @@
                       "name":  "join-text",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  { "text":  "a  \n \nb  " },
@@ -2991,7 +2991,7 @@
                       "name":  "json-to-xml",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"json":"{\"catalog\":{\"_attributes\":{\"code\":\"A\"},\"title\":{\"_text\":\"Red\"},\"item\":[{\"_text\":\"one\"},{\"_text\":\"two\"}]}}"},"options":{},"expected":{"xml":"<catalog code=\"A\"><title>Red</title><item>one</item><item>two</item></catalog>"}},
                                                   {"input":{"json":"not JSON"},"options":{},"expected":{"visibleError":"Provided JSON is not valid.","xml":""}}
@@ -3790,7 +3790,7 @@
                       "name":  "objgen-html",
                       "category":  "XML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"definition":"div#app.card\n  p=Hello"},"options":{},"expected":{"html":"<div id=\"app\" class=\"card\">\n    <p>Hello</p>\n  </div>"}}
                                               ],
@@ -4375,7 +4375,7 @@
                       "name":  "rotate-text",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  { "text":  "abcdef\nghijkl" },
@@ -4750,7 +4750,7 @@
                       "name":  "split-text",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  { "text":  "red,green,blue" },
@@ -5223,7 +5223,7 @@
                       "name":  "truncate-text",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  { "text":  "abcdefghijklmnopqr" },
@@ -5610,7 +5610,7 @@
                       "name":  "xml-diff",
                       "category":  "XML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"leftXml":"<root><value>Ada</value></root>","rightXml":"<root>\n  <value>Ada</value>\n</root>"},"options":{"onlyShowDifferences":false},"expected":{"text":"The provided XMLs are the same"}},
                                                   {"input":{"leftXml":"<root><keep>same</keep><name>Ada</name></root>","rightXml":"<root><keep>same</keep><name>Lin</name><id>7</id></root>"},"options":{"onlyShowDifferences":false},"expected":{"text":"{ keep: \"same\", name: \"Ada\"\"Lin\", id: \"7\", },"}},
@@ -5624,7 +5624,7 @@
                       "name":  "xml-formatter",
                       "category":  "XML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":0},"expected":{"formattedXml":"<root>\n<child>value</child>\n</root>"}},
                                                   {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":1},"expected":{"formattedXml":"<root>\n <child>value</child>\n</root>"}},
@@ -5647,7 +5647,7 @@
                       "name":  "xml-linter",
                       "category":  "XML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"xml":"<root><item>2</item></root>"},"options":{},"expected":{"status":"Valid XML","text":"No errors found. Your XML is valid!"}},
                                                   {"input":{"xml":"<root><item></root>"},"options":{},"expected":{"status":"Linting Error","parserDiagnosticNonEmpty":true}}
@@ -5659,7 +5659,7 @@
                       "name":  "xml-to-json",
                       "category":  "XML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"xml":"<root code=\"A\"><id>7</id><tag>ok</tag></root>"},"options":{},"expected":{"json":"{\n  \"root\": {\n    \"_attributes\": {\n      \"code\": \"A\"\n    },\n    \"id\": {\n      \"_text\": \"7\"\n    },\n    \"tag\": {\n      \"_text\": \"ok\"\n    }\n  }\n}"}},
                                                   {"input":{"xml":"not XML"},"options":{},"expected":{"visibleError":"Provided XML is not valid.","json":""}}
@@ -5671,7 +5671,7 @@
                       "name":  "xpath-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{},"options":{},"expected":{"text":"//p[2]"}}
                                               ],
@@ -5682,7 +5682,7 @@
                       "name":  "xpath-tester",
                       "category":  "XML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"expression":"string(/library/book/title)","xml":"<library><book><title>Ada</title><chapter>A</chapter><chapter>B</chapter></book></library>"},"options":{},"expected":{"text":"Ada"}},
                                                   {"input":{"expression":"count(/library/book/chapter)","xml":"<library><book><title>Ada</title><chapter>A</chapter><chapter>B</chapter></book></library>"},"options":{},"expected":{"text":"2"}},
@@ -5695,7 +5695,7 @@
                       "name":  "xslt-tester",
                       "category":  "XML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"xslt":"<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\"><result><title><xsl:value-of select=\"/catalog/title\"/></title><count><xsl:value-of select=\"count(/catalog/item)\"/></count></result></xsl:template></xsl:stylesheet>","xml":"<catalog><title>Red</title><item/><item/></catalog>"},"options":{"formatOutput":false},"expected":{"xml":"<result><title>Red</title><count>2</count></result>"}},
                                                   {"input":{"xslt":"<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\"><result><title><xsl:value-of select=\"/catalog/title\"/></title><count><xsl:value-of select=\"count(/catalog/item)\"/></count></result></xsl:template></xsl:stylesheet>","xml":"<catalog><title>Red</title><item/><item/></catalog>"},"options":{"formatOutput":true},"expected":{"xml":"<result>\n    <title>\n        Red\n    </title>\n    <count>\n        2\n    </count>\n</result>"}}

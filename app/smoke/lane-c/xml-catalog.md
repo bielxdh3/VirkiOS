@@ -91,4 +91,4 @@ UI: fill **CSS selector to convert** and **XPath expression to convert**. There 
 | XPath `//div/p` | CSS `div > p` |
 | XPath `//*[` | visible conversion error text |
 
-The browser checks are in `app/src/tools/lane-c/xml.e2e.spec.ts`. Newly added catalog rows remain `not-tested` until the hosted lane C browser job passes.
+The browser checks are in app/src/tools/lane-c/xml.e2e.spec.ts. Hosted CI run 51577323180 passed on head c57e68d and confirmed all ten XML and selector routes.
