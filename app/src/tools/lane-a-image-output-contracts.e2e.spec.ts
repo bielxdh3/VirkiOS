@@ -208,6 +208,12 @@ function pixelAt(image: { width: number; pixels: number[] }, x: number, y: numbe
   return image.pixels.slice(start, start + 4);
 }
 
+function samplePixels(image: { width: number; pixels: number[] }, points: [number, number][]): number[] {
+  return points.flatMap(([x, y]) => pixelAt(image, x, y));
+}
+
+const quadrantPoints: [number, number][] = [[16, 16], [48, 16], [16, 48], [48, 48]];
+
 async function setRange(page: Page, label: string, value: number, min: number) {
   const slider = page.getByRole('slider', { name: label });
   await slider.press('Home');
@@ -371,7 +377,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await page.locator('[data-test="run"]').click();
       const parsed = await readMagick(await download(page, testInfo, `lane-a-blocks.${format}`), target.format);
       expect([parsed.width, parsed.height]).toEqual([64, 64]);
-      expectSamples(parsed.pixels, [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], target.exact ? 0 : 35);
+      expectSamples(samplePixels(parsed, quadrantPoints), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], target.exact ? 0 : 35);
     });
   }
 
@@ -387,7 +393,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await page.locator('[data-test="run"]').click();
       const parsed = await readVips(await download(page, testInfo, `lane-a-blocks.${format}`));
       expect([parsed.width, parsed.height]).toEqual([64, 64]);
-      expectSamples(parsed.pixels, [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], exact ? 0 : 35);
+      expectSamples(samplePixels(parsed, quadrantPoints), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], exact ? 0 : 35);
     });
   }
 
@@ -437,7 +443,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
         await page.locator('[data-test="run"]').click();
         const parsed = await readVips(await download(page, testInfo, `lane-a-optimized-${format}-${width}x${height}.img`));
         expect([parsed.width, parsed.height]).toEqual([expected, expected]);
-        expectSamples(parsed.pixels, [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], format === 'jpeg' ? 35 : 10);
+        expectSamples(samplePixels(parsed, quadrantPoints), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], format === 'jpeg' ? 35 : 10);
       }
     });
 
@@ -898,6 +904,98 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
 
   test('circle-crop explains an unreadable image', async ({ page }) => {
     await page.goto('/circle-crop');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const effect of [
+    { label: 'None', pixels: [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]] },
+    { label: 'Gray', pixels: [[76, 76, 76], [150, 150, 150], [29, 29, 29], [255, 255, 255]] },
+    { label: 'Sepia', pixels: [[100, 89, 69], [196, 175, 136], [48, 43, 33], [255, 255, 239]] },
+    { label: 'Invert', pixels: [[0, 255, 255], [255, 0, 255], [255, 255, 0], [0, 0, 0]] },
+  ] as const) {
+    test(`adjust-colors parses each ${effect.label.toLowerCase()} effect on the known quadrants`, async ({ page }, testInfo) => {
+      await page.goto('/adjust-colors');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-colors.png', mimeType: 'image/png', buffer: await blockPng(page) });
+      await page.getByRole('radiogroup', { name: 'Effect' }).getByRole('radio', { name: effect.label, exact: true }).click();
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-adjust-${effect.label.toLowerCase()}.png`));
+      expect([image.width, image.height]).toEqual([64, 64]);
+      expectSamples(samplePixels(image, quadrantPoints), effect.pixels, 0);
+    });
+  }
+
+  for (const brightness of [
+    { label: 'minimum', edge: 'Home', expected: [0, 0, 0] },
+    { label: 'maximum', edge: 'End', expected: [255, 255, 255] },
+  ] as const) {
+    test(`adjust-colors parses its ${brightness.label} brightness`, async ({ page }, testInfo) => {
+      await page.goto('/adjust-colors');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-colors.png', mimeType: 'image/png', buffer: await blockPng(page) });
+      await page.getByRole('slider', { name: 'Brightness' }).press(brightness.edge);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-adjust-brightness-${brightness.label}.png`));
+      expectSamples(samplePixels(image, quadrantPoints), [brightness.expected, brightness.expected, brightness.expected, brightness.expected], 0);
+    });
+  }
+
+  for (const channel of [
+    { label: 'Red (%)', minimum: [0, 64, 32], maximum: [255, 64, 32] },
+    { label: 'Green (%)', minimum: [128, 0, 32], maximum: [128, 128, 32] },
+    { label: 'Blue (%)', minimum: [128, 64, 0], maximum: [128, 64, 64] },
+  ] as const) {
+    for (const boundary of [
+      { label: 'minimum', edge: 'Home' as const, expected: channel.minimum },
+      { label: 'maximum', edge: 'End' as const, expected: channel.maximum },
+    ]) {
+      test(`adjust-colors parses ${channel.label} at its ${boundary.label}`, async ({ page }, testInfo) => {
+        await page.goto('/adjust-colors');
+        await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-channel.png', mimeType: 'image/png', buffer: await solidPng(page, [128, 64, 32, 255]) });
+        await page.locator('.vk-adv-head').click();
+        await page.getByRole('slider', { name: channel.label }).press(boundary.edge);
+        await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+        const image = await readPng(await download(page, testInfo, `lane-a-adjust-${channel.label.replaceAll(/[^a-z]/gi, '')}-${boundary.label}.png`));
+        expect([image.width, image.height]).toEqual([8, 8]);
+        expect(pixelAt(image, 3, 3)).toEqual([...boundary.expected, 255]);
+      });
+    }
+  }
+
+  for (const adjustment of [
+    { label: 'contrast minimum', field: 'Contrast', scope: 'main', edge: 'Home', input: 'solid', expected: [128, 128, 128] },
+    { label: 'contrast maximum', field: 'Contrast', scope: 'main', edge: 'End', input: 'solid', expected: [128, 0, 0] },
+    { label: 'saturation minimum', field: 'Saturation', scope: 'main', edge: 'Home', input: 'quadrants', expected: [128, 128, 128] },
+    { label: 'saturation maximum', field: 'Saturation', scope: 'main', edge: 'End', input: 'solid', expected: [160, 53, 0] },
+    { label: 'color shift minimum', field: 'Color shift', scope: 'main', edge: 'Home', input: 'quadrants', expected: [0, 255, 255] },
+    { label: 'color shift maximum', field: 'Color shift', scope: 'main', edge: 'End', input: 'quadrants', expected: [0, 255, 255] },
+    { label: 'exposure minimum', field: 'Exposure', scope: 'advanced', edge: 'Home', input: 'solid', expected: [32, 4, 1] },
+    { label: 'exposure maximum', field: 'Exposure', scope: 'advanced', edge: 'End', input: 'solid', expected: [203, 161, 128] },
+    { label: 'warmth minimum', field: 'Warmth (cold to warm)', scope: 'advanced', edge: 'Home', input: 'solid', expected: [64, 64, 48] },
+    { label: 'warmth maximum', field: 'Warmth (cold to warm)', scope: 'advanced', edge: 'End', input: 'solid', expected: [192, 64, 16] },
+    { label: 'tint minimum', field: 'Tint (green to magenta)', scope: 'advanced', edge: 'Home', input: 'solid', expected: [128, 96, 32] },
+    { label: 'tint maximum', field: 'Tint (green to magenta)', scope: 'advanced', edge: 'End', input: 'solid', expected: [128, 32, 32] },
+  ] as const) {
+    test(`adjust-colors parses its ${adjustment.label}`, async ({ page }, testInfo) => {
+      await page.goto('/adjust-colors');
+      const input = adjustment.input === 'solid'
+        ? await solidPng(page, [128, 64, 32, 255])
+        : await blockPng(page);
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-adjustment.png', mimeType: 'image/png', buffer: input });
+      if (adjustment.scope === 'advanced') {
+        await page.locator('.vk-adv-head').click();
+      }
+      await page.getByRole('slider', { name: adjustment.field }).press(adjustment.edge);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-adjust-${adjustment.label.replaceAll(' ', '-')}.png`));
+      expect([image.width, image.height]).toEqual(adjustment.input === 'solid' ? [8, 8] : [64, 64]);
+      const point: [number, number] = adjustment.input === 'solid' ? [3, 3] : [16, 16];
+      expect(pixelAt(image, point[0], point[1])).toEqual([...adjustment.expected, 255]);
+    });
+  }
+
+  test('adjust-colors explains an unreadable image', async ({ page }) => {
+    await page.goto('/adjust-colors');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
