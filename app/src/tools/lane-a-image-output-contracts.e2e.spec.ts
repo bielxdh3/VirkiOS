@@ -1557,4 +1557,97 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('no picture was chosen to place on top.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  const spriteInputs = async (page: Page) => [
+    { name: 'lane-a-red.png', mimeType: 'image/png', buffer: await solidRectPng(page, 2, 2, [255, 0, 0, 255]) },
+    { name: 'lane-a-green.png', mimeType: 'image/png', buffer: await solidRectPng(page, 1, 2, [0, 255, 0, 255]) },
+    { name: 'lane-a-blue.png', mimeType: 'image/png', buffer: await solidRectPng(page, 2, 1, [0, 0, 255, 255]) },
+  ];
+
+  for (const outputFormat of ['CSS', 'JSON'] as const) {
+    test(`sprite-sheet parses its image and ${outputFormat} frame coordinates`, async ({ page }, testInfo) => {
+      await page.goto('/sprite-sheet');
+      await page.locator('[data-test="file-input"]').setInputFiles(await spriteInputs(page));
+      await page.getByRole('radiogroup', { name: 'Positions as' }).getByRole('radio', { name: outputFormat }).click();
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-sprite-${outputFormat.toLowerCase()}.png`));
+      expect([image.width, image.height]).toEqual([4, 4]);
+      expect(pixelAt(image, 0, 0)).toEqual([255, 0, 0, 255]);
+      expect(pixelAt(image, 2, 0)).toEqual([0, 255, 0, 255]);
+      expect(pixelAt(image, 0, 2)).toEqual([0, 0, 255, 255]);
+      const text = await page.locator('[data-test="result-text"] textarea').inputValue();
+      if (outputFormat === 'JSON') {
+        const parsed = JSON.parse(text) as { image: string; size: { width: number; height: number }; frames: Record<string, { x: number; y: number; width: number; height: number }> };
+        expect(parsed.image).toMatch(/\.png$/);
+        expect(parsed.size).toEqual({ width: 4, height: 4 });
+        expect(parsed.frames).toEqual({
+          'lane-a-red': { x: 0, y: 0, width: 2, height: 2 },
+          'lane-a-green': { x: 2, y: 0, width: 1, height: 2 },
+          'lane-a-blue': { x: 0, y: 2, width: 2, height: 1 },
+        });
+      }
+      else {
+        expect(text).toContain('.sprite-lane-a-red');
+        expect(text).toContain('.sprite-lane-a-green');
+        expect(text).toContain('.sprite-lane-a-blue');
+        expect(text).toContain('background-position: -2px 0;');
+        expect(text).toContain('background-position: 0 -2px;');
+      }
+    });
+  }
+
+  for (const columns of [
+    { label: 'minimum', edge: 'Home' as const, size: [4, 4] },
+    { label: 'default', edge: 'default' as const, size: [4, 4] },
+    { label: 'one per row', edge: 'one' as const, size: [2, 6] },
+    { label: 'maximum', edge: 'End' as const, size: [6, 2] },
+  ]) {
+    test(`sprite-sheet parses its ${columns.label} columns layout`, async ({ page }, testInfo) => {
+      await page.goto('/sprite-sheet');
+      await page.locator('[data-test="file-input"]').setInputFiles(await spriteInputs(page));
+      const slider = page.getByRole('slider', { name: 'Pictures per row' });
+      if (columns.edge === 'one') {
+        await slider.press('Home');
+        await slider.press('ArrowRight');
+      }
+      else if (columns.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Pictures per row' }).press(columns.edge);
+      }
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-sprite-columns-${columns.label}.png`));
+      expect([image.width, image.height]).toEqual(columns.size);
+    });
+  }
+
+  test('sprite-sheet parses maximum padding and both background states', async ({ page }, testInfo) => {
+    await page.goto('/sprite-sheet');
+    await page.locator('[data-test="file-input"]').setInputFiles(await spriteInputs(page));
+    await page.getByRole('slider', { name: 'Pictures per row' }).press('Home');
+    await page.getByRole('slider', { name: 'Space between pictures' }).press('End');
+    await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Color' }).click();
+    await page.locator('[data-test="run"]').click();
+    const colored = await readPng(await download(page, testInfo, 'lane-a-sprite-color-background.png'));
+    expect([colored.width, colored.height]).toEqual([54, 54]);
+    expect(pixelAt(colored, 0, 0)).toEqual([255, 0, 0, 255]);
+    expect(pixelAt(colored, 3, 0)).toEqual([255, 255, 255, 255]);
+
+    await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Transparent' }).click();
+    await page.locator('[data-test="run"]').click();
+    const transparent = await readPng(await download(page, testInfo, 'lane-a-sprite-transparent-background.png'));
+    expect(pixelAt(transparent, 3, 0)).toEqual([0, 0, 0, 0]);
+  });
+
+  test('sprite-sheet explains an unreadable image', async ({ page }) => {
+    await page.goto('/sprite-sheet');
+    await page.locator('[data-test="file-input"]').setInputFiles([
+      { name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') },
+      { name: 'lane-a-good.png', mimeType: 'image/png', buffer: await solidPng(page, [255, 0, 0, 255]) },
+    ]);
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
