@@ -71,7 +71,8 @@ ENV BASE_URL=${BASE_URL} \
     DISABLE_GITHUB_STARS=true \
     COMPRESSION_MODE=o \
     NODE_OPTIONS=--max-old-space-size=3072
-RUN node ./virki-patch/patch.mjs /app ./virki-patch \
+RUN node --test ./virki-patch/patch.test.mjs \
+    && node ./virki-patch/patch.mjs /app ./virki-patch \
     && node ./virki-patch/check-locales.mjs /app
 RUN export VITE_TESSERACT_AVAILABLE_LANGUAGES="$(echo $OCR_LANGS | tr ' ' ',')" && npm run build
 
