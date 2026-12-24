@@ -249,6 +249,54 @@ async function noisyJpeg(page: Page): Promise<Buffer> {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function noiseRemovalFixture(
+  page: Page,
+  type: 'image/png' | 'image/jpeg' | 'image/webp' = 'image/png',
+  edge: [number, number] = [40, 200],
+): Promise<Buffer> {
+  const dataUrl = await page.evaluate(({ mime, edge }) => {
+    const width = 32;
+    const height = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const pixels = new ImageData(width, height);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const value = x < 16 ? edge[0] : edge[1];
+        pixels.data.set([value, value, value, 255], (y * width + x) * 4);
+      }
+    }
+    pixels.data.set([80, 80, 80, 255], (8 * width + 4) * 4);
+    pixels.data.set([140, 100, 60, 255], (8 * width + 10) * 4);
+    canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+    return canvas.toDataURL(mime, 0.98);
+  }, { mime: type, edge });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function runNoiseRemoval(
+  page: Page,
+  testInfo: TestInfo,
+  filename: string,
+  settings: { method?: 'Keep edges' | 'Remove specks'; strength?: 'minimum' | 'maximum'; detail?: 'minimum' | 'maximum'; colorNoise?: 'minimum' | 'maximum'; fixture?: Buffer } = {},
+) {
+  await page.goto('/noise-removal');
+  await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-noise.png', mimeType: 'image/png', buffer: settings.fixture ?? await noiseRemovalFixture(page) });
+  if (settings.method) {
+    await page.getByRole('radiogroup', { name: 'Method' }).getByRole('radio', { name: settings.method, exact: true }).click();
+  }
+  for (const [key, label] of [['strength', 'Strength'], ['detail', 'Keep details'], ['colorNoise', 'Color speckles']] as const) {
+    const edge = settings[key];
+    if (edge) {
+      await page.getByRole('slider', { name: label }).press(edge === 'minimum' ? 'Home' : 'End');
+    }
+  }
+  await expect(page.locator('[data-test="run"]')).toBeEnabled();
+  await page.locator('[data-test="run"]').click();
+  return readPng(await download(page, testInfo, filename));
+}
+
 async function noisyPng(page: Page): Promise<{ bytes: Buffer; pixels: number[] }> {
   const pixels = new Uint8ClampedArray(64 * 64 * 4);
   let state = 0x12345678;
@@ -2137,6 +2185,77 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
     });
   }
+
+  for (const format of [
+    { label: 'PNG', type: 'image/png' as const, target: MagickFormat.Png, tolerance: 0 },
+    { label: 'JPG', type: 'image/jpeg' as const, target: MagickFormat.Jpeg, tolerance: 18 },
+    { label: 'WebP', type: 'image/webp' as const, target: MagickFormat.WebP, tolerance: 18 },
+  ]) {
+    test(`noise-removal keeps ${format.label} dimensions, clears a speck and preserves the edge`, async ({ page }, testInfo) => {
+      await page.goto('/noise-removal');
+      const input = await noiseRemovalFixture(page, format.type);
+      const before = format.target === MagickFormat.Png ? await readPng(input) : await readMagick(input, format.target);
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: `lane-a-noise.${format.label.toLowerCase()}`, mimeType: format.type, buffer: input });
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const bytes = await download(page, testInfo, `lane-a-noise-${format.label.toLowerCase()}-output`);
+      const after = format.target === MagickFormat.Png ? await readPng(bytes) : await readMagick(bytes, format.target);
+      expect([after.width, after.height]).toEqual([32, 16]);
+      const speckDistance = (image: { width: number; pixels: number[] }) => pixelAt(image, 4, 8).slice(0, 3).reduce((sum, value) => sum + Math.abs(value - 40), 0);
+      expect(speckDistance(after)).toBeLessThan(speckDistance(before));
+      expectSamples(samplePixels(after, [[15, 8], [16, 8], [0, 0]]), [[40, 40, 40], [200, 200, 200], [40, 40, 40]], format.tolerance);
+    });
+  }
+
+  for (const strength of [
+    { label: 'minimum', value: 'minimum' as const, speck: [80, 80, 80, 255] },
+    { label: 'default', value: undefined, speck: [40, 40, 40, 255] },
+    { label: 'maximum', value: 'maximum' as const, speck: [40, 40, 40, 255] },
+  ]) {
+    test(`noise-removal parses the ${strength.label} median strength and keeps the straight edge`, async ({ page }, testInfo) => {
+      const image = await runNoiseRemoval(page, testInfo, `lane-a-noise-strength-${strength.label}.png`, {
+        method: 'Remove specks',
+        strength: strength.value,
+        colorNoise: 'minimum',
+      });
+      expect([image.width, image.height]).toEqual([32, 16]);
+      expect(pixelAt(image, 4, 8)).toEqual(strength.speck);
+      expect(pixelAt(image, 15, 8)).toEqual([40, 40, 40, 255]);
+      expect(pixelAt(image, 16, 8)).toEqual([200, 200, 200, 255]);
+      expect(pixelAt(image, 0, 0)).toEqual([40, 40, 40, 255]);
+    });
+  }
+
+  test('noise-removal detail protection keeps a stronger edge with Keep edges', async ({ page }, testInfo) => {
+    const fixture = await noiseRemovalFixture(page, 'image/png', [100, 150]);
+    const lowDetail = await runNoiseRemoval(page, testInfo, 'lane-a-noise-detail-low.png', { method: 'Keep edges', strength: 'maximum', detail: 'minimum', colorNoise: 'minimum', fixture });
+    const highDetail = await runNoiseRemoval(page, testInfo, 'lane-a-noise-detail-high.png', { method: 'Keep edges', strength: 'maximum', detail: 'maximum', colorNoise: 'minimum', fixture });
+    const distance = (value: number, target: number) => Math.abs(value - target);
+    expect(distance(pixelAt(highDetail, 15, 8)[0]!, 100)).toBeLessThan(distance(pixelAt(lowDetail, 15, 8)[0]!, 100));
+    expect(pixelAt(highDetail, 15, 8)[0]).toBeLessThan(110);
+    expect(pixelAt(highDetail, 16, 8)[0]).toBeGreaterThan(140);
+  });
+
+  test('noise-removal parses minimum, default and maximum color-speckle removal', async ({ page }, testInfo) => {
+    const minimum = await runNoiseRemoval(page, testInfo, 'lane-a-noise-color-minimum.png', { strength: 'minimum', colorNoise: 'minimum' });
+    const standard = await runNoiseRemoval(page, testInfo, 'lane-a-noise-color-default.png', { strength: 'minimum' });
+    const maximum = await runNoiseRemoval(page, testInfo, 'lane-a-noise-color-maximum.png', { strength: 'minimum', colorNoise: 'maximum' });
+    const chroma = (image: { width: number; pixels: number[] }) => {
+      const [red, , blue] = pixelAt(image, 10, 8);
+      return Math.abs(red! - blue!);
+    };
+    expect(chroma(minimum)).toBe(80);
+    expect(chroma(standard)).toBeLessThan(chroma(minimum));
+    expect(chroma(maximum)).toBeLessThan(chroma(standard));
+    expect(pixelAt(maximum, 0, 0)).toEqual([40, 40, 40, 255]);
+  });
+
+  test('noise-removal explains an unreadable image', async ({ page }) => {
+    await page.goto('/noise-removal');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.getByText('this file did not open as an image.')).toBeVisible();
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 
   test('content-aware-resize parses the smaller width and preserves the marked feature', async ({ page }, testInfo) => {
     await page.goto('/content-aware-resize');
