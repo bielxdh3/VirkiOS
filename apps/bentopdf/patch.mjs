@@ -264,8 +264,8 @@ pdfaSource = replaceExactlyOnce(
     const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';`,
 );
 const pdfaReturn = `  return output;
-}
-async function addPageGroupDictionaries(`;
+  }
+  async function addPageGroupDictionaries(`;
 pdfaSource = replaceExactlyOnce(
   pdfaFile,
   pdfaSource,
@@ -288,8 +288,8 @@ pdfaSource = replaceExactlyOnce(
     updateFieldAppearances: false,
   });
   return output;
-}
-async function addPageGroupDictionaries(`,
+  }
+  async function addPageGroupDictionaries(`,
 );
 write(pdfaFile, pdfaSource);
 
