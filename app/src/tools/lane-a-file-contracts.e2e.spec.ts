@@ -710,4 +710,31 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const format of [
+    { label: 'MP3', extension: 'mp3' },
+    { label: 'AAC', extension: 'aac' },
+    { label: 'OGG', extension: 'ogg' },
+    { label: 'WAV', extension: 'wav' },
+    { label: 'FLAC', extension: 'flac' },
+  ] as const) {
+    test(`audio-converter parses its ${format.label} output`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/audio-converter', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+      await selectOption(page, 'Output format', format.label);
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-converted.${format.extension}`);
+      const audio = await decodedAudio(page, output);
+      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.12);
+      expect(audio.frequency).toBeGreaterThan(420);
+      expect(audio.frequency).toBeLessThan(460);
+      expect(audio.rms).toBeGreaterThan(0.15);
+    });
+  }
+
+  test('audio-converter explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/audio-converter', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
