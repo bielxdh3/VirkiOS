@@ -1437,3 +1437,163 @@ for (const route of ['/pdf/remove-metadata', '/pdf/reverse-pages']) {
     });
   });
 }
+
+async function openTool(page, route) {
+  await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded', timeout });
+}
+
+async function assertAlert(page, title, message) {
+  await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+  assert.equal(await page.locator('#alert-title').innerText(), title);
+  assert.equal(await page.locator('#alert-message').innerText(), message);
+}
+
+const corruptPdf = Buffer.from('not a PDF');
+
+for (const route of ['/pdf/page-dimensions', '/pdf/edit-metadata', '/pdf/add-blank-page', '/pdf/delete-pages']) {
+  test(`BentoPDF ${route} says a corrupted file failed to load`, { timeout: 120_000 }, async () => {
+    await withPage(route, async (page) => {
+      await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+      await assertAlert(page, 'Error', 'Failed to load PDF file.');
+    });
+  });
+}
+
+test('BentoPDF View Metadata copies the metadata as JSON and explains a corrupted file', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/view-metadata', async (page) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await upload(page, 'metadata-fixture.pdf', fixture);
+    await page.locator('#copy-metadata').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#copy-metadata').click();
+    await assertAlert(page, 'Copied', 'Metadata copied to clipboard as JSON.');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    JSON.parse(copied);
+    for (const expected of ['BentoPDF fixture title', 'BentoPDF fixture author', 'BentoPDF fixture subject']) {
+      assert.ok(copied.includes(expected), `copied JSON should include ${expected}; received ${copied}`);
+    }
+
+    await openTool(page, '/pdf/view-metadata');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await assertAlert(page, 'Error', 'Could not fully analyze the PDF. It may be corrupted or have an unusual structure.');
+  });
+});
+
+test('BentoPDF Edit Metadata drops a removed custom field and keeps the remaining one', { timeout }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/edit-metadata', async (page) => {
+    await upload(page, 'custom-field-fixture.pdf', fixture);
+    await page.locator('#add-custom-field').waitFor({ state: 'visible', timeout: 20_000 });
+    for (const name of ['RemovedKey', 'KeptKey']) {
+      await page.locator('#add-custom-field').click();
+      await page.locator('.custom-meta-key').last().fill(name);
+      await page.locator('.custom-meta-value').last().fill(`${name} value`);
+    }
+    await page.locator('#custom-fields-container > div').first().locator('button').click();
+    const document = await readPdf(await clickAndReadDownload(page));
+    const info = document.context.lookup(document.context.trailerInfo.Info);
+    assert.equal(info.lookup(PDFName.of('KeptKey'))?.decodeText(), 'KeptKey value');
+    assert.equal(info.lookup(PDFName.of('RemovedKey')), undefined);
+  });
+});
+
+test('BentoPDF Add Blank Page inserts at both ends and explains out-of-range input', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  const open = async (page, position, count) => {
+    await openTool(page, '/pdf/add-blank-page');
+    await upload(page, 'blank-ends-fixture.pdf', fixture);
+    await page.locator('#page-position').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#page-position').fill(position);
+    await page.locator('#page-count').fill(count);
+  };
+  await withPage('/pdf/add-blank-page', async (page) => {
+    await open(page, '0', '1');
+    await assertPageMarkers(await clickAndReadDownload(page), [null, 'FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
+    await open(page, '3', '1');
+    await assertPageMarkers(await clickAndReadDownload(page), ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE', null]);
+    await open(page, '4', '1');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Invalid Input', 'Please enter a number between 0 and 3.');
+    await open(page, '1', '0');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Invalid Input', 'Please enter a valid number of pages (1 or more).');
+  });
+});
+
+test('BentoPDF Delete Pages accepts typed ranges and refuses an empty or complete selection', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  const open = async (page) => {
+    await openTool(page, '/pdf/delete-pages');
+    await upload(page, 'delete-range-fixture.pdf', fixture);
+    await page.locator('#delete-pages-preview [data-page="3"]').waitFor({ state: 'visible', timeout: 30_000 });
+  };
+  await withPage('/pdf/delete-pages', async (page) => {
+    for (const [range, remaining] of [['1,3', ['SECOND PAGE']], ['2-3', ['FIRST PAGE']]]) {
+      await open(page);
+      await page.locator('#pages-to-delete').fill(range);
+      await assertPageMarkers(await clickAndReadDownload(page), remaining);
+    }
+    await open(page);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'No Pages', 'Please select pages to delete.');
+    await open(page);
+    await page.locator('#pages-to-delete').fill('1-3');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Cannot delete all pages.');
+  });
+});
+
+test('BentoPDF Flatten PDF explains a corrupted file', { timeout: 120_000 }, async () => {
+  await withPage('/pdf/flatten-pdf', async (page) => {
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /PDF/i);
+  });
+});
+
+test('BentoPDF Linearize linearizes every uploaded PDF and explains a corrupted file', { timeout: 300_000 }, async () => {
+  const first = await createPdf({ markers: ['ALPHA LINEAR'] });
+  const second = await createPdf({ markers: ['BRAVO LINEAR'] });
+  await withPage('/pdf/linearize-pdf', async (page) => {
+    await uploadMany(page, [{ name: 'alpha.pdf', bytes: first }, { name: 'bravo.pdf', bytes: second }]);
+    await waitForProcess(page);
+    const entries = new Map(zipPdfEntries(await clickAndReadDownload(page)));
+    assert.deepEqual([...entries.keys()].sort(), ['linearized-alpha.pdf', 'linearized-bravo.pdf']);
+    for (const [name, marker] of [['linearized-alpha.pdf', 'ALPHA LINEAR'], ['linearized-bravo.pdf', 'BRAVO LINEAR']]) {
+      const bytes = Buffer.from(entries.get(name));
+      assert.match(bytes.toString('latin1', 0, 2048), /\/Linearized/);
+      await assertPageMarkers(bytes, [marker]);
+    }
+
+    await openTool(page, '/pdf/linearize-pdf');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Linearization Failed', 'An error occurred: No PDF files could be linearized..');
+  });
+});
+
+test('BentoPDF Extract Attachments handles several files and explains missing or corrupted input', { timeout: 300_000 }, async () => {
+  const alpha = await createPdf({ attachments: [{ name: 'alpha.txt', bytes: Buffer.from('alpha bytes\n') }] });
+  const bravo = await createPdf({ attachments: [{ name: 'bravo.txt', bytes: Buffer.from('bravo bytes\n') }] });
+  const plain = await createPdf();
+  await withPage('/pdf/extract-attachments', async (page) => {
+    await uploadMany(page, [{ name: 'one.pdf', bytes: alpha }, { name: 'two.pdf', bytes: bravo }]);
+    await waitForProcess(page);
+    const entries = zipEntries(await clickAndReadDownload(page));
+    assert.deepEqual(Object.keys(entries).sort(), ['one_alpha.txt', 'two_bravo.txt']);
+    assert.equal(Buffer.from(entries['one_alpha.txt']).toString(), 'alpha bytes\n');
+    assert.equal(Buffer.from(entries['two_bravo.txt']).toString(), 'bravo bytes\n');
+
+    await openTool(page, '/pdf/extract-attachments');
+    await upload(page, 'plain.pdf', plain);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'No Attachments', 'The PDF file(s) do not contain any attachments to extract.');
+
+    await openTool(page, '/pdf/extract-attachments');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.getByText('Error: Failed to load PDF file.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+  });
+});
