@@ -821,4 +821,85 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const shape of [
+    { label: 'Circle', point: [0, 16], alpha: 0 },
+    { label: 'Rounded square', point: [0, 16], alpha: 255 },
+    { label: 'Very rounded square', point: [3, 3], alpha: 2 },
+  ] as const) {
+    test(`circle-crop parses the ${shape.label.toLowerCase()} mask`, async ({ page }, testInfo) => {
+      await page.goto('/circle-crop');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-shapes.png', mimeType: 'image/png', buffer: await blockPng(page) });
+      await page.getByRole('radiogroup', { name: 'Shape' }).getByRole('radio', { name: shape.label, exact: true }).click();
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-crop-${shape.label.replaceAll(' ', '-')}.png`));
+      expect([image.width, image.height]).toEqual([64, 64]);
+      expect(pixelAt(image, shape.point[0], shape.point[1])[3]).toBe(shape.alpha);
+    });
+  }
+
+  for (const crop of [
+    { label: 'default view', zoom: 'default', x: 'default', y: 'default', size: 64, center: [255, 255, 255, 255] },
+    { label: 'minimum offsets', zoom: '2x', x: 'min', y: 'min', size: 32, center: [255, 0, 0, 255] },
+    { label: 'right offset', zoom: '2x', x: 'max', y: 'min', size: 32, center: [0, 255, 0, 255] },
+    { label: 'bottom offset', zoom: '2x', x: 'min', y: 'max', size: 32, center: [0, 0, 255, 255] },
+    { label: 'maximum zoom', zoom: 'max', x: 'max', y: 'max', size: 12, center: [255, 255, 255, 255] },
+  ] as const) {
+    test(`circle-crop parses the ${crop.label} and marked quadrant`, async ({ page }, testInfo) => {
+      await page.goto('/circle-crop');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-quadrants.png', mimeType: 'image/png', buffer: await blockPng(page) });
+      const zoom = page.getByRole('slider', { name: 'Zoom' });
+      if (crop.zoom === '2x') {
+        await zoom.press('Home');
+        for (let index = 0; index < 10; index += 1) {
+          await zoom.press('ArrowRight');
+        }
+      }
+      if (crop.zoom === 'max') {
+        await zoom.press('End');
+      }
+      const offsetX = page.getByRole('slider', { name: 'Move left or right' });
+      const offsetY = page.getByRole('slider', { name: 'Move up or down' });
+      if (crop.x === 'min') {
+        await offsetX.press('Home');
+      }
+      if (crop.x === 'max') {
+        await offsetX.press('End');
+      }
+      if (crop.y === 'min') {
+        await offsetY.press('Home');
+      }
+      if (crop.y === 'max') {
+        await offsetY.press('End');
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-crop-${crop.label.replaceAll(' ', '-')}.png`));
+      expect([image.width, image.height]).toEqual([crop.size, crop.size]);
+      expect(pixelAt(image, Math.floor(crop.size / 2), Math.floor(crop.size / 2))).toEqual(crop.center);
+    });
+  }
+
+  test('circle-crop parses a ring and requested output size', async ({ page }, testInfo) => {
+    await page.goto('/circle-crop');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-ring.png', mimeType: 'image/png', buffer: await blockPng(page) });
+    await page.getByRole('radiogroup', { name: 'Shape' }).getByRole('radio', { name: 'Rounded square', exact: true }).click();
+    await page.locator('.vk-adv-head').click();
+    await page.getByRole('slider', { name: 'Ring width' }).press('Home');
+    for (let index = 0; index < 2; index += 1) {
+      await page.getByRole('slider', { name: 'Ring width' }).press('ArrowRight');
+    }
+    await page.getByRole('spinbutton', { name: 'Size of the result' }).fill('32');
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const image = await readPng(await download(page, testInfo, 'lane-a-ring-32.png'));
+    expect([image.width, image.height]).toEqual([32, 32]);
+    expect(pixelAt(image, 16, 0)).toEqual([255, 255, 255, 255]);
+    expect(pixelAt(image, 16, 8)).toEqual([0, 255, 0, 255]);
+  });
+
+  test('circle-crop explains an unreadable image', async ({ page }) => {
+    await page.goto('/circle-crop');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
