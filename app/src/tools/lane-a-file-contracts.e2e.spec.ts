@@ -151,6 +151,30 @@ async function convertDjvu(page: Page, testInfo: TestInfo, output: 'PDF' | 'PNG 
   return downloadResult(page, testInfo, filename);
 }
 
+async function convertPandoc(
+  page: Page,
+  testInfo: TestInfo,
+  inputName: string,
+  content: string,
+  output: string,
+  filename: string,
+  settings: { from?: string; standalone?: boolean; noWrap?: boolean } = {},
+): Promise<Buffer> {
+  await openAndUpload(page, '/pandoc-converter', routeInput(inputName, content, 'text/markdown'));
+  if (settings.from) {
+    await selectOption(page, 'Convert from', settings.from);
+  }
+  await selectOption(page, 'Convert to', output);
+  if (settings.standalone === false) {
+    await page.getByRole('checkbox', { name: 'Make a complete document' }).uncheck();
+  }
+  if (settings.noWrap === false) {
+    await page.getByRole('checkbox', { name: 'Keep each paragraph on one line' }).uncheck();
+  }
+  await page.locator('[data-test="run"]').click();
+  return downloadResult(page, testInfo, filename);
+}
+
 function pptxFixture(): Buffer {
   const ns = {
     a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
@@ -896,6 +920,57 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'Virki could not read this DjVu file.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('pandoc-converter parses every output format and both document options', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const marker = 'Lane A unique marker';
+    const outputs = [
+      { id: 'markdown', label: 'Markdown', binary: false },
+      { id: 'gfm', label: 'GitHub Markdown', binary: false },
+      { id: 'html', label: 'HTML', binary: false },
+      { id: 'docx', label: 'Word (DOCX)', binary: true },
+      { id: 'odt', label: 'OpenDocument text (ODT)', binary: true },
+      { id: 'epub3', label: 'EPUB e-book', binary: true },
+      { id: 'latex', label: 'LaTeX', binary: false },
+      { id: 'typst', label: 'Typst', binary: false },
+      { id: 'rst', label: 'reStructuredText', binary: false },
+      { id: 'org', label: 'Org mode', binary: false },
+      { id: 'asciidoc', label: 'AsciiDoc', binary: false },
+      { id: 'mediawiki', label: 'MediaWiki', binary: false },
+      { id: 'rtf', label: 'Rich Text (RTF)', binary: false },
+      { id: 'plain', label: 'Plain text', binary: false },
+      { id: 'ipynb', label: 'Jupyter notebook', binary: false },
+      { id: 'json', label: 'Pandoc JSON', binary: false },
+    ] as const;
+    const source = `# ${marker}\n\nA short paragraph keeps its content.`;
+    const textOf = (bytes: Buffer, binary: boolean) => binary
+      ? Object.values(unzipSync(new Uint8Array(bytes))).map((content) => strFromU8(content)).join('\n')
+      : bytes.toString('utf8');
+
+    for (const output of outputs) {
+      const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', source, output.label, `lane-a-pandoc-${output.id}.out`);
+      expect(bytes.length).toBeGreaterThan(0);
+      expect(textOf(bytes, output.binary)).toContain(marker);
+    }
+
+    const fullHtml = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'HTML', 'lane-a-pandoc-full.html');
+    const fragmentHtml = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'HTML', 'lane-a-pandoc-fragment.html', { standalone: false });
+    expect(fullHtml.toString('utf8')).toContain('<!DOCTYPE html>');
+    expect(fullHtml.toString('utf8')).toContain(marker);
+    expect(fragmentHtml.toString('utf8')).not.toContain('<!DOCTYPE html>');
+    expect(fragmentHtml.toString('utf8')).toContain(marker);
+
+    const longParagraph = Array.from({ length: 18 }, (_, index) => `word${index}`).join(' ');
+    const unwrapped = await convertPandoc(page, testInfo, 'lane-a-long.md', longParagraph, 'Plain text', 'lane-a-pandoc-unwrapped.txt');
+    const wrapped = await convertPandoc(page, testInfo, 'lane-a-long.md', longParagraph, 'Plain text', 'lane-a-pandoc-wrapped.txt', { noWrap: false });
+    expect(unwrapped.toString('utf8').trim().split(/\r?\n/)).toHaveLength(1);
+    expect(wrapped.toString('utf8').trim().split(/\r?\n/).length).toBeGreaterThan(1);
+
+    for (const from of ['Markdown', 'GitHub Markdown']) {
+      const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'Plain text', `lane-a-pandoc-from-${from}.txt`, { from });
+      expect(bytes.toString('utf8')).toContain(marker);
+    }
   });
 
   const postscriptDpis = [
