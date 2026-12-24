@@ -2159,7 +2159,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect(Math.abs(audio.frequencies[1]! - 880)).toBeLessThan(20);
   });
 
-  test('merge-video explains unreadable clips and offers no output', async ({ page, testInfo }) => {
+  test('merge-video explains unreadable clips and offers no output', async ({ page }, testInfo) => {
     const valid = await recordedMp4Fixture(page, testInfo);
     await page.goto('/merge-video');
     await page.locator('[data-test="file-input"]').setInputFiles([
@@ -2340,6 +2340,136 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(alert).toBeVisible();
     await expect(alert).toHaveText(/\S/);
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('watermark-video parses text and image pixels for every position and visual bound', async ({ page }, testInfo) => {
+    test.setTimeout(900_000);
+    const input = await recordedMp4Fixture(page, testInfo, sineWav(), 320, 180);
+    const logoDataUrl = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 16;
+      canvas.height = 16;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#ff00ff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/png');
+    });
+    const logo = Buffer.from(logoDataUrl.slice(logoDataUrl.indexOf(',') + 1), 'base64');
+    const outsidePoint: [number, number] = [310, 170];
+    const sourceOutside = (await decodedVideoPointSamples(page, input, [0.06], [outsidePoint])).samples[0]![0]!;
+    const positions = [
+      { id: 'tl', label: 'Top left', text: [20, 20, 180, 78], image: [56, 56] },
+      { id: 'tc', label: 'Top centre', text: [70, 20, 250, 78], image: [160, 56] },
+      { id: 'tr', label: 'Top right', text: [140, 20, 300, 78], image: [264, 56] },
+      { id: 'l', label: 'Middle left', text: [20, 62, 180, 122], image: [56, 90] },
+      { id: 'c', label: 'Centre', text: [70, 62, 250, 122], image: [160, 90] },
+      { id: 'r', label: 'Middle right', text: [140, 62, 300, 122], image: [264, 90] },
+      { id: 'bl', label: 'Bottom left', text: [20, 100, 180, 164], image: [56, 124] },
+      { id: 'bc', label: 'Bottom centre', text: [70, 100, 250, 164], image: [160, 124] },
+      { id: 'br', label: 'Bottom right', text: [140, 100, 300, 164], image: [264, 124] },
+    ] as const;
+    const pointsIn = (bounds: readonly [number, number, number, number], step = 2): [number, number][] => {
+      const points: [number, number][] = [];
+      for (let y = bounds[1]; y <= bounds[3]; y += step) {
+        for (let x = bounds[0]; x <= bounds[2]; x += step) {
+          points.push([x, y]);
+        }
+      }
+      return points;
+    };
+    const render = async (
+      mode: 'Text' | 'Image',
+      position: string,
+      opacity: number,
+      fontSize: number,
+      imageWidth: number,
+      points: [number, number][],
+      name: string,
+    ) => {
+      await openAndUpload(page, '/watermark-video', { name: 'lane-a-watermark-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await selectRadio(page, 'Mark with', mode);
+      await selectOption(page, 'Place', position);
+      await page.getByRole('spinbutton', { name: 'Strength of the mark' }).fill(String(opacity));
+      if (mode === 'Text') {
+        await page.getByRole('textbox', { name: 'Text' }).fill('LANE A');
+      }
+      else {
+        await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-logo.png', mimeType: 'image/png', buffer: logo });
+      }
+      await page.locator('.vk-adv-head').click();
+      if (mode === 'Text') {
+        await page.getByRole('spinbutton', { name: 'Text size' }).fill(String(fontSize));
+        await page.getByRole('button', { name: 'Text colour' }).click();
+        const hexField = page.locator('.n-color-picker-panel input').last();
+        await hexField.fill('#ff00ff');
+        await hexField.press('Enter');
+      }
+      else {
+        await page.getByRole('spinbutton', { name: 'Logo width (% of the video)' }).fill(String(imageWidth));
+      }
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-watermark-${name}.mp4`);
+      const output = await decodedVideoPointSamples(page, bytes, [0.06], points);
+      expect([output.width, output.height]).toEqual([320, 180]);
+      return output.samples[0]!;
+    };
+    const isMagenta = (pixel: number[]) => pixel[0]! > pixel[1]! + 45 && pixel[2]! > pixel[1]! + 45;
+    const magentaSignal = (pixel: number[], baseline: number[]) => pixel[0]! + pixel[2]! - 2 * pixel[1]! - baseline[0]! - baseline[2]! + 2 * baseline[1]!;
+
+    for (const position of positions) {
+      const points = [...pointsIn(position.text), outsidePoint];
+      const pixels = await render('Text', position.label, 100, 36, 20, points, `text-${position.id}`);
+      expect(pixels.slice(0, -1).some(isMagenta)).toBe(true);
+      expect(rgbaDistance(pixels[pixels.length - 1]!, sourceOutside)).toBeLessThan(40);
+    }
+
+    const textSizePoints = pointsIn([0, 0, 319, 179]);
+    const textCounts: number[] = [];
+    for (const fontSize of [8, 36, 120]) {
+      const pixels = await render('Text', 'Top left', 100, fontSize, 20, textSizePoints, `text-size-${fontSize}`);
+      textCounts.push(pixels.filter(isMagenta).length);
+    }
+    expect(textCounts[0]!).toBeLessThan(textCounts[1]!);
+    expect(textCounts[1]!).toBeLessThan(textCounts[2]!);
+
+    const textOpacityPoints = pointsIn([20, 20, 180, 78]);
+    const textBaseline = (await decodedVideoPointSamples(page, input, [0.06], textOpacityPoints)).samples[0]!;
+    const textOpacitySignals: number[] = [];
+    for (const opacity of [5, 50, 100]) {
+      const pixels = await render('Text', 'Top left', opacity, 36, 20, textOpacityPoints, `text-opacity-${opacity}`);
+      textOpacitySignals.push(pixels.reduce((sum, pixel, index) => sum + Math.max(0, magentaSignal(pixel, textBaseline[index]!)), 0));
+    }
+    expect(textOpacitySignals[0]!).toBeLessThan(textOpacitySignals[1]!);
+    expect(textOpacitySignals[1]!).toBeLessThan(textOpacitySignals[2]!);
+
+    for (const position of positions) {
+      const point: [number, number] = [position.image[0], position.image[1]];
+      const pixels = await render('Image', position.label, 100, 36, 20, [point, outsidePoint], `image-${position.id}`);
+      expect(isMagenta(pixels[0]!)).toBe(true);
+      expect(rgbaDistance(pixels[1]!, sourceOutside)).toBeLessThan(40);
+    }
+
+    const imageOpacityPoint: [number, number] = [264, 56];
+    const imageOpacityBaseline = (await decodedVideoPointSamples(page, input, [0.06], [imageOpacityPoint])).samples[0]![0]!;
+    const imageOpacitySignals: number[] = [];
+    for (const opacity of [5, 50, 100]) {
+      const pixels = await render('Image', 'Top right', opacity, 36, 20, [imageOpacityPoint], `image-opacity-${opacity}`);
+      imageOpacitySignals.push(magentaSignal(pixels[0]!, imageOpacityBaseline));
+    }
+    expect(imageOpacitySignals[0]!).toBeLessThan(imageOpacitySignals[1]!);
+    expect(imageOpacitySignals[1]!).toBeLessThan(imageOpacitySignals[2]!);
+
+    const imageWidthPoints: [number, number][] = [[250, 32], [100, 32], [288, 32]];
+    const imageWidthBaseline = (await decodedVideoPointSamples(page, input, [0.06], imageWidthPoints)).samples[0]!;
+    const imageWidthPixels: number[][] = [];
+    for (const imageWidth of [5, 20, 80]) {
+      const pixels = await render('Image', 'Top right', 100, 36, imageWidth, imageWidthPoints, `image-width-${imageWidth}`);
+      imageWidthPixels.push(...pixels);
+    }
+    expect(rgbaDistance(imageWidthPixels[0]!, imageWidthBaseline[0]!)).toBeLessThan(40);
+    expect(isMagenta(imageWidthPixels[2]!)).toBe(true);
+    expect(isMagenta(imageWidthPixels[3]!)).toBe(true);
+    expect(isMagenta(imageWidthPixels[7]!)).toBe(true);
   });
 
   test('video-compress parses every width and the minimum, default and maximum CRF', async ({ page }, testInfo) => {
