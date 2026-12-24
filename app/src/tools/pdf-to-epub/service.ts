@@ -182,7 +182,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     && roundSize(line.size) <= bodySize && !isAmbiguousTitle(line, page);
   const edgeLines = new Map<string, { pageIndex: number; y: number; x: number; right: number; edge: 'top' | 'bottom' }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
-  const numberLines = new Map<number, { pageIndex: number; y: number; x: number; right: number }[]>();
+  const numberLines = new Map<number, { pageIndex: number; y: number; x: number; right: number; edge: 'top' | 'bottom' }[]>();
   pages.forEach((page, pageIndex) => {
     for (const line of page.lines) {
       if (isCandidate(line, page)) {
@@ -201,10 +201,10 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
             const offset = Number(number) - pageIndex;
             const numbered = numberLines.get(offset);
             if (numbered) {
-              numbered.push({ pageIndex, y: line.y, x: line.x, right: line.right });
+              numbered.push(evidence);
             }
             else {
-              numberLines.set(offset, [{ pageIndex, y: line.y, x: line.x, right: line.right }]);
+              numberLines.set(offset, [evidence]);
             }
           }
         }
@@ -267,16 +267,19 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     }
     return edge !== undefined && isFurniture(edgeLines.get(text) ?? [], line, edge);
   };
-  const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
+  const isPageNumber = (text: string, line: PageTextLine, page: ExtractedPage, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
-    const matches = number === undefined ? [] : numberLines.get(Number(number) - pageIndex) ?? [];
-    return hasThreePagesAtSameHeight(matches, line, (other) => isHorizontallyAligned(line, other));
+    const edge = marginEdge(line, page);
+    const matches = number === undefined || edge === undefined ? [] : numberLines.get(Number(number) - pageIndex) ?? [];
+    return edge !== undefined && hasThreePagesAtSameHeight(matches, line, (other) => (
+      other.edge === edge && isHorizontallyAligned(line, other)
+    ));
   };
   return pages.map((page, pageIndex) => {
     const removedItems = new Set<number>();
     for (const line of page.lines) {
       const text = lineKey(line);
-      if (isCandidate(line, page) && (isPageNumber(text, line, pageIndex) || isRepeatedText(text, line, page))) {
+      if (isCandidate(line, page) && (isPageNumber(text, line, page, pageIndex) || isRepeatedText(text, line, page))) {
         line.itemIndexes.forEach((index) => removedItems.add(index));
       }
     }
