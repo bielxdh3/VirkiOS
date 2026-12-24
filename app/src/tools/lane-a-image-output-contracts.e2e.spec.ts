@@ -1371,4 +1371,79 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const direction of [
+    { label: 'Side by side', size: [5, 2], first: [0, 0], second: [4, 0] },
+    { label: 'One under the other', size: [2, 5], first: [0, 0], second: [0, 1] },
+  ] as const) {
+    test(`stitch-images parses its ${direction.label.toLowerCase()} matched layout`, async ({ page }, testInfo) => {
+      await page.goto('/stitch-images');
+      await page.locator('[data-test="file-input"]').setInputFiles([
+        { name: 'lane-a-red.png', mimeType: 'image/png', buffer: await solidRectPng(page, 4, 2, [255, 0, 0, 255]) },
+        { name: 'lane-a-blue.png', mimeType: 'image/png', buffer: await solidRectPng(page, 2, 4, [0, 0, 255, 255]) },
+      ]);
+      if (direction.label !== 'Side by side') {
+        await page.getByRole('radiogroup', { name: 'Direction' }).getByRole('radio', { name: direction.label }).click();
+      }
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-stitch-${direction.label.toLowerCase().replace(/\s+/g, '-')}.png`));
+      expect([image.width, image.height]).toEqual(direction.size);
+      expect(pixelAt(image, direction.first[0], direction.first[1])).toEqual([255, 0, 0, 255]);
+      expect(pixelAt(image, direction.second[0], direction.second[1])).toEqual([0, 0, 255, 255]);
+    });
+  }
+
+  for (const alignment of [
+    { label: 'Start', offset: 0 },
+    { label: 'Middle', offset: 1 },
+    { label: 'End', offset: 2 },
+  ]) {
+    test(`stitch-images places original sizes at the ${alignment.label.toLowerCase()} alignment`, async ({ page }, testInfo) => {
+      await page.goto('/stitch-images');
+      await page.locator('[data-test="file-input"]').setInputFiles([
+        { name: 'lane-a-red.png', mimeType: 'image/png', buffer: await solidRectPng(page, 4, 2, [255, 0, 0, 255]) },
+        { name: 'lane-a-blue.png', mimeType: 'image/png', buffer: await solidRectPng(page, 2, 4, [0, 0, 255, 255]) },
+      ]);
+      await page.getByRole('radiogroup', { name: 'Sizes' }).getByRole('radio', { name: 'Keep each size' }).click();
+      await page.getByRole('radiogroup', { name: 'Alignment' }).getByRole('radio', { name: alignment.label }).click();
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-stitch-align-${alignment.label.toLowerCase()}.png`));
+      expect([image.width, image.height]).toEqual([6, 4]);
+      expect(pixelAt(image, 0, alignment.offset)).toEqual([255, 0, 0, 255]);
+      expect(pixelAt(image, 4, 0)).toEqual([0, 0, 255, 255]);
+      if (alignment.offset > 0) {
+        expect(pixelAt(image, 0, 0)).toEqual([255, 255, 255, 255]);
+      }
+    });
+  }
+
+  test('stitch-images parses maximum gap and transparent background', async ({ page }, testInfo) => {
+    await page.goto('/stitch-images');
+    await page.locator('[data-test="file-input"]').setInputFiles([
+      { name: 'lane-a-red.png', mimeType: 'image/png', buffer: await solidRectPng(page, 4, 2, [255, 0, 0, 255]) },
+      { name: 'lane-a-blue.png', mimeType: 'image/png', buffer: await solidRectPng(page, 2, 4, [0, 0, 255, 255]) },
+    ]);
+    await page.getByRole('radiogroup', { name: 'Sizes' }).getByRole('radio', { name: 'Keep each size' }).click();
+    await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Transparent' }).click();
+    await page.getByRole('slider', { name: 'Space between pictures' }).press('End');
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    const image = await readPng(await download(page, testInfo, 'lane-a-stitch-gap-transparent.png'));
+    expect([image.width, image.height]).toEqual([206, 4]);
+    expect(pixelAt(image, 4, 0)).toEqual([0, 0, 0, 0]);
+  });
+
+  test('stitch-images explains an unreadable image', async ({ page }) => {
+    await page.goto('/stitch-images');
+    await page.locator('[data-test="file-input"]').setInputFiles([
+      { name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') },
+      { name: 'lane-a-good.png', mimeType: 'image/png', buffer: await solidPng(page, [255, 0, 0, 255]) },
+    ]);
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
