@@ -99,10 +99,10 @@ async function metadataJpegFixture(page: Page): Promise<{ bytes: Buffer; origina
   });
   const jpeg = Buffer.from(originalDataUrl.slice(originalDataUrl.indexOf(',') + 1), 'base64');
   const exif = piexif.load(jpeg.toString('latin1'));
-  exif.GPS[piexif.GPSIFD.GPSLatitudeRef] = 'N';
-  exif.GPS[piexif.GPSIFD.GPSLatitude] = [[37, 1], [48, 1], [0, 1]];
-  exif.GPS[piexif.GPSIFD.GPSLongitudeRef] = 'W';
-  exif.GPS[piexif.GPSIFD.GPSLongitude] = [[122, 1], [24, 1], [0, 1]];
+  exif.GPS[1] = 'N';
+  exif.GPS[2] = [[37, 1], [48, 1], [0, 1]];
+  exif.GPS[3] = 'W';
+  exif.GPS[4] = [[122, 1], [24, 1], [0, 1]];
   return { bytes: Buffer.from(piexif.insert(piexif.dump(exif), jpeg.toString('latin1')), 'latin1'), originalDataUrl };
 }
 
