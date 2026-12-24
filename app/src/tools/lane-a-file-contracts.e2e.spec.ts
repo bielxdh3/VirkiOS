@@ -335,6 +335,34 @@ function pngDimensions(bytes: Buffer): [number, number] {
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 }
 
+function id3Frames(bytes: Buffer): Map<string, Buffer> {
+  const frames = new Map<string, Buffer>();
+  if (bytes.toString('ascii', 0, 3) !== 'ID3' || bytes.length < 10) {
+    return frames;
+  }
+  const tagSize = ((bytes[6]! & 0x7f) << 21) | ((bytes[7]! & 0x7f) << 14) | ((bytes[8]! & 0x7f) << 7) | (bytes[9]! & 0x7f);
+  const end = Math.min(bytes.length, 10 + tagSize);
+  for (let offset = 10; offset + 10 <= end;) {
+    const id = bytes.toString('ascii', offset, offset + 4);
+    const size = bytes.readUInt32BE(offset + 4);
+    if (!/^[A-Z0-9]{4}$/.test(id) || size <= 0 || offset + 10 + size > end) {
+      break;
+    }
+    frames.set(id, bytes.subarray(offset + 10, offset + 10 + size));
+    offset += 10 + size;
+  }
+  return frames;
+}
+
+function id3Text(bytes: Buffer, id: string): string {
+  const frame = id3Frames(bytes).get(id);
+  if (!frame || frame.length < 2) {
+    return '';
+  }
+  const encoding = frame[0] === 1 ? 'utf16le' : 'latin1';
+  return frame.subarray(1).toString(encoding).split('\0')[0] ?? '';
+}
+
 test.describe('Lane A native file tools: real browser content contracts', () => {
   test('text-files-merge parses the exact output for every separator option', async ({ page }, testInfo) => {
     const expected: Record<string, string> = {
@@ -1233,6 +1261,64 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('waveform-image explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/waveform-image', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('audio-metadata writes readable tags and cover, then strips them without changing the audio', async ({ page }, testInfo) => {
+    await openAndUpload(page, '/audio-converter', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await selectOption(page, 'Output format', 'MP3');
+    await page.locator('[data-test="run"]').click();
+    const input = await downloadResult(page, testInfo, 'lane-a-metadata-input.mp3');
+    const coverDataUrl = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 4;
+      canvas.height = 4;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#36a269';
+      context.fillRect(0, 0, 4, 4);
+      return canvas.toDataURL('image/png');
+    });
+    const cover = Buffer.from(coverDataUrl.slice(coverDataUrl.indexOf(',') + 1), 'base64');
+
+    await openAndUpload(page, '/audio-metadata', { name: 'lane-a-track.mp3', mimeType: 'audio/mpeg', buffer: input });
+    await page.getByRole('textbox', { name: 'Title' }).fill('Lane A title');
+    await page.getByRole('textbox', { name: 'Artist' }).fill('Lane A artist');
+    await page.getByRole('textbox', { name: 'Album' }).fill('Lane A album');
+    await page.getByRole('textbox', { name: 'Year' }).fill('2026');
+    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({
+      name: 'lane-a-cover.png',
+      mimeType: 'image/png',
+      buffer: cover,
+    });
+    await page.locator('[data-test="run"]').click();
+    const tagged = await downloadResult(page, testInfo, 'lane-a-tagged.mp3');
+    const taggedFrames = id3Frames(tagged);
+    expect(id3Text(tagged, 'TIT2')).toBe('Lane A title');
+    expect(id3Text(tagged, 'TPE1')).toBe('Lane A artist');
+    expect(id3Text(tagged, 'TALB')).toBe('Lane A album');
+    expect(id3Text(tagged, 'TYER') || id3Text(tagged, 'TDRC')).toBe('2026');
+    expect(taggedFrames.has('APIC')).toBe(true);
+    const taggedAudio = await decodedAudio(page, tagged);
+
+    await openAndUpload(page, '/audio-metadata', { name: 'lane-a-tagged.mp3', mimeType: 'audio/mpeg', buffer: tagged });
+    await page.getByRole('checkbox', { name: 'Erase all existing tags and the cover first' }).check();
+    await page.locator('[data-test="run"]').click();
+    const stripped = await downloadResult(page, testInfo, 'lane-a-stripped.mp3');
+    const strippedFrames = id3Frames(stripped);
+    expect(id3Text(stripped, 'TIT2')).toBe('');
+    expect(id3Text(stripped, 'TPE1')).toBe('');
+    expect(id3Text(stripped, 'TALB')).toBe('');
+    expect(strippedFrames.has('APIC')).toBe(false);
+    const strippedAudio = await decodedAudio(page, stripped);
+    expect(Math.abs(strippedAudio.duration - taggedAudio.duration)).toBeLessThan(0.08);
+    expect(Math.abs(strippedAudio.frequency - taggedAudio.frequency)).toBeLessThan(5);
+    expect(Math.abs(strippedAudio.rms - taggedAudio.rms)).toBeLessThan(0.01);
+  });
+
+  test('audio-metadata explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/audio-metadata', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
