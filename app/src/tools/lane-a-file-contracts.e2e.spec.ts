@@ -998,4 +998,79 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const format of [
+    { label: 'M4R (iPhone)', files: ['lane-a-sequence.m4r'] },
+    { label: 'MP3', files: ['lane-a-sequence.mp3'] },
+    { label: 'Both', files: ['lane-a-sequence.m4r', 'lane-a-sequence.mp3'] },
+  ] as const) {
+    test(`ringtone-maker parses the selected segment, fade, and ${format.label} output`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/ringtone-maker', {
+        name: 'lane-a-sequence.wav',
+        mimeType: 'audio/wav',
+        buffer: sequenceWav([220, 440, 660, 880]),
+      });
+      await page.getByRole('spinbutton', { name: 'Start at (seconds)' }).fill('0.5');
+      await page.getByRole('spinbutton', { name: 'Length (seconds)' }).fill('1');
+      await selectRadio(page, 'Format', format.label);
+      await page.locator('[data-test="run"]').click();
+      const downloaded = await downloadResult(page, testInfo, 'lane-a-ringtone-download');
+      const files = format.label === 'Both'
+        ? unzipSync(new Uint8Array(downloaded))
+        : { [format.files[0]!]: new Uint8Array(downloaded) };
+      expect(Object.keys(files).sort()).toEqual([...format.files].sort());
+      for (const name of format.files) {
+        const bytes = Buffer.from(files[name]!);
+        const audio = await audioSectionFrequencies(page, bytes, 2);
+        expect(Math.abs(audio.duration - 1)).toBeLessThan(0.14);
+        expect(audio.frequencies[0]).toBeGreaterThan(415);
+        expect(audio.frequencies[0]).toBeLessThan(465);
+        expect(audio.frequencies[1]).toBeGreaterThan(635);
+        expect(audio.frequencies[1]).toBeLessThan(685);
+        const [start, middle, end] = await audioWindowRms(page, bytes, [
+          { start: 0.1, end: 0.2 },
+          { start: 0.45, end: 0.55 },
+          { start: 0.8, end: 0.9 },
+        ]);
+        expect(middle).toBeGreaterThan(0.05);
+        expect(start).toBeLessThan(middle! * 0.65);
+        expect(end).toBeLessThan(middle! * 0.65);
+      }
+    });
+  }
+
+  test('ringtone-maker keeps the selected segment at full level when fades are off', async ({ page }, testInfo) => {
+    await openAndUpload(page, '/ringtone-maker', {
+      name: 'lane-a-sequence.wav',
+      mimeType: 'audio/wav',
+      buffer: sequenceWav([220, 440, 660, 880]),
+    });
+    await page.getByRole('spinbutton', { name: 'Start at (seconds)' }).fill('0.5');
+    await page.getByRole('spinbutton', { name: 'Length (seconds)' }).fill('1');
+    await page.getByRole('checkbox', { name: 'Soften the start and the end' }).uncheck();
+    await page.locator('[data-test="run"]').click();
+    const output = await downloadResult(page, testInfo, 'lane-a-ringtone-no-fade.m4r');
+    const [start, middle, end] = await audioWindowRms(page, output, [
+      { start: 0.1, end: 0.2 },
+      { start: 0.45, end: 0.55 },
+      { start: 0.8, end: 0.9 },
+    ]);
+    expect(start).toBeGreaterThan(middle! * 0.8);
+    expect(end).toBeGreaterThan(middle! * 0.8);
+  });
+
+  test('ringtone-maker explains a start after the end of the audio', async ({ page }) => {
+    await openAndUpload(page, '/ringtone-maker', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('spinbutton', { name: 'Start at (seconds)' }).fill('3');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the start you typed is after the end of the audio.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('ringtone-maker explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/ringtone-maker', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
