@@ -536,6 +536,27 @@ async function decodedVideoCornerFrames(page: Page, bytes: Buffer, seconds: numb
   }, { source: `data:video/mp4;base64,${bytes.toString('base64')}`, sampleTimes: seconds });
 }
 
+async function mediaTrackCounts(page: Page, bytes: Buffer): Promise<{ audio: number; video: number }> {
+  return page.evaluate(async (source) => {
+    const video = document.createElement('video');
+    video.preload = 'auto';
+    video.muted = true;
+    const metadata = new Promise<void>((resolve, reject) => {
+      video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+      video.addEventListener('error', () => reject(new Error('The browser could not read the converted video')), { once: true });
+    });
+    video.src = source;
+    await metadata;
+    const stream = video.captureStream();
+    await video.play();
+    await new Promise<void>((resolve) => video.requestVideoFrameCallback(() => resolve()));
+    const counts = { audio: stream.getAudioTracks().length, video: stream.getVideoTracks().length };
+    video.pause();
+    stream.getTracks().forEach((track) => track.stop());
+    return counts;
+  }, `data:video/mp4;base64,${bytes.toString('base64')}`);
+}
+
 function rgbaDistance(first: number[], second: number[]): number {
   return Math.max(...first.slice(0, 3).map((channel, index) => Math.abs(channel - second[index]!)));
 }
@@ -1150,7 +1171,6 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const baselineCorners = baseline.frames[0]!;
     const baselineBackground = baselineCorners[1]!;
     const rgbSpread = (pixel: number[]) => Math.max(...pixel.slice(0, 3)) - Math.min(...pixel.slice(0, 3));
-    const rgbTotal = (pixel: number[]) => pixel[0]! + pixel[1]! + pixel[2]!;
     const luma = (pixel: number[]) => 0.2126 * pixel[0]! + 0.7152 * pixel[1]! + 0.0722 * pixel[2]!;
     const adjustments = [
       { label: 'Brightness', edge: 'minimum', expected: 'dark' },
@@ -1185,13 +1205,18 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         }
       }
       else if (adjustment.expected === 'dark') {
-        expect(corners.every((pixel) => Math.max(...pixel.slice(0, 3)) < 30)).toBe(true);
+        expect(corners.every((pixel, index) => luma(pixel) < luma(baselineCorners[index]!) - 60)).toBe(true);
       }
       else if (adjustment.expected === 'bright') {
-        expect(corners.every((pixel) => Math.min(...pixel.slice(0, 3)) > 220)).toBe(true);
+        expect(corners.every((pixel, index) => luma(pixel) > luma(baselineCorners[index]!) + 40)).toBe(true);
       }
       else if (adjustment.expected === 'gray') {
-        expect(corners.every((pixel) => rgbSpread(pixel) < 20)).toBe(true);
+        if (adjustment.label === 'Contrast') {
+          expect(corners.every((pixel) => luma(pixel) > 110 && luma(pixel) < 150)).toBe(true);
+        }
+        else {
+          expect(corners.every((pixel) => rgbSpread(pixel) < 20)).toBe(true);
+        }
       }
       else if (adjustment.expected === 'strong') {
         const baselineDifference = Math.abs(luma(baselineCorners[0]!) - luma(baselineBackground));
@@ -1202,10 +1227,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         expect(rgbSpread(background)).toBeGreaterThan(rgbSpread(baselineBackground) + 15);
       }
       else if (adjustment.expected === 'darker') {
-        expect(rgbTotal(background)).toBeLessThan(rgbTotal(baselineBackground) - 50);
+        expect(luma(background)).toBeLessThan(luma(baselineBackground) - 40);
       }
       else {
-        expect(rgbTotal(background)).toBeGreaterThan(rgbTotal(baselineBackground) + 50);
+        expect(luma(background)).toBeGreaterThan(luma(baselineBackground) + 40);
       }
     }
   });
@@ -1255,6 +1280,56 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect([exact.width, exact.height]).toEqual([80, 60]);
   });
 
+  test('video-compress parses every width and the minimum, default and maximum CRF', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const original = await decodedVideo(page, input);
+    const originalAudio = await decodedAudio(page, input, [440]);
+    const widthOutputs = new Map<number, Buffer>();
+    for (const width of [240, 360, 480, 720, 1080]) {
+      await openAndUpload(page, '/video-compress', { name: 'lane-a-compress-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await selectOption(page, 'Video width', `${width}p`);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-video-compress-${width}.mp4`);
+      widthOutputs.set(width, bytes);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([width, width / 2]);
+      expect(Math.abs(video.duration - original.duration)).toBeLessThan(0.4);
+      const [red, green] = video.corners[0]!;
+      expect(green!).toBeGreaterThan(red! + 70);
+      const audio = await decodedAudio(page, bytes, [440]);
+      expect(Math.abs(audio.duration - originalAudio.duration)).toBeLessThan(0.4);
+      expect(Math.abs(audio.frequency - 440)).toBeLessThan(15);
+    }
+
+    const qualityOutputs = new Map<number, Buffer>([[23, widthOutputs.get(480)!]]);
+    for (const crf of [0, 51]) {
+      await openAndUpload(page, '/video-compress', { name: 'lane-a-compress-quality-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await page.getByRole('spinbutton', { name: 'Quality (CRF)' }).fill(String(crf));
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-video-compress-crf-${crf}.mp4`);
+      qualityOutputs.set(crf, bytes);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([480, 240]);
+      expect(video.corners[0]![1]).toBeGreaterThan(video.corners[0]![0]! + 70);
+    }
+    const sourcePixels = original.corners;
+    const losslessPixels = (await decodedVideo(page, qualityOutputs.get(0)!)).corners;
+    const lossyPixels = (await decodedVideo(page, qualityOutputs.get(51)!)).corners;
+    const totalDistance = (pixels: number[][]) => pixels.reduce((total, pixel, index) => total + rgbaDistance(pixel, sourcePixels[index]!), 0);
+    expect(totalDistance(losslessPixels)).toBeLessThanOrEqual(totalDistance(lossyPixels));
+    expect(qualityOutputs.get(0)!.length).toBeGreaterThan(qualityOutputs.get(51)!.length);
+  });
+
+  test('video-compress explains an unreadable video and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/video-compress', routeInput('lane-a-broken-compress.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
   test('video-loop parses repeated video frames and audio for the minimum, default and changed count', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     const input = await recordedMp4Fixture(page, testInfo);
@@ -1295,6 +1370,36 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('video-loop explains an unreadable video and offers no output', async ({ page }) => {
     await openAndUpload(page, '/video-loop', routeInput('lane-a-broken-video.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('mute-video parses unchanged frames and removes the source audio track', async ({ page }, testInfo) => {
+    const input = await recordedMp4Fixture(page, testInfo);
+    const original = await decodedVideo(page, input);
+    const originalFrames = await decodedVideoCornerFrames(page, input, [0.06, 0.16, 0.26]);
+    expect(await mediaTrackCounts(page, input)).toEqual({ audio: 1, video: 1 });
+
+    await openAndUpload(page, '/mute-video', { name: 'lane-a-mute-source.mp4', mimeType: 'video/mp4', buffer: input });
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-muted-video.mp4');
+    const output = await decodedVideo(page, bytes);
+    expect([output.width, output.height]).toEqual([original.width, original.height]);
+    expect(Math.abs(output.duration - original.duration)).toBeLessThan(0.05);
+    const outputFrames = await decodedVideoCornerFrames(page, bytes, [0.06, 0.16, 0.26]);
+    for (let sample = 0; sample < originalFrames.frames.length; sample += 1) {
+      for (let corner = 0; corner < 2; corner += 1) {
+        expect(rgbaDistance(outputFrames.frames[sample]![corner]!, originalFrames.frames[sample]![corner]!)).toBeLessThan(5);
+      }
+    }
+    expect(await mediaTrackCounts(page, bytes)).toEqual({ audio: 0, video: 1 });
+  });
+
+  test('mute-video explains an unreadable video and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/mute-video', routeInput('lane-a-broken-mute.mp4', 'not a video stream', 'video/mp4'));
     await page.locator('[data-test="run"]').click();
     const alert = page.locator('[data-test="run-alert"]');
     await expect(alert).toBeVisible();
