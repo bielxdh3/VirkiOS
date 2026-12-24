@@ -884,8 +884,11 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"level"},"options":{"lastChar":true,"multiLine":false},"expected":{"text":"levellevel"}},
+                                                  {"input":{"text":"radar"},"options":{"lastChar":false,"multiLine":false},"expected":{"text":"radaradar"}},
+                                                  {"input":{"text":"mom\ndad"},"options":{"lastChar":true,"multiLine":true},"expected":{"text":"mommom\ndaddad"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/credit-card-checker",
@@ -1710,8 +1713,10 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"admin@test.com, admin@test.com, user@test.com"},"options":{"unique":true},"expected":{"text":"admin@test.com\nuser@test.com"}},
+                                                  {"input":{"text":"admin@test.com, admin@test.com"},"options":{"unique":false},"expected":{"text":"admin@test.com\nadmin@test.com"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/email-normalizer",
@@ -1830,8 +1835,11 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"The quick brown fox jumps over the lazy dog."},"options":{"start":1,"length":5,"multiLine":false,"reverse":false},"expected":{"text":"The q"}},
+                                                  {"input":{"text":"The quick brown fox"},"options":{"start":5,"length":5,"multiLine":false,"reverse":true},"expected":{"text":"kciuq"}},
+                                                  {"input":{"text":"First line\nSecond line\nThird line"},"options":{"start":1,"length":3,"multiLine":true,"reverse":true},"expected":{"text":"riF\nceS\nihT"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/extract-text-from-html",
@@ -2153,8 +2161,12 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"plain text"},"options":{"showUnicodeCodes":true,"highlightRTL":true,"showInvisibleChars":true,"includeZeroWidthChars":true},"expected":{"text":"No hidden characters detected in the text."}},
+                                                  {"input":{"text":"A\u200BB"},"options":{"showUnicodeCodes":true,"highlightRTL":true,"showInvisibleChars":true,"includeZeroWidthChars":true},"expected":{"text":"Found 1 hidden character(s):\n\nPosition 1: Zero Width Space (U+200B)\n  Unicode: U+200B\n  Category: Invisible Character\n  \uD83D\uDC41\uFE0F  Invisible Character\n  \uD83D\uDCCF  Zero Width Character\n\n"}},
+                                                  {"input":{"text":"A\u200B\u202EB"},"options":{"showUnicodeCodes":false,"highlightRTL":false,"showInvisibleChars":false,"includeZeroWidthChars":true},"expected":{"text":"Found 1 hidden character(s):\n\nPosition 1: Zero Width Space (U+200B)\n  Category: Invisible Character\n  \uD83D\uDC41\uFE0F  Invisible Character\n  \uD83D\uDCCF  Zero Width Character\n\n"}},
+                                                  {"input":{"text":"A\u200B\u202EB"},"options":{"showUnicodeCodes":false,"highlightRTL":false,"showInvisibleChars":false,"includeZeroWidthChars":false},"expected":{"text":"No hidden characters detected in the text."}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/hmac-generator",
@@ -3841,8 +3853,10 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"radar level hello anna"},"options":{"splitOperatorType":"symbol","symbolValue":" "},"expected":{"text":"true true false true"}},
+                                                  {"input":{"text":"radar,madam,hello"},"options":{"splitOperatorType":"regex","regexValue":","},"expected":{"text":"true,true,false"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/paseto-encryption",

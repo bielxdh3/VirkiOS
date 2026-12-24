@@ -486,3 +486,149 @@ test.describe('Tool - Censor words', () => {
     ).toBeVisible();
   });
 });
+
+test.describe('Tool - Create palindrome', () => {
+  test('uses the default repeated-last-letter behavior', async ({ page }) => {
+    await runTextTool(page, '/create-palindrome', 'Starting text', 'Create palindrome', 'Palindrome', 'level', 'levellevel');
+  });
+
+  test('keeps the center letter once when the option is off', async ({ page }) => {
+    await page.goto('/create-palindrome');
+    await page.getByRole('textbox', { name: 'Starting text', exact: true }).fill('radar');
+    await page.getByRole('switch', { name: 'Repeat the last letter', exact: true }).click();
+    await page.getByRole('button', { name: 'Create palindrome', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Palindrome', exact: true })).toHaveValue('radaradar');
+  });
+
+  test('creates one palindrome for each line when selected', async ({ page }) => {
+    await page.goto('/create-palindrome');
+    await page.getByRole('textbox', { name: 'Starting text', exact: true }).fill('mom\ndad');
+    await page.getByRole('switch', { name: 'One palindrome for each line', exact: true }).click();
+    await page.getByRole('button', { name: 'Create palindrome', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Palindrome', exact: true })).toHaveValue('mommom\ndaddad');
+  });
+});
+
+test.describe('Tool - Email extractor', () => {
+  test('removes repeated email addresses by default', async ({ page }) => {
+    await runTextTool(
+      page,
+      '/email-extractor',
+      'Text with emails',
+      'Extract emails',
+      'Emails found',
+      'admin@test.com, admin@test.com, user@test.com',
+      'admin@test.com\nuser@test.com',
+    );
+  });
+
+  test('keeps repeated addresses when No repeats is off', async ({ page }) => {
+    await page.goto('/email-extractor');
+    await page.getByRole('textbox', { name: 'Text with emails', exact: true }).fill('admin@test.com, admin@test.com');
+    await page.getByRole('switch', { name: 'No repeats', exact: true }).click();
+    await page.getByRole('button', { name: 'Extract emails', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Emails found', exact: true })).toHaveValue(
+      'admin@test.com\nadmin@test.com',
+    );
+  });
+});
+
+test.describe('Tool - Extract substring', () => {
+  test('uses the default first five characters', async ({ page }) => {
+    await runTextTool(
+      page,
+      '/extract-substring',
+      'Full text',
+      'Extract',
+      'Extracted piece',
+      'The quick brown fox jumps over the lazy dog.',
+      'The q',
+    );
+  });
+
+  test('extracts the selected range and reverses it', async ({ page }) => {
+    await page.goto('/extract-substring');
+    await page.getByRole('textbox', { name: 'Full text', exact: true }).fill('The quick brown fox');
+    await page.getByRole('spinbutton', { name: 'Start at position', exact: true }).fill('5');
+    await page.getByRole('spinbutton', { name: 'How many characters', exact: true }).fill('5');
+    await page.getByRole('switch', { name: 'Reverse the piece', exact: true }).click();
+    await page.getByRole('button', { name: 'Extract', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Extracted piece', exact: true })).toHaveValue('kciuq');
+  });
+
+  test('extracts and reverses the same range on each line', async ({ page }) => {
+    await page.goto('/extract-substring');
+    await page.getByRole('textbox', { name: 'Full text', exact: true }).fill('First line\nSecond line\nThird line');
+    await page.getByRole('spinbutton', { name: 'How many characters', exact: true }).fill('3');
+    await page.getByRole('switch', { name: 'Extract from each line', exact: true }).click();
+    await page.getByRole('switch', { name: 'Reverse the piece', exact: true }).click();
+    await page.getByRole('button', { name: 'Extract', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Extracted piece', exact: true })).toHaveValue('riF\nceS\nihT');
+  });
+});
+
+test.describe('Tool - Hidden character detector', () => {
+  test('reports plain text and an exact zero-width character result with visible option changes', async ({ page }) => {
+    await page.goto('/hidden-character-detector');
+    const input = page.getByRole('textbox', { name: 'Text to examine', exact: true });
+    const output = page.getByRole('textbox', { name: 'What was found', exact: true });
+    const search = page.getByRole('button', { name: 'Search', exact: true });
+
+    await input.fill('plain text');
+    await search.click();
+    await expect(output).toHaveValue('No hidden characters detected in the text.');
+
+    await input.fill('A\u200BB');
+    await search.click();
+    const fullReport =
+      'Found 1 hidden character(s):\n\n' +
+      'Position 1: Zero Width Space (U+200B)\n' +
+      '  Unicode: U+200B\n' +
+      '  Category: Invisible Character\n' +
+      `  \u{1F441}\uFE0F  Invisible Character\n  \u{1F4CF}  Zero Width Character\n\n`;
+    await expect(output).toHaveValue(fullReport);
+
+    await page.getByRole('switch', { name: 'Show Unicode codes', exact: true }).click();
+    await page.getByRole('switch', { name: 'Look for direction overrides (RTL)', exact: true }).click();
+    await page.getByRole('switch', { name: 'Look for invisible characters', exact: true }).click();
+    await input.fill('A\u200B\u202EB');
+    await search.click();
+    const zeroWidthOnlyReport =
+      'Found 1 hidden character(s):\n\n' +
+      'Position 1: Zero Width Space (U+200B)\n' +
+      '  Category: Invisible Character\n' +
+      `  \u{1F441}\uFE0F  Invisible Character\n  \u{1F4CF}  Zero Width Character\n\n`;
+    await expect(output).toHaveValue(zeroWidthOnlyReport);
+
+    await page.getByRole('switch', { name: 'Look for zero-width characters', exact: true }).click();
+    await search.click();
+    await expect(output).toHaveValue('No hidden characters detected in the text.');
+  });
+});
+
+test.describe('Tool - Palindrome checker', () => {
+  test('checks the default space-separated words while typing', async ({ page }) => {
+    await page.goto('/palindrome-checker');
+    await page.getByRole('textbox', { name: 'Words to check', exact: true }).fill('radar level hello anna');
+
+    await expect(page.getByRole('textbox', { name: 'Result for each piece', exact: true })).toHaveValue(
+      'true true false true',
+    );
+  });
+
+  test('uses the regular expression split option with an exact comma result', async ({ page }) => {
+    await page.goto('/palindrome-checker');
+    await page.getByRole('textbox', { name: 'Words to check', exact: true }).fill('radar,madam,hello');
+    await page.getByRole('radio', { name: 'Regular expression', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Separator regular expression', exact: true }).fill(',');
+
+    await expect(page.getByRole('textbox', { name: 'Result for each piece', exact: true })).toHaveValue(
+      'true,true,false',
+    );
+  });
+});
