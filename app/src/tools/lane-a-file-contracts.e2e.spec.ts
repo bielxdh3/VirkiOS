@@ -429,11 +429,11 @@ async function audioToneAndNoise(page: Page, bytes: Buffer, frequencyHz: number)
   }, { values: [...bytes], frequency: frequencyHz });
 }
 
-async function recordedVideoFixture(page: Page): Promise<{ mimeType: string; bytes: Buffer }> {
-  const result = await page.evaluate(async () => {
+async function recordedVideoFixture(page: Page, width = 32, height = 32): Promise<{ mimeType: string; bytes: Buffer }> {
+  const result = await page.evaluate(async ({ width, height }) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 32;
-    canvas.height = 32;
+    canvas.width = width;
+    canvas.height = height;
     const context = canvas.getContext('2d')!;
     const stream = canvas.captureStream(10);
     const mp4Type = 'video/mp4;codecs=avc1.42E01E';
@@ -447,10 +447,14 @@ async function recordedVideoFixture(page: Page): Promise<{ mimeType: string; byt
       }
     });
     let frame = 0;
-    const timer = window.setInterval(() => {
+    const drawFrame = () => {
       context.fillStyle = frame++ % 2 ? '#185abc' : '#e5523f';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-    }, 100);
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = '#00ff00';
+      context.fillRect(0, 0, width / 4, height / 2);
+    };
+    drawFrame();
+    const timer = window.setInterval(drawFrame, 100);
     const stopped = new Promise<void>((resolve) => recorder.addEventListener('stop', () => resolve(), { once: true }));
     recorder.start();
     await new Promise((resolve) => window.setTimeout(resolve, 2_100));
@@ -460,8 +464,49 @@ async function recordedVideoFixture(page: Page): Promise<{ mimeType: string; byt
     stream.getTracks().forEach((track) => track.stop());
     const bytes = new Uint8Array(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
     return { mimeType: recorder.mimeType, bytes: Array.from(bytes) };
-  });
+  }, { width, height });
   return { mimeType: result.mimeType, bytes: Buffer.from(result.bytes) };
+}
+
+async function decodedVideo(page: Page, bytes: Buffer): Promise<{ width: number; height: number; duration: number; corners: number[][] }> {
+  return page.evaluate(async (source) => {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    const metadata = new Promise<void>((resolve, reject) => {
+      video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+      video.addEventListener('error', () => reject(new Error('The browser could not read the converted video')), { once: true });
+    });
+    video.src = source;
+    await metadata;
+    await new Promise<void>((resolve) => {
+      video.addEventListener('seeked', () => resolve(), { once: true });
+      video.currentTime = Math.min(0.2, video.duration / 2);
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(video, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const points = [[5, 5], [canvas.width - 5, 5], [5, canvas.height - 5], [canvas.width - 5, canvas.height - 5]];
+    const corners = points.map(([x, y]) => {
+      const start = (y * canvas.width + x) * 4;
+      return Array.from(pixels.slice(start, start + 4));
+    });
+    return { width: video.videoWidth, height: video.videoHeight, duration: video.duration, corners };
+  }, `data:video/mp4;base64,${bytes.toString('base64')}`);
+}
+
+async function recordedMp4Fixture(page: Page, testInfo: TestInfo): Promise<Buffer> {
+  const video = await recordedVideoFixture(page, 64, 32);
+  const extension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+  await page.goto('/video-add-audio');
+  await page.locator('[data-test="file-input"]').setInputFiles({ name: `lane-a-trim-source.${extension}`, mimeType: video.mimeType, buffer: video.bytes });
+  await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-trim-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+  await expect(page.locator('[data-test="run"]')).toBeEnabled();
+  await page.locator('[data-test="run"]').click();
+  return downloadResult(page, testInfo, 'lane-a-trim-source-with-audio.mp4');
 }
 
 function epubFile(bytes: Buffer, path: string): string {
@@ -970,6 +1015,67 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     for (const from of ['Markdown', 'GitHub Markdown']) {
       const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'Plain text', `lane-a-pandoc-from-${from}.txt`, { from });
       expect(bytes.toString('utf8')).toContain(marker);
+    }
+  });
+
+  test('video-rotate parses every angle, swaps dimensions and moves a marked corner', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const input = await recordedVideoFixture(page, 64, 32);
+    const extension = input.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+    for (const rotation of [
+      { value: '90', label: '90°', width: 32, height: 64, corner: 1 },
+      { value: '180', label: '180°', width: 64, height: 32, corner: 3 },
+      { value: '270', label: '270°', width: 32, height: 64, corner: 2 },
+    ] as const) {
+      await openAndUpload(page, '/video-rotate', { name: `lane-a-rotate.${extension}`, mimeType: input.mimeType, buffer: input.bytes });
+      await selectRadio(page, 'Turn clockwise', rotation.label);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-rotated-${rotation.value}.mp4`);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([rotation.width, rotation.height]);
+      expect(Math.abs(video.duration - 2.1)).toBeLessThan(0.35);
+      const [red, green, blue] = video.corners[rotation.corner]!;
+      expect(green!).toBeGreaterThan(red! + 60);
+      expect(green!).toBeGreaterThan(blue! + 60);
+    }
+  });
+
+  test('video-trim parses the whole video and selected ranges, and explains an invalid range', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const original = await decodedVideo(page, input);
+    for (const range of [
+      { label: 'whole', value: '0 -', duration: original.duration },
+      { label: 'first-second', value: '0 - 1', duration: 1 },
+      { label: 'middle-second', value: '0.5 - 1.5', duration: 1 },
+    ]) {
+      await openAndUpload(page, '/video-trim', { name: 'lane-a-trim-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await page.getByRole('textbox', { name: 'Part (start - end)' }).fill(range.value);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-trim-${range.label}.mp4`);
+      const output = await decodedVideo(page, bytes);
+      expect([output.width, output.height]).toEqual([64, 32]);
+      expect(Math.abs(output.duration - range.duration)).toBeLessThan(0.25);
+    }
+    await openAndUpload(page, '/video-trim', { name: 'lane-a-trim-source.mp4', mimeType: 'video/mp4', buffer: input });
+    await page.getByRole('textbox', { name: 'Part (start - end)' }).fill('2 - 1');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the part you typed is not a time range.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('video-speed parses minimum, default and maximum playback speed', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const original = await decodedVideo(page, input);
+    for (const speed of [0.25, 2, 4]) {
+      await openAndUpload(page, '/video-speed', { name: 'lane-a-speed-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await page.getByRole('spinbutton', { name: 'Speed' }).fill(String(speed));
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-speed-${speed}x.mp4`);
+      const output = await decodedVideo(page, bytes);
+      expect([output.width, output.height]).toEqual([64, 32]);
+      expect(Math.abs(output.duration - original.duration / speed)).toBeLessThan(0.4);
     }
   });
 
