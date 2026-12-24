@@ -479,15 +479,11 @@ let excelPage = read(excelPageFile);
 excelPage = replaceExactlyOnce(
   excelPageFile,
   excelPage,
-  `import { trText, onPageReady } from '../i18n/i18n.js';`,
   `import { trText, onPageReady } from '../i18n/i18n.js';
-import * as XLSX from 'xlsx';`,
-);
-excelPage = replaceExactlyOnce(
-  excelPageFile,
-  excelPage,
-  `const LIBREOFFICE_LOCAL_PATH = import.meta.env.BASE_URL + 'libreoffice-wasm/';`,
-  `const LIBREOFFICE_LOCAL_PATH = import.meta.env.BASE_URL + 'libreoffice-wasm/';
+
+onPageReady(() => {`,
+  `import { trText, onPageReady } from '../i18n/i18n.js';
+import * as XLSX from 'xlsx';
 
 async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
   if (!file.name.toLowerCase().endsWith('.xlsx')) return file;
@@ -497,7 +493,9 @@ async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
   return new File([odsBytes], file.name.replace(/\\.xlsx$/i, '.ods'), {
     type: 'application/vnd.oasis.opendocument.spreadsheet',
   });
-}`,
+}
+
+onPageReady(() => {`,
 );
 excelPage = replaceExactlyOnce(
   excelPageFile,
