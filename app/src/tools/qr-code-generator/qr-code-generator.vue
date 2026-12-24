@@ -317,7 +317,7 @@ watch(qrcode, (newValue) => {
       <n-gi>
         <div flex flex-col items-center gap-3>
           <n-image :src="qrcode" width="250" class="qrcode" />
-          <div flex gap-3>
+          <div flex flex-wrap gap-3>
             <c-button @click="copyQRCode">
               {{ isCopied ? 'Copied!' : 'Copy' }}
               <icon-mdi-check v-if="isCopied" ml-2 style="color: #10b981" />

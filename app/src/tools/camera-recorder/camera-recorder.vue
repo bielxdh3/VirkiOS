@@ -166,7 +166,7 @@ function downloadMedia({ type, value, createdAt }: Media) {
             <span mr-2> <icon-mdi-camera /></span>{{ t('tools.camera-recorder.texts.tag-take-screenshot') }}
           </c-button>
 
-          <div v-if="isRecordingSupported" flex justify-center gap-2>
+          <div v-if="isRecordingSupported" flex flex-wrap justify-center gap-2>
             <c-button v-if="recordingState === 'stopped'" @click="startRecording">
               <span mr-2> <icon-mdi-video /></span>{{ t('tools.camera-recorder.texts.tag-start-recording') }}
             </c-button>
@@ -201,7 +201,7 @@ function downloadMedia({ type, value, createdAt }: Media) {
             {{ type === 'image' ? 'Screenshot' : 'Video' }}
           </div>
 
-          <div flex gap-2>
+          <div flex flex-wrap gap-2>
             <c-button @click="downloadMedia({ type, value, createdAt })">
               <icon-mdi-download />
             </c-button>

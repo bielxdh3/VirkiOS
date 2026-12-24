@@ -47,12 +47,13 @@ function selectOption(option: CButtonSelectOption<T>) {
 
 <template>
   <c-label v-bind="props">
-    <div class="flex gap-2">
+    <div class="flex min-w-0 flex-1 flex-wrap gap-2" role="group" :aria-label="props.label">
       <c-tooltip v-for="option in options" :key="option.value as PropertyKey" :tooltip="option.tooltip">
         <c-button
           :data-test-id="option.value"
           :size="size"
           :type="option.value === value ? 'primary' : 'default'"
+          :aria-pressed="option.value === value"
           @click="selectOption(option)"
         >
           {{ option.label }}

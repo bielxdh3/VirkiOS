@@ -110,7 +110,7 @@ const { copy } = useCopy({
       <pre m-0 m-x-auto>{{ macAddresses }}</pre>
     </c-card>
 
-    <div flex justify-center gap-2>
+    <div flex flex-wrap justify-center gap-2>
       <c-button data-test-id="refresh" @click="refreshMacAddresses()">
         {{ t('tools.mac-address-generator.texts.tag-refresh') }}
       </c-button>

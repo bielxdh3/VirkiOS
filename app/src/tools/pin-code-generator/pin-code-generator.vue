@@ -53,7 +53,7 @@ const { copy } = useCopy({ source: pins, text: t('tools.pin-code-generator.texts
         word-wrap
       />
 
-      <div mt-5 flex justify-center gap-3>
+      <div mt-5 flex flex-wrap justify-center gap-3>
         <c-button @click="copy()">
           {{ t('tools.pin-code-generator.texts.tag-copy') }}
         </c-button>

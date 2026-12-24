@@ -118,7 +118,7 @@ const wrap = ref(true);
       :style="{ padding: '20px', whiteSpace: wrap ? 'pre-wrap' : 'pre', overflowX: 'auto', wordBreak: 'break-all' }"
     />
 
-    <div v-if="stackTraceText" flex justify-center gap-1>
+    <div v-if="stackTraceText" flex flex-wrap justify-center gap-1>
       <c-button @click="copyText()">
         {{ t('tools.stacktrace-prettier.texts.tag-copy-formatted-text') }}
       </c-button>

@@ -152,7 +152,7 @@ const { copy } = useCopy({ source: tokens, text: t('tools.token-generator.copied
         word-wrap
       />
 
-      <div mt-5 flex justify-center gap-3>
+      <div mt-5 flex flex-wrap justify-center gap-3>
         <c-button @click="copy()">
           {{ t('tools.token-generator.button.copy') }}
         </c-button>

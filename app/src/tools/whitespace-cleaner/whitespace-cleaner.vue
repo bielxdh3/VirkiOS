@@ -315,6 +315,7 @@ function selectAllOnClick(event: MouseEvent) {
 .pane-title,
 .pane-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }

@@ -389,7 +389,7 @@ onUnmounted(() => {
 
 .vk-drop-icon {
   font-size: 30px;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
 }
 
 .vk-drop-actions {
@@ -408,7 +408,7 @@ onUnmounted(() => {
   min-height: 44px;
   padding: 4px 8px;
   font: inherit;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   cursor: pointer;
   background: transparent;
   border: 0;

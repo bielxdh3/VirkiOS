@@ -93,7 +93,7 @@ const { download } = useDownloadFileFromBase64({ source: base64 });
       <TextareaCopyable :value="base64" copy-placement="none" />
     </n-form-item>
 
-    <div flex justify-center gap-3>
+    <div flex flex-wrap justify-center gap-3>
       <c-button @click="copySVG()">
         {{ t('tools.svg-placeholder-generator.texts.tag-copy-svg') }}
       </c-button>

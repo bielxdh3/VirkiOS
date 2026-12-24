@@ -11,7 +11,7 @@ const theme = useThemeVars();
 
 <template>
   <router-link :to="tool.path" class="it-tool-link decoration-none">
-    <c-card class="h-full transition transition-duration-0.5s !border-2px !hover:border-primary">
+    <c-card class="tool-card h-full">
       <div flex items-center justify-between>
         <n-icon class="text-neutral-400 dark:text-neutral-600" size="40" :component="tool.icon" />
 
@@ -46,5 +46,20 @@ const theme = useThemeVars();
 .tool-privacy-icon {
   display: inline-block;
   height: 0.9em;
+}
+
+.it-tool-link :deep(.tool-card) {
+  transition: transform var(--vk-motion-fast) var(--vk-motion-ease-out), border-color var(--vk-motion-fast) var(--vk-motion-ease-out);
+}
+
+@media (hover: hover) {
+  .it-tool-link:hover :deep(.tool-card) {
+    border-color: var(--vk-brand);
+    transform: translateY(-1px);
+  }
+}
+
+.it-tool-link:active :deep(.tool-card) {
+  transform: scale(0.995);
 }
 </style>

@@ -122,7 +122,7 @@ const barcodeFormats = formats as { value: string; label: string }[];
     <div mb-1 flex justify-center>
       <canvas ref="barcodeCanvas" />
     </div>
-    <div mb-1 flex justify-center>
+    <div mb-1 flex flex-wrap gap-2 justify-center>
       <c-button mr-2 @click="downloadPNG">
         {{ t('tools.barcode-generator.texts.tag-download-png-barcode') }}
       </c-button>

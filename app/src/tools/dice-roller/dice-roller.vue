@@ -62,7 +62,7 @@ const { copy } = useCopy({
       />
     </c-card>
 
-    <div mb-2 flex justify-center gap-3>
+    <div mb-2 flex flex-wrap justify-center gap-3>
       <c-button @click="copy()">
         {{ t('tools.dice-roller.texts.tag-copy-roll-result') }}
       </c-button>

@@ -54,7 +54,7 @@ const { copy } = useCopy({ source: normalizedEmails, text: t('tools.email-normal
       readonly
       monospace
     />
-    <div class="mt-4 flex justify-center gap-2">
+    <div class="mt-4 flex flex-wrap justify-center gap-2">
       <c-button @click="emails = ''">
         {{ t('tools.email-normalizer.button.clear') }}
       </c-button>

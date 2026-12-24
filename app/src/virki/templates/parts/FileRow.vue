@@ -232,13 +232,13 @@ function unlock() {
 }
 
 .vk-dl {
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   border-color: var(--vk-surface-2);
 }
 
 .vk-spin {
   animation: vk-spin 0.8s linear infinite;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
 }
 
 @keyframes vk-spin {

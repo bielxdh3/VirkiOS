@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      baseline_sha:
+        description: Exact base commit SHA for the motion before screenshots
+        required: false
+        type: string
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -103,6 +108,124 @@ jobs:
       - name: Build
         id: build
         run: pnpm build
+
+      - name: Capture legacy tool screenshots before and after
+        if: >-
+          (github.event_name == 'pull_request' && github.event.pull_request.number == 92) ||
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/motion-pass')
+        env:
+          MOTION_BEFORE_SHA: ${{ github.event.pull_request.base.sha || github.event.inputs.baseline_sha }}
+          MOTION_AFTER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          MOTION_BEFORE_URL: http://127.0.0.1:5051
+          MOTION_AFTER_URL: http://127.0.0.1:5050
+          MOTION_EVIDENCE_CAPTURE: 'true'
+          MOTION_EVIDENCE_DIR: output/playwright/motion-pass
+          E2E_BASE_URL: http://127.0.0.1:5050
+        run: |
+          set -euo pipefail
+          before_root="$RUNNER_TEMP/virki-motion-before"
+          after_root="$RUNNER_TEMP/virki-motion-after"
+          before_dist="$RUNNER_TEMP/virki-motion-before-dist"
+          after_dist="$RUNNER_TEMP/virki-motion-after-dist"
+
+          if [[ ! "$MOTION_BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Provide a full baseline_sha when dispatching CI manually."
+            exit 1
+          fi
+          # Each side is built from its own exported tree: on pull_request the workspace is the
+          # synthetic merge commit, which is not what the "after" SHA names.
+          export_tree() {
+            local source_sha="$1"
+            local target_root="$2"
+            local resolved_sha
+
+            if [[ ! "$source_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Expected a full source commit SHA, got $source_sha." >&2
+              return 1
+            fi
+            mkdir -p "$target_root"
+            git -C "$GITHUB_WORKSPACE" fetch --no-tags --depth=1 --quiet origin "$source_sha"
+            resolved_sha="$(git -C "$GITHUB_WORKSPACE" rev-parse --verify "${source_sha}^{commit}")"
+            if [[ "$resolved_sha" != "$source_sha" ]]; then
+              echo "::error::Source SHA $source_sha resolved to $resolved_sha." >&2
+              return 1
+            fi
+            git -C "$GITHUB_WORKSPACE" archive "$resolved_sha" app | tar -x -C "$target_root"
+            ln -s "$GITHUB_WORKSPACE/app/node_modules" "$target_root/app/node_modules"
+            if ! cmp -s pnpm-lock.yaml "$target_root/app/pnpm-lock.yaml"; then
+              echo "::error::Motion source lockfiles differ; refusing to print source SHA." >&2
+              return 1
+            fi
+            printf '%s\n' "$resolved_sha"
+          }
+          before_checkout_sha="$(export_tree "$MOTION_BEFORE_SHA" "$before_root")"
+          after_checkout_sha="$(export_tree "$MOTION_AFTER_SHA" "$after_root")"
+
+          mkdir -p "$MOTION_EVIDENCE_DIR"
+          printf '{"base_sha":"%s","head_sha":"%s","before_checkout_sha":"%s","after_checkout_sha":"%s","workflow_checkout_sha":"%s"}\n' \
+            "$MOTION_BEFORE_SHA" "$MOTION_AFTER_SHA" "$before_checkout_sha" "$after_checkout_sha" "$GITHUB_SHA" \
+            > "$MOTION_EVIDENCE_DIR/metadata.json"
+
+          (
+            cd "$before_root/app"
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" build --outDir "$before_dist"
+          )
+          (
+            cd "$after_root/app"
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" build --outDir "$after_dist"
+          )
+          pnpm exec playwright install --with-deps chromium
+
+          (
+            cd "$before_root/app"
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" preview --outDir "$before_dist" --host 127.0.0.1 --port 5051 --strictPort
+          ) > "$RUNNER_TEMP/virki-motion-before-preview.log" 2>&1 &
+          before_pid=$!
+          (
+            cd "$after_root/app"
+            "$GITHUB_WORKSPACE/app/node_modules/.bin/vite" preview --outDir "$after_dist" --host 127.0.0.1 --port 5050 --strictPort
+          ) > "$RUNNER_TEMP/virki-motion-after-preview.log" 2>&1 &
+          after_pid=$!
+          trap 'kill "$before_pid" "$after_pid" 2>/dev/null || true' EXIT
+
+          for url in "$MOTION_BEFORE_URL/" "$MOTION_AFTER_URL/"; do
+            ready=false
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent --show-error "$url" >/dev/null; then
+                ready=true
+                break
+              fi
+              sleep 2
+            done
+            test "$ready" = true
+          done
+
+          pnpm exec playwright test src/virki/motion-pass-screenshots.e2e.spec.ts src/tools/uuid-generator/uuid-generator.e2e.spec.ts --project=chromium
+
+          metadata_base_sha="$(jq -r '.base_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          metadata_head_sha="$(jq -r '.head_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          metadata_before_sha="$(jq -r '.before_checkout_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          metadata_after_sha="$(jq -r '.after_checkout_sha // empty' "$MOTION_EVIDENCE_DIR/metadata.json")"
+          if [[ "$metadata_before_sha" != "$MOTION_BEFORE_SHA" || "$metadata_before_sha" != "$metadata_base_sha" || \
+                "$metadata_after_sha" != "$MOTION_AFTER_SHA" || "$metadata_after_sha" != "$metadata_head_sha" ]]; then
+            echo "::error::Motion metadata does not match the captured source SHAs: base=$metadata_base_sha before=$metadata_before_sha head=$metadata_head_sha after=$metadata_after_sha."
+            exit 1
+          fi
+
+      - name: Upload motion screenshots
+        if: >-
+          always() && (
+            (github.event_name == 'pull_request' && github.event.pull_request.number == 92) ||
+            (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/motion-pass')
+          )
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-pass-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            app/output/playwright/motion-pass/*.png
+            app/output/playwright/motion-pass/metadata.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Verify download manifest files
         run: pnpm test:download-manifest

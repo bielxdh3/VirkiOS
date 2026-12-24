@@ -100,6 +100,29 @@ describe('HomeConsole', () => {
     }
   });
 
+  it('makes a search result that is fading out inert, so it cannot be clicked or focused', async () => {
+    const { w } = await render('en');
+    // Real TransitionGroup with frames frozen: the leaving link stays in the DOM for the assertion.
+    w.unmount();
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }] });
+    const live = mount(HomeConsole, {
+      global: { plugins: [router, createI18n({ legacy: false, locale: 'en', messages: { pt, en } } as never)], stubs: { 'transition-group': false } },
+      attachTo: document.body,
+    });
+    await live.find('input').setValue('json');
+    await vi.waitFor(() => expect(live.find('#home-search-results').text()).toContain('JSON prettify'));
+    await live.find('input').setValue('pdf');
+    await vi.waitFor(() => expect(live.find('#home-search-results').text()).toContain('PDF merge'));
+
+    const links = live.findAll('.result-link');
+    const leaving = links.filter(link => link.text().includes('JSON prettify'));
+    expect(leaving).toHaveLength(1);
+    expect(leaving[0].element.hasAttribute('inert')).toBe(true);
+    expect(links.find(link => link.text().includes('PDF merge'))?.element.hasAttribute('inert')).toBe(false);
+    live.unmount();
+  });
+
   it('groups recents by category', async () => {
     recent.value = [tools[0], tools[1]];
     const { w } = await render();

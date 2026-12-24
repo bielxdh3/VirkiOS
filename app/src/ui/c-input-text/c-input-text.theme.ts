@@ -2,19 +2,19 @@ import { defineThemes } from '../theme/theme.models';
 
 export const { useTheme } = defineThemes({
   dark: {
-    backgroundColor: '#333333',
-    borderColor: '#333333',
+    backgroundColor: 'var(--vk-surface)',
+    borderColor: 'var(--vk-control-border)',
 
     focus: {
-      backgroundColor: '#1ea54c1a',
+      backgroundColor: 'var(--vk-surface-active)',
     },
   },
   light: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e0e0e69e',
+    backgroundColor: 'var(--vk-surface)',
+    borderColor: 'var(--vk-control-border)',
 
     focus: {
-      backgroundColor: '#ffffff',
+      backgroundColor: 'var(--vk-surface-active)',
     },
   },
 });

@@ -188,7 +188,7 @@ function removeFrame(frame: Frame) {
     <div v-if="frames.length" mt-4>
       <div mb-2 flex items-center justify-between>
         <span>{{ t('tools.video-frame-extractor.texts.tag-frames', { count: frames.length }) }}</span>
-        <div flex gap-2>
+        <div flex flex-wrap gap-2>
           <c-button @click="downloadZip">{{ t('tools.video-frame-extractor.texts.tag-download-zip') }}</c-button>
           <c-button @click="revokeFrames">{{ t('tools.video-frame-extractor.texts.tag-clear') }}</c-button>
         </div>
@@ -197,7 +197,7 @@ function removeFrame(frame: Frame) {
         <c-card v-for="frame in frames" :key="frame.url">
           <img :src="frame.url" :alt="frame.name" w-full rounded />
           <div mt-1 text-center text-sm>{{ formatTimestamp(frame.time) }}</div>
-          <div mt-2 flex justify-center gap-2>
+          <div mt-2 flex flex-wrap justify-center gap-2>
             <c-button size="small" @click="downloadBlob(frame.blob, frame.name)">
               {{ t('tools.video-frame-extractor.texts.tag-download') }}
             </c-button>

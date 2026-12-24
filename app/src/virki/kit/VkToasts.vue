@@ -36,6 +36,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
       class="vk-toast"
       :class="{ 'vk-toast-leaving': item.leaving, 'vk-toast-note': item.kind === 'notice' }"
       data-vk-entrance
+      :inert="item.leaving || undefined"
       @mouseenter="setPaused(item.id, true)"
       @mouseleave="setPaused(item.id, false)"
       @focusin="setPaused(item.id, true, 'focus')"
@@ -95,11 +96,11 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
   border: 1px solid var(--vk-surface-2);
   border-radius: 12px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
-  animation: vk-toast-in 0.38s var(--vk-ease);
+  animation: vk-toast-in var(--vk-motion-enter) var(--vk-motion-ease-out);
 }
 
 .vk-toast-leaving {
-  animation: vk-toast-out 0.28s ease-in forwards;
+  animation: vk-toast-out var(--vk-motion-leave) var(--vk-motion-ease-in) forwards;
   pointer-events: none;
 }
 
@@ -120,7 +121,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
 .vk-toast-icon {
   flex-shrink: 0;
   font-size: 18px;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
 }
 
 .vk-toast-icon.vk-tone-warn {
@@ -135,7 +136,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey));
   padding: 0 10px;
   font: inherit;
   font-weight: 600;
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   cursor: pointer;
   background: transparent;
   border: 1px solid var(--vk-surface-2);

@@ -36,7 +36,7 @@ function pause() {
         {{ formatMs(counter) }}
       </div>
     </c-card>
-    <div mt-5 flex justify-center gap-3>
+    <div mt-5 flex flex-wrap justify-center gap-3>
       <c-button v-if="!isRunning" type="primary" @click="resume">
         {{ t('tools.chronometer.button.start') }}
       </c-button>

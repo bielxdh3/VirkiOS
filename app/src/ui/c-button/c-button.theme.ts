@@ -27,19 +27,23 @@ function createState({
 
 function createTheme({ style }: { style: 'light' | 'dark' }) {
   const theme = appThemes[style];
+  const brand = style === 'dark' ? '#4FA8FF' : '#1F7ADB';
+  const brandHover = style === 'dark' ? '#6EB6FF' : '#3D8FE8';
+  const brandPressed = style === 'dark' ? '#2F8BE6' : '#1865B8';
+  const onBrand = style === 'dark' ? '#0E0F14' : '#000000';
 
   return {
     size: {
       small: {
-        width: '28px',
+        height: '32px',
         fontSize: '12px',
       },
       medium: {
-        width: '34px',
+        height: '44px',
         fontSize: '14px',
       },
       large: {
-        width: '40px',
+        height: '48px',
         fontSize: '16px',
       },
     },
@@ -52,10 +56,11 @@ function createTheme({ style }: { style: 'light' | 'dark' }) {
         pressedBackground: theme.default.colorPressed,
       }),
       primary: createState({
-        textColor: theme.primary.color,
-        backgroundColor: theme.primary.colorFaded,
-        hoverBackground: lighten(theme.primary.colorFaded, 30),
-        pressedBackground: darken(theme.primary.colorFaded, 30),
+        textColor: onBrand,
+        backgroundColor: brand,
+        hoverBackground: brandHover,
+        pressedBackground: brandPressed,
+        pressedTextColor: style === 'light' ? '#FFFFFF' : undefined,
       }),
       warning: createState({
         textColor: theme.warning.color,
@@ -78,10 +83,11 @@ function createTheme({ style }: { style: 'light' | 'dark' }) {
         pressedBackground: theme.default.colorPressed,
       }),
       primary: createState({
-        textColor: theme.primary.color,
+        // Brand blue is too light for a label on light surfaces, above all under the blue overlays.
+        textColor: style === 'dark' ? brand : '#135696',
         backgroundColor: 'transparent',
-        hoverBackground: theme.primary.colorFaded,
-        pressedBackground: darken(theme.primary.colorFaded, 30),
+        hoverBackground: style === 'dark' ? 'rgba(79, 168, 255, 0.16)' : 'rgba(31, 122, 219, 0.14)',
+        pressedBackground: style === 'dark' ? 'rgba(79, 168, 255, 0.24)' : 'rgba(31, 122, 219, 0.22)',
       }),
       warning: createState({
         textColor: darken(theme.warning.color, 20),
@@ -99,7 +105,7 @@ function createTheme({ style }: { style: 'light' | 'dark' }) {
   };
 }
 
-export const { useTheme } = defineThemes({
+export const { themes, useTheme } = defineThemes({
   dark: createTheme({ style: 'dark' }),
   light: createTheme({ style: 'light' }),
 });

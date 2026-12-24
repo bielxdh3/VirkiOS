@@ -25,7 +25,7 @@ const { copy } = useCopy({
         class="token-display"
       />
 
-      <div mt-5 flex justify-center gap-3>
+      <div mt-5 flex flex-wrap justify-center gap-3>
         <c-button @click="copy()">
           {{ t('tools.django-secret-generator.texts.tag-copy') }}
         </c-button>

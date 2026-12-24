@@ -9,6 +9,7 @@ import { CATEGORIES, classifyTool, groupByTaxonomy, slugify } from './taxonomy';
 import { useTaxonomyLabels } from './taxonomy-labels';
 import { useStyleStore } from '@/stores/style.store';
 import { useToolStore } from '@/tools/tools.store';
+import { makeInert } from './inert';
 
 const { t } = useI18n();
 const { categoryLabel, subLabel } = useTaxonomyLabels();
@@ -70,23 +71,26 @@ const isHome = computed(() => route.path === '/');
           <span class="count">{{ category.count }}</span>
         </RouterLink>
 
-        <div
-          v-if="activeCategory === category.id"
-          class="subitems"
-          :style="{ '--cat': category.color }"
-        >
-          <RouterLink
-            v-for="sub in category.subcategories"
-            :key="sub.slug"
-            :to="`/c/${category.id}/${sub.slug}`"
-            class="subitem"
-            :class="{ active: activeSub === sub.slug }"
-            :aria-current="activeSub === sub.slug ? 'page' : undefined"
+        <Transition name="vk-fade" @before-leave="makeInert">
+          <div
+            v-if="activeCategory === category.id"
+            :key="category.id"
+            class="subitems"
+            :style="{ '--cat': category.color }"
           >
-            <span class="label">{{ subLabel(sub.name) }}</span>
-            <span class="count">{{ sub.count }}</span>
-          </RouterLink>
-        </div>
+            <RouterLink
+              v-for="sub in category.subcategories"
+              :key="sub.slug"
+              :to="`/c/${category.id}/${sub.slug}`"
+              class="subitem"
+              :class="{ active: activeSub === sub.slug }"
+              :aria-current="activeSub === sub.slug ? 'page' : undefined"
+            >
+              <span class="label">{{ subLabel(sub.name) }}</span>
+              <span class="count">{{ sub.count }}</span>
+            </RouterLink>
+          </div>
+        </Transition>
       </template>
     </div>
 
@@ -147,6 +151,8 @@ const isHome = computed(() => route.path === '/');
 
 .item {
   padding: 5px 8px;
+  min-height: 44px;
+  transition: background-color var(--vk-motion-fast) var(--vk-motion-ease-out);
 }
 
 .item:hover {
@@ -195,6 +201,7 @@ const isHome = computed(() => route.path === '/');
 
 .subitem {
   padding: 4px 8px;
+  min-height: 40px;
   font-size: 13px;
   color: var(--vk-text-2);
 }
@@ -250,7 +257,7 @@ const isHome = computed(() => route.path === '/');
 }
 
 .shield {
-  color: var(--vk-brand);
+  color: var(--vk-brand-text);
   flex: none;
 }
 </style>

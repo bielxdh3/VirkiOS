@@ -153,13 +153,13 @@ const siderContentWidthPx = computed(() => (isNarrowLayout.value ? '100%' : `${s
     opacity: 0;
     visibility: hidden;
     transition:
-      opacity 0.2s ease,
-      visibility 0s 0.2s;
+      opacity var(--vk-motion-standard) var(--vk-motion-ease-out),
+      visibility 0s var(--vk-motion-standard);
 
     &.drawer-open {
       opacity: 1;
       visibility: visible;
-      transition: opacity 0.2s ease;
+      transition: opacity var(--vk-motion-standard) var(--vk-motion-ease-out);
     }
 
     // Full-width menu content instead of the pinned desktop width

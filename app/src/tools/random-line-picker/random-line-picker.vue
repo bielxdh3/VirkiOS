@@ -78,7 +78,7 @@ watch(
         word-wrap
       />
 
-      <div mt-5 flex justify-center gap-3>
+      <div mt-5 flex flex-wrap justify-center gap-3>
         <c-button @click="copy()">
           {{ t('tools.random-line-picker.texts.tag-copy') }}
         </c-button>

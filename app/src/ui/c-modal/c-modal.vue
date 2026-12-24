@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTheme } from './c-modal.theme';
+import { makeInert } from '@/virki/inert';
 
 defineOptions({
   inheritAttrs: false,
@@ -46,7 +47,7 @@ onClickOutside(modal, () => {
 </script>
 
 <template>
-  <transition>
+  <transition @before-leave="makeInert">
     <div
       v-if="isOpen"
       class="c-modal--overlay"

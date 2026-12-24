@@ -29,7 +29,7 @@ const darkPalette: Palette = {
 };
 
 const lightPalette: Palette = {
-  brand: '#1F7ADB',
+  brand: '#1865B8',
   surface: '#F8FAFC',
   menu: '#FFFFFF',
   border: '#E2E8F0',
@@ -41,9 +41,8 @@ const lightPalette: Palette = {
   shadow: '0 12px 30px rgba(15, 23, 42, 0.14)',
 };
 
-// The --vk-ease token (soft overshoot). naive-ui enters with EaseOut and leaves with EaseIn/InOut, so only the
-// enter gets the overshoot; exits and collapses keep a plain ease.
-const EASE = 'cubic-bezier(0.22, 1.15, 0.36, 1)';
+// Keep Naive UI entrances aligned with the shared motion token. Exits keep the library's plain EaseIn curve.
+const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 function controlOverrides(p: Palette): GlobalThemeOverrides {
   return {
@@ -164,10 +163,10 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
     ...lightControls.common,
     // Keep <body> the same color as the Layout background: Safari 26+ ignores
     // theme-color and derives its browser chrome tint from the body background.
-    primaryColor: '#1F7ADB',
-    primaryColorHover: '#3D8FE8',
-    primaryColorPressed: '#1865B8',
-    primaryColorSuppl: '#3D8FE8',
+    primaryColor: '#1865B8',
+    primaryColorHover: '#135696',
+    primaryColorPressed: '#0F477D',
+    primaryColorSuppl: '#1865B8',
     bodyColor: '#f1f5f9',
     fontFamily: 'var(--vk-font), system-ui, sans-serif',
     fontFamilyMono: "'JetBrains Mono', monospace",
@@ -175,6 +174,11 @@ export const lightThemeOverrides: GlobalThemeOverrides = {
 
   Menu: {
     itemHeight: '32px',
+  },
+
+  Card: {
+    color: '#F8FAFC',
+    borderColor: '#E2E8F0',
   },
 
   Layout: { color: '#f1f5f9' },
@@ -222,7 +226,7 @@ export const darkThemeOverrides: GlobalThemeOverrides = {
 
   Card: {
     color: '#16181F',
-    borderColor: '#282828',
+    borderColor: '#23262E',
   },
 
   Table: {

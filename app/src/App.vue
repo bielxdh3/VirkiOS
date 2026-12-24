@@ -58,7 +58,10 @@ syncRef(locale, useStorage('locale', locale));
                tearing down down the sider and remounted its ~460 menu items. -->
           <BaseLayout>
             <component :is="layout">
-              <RouterView />
+              <RouterView v-slot="{ Component, route: viewRoute }">
+                <!-- Keyed, with no transition wrapper: the new page mounts with the route; its entrance is CSS only (tokens.css). -->
+                <component :is="Component" :key="viewRoute.path" />
+              </RouterView>
             </component>
           </BaseLayout>
         </div>

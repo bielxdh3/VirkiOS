@@ -96,7 +96,7 @@ const convertedCertificates = computed(() => {
       <n-form-item v-if="cert.pem" :label="t('tools.ssl-cert-converter.texts.label-certificate-pem')">
         <textarea-copyable :value="cert.pem" />
       </n-form-item>
-      <div flex justify-center gap-1>
+      <div flex flex-wrap justify-center gap-1>
         <c-button v-if="cert.der" @click="downloadFile(cert.der, `${cert.alias}.der`)">
           {{ t('tools.ssl-cert-converter.texts.tag-download-der') }}
         </c-button>

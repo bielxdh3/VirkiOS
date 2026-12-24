@@ -46,7 +46,7 @@ const { copy } = useCopy({ source: ulids, text: t('tools.ulid-generator.texts.te
       <pre m-0 m-x-auto>{{ ulids }}</pre>
     </c-card>
 
-    <div flex justify-center gap-2>
+    <div flex flex-wrap justify-center gap-2>
       <c-button data-test-id="refresh" @click="refreshUlids()">
         {{ t('tools.ulid-generator.texts.tag-refresh') }}
       </c-button>
