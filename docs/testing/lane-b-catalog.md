@@ -187,7 +187,7 @@ This list is generated from the four live sub-app menu JSON files at the startin
 
 - For every active route, exercise every visible option value and every output-format choice with the same known fixture, then parse the produced file or assert the literal text/number result.
 - For every route, submit malformed or missing input and assert a user-facing error with a specific reason.
-- For OmniTools and BentoPDF legacy aliases, assert the exact redirect target; the native A/C lane owns the operation output for redirected aliases.
+- For the four BentoPDF aliases, follow the redirect, exercise the native UI, and assert its output. OmniTools legacy redirects remain untested until their user-facing operations are driven and checked; route-only checks count zero functional tools.
 - No route is exempted through a known-failure list. A route without a usable fixture or verifiable output remains failing and is reported as blocked.
 
 ## Native PDF aliases

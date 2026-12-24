@@ -1,0 +1,770 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import JSZip from 'jszip';
+import { chromium } from '@playwright/test';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import * as XLSX from 'xlsx';
+
+const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
+const downloadTimeout = 180_000;
+const pdfSentinel = 'BENTO_SENTINEL_27C4';
+const dataSentinel = 'DATA_SENTINEL_27C4';
+
+function file(name, mimeType, buffer) {
+  return { name, mimeType, buffer };
+}
+
+async function canvasImage(context, mimeType) {
+  const page = await context.newPage();
+  try {
+    const dataUrl = await page.evaluate(async (type) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 8;
+      canvas.height = 8;
+      const drawing = canvas.getContext('2d');
+      if (!drawing) throw new Error('Canvas 2D is unavailable');
+      drawing.fillStyle = '#e42615';
+      drawing.fillRect(0, 0, 4, 4);
+      drawing.fillStyle = '#1584e4';
+      drawing.fillRect(4, 0, 4, 4);
+      drawing.fillStyle = '#2ba04a';
+      drawing.fillRect(0, 4, 4, 4);
+      drawing.fillStyle = '#f0c820';
+      drawing.fillRect(4, 4, 4, 4);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
+      if (!blob) throw new Error(`Chromium cannot encode ${type}`);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      return `data:${blob.type};base64,${btoa(String.fromCharCode(...bytes))}`;
+    }, mimeType);
+    return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+  } finally {
+    await page.close();
+  }
+}
+
+function bmpFixture() {
+  const width = 8;
+  const height = 8;
+  const rowBytes = Math.ceil((width * 3) / 4) * 4;
+  const pixelBytes = rowBytes * height;
+  const result = Buffer.alloc(54 + pixelBytes);
+  result.write('BM', 0, 'ascii');
+  result.writeUInt32LE(result.length, 2);
+  result.writeUInt32LE(54, 10);
+  result.writeUInt32LE(40, 14);
+  result.writeInt32LE(width, 18);
+  result.writeInt32LE(height, 22);
+  result.writeUInt16LE(1, 26);
+  result.writeUInt16LE(24, 28);
+  result.writeUInt32LE(pixelBytes, 34);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const offset = 54 + y * rowBytes + x * 3;
+      result[offset] = x < width / 2 ? 0x22 : 0xe4;
+      result[offset + 1] = y < height / 2 ? 0x22 : 0xa0;
+      result[offset + 2] = x < width / 2 ? 0xe4 : 0x22;
+    }
+  }
+  return result;
+}
+
+function tiffFixture() {
+  const entries = 10;
+  const bitsOffset = 8 + 2 + entries * 12 + 4;
+  const pixelOffset = bitsOffset + 6;
+  const result = Buffer.alloc(pixelOffset + 3);
+  result.write('II', 0, 'ascii');
+  result.writeUInt16LE(42, 2);
+  result.writeUInt32LE(8, 4);
+  result.writeUInt16LE(entries, 8);
+  let position = 10;
+
+  const tag = (id, type, count, value) => {
+    result.writeUInt16LE(id, position);
+    result.writeUInt16LE(type, position + 2);
+    result.writeUInt32LE(count, position + 4);
+    if (type === 3 && count === 1) {
+      result.writeUInt16LE(value, position + 8);
+    } else {
+      result.writeUInt32LE(value, position + 8);
+    }
+    position += 12;
+  };
+
+  tag(256, 4, 1, 1); // ImageWidth
+  tag(257, 4, 1, 1); // ImageLength
+  tag(258, 3, 3, bitsOffset); // BitsPerSample
+  tag(259, 3, 1, 1); // Compression: none
+  tag(262, 3, 1, 2); // PhotometricInterpretation: RGB
+  tag(273, 4, 1, pixelOffset); // StripOffsets
+  tag(277, 3, 1, 3); // SamplesPerPixel
+  tag(278, 4, 1, 1); // RowsPerStrip
+  tag(279, 4, 1, 3); // StripByteCounts
+  tag(284, 3, 1, 1); // PlanarConfiguration
+  result.writeUInt32LE(0, position);
+  result.writeUInt16LE(8, bitsOffset);
+  result.writeUInt16LE(8, bitsOffset + 2);
+  result.writeUInt16LE(8, bitsOffset + 4);
+  result[pixelOffset] = 0xe4;
+  result[pixelOffset + 1] = 0x28;
+  result[pixelOffset + 2] = 0x15;
+  return result;
+}
+
+async function makeZip(files) {
+  const zip = new JSZip();
+  for (const [name, value, options] of files) zip.file(name, value, options);
+  return Buffer.from(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
+}
+
+async function makeOdf(mimeType, body) {
+  const office = 'urn:oasis:names:tc:opendocument:xmlns:office:1.0';
+  const text = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+  const table = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
+  const draw = 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0';
+  const svg = 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0';
+  const content = `<?xml version="1.0" encoding="UTF-8"?>\n<office:document-content xmlns:office="${office}" xmlns:text="${text}" xmlns:table="${table}" xmlns:draw="${draw}" xmlns:svg="${svg}" office:version="1.3"><office:automatic-styles/><office:body>${body}</office:body></office:document-content>`;
+  const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mimeType}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="${office}" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" office:version="1.3"><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>`;
+  return makeZip([
+    ['mimetype', mimeType, { compression: 'STORE' }],
+    ['content.xml', content],
+    ['styles.xml', styles],
+    ['META-INF/manifest.xml', manifest],
+  ]);
+}
+
+async function docxFixture() {
+  const zip = new JSZip();
+  zip.file(
+    '[Content_Types].xml',
+    '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+  );
+  zip.file(
+    '_rels/.rels',
+    '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+  );
+  zip.file(
+    'word/document.xml',
+    `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${dataSentinel}</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`,
+  );
+  return Buffer.from(await zip.generateAsync({ type: 'nodebuffer' }));
+}
+
+async function xlsxFixture() {
+  const workbook = XLSX.utils.book_new();
+  const worksheet = XLSX.utils.aoa_to_sheet([[dataSentinel, '42']]);
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Fixture');
+  return XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
+}
+
+async function epubFixture() {
+  const mimetype = 'application/epub+zip';
+  const container = '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+  const packageDocument = `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" version="3.0" unique-identifier="book-id"><metadata><dc:identifier id="book-id">urn:uuid:27c4</dc:identifier><dc:title>Virki fixture</dc:title><dc:language>en</dc:language></metadata><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>`;
+  const chapter = `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Virki fixture</title></head><body><p>${dataSentinel}</p></body></html>`;
+  return makeZip([
+    ['mimetype', mimetype, { compression: 'STORE' }],
+    ['META-INF/container.xml', container],
+    ['OEBPS/content.opf', packageDocument],
+    ['OEBPS/chapter.xhtml', chapter],
+  ]);
+}
+
+async function cbzFixture(png) {
+  return makeZip([['0001.png', png]]);
+}
+
+async function textPdf(png, { pages = 1, withImage = false } = {}) {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const image = withImage ? await document.embedPng(png) : null;
+  for (let index = 0; index < pages; index++) {
+    const page = document.addPage([240, 120]);
+    page.drawText(index === 0 ? pdfSentinel : 'PAGE_TWO_SENTINEL_27C4', {
+      x: 12,
+      y: 96,
+      size: 10,
+      font,
+      color: rgb(0, 0, 0),
+    });
+    if (image) page.drawImage(image, { x: 180, y: 18, width: 28, height: 28 });
+  }
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
+async function tablePdf() {
+  const document = await PDFDocument.create();
+  const page = document.addPage([300, 200]);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const x = [30, 170, 270];
+  const y = [90, 125, 160];
+  for (const lineY of y) {
+    page.drawLine({ start: { x: x[0], y: lineY }, end: { x: x[2], y: lineY }, thickness: 1, color: rgb(0, 0, 0) });
+  }
+  for (const lineX of x) {
+    page.drawLine({ start: { x: lineX, y: y[0] }, end: { x: lineX, y: y[2] }, thickness: 1, color: rgb(0, 0, 0) });
+  }
+  page.drawText('Name', { x: 36, y: 138, size: 11, font, color: rgb(0, 0, 0) });
+  page.drawText('Quantity', { x: 176, y: 138, size: 11, font, color: rgb(0, 0, 0) });
+  page.drawText('Widget', { x: 36, y: 103, size: 11, font, color: rgb(0, 0, 0) });
+  page.drawText('7', { x: 176, y: 103, size: 11, font, color: rgb(0, 0, 0) });
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
+async function createFixtures(context) {
+  const images = {
+    jpg: await canvasImage(context, 'image/jpeg'),
+    png: await canvasImage(context, 'image/png'),
+    webp: await canvasImage(context, 'image/webp'),
+    bmp: bmpFixture(),
+    tiff: tiffFixture(),
+    gif: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+    svg: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#e42615"/><text x="1" y="7">V</text></svg>'),
+    pnm: Buffer.from('P3\n2 2\n255\n228 38 21 21 132 228\n43 160 74 240 200 32\n'),
+    pgm: Buffer.from('P2\n2 2\n255\n0 255\n100 180\n'),
+    pbm: Buffer.from('P1\n2 2\n0 1\n1 0\n'),
+    ppm: Buffer.from('P3\n2 2\n255\n255 0 0 0 255 0\n0 0 255 255 255 0\n'),
+    pam: Buffer.from('P7\nWIDTH 2\nHEIGHT 2\nDEPTH 3\nMAXVAL 255\nTUPLTYPE RGB\nENDHDR\n\xff\x00\x00\x00\xff\x00\x00\x00\xff\xff\xff\x00', 'binary'),
+  };
+  const odtBody = `<office:text><text:p>${dataSentinel}</text:p></office:text>`;
+  const odsBody = `<office:spreadsheet><table:table table:name="Fixture"><table:table-row><table:table-cell office:value-type="string"><text:p>${dataSentinel}</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>42</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet>`;
+  const odpBody = `<office:presentation><draw:page draw:name="Slide1" draw:style-name="dp1"><draw:frame draw:name="Fixture" svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="2cm"><draw:text-box><text:p>${dataSentinel}</text:p></draw:text-box></draw:frame></draw:page></office:presentation>`;
+  const fb2 = `<?xml version="1.0" encoding="UTF-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><book-title>Fixture</book-title><lang>en</lang></title-info></description><body><section><p>${dataSentinel}</p></section></body></FictionBook>`;
+  const eml = `From: fixture@example.test\r\nTo: reader@example.test\r\nSubject: BentoPDF conversion fixture\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${dataSentinel}\r\n`;
+  const csv = `Name,Quantity\n${dataSentinel},7\n`;
+  const json = JSON.stringify({ marker: dataSentinel, quantity: 7 }, null, 2);
+  const rtf = `{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}\\f0\\fs24 ${dataSentinel}\\par}`;
+  const xml = `<?xml version="1.0"?><fixture><marker>${dataSentinel}</marker><quantity>7</quantity></fixture>`;
+  return {
+    images,
+    sourcePdf: await textPdf(images.png),
+    illustratedPdf: await textPdf(images.png, { withImage: true }),
+    twoPagePdf: await textPdf(images.png, { pages: 2 }),
+    tablePdf: await tablePdf(),
+    txt: file('fixture.txt', 'text/plain', Buffer.from(`${dataSentinel}\n`)),
+    json: file('fixture.json', 'application/json', Buffer.from(json)),
+    csv: file('fixture.csv', 'text/csv', Buffer.from(csv)),
+    rtf: file('fixture.rtf', 'application/rtf', Buffer.from(rtf)),
+    xml: file('fixture.xml', 'application/xml', Buffer.from(xml)),
+    eml: file('fixture.eml', 'message/rfc822', Buffer.from(eml)),
+    fb2: file('fixture.fb2', 'application/xml', Buffer.from(fb2)),
+    epub: file('fixture.epub', 'application/epub+zip', await epubFixture()),
+    cbz: file('fixture.cbz', 'application/vnd.comicbook+zip', await cbzFixture(images.png)),
+    odt: file('fixture.odt', 'application/vnd.oasis.opendocument.text', await makeOdf('application/vnd.oasis.opendocument.text', odtBody)),
+    ods: file('fixture.ods', 'application/vnd.oasis.opendocument.spreadsheet', await makeOdf('application/vnd.oasis.opendocument.spreadsheet', odsBody)),
+    odp: file('fixture.odp', 'application/vnd.oasis.opendocument.presentation', await makeOdf('application/vnd.oasis.opendocument.presentation', odpBody)),
+    docx: file('fixture.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', await docxFixture()),
+    xlsx: file('fixture.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await xlsxFixture()),
+  };
+}
+
+async function withToolPage(context, route, work) {
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  try {
+    await page.addInitScript(() => {
+      try { window.localStorage.setItem('locale', 'en'); } catch { /* The page still defaults to English. */ }
+    });
+    const response = await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+    assert.equal(response?.status(), 200, `${route} should load successfully`);
+    assert.equal(new URL(page.url()).pathname, route, `${route} should not redirect away from BentoPDF`);
+    await page.locator('#tool-uploader h1').waitFor({ state: 'visible', timeout: 30_000 });
+    await work(page);
+    assert.deepEqual(pageErrors, [], `${route} should complete without uncaught browser errors`);
+  } finally {
+    await page.close();
+  }
+}
+
+async function upload(page, selector, fixtures) {
+  const files = Array.isArray(fixtures) ? fixtures : [fixtures];
+  await page.locator(selector).setInputFiles(files);
+}
+
+async function setRange(page, selector, value) {
+  await page.locator(selector).evaluate((input, nextValue) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(input, String(nextValue));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+}
+
+async function downloadFrom(page, buttonSelector) {
+  const pendingDownload = page.waitForEvent('download', { timeout: downloadTimeout });
+  await page.locator(buttonSelector).click();
+  const download = await pendingDownload;
+  assert.equal(await download.failure(), null, 'the browser download should complete');
+  const downloadPath = await download.path();
+  assert.ok(downloadPath, 'Playwright should expose the actual downloaded file');
+  const bytes = await readFile(downloadPath);
+  assert.ok(bytes.length > 0, 'the downloaded file should not be empty');
+  return { filename: download.suggestedFilename(), bytes };
+}
+
+async function inspectPdf(bytes) {
+  const document = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
+  try {
+    const pages = [];
+    for (let index = 1; index <= document.numPages; index++) {
+      const page = await document.getPage(index);
+      const viewport = page.getViewport({ scale: 1 });
+      const textContent = await page.getTextContent();
+      const text = textContent.items.map((item) => ('str' in item ? item.str : '')).join(' ').replace(/\s+/gu, ' ').trim();
+      const operators = await page.getOperatorList();
+      pages.push({
+        text,
+        width: viewport.width,
+        height: viewport.height,
+        operators: operators.fnArray,
+        hasImage: operators.fnArray.some((operator) => operator === pdfjs.OPS.paintImageXObject || operator === pdfjs.OPS.paintInlineImageXObject),
+      });
+    }
+    const metadataResult = await document.getMetadata();
+    const xmp = metadataResult.metadata?.getAll?.() ?? {};
+    return { pageCount: document.numPages, pages, xmp };
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function assertPdfText(bytes, expected, expectedPages = 1) {
+  const parsed = await inspectPdf(bytes);
+  assert.equal(parsed.pageCount, expectedPages, 'the converted PDF should have the expected page count');
+  assert.ok(parsed.pages.some((page) => page.text.includes(expected)), `PDF text should contain the exact fixture marker ${expected}`);
+  return parsed;
+}
+
+async function assertPdfImage(bytes, expectedPages = 1) {
+  const parsed = await inspectPdf(bytes);
+  assert.equal(parsed.pageCount, expectedPages, 'the converted PDF should have the expected page count');
+  assert.ok(parsed.pages.every((page) => page.operators.length > 0), 'each PDF page should contain rendered page content');
+  if (expectedPages === 1) assert.ok(parsed.pages[0].hasImage, 'the downloaded PDF should contain the uploaded image object');
+  return parsed;
+}
+
+function jpegDimensions(bytes) {
+  assert.equal(bytes[0], 0xff, 'JPEG should start with the SOI marker');
+  assert.equal(bytes[1], 0xd8, 'JPEG should start with the SOI marker');
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) { offset++; continue; }
+    const marker = bytes[offset + 1];
+    offset += 2;
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const length = bytes.readUInt16BE(offset);
+    if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+      return { width: bytes.readUInt16BE(offset + 5), height: bytes.readUInt16BE(offset + 3) };
+    }
+    offset += length;
+  }
+  assert.fail('JPEG should contain a supported frame header');
+}
+
+function pngDimensions(bytes) {
+  assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', 'PNG should have its exact signature');
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+function webpDimensions(bytes) {
+  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', 'WebP should use a RIFF container');
+  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', 'RIFF output should identify as WebP');
+  const chunk = bytes.toString('ascii', 12, 16);
+  if (chunk === 'VP8 ') return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+  if (chunk === 'VP8L') {
+    const width = 1 + bytes[21] + ((bytes[22] & 0x3f) << 8);
+    const height = 1 + ((bytes[22] >> 6) & 0x03) + (bytes[23] << 2) + ((bytes[24] & 0x0f) << 10);
+    return { width, height };
+  }
+  if (chunk === 'VP8X') return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) };
+  assert.fail(`Unsupported WebP chunk ${chunk}`);
+}
+
+function bmpDimensions(bytes) {
+  assert.equal(bytes.toString('ascii', 0, 2), 'BM', 'BMP should have its file signature');
+  return { width: bytes.readInt32LE(18), height: Math.abs(bytes.readInt32LE(22)) };
+}
+
+function tiffPages(bytes) {
+  const byteOrder = bytes.toString('ascii', 0, 2);
+  assert.ok(byteOrder === 'II' || byteOrder === 'MM', 'TIFF should have a valid byte order');
+  const u16 = (offset) => byteOrder === 'II' ? bytes.readUInt16LE(offset) : bytes.readUInt16BE(offset);
+  const u32 = (offset) => byteOrder === 'II' ? bytes.readUInt32LE(offset) : bytes.readUInt32BE(offset);
+  assert.equal(u16(2), 42, 'TIFF should contain the classic magic number');
+  let offset = u32(4);
+  const pages = [];
+  while (offset !== 0) {
+    assert.ok(pages.length < 32, 'TIFF IFD links should not loop');
+    const count = u16(offset);
+    const tags = new Map();
+    for (let index = 0; index < count; index++) {
+      const entry = offset + 2 + index * 12;
+      const id = u16(entry);
+      const type = u16(entry + 2);
+      const valueCount = u32(entry + 4);
+      const valueOffset = entry + 8;
+      const inline = type === 3 && valueCount === 1 ? u16(valueOffset) : u32(valueOffset);
+      if (valueCount === 1) tags.set(id, inline);
+      else if (id === 258 && type === 3) {
+        const arrayOffset = u32(valueOffset);
+        tags.set(id, Array.from({ length: valueCount }, (_, part) => u16(arrayOffset + part * 2)));
+      }
+    }
+    const nextOffset = offset + 2 + count * 12;
+    pages.push({
+      width: tags.get(256),
+      height: tags.get(257),
+      bitsPerSample: tags.get(258),
+      compression: tags.get(259),
+      samplesPerPixel: tags.get(277),
+    });
+    offset = u32(nextOffset);
+  }
+  assert.ok(pages.length > 0, 'TIFF should contain at least one image directory');
+  return pages;
+}
+
+function assertDimensions(actual, width, height, format) {
+  assert.deepEqual(actual, { width, height }, `${format} should preserve the selected output dimensions`);
+}
+
+async function zipFiles(bytes) {
+  const archive = await JSZip.loadAsync(bytes);
+  return Object.entries(archive.files).filter(([, entry]) => !entry.dir);
+}
+
+async function assertImageArchive(bytes, format, width, height) {
+  const entries = await zipFiles(bytes);
+  const extension = format === 'jpeg' ? 'jpg' : format;
+  assert.deepEqual(entries.map(([name]) => name).sort(), [`1.${extension}`, 'ComicInfo.xml', 'metadata.opf'].sort());
+  const image = await entries.find(([name]) => name === `1.${extension}`)[1].async('nodebuffer');
+  if (format === 'jpeg') assertDimensions(jpegDimensions(image), width, height, 'CBZ JPEG');
+  if (format === 'png') assertDimensions(pngDimensions(image), width, height, 'CBZ PNG');
+  if (format === 'webp') assertDimensions(webpDimensions(image), width, height, 'CBZ WebP');
+  const metadata = await entries.find(([name]) => name === 'ComicInfo.xml')[1].async('string');
+  assert.match(metadata, /<PageCount>1<\/PageCount>/, 'CBZ metadata should record the exact page count');
+  return metadata;
+}
+
+async function assertPdfZip(bytes, inputPdfBuffers) {
+  const entries = await zipFiles(bytes);
+  const pdfEntries = entries.filter(([name]) => name.toLowerCase().endsWith('.pdf'));
+  assert.equal(pdfEntries.length, inputPdfBuffers.length, 'ZIP should contain one PDF per uploaded file');
+  const downloadedPdfs = await Promise.all(pdfEntries.map(([, entry]) => entry.async('nodebuffer')));
+  for (const input of inputPdfBuffers) assert.ok(downloadedPdfs.some((downloaded) => downloaded.equals(input)), 'ZIP entry bytes should exactly match an uploaded PDF');
+}
+
+async function expectDownloadedPdf(page, filenameExt = 'pdf') {
+  const download = await downloadFrom(page, '#process-btn');
+  assert.ok(download.filename.toLowerCase().endsWith(`.${filenameExt}`), `download name should end in .${filenameExt}`);
+  return download;
+}
+
+test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_600_000 }, async (suite) => {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true });
+  try {
+    const fixtures = await createFixtures(context);
+
+    await suite.test('catalog image-to-PDF routes embed synthetic images in a real PDF download', async (group) => {
+      const cases = [
+        ['/pdf/jpg-to-pdf', file('fixture.jpg', 'image/jpeg', fixtures.images.jpg), 'high'],
+        ['/pdf/png-to-pdf', file('fixture.png', 'image/png', fixtures.images.png), 'medium'],
+        ['/pdf/webp-to-pdf', file('fixture.webp', 'image/webp', fixtures.images.webp), 'low'],
+        ['/pdf/svg-to-pdf', file('fixture.svg', 'image/svg+xml', fixtures.images.svg), 'high'],
+        ['/pdf/bmp-to-pdf', file('fixture.bmp', 'image/bmp', fixtures.images.bmp), null],
+        ['/pdf/tiff-to-pdf', file('fixture.tiff', 'image/tiff', fixtures.images.tiff), 'low'],
+      ];
+      for (const [route, fixture, quality] of cases) {
+        await group.test(route, { timeout: 300_000 }, async () => {
+          await withToolPage(context, route, async (page) => {
+            await upload(page, '#file-input', fixture);
+            if (quality) await page.locator('#jpg-pdf-quality, #tiff-pdf-quality').first().selectOption(quality);
+            const download = await expectDownloadedPdf(page);
+            await assertPdfImage(download.bytes);
+          });
+        });
+      }
+    });
+
+    await suite.test('Images to PDF accepts each available synthetic raster/vector format', async (group) => {
+      const cases = [
+        ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'], ['bmp', 'image/bmp'],
+        ['gif', 'image/gif'], ['tiff', 'image/tiff'], ['tif', 'image/tiff'], ['pnm', 'image/x-portable-anymap'],
+        ['pgm', 'image/x-portable-graymap'], ['pbm', 'image/x-portable-bitmap'], ['ppm', 'image/x-portable-pixmap'],
+        ['pam', 'image/x-portable-arbitrarymap'], ['svg', 'image/svg+xml'], ['webp', 'image/webp'],
+      ];
+      for (const [extension, mimeType] of cases) {
+        await group.test(`.${extension}`, { timeout: 180_000 }, async () => {
+          const fixture = file(`fixture.${extension}`, mimeType, fixtures.images[extension === 'jpeg' ? 'jpg' : extension === 'tif' ? 'tiff' : extension]);
+          await withToolPage(context, '/pdf/image-to-pdf', async (page) => {
+            await upload(page, '#file-input', fixture);
+            const download = await expectDownloadedPdf(page);
+            await assertPdfImage(download.bytes);
+          });
+        });
+      }
+    });
+
+    await suite.test('Images to PDF applies all three visible quality selections', async (group) => {
+      for (const quality of ['high', 'medium', 'low']) {
+        await group.test(quality, { timeout: 180_000 }, async () => {
+          await withToolPage(context, '/pdf/image-to-pdf', async (page) => {
+            await upload(page, '#file-input', file(`quality-${quality}.jpg`, 'image/jpeg', fixtures.images.jpg));
+            await page.locator('#jpg-pdf-quality').selectOption(quality);
+            const download = await expectDownloadedPdf(page);
+            await assertPdfImage(download.bytes);
+          });
+        });
+      }
+    });
+
+    await suite.test('Text, structured, and supported open-document inputs convert through the UI', async (group) => {
+      const cases = [
+        { route: '/pdf/txt-to-pdf', fixture: fixtures.txt, marker: dataSentinel },
+        { route: '/pdf/json-to-pdf', fixture: fixtures.json, marker: dataSentinel, input: '#jsonFiles', button: '#convertBtn', zip: true },
+        { route: '/pdf/csv-to-pdf', fixture: fixtures.csv, marker: dataSentinel },
+        { route: '/pdf/rtf-to-pdf', fixture: fixtures.rtf, marker: dataSentinel },
+        { route: '/pdf/xml-to-pdf', fixture: fixtures.xml, marker: dataSentinel },
+        { route: '/pdf/email-to-pdf', fixture: fixtures.eml, marker: dataSentinel },
+        { route: '/pdf/epub-to-pdf', fixture: fixtures.epub, marker: dataSentinel },
+        { route: '/pdf/fb2-to-pdf', fixture: fixtures.fb2, marker: dataSentinel },
+        { route: '/pdf/odt-to-pdf', fixture: fixtures.odt, marker: dataSentinel },
+        { route: '/pdf/word-to-pdf', fixture: fixtures.docx, marker: dataSentinel },
+        { route: '/pdf/word-to-pdf', fixture: fixtures.odt, marker: dataSentinel },
+        { route: '/pdf/excel-to-pdf', fixture: fixtures.xlsx, marker: dataSentinel },
+        { route: '/pdf/excel-to-pdf', fixture: fixtures.ods, marker: dataSentinel },
+        { route: '/pdf/ods-to-pdf', fixture: fixtures.ods, marker: dataSentinel },
+        { route: '/pdf/powerpoint-to-pdf', fixture: fixtures.odp, marker: dataSentinel },
+        { route: '/pdf/odp-to-pdf', fixture: fixtures.odp, marker: dataSentinel },
+      ];
+      for (const item of cases) {
+        await group.test(`${item.route} accepts ${item.fixture.name}`, { timeout: 360_000 }, async () => {
+          await withToolPage(context, item.route, async (page) => {
+            await upload(page, item.input || '#file-input', item.fixture);
+            const pendingDownload = page.waitForEvent('download', { timeout: downloadTimeout });
+            await page.locator(item.button || '#process-btn').click();
+            const download = await pendingDownload;
+            assert.equal(await download.failure(), null);
+            const bytes = await readFile(await download.path());
+            if (item.zip) {
+              const entries = await zipFiles(bytes);
+              const pdfs = entries.filter(([name]) => name.toLowerCase().endsWith('.pdf'));
+              assert.equal(pdfs.length, 1, 'JSON to PDF should produce one PDF for the uploaded JSON file');
+              await assertPdfText(await pdfs[0][1].async('nodebuffer'), item.marker);
+            } else {
+              assert.ok(download.suggestedFilename().toLowerCase().endsWith('.pdf'));
+              await assertPdfText(bytes, item.marker);
+            }
+          });
+        });
+      }
+    });
+
+    await suite.test('Text to PDF text-entry mode respects each visible font choice', async (group) => {
+      for (const font of ['helv', 'tiro', 'cour', 'times']) {
+        await group.test(font, { timeout: 180_000 }, async () => {
+          await withToolPage(context, '/pdf/txt-to-pdf', async (page) => {
+            await page.locator('#txt-mode-text-btn').click();
+            await page.locator('#text-input').fill(dataSentinel);
+            await page.locator('#font-family').selectOption(font);
+            await page.locator('#page-size').selectOption('A5');
+            await page.locator('#font-size').fill('18');
+            const download = await expectDownloadedPdf(page);
+            const parsed = await assertPdfText(download.bytes, dataSentinel);
+            assert.ok(Math.abs(parsed.pages[0].width - 419.5) < 1, 'A5 selection should produce the expected page width');
+            assert.ok(Math.abs(parsed.pages[0].height - 595.3) < 1, 'A5 selection should produce the expected page height');
+          });
+        });
+      }
+    });
+
+    await suite.test('CBZ to PDF renders the uploaded comic page into a real PDF', async () => {
+      await withToolPage(context, '/pdf/cbz-to-pdf', async (page) => {
+        await upload(page, '#file-input', fixtures.cbz);
+        const download = await expectDownloadedPdf(page);
+        await assertPdfImage(download.bytes);
+      });
+    });
+
+    await suite.test('PDF to image routes produce exact file signatures and selected dimensions', async (group) => {
+      const cases = [
+        { route: '/pdf/pdf-to-jpg', format: 'jpg', width: 480, height: 240, option: ['#jpg-quality', '0.75'] },
+        { route: '/pdf/pdf-to-png', format: 'png', width: 360, height: 180, option: ['#png-scale', '1.5'] },
+        { route: '/pdf/pdf-to-webp', format: 'webp', width: 480, height: 240, option: ['#webp-quality', '0.7'] },
+        { route: '/pdf/pdf-to-bmp', format: 'bmp', width: 480, height: 240 },
+        { route: '/pdf/pdf-to-tiff', format: 'tiff', width: 240, height: 120 },
+      ];
+      for (const item of cases) {
+        await group.test(item.route, { timeout: 300_000 }, async () => {
+          await withToolPage(context, item.route, async (page) => {
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+            if (item.option) await setRange(page, item.option[0], item.option[1]);
+            if (item.route.endsWith('pdf-to-tiff')) await setRange(page, '#tiff-dpi', 72);
+            const download = await expectDownloadedPdf(page, item.format);
+            const dimensions = item.format === 'jpg' ? jpegDimensions(download.bytes)
+              : item.format === 'png' ? pngDimensions(download.bytes)
+                : item.format === 'webp' ? webpDimensions(download.bytes)
+                  : item.format === 'bmp' ? bmpDimensions(download.bytes)
+                    : tiffPages(download.bytes)[0];
+            assertDimensions({ width: dimensions.width, height: dimensions.height }, item.width, item.height, item.format);
+          });
+        });
+      }
+    });
+
+    await suite.test('PDF to TIFF selects every offered compression and color mode', async (group) => {
+      const cases = [
+        ['lzw', 'rgb', 5, 3],
+        ['deflate', 'greyscale', 8, 1],
+        ['ccittfax4', 'bw', 4, 1],
+        ['jpeg', 'rgb', 7, 3],
+        ['packbits', 'greyscale', 32773, 1],
+        ['none', 'bw', 1, 1],
+      ];
+      for (const [compression, colorMode, compressionTag, samplesPerPixel] of cases) {
+        await group.test(`${compression} / ${colorMode}`, { timeout: 300_000 }, async () => {
+          await withToolPage(context, '/pdf/pdf-to-tiff', async (page) => {
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+            await setRange(page, '#tiff-dpi', 72);
+            await page.locator('#tiff-compression').selectOption(compression);
+            await page.locator('#tiff-color-mode').selectOption(colorMode);
+            const download = await expectDownloadedPdf(page, 'tiff');
+            const pages = tiffPages(download.bytes);
+            assert.equal(pages.length, 1);
+            assert.equal(pages[0].compression, compressionTag, 'TIFF compression tag should match the selected control');
+            assert.equal(pages[0].samplesPerPixel, samplesPerPixel, 'TIFF sample count should match the selected color mode');
+          });
+        });
+      }
+    });
+
+    await suite.test('PDF to TIFF multi-page option preserves both rendered pages', async () => {
+      await withToolPage(context, '/pdf/pdf-to-tiff', async (page) => {
+        await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.twoPagePdf));
+        await setRange(page, '#tiff-dpi', 72);
+        await page.locator('#tiff-multipage').check();
+        const download = await expectDownloadedPdf(page, 'tiff');
+        assert.equal(tiffPages(download.bytes).length, 2, 'multi-page TIFF should have two linked image directories');
+      });
+    });
+
+    await suite.test('PDF to CBZ selects each offered output image format', async (group) => {
+      for (const format of ['jpeg', 'png', 'webp']) {
+        await group.test(format, { timeout: 300_000 }, async () => {
+          await withToolPage(context, '/pdf/pdf-to-cbz', async (page) => {
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+            await page.locator('#cbz-format').selectOption(format);
+            await setRange(page, '#cbz-scale', 1.5);
+            if (format !== 'png') await setRange(page, '#cbz-quality', 70);
+            await page.locator('#cbz-title').fill('Bento fixture');
+            const download = await expectDownloadedPdf(page, 'cbz');
+            assert.match(download.filename, /\.cbz$/i);
+            const metadata = await assertImageArchive(download.bytes, format, 360, 180);
+            assert.match(metadata, /Bento fixture/, 'CBZ should preserve the title entered in the UI');
+          });
+        });
+      }
+    });
+
+    await suite.test('PDF to CSV and Excel preserve a known ruled table exactly', async (group) => {
+      await group.test('CSV cells', { timeout: 300_000 }, async () => {
+        await withToolPage(context, '/pdf/pdf-to-csv', async (page) => {
+          await upload(page, '#file-input', file('table.pdf', 'application/pdf', fixtures.tablePdf));
+          const download = await downloadFrom(page, '#process-btn');
+          assert.match(download.filename, /\.csv$/i);
+          assert.equal(download.bytes.toString('utf8'), 'Name,Quantity\nWidget,7');
+        });
+      });
+      await group.test('Excel worksheet cells', { timeout: 300_000 }, async () => {
+        await withToolPage(context, '/pdf/pdf-to-excel', async (page) => {
+          await upload(page, '#file-input', file('table.pdf', 'application/pdf', fixtures.tablePdf));
+          const download = await downloadFrom(page, '#process-btn');
+          assert.match(download.filename, /\.xlsx$/i);
+          const workbook = XLSX.read(download.bytes, { type: 'buffer' });
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, raw: false });
+          assert.deepEqual(rows, [['Name', 'Quantity'], ['Widget', '7']]);
+        });
+      });
+    });
+
+    await suite.test('PDF to JSON creates valid CPDFJSON with the exact one-page structure', async () => {
+      await withToolPage(context, '/pdf/pdf-to-json', async (page) => {
+        await upload(page, '#pdfFiles', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+        const download = await downloadFrom(page, '#convertBtn');
+        assert.match(download.filename, /\.zip$/i);
+        const entries = await zipFiles(download.bytes);
+        assert.deepEqual(entries.map(([name]) => name), ['source.json']);
+        const json = JSON.parse(await entries[0][1].async('string'));
+        assert.ok(Array.isArray(json), 'CPDFJSON root should be its documented object-entry array');
+        const objects = json.filter((entry) => Array.isArray(entry) && entry.length === 2);
+        assert.ok(objects.some(([number, object]) => number === -1 && object['/CPDFJSONformatversion'] === 2), 'CPDFJSON should contain format version 2 metadata');
+        assert.ok(objects.some(([, object]) => object?.['/Type']?.N === '/Catalog'), 'CPDFJSON should contain the Catalog object');
+        assert.equal(objects.filter(([, object]) => object?.['/Type']?.N === '/Page').length, 1, 'CPDFJSON should contain exactly one page object');
+      });
+    });
+
+    await suite.test('PDF to Word emits a DOCX containing the extracted text', { timeout: 300_000 }, async () => {
+      await withToolPage(context, '/pdf/pdf-to-word', async (page) => {
+        await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+        const download = await downloadFrom(page, '#process-btn');
+        assert.match(download.filename, /\.docx$/i);
+        const entries = await zipFiles(download.bytes);
+        const documentXml = await entries.find(([name]) => name === 'word/document.xml')?.[1].async('string');
+        assert.ok(documentXml, 'DOCX should contain word/document.xml');
+        assert.ok(documentXml.includes(pdfSentinel), 'DOCX XML should preserve the exact PDF text marker');
+      });
+    });
+
+    await suite.test('PDF to Markdown honors both image inclusion selections', async (group) => {
+      for (const includeImages of [false, true]) {
+        await group.test(`include images: ${includeImages}`, { timeout: 300_000 }, async () => {
+          await withToolPage(context, '/pdf/pdf-to-markdown', async (page) => {
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.illustratedPdf));
+            const checkbox = page.locator('#include-images');
+            if (includeImages) await checkbox.check(); else await checkbox.uncheck();
+            const download = await downloadFrom(page, '#process-btn');
+            assert.match(download.filename, /\.md$/i);
+            const markdown = download.bytes.toString('utf8');
+            assert.ok(markdown.includes(pdfSentinel), 'Markdown should preserve the exact PDF text marker');
+            assert.equal(/data:image\/[a-z0-9.+-]+;base64,/i.test(markdown), includeImages, 'image data URI presence should match the selected checkbox');
+          });
+        });
+      }
+    });
+
+    await suite.test('PDF to SVG downloads a one-page SVG document', async () => {
+      await withToolPage(context, '/pdf/pdf-to-svg', async (page) => {
+        await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+        const download = await downloadFrom(page, '#process-btn');
+        assert.match(download.filename, /\.svg$/i);
+        const svg = download.bytes.toString('utf8');
+        assert.match(svg, /<svg\b/i, 'download should contain an SVG root element');
+        assert.match(svg, /<\/svg>/i, 'download should contain a closed SVG document');
+      });
+    });
+
+    await suite.test('PDF to PDF/A writes each selectable conformance profile', async (group) => {
+      for (const [level, part] of [['PDF/A-1b', '1'], ['PDF/A-2b', '2'], ['PDF/A-3b', '3']]) {
+        await group.test(level, { timeout: 360_000 }, async () => {
+          await withToolPage(context, '/pdf/pdf-to-pdfa', async (page) => {
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+            await page.locator('#pdfa-level').selectOption(level);
+            const download = await downloadFrom(page, '#process-btn');
+            assert.match(download.filename, /\.pdf$/i);
+            const parsed = await assertPdfText(download.bytes, pdfSentinel);
+            assert.equal(parsed.xmp['pdfaid:part'], part, 'PDF/A metadata should match the selected conformance profile');
+            assert.equal(parsed.xmp['pdfaid:conformance'], 'B', 'PDF/A output should declare conformance level B');
+          });
+        });
+      }
+    });
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
