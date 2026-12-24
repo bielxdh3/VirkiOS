@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import markdownDocx, { Packer } from 'markdown-docx';
+import piexif from 'piexifjs';
 import { PDFDocument, PageSizes, StandardFonts } from 'pdf-lib';
 import { getDocument, OPS } from 'pdfjs-dist';
 
@@ -78,6 +79,31 @@ async function posterImageFixture(page: Page, width = 32, height = 16): Promise<
     return canvas.toDataURL('image/png');
   }, { imageWidth: width, imageHeight: height });
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function metadataJpegFixture(page: Page): Promise<{ bytes: Buffer; originalDataUrl: string }> {
+  const originalDataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 16;
+    canvas.height = 8;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#ff0000';
+    context.fillRect(0, 0, 8, 4);
+    context.fillStyle = '#00ff00';
+    context.fillRect(8, 0, 8, 4);
+    context.fillStyle = '#0000ff';
+    context.fillRect(0, 4, 8, 4);
+    context.fillStyle = '#ffffff';
+    context.fillRect(8, 4, 8, 4);
+    return canvas.toDataURL('image/jpeg', 1);
+  });
+  const jpeg = Buffer.from(originalDataUrl.slice(originalDataUrl.indexOf(',') + 1), 'base64');
+  const exif = piexif.load(jpeg.toString('latin1'));
+  exif.GPS[piexif.GPSIFD.GPSLatitudeRef] = 'N';
+  exif.GPS[piexif.GPSIFD.GPSLatitude] = [[37, 1], [48, 1], [0, 1]];
+  exif.GPS[piexif.GPSIFD.GPSLongitudeRef] = 'W';
+  exif.GPS[piexif.GPSIFD.GPSLongitude] = [[122, 1], [24, 1], [0, 1]];
+  return { bytes: Buffer.from(piexif.insert(piexif.dump(exif), jpeg.toString('latin1')), 'latin1'), originalDataUrl };
 }
 
 async function imagePagesPdf(
@@ -519,6 +545,20 @@ async function pngSamples(page: Page, bytes: Buffer, points: [number, number][])
   }, { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, samples: points });
 }
 
+async function decodedRaster(page: Page, dataUrl: string): Promise<{ width: number; height: number; pixels: number[] }> {
+  return page.evaluate(async (source) => {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    return { width: image.width, height: image.height, pixels: Array.from(context.getImageData(0, 0, image.width, image.height).data) };
+  }, dataUrl);
+}
+
 function pngDimensions(bytes: Buffer): [number, number] {
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 }
@@ -942,6 +982,54 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await openAndUpload(page, '/image-to-pdf-pages', routeInput('lane-a-broken.png', 'not an image', 'image/png'));
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'the browser could not open this image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('edit-image-metadata parses all EXIF fields and preserves GPS and decoded pixels by default', async ({ page }, testInfo) => {
+    const fixture = await metadataJpegFixture(page);
+    await openAndUpload(page, '/edit-image-metadata', { name: 'lane-a-photo.jpg', mimeType: 'image/jpeg', buffer: fixture.bytes });
+    await page.getByRole('textbox', { name: 'Author' }).fill('Zoë Example');
+    await page.getByRole('textbox', { name: 'Description' }).fill('Lane A marked picture');
+    await page.getByRole('textbox', { name: 'Copyright' }).fill('© 2026 Example');
+    await page.getByRole('textbox', { name: 'Date taken' }).fill('2026-12-24 09:15');
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-photo-edited.jpg');
+    const exif = piexif.load(bytes.toString('latin1'));
+    const encodeExifText = (value: string) => unescape(encodeURIComponent(value));
+    expect(exif['0th'][piexif.ImageIFD.Artist]).toBe(encodeExifText('Zoë Example'));
+    expect(exif['0th'][piexif.ImageIFD.ImageDescription]).toBe(encodeExifText('Lane A marked picture'));
+    expect(exif['0th'][piexif.ImageIFD.Copyright]).toBe(encodeExifText('© 2026 Example'));
+    expect(exif['0th'][piexif.ImageIFD.DateTime]).toBe('2026:12:24 09:15:00');
+    expect(exif.Exif[piexif.ExifIFD.DateTimeOriginal]).toBe('2026:12:24 09:15:00');
+    expect(exif.Exif[piexif.ExifIFD.DateTimeDigitized]).toBe('2026:12:24 09:15:00');
+    expect(Object.keys(exif.GPS).length).toBeGreaterThan(0);
+    expect([bytes[0], bytes[1]]).toEqual([0xFF, 0xD8]);
+    expect(await decodedRaster(page, `data:image/jpeg;base64,${bytes.toString('base64')}`)).toEqual(await decodedRaster(page, fixture.originalDataUrl));
+  });
+
+  test('edit-image-metadata removes GPS only when the option is selected and keeps decoded pixels', async ({ page }, testInfo) => {
+    const fixture = await metadataJpegFixture(page);
+    await openAndUpload(page, '/edit-image-metadata', { name: 'lane-a-photo.jpg', mimeType: 'image/jpeg', buffer: fixture.bytes });
+    await page.getByRole('checkbox', { name: 'Remove the place where the photo was taken' }).check();
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-photo-no-gps.jpg');
+    expect(Object.keys(piexif.load(bytes.toString('latin1')).GPS)).toHaveLength(0);
+    expect(await decodedRaster(page, `data:image/jpeg;base64,${bytes.toString('base64')}`)).toEqual(await decodedRaster(page, fixture.originalDataUrl));
+  });
+
+  test('edit-image-metadata explains an invalid date and offers no output', async ({ page }) => {
+    const fixture = await metadataJpegFixture(page);
+    await openAndUpload(page, '/edit-image-metadata', { name: 'lane-a-photo.jpg', mimeType: 'image/jpeg', buffer: fixture.bytes });
+    await page.getByRole('textbox', { name: 'Date taken' }).fill('2026-13-24');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the date was not understood.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('edit-image-metadata explains a file that is not a JPEG and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/edit-image-metadata', routeInput('lane-a-not-jpeg.jpg', 'not a JPEG', 'image/jpeg'));
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'this file is not a JPEG photo.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
