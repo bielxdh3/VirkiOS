@@ -389,7 +389,7 @@ async function inspectPdf(bytes) {
 async function assertPdfText(bytes, expected, expectedPages = 1) {
   const parsed = await inspectPdf(bytes);
   assert.equal(parsed.pageCount, expectedPages, 'the converted PDF should have the expected page count');
-  assert.ok(parsed.pages.some((page) => page.text.includes(expected)), `PDF text should contain the exact fixture marker ${expected}`);
+  assert.ok(parsed.pages.some((page) => page.text.includes(expected)), `PDF text should contain the exact fixture marker ${expected}; received ${JSON.stringify(parsed.pages.map((page) => page.text))}`);
   return parsed;
 }
 

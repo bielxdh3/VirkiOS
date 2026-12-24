@@ -336,7 +336,7 @@ async function assertPageStrokeColor(bytes, expected) {
     const operators = await page.getOperatorList();
     const strokeColors = operators.fnArray.flatMap((operation, index) =>
       operation === pdfjs.OPS.setStrokeRGBColor
-        ? [operators.argsArray[index].slice(0, 3).map((channel) => channel > 1 ? channel / 255 : channel)]
+        ? [Array.from(operators.argsArray[index]).slice(0, 3).map((channel) => channel > 1 ? channel / 255 : channel)]
         : [],
     );
     const matched = strokeColors.some((actual) =>
@@ -1426,3 +1426,14 @@ test('BentoPDF N-Up applies every page count, paper size, orientation, margin, a
     assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load PDF file.');
   });
 });
+
+for (const route of ['/pdf/remove-metadata', '/pdf/reverse-pages']) {
+  test(`BentoPDF ${route} explains malformed PDF input in the UI`, { timeout: 120_000 }, async () => {
+    await withPage(route, async (page) => {
+      await upload(page, 'lane-b-invalid.pdf', Buffer.from('not a PDF'));
+      await page.locator('#process-btn').click();
+      await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+      assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    });
+  });
+}
