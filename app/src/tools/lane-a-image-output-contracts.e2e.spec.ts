@@ -1183,4 +1183,39 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const enhancement of [
+    { label: 'defaults', levels: true, whiteBalance: true, intensity: 'default', expected: [72, 56, 36] },
+    { label: 'without auto levels', levels: false, whiteBalance: true, intensity: 'default', expected: [72, 56, 36] },
+    { label: 'without white balance', levels: true, whiteBalance: false, intensity: 'default', expected: [100, 50, 25] },
+    { label: 'minimum intensity', levels: false, whiteBalance: true, intensity: 'min', expected: [100, 50, 25] },
+    { label: 'maximum intensity', levels: false, whiteBalance: true, intensity: 'max', expected: [60, 58, 40] },
+  ] as const) {
+    test(`image-enhancement parses its ${enhancement.label} output pixels`, async ({ page }, testInfo) => {
+      await page.goto('/image-enhancement');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-balance.png', mimeType: 'image/png', buffer: await solidPng(page, [100, 50, 25, 255]) });
+      const levels = page.getByRole('checkbox', { name: 'Fix light and dark (auto levels)' });
+      const whiteBalance = page.getByRole('checkbox', { name: 'Fix the color tint (white balance)' });
+      if (!enhancement.levels) {
+        await levels.uncheck();
+      }
+      if (!enhancement.whiteBalance) {
+        await whiteBalance.uncheck();
+      }
+      if (enhancement.intensity !== 'default') {
+        await page.getByRole('slider', { name: 'How much' }).press(enhancement.intensity === 'min' ? 'Home' : 'End');
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-enhancement-${enhancement.label.replaceAll(' ', '-')}.png`));
+      expect([image.width, image.height]).toEqual([8, 8]);
+      expect(pixelAt(image, 3, 3)).toEqual([...enhancement.expected, 255]);
+    });
+  }
+
+  test('image-enhancement explains an unreadable image', async ({ page }) => {
+    await page.goto('/image-enhancement');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
