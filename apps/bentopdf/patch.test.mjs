@@ -62,4 +62,16 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
     attachmentWorker.includes('failedFiles === totalFiles') && attachmentWorker.includes('failedFiles += 1'),
     'extracting attachments from unreadable files must report a load failure, not "no attachments"',
   );
+
+  const splitHelpers = readFileSync(path.join(sourceRoot, 'src/js/utils/split-pdf-helpers.ts'), 'utf8');
+  assert.ok(
+    splitHelpers.includes('new Set([0, ...splitPages])'),
+    'splitting by bookmarks must start a new file at every bookmarked page',
+  );
+
+  const editAttachments = readFileSync(path.join(sourceRoot, 'src/js/logic/edit-attachments-page.ts'), 'utf8');
+  assert.ok(
+    editAttachments.includes('loadPdfWithPasswordPrompt(file).catch('),
+    'Edit Attachments must explain an unreadable file',
+  );
 });

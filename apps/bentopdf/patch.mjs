@@ -549,4 +549,27 @@ attachmentWorker = replaceExactlyOnce(
 );
 write(attachmentWorkerFile, attachmentWorker);
 
+const splitHelpersFile = 'src/js/utils/split-pdf-helpers.ts';
+// Page 1 always starts the first file; without it the first bookmark split point was swallowed.
+write(splitHelpersFile, replaceExactlyOnce(
+  splitHelpersFile,
+  read(splitHelpersFile),
+  'const sorted = [...splitPages].sort((a, b) => a - b);',
+  'const sorted = [...new Set([0, ...splitPages])].sort((a, b) => a - b);',
+));
+
+const editAttachmentsFile = 'src/js/logic/edit-attachments-page.ts';
+// An unreadable file rejected here with no message at all.
+write(editAttachmentsFile, replaceExactlyOnce(
+  editAttachmentsFile,
+  read(editAttachmentsFile),
+  `      const result = await loadPdfWithPasswordPrompt(file);
+      if (!result) return;`,
+  `      const result = await loadPdfWithPasswordPrompt(file).catch(() => {
+        showAlert('Error', 'Failed to load PDF file.');
+        return null;
+      });
+      if (!result) return;`,
+));
+
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);

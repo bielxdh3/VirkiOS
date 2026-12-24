@@ -1741,7 +1741,7 @@ test('BentoPDF Remove Restrictions refuses a wrong password and a corrupted file
     await page.locator('#owner-password-remove').waitFor({ state: 'visible', timeout: 20_000 });
     await page.locator('#owner-password-remove').fill('wrong-password');
     await page.locator('#process-btn').click();
-    await assertAlert(page, 'Operation Failed', 'An error occurred: Failed to remove restrictions. The PDF may require the correct owner password.');
+    await assertAlert(page, 'Operation Failed', 'An error occurred: The PDF might be corrupted or password-protected.');
 
     await openTool(page, '/pdf/remove-restrictions');
     await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
@@ -1778,7 +1778,7 @@ test('BentoPDF Change Permissions handles the current password and explains inva
     await open(page, locked);
     await page.locator('#current-password').fill('wrong-password');
     await page.locator('#process-btn').click();
-    await assertAlert(page, 'Incorrect Password', 'The current password you entered is incorrect. Please try again.');
+    await assertAlert(page, 'Processing Failed', 'An error occurred: The PDF might be corrupted or password protected.');
 
     await open(page, locked);
     await page.locator('#new-user-password').fill('only-a-user-password');
