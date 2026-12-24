@@ -56,9 +56,13 @@ async function parsedModel(bytes: Buffer, format: 'obj' | 'stl' | 'gltf' | 'glb'
     const faces: number[] = [];
     scene.traverse((object) => {
       const mesh = object as Mesh;
-      if (!mesh.isMesh) return;
+      if (!mesh.isMesh) {
+        return;
+      }
       const position = mesh.geometry.getAttribute('position');
-      for (let i = 0; i < position.count; i++) positions.push([position.getX(i), position.getY(i), position.getZ(i)]);
+      for (let i = 0; i < position.count; i++) {
+        positions.push([position.getX(i), position.getY(i), position.getZ(i)]);
+      }
       faces.push((mesh.geometry.index?.count ?? position.count) / 3);
     });
     return { vertices: positions.length, faces: faces.reduce((a, b) => a + b, 0) };
@@ -93,7 +97,9 @@ async function parsedModel(bytes: Buffer, format: 'obj' | 'stl' | 'gltf' | 'glb'
 }
 
 async function fontShape(bytes: Buffer, format: 'ttf' | 'woff' | 'woff2') {
-  if (format === 'woff2') await woff2.init();
+  if (format === 'woff2') {
+    await woff2.init();
+  }
   const font = Font.create(arrayBufferOf(bytes), {
     type: format,
     inflate: (data: number[]) => Array.from(unzlibSync(Uint8Array.from(data))),
@@ -138,6 +144,15 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     expect((await download(page, testInfo, 'lane-a-short.csv')).toString('utf8')).toBe(source);
   });
 
+  test('csv-split explains an empty CSV without offering an output', async ({ page }) => {
+    await page.goto('/csv-split');
+    await page.locator('[data-test="file-input"]').setInputFiles(upload('lane-a-empty.csv', ''));
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.getByText('this file has no rows.')).toBeVisible();
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
   for (const header of [true, false]) {
     test(`csv-merge parses the exact rows with header=${header}`, async ({ page }, testInfo) => {
       await page.goto('/csv-merge');
@@ -146,8 +161,12 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
         upload('lane-a-second.csv', 'count,name\n2,beta\n'),
       ]);
       const checkbox = page.getByRole('checkbox', { name: 'First line is a header (match columns by name)' });
-      if (header) await checkbox.check();
-      else await checkbox.uncheck();
+      if (header) {
+        await checkbox.check();
+      }
+      else {
+        await checkbox.uncheck();
+      }
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
       const output = (await download(page, testInfo, `lane-a-merged-${header}.csv`)).toString('utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
@@ -156,6 +175,18 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
         : 'name,count\nalpha,1\ncount,name\n2,beta\n');
     });
   }
+
+  test('csv-merge explains when all uploaded CSV files are empty', async ({ page }) => {
+    await page.goto('/csv-merge');
+    await page.locator('[data-test="file-input"]').setInputFiles([
+      upload('lane-a-empty-one.csv', ''),
+      upload('lane-a-empty-two.csv', ''),
+    ]);
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.getByText('all these files are empty.')).toBeVisible();
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 
   test('pdf-to-markdown parses the known title, paragraphs and list from the downloaded Markdown', async ({ page }, testInfo) => {
     const pdf = await PDFDocument.create();
@@ -177,6 +208,21 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await page.locator('[data-test="run"]').click();
     const markdown = (await download(page, testInfo, 'lane-a-document.md')).toString('utf8');
     expect(markdown).toBe('# Lane A title\n\nLane A body paragraph.\n\n1. Lane A item one\n2. Lane A item two\n');
+  });
+
+  test('pdf-to-markdown explains a PDF without selectable text', async ({ page }) => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage([595, 842]);
+    await page.goto('/pdf-to-markdown');
+    await page.locator('[data-test="file-input"]').setInputFiles({
+      name: 'lane-a-empty-page.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(await pdf.save()),
+    });
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.getByText('this PDF has no text to convert.')).toBeVisible();
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
   for (const format of ['obj', 'stl', 'gltf', 'glb', 'ply'] as const) {
@@ -207,6 +253,15 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     });
   }
 
+  test('model-3d-converter explains an OBJ with no mesh', async ({ page }) => {
+    await page.goto('/model-3d-converter');
+    await page.locator('[data-test="file-input"]').setInputFiles(upload('lane-a-empty.obj', 'o lane-a-empty\n', 'model/obj'));
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.getByText('this 3D file has no shapes to convert.')).toBeVisible();
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
   for (const format of ['ttf', 'woff', 'woff2'] as const) {
     test(`font-converter parses the downloaded ${format.toUpperCase()} font`, async ({ page }, testInfo) => {
       const source = await readFile(new URL('../../node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff', import.meta.url));
@@ -220,4 +275,13 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
       expect(await fontShape(output, format)).toEqual(before);
     });
   }
+
+  test('font-converter explains a file that is not a font', async ({ page }) => {
+    await page.goto('/font-converter');
+    await page.locator('[data-test="file-input"]').setInputFiles(upload('lane-a-broken.woff', 'not a font', 'font/woff'));
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.getByText('Virki could not read this font.')).toBeVisible();
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
