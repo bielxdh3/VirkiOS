@@ -275,6 +275,66 @@ async function noiseRemovalFixture(
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function sharpenEdgeFixture(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const width = 10;
+    const height = 5;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const pixels = new ImageData(width, height);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const value = x < 5 ? 80 : 160;
+        pixels.data.set([value, value, value, 255], (y * width + x) * 4);
+      }
+    }
+    canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png');
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function transparencyFringeFixture(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 5;
+    canvas.height = 1;
+    const pixels = new ImageData(5, 1);
+    pixels.data.set([
+      255, 0, 0, 255,
+      255, 255, 255, 128,
+      255, 255, 255, 10,
+      50, 60, 70, 250,
+      0, 0, 0, 0,
+    ]);
+    canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png');
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function smartCropFixture(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const width = 200;
+    const height = 100;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#787878';
+    context.fillRect(0, 0, width, height);
+    for (let y = 30; y < 66; y += 1) {
+      for (let x = 150; x < 186; x += 1) {
+        context.fillStyle = ((x >> 2) + (y >> 2)) % 2 === 0 ? '#e6783c' : '#1428c8';
+        context.fillRect(x, y, 1, 1);
+      }
+    }
+    return canvas.toDataURL('image/png');
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function runNoiseRemoval(
   page: Page,
   testInfo: TestInfo,
@@ -294,6 +354,63 @@ async function runNoiseRemoval(
   }
   await expect(page.locator('[data-test="run"]')).toBeEnabled();
   await page.locator('[data-test="run"]').click();
+  return readPng(await download(page, testInfo, filename));
+}
+
+async function runSharpen(
+  page: Page,
+  testInfo: TestInfo,
+  filename: string,
+  settings: { method?: 'Sharpen details' | 'Sharpen edges'; amount?: 'minimum' | 'maximum'; radius?: 'minimum' | 'maximum'; threshold?: 'minimum' | 'maximum'; strength?: 'minimum' | 'maximum'; kernelSize?: 'Fine' | 'Wide' } = {},
+) {
+  await page.goto('/sharpen-image');
+  await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-edge.png', mimeType: 'image/png', buffer: await sharpenEdgeFixture(page) });
+  if (settings.method) {
+    await page.getByRole('radiogroup', { name: 'Method' }).getByRole('radio', { name: settings.method, exact: true }).click();
+  }
+  for (const [key, label] of [['amount', 'Amount (%)'], ['radius', 'Radius'], ['threshold', 'Threshold'], ['strength', 'Strength']] as const) {
+    const edge = settings[key];
+    if (edge) {
+      await page.getByRole('slider', { name: label }).press(edge === 'minimum' ? 'Home' : 'End');
+    }
+  }
+  if (settings.kernelSize) {
+    await page.getByRole('radiogroup', { name: 'Filter size' }).getByRole('radio', { name: settings.kernelSize, exact: true }).click();
+  }
+  await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+  return readPng(await download(page, testInfo, filename));
+}
+
+async function runTransparencyFixer(page: Page, testInfo: TestInfo, filename: string, setting?: 'minimum' | 'maximum') {
+  await page.goto('/transparency-fixer');
+  await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-fringe.png', mimeType: 'image/png', buffer: await transparencyFringeFixture(page) });
+  if (setting) {
+    await page.getByRole('slider', { name: 'How much to clean' }).press(setting === 'minimum' ? 'Home' : 'End');
+  }
+  await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+  return readPng(await download(page, testInfo, filename));
+}
+
+async function runSmartCrop(
+  page: Page,
+  testInfo: TestInfo,
+  filename: string,
+  settings: { ratio?: string; customRatio?: [number, number]; outputWidth?: number } = {},
+) {
+  await page.goto('/smart-crop');
+  await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-smart-crop.png', mimeType: 'image/png', buffer: await smartCropFixture(page) });
+  if (settings.ratio) {
+    await selectOption(page, 'Shape', settings.ratio);
+  }
+  if (settings.customRatio) {
+    await page.locator('.vk-adv-head').click();
+    await page.getByRole('spinbutton', { name: 'My shape: width' }).fill(String(settings.customRatio[0]));
+    await page.getByRole('spinbutton', { name: 'My shape: height' }).fill(String(settings.customRatio[1]));
+  }
+  if (settings.outputWidth !== undefined) {
+    await page.getByRole('spinbutton', { name: 'Width of the result' }).fill(String(settings.outputWidth));
+  }
+  await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
   return readPng(await download(page, testInfo, filename));
 }
 
@@ -2216,6 +2333,135 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
 
   test('image-upscale explains an unreadable image', async ({ page }) => {
     await page.goto('/image-upscale');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('sharpen-image parses the marked edge for both sharpening methods', async ({ page }, testInfo) => {
+    const details = await runSharpen(page, testInfo, 'lane-a-sharpen-details.png');
+    const edges = await runSharpen(page, testInfo, 'lane-a-sharpen-high-pass.png', { method: 'Sharpen edges' });
+    expect([details.width, details.height]).toEqual([10, 5]);
+    expect([edges.width, edges.height]).toEqual([10, 5]);
+    expect(pixelAt(details, 4, 2)[0]).toBeLessThan(80);
+    expect(pixelAt(details, 5, 2)[0]).toBeGreaterThan(160);
+    expect(pixelAt(edges, 5, 2)[0]).toBeGreaterThan(160);
+    expect(pixelAt(details, 0, 2)).toEqual([80, 80, 80, 255]);
+  });
+
+  test('sharpen-image parses minimum, default and maximum unsharp amount', async ({ page }, testInfo) => {
+    const minimum = await runSharpen(page, testInfo, 'lane-a-sharpen-amount-minimum.png', { amount: 'minimum' });
+    const standard = await runSharpen(page, testInfo, 'lane-a-sharpen-amount-default.png');
+    const maximum = await runSharpen(page, testInfo, 'lane-a-sharpen-amount-maximum.png', { amount: 'maximum' });
+    const brightEdge = (image: { width: number; pixels: number[] }) => pixelAt(image, 5, 2)[0]!;
+    expect([minimum.width, minimum.height, standard.width, standard.height, maximum.width, maximum.height]).toEqual([10, 5, 10, 5, 10, 5]);
+    expect(brightEdge(minimum)).toBe(160);
+    expect(brightEdge(standard)).toBeGreaterThan(160);
+    expect(brightEdge(maximum)).toBeGreaterThan(brightEdge(standard));
+  });
+
+  test('sharpen-image parses minimum, default and maximum radius and threshold', async ({ page }, testInfo) => {
+    const radiusMinimum = await runSharpen(page, testInfo, 'lane-a-sharpen-radius-minimum.png', { radius: 'minimum' });
+    const radiusDefault = await runSharpen(page, testInfo, 'lane-a-sharpen-radius-default.png');
+    const radiusMaximum = await runSharpen(page, testInfo, 'lane-a-sharpen-radius-maximum.png', { radius: 'maximum' });
+    const thresholdDefault = await runSharpen(page, testInfo, 'lane-a-sharpen-threshold-default.png');
+    const thresholdMaximum = await runSharpen(page, testInfo, 'lane-a-sharpen-threshold-maximum.png', { threshold: 'maximum' });
+    const brightEdge = (image: { width: number; pixels: number[] }) => pixelAt(image, 5, 2)[0]!;
+    expect(brightEdge(radiusMinimum)).toBeGreaterThan(160);
+    expect(brightEdge(radiusDefault)).toBeGreaterThan(160);
+    expect(brightEdge(radiusMaximum)).toBeGreaterThan(brightEdge(radiusMinimum));
+    expect(brightEdge(thresholdDefault)).toBeGreaterThan(160);
+    expect(pixelAt(thresholdMaximum, 4, 2)).toEqual([80, 80, 80, 255]);
+    expect(pixelAt(thresholdMaximum, 5, 2)).toEqual([160, 160, 160, 255]);
+  });
+
+  test('sharpen-image parses high-pass strength and both filter sizes', async ({ page }, testInfo) => {
+    const strengthMinimum = await runSharpen(page, testInfo, 'lane-a-sharpen-strength-minimum.png', { method: 'Sharpen edges', strength: 'minimum' });
+    const strengthDefault = await runSharpen(page, testInfo, 'lane-a-sharpen-strength-default.png', { method: 'Sharpen edges' });
+    const strengthMaximum = await runSharpen(page, testInfo, 'lane-a-sharpen-strength-maximum.png', { method: 'Sharpen edges', strength: 'maximum' });
+    const fine = await runSharpen(page, testInfo, 'lane-a-sharpen-kernel-fine.png', { method: 'Sharpen edges', kernelSize: 'Fine' });
+    const wide = await runSharpen(page, testInfo, 'lane-a-sharpen-kernel-wide.png', { method: 'Sharpen edges', kernelSize: 'Wide' });
+    const brightEdge = (image: { width: number; pixels: number[] }) => pixelAt(image, 5, 2)[0]!;
+    expect(brightEdge(strengthMinimum)).toBe(160);
+    expect(brightEdge(strengthDefault)).toBeGreaterThan(160);
+    expect(brightEdge(strengthMaximum)).toBeGreaterThan(brightEdge(strengthDefault));
+    expect([fine.width, fine.height, wide.width, wide.height]).toEqual([10, 5, 10, 5]);
+    expect(brightEdge(wide)).toBeGreaterThan(brightEdge(fine));
+  });
+
+  test('sharpen-image explains an unreadable image', async ({ page }) => {
+    await page.goto('/sharpen-image');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('transparency-fixer parses the minimum, default and maximum fringe cleanup', async ({ page }, testInfo) => {
+    const minimum = await runTransparencyFixer(page, testInfo, 'lane-a-transparency-minimum.png', 'minimum');
+    const standard = await runTransparencyFixer(page, testInfo, 'lane-a-transparency-default.png');
+    const maximum = await runTransparencyFixer(page, testInfo, 'lane-a-transparency-maximum.png', 'maximum');
+    expect([minimum.width, minimum.height, standard.width, standard.height, maximum.width, maximum.height]).toEqual([5, 1, 5, 1, 5, 1]);
+    expect(Array.from({ length: 5 }, (_, x) => pixelAt(minimum, x, 0))).toEqual([
+      [255, 0, 0, 255], [255, 255, 255, 128], [255, 255, 255, 10], [50, 60, 70, 250], [0, 0, 0, 0],
+    ]);
+    expect(pixelAt(standard, 0, 0)).toEqual([255, 0, 0, 255]);
+    expect(pixelAt(standard, 1, 0)[0]).toBe(255);
+    expect(pixelAt(standard, 1, 0)[1]).toBeLessThan(255);
+    expect(pixelAt(standard, 1, 0)[3]).toBe(128);
+    expect(pixelAt(standard, 2, 0)[3]).toBe(0);
+    expect(pixelAt(standard, 3, 0)[3]).toBe(255);
+    expect(pixelAt(standard, 4, 0)).toEqual([0, 0, 0, 0]);
+    expect(pixelAt(maximum, 1, 0)).toEqual([255, 0, 0, 128]);
+    expect(pixelAt(maximum, 2, 0)[3]).toBe(0);
+    expect(pixelAt(maximum, 3, 0)[3]).toBe(255);
+    expect(pixelAt(maximum, 4, 0)).toEqual([0, 0, 0, 0]);
+  });
+
+  test('transparency-fixer explains an unreadable image', async ({ page }) => {
+    await page.goto('/transparency-fixer');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const ratio of [
+    { label: 'Square (1:1)', width: 1, height: 1, custom: false },
+    { label: '4:3', width: 4, height: 3, custom: false },
+    { label: '3:2', width: 3, height: 2, custom: false },
+    { label: 'Wide (16:9)', width: 16, height: 9, custom: false },
+    { label: '4:5', width: 4, height: 5, custom: false },
+    { label: '3:4', width: 3, height: 4, custom: false },
+    { label: '2:3', width: 2, height: 3, custom: false },
+    { label: 'Vertical (9:16)', width: 9, height: 16, custom: false },
+    { label: 'My own', width: 16, height: 9, custom: true },
+  ]) {
+    test(`smart-crop parses its ${ratio.label} shape and keeps the marked detail`, async ({ page }, testInfo) => {
+      const image = await runSmartCrop(page, testInfo, `lane-a-smart-crop-${ratio.width}x${ratio.height}.png`, {
+        ratio: ratio.label,
+        ...(ratio.custom ? { customRatio: [ratio.width, ratio.height] as [number, number] } : {}),
+      });
+      expect(Math.abs(image.width / image.height - ratio.width / ratio.height)).toBeLessThan(0.05);
+      let markerPixels = 0;
+      for (let index = 0; index < image.pixels.length; index += 4) {
+        const red = image.pixels[index]!;
+        const green = image.pixels[index + 1]!;
+        const blue = image.pixels[index + 2]!;
+        if ((red > 180 && green > 70 && green < 170 && blue < 120) || (blue > 160 && red < 80 && green < 100)) {
+          markerPixels += 1;
+        }
+      }
+      expect(markerPixels).toBeGreaterThan(100);
+    });
+  }
+
+  test('smart-crop parses the selected output width and requested dimensions', async ({ page }, testInfo) => {
+    const image = await runSmartCrop(page, testInfo, 'lane-a-smart-crop-width-80.png', { ratio: 'Square (1:1)', outputWidth: 80 });
+    expect([image.width, image.height]).toEqual([80, 80]);
+    expect(image.pixels.some((_, index) => index % 4 === 0 && image.pixels[index]! > 180)).toBe(true);
+  });
+
+  test('smart-crop explains an unreadable image', async ({ page }) => {
+    await page.goto('/smart-crop');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
