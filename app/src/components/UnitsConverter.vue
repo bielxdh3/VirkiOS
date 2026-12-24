@@ -103,9 +103,6 @@ function update(key: string) {
       });
   } else {
     const mapUnit = (unit: string) => {
-      if (converterType.value === 'acceleration' && unit === 'g-force') {
-        return 'g';
-      }
       // npm units-converter uses wrong symbol for miles per hour, so we need to fix it
       if (converterType.value === 'speed' && unit === 'mi/h') {
         return 'm/h';
