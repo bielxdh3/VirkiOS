@@ -577,14 +577,14 @@ test.describe('Tool - Hidden character detector', () => {
     await page.goto('/hidden-character-detector');
     const input = page.getByRole('textbox', { name: 'Text to examine', exact: true });
     const output = page.getByRole('textbox', { name: 'What was found', exact: true });
-    const search = page.getByRole('button', { name: 'Search', exact: true });
+    const run = page.locator('[data-test="run"]');
 
     await input.fill('plain text');
-    await search.click();
+    await run.click();
     await expect(output).toHaveValue('No hidden characters detected in the text.');
 
     await input.fill('A\u200BB');
-    await search.click();
+    await run.click();
     const fullReport =
       'Found 1 hidden character(s):\n\n' +
       'Position 1: Zero Width Space (U+200B)\n' +
@@ -597,7 +597,7 @@ test.describe('Tool - Hidden character detector', () => {
     await page.getByRole('switch', { name: 'Look for direction overrides (RTL)', exact: true }).click();
     await page.getByRole('switch', { name: 'Look for invisible characters', exact: true }).click();
     await input.fill('A\u200B\u202EB');
-    await search.click();
+    await run.click();
     const zeroWidthOnlyReport =
       'Found 1 hidden character(s):\n\n' +
       'Position 1: Zero Width Space (U+200B)\n' +
@@ -606,7 +606,7 @@ test.describe('Tool - Hidden character detector', () => {
     await expect(output).toHaveValue(zeroWidthOnlyReport);
 
     await page.getByRole('switch', { name: 'Look for zero-width characters', exact: true }).click();
-    await search.click();
+    await run.click();
     await expect(output).toHaveValue('No hidden characters detected in the text.');
   });
 });
@@ -629,6 +629,69 @@ test.describe('Tool - Palindrome checker', () => {
 
     await expect(page.getByRole('textbox', { name: 'Result for each piece', exact: true })).toHaveValue(
       'true,true,false',
+    );
+  });
+});
+
+test.describe('Tool - List chunk', () => {
+  test('groups the default comma-separated input into exact bracketed chunks', async ({ page }) => {
+    await runTextTool(page, '/list-chunk', 'List', 'Group', 'Grouped list', 'a,b,c', '[a,b]\n[c]');
+  });
+});
+
+test.describe('Tool - List rotate', () => {
+  test('rotates the default list forward by one position', async ({ page }) => {
+    await runTextTool(page, '/list-rotate', 'List', 'Rotate', 'Rotated list', 'a,b,c', 'c,a,b');
+  });
+
+  test('rotates backward when forward rotation is off', async ({ page }) => {
+    await page.goto('/list-rotate');
+    await page.getByRole('textbox', { name: 'List', exact: true }).fill('a,b,c');
+    await page.getByRole('switch', { name: 'Rotate forward (off: backward)', exact: true }).click();
+    await page.getByRole('button', { name: 'Rotate', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Rotated list', exact: true })).toHaveValue('b,c,a');
+  });
+});
+
+test.describe('Tool - List truncate', () => {
+  test('keeps the default first three list items', async ({ page }) => {
+    await runTextTool(page, '/list-truncate', 'List', 'Cut', 'Cut list', 'a,b,c,d,e', 'a,b,c');
+  });
+
+  test('keeps the selected last items when the end option is off', async ({ page }) => {
+    await page.goto('/list-truncate');
+    await page.getByRole('textbox', { name: 'List', exact: true }).fill('a,b,c,d,e');
+    await page.getByRole('spinbutton', { name: 'How many items to keep', exact: true }).fill('2');
+    await page.getByRole('switch', { name: 'Keep the first ones (off: the last ones)', exact: true }).click();
+    await page.getByRole('button', { name: 'Cut', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Cut list', exact: true })).toHaveValue('d,e');
+  });
+});
+
+test.describe('Tool - List unwrap', () => {
+  test('removes quotes from each line item', async ({ page }) => {
+    await page.goto('/list-unwrap');
+    await page.getByRole('textbox', { name: 'List', exact: true }).fill('"apple"\n"banana"');
+    await page.getByRole('textbox', { name: 'Text to remove from the start', exact: true }).fill('"');
+    await page.getByRole('textbox', { name: 'Text to remove from the end', exact: true }).fill('"');
+    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Clean list', exact: true })).toHaveValue('apple\nbanana');
+  });
+});
+
+test.describe('Tool - List wrap', () => {
+  test('wraps each item and deletes empty items by default', async ({ page }) => {
+    await runTextTool(
+      page,
+      '/list-wrap',
+      'List',
+      'Wrap',
+      'Wrapped list',
+      'apple,banana,,orange',
+      '"apple","banana","orange"',
     );
   });
 });

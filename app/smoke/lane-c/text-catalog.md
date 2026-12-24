@@ -24,6 +24,12 @@
 | /hidden-character-detector | Textbox **Text to examine**; button **Search**; output textbox **What was found**. | **Show Unicode codes**, **Look for direction overrides (RTL)**, **Look for invisible characters**, and **Look for zero-width characters** default on. Exercise default reporting, then turn off the first three while zero-width detection remains on, then turn off zero-width detection. | plain text => No hidden characters detected in the text. A + U+200B + B reports one Zero Width Space at position 1 with Unicode U+200B, category, and both visible character-kind lines. With Unicode codes, RTL overrides, and invisible characters off, A + U+200B + U+202E + B reports only that Zero Width Space without its Unicode detail line. With all four options off, it reports no hidden characters. |
 | /palindrome-checker | Live textbox **Words to check**; output textbox **Result for each piece**. | **How to split the text** defaults to Symbol; exercise spaces and the Regular expression option. | radar level hello anna => true true false true. radar,madam,hello with regular-expression separator comma => true,true,false. |
 
+| /list-chunk | Textbox **List**; button **Group**; output textbox **Grouped list**. | Defaults split by comma, group two items, wrap with brackets, ignore empty items, and separate groups by line. | a,b,c => [a,b]\n[c]. |
+| /list-rotate | Textbox **List**; button **Rotate**; output textbox **Rotated list**. | **Rotate forward (off: backward)** defaults on; step defaults to 1. | a,b,c with defaults => c,a,b. With forward off => b,c,a. |
+| /list-truncate | Textbox **List**; button **Cut**; output textbox **Cut list**. | **How many items to keep** defaults to 3; **Keep the first ones (off: the last ones)** defaults on. | a,b,c,d,e with defaults => a,b,c. Length 2 with first-items off => d,e. |
+| /list-unwrap | Textbox **List**; button **Remove**; output textbox **Clean list**. | Exercise **Text to remove from the start** and **Text to remove from the end** with quote marks; line splitting and joining default to line breaks. | "apple"\n"banana" with quote marks removed => apple\nbanana. |
+| /list-wrap | Textbox **List**; button **Wrap**; output textbox **Wrapped list**. | Defaults wrap each item in quotes and ignore empty items. | apple,banana,,orange => "apple","banana","orange". |
+
 ### Text to Unicode exact format matrix
 
 Input for every case: `A😀`. Each encoded value must decode back to the same text through the visible Unicode-to-text controls.

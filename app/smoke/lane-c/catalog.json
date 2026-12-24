@@ -882,7 +882,7 @@
                       "name":  "create-palindrome",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"level"},"options":{"lastChar":true,"multiLine":false},"expected":{"text":"levellevel"}},
                                                   {"input":{"text":"radar"},"options":{"lastChar":false,"multiLine":false},"expected":{"text":"radaradar"}},
@@ -1711,7 +1711,7 @@
                       "name":  "email-extractor",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"admin@test.com, admin@test.com, user@test.com"},"options":{"unique":true},"expected":{"text":"admin@test.com\nuser@test.com"}},
                                                   {"input":{"text":"admin@test.com, admin@test.com"},"options":{"unique":false},"expected":{"text":"admin@test.com\nadmin@test.com"}}
@@ -1833,7 +1833,7 @@
                       "name":  "extract-substring",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"The quick brown fox jumps over the lazy dog."},"options":{"start":1,"length":5,"multiLine":false,"reverse":false},"expected":{"text":"The q"}},
                                                   {"input":{"text":"The quick brown fox"},"options":{"start":5,"length":5,"multiLine":false,"reverse":true},"expected":{"text":"kciuq"}},
@@ -2159,7 +2159,7 @@
                       "name":  "hidden-character-detector",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"plain text"},"options":{"showUnicodeCodes":true,"highlightRTL":true,"showInvisibleChars":true,"includeZeroWidthChars":true},"expected":{"text":"No hidden characters detected in the text."}},
                                                   {"input":{"text":"A\u200BB"},"options":{"showUnicodeCodes":true,"highlightRTL":true,"showInvisibleChars":true,"includeZeroWidthChars":true},"expected":{"text":"Found 1 hidden character(s):\n\nPosition 1: Zero Width Space (U+200B)\n  Unicode: U+200B\n  Category: Invisible Character\n  \uD83D\uDC41\uFE0F  Invisible Character\n  \uD83D\uDCCF  Zero Width Character\n\n"}},
@@ -3169,10 +3169,11 @@
                       "name":  "list-chunk",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"a,b,c"},"options":{"splitOperatorType":"symbol","splitSeparator":",","groupNumber":2,"itemSeparator":",","groupSeparator":"\\n","leftWrap":"[","rightWrap":"]","deleteEmptyItems":true,"padNonFullGroup":false,"paddingChar":"..."},"expected":{"text":"[a,b]\n[c]"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-comparer",
@@ -3219,10 +3220,12 @@
                       "name":  "list-rotate",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"a,b,c"},"options":{"splitOperatorType":"symbol","splitSeparator":",","right":true,"step":1,"joinSeparator":","},"expected":{"text":"c,a,b"}},
+                                                  {"input":{"text":"a,b,c"},"options":{"splitOperatorType":"symbol","splitSeparator":",","right":false,"step":1,"joinSeparator":","},"expected":{"text":"b,c,a"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-shuffle",
@@ -3239,30 +3242,34 @@
                       "name":  "list-truncate",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"a,b,c,d,e"},"options":{"splitOperatorType":"symbol","splitSeparator":",","joinSeparator":",","length":3,"end":true},"expected":{"text":"a,b,c"}},
+                                                  {"input":{"text":"a,b,c,d,e"},"options":{"splitOperatorType":"symbol","splitSeparator":",","joinSeparator":",","length":2,"end":false},"expected":{"text":"d,e"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-unwrap",
                       "name":  "list-unwrap",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"\"apple\"\n\"banana\""},"options":{"splitOperatorType":"symbol","splitSeparator":"\n","joinSeparator":"\n","left":"\"","right":"\"","multiLevel":true,"trimItems":true,"deleteEmptyItems":true},"expected":{"text":"apple\nbanana"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-wrap",
                       "name":  "list-wrap",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"apple,banana,,orange"},"options":{"splitOperatorType":"symbol","splitSeparator":",","joinSeparator":",","deleteEmptyItems":true,"left":"\"","right":"\""},"expected":{"text":"\"apple\",\"banana\",\"orange\""}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/logrotate-generator",
@@ -3851,7 +3858,7 @@
                       "name":  "palindrome-checker",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"radar level hello anna"},"options":{"splitOperatorType":"symbol","symbolValue":" "},"expected":{"text":"true true false true"}},
                                                   {"input":{"text":"radar,madam,hello"},"options":{"splitOperatorType":"regex","regexValue":","},"expected":{"text":"true,true,false"}}
