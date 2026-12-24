@@ -182,8 +182,29 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "g-force": 1
+                              },
+                              "options": {
+                                  "excludeSiPrefixes": [true, false]
+                              },
+                              "expected": {
+                                  "g-force": 1,
+                                  "meter per second squared": 9.80665
+                              }
+                          },
+                          {
+                              "input": {
+                                  "g-force": ""
+                              },
+                              "options": {},
+                              "expected": {
+                                  "visibleError": "Enter a valid number."
+                              }
+                          }
+                                              ],
+                      "spec": "app/src/tools/lane-c/units.e2e.spec.ts"
                   },
                   {
                       "path":  "/adblock-test",
@@ -242,8 +263,33 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "degree (°)": 180
+                              },
+                              "options": {
+                                  "excludeSiPrefixes": [true, false]
+                              },
+                              "expected": {
+                                  "degree (°)": 180,
+                                  "radian": 3.141592653589793,
+                                  "turn": 0.5,
+                                  "gradian": 200,
+                                  "grad": 200,
+                                  "gon": 200
+                              }
+                          },
+                          {
+                              "input": {
+                                  "degree (°)": ""
+                              },
+                              "options": {},
+                              "expected": {
+                                  "visibleError": "Enter a valid number."
+                              }
+                          }
+                                              ],
+                      "spec": "app/src/tools/lane-c/units.e2e.spec.ts"
                   },
                   {
                       "path":  "/ansible-vault-crypt-decrypt",
@@ -1991,8 +2037,36 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "hertz": 1
+                              },
+                              "options": {
+                                  "excludeSiPrefixes": [true, false]
+                              },
+                              "expected": {
+                                  "hertz": 1,
+                                  "millihertz": 1000,
+                                  "kilohertz": 0.001,
+                                  "megahertz": 0.000001,
+                                  "gigahertz": 0.000000001,
+                                  "terahertz": 0.000000000001,
+                                  "revolutions per minute": 60,
+                                  "degree per second": 360,
+                                  "radian per second": 6.283185307179586
+                              }
+                          },
+                          {
+                              "input": {
+                                  "hertz": ""
+                              },
+                              "options": {},
+                              "expected": {
+                                  "visibleError": "Enter a valid number."
+                              }
+                          }
+                                              ],
+                      "spec": "app/src/tools/lane-c/units.e2e.spec.ts"
                   },
                   {
                       "path":  "/fstab-generator",
@@ -5817,7 +5891,7 @@
                       "name":  "yaml-to-json-converter",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
@@ -5862,7 +5936,7 @@
                       "name":  "yaml-to-toml",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
