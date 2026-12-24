@@ -108,7 +108,13 @@ async function pdfImageSamples(bytes: Buffer, points: [number, number][]): Promi
     const pageObjects = page as unknown as {
       objs: { get: (id: string) => { width: number; height: number; data?: ArrayLike<number> } };
     };
-    for (const id of [...new Set(operators.argsArray.flatMap((args) => (typeof args[0] === 'string' ? [args[0]] : [])))]) {
+    const imageIds = new Set<string>();
+    for (const args of operators.argsArray) {
+      if (typeof args[0] === 'string') {
+        imageIds.add(args[0]);
+      }
+    }
+    for (const id of imageIds) {
       let image: { width: number; height: number; data?: ArrayLike<number> };
       try {
         image = pageObjects.objs.get(id);
