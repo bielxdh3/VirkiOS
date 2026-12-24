@@ -154,7 +154,6 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     return position <= 0.12 ? 'bottom' : position >= 0.88 ? 'top' : undefined;
   };
   const isTopLine = (line: PageTextLine, page: ExtractedPage) => marginEdge(line, page) === 'top';
-  const isBottomLine = (line: PageTextLine, page: ExtractedPage) => marginEdge(line, page) === 'bottom';
   const isMarginLine = (line: PageTextLine, page: ExtractedPage) => marginEdge(line, page) !== undefined;
   // The body size is the one most characters of the whole book are set in: a callout or a pull quote cannot move it.
   const roundSize = (size: number) => Math.round(size * 10) / 10;
