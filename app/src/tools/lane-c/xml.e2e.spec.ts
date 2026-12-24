@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function expectCodeOutput(page: Page, expected: string) {
-  const output = page.getByTestId('area-content').first();
+  const output = page.getByTestId('area-content').last();
   await expect.poll(async () => (await output.innerText()).trim()).toBe(expected);
 }
 
@@ -55,7 +55,7 @@ test.describe('Tool - XML formatter', () => {
   test('formats every indent size, toggles collapsed content, and explains invalid XML', async ({ page }) => {
     await page.goto('/xml-formatter');
     const input = page.getByTestId('input');
-    const indentSize = page.locator('.n-form-item').filter({ hasText: 'Indent size:' }).getByRole('spinbutton');
+    const indentSize = page.locator('.n-form-item').filter({ hasText: 'Indent size:' }).locator('input');
     const collapseContent = page.locator('.n-form-item').filter({ hasText: 'Collapse content:' }).getByRole('switch');
     await input.fill('<root><child>value</child></root>');
 
@@ -148,7 +148,8 @@ test.describe('Tool - XSLT tester', () => {
       '<result>\n    <title>\n        Red\n    </title>\n    <count>\n        2\n    </count>\n</result>',
     );
 
-    await xslt.fill('<xsl:stylesheet></not-stylesheet>');
+    await xslt.fill('<xsl:stylesheet><xsl:template></xsl:stylesheet>');
+    await xslt.press('Tab');
     await expect(page.getByText('Provided XSLT is not valid.', { exact: true })).toBeVisible();
   });
 });
