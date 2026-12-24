@@ -123,7 +123,7 @@ for (const tool of tools) {
               const resolveColor = (token: string) => {
                 const probe = document.createElement('span');
                 probe.style.color = `var(${token})`;
-                document.body.append(probe);
+                element.append(probe);
                 const color = getComputedStyle(probe).color;
                 probe.remove();
                 return color;
