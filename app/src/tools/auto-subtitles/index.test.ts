@@ -8,7 +8,10 @@ vi.mock('./whisper', () => ({
   transcribe: transcribeMock,
 }));
 
-import { tool } from './index';
+import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
+import './index';
+
+const tool = vkToolConfigs().find((candidate) => candidate.id === 'auto-subtitles')!;
 
 const file = new File(['lane-a speech fixture'], 'lane-a-speech.wav', { type: 'audio/wav' });
 const segments = [{ start: 1.25, end: 2.5, text: 'Lane A says hello' }];

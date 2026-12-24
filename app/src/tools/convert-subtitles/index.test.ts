@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { vkToolConfigs } from '@/virki/kit/define-vk-tool';
 import { SUBTITLE_ENCODINGS } from '../_media-b/subtitle-decode';
-import { tool } from './index';
+import './index';
+
+const tool = vkToolConfigs().find((candidate) => candidate.id === 'convert-subtitles')!;
 
 const source = '1\n00:00:01,000 --> 00:00:02,000\nLane A cue\n';
 const expected = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nLane A cue\n';
