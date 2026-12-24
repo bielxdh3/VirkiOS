@@ -391,7 +391,7 @@ alternateMergePage = replaceExactlyOnce(
   alternateMergePage,
   `import { interleavePdfs } from '../utils/alternate-merge.js';`,
   `import { interleavePdfs } from '../utils/alternate-merge.js';
-import { PDFDocument, PDFName } from 'pdf-lib';`,
+import { PDFDocument, PDFName, PDFString } from 'pdf-lib';`,
 );
 alternateMergePage = replaceExactlyOnce(
   alternateMergePageFile,
@@ -457,9 +457,9 @@ alternateMergePage = replaceExactlyOnce(
       const mergedDocument = await PDFDocument.load(mergedBytes, {
         updateMetadata: false,
       });
-      const pageLabelNums: (number | Record<string, string>)[] = [];
+      const pageLabelNums: (number | Record<string, PDFString>)[] = [];
       outputLabels.forEach((label, pageIndex) => {
-        pageLabelNums.push(pageIndex, { P: label });
+        pageLabelNums.push(pageIndex, { P: PDFString.of(label) });
       });
       mergedDocument.catalog.set(
         PDFName.of('PageLabels'),
@@ -473,5 +473,46 @@ alternateMergePage = replaceExactlyOnce(
     });`,
 );
 write(alternateMergePageFile, alternateMergePage);
+
+const excelPageFile = 'src/js/logic/excel-to-pdf-page.ts';
+let excelPage = read(excelPageFile);
+excelPage = replaceExactlyOnce(
+  excelPageFile,
+  excelPage,
+  `import { trText, onPageReady } from '../i18n/i18n.js';`,
+  `import { trText, onPageReady } from '../i18n/i18n.js';
+import * as XLSX from 'xlsx';`,
+);
+excelPage = replaceExactlyOnce(
+  excelPageFile,
+  excelPage,
+  `const LIBREOFFICE_LOCAL_PATH = import.meta.env.BASE_URL + 'libreoffice-wasm/';`,
+  `const LIBREOFFICE_LOCAL_PATH = import.meta.env.BASE_URL + 'libreoffice-wasm/';
+
+async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
+  if (!file.name.toLowerCase().endsWith('.xlsx')) return file;
+
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  const odsBytes = XLSX.write(workbook, { bookType: 'ods', type: 'array' });
+  return new File([odsBytes], file.name.replace(/\\.xlsx$/i, '.ods'), {
+    type: 'application/vnd.oasis.opendocument.spreadsheet',
+  });
+}`,
+);
+excelPage = replaceExactlyOnce(
+  excelPageFile,
+  excelPage,
+  `        const pdfBlob = await converter.convertToPdf(originalFile);`,
+  `        const conversionFile = await normalizeXlsxForLibreOffice(originalFile);
+        const pdfBlob = await converter.convertToPdf(conversionFile);`,
+);
+excelPage = replaceExactlyOnce(
+  excelPageFile,
+  excelPage,
+  `          const pdfBlob = await converter.convertToPdf(file);`,
+  `          const conversionFile = await normalizeXlsxForLibreOffice(file);
+          const pdfBlob = await converter.convertToPdf(conversionFile);`,
+);
+write(excelPageFile, excelPage);
 
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from '@playwright/test';
 import { unzipSync } from 'fflate';
-import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
@@ -99,7 +99,7 @@ async function createPageLabeledPdf(markers, prefix) {
   const bytes = await createPdf({ markers });
   const document = await PDFDocument.load(bytes);
   document.catalog.set(PDFName.of('PageLabels'), document.context.obj({
-    Nums: [0, { P: prefix, S: PDFName.of('D'), St: 1 }],
+    Nums: [0, { P: PDFString.of(prefix), S: PDFName.of('D'), St: 1 }],
   }));
   return Buffer.from(await document.save());
 }

@@ -41,4 +41,18 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
     pdfToZip.includes("showAlert('Invalid Files', 'Only PDF files can be added to the ZIP archive.')"),
     'the PDF ZIP tool must explain when the user selects a non-PDF file',
   );
+
+  const alternateMerge = readFileSync(path.join(sourceRoot, 'src/js/logic/alternate-merge-page.ts'), 'utf8');
+  assert.ok(
+    alternateMerge.includes('PDFString.of(label)'),
+    'retained page labels must use PDF strings in the PageLabels number tree',
+  );
+
+  const excelToPdf = readFileSync(path.join(sourceRoot, 'src/js/logic/excel-to-pdf-page.ts'), 'utf8');
+  assert.ok(
+    excelToPdf.includes('XLSX.write(workbook, { bookType: \'ods\', type: \'array\' })')
+      && excelToPdf.includes('normalizeXlsxForLibreOffice(originalFile)')
+      && excelToPdf.includes('normalizeXlsxForLibreOffice(file)'),
+    'Excel to PDF must normalize XLSX inputs for the browser LibreOffice converter',
+  );
 });
