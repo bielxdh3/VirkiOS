@@ -5139,7 +5139,7 @@
                       "name":  "toml-linter",
                       "category":  "TOML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
@@ -5168,7 +5168,7 @@
                       "name":  "toml-to-json",
                       "category":  "TOML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
@@ -5200,7 +5200,7 @@
                       "name":  "toml-to-yaml",
                       "category":  "TOML",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
@@ -5819,8 +5819,43 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "yaml": "owner.name: Ada\nowner.age: 37"
+                              },
+                              "options": {
+                                  "nestify": false,
+                                  "tab": "Output"
+                              },
+                              "expected": {
+                                  "json": "{\n   \"owner.name\": \"Ada\",\n   \"owner.age\": 37\n}"
+                              }
+                          },
+                          {
+                              "input": {
+                                  "yaml": "owner.name: Ada\nowner.age: 37"
+                              },
+                              "options": {
+                                  "nestify": true,
+                                  "tabs": ["Output", "Viewer"],
+                                  "download": "output.json"
+                              },
+                              "expected": {
+                                  "json": "{\n   \"owner\": {\n      \"name\": \"Ada\",\n      \"age\": 37\n   }\n}"
+                              }
+                          },
+                          {
+                              "input": {
+                                  "yaml": "owner: ["
+                              },
+                              "options": {},
+                              "expected": {
+                                  "visibleError": "Provided YAML is not valid.",
+                                  "json": ""
+                              }
+                          }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/yaml-converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/yaml-to-toml",
@@ -5829,8 +5864,30 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "yaml": "title: Lantern\ncount: 2"
+                              },
+                              "options": {
+                                  "tabs": ["Output", "Viewer"],
+                                  "download": "output.toml"
+                              },
+                              "expected": {
+                                  "toml": "title = \"Lantern\"\ncount = 2"
+                              }
+                          },
+                          {
+                              "input": {
+                                  "yaml": "title: ["
+                              },
+                              "options": {},
+                              "expected": {
+                                  "visibleError": "Provided YAML is not valid.",
+                                  "toml": ""
+                              }
+                          }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/yaml-converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/youtube-thumbnail",
