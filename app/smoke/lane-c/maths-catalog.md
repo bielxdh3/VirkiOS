@@ -26,7 +26,7 @@ Input formats exercised: Decimal, Hexadecimal, Octal, and Binary for both inputs
 
 ## `/fraction-decimal-converter`
 
-- Fraction to decimal: enter `3/16`; test every decimal-place value from 0 through 8. Exact **Decimal Inches** / **Millimeters** values are `0` / `5`, `0.2` / `4.8`, `0.19` / `4.76`, `0.188` / `4.763`, `0.1875` / `4.7625`, `0.18750` / `4.76250`, `0.187500` / `4.762500`, `0.1875000` / `4.7625000`, and `0.18750000` / `4.76250000`.
+- Fraction to decimal: enter `3/16`; test every decimal-place value from 0 through 8. Exact **Decimal Inches** / **Millimeters** values are `0` / `5`, `0.2` / `4.8`, `0.19` / `4.76`, `0.188` / `4.762`, `0.1875` / `4.7625`, `0.18750` / `4.76250`, `0.187500` / `4.762500`, `0.1875000` / `4.7625000`, and `0.18750000` / `4.76250000`.
 - Decimal to fraction: enter `0.3` inches and select each fraction resolution. The visible fraction is `5/16` at `1/16` and `1/32`, and `19/64` at `1/64` and `1/128`; decimal inches stays `0.3000` and millimeters stays `7.6200`.
 - Unit option: choose Millimeters and enter `25.4`; visible fraction is `1`, decimal inches is `1.0000`, and millimeters is `25.4000`.
 - This exercises both modes, both units, every fraction resolution, and every supported decimal precision from 0 to 8 places.

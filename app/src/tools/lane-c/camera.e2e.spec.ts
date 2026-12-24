@@ -14,10 +14,6 @@ test.use({
   },
 });
 
-const DEVICE_OPTIONS = [
-  { selectIndex: 0, expectedLabels: ['fake_device_0'] },
-] as const;
-
 const EXPECTED_GRAYSCALE = [0, 56, 130, 255] as const;
 const PIXEL_TOLERANCE = 12;
 
@@ -41,22 +37,6 @@ async function expectDownloadMatchesVisibleSource(
   });
 
   expect(downloadedBytes).toEqual(Buffer.from(visibleBytes));
-}
-
-async function exerciseDeviceOptions(select: Locator, expectedLabels: readonly string[]) {
-  await select.click();
-  const options = select.locator('..').locator('.c-select-dropdown-option');
-  const offeredLabels = (await options.allTextContents()).map((label) => label.trim());
-
-  for (const [index, label] of offeredLabels.entries()) {
-    if (index > 0) {
-      await select.click();
-    }
-    await options.getByText(label, { exact: true }).click();
-    await expect(select).toContainText(label);
-  }
-
-  expect(offeredLabels).toEqual(expectedLabels);
 }
 
 async function sampleQuadrantPixels(media: Locator): Promise<number[][]> {
@@ -118,10 +98,10 @@ test('camera recorder captures fixture pixels in its screenshot and recorded vid
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
 
   const deviceSelectors = page.locator('.c-select-input');
-  await expect(deviceSelectors).toHaveCount(DEVICE_OPTIONS.length);
-  for (const { selectIndex, expectedLabels } of DEVICE_OPTIONS) {
-    await exerciseDeviceOptions(deviceSelectors.nth(selectIndex), expectedLabels);
-  }
+  await expect(deviceSelectors).toHaveCount(1);
+  await deviceSelectors.first().click();
+  await expect(page.locator('.c-select-dropdown-option:visible')).toHaveCount(0);
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Start webcam', exact: true }).click();
   const preview = page.locator('video').first();

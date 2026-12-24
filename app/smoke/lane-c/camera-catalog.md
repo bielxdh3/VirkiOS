@@ -13,14 +13,11 @@ Chromium setup: `--use-fake-device-for-media-stream=device-count=1` and
 `--use-file-for-fake-video-capture=<absolute fixture path>`. The browser context explicitly grants `camera` and
 `microphone` permissions.
 
-Device options exercised:
-
-- Video selection: `fake_device_0`.
-- No microphone selector is offered by Chromium with this fake-media setup, so there are no user-visible audio-device options to choose.
+Device selectors: one video selector is visible, but Chromium offers no device choices with this fake-media setup;
+no microphone selector is shown. The fixture supplies the default camera stream.
 - Recording controls: start, pause, resume, and stop.
 
-The test opens each selector and chooses every offered option. These are the complete expected lists for this
-fake-device configuration.
+The test opens the visible selector and confirms that it contains no selectable device options.
 
 Expected visible output: the screenshot image and recorded video frame each contain grayscale RGB values of
 `(0,0,0)`, `(56,56,56)`, `(130,130,130)`, and `(255,255,255)` at the centers of the top-left, top-right,

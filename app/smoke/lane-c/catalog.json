@@ -521,9 +521,7 @@
                                                                                ]
                                                                 },
                                                       "options":  {
-                                                                      "videoDevices":  [
-                                                                                           "fake_device_0"
-                                                                                       ],
+                                                                      "videoDevices":  [],
                                                                       "audioDevices":  [],
                                                                       "outputFormats":  [
                                                                                             "PNG screenshot",

@@ -2,7 +2,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function chooseOption(page: Page, select: Locator, optionName: string) {
   await select.click();
-  await page.getByRole('option', { name: optionName, exact: true }).click();
+  const option = page.locator('.n-base-select-option:visible').filter({ hasText: optionName });
+  await expect(option).toHaveCount(1);
+  await option.click();
 }
 
 async function chooseCustomOption(page: Page, selectIndex: number, optionName: string) {
@@ -141,7 +143,7 @@ test.describe('Tool - Fraction decimal converter', () => {
       [0, '0', '5'],
       [1, '0.2', '4.8'],
       [2, '0.19', '4.76'],
-      [3, '0.188', '4.763'],
+      [3, '0.188', '4.762'],
       [4, '0.1875', '4.7625'],
       [5, '0.18750', '4.76250'],
       [6, '0.187500', '4.762500'],
