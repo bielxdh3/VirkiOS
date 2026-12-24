@@ -565,7 +565,7 @@ write(editAttachmentsFile, replaceExactlyOnce(
   read(editAttachmentsFile),
   `      const result = await loadPdfWithPasswordPrompt(file);
       if (!result) return;`,
-  `      const result = await loadPdfWithPasswordPrompt(file).catch(() => {
+  `      const result = await loadPdfWithPasswordPrompt(file).catch((): null => {
         showAlert('Error', 'Failed to load PDF file.');
         return null;
       });
