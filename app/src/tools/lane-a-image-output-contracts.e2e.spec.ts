@@ -196,7 +196,7 @@ async function readVips(bytes: Buffer) {
   return result;
 }
 
-function expectSamples(actual: number[], expected: number[][], tolerance: number) {
+function expectSamples(actual: number[], expected: readonly (readonly number[])[], tolerance: number) {
   expect(actual).toHaveLength(expected.length * 4);
   expected.forEach((pixel, index) => {
     for (let channel = 0; channel < 3; channel++) {
@@ -583,7 +583,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await page.goto('/image-pad');
       await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-pad.png', mimeType: 'image/png', buffer: await solidPng(page, [0, 255, 0, 255]) });
       await selectOption(page, 'Shape', shape.label);
-      if ('customRatio' in shape) {
+      if (shape.label === 'My own') {
         await page.locator('.vk-adv-head').click();
         await page.getByRole('spinbutton', { name: 'My shape: width' }).fill(String(shape.customRatio[0]));
         await page.getByRole('spinbutton', { name: 'My shape: height' }).fill(String(shape.customRatio[1]));
