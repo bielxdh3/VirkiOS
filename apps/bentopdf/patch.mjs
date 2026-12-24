@@ -384,57 +384,94 @@ write(bmpFile, replaceExactlyOnce(
   browserBmpEncoder,
 ));
 
-const alternateMergeWorkerFile = 'public/workers/alternate-merge.worker.js';
-let alternateMergeWorker = read(alternateMergeWorkerFile);
-alternateMergeWorker = replaceExactlyOnce(
-  alternateMergeWorkerFile,
-  alternateMergeWorker,
-  `    const pdfsToMerge = [];
-    const rangesToMerge = [];`,
-  `    const pdfsToMerge = [];
-    const rangesToMerge = [];
-    const pageLabels = [];`,
+const alternateMergePageFile = 'src/js/logic/alternate-merge-page.ts';
+let alternateMergePage = read(alternateMergePageFile);
+alternateMergePage = replaceExactlyOnce(
+  alternateMergePageFile,
+  alternateMergePage,
+  `import { interleavePdfs } from '../utils/alternate-merge.js';`,
+  `import { interleavePdfs } from '../utils/alternate-merge.js';
+import { PDFDocument, PDFName } from 'pdf-lib';`,
 );
-alternateMergeWorker = replaceExactlyOnce(
-  alternateMergeWorkerFile,
-  alternateMergeWorker,
-  `          pdfsToMerge.push(loadedPdfs[j]);
-          rangesToMerge.push(coherentpdf.range(i, i));`,
-  `          pdfsToMerge.push(loadedPdfs[j]);
-          rangesToMerge.push(coherentpdf.range(i, i));
-          if (retainPageLabels) {
-            pageLabels.push(coherentpdf.getPageLabelStringForPage(loadedPdfs[j], i));
-          }`,
-);
-alternateMergeWorker = replaceExactlyOnce(
-  alternateMergeWorkerFile,
-  alternateMergeWorker,
-  `    const mergedPdf = coherentpdf.mergeSame(
-      pdfsToMerge,
-      retainPageLabels,
-      true,
-      rangesToMerge
-    );`,
-  `    const mergedPdf = coherentpdf.mergeSame(
-      pdfsToMerge,
-      retainPageLabels,
-      true,
-      rangesToMerge
-    );
-    if (retainPageLabels) {
-      pageLabels.forEach((label, index) => {
-        const numberedLabel = /^(.*?)([0-9]+)$/.exec(label);
-        coherentpdf.addPageLabels(
-          mergedPdf,
-          numberedLabel ? 0 : 5,
-          numberedLabel ? numberedLabel[1] : label,
-          numberedLabel ? Number(numberedLabel[2]) - 1 : 0,
-          coherentpdf.range(index + 1, index + 1),
-          false
-        );
-      });
+alternateMergePage = replaceExactlyOnce(
+  alternateMergePageFile,
+  alternateMergePage,
+  `    interface InterleaveFile {
+      name: string;
+      data: ArrayBuffer;
+    }
+
+    const filesToMerge: InterleaveFile[] = [];
+    for (const name of sortedFileNames) {
+      const bytes = pageState.pdfBytes.get(name);
+      if (bytes) {
+        filesToMerge.push({ name, data: bytes });
+      }
+    }`,
+  `    interface InterleaveFile {
+      name: string;
+      data: ArrayBuffer;
+      pageCount: number;
+      pageLabels: string[] | null;
+    }
+
+    const filesToMerge: InterleaveFile[] = [];
+    for (const name of sortedFileNames) {
+      const bytes = pageState.pdfBytes.get(name);
+      const pdf = pageState.pdfDocs.get(name);
+      if (bytes && pdf) {
+        filesToMerge.push({
+          name,
+          data: bytes,
+          pageCount: pdf.numPages,
+          pageLabels: pdf.getPageLabels(),
+        });
+      }
     }`,
 );
-write(alternateMergeWorkerFile, alternateMergeWorker);
+alternateMergePage = replaceExactlyOnce(
+  alternateMergePageFile,
+  alternateMergePage,
+  `    const mergedBytes = await interleavePdfs(filesToMerge, {
+      retainPageLabels: retainCheckbox?.checked ?? false,
+    });
+    hideLoader();
+    const blob = new Blob([new Uint8Array(mergedBytes)], {
+      type: 'application/pdf',
+    });`,
+  `    const retainPageLabels = retainCheckbox?.checked ?? false;
+    const mergedBytes = await interleavePdfs(filesToMerge, {
+      retainPageLabels,
+    });
+    let outputBytes = mergedBytes;
+    if (retainPageLabels) {
+      const outputLabels: string[] = [];
+      const maxPages = Math.max(...filesToMerge.map((file) => file.pageCount));
+      for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
+        for (const file of filesToMerge) {
+          if (pageIndex >= file.pageCount) continue;
+          outputLabels.push(file.pageLabels?.[pageIndex] ?? String(pageIndex + 1));
+        }
+      }
+
+      const mergedDocument = await PDFDocument.load(mergedBytes, {
+        updateMetadata: false,
+      });
+      const pageLabelNums: (number | Record<string, string>)[] = [];
+      outputLabels.forEach((label, pageIndex) => {
+        pageLabelNums.push(pageIndex, { P: label });
+      });
+      mergedDocument.catalog.set(
+        PDFName.of('PageLabels'),
+        mergedDocument.context.obj({ Nums: pageLabelNums }),
+      );
+      outputBytes = await mergedDocument.save();
+    }
+    hideLoader();
+    const blob = new Blob([new Uint8Array(outputBytes)], {
+      type: 'application/pdf',
+    });`,
+);
+write(alternateMergePageFile, alternateMergePage);
 
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);
