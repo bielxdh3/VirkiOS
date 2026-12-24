@@ -331,6 +331,10 @@ async function pngSamples(page: Page, bytes: Buffer, points: [number, number][])
   }, { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, samples: points });
 }
 
+function pngDimensions(bytes: Buffer): [number, number] {
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
+
 test.describe('Lane A native file tools: real browser content contracts', () => {
   test('text-files-merge parses the exact output for every separator option', async ({ page }, testInfo) => {
     const expected: Record<string, string> = {
@@ -1181,6 +1185,54 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('split-audio explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/split-audio', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const size of [
+    { width: 256, height: 64, label: 'minimum' },
+    { width: 1024, height: 256, label: 'default' },
+    { width: 3840, height: 1080, label: 'maximum' },
+  ]) {
+    test(`waveform-image parses its ${size.label} PNG dimensions`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/waveform-image', { name: 'lane-a-silence-and-tone.wav', mimeType: 'audio/wav', buffer: sequenceWav([0, 440, 0, 440]) });
+      await page.getByRole('spinbutton', { name: 'Width (pixels)' }).fill(String(size.width));
+      await page.getByRole('spinbutton', { name: 'Height (pixels)' }).fill(String(size.height));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-waveform-${size.width}x${size.height}.png`);
+      expect(pngDimensions(output)).toEqual([size.width, size.height]);
+    });
+  }
+
+  test('waveform-image places its default color in the known signal intervals', async ({ page }, testInfo) => {
+    await openAndUpload(page, '/waveform-image', {
+      name: 'lane-a-silence-and-tone.wav',
+      mimeType: 'audio/wav',
+      buffer: sequenceWav([0, 440, 0, 440]),
+    });
+    await page.getByRole('spinbutton', { name: 'Width (pixels)' }).fill('256');
+    await page.getByRole('spinbutton', { name: 'Height (pixels)' }).fill('64');
+    await page.locator('[data-test="run"]').click();
+    const output = await downloadResult(page, testInfo, 'lane-a-waveform-signal.png');
+    const points: [number, number][] = [];
+    for (const [first, last] of [[0, 64], [192, 256]]) {
+      for (let x = first; x < last; x += 1) {
+        for (let y = 0; y < 64; y += 1) {
+          points.push([x, y]);
+        }
+      }
+    }
+    const samples = await pngSamples(page, output, points);
+    const matchesDefaultColor = (pixel: number[]) => Math.abs(pixel[0]! - 79) < 8 && Math.abs(pixel[1]! - 70) < 8 && Math.abs(pixel[2]! - 229) < 8;
+    const silentFirstQuarter = samples.slice(0, 64 * 64);
+    const activeLastQuarter = samples.slice(64 * 64);
+    expect(silentFirstQuarter.filter(matchesDefaultColor)).toHaveLength(0);
+    expect(activeLastQuarter.filter(matchesDefaultColor).length).toBeGreaterThan(0);
+  });
+
+  test('waveform-image explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/waveform-image', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
