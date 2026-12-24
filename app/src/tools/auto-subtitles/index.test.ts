@@ -48,7 +48,14 @@ describe('auto-subtitles tool output', () => {
             name: `lane-a-speech.${format}`,
             blob: expect.objectContaining({ type: format === 'srt' ? 'application/x-subrip' : 'text/vtt' }),
           });
-          expect(await result.blob!.text()).toBe(expected[format]);
+          if (format === 'srt') {
+            const bytes = new Uint8Array(await result.blob!.arrayBuffer());
+            expect(Array.from(bytes.slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+            expect(new TextDecoder().decode(bytes.slice(3))).toBe(expected.srt.slice(1));
+          }
+          else {
+            expect(await result.blob!.text()).toBe(expected.vtt);
+          }
         });
       }
     }

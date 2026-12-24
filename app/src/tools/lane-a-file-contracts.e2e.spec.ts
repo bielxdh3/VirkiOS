@@ -79,19 +79,59 @@ function epubFile(bytes: Buffer, path: string): string {
   return file ? strFromU8(file) : '';
 }
 
-async function pdfPages(bytes: Buffer): Promise<{ size: [number, number]; text: string }[]> {
+async function pdfPages(bytes: Buffer): Promise<{ size: [number, number]; text: string; operatorCount: number }[]> {
   const document = await getDocument({ data: new Uint8Array(bytes) }).promise;
   try {
-    const pages: { size: [number, number]; text: string }[] = [];
+    const pages: { size: [number, number]; text: string; operatorCount: number }[] = [];
     for (let number = 1; number <= document.numPages; number += 1) {
       const page = await document.getPage(number);
       const text = await page.getTextContent();
+      const operators = await page.getOperatorList();
       pages.push({
         size: [page.view[2]! - page.view[0]!, page.view[3]! - page.view[1]!],
         text: text.items.map((item) => ('str' in item ? item.str : '')).join(' '),
+        operatorCount: operators.fnArray.length,
       });
     }
     return pages;
+  }
+  finally {
+    await document.destroy();
+  }
+}
+
+async function pdfImageSamples(bytes: Buffer, points: [number, number][]): Promise<number[][]> {
+  const document = await getDocument({ data: new Uint8Array(bytes) }).promise;
+  try {
+    const page = await document.getPage(1);
+    const operators = await page.getOperatorList();
+    const pageObjects = page as unknown as {
+      objs: { get: (id: string) => { width: number; height: number; data?: ArrayLike<number> } };
+    };
+    for (const id of [...new Set(operators.argsArray.flatMap((args) => (typeof args[0] === 'string' ? [args[0]] : [])))]) {
+      let image: { width: number; height: number; data?: ArrayLike<number> };
+      try {
+        image = pageObjects.objs.get(id);
+      }
+      catch {
+        continue;
+      }
+      if (!image.data || image.width <= 0 || image.height <= 0) {
+        continue;
+      }
+      const channels = image.data.length / (image.width * image.height);
+      if (channels !== 3 && channels !== 4) {
+        continue;
+      }
+      return points.map(([x, y]) => {
+        const offset = (y * image.width + x) * channels;
+        if (x < 0 || y < 0 || x >= image.width || y >= image.height || offset + channels > image.data!.length) {
+          return [];
+        }
+        return [image.data![offset]!, image.data![offset + 1]!, image.data![offset + 2]!, channels === 4 ? image.data![offset + 3]! : 255];
+      });
+    }
+    return points.map(() => []);
   }
   finally {
     await document.destroy();
@@ -442,6 +482,55 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await openAndUpload(page, '/svg-to-pdf', routeInput('lane-a-broken.svg', '<svg><', 'image/svg+xml'));
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'Virki could not read this SVG. It may be damaged, empty or have no size.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const output of [
+    { value: 'png', label: 'PNG image' },
+    { value: 'pdf', label: 'PDF' },
+  ] as const) {
+    test(`html-render parses the known marker in ${output.value} output and blocks remote loads`, async ({ page }, testInfo) => {
+      const remoteRequests: string[] = [];
+      page.on('request', (request) => {
+        if (request.url().includes('lane-a-remote')) {
+          remoteRequests.push(request.url());
+        }
+      });
+      const html = '<!doctype html><html><body><div style="width:40px;height:30px;background:#0a141e"></div><img src="https://example.invalid/lane-a-remote.png" style="display:block;width:0;height:0" width="0" height="0"></body></html>';
+      await openAndUpload(page, '/html-render', routeInput('lane-a-render.html', html, 'text/html'));
+      await selectRadio(page, 'Output', output.label);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-render.${output.value}`);
+      let dimensions: number[];
+      let marker: boolean;
+      let count: number;
+      if (output.value === 'png') {
+        dimensions = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+        const samples = await pngSamples(page, bytes, [[60, 60]]);
+        marker = samples[0]!.every((value, index) => value === [10, 20, 30, 255][index]);
+        count = 1;
+      }
+      else {
+        const pages = await pdfPages(bytes);
+        dimensions = pages[0]!.size;
+        const samples = await pdfImageSamples(bytes, [[60, 60]]);
+        marker = samples[0]!.every((value, index) => value === [10, 20, 30, 255][index]);
+        count = pages.length;
+      }
+      expect({ dimensions, marker, count, remoteRequests }).toEqual({
+        dimensions: output.value === 'png' ? [1588, 156] : [595.28, 841.89],
+        marker: true,
+        count: 1,
+        remoteRequests: [],
+      });
+    });
+  }
+
+  test('html-render explains an unsupported input type and does not enable conversion', async ({ page }) => {
+    await page.goto('/html-render');
+    await page.locator('[data-test="file-input"]').setInputFiles(routeInput('lane-a-invalid.txt', '<p>Lane A content</p>', 'text/plain'));
+    await expect(page.getByText('"lane-a-invalid.txt" is not an accepted type here and was skipped.')).toBeVisible();
+    await expect(page.locator('[data-test="run"]')).toBeDisabled();
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });

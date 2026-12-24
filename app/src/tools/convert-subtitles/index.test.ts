@@ -21,7 +21,7 @@ describe('convert-subtitles tool output', () => {
 
   it('decodes a Windows-1252 accent before writing the exact WebVTT text', async () => {
     const bytes = new Uint8Array([
-      ...new TextEncoder().encode('1\n00:00:01,000 --> 00:00:02,000\nCafe'),
+      ...new TextEncoder().encode('1\n00:00:01,000 --> 00:00:02,000\nCaf'),
       0xe9,
       0x0a,
     ]);
