@@ -48,7 +48,7 @@ export function imagesToGif(
 
     await ffmpeg.writeFile(listName, listContent);
 
-    await execEveryInput(ffmpeg, ['-f', 'concat', '-safe', '0', '-i', listName, '-vf', 'scale=iw:-2:flags=lanczos', '-loop', '0', '-fps_mode', 'vfr', outputName]);
+    await execEveryInput(ffmpeg, ['-f', 'concat', '-safe', '0', '-i', listName, '-vf', 'scale=iw:-2:flags=lanczos', '-loop', '0', '-fps_mode', 'vfr', '-r', '100', outputName]);
 
     return mediaFile(await ffmpeg.readFile(outputName), 'animated.gif', 'image/gif');
   }, run);

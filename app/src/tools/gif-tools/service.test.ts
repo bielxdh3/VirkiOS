@@ -33,7 +33,7 @@ describe('gifFilter', () => {
 describe('gifArgs', () => {
   it('adds a palette and writes a GIF', () => {
     expect(gifArgs('a.gif', 'b.gif', { ...base, operation: 'reverse' })).toEqual([
-      '-i', 'a.gif', '-filter_complex', '[0:v]reverse,split[a][b];[a]palettegen[p];[b][p]paletteuse', '-f', 'gif', '-fps_mode', 'vfr', 'b.gif',
+      '-i', 'a.gif', '-filter_complex', '[0:v]reverse,split[a][b];[a]palettegen[p];[b][p]paletteuse', '-f', 'gif', '-fps_mode', 'vfr', '-r', '100', 'b.gif',
     ]);
   });
 });

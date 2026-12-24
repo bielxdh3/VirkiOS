@@ -4,7 +4,7 @@ import { baseName, mediaFile } from '../_omni-utils/video-run';
 import { copyPlan, needAudio, probeMedia, readOutput, stageInput } from '../_media-b/media';
 import type { FFmpegOptions } from '../_media-b/media';
 
-export const loudnormFilter = (targetLufs: number) => `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11`;
+export const loudnormFilter = (targetLufs: number) => `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11:linear=false`;
 
 export function normalizeVideoAudio(input: File, options: { targetLufs: number }, run?: FFmpegOptions): Promise<File> {
   return runFFmpegTask(async (task) => {

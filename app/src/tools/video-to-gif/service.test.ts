@@ -16,7 +16,7 @@ describe('video-to-gif', () => {
     const r = await result;
     expect(fake.exec).toEqual([
       ['-i', 't1.mp4', '-ss', '0', '-vf', 'fps=10,scale=320:-1:flags=bicubic,palettegen', 't3.png'],
-      ['-i', 't1.mp4', '-i', 't3.png', '-ss', '0', '-filter_complex', 'fps=10,scale=320:-1:flags=bicubic[x];[x][1:v]paletteuse', '-fps_mode', 'vfr', 't2.gif'],
+      ['-i', 't1.mp4', '-i', 't3.png', '-ss', '0', '-filter_complex', 'fps=10,scale=320:-1:flags=bicubic[x];[x][1:v]paletteuse', '-fps_mode', 'cfr', 't2.gif'],
     ]);
     expect(r).toMatchObject({ status: 'ok', name: 'clip.gif' });
     expect(r.blob!.type).toBe('image/gif');

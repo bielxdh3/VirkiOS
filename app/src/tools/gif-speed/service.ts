@@ -23,6 +23,8 @@ export function changeGifSpeed(input: File, { speed }: { speed: number }, run?: 
       'gif',
       '-fps_mode',
       'vfr',
+      '-r',
+      '100',
       outputName,
     ]);
 

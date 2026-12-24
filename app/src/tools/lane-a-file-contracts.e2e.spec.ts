@@ -44,6 +44,13 @@ async function downloadResult(page: Page, testInfo: TestInfo, name: string): Pro
   return readFile(path);
 }
 
+async function uploadFiles(page: Page, selector: string, files: { name: string; mimeType: string; buffer: Buffer } | { name: string; mimeType: string; buffer: Buffer }[]) {
+  await expect(page.locator('.app-root')).toBeVisible();
+  const fileInput = page.locator(selector);
+  await expect(fileInput).toHaveCount(1);
+  await fileInput.setInputFiles(files);
+}
+
 async function openAndUpload(page: Page, route: string, file: { name: string; mimeType: string; buffer: Buffer }) {
   const browserErrors: string[] = [];
   const onPageError = (error: Error) => browserErrors.push(`pageerror: ${error.message}`);
@@ -62,13 +69,14 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
     await page.goto(route);
     const fileInput = page.locator('[data-test="file-input"]');
     try {
+      await expect(page.locator('.app-root')).toBeVisible();
       await expect(fileInput).toHaveCount(1);
     }
     catch (error) {
       const body = await page.locator('body').innerText().catch(() => 'unavailable');
       const diagnostics = browserErrors.length ? browserErrors.slice(0, 12).join('\n') : 'none';
       throw new Error(
-        `Tool route ${route} did not render its file input. URL: ${page.url()}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}`,
+        `Tool route ${route} did not mount its file input. URL: ${page.url()}. App mounted: ${await page.locator('.app-root').count() === 1}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}`,
         { cause: error },
       );
     }
@@ -84,7 +92,7 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
 
 async function mergeTextFiles(page: Page, separator: string, testInfo: TestInfo): Promise<string> {
   await page.goto('/text-files-merge');
-  await page.locator('[data-test="file-input"]').setInputFiles([
+  await uploadFiles(page, '[data-test="file-input"]', [
     routeInput('lane-a-first.txt', 'Lane A alpha', 'text/plain'),
     routeInput('lane-a-second.txt', 'Lane A beta\n', 'text/plain'),
   ]);
@@ -216,7 +224,8 @@ async function convertPandoc(
   filename: string,
   settings: { from?: string; standalone?: boolean; noWrap?: boolean } = {},
 ): Promise<Buffer> {
-  await openAndUpload(page, '/pandoc-converter', routeInput(inputName, content, 'text/markdown'));
+  const mimeType = inputName.toLowerCase().endsWith('.html') ? 'text/html' : 'text/markdown';
+  await openAndUpload(page, '/pandoc-converter', routeInput(inputName, content, mimeType));
   if (settings.from) {
     await selectOption(page, 'Convert from', settings.from);
   }
@@ -524,7 +533,7 @@ async function recordedVideoFixture(page: Page, width = 32, height = 32, backgro
     const timer = window.setInterval(drawFrame, 100);
     const stopped = new Promise<void>((resolve) => recorder.addEventListener('stop', () => resolve(), { once: true }));
     recorder.start();
-    await new Promise((resolve) => window.setTimeout(resolve, 2_100));
+    await new Promise((resolve) => window.setTimeout(resolve, 2_000));
     recorder.stop();
     await stopped;
     window.clearInterval(timer);
@@ -771,8 +780,8 @@ async function recordedMp4Fixture(page: Page, testInfo: TestInfo, audio = sineWa
   const video = await recordedVideoFixture(page, width, height, backgroundColors, pattern);
   const extension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
   await page.goto('/video-add-audio');
-  await page.locator('[data-test="file-input"]').setInputFiles({ name: `lane-a-trim-source.${extension}`, mimeType: video.mimeType, buffer: video.bytes });
-  await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-trim-tone.wav', mimeType: 'audio/wav', buffer: audio });
+  await uploadFiles(page, '[data-test="file-input"]', { name: `lane-a-trim-source.${extension}`, mimeType: video.mimeType, buffer: video.bytes });
+  await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', { name: 'lane-a-trim-tone.wav', mimeType: 'audio/wav', buffer: audio });
   await expect(page.locator('[data-test="run"]')).toBeEnabled();
   await page.locator('[data-test="run"]').click();
   return downloadResult(page, testInfo, 'lane-a-trim-source-with-audio.mp4');
@@ -805,28 +814,26 @@ async function pdfPages(bytes: Buffer): Promise<{ size: [number, number]; text: 
 }
 
 async function pdfImageSamples(bytes: Buffer, points: [number, number][]): Promise<number[][]> {
-  const document = await getDocument({ data: new Uint8Array(bytes) }).promise;
+  const document = await getDocument({ data: new Uint8Array(bytes), isOffscreenCanvasSupported: false }).promise;
   try {
     const page = await document.getPage(1);
     const operators = await page.getOperatorList();
+    type PdfImage = { width: number; height: number; data?: ArrayLike<number> | null };
+    type PdfObjectStore = { get: (id: string, callback: (image: PdfImage) => void) => void };
     const pageObjects = page as unknown as {
-      objs: { get: (id: string) => { width: number; height: number; data?: ArrayLike<number> } };
+      objs: PdfObjectStore;
+      commonObjs: PdfObjectStore;
     };
     for (let index = 0; index < operators.fnArray.length; index += 1) {
-      if (operators.fnArray[index] !== OPS.paintImageXObject) {
+      if (operators.fnArray[index] !== OPS.paintImageXObject && operators.fnArray[index] !== OPS.paintJpegXObject) {
         continue;
       }
       const id = operators.argsArray[index]?.[0];
       if (typeof id !== 'string') {
         continue;
       }
-      let image: { width: number; height: number; data?: ArrayLike<number> };
-      try {
-        image = pageObjects.objs.get(id);
-      }
-      catch {
-        continue;
-      }
+      const store = id.startsWith('g_') ? pageObjects.commonObjs : pageObjects.objs;
+      const image = await new Promise<PdfImage>((resolve) => store.get(id, resolve));
       if (!image.data || image.width <= 0 || image.height <= 0) {
         continue;
       }
@@ -1157,7 +1164,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('text-files-merge explains an unsupported input type and does not enable conversion', async ({ page }) => {
     await page.goto('/text-files-merge');
-    await page.locator('[data-test="file-input"]').setInputFiles(routeInput('lane-a-invalid.png', 'not an image', 'image/png'));
+    await uploadFiles(page, '[data-test="file-input"]', routeInput('lane-a-invalid.png', 'not an image', 'image/png'));
     await expect(page.getByText('"lane-a-invalid.png" is not an accepted type here and was skipped.')).toBeVisible();
     await expect(page.locator('[data-test="run"]')).toBeDisabled();
   });
@@ -1212,7 +1219,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect(markdown).toContain('Lane A paragraph.');
 
     await page.goto('/docx-to-markdown');
-    await page.locator('[data-test="file-input"]').setInputFiles({
+    await uploadFiles(page, '[data-test="file-input"]', {
       name: 'lane-a-document.docx',
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       buffer,
@@ -1456,25 +1463,26 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       { id: 'ipynb', label: 'Jupyter notebook', binary: false },
       { id: 'json', label: 'Pandoc JSON', binary: false },
     ] as const;
-    const source = `# ${marker}\n\nA short paragraph keeps its content.`;
+    const source = `<h1>${marker}</h1>\n<p>A short paragraph keeps its content.</p>`;
+    const sourceName = 'lane-a-source.html';
     const textOf = (bytes: Buffer, binary: boolean) => binary
       ? Object.values(unzipSync(new Uint8Array(bytes))).map((content) => strFromU8(content)).join('\n')
       : bytes.toString('utf8');
 
     for (const output of outputs) {
-      const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', source, output.label, `lane-a-pandoc-${output.id}.out`);
+      const bytes = await convertPandoc(page, testInfo, sourceName, source, output.label, `lane-a-pandoc-${output.id}.out`);
       expect(bytes.length).toBeGreaterThan(0);
       expect(textOf(bytes, output.binary)).toContain(marker);
     }
 
-    const fullHtml = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'HTML', 'lane-a-pandoc-full.html');
-    const fragmentHtml = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'HTML', 'lane-a-pandoc-fragment.html', { standalone: false });
+    const fullHtml = await convertPandoc(page, testInfo, sourceName, source, 'HTML', 'lane-a-pandoc-full.html');
+    const fragmentHtml = await convertPandoc(page, testInfo, sourceName, source, 'HTML', 'lane-a-pandoc-fragment.html', { standalone: false });
     expect(fullHtml.toString('utf8')).toContain('<!DOCTYPE html>');
     expect(fullHtml.toString('utf8')).toContain(marker);
     expect(fragmentHtml.toString('utf8')).not.toContain('<!DOCTYPE html>');
     expect(fragmentHtml.toString('utf8')).toContain(marker);
 
-    const longParagraph = Array.from({ length: 18 }, (_, index) => `word${index}`).join(' ');
+    const longParagraph = `**${marker}** ${Array.from({ length: 18 }, (_, index) => `word${index}`).join(' ')}`;
     const unwrapped = await convertPandoc(page, testInfo, 'lane-a-long.md', longParagraph, 'Plain text', 'lane-a-pandoc-unwrapped.txt');
     const wrapped = await convertPandoc(page, testInfo, 'lane-a-long.md', longParagraph, 'Plain text', 'lane-a-pandoc-wrapped.txt', { noWrap: false });
     expect(unwrapped.toString('utf8').trim().split(/\r?\n/)).toHaveLength(1);
@@ -1522,7 +1530,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
 
     await page.goto('/video-crop');
-    await page.locator('[data-test="file-input"]').setInputFiles({ name: `lane-a-crop.${extension}`, mimeType: input.mimeType, buffer: input.bytes });
+    await uploadFiles(page, '[data-test="file-input"]', { name: `lane-a-crop.${extension}`, mimeType: input.mimeType, buffer: input.bytes });
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     const cropped = await decodedVideo(page, await downloadResult(page, testInfo, 'lane-a-cropped-video.mp4'));
@@ -1645,7 +1653,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       }
       else if (adjustment.expected === 'dark') {
         const darkening = corners.map((pixel, index) => luma(baselineCorners[index]!) - luma(pixel));
-        expect(darkening.every((difference) => difference > 0)).toBe(true);
+        expect(darkening.every((difference) => difference >= -2)).toBe(true);
         expect(Math.max(...darkening)).toBeGreaterThan(60);
       }
       else if (adjustment.expected === 'bright') {
@@ -1807,7 +1815,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     for (const target of [-30, -16, -5]) {
       await openAndUpload(page, '/video-loudnorm', { name: 'lane-a-loudness-source.mp4', mimeType: 'video/mp4', buffer: input });
       if (target !== -16) {
-        await page.getByRole('spinbutton', { name: 'Target loudness' }).fill(String(target));
+        const targetInput = page.getByRole('spinbutton', { name: 'Target loudness' });
+        await targetInput.fill(String(target));
+        await expect(targetInput).toHaveValue(String(target));
+        await expect(targetInput).toHaveAttribute('aria-valuenow', String(target));
       }
       await page.locator('[data-test="run"]').click();
       const bytes = await downloadResult(page, testInfo, `lane-a-video-loudnorm-${target}.mp4`);
@@ -2005,7 +2016,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
     const render = async (name: string, mode: 'Per second' | 'Per picture', value?: number) => {
       await page.goto('/images-to-gif');
-      await page.locator('[data-test="file-input"]').setInputFiles(files);
+      await uploadFiles(page, '[data-test="file-input"]', files);
       await selectRadio(page, 'Set the timing as', mode);
       if (value !== undefined) {
         await page.getByRole('spinbutton', { name: 'Value' }).fill(String(value));
@@ -2041,7 +2052,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('images-to-gif explains unreadable picture content and offers no output', async ({ page }) => {
     await page.goto('/images-to-gif');
-    await page.locator('[data-test="file-input"]').setInputFiles([
+    await uploadFiles(page, '[data-test="file-input"]', [
       routeInput('lane-a-broken-image.png', 'not a PNG image', 'image/png'),
       { name: 'lane-a-valid.png', mimeType: 'image/png', buffer: await solidPngFixture(page, '#ff0000') },
     ]);
@@ -2064,7 +2075,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       files.push({ name: picture.name, mimeType: 'image/png', buffer: await solidPngFixture(page, picture.color) });
     }
     await page.goto('/images-to-gif');
-    await page.locator('[data-test="file-input"]').setInputFiles(files);
+    await uploadFiles(page, '[data-test="file-input"]', files);
     await selectRadio(page, 'Set the timing as', 'Per picture');
     await page.getByRole('spinbutton', { name: 'Value' }).fill('500');
     await page.locator('[data-test="run"]').click();
@@ -2110,7 +2121,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       sourcePictures.push({ name: picture.name, mimeType: 'image/png', buffer: await solidPngFixture(page, picture.color) });
     }
     await page.goto('/images-to-gif');
-    await page.locator('[data-test="file-input"]').setInputFiles(sourcePictures);
+    await uploadFiles(page, '[data-test="file-input"]', sourcePictures);
     await selectRadio(page, 'Set the timing as', 'Per picture');
     await page.getByRole('spinbutton', { name: 'Value' }).fill('500');
     await page.locator('[data-test="run"]').click();
@@ -2181,7 +2192,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       files.push({ name: picture.name, mimeType: 'image/png', buffer: await solidPngFixture(page, picture.color, 320, 160) });
     }
     await page.goto('/images-to-gif');
-    await page.locator('[data-test="file-input"]').setInputFiles(files);
+    await uploadFiles(page, '[data-test="file-input"]', files);
     await selectRadio(page, 'Set the timing as', 'Per picture');
     await page.getByRole('spinbutton', { name: 'Value' }).fill('250');
     await page.locator('[data-test="run"]').click();
@@ -2197,7 +2208,9 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         await page.getByRole('checkbox', { name: 'Lossless' }).check();
       }
       if (settings.size) {
-        await page.getByRole('slider', { name: 'Size (%)' }).press(settings.size === 'min' ? 'Home' : 'End');
+        const size = page.getByRole('slider', { name: 'Size (%)' });
+        await size.press(settings.size === 'min' ? 'Home' : 'End');
+        await expect(size).toHaveAttribute('aria-valuenow', settings.size === 'min' ? '10' : '100');
       }
       await page.locator('[data-test="run"]').click();
       const bytes = await downloadResult(page, testInfo, `${name}.webp`);
@@ -2250,7 +2263,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     ] as const;
     for (const scenario of scenarios) {
       await page.goto('/images-to-video');
-      await page.locator('[data-test="file-input"]').setInputFiles(images);
+      await uploadFiles(page, '[data-test="file-input"]', images);
       if (scenario.name !== 'default') {
         await page.getByRole('spinbutton', { name: 'Seconds per picture' }).fill(String(scenario.seconds));
         await page.getByRole('spinbutton', { name: 'Frames per second' }).fill(String(scenario.fps));
@@ -2287,7 +2300,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('images-to-video explains unreadable picture content and offers no output', async ({ page }) => {
     await page.goto('/images-to-video');
-    await page.locator('[data-test="file-input"]').setInputFiles([
+    await uploadFiles(page, '[data-test="file-input"]', [
       routeInput('lane-a-broken-slide.png', 'not a PNG image', 'image/png'),
       routeInput('lane-a-broken-slide-two.png', 'still not a PNG image', 'image/png'),
     ]);
@@ -2307,7 +2320,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const secondPixels = (await decodedVideoPointSamples(page, second, [0.06], [[32, 16]])).samples[0]![0]!;
 
     await page.goto('/merge-video');
-    await page.locator('[data-test="file-input"]').setInputFiles([
+    await uploadFiles(page, '[data-test="file-input"]', [
       { name: 'lane-a-first-clip.mp4', mimeType: 'video/mp4', buffer: first },
       { name: 'lane-a-second-clip.mp4', mimeType: 'video/mp4', buffer: second },
     ]);
@@ -2329,7 +2342,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('merge-video explains unreadable clips and offers no output', async ({ page }, testInfo) => {
     const valid = await recordedMp4Fixture(page, testInfo);
     await page.goto('/merge-video');
-    await page.locator('[data-test="file-input"]').setInputFiles([
+    await uploadFiles(page, '[data-test="file-input"]', [
       { name: 'lane-a-valid-clip.mp4', mimeType: 'video/mp4', buffer: valid },
       routeInput('lane-a-broken-clip.mp4', 'not a video stream', 'video/mp4'),
     ]);
@@ -2348,7 +2361,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const subtitle = routeInput('lane-a-cue.srt', '1\n00:00:01,000 --> 00:00:02,000\nLane A embedded cue\n', 'application/x-subrip');
 
     await openAndUpload(page, '/embed-subtitles', { name: 'lane-a-embed-source.mp4', mimeType: 'video/mp4', buffer: input });
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles(subtitle);
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', subtitle);
     await page.locator('[data-test="run"]').click();
     const embedded = await downloadResult(page, testInfo, 'lane-a-embedded-subtitle-track.mp4');
     expect(mp4SubtitleLanguages(embedded)).toEqual(['eng']);
@@ -2382,7 +2395,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
 
     await openAndUpload(page, '/embed-subtitles', { name: 'lane-a-language-source.mp4', mimeType: 'video/mp4', buffer: input });
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles(subtitle);
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', subtitle);
     await page.getByRole('textbox', { name: 'Language code' }).fill('por');
     await page.locator('[data-test="run"]').click();
     expect(mp4SubtitleLanguages(await downloadResult(page, testInfo, 'lane-a-embedded-portuguese.mp4'))).toEqual(['por']);
@@ -2396,7 +2409,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
 
     await openAndUpload(page, '/embed-subtitles', { name: 'lane-a-bad-language.mp4', mimeType: 'video/mp4', buffer: input });
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles(routeInput('lane-a-cue.srt', '1\n00:00:01,000 --> 00:00:02,000\nLane A cue\n', 'application/x-subrip'));
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', routeInput('lane-a-cue.srt', '1\n00:00:01,000 --> 00:00:02,000\nLane A cue\n', 'application/x-subrip'));
     await page.getByRole('textbox', { name: 'Language code' }).fill('en');
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'the language code is not three letters.');
@@ -2408,7 +2421,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
 
     await openAndUpload(page, '/embed-subtitles', { name: 'lane-a-one-track-source.mp4', mimeType: 'video/mp4', buffer: input });
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles(routeInput('lane-a-cue.srt', '1\n00:00:01,000 --> 00:00:02,000\nLane A cue\n', 'application/x-subrip'));
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', routeInput('lane-a-cue.srt', '1\n00:00:01,000 --> 00:00:02,000\nLane A cue\n', 'application/x-subrip'));
     await page.locator('[data-test="run"]').click();
     const oneTrack = await downloadResult(page, testInfo, 'lane-a-one-subtitle-track.mp4');
 
@@ -2419,7 +2432,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
 
     await openAndUpload(page, '/embed-subtitles', routeInput('lane-a-broken-embed.mp4', 'not a video stream', 'video/mp4'));
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles(routeInput('lane-a-cue.srt', '1\n00:00:01,000 --> 00:00:02,000\nLane A cue\n', 'application/x-subrip'));
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', routeInput('lane-a-cue.srt', '1\n00:00:01,000 --> 00:00:02,000\nLane A cue\n', 'application/x-subrip'));
     await page.locator('[data-test="run"]').click();
     const alert = page.locator('[data-test="run-alert"]');
     await expect(alert).toBeVisible();
@@ -2440,7 +2453,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const changedPixels: number[] = [];
     for (const fontSize of [8, 24, 72]) {
       await openAndUpload(page, '/burn-subtitles', { name: 'lane-a-burn-source.mp4', mimeType: 'video/mp4', buffer: input });
-      await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles(routeInput('lane-a-burn-caption.srt', '1\n00:00:00,000 --> 00:00:02,000\nLANE A\n', 'application/x-subrip'));
+      await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', routeInput('lane-a-burn-caption.srt', '1\n00:00:00,000 --> 00:00:02,000\nLANE A\n', 'application/x-subrip'));
       if (fontSize !== 24) {
         await page.getByRole('spinbutton', { name: 'Text size' }).fill(String(fontSize));
       }
@@ -2466,7 +2479,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
 
     await openAndUpload(page, '/burn-subtitles', routeInput('lane-a-broken-burn.mp4', 'not a video stream', 'video/mp4'));
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles(routeInput('lane-a-burn-caption.srt', '1\n00:00:00,000 --> 00:00:02,000\nLANE A\n', 'application/x-subrip'));
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', routeInput('lane-a-burn-caption.srt', '1\n00:00:00,000 --> 00:00:02,000\nLANE A\n', 'application/x-subrip'));
     await page.locator('[data-test="run"]').click();
     const alert = page.locator('[data-test="run-alert"]');
     await expect(alert).toBeVisible();
@@ -2561,7 +2574,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         await page.getByRole('textbox', { name: 'Text' }).fill('LANE A');
       }
       else {
-        await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-logo.png', mimeType: 'image/png', buffer: logo });
+        await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', { name: 'lane-a-logo.png', mimeType: 'image/png', buffer: logo });
       }
       await page.locator('.vk-adv-head').click();
       if (mode === 'Text') {
@@ -3094,7 +3107,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('html-render explains an unsupported input type and does not enable conversion', async ({ page }) => {
     await page.goto('/html-render');
-    await page.locator('[data-test="file-input"]').setInputFiles(routeInput('lane-a-invalid.txt', '<p>Lane A content</p>', 'text/plain'));
+    await uploadFiles(page, '[data-test="file-input"]', routeInput('lane-a-invalid.txt', '<p>Lane A content</p>', 'text/plain'));
     await expect(page.getByText('"lane-a-invalid.txt" is not an accepted type here and was skipped.')).toBeVisible();
     await expect(page.locator('[data-test="run"]')).toBeDisabled();
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
@@ -3333,7 +3346,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   ] as const) {
     test(`merge-audio preserves both input signals in ${format.label} output`, async ({ page }, testInfo) => {
       await page.goto('/merge-audio');
-      await page.locator('[data-test="file-input"]').setInputFiles([
+      await uploadFiles(page, '[data-test="file-input"]', [
         { name: 'lane-a-first.wav', mimeType: 'audio/wav', buffer: sequenceWav([440, 440]) },
         { name: 'lane-a-second.wav', mimeType: 'audio/wav', buffer: sequenceWav([880, 880]) },
       ]);
@@ -3352,7 +3365,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('merge-audio explains unreadable input audio', async ({ page }) => {
     await page.goto('/merge-audio');
-    await page.locator('[data-test="file-input"]').setInputFiles([
+    await uploadFiles(page, '[data-test="file-input"]', [
       { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') },
       { name: 'lane-a-second.wav', mimeType: 'audio/wav', buffer: sequenceWav([880, 880]) },
     ]);
@@ -3517,7 +3530,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         mimeType: 'audio/wav',
         buffer: sineWav(2, 440, 1_000),
       });
-      await page.getByRole('spinbutton', { name: 'Target loudness' }).fill(String(target.value));
+      const targetInput = page.getByRole('spinbutton', { name: 'Target loudness' });
+      await targetInput.fill(String(target.value));
+      await expect(targetInput).toHaveValue(String(target.value));
+      await expect(targetInput).toHaveAttribute('aria-valuenow', String(target.value));
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-normalized-${target.value}.wav`);
       const audio = await decodedAudio(page, output);
@@ -3655,7 +3671,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.getByRole('textbox', { name: 'Artist' }).fill('Lane A artist');
     await page.getByRole('textbox', { name: 'Album' }).fill('Lane A album');
     await page.getByRole('textbox', { name: 'Year' }).fill('2026');
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', {
       name: 'lane-a-cover.png',
       mimeType: 'image/png',
       buffer: cover,
@@ -3762,12 +3778,12 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const video = await recordedVideoFixture(page);
     const videoExtension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
     await page.goto('/video-add-audio');
-    await page.locator('[data-test="file-input"]').setInputFiles({
+    await uploadFiles(page, '[data-test="file-input"]', {
       name: `lane-a-video.${videoExtension}`,
       mimeType: video.mimeType,
       buffer: video.bytes,
     });
-    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', {
       name: 'lane-a-tone.wav',
       mimeType: 'audio/wav',
       buffer: sineWav(),

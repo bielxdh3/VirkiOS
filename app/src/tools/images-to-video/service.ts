@@ -1,6 +1,6 @@
 // Ported from SnapOtter's images-to-video route (AGPL-3.0): the sizes, the scaling and padding of each picture and the
 // concat. The fade is new. SnapOtter decodes every picture with sharp first; ffmpeg reads PNG, JPEG and WebP itself.
-import { runFFmpegTask } from '@/virki/kit/ffmpeg';
+import { MediaUnreadableError, runFFmpegTask } from '@/virki/kit/ffmpeg';
 import { mediaFile } from '../_omni-utils/video-run';
 import { InputError, readOutput, seconds, stageInput, videoPlan } from '../_media-b/media';
 import type { FFmpegOptions } from '../_media-b/media';
@@ -14,6 +14,22 @@ export interface SlideshowOptions {
   resolution: Resolution;
   fps: number;
   fade: boolean;
+}
+
+function ensureReadableImage(file: File): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve();
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new MediaUnreadableError(`${file.name}: not a readable picture`));
+    };
+    image.src = url;
+  });
 }
 
 /** One filter chain per picture (fitted into the frame, with bars), joined by `concat`. */
@@ -30,9 +46,12 @@ export function slideshowGraph(count: number, o: SlideshowOptions): string {
   return `${chains.join(';')};${Array.from({ length: count }, (_, i) => `[v${i}]`).join('')}concat=n=${count}:v=1:a=0[v]`;
 }
 
-export function imagesToVideo(images: File[], options: SlideshowOptions, run?: FFmpegOptions): Promise<File> {
+export async function imagesToVideo(images: File[], options: SlideshowOptions, run?: FFmpegOptions): Promise<File> {
   if (!images.length) {
-    return Promise.reject(new InputError('no-images', 'no pictures'));
+    throw new InputError('no-images', 'no pictures');
+  }
+  for (const image of images) {
+    await ensureReadableImage(image);
   }
   return runFFmpegTask(async (task) => {
     const names: string[] = [];

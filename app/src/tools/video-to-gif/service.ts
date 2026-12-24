@@ -28,7 +28,7 @@ export function videoToGif(input: File, options: { quality: Quality; start: numb
 
     await ffmpeg.exec(['-i', fileName, ...period, '-vf', `fps=${fps},scale=${scale},palettegen`, paletteName]);
 
-    await ffmpeg.exec(['-i', fileName, '-i', paletteName, ...period, '-filter_complex', `fps=${fps},scale=${scale}[x];[x][1:v]paletteuse`, '-fps_mode', 'vfr', outputName]);
+    await ffmpeg.exec(['-i', fileName, '-i', paletteName, ...period, '-filter_complex', `fps=${fps},scale=${scale}[x];[x][1:v]paletteuse`, '-fps_mode', 'cfr', outputName]);
 
     return mediaFile(await ffmpeg.readFile(outputName), `${baseName(input)}.gif`, 'image/gif');
   }, run);

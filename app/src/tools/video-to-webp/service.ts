@@ -25,7 +25,7 @@ export function videoToWebp(input: File, options: WebpOptions, run?: FFmpegOptio
       '-quality', String(options.quality),
       '-loop', options.loop ? '0' : '1',
       '-an',
-      '-fps_mode', 'vfr',
+      '-fps_mode', 'cfr',
       outName,
     ]);
     return mediaFile(await readOutput(task, outName), `${baseName(input)}.webp`, 'image/webp');
