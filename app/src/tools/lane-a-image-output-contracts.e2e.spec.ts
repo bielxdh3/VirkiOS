@@ -112,6 +112,25 @@ async function changeColorPng(page: Page): Promise<Buffer> {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function gradientPng(page: Page, direction: 'horizontal' | 'vertical'): Promise<Buffer> {
+  const dataUrl = await page.evaluate((axis) => {
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const pixels = new ImageData(size, size);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const value = 255 - Math.round(((axis === 'horizontal' ? x : y) / (size - 1)) * 255);
+        pixels.data.set([value, value, value, 255], (y * size + x) * 4);
+      }
+    }
+    canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png');
+  }, direction);
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function palettePng(page: Page): Promise<Buffer> {
   const dataUrl = await page.evaluate(() => {
     const colors: [number, number][] = [
@@ -1878,5 +1897,45 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await page.locator('[data-test="run"]').click();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const threshold of [
+    { label: 'minimum', edge: 'Home' as const },
+    { label: 'default', edge: 'default' as const },
+    { label: 'maximum', edge: 'End' as const },
+  ]) {
+    test(`find-duplicate-images parses duplicate groups at its ${threshold.label} threshold`, async ({ page }, testInfo) => {
+      await page.goto('/find-duplicate-images');
+      const duplicate = await gradientPng(page, 'horizontal');
+      await page.locator('[data-test="file-input"]').setInputFiles([
+        { name: 'lane-a-first.png', mimeType: 'image/png', buffer: duplicate },
+        { name: 'lane-a-copy.png', mimeType: 'image/png', buffer: duplicate },
+        { name: 'lane-a-distinct.png', mimeType: 'image/png', buffer: await gradientPng(page, 'vertical') },
+      ]);
+      if (threshold.edge !== 'default') {
+        await page.getByRole('slider', { name: 'How alike (0 = identical)' }).press(threshold.edge);
+      }
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const text = (await download(page, testInfo, `lane-a-duplicates-${threshold.label}.txt`)).toString('utf8');
+      expect(text).toContain('3 pictures checked.');
+      expect(text).toContain('Group 1 (=)');
+      expect(text).toContain('lane-a-first.png');
+      expect(text).toContain('lane-a-copy.png');
+      expect(text).not.toContain('lane-a-distinct.png');
+    });
+  }
+
+  test('find-duplicate-images reports an unreadable file as skipped', async ({ page }, testInfo) => {
+    await page.goto('/find-duplicate-images');
+    await page.locator('[data-test="file-input"]').setInputFiles([
+      { name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') },
+      { name: 'lane-a-good.png', mimeType: 'image/png', buffer: await solidPng(page, [255, 0, 0, 255]) },
+    ]);
+    await page.locator('[data-test="run"]').click();
+    const text = (await download(page, testInfo, 'lane-a-duplicates-skipped.txt')).toString('utf8');
+    expect(text).toContain('1 picture checked.');
+    expect(text).toContain('Could not open:');
+    expect(text).toContain('lane-a-broken.png');
   });
 });
