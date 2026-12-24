@@ -240,3 +240,40 @@ test.describe('Tool - Extract text from HTML', () => {
     await expect(page.getByTestId('area-content')).toHaveText('Paste your HTML in the input form on the left');
   });
 });
+
+test.describe('Tool - Text to NATO alphabet', () => {
+  test('shows exact international and French output with each pronunciation option', async ({ page }) => {
+    await page.goto('/text-to-nato-alphabet');
+
+    const input = page.getByRole('textbox', {
+      name: 'Your text to convert to NATO phonetic alphabet',
+      exact: true,
+    });
+    const digitsOption = page.locator('.n-form-item').filter({ hasText: 'Use digits pronunciation' }).locator('.n-checkbox');
+    const punctuationOption = page
+      .locator('.n-form-item')
+      .filter({ hasText: 'Use punctuations pronunciation' })
+      .locator('.n-checkbox');
+
+    await expect(digitsOption).toHaveCount(1);
+    await expect(punctuationOption).toHaveCount(1);
+    await input.fill('A1!');
+    await expect(page.getByText('ALFA (digit 1) (punctuation !)', { exact: true })).toBeVisible();
+
+    await digitsOption.click();
+    await expect(page.getByText('ALFA {digit 1 => one} (punctuation !)', { exact: true })).toBeVisible();
+
+    await punctuationOption.click();
+    await expect(page.getByText('ALFA {digit 1 => one} {punctuation ! => exclamation mark}', { exact: true })).toBeVisible();
+
+    await digitsOption.click();
+    await expect(page.getByText('ALFA (digit 1) {punctuation ! => exclamation mark}', { exact: true })).toBeVisible();
+
+    const languageSelect = page.locator('.c-select-input').first();
+    await languageSelect.click();
+    const languages = page.locator('.c-select-dropdown-option');
+    await expect(languages).toHaveCount(27);
+    await languages.getByText('(France)', { exact: true }).click();
+    await expect(page.getByText("ANATOLE (digit 1) {punctuation ! => point d'exclamation}", { exact: true })).toBeVisible();
+  });
+});

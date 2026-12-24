@@ -11,6 +11,7 @@
 | `/text-to-unicode` | Text and Unicode input/output textboxes. | All eight visible encodings, with **Skip Ascii characters** both on and off. | Exact `A😀` output for both settings, plus round-trip decoding for each encoding. See the format matrix below. |
 | `/numeronym-generator` | Textbox `word-input`; output textbox `numeronym`. | Default live conversion; short-word behavior. | `internationalization` => `i18n`. `abc` => `abc`. |
 | `/extract-text-from-html` | HTML input; visible content output. | Default extraction. | `<p>Paste your HTML in the input form on the left</p>` => `Paste your HTML in the input form on the left`. |
+| `/text-to-nato-alphabet` | Text input, language selector, digits and punctuation pronunciation checkboxes. | All 27 language and country entries; International and France; each pronunciation option independently and together. | Input `A1!` produces exact default and option-specific outputs. France plus punctuation pronunciation produces `ANATOLE (digit 1) {punctuation ! => point d'exclamation}`. |
 
 ### Text to Unicode exact format matrix
 

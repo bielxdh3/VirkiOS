@@ -4849,8 +4849,12 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"A1!"},"options":{"language":"(International)","useDigitsNames":false,"usePunctuationsNames":false},"expected":{"text":"ALFA (digit 1) (punctuation !)"}},
+                                                  {"input":{"text":"A1!"},"options":{"language":"(International)","useDigitsNames":true,"usePunctuationsNames":false},"expected":{"text":"ALFA {digit 1 =\u003e one} (punctuation !)"}},
+                                                  {"input":{"text":"A1!"},"options":{"language":"(International)","useDigitsNames":true,"usePunctuationsNames":true},"expected":{"text":"ALFA {digit 1 =\u003e one} {punctuation ! =\u003e exclamation mark}"}},
+                                                  {"input":{"text":"A1!"},"options":{"language":"(France)","useDigitsNames":false,"usePunctuationsNames":true},"expected":{"text":"ANATOLE (digit 1) {punctuation ! =\u003e point d\u0027exclamation}"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/text-to-unicode",
