@@ -1938,4 +1938,58 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     expect(text).toContain('Could not open:');
     expect(text).toContain('lane-a-broken.png');
   });
+
+  for (const format of [
+    { label: 'WebP', target: MagickFormat.WebP, mime: 'image/webp' },
+    { label: 'JPEG', target: MagickFormat.Jpeg, mime: 'image/jpeg' },
+  ] as const) {
+    for (const width of [
+      { label: 'minimum', edge: 'Home' as const, value: 4, height: 2 },
+      { label: 'default', edge: 'default' as const, value: 20, height: 10 },
+      { label: 'maximum', edge: 'End' as const, value: 64, height: 32 },
+    ]) {
+      test(`lqip-placeholder parses ${format.label} at ${width.label} width`, async ({ page }, testInfo) => {
+        await page.goto('/lqip-placeholder');
+        await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-placeholder.png', mimeType: 'image/png', buffer: await solidRectPng(page, 64, 32, [30, 120, 220, 255]) });
+        await selectOption(page, 'Format', format.label);
+        if (width.edge !== 'default') {
+          await page.getByRole('slider', { name: 'Width of the tiny picture' }).press(width.edge);
+        }
+        await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+        const output = await download(page, testInfo, `lane-a-lqip-${format.label.toLowerCase()}-${width.label}.${format.label === 'WebP' ? 'webp' : 'jpg'}`);
+        const image = await readMagick(output, format.target);
+        expect([image.width, image.height]).toEqual([width.value, width.height]);
+        const snippets = await page.locator('[data-test="result-text"] textarea').inputValue();
+        expect(snippets).toContain(`width="64" height="32"`);
+        expect(snippets).toContain(`data:${format.mime};base64,`);
+      });
+    }
+  }
+
+  test('lqip-placeholder parses its minimum and maximum quality bounds', async ({ page }, testInfo) => {
+    const fixture = await noisyPng(page);
+    const outputs: Buffer[] = [];
+    for (const quality of [
+      { label: 'minimum', edge: 'Home' },
+      { label: 'maximum', edge: 'End' },
+    ]) {
+      await page.goto('/lqip-placeholder');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-noisy-placeholder.png', mimeType: 'image/png', buffer: fixture.bytes });
+      await selectOption(page, 'Format', 'WebP');
+      await page.getByRole('slider', { name: 'Quality' }).press(quality.edge);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const output = await download(page, testInfo, `lane-a-lqip-quality-${quality.label}.webp`);
+      const image = await readMagick(output, MagickFormat.WebP);
+      expect([image.width, image.height]).toEqual([20, 20]);
+      outputs.push(output);
+    }
+    expect(outputs[1]!.length).toBeGreaterThan(outputs[0]!.length);
+  });
+
+  test('lqip-placeholder explains an unreadable image', async ({ page }) => {
+    await page.goto('/lqip-placeholder');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
