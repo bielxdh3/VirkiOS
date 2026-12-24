@@ -571,10 +571,14 @@ async function recordedJitterVideoFixture(page: Page): Promise<{ mimeType: strin
       context.fillRect(0, 0, width, height);
       context.save();
       context.translate(shift, 0);
-      for (let y = 0; y < height; y += 16) {
-        for (let x = 0; x < width; x += 16) {
-          context.fillStyle = (x / 16 + y / 16) % 2 === 0 ? '#f0f0f0' : '#202020';
-          context.fillRect(x, y, 16, 16);
+      // Irregular grays: a repeating pattern matches itself at several offsets and misleads any motion search.
+      let seed = 1;
+      for (let y = 0; y < height; y += 8) {
+        for (let x = 0; x < width; x += 8) {
+          seed = (seed * 48271) % 2147483647;
+          const level = 32 + (seed % 192);
+          context.fillStyle = `rgb(${level}, ${level}, ${level})`;
+          context.fillRect(x, y, 8, 8);
         }
       }
       context.fillStyle = '#ff0000';
@@ -1472,7 +1476,9 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     for (const output of outputs) {
       const bytes = await convertPandoc(page, testInfo, sourceName, source, output.label, `lane-a-pandoc-${output.id}.out`);
       expect(bytes.length).toBeGreaterThan(0);
-      expect(textOf(bytes, output.binary)).toContain(marker);
+      // Pandoc JSON holds one entry per word and space.
+      const text = textOf(bytes, output.binary);
+      expect(output.id === 'json' ? text.replaceAll('"},{"t":"Space"},{"t":"Str","c":"', ' ') : text).toContain(marker);
     }
 
     const fullHtml = await convertPandoc(page, testInfo, sourceName, source, 'HTML', 'lane-a-pandoc-full.html');
@@ -1664,7 +1670,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       }
       else if (adjustment.expected === 'gray') {
         if (adjustment.label === 'Contrast') {
-          expect(corners.every((pixel) => luma(pixel) > 110 && luma(pixel) < 150)).toBe(true);
+          expect(corners.every((pixel) => luma(pixel) > 110 && luma(pixel) < 150), JSON.stringify({ corners, baselineCorners })).toBe(true);
         }
         else {
           expect(corners.every((pixel) => rgbSpread(pixel) < 20)).toBe(true);

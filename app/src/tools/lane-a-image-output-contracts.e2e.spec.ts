@@ -1062,7 +1062,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     }
     await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
     image = await readPng(await download(page, testInfo, 'lane-a-opacity-colored.png'));
-    expectSamples(image.pixels, [[255, 128, 128], [255, 128, 128], [255, 128, 128], [128, 128, 255]], 1);
+    // Half of 255 is 127.5.
+    expectSamples(image.pixels, [[255, 127, 127], [255, 127, 127], [255, 127, 127], [127, 127, 255]], 1);
   });
 
   test('image-opacity explains an unreadable image', async ({ page }) => {
