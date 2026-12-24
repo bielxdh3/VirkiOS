@@ -131,6 +131,21 @@ async function gradientPng(page: Page, direction: 'horizontal' | 'vertical'): Pr
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function seamImage(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 10;
+    canvas.height = 4;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#808080';
+    context.fillRect(0, 0, 10, 4);
+    context.fillStyle = '#ff0000';
+    context.fillRect(4, 0, 2, 4);
+    return canvas.toDataURL('image/png');
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function palettePng(page: Page): Promise<Buffer> {
   const dataUrl = await page.evaluate(() => {
     const colors: [number, number][] = [
@@ -1988,6 +2003,34 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
 
   test('lqip-placeholder explains an unreadable image', async ({ page }) => {
     await page.goto('/lqip-placeholder');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('content-aware-resize parses the smaller width and preserves the marked feature', async ({ page }, testInfo) => {
+    await page.goto('/content-aware-resize');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-feature.png', mimeType: 'image/png', buffer: await seamImage(page) });
+    await page.getByRole('spinbutton', { name: 'New width' }).fill('8');
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const image = await readPng(await download(page, testInfo, 'lane-a-content-aware-width.png'));
+    expect([image.width, image.height]).toEqual([8, 4]);
+    for (let y = 0; y < image.height; y += 1) {
+      const redPixels = Array.from({ length: image.width }, (_, x) => pixelAt(image, x, y))
+        .filter((pixel) => pixel[0] === 255 && pixel[1] === 0 && pixel[2] === 0 && pixel[3] === 255);
+      expect(redPixels).toHaveLength(2);
+    }
+  });
+
+  test('content-aware-resize explains when both target dimensions are left at zero', async ({ page }) => {
+    await page.goto('/content-aware-resize');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-feature.png', mimeType: 'image/png', buffer: await seamImage(page) });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('no new size was given.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('content-aware-resize explains an unreadable image', async ({ page }) => {
+    await page.goto('/content-aware-resize');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
