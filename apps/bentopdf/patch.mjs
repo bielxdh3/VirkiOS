@@ -187,13 +187,14 @@ for (const [phrase, replacement] of [
 write(ptUiFile, `${JSON.stringify(ptUi, null, 2)}\n`);
 
 const metadataFile = 'src/js/logic/edit-metadata-page.ts';
-const metadataSource = read(metadataFile);
-write(metadataFile, replaceExactlyOnce(
+let metadataSource = read(metadataFile);
+metadataSource = replaceExactlyOnce(
   metadataFile,
   metadataSource,
-  'const newPdfBytes = await pageState.pdfDoc.save();',
-  'const newPdfBytes = await pageState.pdfDoc.save({ updateMetadata: false });',
-));
+  'pageState.pdfDoc = await loadPdfDocument(result.bytes);',
+  'pageState.pdfDoc = await loadPdfDocument(result.bytes, { updateMetadata: false });',
+);
+write(metadataFile, metadataSource);
 
 const pdfaFile = 'src/js/utils/ghostscript-loader.ts';
 const pdfaSource = read(pdfaFile);
