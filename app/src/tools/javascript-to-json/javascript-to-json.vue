@@ -13,8 +13,9 @@ function parseJSON(value: string) {
   } catch {
     return JSON.parseBigNum(
       value.replace(
-        /`((?:[^`]|\\`)*)`/g,
-        (_m, s) => `"${s.replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`,
+        /`((?:\\[\s\S]|[^`\\])*)`/g,
+        // Escape pairs stay as written; only a bare quote needs one.
+        (_m, s) => `"${s.replace(/\\[\s\S]|"/g, (c: string) => (c === '"' ? '\\"' : c)).replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`,
       ),
     );
   }

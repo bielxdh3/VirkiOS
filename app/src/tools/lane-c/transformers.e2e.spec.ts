@@ -241,6 +241,8 @@ test.describe('Transformer - javascript-to-json', () => {
     await setIndent(page, '0');
     await fill(page, '{a: `say "hi"\nbye`}');
     await shown(page, '{"a":"say \\"hi\\"\\nbye"}');
+    await fill(page, '{a: `C:\\\\x \\"q\\" \\``}');
+    await shown(page, '{"a":"C:\\\\x \\"q\\" `"}');
   });
 });
 
