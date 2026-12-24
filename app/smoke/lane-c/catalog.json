@@ -300,9 +300,9 @@
                       "name":  "arithmetic-sequence",
                       "category":  "Maths",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{},"expected":{"text":"3\n7\n11\n15"}}
+                                                  {"input":{"firstTerm":"3","commonDifference":"4","termCount":4,"separator":"\\n"},"options":{},"expected":{"text":"3\n7\n11\n15"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -461,15 +461,15 @@
                       "name":  "binary-calculator",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{"aFormat":"Decimal","bFormat":"Hexadecimal:","operation":"A AND B"},"expected":{"signedDecimal":"1","unsignedDecimal":"1","binary":"0b00000000000000000000000000000001","hexadecimal":"0x1","octal":"0o1","bitmask":"00000000000000000000000000000001"}},
-                                                  {"input":{"Current":null},"options":{"aFormat":"Hexadecimal:","bFormat":"Hexadecimal:","operation":"A OR B"},"expected":{"signedDecimal":"7","unsignedDecimal":"7","binary":"0b00000000000000000000000000000111","hexadecimal":"0x7","octal":"0o7","bitmask":"00000000000000000000000000000111"}},
-                                                  {"input":{"Current":null},"options":{"aFormat":"Octal:","bFormat":"Octal:","operation":"A XOR B"},"expected":{"signedDecimal":"6","unsignedDecimal":"6","binary":"0b00000000000000000000000000000110","hexadecimal":"0x6","octal":"0o6","bitmask":"00000000000000000000000000000110"}},
-                                                  {"input":{"Current":null},"options":{"aFormat":"Binary:","bFormat":"Binary:","operation":"A \u003c\u003c B (Left Shift)"},"expected":{"signedDecimal":"10","unsignedDecimal":"10","binary":"0b00000000000000000000000000001010","hexadecimal":"0xA","octal":"0o12","bitmask":"00000000000000000000000000001010"}},
-                                                  {"input":{"Current":null},"options":{"aFormat":"Decimal","bFormat":"Decimal","operation":"A \u003e\u003e B (Right Shift)"},"expected":{"signedDecimal":"2","unsignedDecimal":"2","binary":"0b00000000000000000000000000000010","hexadecimal":"0x2","octal":"0o2","bitmask":"00000000000000000000000000000010"}},
-                                                  {"input":{"Current":null},"options":{"aFormat":"Decimal","bFormat":"Decimal","operation":"NOT A","bDisabled":true},"expected":{"signedDecimal":"0","unsignedDecimal":"0","binary":"0b00000000000000000000000000000000","hexadecimal":"0x0","octal":"0o0","bitmask":"00000000000000000000000000000000"}},
-                                                  {"input":{"Current":null},"options":{"aFormat":"Decimal","operation":"A AND B"},"expected":{"visibleError":"Number is invalid","visibleErrorCount":2,"resultFieldCount":0}}
+                                                  {"input":{"a":"5","b":"0x3"},"options":{"aFormat":"Decimal","bFormat":"Hexadecimal:","operation":"A AND B"},"expected":{"signedDecimal":"1","unsignedDecimal":"1","binary":"0b00000000000000000000000000000001","hexadecimal":"0x1","octal":"0o1","bitmask":"00000000000000000000000000000001"}},
+                                                  {"input":{"a":"0x5","b":"0x3"},"options":{"aFormat":"Hexadecimal:","bFormat":"Hexadecimal:","operation":"A OR B"},"expected":{"signedDecimal":"7","unsignedDecimal":"7","binary":"0b00000000000000000000000000000111","hexadecimal":"0x7","octal":"0o7","bitmask":"00000000000000000000000000000111"}},
+                                                  {"input":{"a":"0o5","b":"0o3"},"options":{"aFormat":"Octal:","bFormat":"Octal:","operation":"A XOR B"},"expected":{"signedDecimal":"6","unsignedDecimal":"6","binary":"0b00000000000000000000000000000110","hexadecimal":"0x6","octal":"0o6","bitmask":"00000000000000000000000000000110"}},
+                                                  {"input":{"a":"0b101","b":"1"},"options":{"aFormat":"Binary:","bFormat":"Binary:","operation":"A \u003c\u003c B (Left Shift)"},"expected":{"signedDecimal":"10","unsignedDecimal":"10","binary":"0b00000000000000000000000000001010","hexadecimal":"0xA","octal":"0o12","bitmask":"00000000000000000000000000001010"}},
+                                                  {"input":{"a":"5","b":"1"},"options":{"aFormat":"Decimal","bFormat":"Decimal","operation":"A \u003e\u003e B (Right Shift)"},"expected":{"signedDecimal":"2","unsignedDecimal":"2","binary":"0b00000000000000000000000000000010","hexadecimal":"0x2","octal":"0o2","bitmask":"00000000000000000000000000000010"}},
+                                                  {"input":{"a":"-1","b":""},"options":{"aFormat":"Decimal","bFormat":"Decimal","operation":"NOT A","bDisabled":true},"expected":{"signedDecimal":"0","unsignedDecimal":"0","binary":"0b00000000000000000000000000000000","hexadecimal":"0x0","octal":"0o0","bitmask":"00000000000000000000000000000000"}},
+                                                  {"input":{"a":"not a number","b":""},"options":{"aFormat":"Decimal","operation":"A AND B"},"expected":{"visibleError":"Number is invalid","visibleErrorCount":2,"resultFieldCount":0}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -518,7 +518,7 @@
                       "name":  "camera-recorder",
                       "category":  "Images",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -625,7 +625,7 @@
                       "name":  "check-leap-years",
                       "category":  "Datetime",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -948,8 +948,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"css":"div > p","xpath":"//div/p"},"options":{},"expected":{"xpath":"//div/p","css":"div > p"}},
+                                                  {"input":{"xpath":"//*["},"options":{},"expected":{"cssErrorContains":"Error"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/csv-rows-to-columns",
@@ -1236,7 +1238,7 @@
                       "name":  "dns-propagation-tester",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -1354,7 +1356,7 @@
                       "name":  "dns-resolver",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -1790,7 +1792,7 @@
                       "name":  "extract-text-from-html",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -1909,22 +1911,22 @@
                       "name":  "fraction-decimal-converter",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"0"},"expected":{"decimalInches":"0","millimeters":"5"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"1"},"expected":{"decimalInches":"0.2","millimeters":"4.8"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"2"},"expected":{"decimalInches":"0.19","millimeters":"4.76"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"3"},"expected":{"decimalInches":"0.188","millimeters":"4.762"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"4"},"expected":{"decimalInches":"0.1875","millimeters":"4.7625"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"5"},"expected":{"decimalInches":"0.18750","millimeters":"4.76250"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"6"},"expected":{"decimalInches":"0.187500","millimeters":"4.762500"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"7"},"expected":{"decimalInches":"0.1875000","millimeters":"4.7625000"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Fraction → Decimal","decimalPlaces":"8"},"expected":{"decimalInches":"0.18750000","millimeters":"4.76250000"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/16"},"expected":{"fraction":"5/16","decimalInches":"0.3000","millimeters":"7.6200"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/32"},"expected":{"fraction":"5/16","decimalInches":"0.3000","millimeters":"7.6200"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/64"},"expected":{"fraction":"19/64","decimalInches":"0.3000","millimeters":"7.6200"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/128"},"expected":{"fraction":"19/64","decimalInches":"0.3000","millimeters":"7.6200"}},
-                                                  {"input":{"Current":null},"options":{"mode":"Decimal → Fraction","unit":"Millimeters","decimalPlaces":"4","fractionResolution":"1/128"},"expected":{"fraction":"1","decimalInches":"1.0000","millimeters":"25.4000"}}
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"0"},"expected":{"decimalInches":"0","millimeters":"5"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"1"},"expected":{"decimalInches":"0.2","millimeters":"4.8"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"2"},"expected":{"decimalInches":"0.19","millimeters":"4.76"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"3"},"expected":{"decimalInches":"0.188","millimeters":"4.762"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"4"},"expected":{"decimalInches":"0.1875","millimeters":"4.7625"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"5"},"expected":{"decimalInches":"0.18750","millimeters":"4.76250"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"6"},"expected":{"decimalInches":"0.187500","millimeters":"4.762500"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"7"},"expected":{"decimalInches":"0.1875000","millimeters":"4.7625000"}},
+                                                  {"input":{"fraction":"3/16"},"options":{"mode":"Fraction → Decimal","decimalPlaces":"8"},"expected":{"decimalInches":"0.18750000","millimeters":"4.76250000"}},
+                                                  {"input":{"decimalValue":"0.3"},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/16"},"expected":{"fraction":"5/16","decimalInches":"0.3000","millimeters":"7.6200"}},
+                                                  {"input":{"decimalValue":"0.3"},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/32"},"expected":{"fraction":"5/16","decimalInches":"0.3000","millimeters":"7.6200"}},
+                                                  {"input":{"decimalValue":"0.3"},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/64"},"expected":{"fraction":"19/64","decimalInches":"0.3000","millimeters":"7.6200"}},
+                                                  {"input":{"decimalValue":"0.3"},"options":{"mode":"Decimal → Fraction","unit":"Inches","decimalPlaces":"4","fractionResolution":"1/128"},"expected":{"fraction":"19/64","decimalInches":"0.3000","millimeters":"7.6200"}},
+                                                  {"input":{"decimalValue":"25.4"},"options":{"mode":"Decimal → Fraction","unit":"Millimeters","decimalPlaces":"4","fractionResolution":"1/128"},"expected":{"fraction":"1","decimalInches":"1.0000","millimeters":"25.4000"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -2915,8 +2917,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"json":"{\"catalog\":{\"_attributes\":{\"code\":\"A\"},\"title\":{\"_text\":\"Red\"},\"item\":[{\"_text\":\"one\"},{\"_text\":\"two\"}]}}"},"options":{},"expected":{"xml":"<catalog code=\"A\"><title>Red</title><item>one</item><item>two</item></catalog>"}},
+                                                  {"input":{"json":"not JSON"},"options":{},"expected":{"visibleError":"Provided JSON is not valid.","xml":""}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/json-to-yaml-converter",
@@ -3003,7 +3007,7 @@
                       "name":  "keyboard-tester",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -3409,9 +3413,9 @@
                       "name":  "math-evaluator",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{},"expected":{"text":"15"}}
+                                                  {"input":{"expression":"2 * sqrt(49) + 1"},"options":{},"expected":{"text":"15"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -3420,15 +3424,15 @@
                       "name":  "math-formats-converter",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{"sourceFormat":"AsciiMath","targetFormat":"AsciiMath"},"expected":{"text":"x+1"}},
-                                                  {"input":{"Current":null},"options":{"sourceFormat":"Latex","targetFormat":"Latex"},"expected":{"text":"x"}},
-                                                  {"input":{"Current":null},"options":{"sourceFormat":"MathML","targetFormat":"MathML"},"expected":{"text":"\u003cmath\u003e\u003cmi\u003ex\u003c/mi\u003e\u003c/math\u003e"}},
-                                                  {"input":{"Current":null},"options":{"sourceFormat":"Html","targetFormat":"Html"},"expected":{"text":"\u003cspan\u003ex\u003c/span\u003e"}},
-                                                  {"input":{"Current":null},"options":{"sourceFormat":"OOML","targetFormat":"OOML"},"expected":{"text":"\u003cm:oMath\u003e\u003cm:r\u003e\u003cm:t\u003ex\u003c/m:t\u003e\u003c/m:r\u003e\u003c/m:oMath\u003e"}},
-                                                  {"input":{"Current":null},"options":{"sourceFormat":"Latex","targetFormat":"AsciiMath"},"expected":{"text":"x"}},
-                                                  {"input":{"Current":null},"options":{"sourceFormat":"Latex","targetFormat":"Typst"},"expected":{"text":"x"}}
+                                                  {"input":{"expression":"x+1"},"options":{"sourceFormat":"AsciiMath","targetFormat":"AsciiMath"},"expected":{"text":"x+1"}},
+                                                  {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Latex"},"expected":{"text":"x"}},
+                                                  {"input":{"expression":"\u003cmath\u003e\u003cmi\u003ex\u003c/mi\u003e\u003c/math\u003e"},"options":{"sourceFormat":"MathML","targetFormat":"MathML"},"expected":{"text":"\u003cmath\u003e\u003cmi\u003ex\u003c/mi\u003e\u003c/math\u003e"}},
+                                                  {"input":{"expression":"\u003cspan\u003ex\u003c/span\u003e"},"options":{"sourceFormat":"Html","targetFormat":"Html"},"expected":{"text":"\u003cspan\u003ex\u003c/span\u003e"}},
+                                                  {"input":{"expression":"\u003cm:oMath\u003e\u003cm:r\u003e\u003cm:t\u003ex\u003c/m:t\u003e\u003c/m:r\u003e\u003c/m:oMath\u003e"},"options":{"sourceFormat":"OOML","targetFormat":"OOML"},"expected":{"text":"\u003cm:oMath\u003e\u003cm:r\u003e\u003cm:t\u003ex\u003c/m:t\u003e\u003c/m:r\u003e\u003c/m:oMath\u003e"}},
+                                                  {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"AsciiMath"},"expected":{"text":"x"}},
+                                                  {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Typst"},"expected":{"text":"x"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -3617,7 +3621,7 @@
                       "name":  "number-generator",
                       "category":  "Maths",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -3669,11 +3673,11 @@
                       "name":  "number-to-words",
                       "category":  "Maths",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{"uppercase":false,"useAnd":true},"expected":{"text":"One Hundred And Twenty Three\nSeven"}},
-                                                  {"input":{"Current":null},"options":{"uppercase":false,"useAnd":false},"expected":{"text":"One Hundred Twenty Three\nSeven"}},
-                                                  {"input":{"Current":null},"options":{"uppercase":true,"useAnd":true},"expected":{"text":"ONE HUNDRED AND TWENTY THREE\nSEVEN"}}
+                                                  {"input":{"numbers":"123\n7"},"options":{"uppercase":false,"useAnd":true},"expected":{"text":"One Hundred And Twenty Three\nSeven"}},
+                                                  {"input":{"numbers":"123\n7"},"options":{"uppercase":false,"useAnd":false},"expected":{"text":"One Hundred Twenty Three\nSeven"}},
+                                                  {"input":{"numbers":"123\n7"},"options":{"uppercase":true,"useAnd":true},"expected":{"text":"ONE HUNDRED AND TWENTY THREE\nSEVEN"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -3682,7 +3686,7 @@
                       "name":  "numeronym-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -3712,8 +3716,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"definition":"main#app.card\n  p=Hello"},"options":{},"expected":{"html":"  <main id=\"app\" class=\"card\">\n    <p>Hello</p>\n  </main>"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/objgen-json",
@@ -4110,7 +4115,7 @@
                       "name":  "repeat-text",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -4179,7 +4184,7 @@
                       "name":  "reverse-text",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -4271,7 +4276,7 @@
                       "name":  "rot13",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -4732,11 +4737,11 @@
                       "name":  "sum-numbers",
                       "category":  "Maths",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{"extractionType":"Automatically","separator":";","runningSum":false},"expected":{"text":"13"}},
-                                                  {"input":{"Current":null},"options":{"extractionType":"By separator","separator":";","runningSum":false},"expected":{"text":"13"}},
-                                                  {"input":{"Current":null},"options":{"extractionType":"By separator","separator":";","runningSum":true},"expected":{"text":"2\n6\n13\n"}}
+                                                  {"input":{"text":"The 2 cats have 4 and 7 kittens"},"options":{"extractionType":"Automatically","runningSum":false},"expected":{"text":"13"}},
+                                                  {"input":{"text":"2;4;7"},"options":{"extractionType":"By separator","separator":";","runningSum":false},"expected":{"text":"13"}},
+                                                  {"input":{"text":"2;4;7"},"options":{"extractionType":"By separator","separator":";","runningSum":true},"expected":{"text":"2\n6\n13\n"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -4845,7 +4850,7 @@
                       "name":  "text-to-binary",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -4877,7 +4882,7 @@
                       "name":  "text-to-nato-alphabet",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"A1!"},"options":{"language":"(International)","useDigitsNames":false,"usePunctuationsNames":false},"expected":{"text":"ALFA (digit 1) (punctuation !)"}},
                                                   {"input":{"text":"A1!"},"options":{"language":"(International)","useDigitsNames":true,"usePunctuationsNames":false},"expected":{"text":"ALFA {digit 1 =\u003e one} (punctuation !)"}},
@@ -4891,7 +4896,7 @@
                       "name":  "text-to-unicode",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"A😀"},"options":{"direction":"text-to-unicode","encoding":"htmldec","skipAscii":true},"expected":{"text":"A\u0026#128512;"}},
                                                   {"input":{"text":"A\u0026#128512;"},"options":{"direction":"unicode-to-text","encoding":"htmldec","skipAscii":true},"expected":{"text":"A😀"}},
@@ -4963,13 +4968,13 @@
                       "name":  "tip-calculator",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{"quickTip":"10%"},"expected":{"tipAmount":"10","totalBill":"110","amountPerPerson":"22"}},
-                                                  {"input":{"Current":null},"options":{"quickTip":"15%"},"expected":{"tipAmount":"15","totalBill":"115","amountPerPerson":"23"}},
-                                                  {"input":{"Current":null},"options":{"quickTip":"18%"},"expected":{"tipAmount":"18","totalBill":"118","amountPerPerson":"23.6"}},
-                                                  {"input":{"Current":null},"options":{"quickTip":"20%"},"expected":{"tipAmount":"20","totalBill":"120","amountPerPerson":"24"}},
-                                                  {"input":{"Current":null},"options":{"quickTip":"25%"},"expected":{"tipAmount":"25","totalBill":"125","amountPerPerson":"25"}}
+                                                  {"input":{"billAmount":"100","numberOfPeople":"5"},"options":{"quickTip":"10%"},"expected":{"tipAmount":"10","totalBill":"110","amountPerPerson":"22"}},
+                                                  {"input":{"billAmount":"100","numberOfPeople":"5"},"options":{"quickTip":"15%"},"expected":{"tipAmount":"15","totalBill":"115","amountPerPerson":"23"}},
+                                                  {"input":{"billAmount":"100","numberOfPeople":"5"},"options":{"quickTip":"18%"},"expected":{"tipAmount":"18","totalBill":"118","amountPerPerson":"23.6"}},
+                                                  {"input":{"billAmount":"100","numberOfPeople":"5"},"options":{"quickTip":"20%"},"expected":{"tipAmount":"20","totalBill":"120","amountPerPerson":"24"}},
+                                                  {"input":{"billAmount":"100","numberOfPeople":"5"},"options":{"quickTip":"25%"},"expected":{"tipAmount":"25","totalBill":"125","amountPerPerson":"25"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -5068,9 +5073,9 @@
                       "name":  "trigo-viewer",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"Current":null},"options":{"action":"Reset Zoom"},"expected":{"greenCurvePixelsMinimum":51,"upperRightGreenCurvePixelsMinimum":1}}
+                                                  {"input":{"equation":"sin(x)","domainMinimum":"0","domainMaximum":"90"},"options":{"action":"Reset Zoom"},"expected":{"greenCurvePixelsMinimum":51,"upperRightGreenCurvePixelsMinimum":1}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -5441,8 +5446,12 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"leftXml":"<root><value>Ada</value></root>","rightXml":"<root>\n  <value>Ada</value>\n</root>"},"options":{"onlyShowDifferences":false},"expected":{"text":"The provided XMLs are the same"}},
+                                                  {"input":{"leftXml":"<root><keep>same</keep><name>Ada</name></root>","rightXml":"<root><keep>same</keep><name>Lin</name><id>7</id></root>"},"options":{"onlyShowDifferences":false},"expected":{"text":"{ keep: \"same\", name: \"Ada\"\"Lin\", id: \"7\", },"}},
+                                                  {"input":{"leftXml":"<root><keep>same</keep><name>Ada</name></root>","rightXml":"<root><keep>same</keep><name>Lin</name><id>7</id></root>"},"options":{"onlyShowDifferences":true},"expected":{"text":"{ name: \"Ada\"\"Lin\", id: \"7\", },"}},
+                                                  {"input":{"leftXml":"<root><broken></root>","rightXml":"<root><value>Ada</value></root>"},"options":{},"expected":{"visibleError":"Invalid XML format"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/xml-formatter",
@@ -5451,8 +5460,21 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":0},"expected":{"formattedXml":"<root>\n<child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":1},"expected":{"formattedXml":"<root>\n <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":2},"expected":{"formattedXml":"<root>\n  <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":3},"expected":{"formattedXml":"<root>\n   <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":4},"expected":{"formattedXml":"<root>\n    <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":5},"expected":{"formattedXml":"<root>\n     <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":6},"expected":{"formattedXml":"<root>\n      <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":7},"expected":{"formattedXml":"<root>\n       <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":8},"expected":{"formattedXml":"<root>\n        <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":9},"expected":{"formattedXml":"<root>\n         <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":true,"indentSize":10},"expected":{"formattedXml":"<root>\n          <child>value</child>\n</root>"}},
+                                                  {"input":{"xml":"<root><child>value</child></root>"},"options":{"collapseContent":false,"indentSize":2},"expected":{"formattedXml":"<root>\n  <child>\n    value\n  </child>\n</root>"}},
+                                                  {"input":{"xml":"not XML"},"options":{},"expected":{"visibleError":"Provided XML is not valid.","formattedXml":""}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/xml-linter",
@@ -5461,8 +5483,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"xml":"<root><item>2</item></root>"},"options":{},"expected":{"status":"Valid XML","text":"No errors found. Your XML is valid!"}},
+                                                  {"input":{"xml":"<root><item></root>"},"options":{},"expected":{"status":"Linting Error","parserDiagnosticNonEmpty":true}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/xml-to-json",
@@ -5471,8 +5495,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"xml":"<root code=\"A\"><id>7</id><tag>ok</tag></root>"},"options":{},"expected":{"json":"{\n  \"root\": {\n    \"_attributes\": {\n      \"code\": \"A\"\n    },\n    \"id\": {\n      \"_text\": \"7\"\n    },\n    \"tag\": {\n      \"_text\": \"ok\"\n    }\n  }\n}"}},
+                                                  {"input":{"xml":"not XML"},"options":{},"expected":{"visibleError":"Provided XML is not valid.","json":""}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/xpath-memo",
@@ -5481,8 +5507,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"text":"//p[2]"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/xpath-tester",
@@ -5491,8 +5518,11 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"expression":"string(/library/book/title)","xml":"<library><book><title>Ada</title><chapter>A</chapter><chapter>B</chapter></book></library>"},"options":{},"expected":{"text":"Ada"}},
+                                                  {"input":{"expression":"count(/library/book/chapter)","xml":"<library><book><title>Ada</title><chapter>A</chapter><chapter>B</chapter></book></library>"},"options":{},"expected":{"text":"2"}},
+                                                  {"input":{"expression":"//*[","xml":"<library><book><title>Ada</title><chapter>A</chapter><chapter>B</chapter></book></library>"},"options":{},"expected":{"visibleErrorContains":"Error"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/xslt-tester",
@@ -5501,8 +5531,11 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"xslt":"<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\"><result><title><xsl:value-of select=\"/catalog/title\"/></title><count><xsl:value-of select=\"count(/catalog/item)\"/></count></result></xsl:template></xsl:stylesheet>","xml":"<catalog><title>Red</title><item/><item/></catalog>"},"options":{"formatOutput":false},"expected":{"xml":"<result><title>Red</title><count>2</count></result>"}},
+                                                  {"input":{"xslt":"<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\"><result><title><xsl:value-of select=\"/catalog/title\"/></title><count><xsl:value-of select=\"count(/catalog/item)\"/></count></result></xsl:template></xsl:stylesheet>","xml":"<catalog><title>Red</title><item/><item/></catalog>"},"options":{"formatOutput":true},"expected":{"xml":"<result>\n    <title>\n        Red\n    </title>\n    <count>\n        2\n    </count>\n</result>"}},
+                                                  {"input":{"xslt":"<xsl:stylesheet>","xml":"<catalog/>"},"options":{},"expected":{"visibleError":"Provided XSLT is not valid."}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
                   {
                       "path":  "/x-vr-spamcause-decoder",
