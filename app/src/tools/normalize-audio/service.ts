@@ -2,7 +2,7 @@
 import { runAudioFilter } from '../_media-b/media';
 import type { FFmpegOptions } from '../_media-b/media';
 
-export const normalizeFilter = (targetLufs: number) => `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11`;
+export const normalizeFilter = (targetLufs: number) => `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11:linear=false`;
 
 /**
  * loudnorm works at 192 kHz inside and would write 192 kHz, so the source rate is restored with `-ar` (SnapOtter uses
