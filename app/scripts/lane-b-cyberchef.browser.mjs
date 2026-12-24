@@ -11,7 +11,11 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
   const consoleErrors = [];
   try {
     await context.addInitScript(() => {
-      window.localStorage.setItem('locale', 'pt');
+      try {
+        window.localStorage.setItem('locale', 'pt');
+      } catch {
+        // CyberChef may create data-URL documents where storage is unavailable.
+      }
     });
     const page = await context.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -23,6 +27,14 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
       timeout: 120_000,
     });
     assert.equal(response?.status(), 200, 'CyberChef should load successfully');
+    await page.waitForFunction(() => {
+      const categories = document.getElementById('categories');
+      const panes = ['operations', 'recipe', 'input', 'output'].map((id) => document.getElementById(id));
+      return categories?.children.length > 0 && panes.every((pane) => {
+        const bounds = pane?.getBoundingClientRect();
+        return bounds && bounds.width > 80 && bounds.height > 80;
+      });
+    }, undefined, { timeout: 60_000 });
 
     const operationSearch = page.locator('#search');
     await operationSearch.fill(operationName);

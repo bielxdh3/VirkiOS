@@ -71,6 +71,32 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       buffer: fixture,
     });
 
+    try {
+      await page.waitForFunction(() => {
+        const canvases = [...document.querySelectorAll('.FIE_canvas-container canvas')];
+        return canvases.some((canvas) => {
+          const context = canvas.getContext('2d');
+          if (!context || !canvas.width || !canvas.height) return false;
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          let redPixels = 0;
+          let bluePixels = 0;
+          for (let index = 0; index < pixels.length; index += 4) {
+            if (pixels[index] > 180 && pixels[index + 1] < 100 && pixels[index + 2] < 100) redPixels += 1;
+            if (pixels[index + 2] > 180 && pixels[index] < 100 && pixels[index + 1] < 100) bluePixels += 1;
+            if (redPixels > 10 && bluePixels > 10) return true;
+          }
+          return false;
+        });
+      }, undefined, { timeout: 30_000 });
+    } catch (error) {
+      const state = await page.evaluate(() => [...document.querySelectorAll('.FIE_canvas-container canvas')].map((canvas) => ({
+        width: canvas.width,
+        height: canvas.height,
+        visible: canvas.getClientRects().length > 0,
+      })));
+      throw new Error(`OmniTools image editor did not render the uploaded red and blue image; canvases=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
+    }
+
     const rotateTool = page.locator('.FIE_rotate-tool-button');
     await rotateTool.waitFor({ state: 'visible', timeout: 30_000 });
     await rotateTool.click();
