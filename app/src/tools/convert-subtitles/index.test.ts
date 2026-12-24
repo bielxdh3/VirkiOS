@@ -20,10 +20,9 @@ describe('convert-subtitles tool output', () => {
   });
 
   it('decodes a Windows-1252 accent before writing the exact WebVTT text', async () => {
-    const bytes = new Uint8Array([
-      ...new TextEncoder().encode('1\n00:00:01,000 --> 00:00:02,000\nCaf'),
-      0xe9,
-      0x0a,
+    const bytes = Buffer.concat([
+      Buffer.from('1\n00:00:01,000 --> 00:00:02,000\nCaf', 'utf8'),
+      Buffer.from([0xe9, 0x0a]),
     ]);
     const file = new File([bytes], 'lane-a-accent.srt', { type: 'text/plain' });
     const result = await tool.run({ id: 'lane-a', file }, { format: 'vtt', encoding: 'windows-1252' }, context);
