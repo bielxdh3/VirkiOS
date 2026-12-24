@@ -105,7 +105,7 @@ async function createPageLabeledPdf(markers, prefix) {
 }
 
 async function createRasterImage(page, mimeType, colors) {
-  const dataUrl = await page.evaluate(async ({ mimeType, colors }) => {
+  const encodedImage = await page.evaluate(async ({ mimeType, colors }) => {
     const canvas = document.createElement('canvas');
     canvas.width = 8;
     canvas.height = 8;
@@ -124,12 +124,18 @@ async function createRasterImage(page, mimeType, colors) {
     }
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.95));
     if (!blob) throw new Error(`Chromium cannot encode ${mimeType}`);
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    return `data:${blob.type};base64,${btoa(String.fromCharCode(...bytes))}`;
+    return {
+      mimeType: blob.type,
+      bytes: [...new Uint8Array(await blob.arrayBuffer())],
+    };
   }, { mimeType, colors });
-  const actualMimeType = dataUrl.slice(5, dataUrl.indexOf(';'));
-  assert.equal(actualMimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
-  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+  assert.equal(encodedImage.mimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
+  const bytes = Buffer.from(encodedImage.bytes);
+  if (mimeType === 'image/jpeg') {
+    assert.deepEqual([...bytes.subarray(0, 2)], [0xff, 0xd8], 'the synthetic JPEG should have a valid start marker');
+    assert.deepEqual([...bytes.subarray(-2)], [0xff, 0xd9], 'the synthetic JPEG should have a valid end marker');
+  }
+  return bytes;
 }
 
 async function withPage(route, action) {
@@ -1375,7 +1381,7 @@ test('BentoPDF N-Up applies every page count, paper size, orientation, margin, a
         `${pagesPerSheet}-up should preserve every page marker in reading order`,
       );
 
-      const [width, height] = outputPages[0].getSize();
+      const { width, height } = outputPages[0].getSize();
       const pageDimensions = {
         Letter: [612, 792],
         A4: [595.28, 841.89],

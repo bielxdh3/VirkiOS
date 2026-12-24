@@ -57,7 +57,7 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
     } catch (error) {
       throw new Error(`CyberChef operation ${operationName} was not available; state=${JSON.stringify(await diagnosticState())}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
     }
-    await operationSearch.press('Enter');
+    await operation.click();
     try {
       await page.waitForFunction((name) => {
         const operations = [...document.querySelectorAll('#rec-list .op-title')];

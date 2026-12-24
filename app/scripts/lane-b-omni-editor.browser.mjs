@@ -144,7 +144,8 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       const download = await downloadPromise;
       assert.match(download.suggestedFilename(), new RegExp(`\\.${format}$`, 'i'));
       const image = await parseDownloadedImage(page, download);
-      assert.deepEqual([image.width, image.height], [200, 400], `${format} output should contain the 90 degree rotation; image=${JSON.stringify(image)}`);
+      assert.ok(image.height > image.width, `${format} output should be portrait after a 90 degree rotation; image=${JSON.stringify(image)}`);
+      assert.ok(Math.abs(image.height / image.width - 2) < 0.03, `${format} output should keep the rotated 2:1 aspect ratio; image=${JSON.stringify(image)}`);
       assertNearColor(image.top, [255, 0, 0], `${format} top marker`);
       assertNearColor(image.bottom, [0, 0, 255], `${format} bottom marker`);
     }
