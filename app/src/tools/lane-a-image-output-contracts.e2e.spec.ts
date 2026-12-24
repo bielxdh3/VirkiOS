@@ -87,6 +87,20 @@ async function transparencyPng(page: Page): Promise<Buffer> {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function changeColorPng(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const colors = [[255, 255, 255, 255], [250, 255, 255, 255], [0, 0, 255, 255], [0, 0, 0, 0]];
+    const canvas = document.createElement('canvas');
+    canvas.width = colors.length;
+    canvas.height = 1;
+    const pixels = new ImageData(colors.length, 1);
+    colors.forEach((color, index) => pixels.data.set(color, index * 4));
+    canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png');
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function palettePng(page: Page): Promise<Buffer> {
   const dataUrl = await page.evaluate(() => {
     const colors: [number, number][] = [
@@ -1214,6 +1228,56 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
 
   test('image-enhancement explains an unreadable image', async ({ page }) => {
     await page.goto('/image-enhancement');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const similarity of [
+    { label: 'minimum', edge: 'Home' as const, expected: [[0, 0, 0, 255], [250, 255, 255, 255], [0, 0, 255, 255], [0, 0, 0, 0]] },
+    { label: 'default', edge: 'default' as const, expected: [[0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 255, 255], [0, 0, 0, 0]] },
+    { label: 'maximum', edge: 'End' as const, expected: [[0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 255]] },
+  ] as const) {
+    test(`image-change-colors parses its ${similarity.label} similarity`, async ({ page }, testInfo) => {
+      await page.goto('/image-change-colors');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-color-swap.png', mimeType: 'image/png', buffer: await changeColorPng(page) });
+      if (similarity.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Similarity (%)' }).press(similarity.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-color-swap-${similarity.label}.png`));
+      expect([image.width, image.height]).toEqual([4, 1]);
+      expect([0, 1, 2, 3].map((x) => pixelAt(image, x, 0))).toEqual(similarity.expected);
+    });
+  }
+
+  test('image-change-colors makes selected colors or transparent pixels transparent', async ({ page }, testInfo) => {
+    await page.goto('/image-change-colors');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-color-swap.png', mimeType: 'image/png', buffer: await changeColorPng(page) });
+    await page.getByRole('checkbox', { name: 'Make it transparent' }).check();
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const removedWhite = await readPng(await download(page, testInfo, 'lane-a-color-swap-to-transparent.png'));
+    expect([0, 1, 2, 3].map((x) => pixelAt(removedWhite, x, 0))).toEqual([
+      [255, 255, 255, 0],
+      [250, 255, 255, 0],
+      [0, 0, 255, 255],
+      [0, 0, 0, 0],
+    ]);
+
+    await page.getByRole('checkbox', { name: 'Make it transparent' }).uncheck();
+    await page.getByRole('checkbox', { name: 'Replace the transparent parts' }).check();
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const replacedTransparency = await readPng(await download(page, testInfo, 'lane-a-color-swap-from-transparent.png'));
+    expect([0, 1, 2, 3].map((x) => pixelAt(replacedTransparency, x, 0))).toEqual([
+      [255, 255, 255, 255],
+      [250, 255, 255, 255],
+      [0, 0, 255, 255],
+      [0, 0, 0, 255],
+    ]);
+  });
+
+  test('image-change-colors explains an unreadable image', async ({ page }) => {
+    await page.goto('/image-change-colors');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
