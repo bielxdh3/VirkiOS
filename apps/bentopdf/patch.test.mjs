@@ -16,7 +16,11 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
 
   const ghostscript = readFileSync(path.join(sourceRoot, 'src/js/utils/ghostscript-loader.ts'), 'utf8');
   assert.ok(
-    ghostscript.includes('[{XMP_PDFA} <${xmpHex}> /PUT pdfmark'),
-    'the PDF/A Ghostscript output must interpolate the generated XMP bytes',
+    ghostscript.includes('xmpDocument.context.stream(xmpPacket'),
+    'the PDF/A output must attach its generated XMP packet as a metadata stream',
+  );
+  assert.ok(
+    ghostscript.includes("xmpDocument.catalog.set(PDFName.of('Metadata'), metadataRef)"),
+    'the PDF/A catalog must reference the generated metadata stream',
   );
 });

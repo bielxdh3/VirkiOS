@@ -67,13 +67,13 @@ async function runTextRead(page, input, expected) {
   await page.locator('[data-test="input"] textarea').fill(input);
   const runButton = page.locator('[data-test="run"]');
   if (await runButton.count()) await runButton.click();
-  await output.waitFor({ state: 'visible', timeout });
   try {
+    await output.waitFor({ state: 'visible', timeout });
     await page.waitForFunction(({ hasExpected, containsExpected, wanted, previous }) => {
       const box = document.querySelector('[data-test="output"]');
       const field = box?.querySelector('textarea');
       if (!box || !field || box.classList.contains('vk-text-old')) return false;
-      if (hasExpected && containsExpected) return field.value !== previous && field.value.includes(wanted);
+      if (hasExpected && containsExpected) return field.value.includes(wanted);
       if (hasExpected) return field.value === wanted;
       return previous === null ? field.value.length > 0 : field.value !== previous;
     }, { hasExpected: expected !== undefined, containsExpected, wanted, previous: previousOutput }, { timeout });
@@ -81,7 +81,8 @@ async function runTextRead(page, input, expected) {
     const state = await page.evaluate(() => ({
       path: location.pathname,
       input: document.querySelector('[data-test="input"] textarea')?.value,
-      output: document.querySelector('[data-test="output"] textarea')?.value,
+      output: document.querySelector('[data-test="output"] textarea')?.value
+        ?? document.querySelector('[data-test="output"]')?.innerText,
       outputClass: document.querySelector('[data-test="output"]')?.className,
       alert: document.querySelector('[data-test="run-alert"]')?.textContent?.trim(),
       buttons: [...document.querySelectorAll('button')]

@@ -326,11 +326,7 @@ test('BentoPDF Remove Metadata clears the visible document information from its 
     })) {
       assert.equal(value || '', '', `downloaded PDF ${field} metadata should be empty`);
     }
-    assert.equal(
-      document.getProducer(),
-      'pdf-lib (https://github.com/Hopding/pdf-lib)',
-      'the PDF writer should expose its own generated producer after removing source metadata',
-    );
+    assert.equal(document.getProducer() || '', '', 'downloaded PDF producer metadata should be empty');
   });
 });
 

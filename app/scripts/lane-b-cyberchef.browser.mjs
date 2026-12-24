@@ -26,6 +26,7 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
 
     const operationSearch = page.locator('#search');
     await operationSearch.fill(operationName);
+    await operationSearch.press('Enter');
     const operation = page.locator(`#search-results li.operation[data-vk-operation="${operationName}"]`);
     await operation.waitFor({ state: 'visible', timeout: 10_000 });
     await operation.dblclick();

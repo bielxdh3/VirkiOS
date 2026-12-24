@@ -261,22 +261,35 @@ pdfaSource = replaceExactlyOnce(
       '  </rdf:RDF>\\n' +
       '</x:xmpmeta>\\n' +
       '<?xpacket end="w"?>';
-    const xmpHex = Array.from(new TextEncoder().encode(xmpPacket))
-      .map((byte) => byte.toString(16).padStart(2, '0'))
-      .join('');
-
     const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';`,
 );
+const pdfaReturn = `  return output;
+}
+async function addPageGroupDictionaries(`;
 pdfaSource = replaceExactlyOnce(
   pdfaFile,
   pdfaSource,
-  '[{Catalog} << /OutputIntents [ {OutputIntent_PDFA} ] >> /PUT pdfmark',
-  `[/_objdef {XMP_PDFA} /type /stream /OBJ pdfmark
-[{XMP_PDFA} << /Type /Metadata /Subtype /XML >> /PUT pdfmark
-[{XMP_PDFA} <\${xmpHex}> /PUT pdfmark
-
-% Attach OutputIntent and XMP conformance metadata to the document Catalog
-[{Catalog} << /OutputIntents [ {OutputIntent_PDFA} ] /Metadata {XMP_PDFA} >> /PUT pdfmark`,
+  pdfaReturn,
+  `  const xmpDocument = await PDFDocument.load(output, {
+    ignoreEncryption: true,
+    throwOnInvalidObject: false,
+    updateMetadata: false,
+  });
+  const metadataRef = xmpDocument.context.register(
+    xmpDocument.context.stream(xmpPacket, {
+      Type: PDFName.of('Metadata'),
+      Subtype: PDFName.of('XML'),
+    }),
+  );
+  xmpDocument.catalog.set(PDFName.of('Metadata'), metadataRef);
+  output = await xmpDocument.save({
+    useObjectStreams: false,
+    addDefaultPage: false,
+    updateFieldAppearances: false,
+  });
+  return output;
+}
+async function addPageGroupDictionaries(`,
 );
 write(pdfaFile, pdfaSource);
 
