@@ -25,6 +25,7 @@ Cada troca exige que o trecho exista exatamente uma vez (o build falha se o upst
 | `src/lib/ghostscript/gs-worker.js` | `gs-worker.wasm`: cdn-wasm.b-cdn.net -> `/omni/wasm/gs-worker.wasm` |
 | `src/pages/tools/pdf/form-pdf/index.tsx` | worker do pdf.js 3.11.174: cdnjs -> `/omni/wasm/pdf.worker.min.js` |
 | `src/pages/tools/image/generic/compress/service.ts` | `libURL` do browser-image-compression (worker busca a lib no jsDelivr) -> `/omni/wasm/browser-image-compression.js` |
+| `src/pages/tools/string/hidden-character-detector/index.tsx` | expoe no formulario os quatro controles de analise que ja existiam no estado da ferramenta |
 | `public/fonts/` | fontes Sora e licenca OFL copiadas para o build |
 
 ## Assets locais (`/omni/wasm/`, baixados no build, versoes das URLs originais)

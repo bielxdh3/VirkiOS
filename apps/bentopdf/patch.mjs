@@ -197,13 +197,88 @@ metadataSource = replaceExactlyOnce(
 write(metadataFile, metadataSource);
 
 const pdfaFile = 'src/js/utils/ghostscript-loader.ts';
-const pdfaSource = read(pdfaFile);
-write(pdfaFile, replaceExactlyOnce(
+let pdfaSource = read(pdfaFile);
+pdfaSource = replaceExactlyOnce(
   pdfaFile,
   pdfaSource,
   "'-sColorConversionStrategy=UseDeviceIndependentColor',",
   "'-sColorConversionStrategy=RGB',",
-));
+);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  "import { PDFDict, PDFName, PDFArray } from 'pdf-lib';",
+  "import { PDFDict, PDFName, PDFArray, PDFDocument } from 'pdf-lib';",
+);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  "    const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';",
+  `    const sourceDoc = await PDFDocument.load(pdfData, {
+      ignoreEncryption: true,
+      throwOnInvalidObject: false,
+      updateMetadata: false,
+    });
+    const xmlEscape = (value: string) => value
+      .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    const title = xmlEscape(sourceDoc.getTitle() || 'Untitled');
+    const author = sourceDoc.getAuthor();
+    const subject = sourceDoc.getSubject();
+    const keywords = sourceDoc.getKeywords();
+    const creator = sourceDoc.getCreator();
+    const producer = sourceDoc.getProducer();
+    const created = sourceDoc.getCreationDate()?.toISOString();
+    const modified = sourceDoc.getModificationDate()?.toISOString();
+    const now = new Date().toISOString();
+    const xmpAttributes = [
+      'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"',
+      `pdfaid:part="${pdfaMap[level]}"`,
+      'pdfaid:conformance="B"',
+      'xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
+      'xmlns:dc="http://purl.org/dc/elements/1.1/"',
+      `xmp:MetadataDate="${xmlEscape(now)}"`,
+      ...(created ? [`xmp:CreateDate="${xmlEscape(created)}"`] : []),
+      ...(modified ? [`xmp:ModifyDate="${xmlEscape(modified)}"`] : []),
+      ...(creator ? [`xmp:CreatorTool="${xmlEscape(creator)}"`] : []),
+      ...(producer || keywords ? ['xmlns:pdf="http://ns.adobe.com/pdf/1.3/"'] : []),
+      ...(producer ? [`pdf:Producer="${xmlEscape(producer)}"`] : []),
+      ...(keywords ? [`pdf:Keywords="${xmlEscape(keywords)}"`] : []),
+    ].join(' ');
+    const xmpProperties = [
+      `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${title}</rdf:li></rdf:Alt></dc:title>`,
+      ...(author ? [`<dc:creator><rdf:Seq><rdf:li>${xmlEscape(author)}</rdf:li></rdf:Seq></dc:creator>`] : []),
+      ...(subject ? [`<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${xmlEscape(subject)}</rdf:li></rdf:Alt></dc:description>`] : []),
+    ].join('');
+    const xmpPacket = `<?xpacket begin="\\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+    <rdf:Description rdf:about="" ${xmpAttributes}>${xmpProperties}</rdf:Description>
+  </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>`;
+    const xmpHex = Array.from(new TextEncoder().encode(xmpPacket))
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
+
+    const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';`,
+);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  '[{Catalog} << /OutputIntents [ {OutputIntent_PDFA} ] >> /PUT pdfmark',
+  `[/_objdef {XMP_PDFA} /type /stream /OBJ pdfmark
+[{XMP_PDFA} << /Type /Metadata /Subtype /XML >> /PUT pdfmark
+[{XMP_PDFA} <${xmpHex}> /PUT pdfmark
+
+% Attach OutputIntent and XMP conformance metadata to the document Catalog
+[{Catalog} << /OutputIntents [ {OutputIntent_PDFA} ] /Metadata {XMP_PDFA} >> /PUT pdfmark`,
+);
+write(pdfaFile, pdfaSource);
 
 const permissionsFile = 'src/js/logic/change-permissions-page.ts';
 const permissionsSource = read(permissionsFile);

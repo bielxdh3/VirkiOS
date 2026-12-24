@@ -127,7 +127,7 @@ async function makeOdf(mimeType, body) {
   const svg = 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0';
   const content = `<?xml version="1.0" encoding="UTF-8"?>\n<office:document-content xmlns:office="${office}" xmlns:text="${text}" xmlns:table="${table}" xmlns:draw="${draw}" xmlns:svg="${svg}" office:version="1.3"><office:automatic-styles/><office:body>${body}</office:body></office:document-content>`;
   const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mimeType}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="${office}" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" office:version="1.3"><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="${office}" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" office:version="1.3"><office:font-face-decls/><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>`;
   return makeZip([
     ['mimetype', mimeType, { compression: 'STORE' }],
     ['content.xml', content],
@@ -140,24 +140,42 @@ async function docxFixture() {
   const zip = new JSZip();
   zip.file(
     '[Content_Types].xml',
-    '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>',
   );
   zip.file(
     '_rels/.rels',
-    '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>',
   );
   zip.file(
     'word/document.xml',
-    `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>${dataSentinel}</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`,
+    `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t xml:space="preserve">${dataSentinel}</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+  );
+  zip.file(
+    'word/_rels/document.xml.rels',
+    '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+  );
+  zip.file(
+    'word/styles.xml',
+    '<?xml version="1.0" encoding="UTF-8"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr/></w:rPrDefault><w:pPrDefault><w:pPr/></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>',
+  );
+  zip.file(
+    'docProps/core.xml',
+    '<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Virki browser fixture</dc:title><dc:creator>VirkiOS</dc:creator></cp:coreProperties>',
+  );
+  zip.file(
+    'docProps/app.xml',
+    '<?xml version="1.0" encoding="UTF-8"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Microsoft Office Word</Application></Properties>',
   );
   return Buffer.from(await zip.generateAsync({ type: 'nodebuffer' }));
 }
 
 async function xlsxFixture() {
   const workbook = XLSX.utils.book_new();
-  const worksheet = XLSX.utils.aoa_to_sheet([[dataSentinel, '42']]);
+  const worksheet = XLSX.utils.aoa_to_sheet([['Marker', 'Quantity'], [dataSentinel, '42']]);
+  worksheet['!cols'] = [{ wch: 24 }, { wch: 12 }];
+  if (worksheet.A1) worksheet.A1.s = { font: { bold: true } };
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Fixture');
-  return XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
+  return XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer', cellStyles: true, bookSST: true });
 }
 
 async function epubFixture() {
@@ -230,7 +248,7 @@ async function createFixtures(context) {
     pam: Buffer.from('P7\nWIDTH 2\nHEIGHT 2\nDEPTH 3\nMAXVAL 255\nTUPLTYPE RGB\nENDHDR\n\xff\x00\x00\x00\xff\x00\x00\x00\xff\xff\xff\x00', 'binary'),
   };
   const odtBody = `<office:text><text:p>${dataSentinel}</text:p></office:text>`;
-  const odsBody = `<office:spreadsheet><table:table table:name="Fixture"><table:table-row><table:table-cell office:value-type="string"><text:p>${dataSentinel}</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>42</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet>`;
+  const odsBody = `<office:spreadsheet><table:table table:name="Fixture"><table:table-column table:number-columns-repeated="2"/><table:table-row><table:table-cell office:value-type="string"><text:p>Marker</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Quantity</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell office:value-type="string"><text:p>${dataSentinel}</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>42</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet>`;
   const odpBody = `<office:presentation><draw:page draw:name="Slide1" draw:style-name="dp1"><draw:frame draw:name="Fixture" svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="2cm"><draw:text-box><text:p>${dataSentinel}</text:p></draw:text-box></draw:frame></draw:page></office:presentation>`;
   const fb2 = `<?xml version="1.0" encoding="UTF-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><book-title>Fixture</book-title><lang>en</lang></title-info></description><body><section><p>${dataSentinel}</p></section></body></FictionBook>`;
   const eml = `From: fixture@example.test\r\nTo: reader@example.test\r\nSubject: BentoPDF conversion fixture\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${dataSentinel}\r\n`;

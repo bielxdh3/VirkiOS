@@ -144,7 +144,7 @@ async function clickAndReadDownload(page, selector = '#process-btn') {
 }
 
 async function readPdf(bytes, options = {}) {
-  const document = await PDFDocument.load(bytes, options);
+  const document = await PDFDocument.load(bytes, { updateMetadata: false, ...options });
   return document;
 }
 

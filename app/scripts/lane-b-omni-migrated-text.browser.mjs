@@ -46,7 +46,7 @@ async function toggleOption(page, index) {
 async function selectFieldOption(page, fieldIndex, optionIndex) {
   const field = page.locator('.vk-form .vk-field').nth(fieldIndex);
   await field.getByRole('combobox').click();
-  await page.getByRole('option').nth(optionIndex).click();
+  await page.locator('[role="option"]:visible').nth(optionIndex).click();
 }
 
 async function selectSegment(page, fieldIndex, optionIndex) {
@@ -62,18 +62,21 @@ async function runText(page, input, expected) {
 async function runTextRead(page, input, expected) {
   const output = page.locator('[data-test="output"] textarea');
   const previousOutput = await output.count() ? await output.inputValue() : null;
+  const containsExpected = typeof expected === 'object' && expected !== null && typeof expected.includes === 'string';
+  const wanted = containsExpected ? expected.includes : expected ?? '';
   await page.locator('[data-test="input"] textarea').fill(input);
   const runButton = page.locator('[data-test="run"]');
   if (await runButton.count()) await runButton.click();
   await output.waitFor({ state: 'visible', timeout });
   try {
-    await page.waitForFunction(({ hasExpected, wanted, previous }) => {
+    await page.waitForFunction(({ hasExpected, containsExpected, wanted, previous }) => {
       const box = document.querySelector('[data-test="output"]');
       const field = box?.querySelector('textarea');
       if (!box || !field || box.classList.contains('vk-text-old')) return false;
+      if (hasExpected && containsExpected) return field.value !== previous && field.value.includes(wanted);
       if (hasExpected) return field.value === wanted;
       return previous === null ? field.value.length > 0 : field.value !== previous;
-    }, { hasExpected: expected !== undefined, wanted: expected ?? '', previous: previousOutput }, { timeout });
+    }, { hasExpected: expected !== undefined, containsExpected, wanted, previous: previousOutput }, { timeout });
   } catch (error) {
     const state = await page.evaluate(() => ({
       path: location.pathname,
@@ -118,8 +121,8 @@ test('OmniTools reverse alias runs all multiline, empty-line, and trim options t
 
 test('OmniTools ROT13 alias returns and reverses the exact known encoding', { timeout: 120_000 }, async () => {
   await withTool('/omni/string/rot13', '/rot13', async (page) => {
-    await runText(page, 'Ola Virki', 'Byn Ivevx');
-    await runText(page, 'Byn Ivevx', 'Ola Virki');
+    await runText(page, 'Ola Virki', 'Byn Ivexv');
+    await runText(page, 'Byn Ivexv', 'Ola Virki');
   });
 });
 
@@ -315,22 +318,22 @@ test('OmniTools truncate alias honors side, length, line, indicator, and indicat
 test('OmniTools hidden-character alias reports exact code points while options filter the result', { timeout: 120_000 }, async () => {
   await withTool('/omni/string/hidden-character-detector', '/hidden-character-detector', async (page) => {
     const input = 'A\u200B\u202E';
-    let output = await runTextRead(page, input);
+    let output = await runTextRead(page, input, { includes: 'Found 2 hidden character(s):' });
     assert.match(output, /Found 2 hidden character\(s\)/);
     assert.match(output, /Position 1: Zero Width Space \(U\+200B\)/);
     assert.match(output, /Position 2: Right-to-Left Override \(U\+202E\)/);
     assert.match(output, /  Unicode: U\+200B/);
 
     await toggleOption(page, 0);
-    output = await runTextRead(page, input);
+    output = await runTextRead(page, input, { includes: 'Found 2 hidden character(s):' });
     assert.doesNotMatch(output, /  Unicode: U\+200B/);
 
     await toggleOption(page, 2);
-    output = await runTextRead(page, input);
+    output = await runTextRead(page, input, { includes: 'Zero Width Space (U+200B)' });
     assert.match(output, /Zero Width Space/);
 
     await toggleOption(page, 1);
-    output = await runTextRead(page, input);
+    output = await runTextRead(page, input, { includes: 'Found 1 hidden character(s):' });
     assert.match(output, /Found 1 hidden character\(s\)/);
     assert.match(output, /Zero Width Space/);
 
@@ -495,14 +498,19 @@ test('OmniTools list-unwrap alias honors wrappers, nesting, trimming, and empty 
 test('OmniTools list-wrap alias honors separator, empty items, and both wrapper fields', { timeout: 120_000 }, async () => {
   await withTool('/omni/list/wrap', '/list-wrap', async (page) => {
     await runText(page, 'apple,banana,,orange', '"apple","banana","orange"');
+    const removeEmptyItems = page.locator('.vk-form .vk-field').nth(3).getByRole('switch');
+    assert.equal(await removeEmptyItems.isChecked(), true, 'empty list items should be removed by default');
 
     await setOption(page, 2, '|');
     await setOption(page, 4, '[');
     await setOption(page, 5, ']');
+    assert.equal(await removeEmptyItems.isChecked(), true, 'changing separators and wrappers should preserve the empty-item choice');
     await runText(page, 'a,,b', '[a]|[b]');
 
     await toggleOption(page, 3);
-    await runText(page, 'a,,b', '[a]||[b]');
+    await runText(page, 'a,,b', '[a]|[]|[b]');
+    await toggleOption(page, 3);
+    await runText(page, 'a,,b', '[a]|[b]');
 
     await selectSegment(page, 0, 1);
     await setOption(page, 1, '\\s+');
