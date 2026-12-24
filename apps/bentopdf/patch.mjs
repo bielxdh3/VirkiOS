@@ -521,4 +521,32 @@ excelPage = replaceExactlyOnce(
 );
 write(excelPageFile, excelPage);
 
+const attachmentWorkerFile = 'public/workers/extract-attachments.worker.js';
+let attachmentWorker = read(attachmentWorkerFile);
+// A file that cannot be read must not be reported as "no attachments".
+attachmentWorker = replaceExactlyOnce(
+  attachmentWorkerFile,
+  attachmentWorker,
+  '    const totalFiles = fileBuffers.length;',
+  '    const totalFiles = fileBuffers.length;\n    let failedFiles = 0;',
+);
+attachmentWorker = replaceExactlyOnce(
+  attachmentWorkerFile,
+  attachmentWorker,
+  'console.warn(`Failed to load PDF: ${fileName}`, error);',
+  'console.warn(`Failed to load PDF: ${fileName}`, error);\n        failedFiles += 1;',
+);
+attachmentWorker = replaceExactlyOnce(
+  attachmentWorkerFile,
+  attachmentWorker,
+  '    if (allAttachments.length === 0) {',
+  `    if (failedFiles === totalFiles) {
+      self.postMessage({ status: 'error', message: 'Failed to load PDF file.' });
+      return;
+    }
+
+    if (allAttachments.length === 0) {`,
+);
+write(attachmentWorkerFile, attachmentWorker);
+
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);

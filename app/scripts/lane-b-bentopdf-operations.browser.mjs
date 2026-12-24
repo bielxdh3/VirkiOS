@@ -1553,24 +1553,16 @@ test('BentoPDF Flatten PDF explains a corrupted file', { timeout: 120_000 }, asy
   });
 });
 
-test('BentoPDF Linearize linearizes every uploaded PDF and explains a corrupted file', { timeout: 300_000 }, async () => {
-  const first = await createPdf({ markers: ['ALPHA LINEAR'] });
-  const second = await createPdf({ markers: ['BRAVO LINEAR'] });
+// /pdf/linearize-pdf redirects to the native single-file tool, so it has its own upload control.
+test('BentoPDF linearize alias explains a corrupted file', { timeout: 120_000 }, async () => {
   await withPage('/pdf/linearize-pdf', async (page) => {
-    await uploadMany(page, [{ name: 'alpha.pdf', bytes: first }, { name: 'bravo.pdf', bytes: second }]);
-    await waitForProcess(page);
-    const entries = new Map(zipPdfEntries(await clickAndReadDownload(page)));
-    assert.deepEqual([...entries.keys()].sort(), ['linearized-alpha.pdf', 'linearized-bravo.pdf']);
-    for (const [name, marker] of [['linearized-alpha.pdf', 'ALPHA LINEAR'], ['linearized-bravo.pdf', 'BRAVO LINEAR']]) {
-      const bytes = Buffer.from(entries.get(name));
-      assert.match(bytes.toString('latin1', 0, 2048), /\/Linearized/);
-      await assertPageMarkers(bytes, [marker]);
-    }
-
-    await openTool(page, '/pdf/linearize-pdf');
-    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
-    await page.locator('#process-btn').click();
-    await assertAlert(page, 'Linearization Failed', 'An error occurred: No PDF files could be linearized..');
+    await page.waitForURL((url) => new URL(url).pathname === '/pdf-linearize', { timeout: 20_000 });
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'lane-b-corrupt.pdf',
+      mimeType: 'application/pdf',
+      buffer: corruptPdf,
+    });
+    await page.getByText(/An error occurred processing\s+linearized_lane-b-corrupt\.pdf/i).waitFor({ state: 'visible', timeout: 30_000 });
   });
 });
 

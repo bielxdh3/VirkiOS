@@ -56,4 +56,10 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
       && excelToPdf.includes('normalizeXlsxForLibreOffice(file)'),
     'Excel to PDF must normalize XLSX inputs for the browser LibreOffice converter',
   );
+
+  const attachmentWorker = readFileSync(path.join(sourceRoot, 'public/workers/extract-attachments.worker.js'), 'utf8');
+  assert.ok(
+    attachmentWorker.includes('failedFiles === totalFiles') && attachmentWorker.includes('failedFiles += 1'),
+    'extracting attachments from unreadable files must report a load failure, not "no attachments"',
+  );
 });
