@@ -14,6 +14,19 @@ const routeInput = (name: string, content: string, mimeType: string) => ({
   buffer: Buffer.from(content, 'utf8'),
 });
 
+// Decoded sound alone does not prove which container came out.
+function expectAudioContainer(bytes: Buffer, extension: string) {
+  const ascii = bytes.subarray(0, 4).toString('latin1');
+  const matches = {
+    mp3: ascii.startsWith('ID3') || (bytes[0] === 0xFF && (bytes[1]! & 0xE6) === 0xE2),
+    aac: bytes[0] === 0xFF && (bytes[1]! & 0xF6) === 0xF0,
+    ogg: ascii === 'OggS',
+    wav: ascii === 'RIFF',
+    flac: ascii === 'fLaC',
+  }[extension];
+  expect(matches, `not a ${extension} file: ${bytes.subarray(0, 12).toString('hex')}`).toBe(true);
+}
+
 async function selectRadio(page: Page, group: string, option: string) {
   await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: option, exact: true }).click();
 }
@@ -1889,6 +1902,17 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
+  for (const route of ['/extract-audio', '/stabilize-video', '/video-speed', '/video-rotate', '/video-resize']) {
+    test(`${route.slice(1)} explains an unreadable video and offers no output`, async ({ page }) => {
+      await openAndUpload(page, route, routeInput('lane-a-broken-video.mp4', 'not a video stream', 'video/mp4'));
+      await page.locator('[data-test="run"]').click();
+      const alert = page.locator('[data-test="run-alert"]');
+      await expect(alert).toBeVisible();
+      await expect(alert).toHaveText(/\S/);
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    });
+  }
+
   test('video-resize parses every preset and custom aspect-ratio setting', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     const input = await recordedMp4Fixture(page, testInfo);
@@ -3245,6 +3269,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await selectOption(page, 'Output format', format.label);
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-converted.${format.extension}`);
+      expectAudioContainer(output, format.extension);
       const audio = await decodedAudio(page, output);
       expect(Math.abs(audio.duration - 2)).toBeLessThan(0.12);
       expect(audio.frequency).toBeGreaterThan(420);
@@ -3393,6 +3418,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-merged.${format.extension}`);
+      expectAudioContainer(output, format.extension);
       const audio = await audioSectionFrequencies(page, output, 2);
       expect(Math.abs(audio.duration - 2)).toBeLessThan(0.16);
       expect(audio.frequencies[0]).toBeGreaterThan(415);
@@ -3845,6 +3871,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await selectRadio(page, 'Output format', format.label);
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-extracted.${format.extension}`);
+      expectAudioContainer(output, format.extension);
       const audio = await decodedAudio(page, output, [440, 500]);
       expect(Math.abs(audio.duration - originalAudio.duration)).toBeLessThan(format.extension === 'mp3' ? 0.3 : 0.15);
       expect(audio.amplitudes[0]!).toBeGreaterThan(0.2);
