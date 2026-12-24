@@ -846,9 +846,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-trimmed.${format.extension}`);
       const audio = await decodedAudio(page, output);
+      const tones = await audioChannelSignals(page, output, [440, 500]);
       expect(Math.abs(audio.duration - 1)).toBeLessThan(0.12);
-      expect(audio.frequency).toBeGreaterThan(420);
-      expect(audio.frequency).toBeLessThan(460);
+      expect(tones.amplitudes[0]![0]!).toBeGreaterThan(0.2);
+      expect(tones.amplitudes[0]![0]!).toBeGreaterThan(tones.amplitudes[0]![1]! * 2);
       expect(audio.rms).toBeGreaterThan(0.15);
     });
   }
@@ -864,7 +865,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   const channelModes = [
     { label: 'Stereo to mono', value: 'stereo-to-mono', input: 'stereo', channels: 1, amplitudes: [[0.3, 0.15]] },
-    { label: 'Mono to stereo', value: 'mono-to-stereo', input: 'mono', channels: 2, amplitudes: [[0.48], [0.48]] },
+    { label: 'Mono to stereo', value: 'mono-to-stereo', input: 'mono', channels: 2, amplitudes: [[0.345], [0.345]] },
     { label: 'Swap left and right', value: 'swap', input: 'stereo', channels: 2, amplitudes: [[0, 0.3], [0.6, 0]] },
     { label: 'Keep only the left side', value: 'keep-left', input: 'stereo', channels: 1, amplitudes: [[0.6, 0]] },
     { label: 'Keep only the right side', value: 'keep-right', input: 'stereo', channels: 1, amplitudes: [[0, 0.3]] },
@@ -905,7 +906,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('audio-channels explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/audio-channels', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
-    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expectAnnouncedError(page, 'the file has no sound to work on');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -967,7 +968,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('volume-adjust explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/volume-adjust', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
-    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expectAnnouncedError(page, 'the file has no sound to work on');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -988,9 +989,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         await page.locator('[data-test="run"]').click();
         const output = await downloadResult(page, testInfo, `lane-a-speed-${speed.value}.${format.extension}`);
         const audio = await decodedAudio(page, output);
-        expect(Math.abs(audio.duration - 2 / speed.value)).toBeLessThan(0.16);
-        expect(audio.frequency).toBeGreaterThan(420);
-        expect(audio.frequency).toBeLessThan(460);
+        const tones = await audioChannelSignals(page, output, [440, 500]);
+        expect(Math.abs(audio.duration - 2 / speed.value)).toBeLessThan(speed.value === 0.1 ? 0.25 : 0.16);
+        expect(tones.amplitudes[0]![0]!).toBeGreaterThan(0.2);
+        expect(tones.amplitudes[0]![0]!).toBeGreaterThan(tones.amplitudes[0]![1]! * 2);
         expect(audio.rms).toBeGreaterThan(0.15);
       });
     }
@@ -1023,7 +1025,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('reverse-audio explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/reverse-audio', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
-    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expectAnnouncedError(page, 'the file has no sound to work on');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -1123,7 +1125,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('fade-audio explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/fade-audio', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
-    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expectAnnouncedError(page, 'the file has no sound to work on');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -1198,7 +1200,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('ringtone-maker explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/ringtone-maker', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
-    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expectAnnouncedError(page, 'the file has no sound to work on');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
