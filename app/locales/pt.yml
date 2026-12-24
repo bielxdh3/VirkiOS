@@ -4112,7 +4112,7 @@ tools:
     description: Converter valores entre unidades de pressão
     texts:
       label-pascal: Pascal
-      label-pettapascal: pettapascal
+      label-pettapascal: petapascal
       label-terapascal: terapascal
       label-gigapascal: gigapascal
       label-megapascal: megapascal

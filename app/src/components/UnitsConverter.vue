@@ -45,7 +45,15 @@ const SI_PREFIX_NAMES = [
   'quecto',
 ] as const;
 
-const SI_PREFIX_NAMES_REGEX = new RegExp(`^(${SI_PREFIX_NAMES.join('|')})`);
+const SI_PREFIX_NAMES_REGEX = new RegExp(`^((square|cubic) )?(${SI_PREFIX_NAMES.join('|')})`);
+
+// Units the `convert` library cannot parse or rounds (MTON as 1.133 m3, US dry bbl as 0.1156 m3),
+// written as an exact multiple of a unit it gets right.
+const LIBRARY_UNITS: Record<string, [string, number]> = {
+  'metric tf': ['tf', 1],
+  MTON: ['ft³', 40],
+  'US dry bbl': ['in³', 7056],
+};
 
 const units = reactive<Record<string, { local_title: string; eng_title: string; unit: string; ref: number | null }>>(
   Object.entries(supportedUnits.value)
@@ -90,13 +98,15 @@ function update(key: string) {
   invalidInput.value = false;
 
   if (converterType.value === 'convert') {
-    const converter = convert(value, key as Unit);
+    const [fromUnit, fromFactor] = LIBRARY_UNITS[key] ?? [key, 1];
+    const converter = convert(value * fromFactor, fromUnit as Unit);
 
     Object.entries(units)
       .filter(([unitKey]) => unitKey !== key)
       .forEach(([, { unit }]) => {
         try {
-          units[unit].ref = converter.to(unit as Unit);
+          const [toUnit, toFactor] = LIBRARY_UNITS[unit] ?? [unit, 1];
+          units[unit].ref = converter.to(toUnit as Unit) / toFactor;
         } catch (e: any) {
           units[unit].ref = 0;
         }
