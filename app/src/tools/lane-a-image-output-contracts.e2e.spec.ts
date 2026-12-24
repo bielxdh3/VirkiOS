@@ -55,17 +55,21 @@ async function grayPng(page: Page): Promise<Buffer> {
 }
 
 async function solidPng(page: Page, color: [number, number, number, number]): Promise<Buffer> {
+  return solidRectPng(page, 8, 8, color);
+}
+
+async function solidRectPng(page: Page, width: number, height: number, color: [number, number, number, number]): Promise<Buffer> {
   const dataUrl = await page.evaluate((rgba) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 8;
-    canvas.height = 8;
-    const pixels = new ImageData(8, 8);
+    canvas.width = rgba.width;
+    canvas.height = rgba.height;
+    const pixels = new ImageData(rgba.width, rgba.height);
     for (let offset = 0; offset < pixels.data.length; offset += 4) {
-      pixels.data.set(rgba, offset);
+      pixels.data.set(rgba.color, offset);
     }
     canvas.getContext('2d')!.putImageData(pixels, 0, 0);
     return canvas.toDataURL('image/png');
-  }, color);
+  }, { width, height, color });
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
@@ -1037,6 +1041,109 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await page.goto('/image-transparent');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file looks damaged or incomplete');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const strength of [
+    { label: 'minimum', edge: 'Home', corner: [180, 180, 180, 255] },
+    { label: 'default', edge: 'default', corner: [100, 100, 100, 255] },
+    { label: 'maximum', edge: 'End', corner: [0, 0, 0, 255] },
+  ] as const) {
+    test(`image-vignette parses its ${strength.label} strength on known gray pixels`, async ({ page }, testInfo) => {
+      await page.goto('/image-vignette');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-vignette.png', mimeType: 'image/png', buffer: await solidRectPng(page, 9, 9, [200, 200, 200, 255]) });
+      const radius = page.getByRole('slider', { name: 'Where it starts' });
+      const softness = page.getByRole('slider', { name: 'How soft' });
+      await radius.press('Home');
+      await softness.press('Home');
+      if (strength.edge !== 'default') {
+        await page.getByRole('slider', { name: 'How dark' }).press(strength.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-vignette-strength-${strength.label}.png`));
+      expect([image.width, image.height]).toEqual([9, 9]);
+      expect(pixelAt(image, 4, 4)).toEqual([200, 200, 200, 255]);
+      expect(pixelAt(image, 0, 0)).toEqual(strength.corner);
+    });
+  }
+
+  for (const radius of [
+    { label: 'minimum', edge: 'Home', corner: [100, 100, 100, 255] },
+    { label: 'default', edge: 'default', corner: [135, 135, 135, 255] },
+    { label: 'maximum', edge: 'End', corner: [200, 200, 200, 255] },
+  ] as const) {
+    test(`image-vignette parses its ${radius.label} radius`, async ({ page }, testInfo) => {
+      await page.goto('/image-vignette');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-vignette.png', mimeType: 'image/png', buffer: await solidRectPng(page, 9, 9, [200, 200, 200, 255]) });
+      if (radius.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Where it starts' }).press(radius.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-vignette-radius-${radius.label}.png`));
+      expect(pixelAt(image, 0, 0)).toEqual(radius.corner);
+    });
+  }
+
+  for (const softness of [
+    { label: 'minimum', edge: 'Home', corner: [0, 0, 0, 255] },
+    { label: 'default', edge: 'default', corner: [70, 70, 70, 255] },
+    { label: 'maximum', edge: 'End', corner: [157, 157, 157, 255] },
+  ] as const) {
+    test(`image-vignette parses its ${softness.label} fade softness`, async ({ page }, testInfo) => {
+      await page.goto('/image-vignette');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-vignette.png', mimeType: 'image/png', buffer: await solidRectPng(page, 9, 9, [200, 200, 200, 255]) });
+      await page.getByRole('slider', { name: 'How dark' }).press('End');
+      if (softness.edge !== 'default') {
+        await page.getByRole('slider', { name: 'How soft' }).press(softness.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-vignette-softness-${softness.label}.png`));
+      expect(pixelAt(image, 0, 0)).toEqual(softness.corner);
+    });
+  }
+
+  for (const shape of [
+    { label: 'flatter ellipse', edge: 'Home', sample: [0, 0, 0, 255] },
+    { label: 'rounder circle', edge: 'End', sample: [200, 200, 200, 255] },
+  ] as const) {
+    test(`image-vignette parses the ${shape.label} distance shape`, async ({ page }, testInfo) => {
+      await page.goto('/image-vignette');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-vignette-wide.png', mimeType: 'image/png', buffer: await solidRectPng(page, 8, 4, [200, 200, 200, 255]) });
+      await page.getByRole('slider', { name: 'How dark' }).press('End');
+      await page.getByRole('slider', { name: 'How soft' }).press('Home');
+      await page.locator('.vk-adv-head').click();
+      await page.getByRole('slider', { name: 'Roundness' }).press(shape.edge);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-vignette-shape-${shape.label.replaceAll(' ', '-')}.png`));
+      expect([image.width, image.height]).toEqual([8, 4]);
+      expect(pixelAt(image, 3, 0)).toEqual(shape.sample);
+    });
+  }
+
+  for (const center of [
+    { label: 'top left', x: 'Home', y: 'Home', point: [0, 0], opposite: [8, 8] },
+    { label: 'bottom right', x: 'End', y: 'End', point: [8, 8], opposite: [0, 0] },
+  ] as const) {
+    test(`image-vignette moves its center to the ${center.label}`, async ({ page }, testInfo) => {
+      await page.goto('/image-vignette');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-vignette.png', mimeType: 'image/png', buffer: await solidRectPng(page, 9, 9, [200, 200, 200, 255]) });
+      await page.getByRole('slider', { name: 'How dark' }).press('End');
+      await page.getByRole('slider', { name: 'Where it starts' }).press('Home');
+      await page.getByRole('slider', { name: 'How soft' }).press('Home');
+      await page.locator('.vk-adv-head').click();
+      await page.getByRole('slider', { name: 'Center, left to right (%)' }).press(center.x);
+      await page.getByRole('slider', { name: 'Center, top to bottom (%)' }).press(center.y);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-vignette-center-${center.label.replaceAll(' ', '-')}.png`));
+      expect(pixelAt(image, center.point[0], center.point[1])).toEqual([200, 200, 200, 255]);
+      expect(pixelAt(image, center.opposite[0], center.opposite[1])).toEqual([0, 0, 0, 255]);
+    });
+  }
+
+  test('image-vignette explains an unreadable image', async ({ page }) => {
+    await page.goto('/image-vignette');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
