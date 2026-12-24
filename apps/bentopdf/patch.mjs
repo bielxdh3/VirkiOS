@@ -237,30 +237,30 @@ pdfaSource = replaceExactlyOnce(
     const now = new Date().toISOString();
     const xmpAttributes = [
       'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"',
-      `pdfaid:part="${pdfaMap[level]}"`,
+      'pdfaid:part="' + pdfaMap[level] + '"',
       'pdfaid:conformance="B"',
       'xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
       'xmlns:dc="http://purl.org/dc/elements/1.1/"',
-      `xmp:MetadataDate="${xmlEscape(now)}"`,
-      ...(created ? [`xmp:CreateDate="${xmlEscape(created)}"`] : []),
-      ...(modified ? [`xmp:ModifyDate="${xmlEscape(modified)}"`] : []),
-      ...(creator ? [`xmp:CreatorTool="${xmlEscape(creator)}"`] : []),
+      'xmp:MetadataDate="' + xmlEscape(now) + '"',
+      ...(created ? ['xmp:CreateDate="' + xmlEscape(created) + '"'] : []),
+      ...(modified ? ['xmp:ModifyDate="' + xmlEscape(modified) + '"'] : []),
+      ...(creator ? ['xmp:CreatorTool="' + xmlEscape(creator) + '"'] : []),
       ...(producer || keywords ? ['xmlns:pdf="http://ns.adobe.com/pdf/1.3/"'] : []),
-      ...(producer ? [`pdf:Producer="${xmlEscape(producer)}"`] : []),
-      ...(keywords ? [`pdf:Keywords="${xmlEscape(keywords)}"`] : []),
+      ...(producer ? ['pdf:Producer="' + xmlEscape(producer) + '"'] : []),
+      ...(keywords ? ['pdf:Keywords="' + xmlEscape(keywords) + '"'] : []),
     ].join(' ');
     const xmpProperties = [
-      `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${title}</rdf:li></rdf:Alt></dc:title>`,
-      ...(author ? [`<dc:creator><rdf:Seq><rdf:li>${xmlEscape(author)}</rdf:li></rdf:Seq></dc:creator>`] : []),
-      ...(subject ? [`<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${xmlEscape(subject)}</rdf:li></rdf:Alt></dc:description>`] : []),
+      '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + title + '</rdf:li></rdf:Alt></dc:title>',
+      ...(author ? ['<dc:creator><rdf:Seq><rdf:li>' + xmlEscape(author) + '</rdf:li></rdf:Seq></dc:creator>'] : []),
+      ...(subject ? ['<dc:description><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEscape(subject) + '</rdf:li></rdf:Alt></dc:description>'] : []),
     ].join('');
-    const xmpPacket = `<?xpacket begin="\\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/">
-  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-    <rdf:Description rdf:about="" ${xmpAttributes}>${xmpProperties}</rdf:Description>
-  </rdf:RDF>
-</x:xmpmeta>
-<?xpacket end="w"?>`;
+    const xmpPacket = '<?xpacket begin="\\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\\n' +
+      '<x:xmpmeta xmlns:x="adobe:ns:meta/">\\n' +
+      '  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\\n' +
+      '    <rdf:Description rdf:about="" ' + xmpAttributes + '>' + xmpProperties + '</rdf:Description>\\n' +
+      '  </rdf:RDF>\\n' +
+      '</x:xmpmeta>\\n' +
+      '<?xpacket end="w"?>';
     const xmpHex = Array.from(new TextEncoder().encode(xmpPacket))
       .map((byte) => byte.toString(16).padStart(2, '0'))
       .join('');
