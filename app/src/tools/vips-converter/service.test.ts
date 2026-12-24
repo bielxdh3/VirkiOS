@@ -43,7 +43,7 @@ describe('convertWithVips', () => {
     });
   }
 
-  it('writes every lossy format and parses the expected image dimensions', async () => {
+  it('writes the remaining formats and parses their pixels', async () => {
     const formats: VipsOutput[] = ['jpg', 'webp', 'avif', 'jxl', 'gif'];
     for (const format of formats) {
       const out = (await convertWithVips(await sample(), { outputFormat: format, engine })) as File;
@@ -51,8 +51,12 @@ describe('convertWithVips', () => {
       expect(out.type).toBe(OUTPUT_FORMATS[format].mime);
       const image = await read(out);
       expect([format, image.width, image.height]).toEqual([format, 2, 2]);
-      expect(image.pixels).toHaveLength(12);
-      const meanError = image.pixels.reduce((sum, value, i) => sum + Math.abs(value - PIXELS[i]), 0) / PIXELS.length;
+      const bands = image.pixels.length / (image.width * image.height);
+      expect([3, 4]).toContain(bands);
+      const meanError = PIXELS.reduce((sum, value, i) => sum + Math.abs(image.pixels[Math.floor(i / 3) * bands + i % 3]! - value), 0) / PIXELS.length;
+      if (bands === 4) {
+        expect([0, 1, 2, 3].map((pixel) => image.pixels[pixel * bands + 3])).toEqual([255, 255, 255, 255]);
+      }
       expect(meanError).toBeLessThan(90);
     }
   });
