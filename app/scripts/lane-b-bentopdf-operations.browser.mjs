@@ -105,7 +105,7 @@ async function createPageLabeledPdf(markers, prefix) {
 }
 
 async function createRasterImage(page, mimeType, colors) {
-  const dataUrl = await page.evaluate(({ mimeType, colors }) => {
+  const dataUrl = await page.evaluate(async ({ mimeType, colors }) => {
     const canvas = document.createElement('canvas');
     canvas.width = 8;
     canvas.height = 8;
@@ -122,8 +122,13 @@ async function createRasterImage(page, mimeType, colors) {
       context.fillStyle = colors[index];
       context.fillRect(x, y, width, height);
     }
-    return canvas.toDataURL(mimeType, 0.95);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.95));
+    if (!blob) throw new Error(`Chromium cannot encode ${mimeType}`);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return `data:${blob.type};base64,${btoa(String.fromCharCode(...bytes))}`;
   }, { mimeType, colors });
+  const actualMimeType = dataUrl.slice(5, dataUrl.indexOf(';'));
+  assert.equal(actualMimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
@@ -1221,6 +1226,8 @@ test('BentoPDF PDFs to ZIP preserves every uploaded PDF byte for byte and reject
 test('BentoPDF Alternate Merge interleaves known pages and preserves labels only when selected', { timeout: 600_000 }, async () => {
   const first = await createPageLabeledPdf(['ALPHA PAGE ONE', 'ALPHA PAGE TWO'], 'Alpha-');
   const second = await createPageLabeledPdf(['BRAVO PAGE ONE', 'BRAVO PAGE TWO'], 'Bravo-');
+  assert.deepEqual(await pdfPageLabels(first), ['Alpha-1', 'Alpha-2']);
+  assert.deepEqual(await pdfPageLabels(second), ['Bravo-1', 'Bravo-2']);
 
   await withPage('/pdf/alternate-merge', async (page) => {
     const files = [

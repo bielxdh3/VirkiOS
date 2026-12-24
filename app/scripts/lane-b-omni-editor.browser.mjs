@@ -8,14 +8,14 @@ const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace
 async function colorFixture(page) {
   const base64 = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 40;
-    canvas.height = 20;
+    canvas.width = 400;
+    canvas.height = 200;
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D is unavailable while creating the synthetic input.');
     context.fillStyle = '#ff0000';
-    context.fillRect(0, 0, 20, 20);
+    context.fillRect(0, 0, 200, 200);
     context.fillStyle = '#0000ff';
-    context.fillRect(20, 0, 20, 20);
+    context.fillRect(200, 0, 200, 200);
     return canvas.toDataURL('image/png').split(',')[1];
   });
   return Buffer.from(base64, 'base64');
@@ -36,7 +36,13 @@ async function parseDownloadedImage(page, download) {
     if (!context) throw new Error('Canvas 2D is unavailable while checking the saved image.');
     context.drawImage(image, 0, 0);
     const pixel = (x, y) => [...context.getImageData(x, y, 1, 1).data];
-    return { width: canvas.width, height: canvas.height, top: pixel(10, 5), bottom: pixel(10, 35) };
+    const middle = Math.floor(canvas.width / 2);
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      top: pixel(middle, Math.floor(canvas.height / 8)),
+      bottom: pixel(middle, Math.floor((canvas.height * 7) / 8)),
+    };
   }, { base64: data.toString('base64'), mimeType: `image/${download.suggestedFilename().split('.').at(-1) === 'jpg' ? 'jpeg' : download.suggestedFilename().split('.').at(-1)}` });
 }
 
@@ -64,7 +70,7 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
     });
     assert.equal(response?.status(), 200, 'the real image editor should load');
     const fixture = await colorFixture(page);
-    assert.deepEqual([fixture.readUInt32BE(16), fixture.readUInt32BE(20)], [40, 20], 'the synthetic input should be a 40x20 PNG');
+    assert.deepEqual([fixture.readUInt32BE(16), fixture.readUInt32BE(20)], [400, 200], 'the synthetic input should be a 400x200 PNG');
     await page.locator('input[type="file"]').first().setInputFiles({
       name: 'lane-b-color-blocks.png',
       mimeType: 'image/png',
@@ -96,16 +102,6 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       })));
       throw new Error(`OmniTools image editor did not render the uploaded red and blue image; canvases=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
     }
-
-    const resizeTab = page.locator('.FIE_tabs .FIE_tab').filter({ hasText: 'Resize' });
-    await resizeTab.click();
-    const resizeWidth = page.locator('.FIE_resize-width-option input');
-    const resizeHeight = page.locator('.FIE_resize-height-option input');
-    await resizeWidth.waitFor({ state: 'visible', timeout: 10_000 });
-    await resizeWidth.fill('40');
-    await resizeHeight.fill('20');
-    assert.deepEqual([await resizeWidth.inputValue(), await resizeHeight.inputValue()], ['40', '20']);
-    await page.locator('.FIE_tabs .FIE_tab').first().click();
 
     const rotateTool = page.locator('.FIE_rotate-tool-button');
     await rotateTool.waitFor({ state: 'visible', timeout: 30_000 });
@@ -148,7 +144,7 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       const download = await downloadPromise;
       assert.match(download.suggestedFilename(), new RegExp(`\\.${format}$`, 'i'));
       const image = await parseDownloadedImage(page, download);
-      assert.deepEqual([image.width, image.height], [20, 40], `${format} output should contain the 90 degree rotation; image=${JSON.stringify(image)}`);
+      assert.deepEqual([image.width, image.height], [200, 400], `${format} output should contain the 90 degree rotation; image=${JSON.stringify(image)}`);
       assertNearColor(image.top, [255, 0, 0], `${format} top marker`);
       assertNearColor(image.bottom, [0, 0, 255], `${format} bottom marker`);
     }

@@ -384,4 +384,57 @@ write(bmpFile, replaceExactlyOnce(
   browserBmpEncoder,
 ));
 
+const alternateMergeWorkerFile = 'public/workers/alternate-merge.worker.js';
+let alternateMergeWorker = read(alternateMergeWorkerFile);
+alternateMergeWorker = replaceExactlyOnce(
+  alternateMergeWorkerFile,
+  alternateMergeWorker,
+  `    const pdfsToMerge = [];
+    const rangesToMerge = [];`,
+  `    const pdfsToMerge = [];
+    const rangesToMerge = [];
+    const pageLabels = [];`,
+);
+alternateMergeWorker = replaceExactlyOnce(
+  alternateMergeWorkerFile,
+  alternateMergeWorker,
+  `          pdfsToMerge.push(loadedPdfs[j]);
+          rangesToMerge.push(coherentpdf.range(i, i));`,
+  `          pdfsToMerge.push(loadedPdfs[j]);
+          rangesToMerge.push(coherentpdf.range(i, i));
+          if (retainPageLabels) {
+            pageLabels.push(coherentpdf.getPageLabelStringForPage(loadedPdfs[j], i));
+          }`,
+);
+alternateMergeWorker = replaceExactlyOnce(
+  alternateMergeWorkerFile,
+  alternateMergeWorker,
+  `    const mergedPdf = coherentpdf.mergeSame(
+      pdfsToMerge,
+      retainPageLabels,
+      true,
+      rangesToMerge
+    );`,
+  `    const mergedPdf = coherentpdf.mergeSame(
+      pdfsToMerge,
+      false,
+      true,
+      rangesToMerge
+    );
+    if (retainPageLabels) {
+      coherentpdf.removePageLabels(mergedPdf);
+      pageLabels.forEach((label, index) => {
+        coherentpdf.addPageLabels(
+          mergedPdf,
+          5,
+          label,
+          0,
+          coherentpdf.range(index + 1, index + 1),
+          false
+        );
+      });
+    }`,
+);
+write(alternateMergeWorkerFile, alternateMergeWorker);
+
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);
