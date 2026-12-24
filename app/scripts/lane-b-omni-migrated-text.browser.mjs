@@ -43,10 +43,14 @@ async function toggleOption(page, index) {
   await page.locator('.vk-form .vk-field').nth(index).getByRole('switch').click();
 }
 
-async function selectFieldOption(page, fieldIndex, optionIndex) {
-  const field = page.locator('.vk-form .vk-field').nth(fieldIndex);
-  await field.getByRole('combobox').click();
-  await page.locator('[role="option"]:visible').nth(optionIndex).click();
+async function selectFieldOption(page, fieldIndexOrLabel, optionIndex) {
+  const combobox = typeof fieldIndexOrLabel === 'number'
+    ? page.locator('.vk-form .vk-field').nth(fieldIndexOrLabel).getByRole('combobox')
+    : page.getByRole('combobox', { name: fieldIndexOrLabel, exact: true });
+  await combobox.click();
+  const listId = await combobox.getAttribute('aria-controls');
+  assert.ok(listId, 'the selected format control should expose its open option list');
+  await page.locator(`#${listId} [role="option"]:visible`).nth(optionIndex).click();
 }
 
 async function selectSegment(page, fieldIndex, optionIndex) {
@@ -284,12 +288,12 @@ test('OmniTools table converter alias honors autodetect and both selectable form
     await runText(page, markdown, markdown);
 
     await toggleOption(page, 0);
-    await selectFieldOption(page, 1, 1);
-    await selectFieldOption(page, 2, 5);
+    await selectFieldOption(page, 'Source format', 1);
+    await selectFieldOption(page, 'Output format', 5);
     const output = await runText(page, 'Name,Count\nWidget,7', '[\n  {\n    "Name": "Widget",\n    "Count": "7"\n  }\n]');
     assert.deepEqual(JSON.parse(output), [{ Name: 'Widget', Count: '7' }], 'JSON output should preserve exact table cells');
 
-    await selectFieldOption(page, 1, 3);
+    await selectFieldOption(page, 'Source format', 3);
     await runError(page, '<div>not a table</div>', /table|html/i);
   });
 });

@@ -184,6 +184,52 @@ async function pdfTextItems(bytes, options = {}) {
   }
 }
 
+function multiplyPdfTransforms(left, right) {
+  const [a, b, c, d, e, f] = left;
+  const [g, h, i, j, k, l] = right;
+  return [
+    a * g + c * h,
+    b * g + d * h,
+    a * i + c * j,
+    b * i + d * j,
+    a * k + c * l + e,
+    b * k + d * l + f,
+  ];
+}
+
+async function pdfImageDraws(bytes, pageNumber = 1) {
+  const document = await readPdfJs(bytes);
+  try {
+    const page = await document.getPage(pageNumber);
+    const operators = await page.getOperatorList();
+    const stack = [];
+    let transform = [1, 0, 0, 1, 0, 0];
+    const draws = [];
+
+    for (let index = 0; index < operators.fnArray.length; index += 1) {
+      const operation = operators.fnArray[index];
+      if (operation === pdfjs.OPS.save) {
+        stack.push(transform);
+      } else if (operation === pdfjs.OPS.restore) {
+        transform = stack.pop() || [1, 0, 0, 1, 0, 0];
+      } else if (operation === pdfjs.OPS.transform) {
+        transform = multiplyPdfTransforms(transform, operators.argsArray[index]);
+      } else if (operation === pdfjs.OPS.paintImageXObject || operation === pdfjs.OPS.paintInlineImageXObject) {
+        const [a, b, c, d, e, f] = transform;
+        draws.push({
+          width: Math.hypot(a, b),
+          height: Math.hypot(c, d),
+          centerX: e + (a + c) / 2,
+          centerY: f + (b + d) / 2,
+        });
+      }
+    }
+    return draws;
+  } finally {
+    await document.destroy();
+  }
+}
+
 async function pdfPageTexts(bytes, options = {}) {
   const pages = await pdfTextItems(bytes, options);
   return pages.map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim());
@@ -883,12 +929,19 @@ test('BentoPDF Add Watermark applies every text-position preset to a known PDF p
         }, value);
       }
       await page.locator('.pos-preset-btn').nth(index).click();
+      const preset = await page.locator('.pos-preset-btn').nth(index).getAttribute('data-pos');
+      assert.ok(preset, `${label} position preset should expose its selected coordinates`);
+      const [xRatio, yRatio] = preset.split(',').map(Number);
 
       const output = await clickAndReadDownload(page);
       const pages = await pdfTextItems(output);
       assert.equal(pages.length, 1, 'watermark output should preserve the source page count');
       assert.ok(pages[0].some((item) => item.text === 'WATERMARK SOURCE PAGE'));
-      assertPosition(pages[0].find((item) => item.text === watermark), position, 300, 400);
+      const draws = await pdfImageDraws(output);
+      assert.equal(draws.length, 1, `${label} text should produce one visible watermark image`);
+      assert.ok(draws[0].width > 0 && draws[0].height > 0, `${label} watermark image should have visible dimensions`);
+      assert.ok(Math.abs(draws[0].centerX - xRatio * 300) < 2, `${position} watermark should use the selected horizontal position`);
+      assert.ok(Math.abs(draws[0].centerY - (1 - yRatio) * 400) < 2, `${position} watermark should use the selected vertical position`);
     });
   }
 });
@@ -922,11 +975,8 @@ test('BentoPDF Add Watermark tiles exact text on only the selected page', { time
     assert.equal(pages.length, 2, 'page-range watermark output should preserve both source pages');
     assert.ok(pages[0].some((item) => item.text === 'WATERMARK RANGE PAGE ONE'));
     assert.ok(pages[1].some((item) => item.text === 'WATERMARK RANGE PAGE TWO'));
-    assert.equal(pages[0].some((item) => item.text === 'LANE B TILED WATERMARK'), false, 'page one is outside the selected range');
-    assert.ok(
-      pages[1].filter((item) => item.text === 'LANE B TILED WATERMARK').length > 1,
-      'tiled layout should draw the exact text multiple times on page two',
-    );
+    assert.equal((await pdfImageDraws(output, 1)).length, 0, 'page one is outside the selected range');
+    assert.ok((await pdfImageDraws(output, 2)).length > 1, 'the selected page should contain repeated visible watermark images');
   });
 });
 
@@ -965,9 +1015,9 @@ test('BentoPDF Add Watermark applies per-page settings only to pages with waterm
     const pages = await pdfTextItems(output);
     assert.equal(pages.length, 2, 'per-page watermark output should preserve both source pages');
     assert.ok(pages[0].some((item) => item.text === 'PER PAGE SOURCE ONE'));
-    assert.ok(pages[0].some((item) => item.text === 'LANE B PAGE ONE WATERMARK'));
     assert.ok(pages[1].some((item) => item.text === 'PER PAGE SOURCE TWO'));
-    assert.equal(pages[1].some((item) => item.text === 'LANE B PAGE ONE WATERMARK'), false, 'page two should not inherit page one edits');
+    assert.equal((await pdfImageDraws(output, 1)).length, 1, 'page one should contain its specific watermark image');
+    assert.equal((await pdfImageDraws(output, 2)).length, 0, 'page two should not inherit page one edits');
   });
 });
 
