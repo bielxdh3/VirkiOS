@@ -300,6 +300,41 @@ async function audioToneAndNoise(page: Page, bytes: Buffer, frequencyHz: number)
   }, { values: [...bytes], frequency: frequencyHz });
 }
 
+async function recordedVideoFixture(page: Page): Promise<{ mimeType: string; bytes: Buffer }> {
+  const result = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 32;
+    const context = canvas.getContext('2d')!;
+    const stream = canvas.captureStream(10);
+    const mp4Type = 'video/mp4;codecs=avc1.42E01E';
+    const webmType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
+    const mimeType = MediaRecorder.isTypeSupported(mp4Type) ? mp4Type : webmType;
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks: Blob[] = [];
+    recorder.addEventListener('dataavailable', (event) => {
+      if (event.data.size > 0) {
+        chunks.push(event.data);
+      }
+    });
+    let frame = 0;
+    const timer = window.setInterval(() => {
+      context.fillStyle = frame++ % 2 ? '#185abc' : '#e5523f';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }, 100);
+    const stopped = new Promise<void>((resolve) => recorder.addEventListener('stop', () => resolve(), { once: true }));
+    recorder.start();
+    await new Promise((resolve) => window.setTimeout(resolve, 2_100));
+    recorder.stop();
+    await stopped;
+    window.clearInterval(timer);
+    stream.getTracks().forEach((track) => track.stop());
+    const bytes = new Uint8Array(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
+    return { mimeType: recorder.mimeType, bytes: Array.from(bytes) };
+  });
+  return { mimeType: result.mimeType, bytes: Buffer.from(result.bytes) };
+}
+
 function epubFile(bytes: Buffer, path: string): string {
   const file = unzipSync(new Uint8Array(bytes))[path];
   return file ? strFromU8(file) : '';
@@ -1449,5 +1484,44 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('extract-audio parses every format from video with a known signal', async ({ page }, testInfo) => {
+    const video = await recordedVideoFixture(page);
+    const videoExtension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+    await page.goto('/video-add-audio');
+    await page.locator('[data-test="file-input"]').setInputFiles({
+      name: `lane-a-video.${videoExtension}`,
+      mimeType: video.mimeType,
+      buffer: video.bytes,
+    });
+    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({
+      name: 'lane-a-tone.wav',
+      mimeType: 'audio/wav',
+      buffer: sineWav(),
+    });
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    const videoWithAudio = await downloadResult(page, testInfo, 'lane-a-video-with-audio.mp4');
+
+    for (const format of [
+      { label: 'AAC', extension: 'aac' },
+      { label: 'MP3', extension: 'mp3' },
+      { label: 'WAV', extension: 'wav' },
+    ] as const) {
+      await openAndUpload(page, '/extract-audio', {
+        name: 'lane-a-video-with-audio.mp4',
+        mimeType: 'video/mp4',
+        buffer: videoWithAudio,
+      });
+      await selectRadio(page, 'Output format', format.label);
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-extracted.${format.extension}`);
+      const audio = await decodedAudio(page, output);
+      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.18);
+      expect(audio.frequency).toBeGreaterThan(420);
+      expect(audio.frequency).toBeLessThan(460);
+      expect(audio.rms).toBeGreaterThan(0.15);
+    }
   });
 });
