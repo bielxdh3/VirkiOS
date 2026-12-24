@@ -8,6 +8,7 @@ import { convertPdfToEpub } from './service';
 
 const pdf = vi.hoisted(() => ({
   pages: [] as string[][],
+  pageHeights: [] as number[],
   rotations: [] as number[],
   sizes: {} as Record<string, number>,
   widths: {} as Record<string, number>,
@@ -35,13 +36,14 @@ vi.mock('pdfjs-dist', () => ({
         getMetadata: async () => ({ info: { Language: pdf.language } }),
         getPage: async (n: number) => {
           const strings = pdf.pages[n - 1];
+          const pageHeight = pdf.pageHeights[n - 1] ?? 792;
           const nonEmptyCount = strings.filter((str) => str.trim()).length;
           let nonEmptyIndex = 0;
           return {
-            view: [0, 0, 612, 792],
+            view: [0, 0, 612, pageHeight],
             getViewport: ({ scale }: { scale: number }) => pdf.rotations[n - 1] === 180
-              ? { transform: [-scale, 0, 0, scale, 612 * scale, 0], width: 612 * scale, height: 792 * scale }
-              : { transform: [scale, 0, 0, -scale, 0, 792 * scale], width: 612 * scale, height: 792 * scale },
+              ? { transform: [-scale, 0, 0, scale, 612 * scale, 0], width: 612 * scale, height: pageHeight * scale }
+              : { transform: [scale, 0, 0, -scale, 0, pageHeight * scale], width: 612 * scale, height: pageHeight * scale },
             getTextContent: async () => ({
               items: strings.map((str, itemIndex) => {
                 const position = str.trim() ? nonEmptyIndex++ : -1;
@@ -64,7 +66,7 @@ vi.mock('pdfjs-dist', () => ({
 }));
 
 beforeEach(() => {
-  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], rotations: [], failure: null, language: undefined, sizes: {}, widths: {}, positions: {}, positionsByPage: {}, destroyed: 0, passwords: [] });
+  Object.assign(pdf, { pages: [['Hello', 'world', '', '', 'Second paragraph'], ['Page two']], pageHeights: [], rotations: [], failure: null, language: undefined, sizes: {}, widths: {}, positions: {}, positionsByPage: {}, destroyed: 0, passwords: [] });
 });
 
 const input = () => new File(['%PDF-1.7'], 'My Book.pdf', { type: 'application/pdf' });
@@ -386,6 +388,28 @@ describe('convertPdfToEpub', () => {
       expect(heading).toBe(`Title ${n}`);
       expect(bodyText).toBe(n === 1 ? 'Body 1 Resumo' : `Body ${n}`);
     }
+  });
+
+  it('keeps a top title when repeated footers share its absolute position on taller pages', async () => {
+    pdf.pageHeights = [792, 792, 792, 100];
+    pdf.pages = [
+      ['Title 1', 'Body 1', 'Resumo'],
+      ['Title 2', 'Body 2', 'Resumo'],
+      ['Title 3', 'Body 3', 'Resumo'],
+      ['Resumo', 'Body 4'],
+    ];
+    pdf.positionsByPage = {
+      1: { 0: [54, 750], 1: [54, 396], 2: [54, 90] },
+      2: { 0: [54, 750], 1: [54, 396], 2: [54, 90] },
+      3: { 0: [54, 750], 1: [54, 396], 2: [54, 90] },
+      4: { 0: [54, 90], 1: [54, 50] },
+    };
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    const chapter = new DOMParser().parseFromString(await text(zip, 'OEBPS/chapter4.xhtml'), 'application/xhtml+xml');
+    expect(chapter.querySelector('h1')?.textContent).toBe('Resumo');
+    expect(chapter.querySelector('body p')?.textContent).toBe('Body 4');
   });
 
   it('keeps left-aligned table values when right-aligned page numbers share their row', async () => {
