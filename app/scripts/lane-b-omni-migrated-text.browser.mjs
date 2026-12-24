@@ -5,9 +5,9 @@ import { chromium } from '@playwright/test';
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 const timeout = 60_000;
 
-async function withTool(route, nativePath, action, pageInit) {
+async function withTool(route, nativePath, action, pageInit, contextOptions = {}) {
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', ...contextOptions });
   await context.addInitScript(() => localStorage.setItem('locale', 'en'));
   if (pageInit) await context.addInitScript(pageInit);
   const page = await context.newPage();
@@ -523,5 +523,230 @@ test('OmniTools list-wrap alias honors separator, empty items, and both wrapper 
 
     await setOption(page, 1, '(');
     await runError(page, 'a b', /regular expression|regex/i);
+  });
+});
+
+// Typed input that must end in an explanation, for live tools too (they have no run button).
+async function expectAlert(page, input, expectedMessage) {
+  await page.locator('[data-test="input"] textarea').fill(input);
+  const runButton = page.locator('[data-test="run"]');
+  if (await runButton.count()) await runButton.click();
+  await page.waitForFunction(
+    (source) => new RegExp(source, 'i').test(document.querySelector('[data-test="run-alert"]')?.textContent ?? ''),
+    expectedMessage.source,
+    { timeout },
+  );
+}
+
+test('OmniTools censor alias censors every listed word', { timeout: 120_000 }, async () => {
+  await withTool('/omni/string/censor', '/censor-words', async (page) => {
+    await setOption(page, 0, 'secret\nkey', 'textarea');
+    await setOption(page, 2, '#');
+    await runText(page, 'secret key, keys', '###### ###, keys');
+  });
+});
+
+test('OmniTools repeat alias reads an escaped line break and refuses a result too big to build', { timeout: 120_000 }, async () => {
+  await withTool('/omni/string/repeat', '/repeat-text', async (page) => {
+    await setOption(page, 0, '2');
+    await setOption(page, 1, '\\n');
+    await runText(page, 'xy', 'xy\nxy');
+
+    await setOption(page, 0, '10000000000');
+    await expectAlert(page, 'xyz', /too large/);
+  });
+});
+
+test('OmniTools palindrome checker alias explains a broken regular expression', { timeout: 120_000 }, async () => {
+  await withTool('/omni/string/palindrome', '/palindrome-checker', async (page) => {
+    await selectSegment(page, 0, 1);
+    await setOption(page, 2, '(');
+    await expectAlert(page, 'level madam', /regular expression/);
+  });
+});
+
+test('OmniTools split alias splits by the default regular expression and explains a broken one or a short text', { timeout: 120_000 }, async () => {
+  await withTool('/omni/string/split', '/split-text', async (page) => {
+    await selectFieldOption(page, 0, 1);
+    await runText(page, 'a b   c', 'a\nb\nc');
+
+    await setOption(page, 2, '(');
+    await expectAlert(page, 'a b', /regular expression/);
+
+    await selectFieldOption(page, 0, 3);
+    await expectAlert(page, 'ab', /shorter than the number of parts/);
+  });
+});
+
+test('OmniTools unwrap alias honors a typed symbol separator and the trim switch', { timeout: 120_000 }, async () => {
+  await withTool('/omni/list/unwrap', '/list-unwrap', async (page) => {
+    await setOption(page, 1, ';');
+    await setOption(page, 2, '|');
+    await setOption(page, 3, '#');
+    await setOption(page, 4, '#');
+    await runText(page, '# A #;# B #', 'A|B');
+
+    await toggleOption(page, 6);
+    await runText(page, '# A #;# B #', ' A | B ');
+  });
+});
+
+test('OmniTools wrap alias honors a typed symbol separator', { timeout: 120_000 }, async () => {
+  await withTool('/omni/list/wrap', '/list-wrap', async (page) => {
+    await setOption(page, 1, ';');
+    await runText(page, 'a,b;c', '"a,b","c"');
+  });
+});
+
+const tableText = (name) => ({
+  markdown: `| Name | Count |\n| --- | --- |\n| ${name} | 7 |`,
+  csv: `Name,Count\n${name},7`,
+  tsv: `Name\tCount\n${name}\t7`,
+  html: `<table>\n  <thead>\n    <tr>\n      <th>Name</th>\n      <th>Count</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>${name}</td>\n      <td>7</td>\n    </tr>\n  </tbody>\n</table>`,
+  mysql: `+--------+-------+\n| Name   | Count |\n+--------+-------+\n| ${name} | 7     |\n+--------+-------+`,
+  json: `[\n  {\n    "Name": "${name}",\n    "Count": "7"\n  }\n]`,
+});
+const tableFormats = ['markdown', 'csv', 'tsv', 'html', 'mysql', 'json'];
+
+test('OmniTools table converter alias reads and writes all six formats and explains unreadable tables', { timeout: 300_000 }, async () => {
+  await withTool('/omni/string/table-text-converter', '/table-text-converter', async (page) => {
+    for (const [index, format] of tableFormats.entries()) {
+      await selectFieldOption(page, 'Output format', index);
+      await runText(page, tableText('Widget').csv, tableText('Widget')[format]);
+    }
+
+    // Autodetection reads each format. Every one carries its own name, so an earlier result cannot pass.
+    await selectFieldOption(page, 'Output format', 0);
+    for (const [index, format] of tableFormats.entries()) {
+      const name = `Auto0${index}`;
+      await runText(page, tableText(name)[format], tableText(name).markdown);
+    }
+
+    await toggleOption(page, 0);
+    for (const [index, format] of tableFormats.entries()) {
+      const name = `Pick0${index}`;
+      await selectFieldOption(page, 'Source format', index);
+      await runText(page, tableText(name)[format], tableText(name).markdown);
+    }
+
+    await expectAlert(page, '{broken', /JSON has a mistake/);
+    await selectFieldOption(page, 'Source format', 0);
+    await expectAlert(page, '+---+', /no table data/);
+  });
+});
+
+test('OmniTools clock-truncation alias honors both precisions, zero printing and padding, and explains a bad time', { timeout: 120_000 }, async () => {
+  await withTool('/omni/time/truncate-clock-time', '/truncate-clock-time', async (page) => {
+    await runText(page, '1:2:3', '01:02');
+    await toggleOption(page, 1);
+    await runText(page, '1:2:3', '01:02:00');
+    await toggleOption(page, 2);
+    await runText(page, '1:2:3', '1:2:0');
+    await selectSegment(page, 0, 1);
+    await runText(page, '1:2:3', '1:0:0');
+    await toggleOption(page, 1);
+    await runText(page, '1:2:3', '1');
+    await toggleOption(page, 2);
+    await runText(page, '1:2:3\n14:30:05', '01\n14');
+    await expectAlert(page, 'ab:cd', /not a valid time/);
+  });
+});
+
+test('OmniTools leap-year alias applies the century rules and names an invalid year', { timeout: 120_000 }, async () => {
+  await withTool('/omni/time/check-leap-years', '/check-leap-years', async (page) => {
+    await runText(page, '2024\n1900\n2000\n2023\nabc', '2024 is a leap year.\n1900 is not a leap year.\n2000 is a leap year.\n2023 is not a leap year.\nabc: Invalid year');
+  });
+});
+
+test('OmniTools Discord timestamp alias writes every format, in UTC or local time, and marks a bad date', { timeout: 180_000 }, async () => {
+  await withTool('/omni/time/discord-timestamp', '/discord-timestamp', async (page) => {
+    for (const [index, format] of ['t', 'T', 'd', 'D', 'f', 'F', 'R'].entries()) {
+      await selectFieldOption(page, 1, index);
+      await runText(page, '2024-01-02T03:04:05', `<t:1704164645:${format}>`);
+    }
+    await toggleOption(page, 0);
+    await runText(page, '2024-01-02T03:04:05', '<t:1704175445:R>');
+    await runText(page, 'not a date', '\u274C  not a date');
+  }, undefined, { timezoneId: 'America/Sao_Paulo' });
+});
+
+test('OmniTools insert-columns alias honors every position, fill, comment and quote option, and explains bad input', { timeout: 180_000 }, async () => {
+  await withTool('/omni/csv/insert-csv-columns', '/insert-csv-columns', async (page) => {
+    await setOption(page, 0, 'c\n3', 'textarea');
+    await runText(page, 'a,b\n#note\n1,2', 'a,b,c\n1,2,3');
+
+    await selectSegment(page, 6, 0);
+    await runText(page, 'a,b\n1,2', 'c,a,b\n3,1,2');
+
+    await selectSegment(page, 6, 2);
+    await setOption(page, 8, 'a');
+    await runText(page, 'a,b\n1,2', 'a,c,b\n1,3,2');
+
+    await selectSegment(page, 7, 1);
+    await setOption(page, 9, '2');
+    await runText(page, 'a,b\n1,2', 'a,b,c\n1,2,3');
+
+    await selectSegment(page, 6, 1);
+    await runText(page, 'a,b\n1', 'a,b,c\n1,,3');
+    await toggleOption(page, 4);
+    await setOption(page, 5, '0');
+    await runText(page, 'a,b\n1', 'a,b,c\n1,0,3');
+
+    await setOption(page, 3, '//');
+    await runText(page, '//note\na,b\n4,5', 'a,b,c\n4,5,3');
+
+    await setOption(page, 1, ';');
+    await setOption(page, 2, "'");
+    await runText(page, "'x';b\n4;5", 'x;b;c\n4;5;3');
+    // A quoted cell that holds the separator must stay one cell.
+    await runText(page, "'x;y';b\n4;5", "'x;y';b;c\n4;5;3");
+
+    await selectSegment(page, 6, 2);
+    await selectSegment(page, 7, 0);
+    await setOption(page, 8, 'zzz');
+    await expectAlert(page, 'a;b\n1;2', /no column with that name/);
+    await setOption(page, 0, '', 'textarea');
+    await expectAlert(page, 'a;b\n6;7', /no columns to insert/);
+  });
+});
+
+test('OmniTools swap-columns alias honors positions, names, filling, comments and empty lines, and explains bad columns', { timeout: 180_000 }, async () => {
+  await withTool('/omni/csv/swap-csv-columns', '/swap-csv-columns', async (page) => {
+    await runText(page, 'a,b,c\n1,2,3', 'b,a,c\n2,1,3');
+    await setOption(page, 4, '3');
+    await runText(page, 'a,b,c\n1,2,3', 'c,b,a\n3,2,1');
+
+    await toggleOption(page, 0);
+    await toggleOption(page, 3);
+    await setOption(page, 2, 'b');
+    await setOption(page, 5, 'c');
+    await runText(page, 'a,b,c\n1,2,3', 'a,c,b\n1,3,2');
+
+    await setOption(page, 2, 'a');
+    await setOption(page, 5, 'b');
+    await runText(page, 'a,b,c\n1', 'b,a,c\n,1,');
+    await toggleOption(page, 6);
+    await setOption(page, 7, 'z');
+    await runText(page, 'a,b,c\n1', 'b,a,c\nz,1,z');
+
+    await runText(page, 'a,b\n#x,y\n1,2', 'b,a\n2,1');
+    await toggleOption(page, 8);
+    await runText(page, 'a,b\n#x,y\n1,2', 'b,a\ny,#x\n2,1');
+    await toggleOption(page, 8);
+    await setOption(page, 9, '//');
+    await runText(page, 'a,b\n//x,y\n3,4', 'b,a\n4,3');
+
+    await runText(page, 'a,b\n\n5,6', 'b,a\n6,5');
+    await toggleOption(page, 10);
+    await runText(page, 'a,b\n\n5,6', 'b,a\nz,z\n6,5');
+
+    // A quoted cell that holds a comma must stay one cell.
+    await runText(page, 'a,b\n"x,y",2', 'b,a\n2,"x,y"');
+
+    await setOption(page, 5, 'zzz');
+    await expectAlert(page, 'a,b\n1,2', /was not found/);
+    await toggleOption(page, 3);
+    await setOption(page, 4, '9');
+    await expectAlert(page, 'a,b\n8,9', /past the number of columns/);
   });
 });
