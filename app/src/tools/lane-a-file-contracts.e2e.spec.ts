@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import markdownDocx, { Packer } from 'markdown-docx';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { getDocument } from 'pdfjs-dist';
+import { PDFDocument, PageSizes, StandardFonts } from 'pdf-lib';
+import { getDocument, OPS } from 'pdfjs-dist';
 
 const routeInput = (name: string, content: string, mimeType: string) => ({
   name,
@@ -59,6 +59,57 @@ async function pdfFixture(pages: { title: string; body: string }[]): Promise<Buf
     page.drawText(body, { x: 50, y: 740, size: 12, font: regular });
   }
   return Buffer.from(await pdf.save());
+}
+
+async function posterImageFixture(page: Page, width = 32, height = 16): Promise<Buffer> {
+  const dataUrl = await page.evaluate(({ imageWidth, imageHeight }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = imageWidth;
+    canvas.height = imageHeight;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#ff0000';
+    context.fillRect(0, 0, imageWidth / 2, imageHeight / 2);
+    context.fillStyle = '#00ff00';
+    context.fillRect(imageWidth / 2, 0, imageWidth / 2, imageHeight / 2);
+    context.fillStyle = '#0000ff';
+    context.fillRect(0, imageHeight / 2, imageWidth / 2, imageHeight / 2);
+    context.fillStyle = '#ffffff';
+    context.fillRect(imageWidth / 2, imageHeight / 2, imageWidth / 2, imageHeight / 2);
+    return canvas.toDataURL('image/png');
+  }, { imageWidth: width, imageHeight: height });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function imagePagesPdf(
+  page: Page,
+  testInfo: TestInfo,
+  outputName: string,
+  options: { pageFormat?: keyof typeof PageSizes; padding?: number; pixelsPerSquare?: number; squareQuantity?: number; sizePerSquare?: number; unit?: 'Points' | 'Millimetres' | 'Inches' } = {},
+): Promise<Buffer> {
+  await openAndUpload(page, '/image-to-pdf-pages', {
+    name: 'lane-a-poster.png',
+    mimeType: 'image/png',
+    buffer: await posterImageFixture(page),
+  });
+  if (options.pageFormat) {
+    await selectOption(page, 'Paper size', options.pageFormat);
+  }
+  if (options.unit) {
+    await selectRadio(page, 'Unit', options.unit);
+  }
+  for (const [key, label] of [
+    ['padding', 'Margin around each page'],
+    ['pixelsPerSquare', 'Pixels in the image'],
+    ['squareQuantity', 'Number of squares'],
+    ['sizePerSquare', 'Printed size of one square'],
+  ] as const) {
+    const value = options[key];
+    if (value !== undefined) {
+      await page.getByRole('spinbutton', { name: label }).fill(String(value));
+    }
+  }
+  await page.locator('[data-test="run"]').click();
+  return downloadResult(page, testInfo, outputName);
 }
 
 function pptxFixture(): Buffer {
@@ -420,6 +471,32 @@ async function pdfImageSamples(bytes: Buffer, points: [number, number][]): Promi
   }
 }
 
+async function pdfImagePlacement(bytes: Buffer, pageNumber = 1): Promise<[number, number, number, number] | undefined> {
+  const document = await getDocument({ data: new Uint8Array(bytes) }).promise;
+  try {
+    const page = await document.getPage(pageNumber);
+    const operators = await page.getOperatorList();
+    for (let index = 0; index < operators.fnArray.length; index += 1) {
+      if (operators.fnArray[index] !== OPS.paintImageXObject) {
+        continue;
+      }
+      for (let prior = index - 1; prior >= 0; prior -= 1) {
+        if (operators.fnArray[prior] === OPS.restore) {
+          break;
+        }
+        if (operators.fnArray[prior] === OPS.transform) {
+          const [width, , , height, left, bottom] = operators.argsArray[prior] as [number, number, number, number, number, number];
+          return [left!, bottom!, width!, height!];
+        }
+      }
+    }
+    return undefined;
+  }
+  finally {
+    await document.destroy();
+  }
+}
+
 async function expectAnnouncedError(page: Page, message: string) {
   await expect(page.locator('[data-test="run-alert"]')).toContainText(message);
 }
@@ -768,6 +845,103 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await selectRadio(page, 'Output', 'PDF');
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'Virki could not read this PostScript file.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const pageFormat of Object.keys(PageSizes) as (keyof typeof PageSizes)[]) {
+    test(`image-to-pdf-pages parses the marked image on ${pageFormat} paper`, async ({ page }, testInfo) => {
+      const bytes = await imagePagesPdf(page, testInfo, `lane-a-image-pages-${pageFormat}.pdf`, { pageFormat });
+      const parsed = await pdfPages(bytes);
+      const expected = PageSizes[pageFormat];
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0]!.size[0]).toBeCloseTo(expected[0], 1);
+      expect(parsed[0]!.size[1]).toBeCloseTo(expected[1], 1);
+      expect(await pdfImageSamples(bytes, [[4, 4], [28, 4], [4, 12], [28, 12]])).toEqual([
+        [255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255], [255, 255, 255, 255],
+      ]);
+    });
+  }
+
+  for (const unit of [
+    { label: 'Points', padding: 14.17 },
+    { label: 'Millimetres', padding: 5 * 72 / 25.4 },
+    { label: 'Inches', padding: 14.4 },
+  ] as const) {
+    test(`image-to-pdf-pages converts the A4 page and margin in ${unit.label}`, async ({ page }, testInfo) => {
+      const bytes = await imagePagesPdf(page, testInfo, `lane-a-image-pages-unit-${unit.label.toLowerCase()}.pdf`, { unit: unit.label });
+      const parsed = await pdfPages(bytes);
+      const placement = await pdfImagePlacement(bytes);
+      const [width, height] = PageSizes.A4;
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0]!.size[0]).toBeCloseTo(width, 1);
+      expect(parsed[0]!.size[1]).toBeCloseTo(height, 1);
+      expect(placement).toBeDefined();
+      expect(placement![0]).toBeCloseTo(unit.padding, 1);
+      expect(placement![1]).toBeCloseTo(unit.padding, 1);
+      expect(placement![2]).toBeCloseTo(width - 2 * unit.padding, 1);
+      expect(placement![3]).toBeCloseTo(height - 2 * unit.padding, 1);
+      expect(await pdfImageSamples(bytes, [[4, 4], [28, 4], [4, 12], [28, 12]])).toEqual([
+        [255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255], [255, 255, 255, 255],
+      ]);
+    });
+  }
+
+  for (const padding of [
+    { label: 'minimum', value: 0, points: 0 },
+    { label: 'default', value: 5, points: 5 * 72 / 25.4 },
+    { label: 'custom', value: 20, points: 20 * 72 / 25.4 },
+  ]) {
+    test(`image-to-pdf-pages places the image inside the ${padding.label} page margin`, async ({ page }, testInfo) => {
+      const bytes = await imagePagesPdf(page, testInfo, `lane-a-image-pages-padding-${padding.label}.pdf`, { padding: padding.value });
+      const parsed = await pdfPages(bytes);
+      const placement = await pdfImagePlacement(bytes);
+      const [width, height] = PageSizes.A4;
+      expect(parsed).toHaveLength(1);
+      expect(placement).toBeDefined();
+      expect(placement![0]).toBeCloseTo(padding.points, 1);
+      expect(placement![1]).toBeCloseTo(padding.points, 1);
+      expect(placement![2]).toBeCloseTo(width - 2 * padding.points, 1);
+      expect(placement![3]).toBeCloseTo(height - 2 * padding.points, 1);
+    });
+  }
+
+  for (const scale of [
+    { label: 'minimum pixels and squares', options: { pixelsPerSquare: 1, squareQuantity: 1 }, pages: 8 },
+    { label: 'custom pixel count', options: { pixelsPerSquare: 50 }, pages: 2 },
+    { label: 'custom square count', options: { squareQuantity: 1000 }, pages: 3 },
+    { label: 'custom printed square size', options: { sizePerSquare: 1000 }, pages: 2 },
+  ]) {
+    test(`image-to-pdf-pages parses ${scale.label} as ${scale.pages} marked page${scale.pages === 1 ? '' : 's'}`, async ({ page }, testInfo) => {
+      const bytes = await imagePagesPdf(page, testInfo, `lane-a-image-pages-scale-${scale.pages}.pdf`, scale.options);
+      const parsed = await pdfPages(bytes);
+      const [width, height] = PageSizes.A4;
+      expect(parsed).toHaveLength(scale.pages);
+      expect(parsed.every((item) => Math.abs(item.size[0] - width) < 0.1 && Math.abs(item.size[1] - height) < 0.1)).toBe(true);
+      expect(await pdfImageSamples(bytes, [[4, 4]])).toEqual([[255, 0, 0, 255]]);
+    });
+  }
+
+  for (const badScale of [
+    { label: 'too few pixels for a page', key: 'Pixels in the image', value: 1 },
+    { label: 'zero printed size per square', key: 'Printed size of one square', value: 0 },
+  ]) {
+    test(`image-to-pdf-pages explains ${badScale.label}`, async ({ page }) => {
+      await openAndUpload(page, '/image-to-pdf-pages', {
+        name: 'lane-a-poster.png',
+        mimeType: 'image/png',
+        buffer: await posterImageFixture(page),
+      });
+      await page.getByRole('spinbutton', { name: badScale.key }).fill(String(badScale.value));
+      await page.locator('[data-test="run"]').click();
+      await expectAnnouncedError(page, 'with these numbers there is no piece of the image left to put on a page.');
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    });
+  }
+
+  test('image-to-pdf-pages explains an image the browser cannot open', async ({ page }) => {
+    await openAndUpload(page, '/image-to-pdf-pages', routeInput('lane-a-broken.png', 'not an image', 'image/png'));
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the browser could not open this image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
