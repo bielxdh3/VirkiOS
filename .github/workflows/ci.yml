@@ -231,6 +231,7 @@ jobs:
         run: pnpm test:download-manifest
 
       - name: Install Chromium, Chrome and Edge for browser acceptance
+        id: install_browsers
         run: pnpm exec playwright install --with-deps chromium chrome msedge
 
       - name: Verify standalone conversions opened from file URLs
@@ -271,11 +272,12 @@ jobs:
           retention-days: 14
 
       - name: Verify generated PDF to EPUB contents in the browser
-        if: steps.build.outcome == 'success'
+        id: pdf_to_epub_browser
+        if: always() && steps.build.outcome == 'success' && steps.install_browsers.outcome == 'success'
         run: pnpm exec playwright test src/tools/pdf-to-epub/pdf-to-epub.e2e.spec.ts --project=chromium --reporter=line
 
       - name: Upload PDF to EPUB content screenshots
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && steps.install_browsers.outcome == 'success' && steps.pdf_to_epub_browser.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: virki-pdf-to-epub-content-${{ github.sha }}
@@ -284,6 +286,6 @@ jobs:
           retention-days: 14
 
       - name: Verify lane C tool outputs in the browser
-        if: steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && steps.install_browsers.outcome == 'success'
         timeout-minutes: 30
         run: pnpm exec playwright test src/tools/lane-c --project=chromium --reporter=line
