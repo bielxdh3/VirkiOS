@@ -289,3 +289,8 @@ jobs:
         if: always() && steps.build.outcome == 'success' && steps.install_browsers.outcome == 'success'
         timeout-minutes: 30
         run: pnpm exec playwright test src/tools/lane-c --project=chromium --reporter=line
+
+      - name: Verify lane D tool outputs in the browser
+        if: always() && steps.build.outcome == 'success' && steps.install_browsers.outcome == 'success'
+        timeout-minutes: 15
+        run: pnpm exec playwright test src/tools/lane-d --project=chromium --reporter=line
