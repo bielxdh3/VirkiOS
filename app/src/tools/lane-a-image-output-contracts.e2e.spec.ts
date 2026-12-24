@@ -1146,4 +1146,41 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const block of [
+    { label: 'minimum', edge: 'Home', point: [16, 16], color: [255, 0, 0, 255] },
+    { label: 'default', edge: 'default', point: [24, 24], color: [142, 85, 85, 255] },
+    { label: 'maximum', edge: 'End', point: [16, 16], color: [128, 128, 128, 255] },
+  ] as const) {
+    test(`pixelate-image parses its ${block.label} block size`, async ({ page }, testInfo) => {
+      await page.goto('/pixelate-image');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-quadrants.png', mimeType: 'image/png', buffer: await blockPng(page) });
+      if (block.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Block size' }).press(block.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-pixelate-${block.label}.png`));
+      expect([image.width, image.height]).toEqual([64, 64]);
+      expect(pixelAt(image, block.point[0], block.point[1])).toEqual(block.color);
+    });
+  }
+
+  test('pixelate-image pixelates only the user-marked region', async ({ page }, testInfo) => {
+    await page.goto('/pixelate-image');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-quadrants.png', mimeType: 'image/png', buffer: await blockPng(page) });
+    await page.getByRole('radiogroup', { name: 'What to pixelate' }).getByRole('radio', { name: 'Only the marked area', exact: true }).click();
+    await page.getByRole('slider', { name: 'Block size' }).press('End');
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const image = await readPng(await download(page, testInfo, 'lane-a-pixelate-selection.png'));
+    expect([image.width, image.height]).toEqual([64, 64]);
+    expect(pixelAt(image, 0, 0)).toEqual([255, 0, 0, 255]);
+    expect(pixelAt(image, 20, 20)).toEqual([128, 125, 125, 255]);
+  });
+
+  test('pixelate-image explains an unreadable image', async ({ page }) => {
+    await page.goto('/pixelate-image');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
