@@ -31,7 +31,7 @@ async function downloadResult(page: Page, testInfo: TestInfo, name: string): Pro
   catch (error) {
     const alert = await page.locator('[data-test="run-alert"]').innerText().catch(() => 'unavailable');
     throw new Error(
-      `Tool route ${page.url()} did not produce a downloadable result. Run alert: ${alert || '(empty)'}`,
+      `Tool route ${page.url()} did not produce ${name}. Run alert: ${alert || '(empty)'}. Page: ${(await page.locator('.app-root').innerText().catch(() => 'unavailable')).slice(0, 1_500)}`,
       { cause: error },
     );
   }
@@ -1657,7 +1657,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         expect(Math.max(...darkening)).toBeGreaterThan(60);
       }
       else if (adjustment.expected === 'bright') {
-        expect(corners.every((pixel, index) => luma(pixel) > luma(baselineCorners[index]!) + 40)).toBe(true);
+        expect(corners.every((pixel, index) => luma(pixel) > luma(baselineCorners[index]!) + 40), JSON.stringify({ corners, baselineCorners })).toBe(true);
       }
       else if (adjustment.expected === 'gray') {
         if (adjustment.label === 'Contrast') {
@@ -1969,7 +1969,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await page.locator('[data-test="run"]').click();
       const bytes = await downloadResult(page, testInfo, `${name}.webp`);
       const webp = decodedAnimatedWebp(bytes);
-      expect([webp.width, webp.height]).toEqual([width, width / 2]);
+      expect([webp.width, webp.height], `${name}: ${bytes.length} bytes, first chunk ${bytes.toString('ascii', 12, 16)}`).toEqual([width, width / 2]);
       expect(webp.frames.length).toBeGreaterThan(0);
       expect(webp.loop).toBe(settings.loop === false ? 1 : 0);
       const duration = webp.frames.reduce((total, frame) => total + frame.duration, 0);
@@ -2768,7 +2768,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       for (let repeat = 0; repeat < loops; repeat += 1) {
         for (let sample = 0; sample < sampleTimes.length; sample += 1) {
           for (let corner = 0; corner < 2; corner += 1) {
-            expect(rgbaDistance(frames.frames[repeat * sampleTimes.length + sample]![corner]!, originalFrames.frames[sample]![corner]!)).toBeLessThan(40);
+            expect(rgbaDistance(frames.frames[repeat * sampleTimes.length + sample]![corner]!, originalFrames.frames[sample]![corner]!), JSON.stringify({ loops, repeat, sample, corner, outputS: video.duration, inputS: originalVideo.duration, trackS: originalTiming.duration, got: frames.frames, want: originalFrames.frames })).toBeLessThan(40);
           }
         }
       }

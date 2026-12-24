@@ -5,8 +5,8 @@ import type { FFmpegOptions } from '../_media-b/media';
 
 export type Stability = 'light' | 'medium' | 'strong';
 
-/** How far (in pixels) deshake looks for the movement between two pictures. */
-export const SEARCH_RANGE: Record<Stability, number> = { light: 8, medium: 16, strong: 24 };
+/** How far (in pixels) deshake looks for the movement between two pictures. FFmpeg takes only multiples of 16, up to 64. */
+export const SEARCH_RANGE: Record<Stability, number> = { light: 16, medium: 32, strong: 64 };
 
 export const deshakeFilter = (strength: Stability) => videoFilter(`deshake=rx=${SEARCH_RANGE[strength]}:ry=${SEARCH_RANGE[strength]}:edge=mirror`);
 

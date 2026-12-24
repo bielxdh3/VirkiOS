@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { ImageMagick, MagickFormat, initializeImageMagick } from '@imagemagick/magick-wasm';
 import Vips from 'wasm-vips';
@@ -17,7 +18,7 @@ const magickTargets: Record<string, MagickTarget> = {
   dds: { label: 'DDS', format: MagickFormat.Dds, exact: false },
 };
 
-const wasmPath = new URL('../../node_modules/@imagemagick/magick-wasm/magick.wasm', import.meta.url);
+const wasmPath = createRequire(import.meta.url).resolve('@imagemagick/magick-wasm/magick.wasm');
 let parserReady: Promise<void> | undefined;
 let vipsReady: ReturnType<typeof Vips> | undefined;
 
@@ -480,17 +481,15 @@ async function readVips(bytes: Buffer) {
   vipsReady ??= Vips();
   const vips = await vipsReady;
   const image = vips.Image.newFromBuffer(new Uint8Array(bytes));
-  const left = Math.floor(image.width / 4);
-  const right = Math.floor(image.width * 3 / 4);
-  const top = Math.floor(image.height / 4);
-  const bottom = Math.floor(image.height * 3 / 4);
-  const pixels = [[left, top], [right, top], [left, bottom], [right, bottom]].flatMap(([x, y]) => {
-    const pixel = Array.from(image.getpoint(x, y));
-    return pixel.length === 3 ? [...pixel, 255] : pixel;
-  });
-  const result = { width: image.width, height: image.height, pixels };
+  const { width, height, bands, format } = image;
+  const raw = image.writeToMemory();
   image.delete();
-  return result;
+  expect(format).toBe('uchar');
+  const pixels = Array.from({ length: width * height }, (_, index) => {
+    const start = index * bands;
+    return [raw[start]!, raw[start + 1]!, raw[start + 2]!, bands === 4 ? raw[start + 3]! : 255];
+  }).flat();
+  return { width, height, pixels };
 }
 
 function expectSamples(actual: number[], expected: readonly (readonly number[])[], tolerance: number) {
@@ -609,7 +608,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       mimeType: 'image/png',
       buffer: Buffer.from('not a PNG'),
     });
-    await expect(page.getByText('this file did not open as an image.')).toBeVisible();
+    // The same words are on screen and in the screen reader alert.
+      await expect(page.getByText('this file did not open as an image.').first()).toBeVisible();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
@@ -654,7 +654,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       mimeType: 'image/png',
       buffer: Buffer.from('not a PNG'),
     });
-    await expect(page.getByText('this file did not open as an image.')).toBeVisible();
+    // The same words are on screen and in the screen reader alert.
+      await expect(page.getByText('this file did not open as an image.').first()).toBeVisible();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
@@ -673,7 +674,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       });
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
-      await expect(page.getByText(message)).toBeVisible();
+      // The same words are on screen and in the screen reader alert.
+      await expect(page.getByText(message).first()).toBeVisible();
       await expect(page.locator('[data-test="run-alert"]')).toContainText(message);
       await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
     });
@@ -816,8 +818,6 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
 
     test(`optimize-for-web quality changes parsed ${label} output at min/default/max`, async ({ page }, testInfo) => {
       const input = await noisyPng(page);
-      const sampleIndices = [[16, 16], [48, 16], [16, 48], [48, 48]].flatMap(([x, y]) => (y * 64 + x) * 4);
-      const wanted = sampleIndices.flatMap((index) => input.pixels.slice(index, index + 3));
       const outputAt = async (quality: number, name: string) => {
         await page.goto('/optimize-for-web');
         await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-noise.png', mimeType: 'image/png', buffer: input.bytes });
@@ -832,7 +832,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       const low = await outputAt(10, `lane-a-optimized-low-${format}.img`);
       const standard = await outputAt(80, `lane-a-optimized-standard-${format}.img`);
       const high = await outputAt(100, `lane-a-optimized-high-${format}.img`);
-      const error = (pixels: number[]) => wanted.reduce((sum, value, index) => sum + Math.abs(pixels[Math.floor(index / 3) * 4 + index % 3] - value), 0) / wanted.length;
+      const error = (pixels: number[]) => input.pixels.reduce((sum, value, i) => i % 4 === 3 ? sum : sum + Math.abs(pixels[i]! - value), 0) / (64 * 64 * 3);
 
       expect([low.width, low.height, high.width, high.height]).toEqual([64, 64, 64, 64]);
       expect(error(standard.pixels)).toBeLessThan(error(low.pixels));
@@ -1058,7 +1058,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   test('image-opacity explains an unreadable image', async ({ page }) => {
     await page.goto('/image-opacity');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
-    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file looks damaged or incomplete');
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -1389,7 +1389,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   test('image-transparent explains an unreadable image', async ({ page }) => {
     await page.goto('/image-transparent');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
-    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file looks damaged or incomplete');
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -2612,7 +2612,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   test('noise-removal explains an unreadable image', async ({ page }) => {
     await page.goto('/noise-removal');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
-    await expect(page.getByText('this file did not open as an image.')).toBeVisible();
+    // The same words are on screen and in the screen reader alert.
+      await expect(page.getByText('this file did not open as an image.').first()).toBeVisible();
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 

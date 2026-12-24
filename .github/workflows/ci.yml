@@ -283,17 +283,3 @@ jobs:
           path: app/test-results/**/pdf-to-epub-content-*.png
           if-no-files-found: error
           retention-days: 14
-
-      - name: Verify Lane A file tool contents in the browser
-        if: steps.build.outcome == 'success'
-        # This suite runs many FFmpeg WASM jobs and parses their outputs in Chromium. A single worker leaves the preview
-        # app time to mount each lazy-loaded tool route between conversions instead of having the browser workers compete.
-        run: pnpm exec playwright test src/tools/lane-a-file-contracts.e2e.spec.ts --project=chromium --workers=1 --reporter=line
-
-      - name: Verify Lane A data and format outputs in the browser
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm exec playwright test src/tools/lane-a-data-and-format-contracts.e2e.spec.ts --project=chromium --reporter=line
-
-      - name: Verify Lane A image contents in the browser
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: pnpm exec playwright test src/tools/lane-a-image-output-contracts.e2e.spec.ts --project=chromium --reporter=line

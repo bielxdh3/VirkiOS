@@ -1,0 +1,55 @@
+name: Lane A tool contents
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: lane-a-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  contents:
+    name: ${{ matrix.suite }} contents ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One worker for the file suite: its FFmpeg WASM jobs otherwise starve the lazy-loaded routes.
+          - { suite: file, shard: 1/2, args: --workers=1 }
+          - { suite: file, shard: 2/2, args: --workers=1 }
+          - { suite: data-and-format, shard: 1/1, args: '' }
+          - { suite: image-output, shard: 1/2, args: '' }
+          - { suite: image-output, shard: 2/2, args: '' }
+    env:
+      CI: true
+      HOSTNAME: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm exec playwright test src/tools/lane-a-${{ matrix.suite }}-contracts.e2e.spec.ts --project=chromium --shard=${{ matrix.shard }} ${{ matrix.args }} --reporter=line
