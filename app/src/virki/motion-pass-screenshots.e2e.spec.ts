@@ -116,6 +116,47 @@ for (const tool of tools) {
               expect(pickerStyle.fillBackgroundImage).toBe('none');
               expect(pickerStyle.fillBorderRadius).toBe('5px');
             }
+
+            const radios = page.locator('.tool-content .n-radio');
+            await expect(radios).toHaveCount(3);
+            const radioColors = await radios.first().evaluate((element) => {
+              const resolveColor = (token: string) => {
+                const probe = document.createElement('span');
+                probe.style.color = `var(${token})`;
+                document.body.append(probe);
+                const color = getComputedStyle(probe).color;
+                probe.remove();
+                return color;
+              };
+              return { border: resolveColor('--vk-border'), brand: resolveColor('--vk-brand') };
+            });
+            const restingRadio = page.locator('.tool-content .n-radio:not(.n-radio--checked)').first();
+            await expect(restingRadio).toBeVisible();
+            const restingShadow = await restingRadio.locator('.n-radio__dot').evaluate((element) => getComputedStyle(element).boxShadow);
+            expect(restingShadow).toContain(radioColors.border);
+
+            const selectedRadio = page.locator('.tool-content .n-radio.n-radio--checked').first();
+            await expect(selectedRadio).toBeVisible();
+            const selectedDot = selectedRadio.locator('.n-radio__dot');
+            const selectedStyles = await selectedDot.evaluate((element) => ({
+              boxShadow: getComputedStyle(element).boxShadow,
+              dotColor: getComputedStyle(element, '::before').backgroundColor,
+            }));
+            expect(selectedStyles.boxShadow).toContain(radioColors.brand);
+            expect(selectedStyles.dotColor).toBe(radioColors.brand);
+
+            const radioInput = selectedRadio.locator('input[type="radio"]');
+            await radioInput.focus();
+            await expect(radioInput).toBeFocused();
+            const focusShadow = await selectedRadio.evaluate((element) => {
+              const probe = document.createElement('span');
+              probe.style.boxShadow = 'var(--n-box-shadow-focus)';
+              element.append(probe);
+              const shadow = getComputedStyle(probe).boxShadow;
+              probe.remove();
+              return shadow;
+            });
+            await expect.poll(() => selectedDot.evaluate((element) => getComputedStyle(element).boxShadow)).toBe(focusShadow);
           }
           if (version === 'after' && tool.name === 'converter') {
             const input = page.locator('.c-input-text .input-wrapper').first();
