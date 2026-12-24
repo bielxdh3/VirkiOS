@@ -906,4 +906,39 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const format of [
+    { label: 'MP3', extension: 'mp3' },
+    { label: 'AAC', extension: 'aac' },
+    { label: 'WAV', extension: 'wav' },
+  ] as const) {
+    test(`merge-audio preserves both input signals in ${format.label} output`, async ({ page }, testInfo) => {
+      await page.goto('/merge-audio');
+      await page.locator('[data-test="file-input"]').setInputFiles([
+        { name: 'lane-a-first.wav', mimeType: 'audio/wav', buffer: sequenceWav([440, 440]) },
+        { name: 'lane-a-second.wav', mimeType: 'audio/wav', buffer: sequenceWav([880, 880]) },
+      ]);
+      await selectRadio(page, 'Output format', format.label);
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-merged.${format.extension}`);
+      const audio = await audioSectionFrequencies(page, output, 2);
+      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.16);
+      expect(audio.frequencies[0]).toBeGreaterThan(415);
+      expect(audio.frequencies[0]).toBeLessThan(465);
+      expect(audio.frequencies[1]).toBeGreaterThan(855);
+      expect(audio.frequencies[1]).toBeLessThan(905);
+    });
+  }
+
+  test('merge-audio explains unreadable input audio', async ({ page }) => {
+    await page.goto('/merge-audio');
+    await page.locator('[data-test="file-input"]').setInputFiles([
+      { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') },
+      { name: 'lane-a-second.wav', mimeType: 'audio/wav', buffer: sequenceWav([880, 880]) },
+    ]);
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
