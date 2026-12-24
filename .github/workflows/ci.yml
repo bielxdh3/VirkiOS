@@ -274,11 +274,6 @@ jobs:
         if: steps.build.outcome == 'success'
         run: pnpm exec playwright test src/tools/pdf-to-epub/pdf-to-epub.e2e.spec.ts --project=chromium --reporter=line
 
-      - name: Verify lane C tool outputs in the browser
-        if: steps.build.outcome == 'success'
-        timeout-minutes: 30
-        run: pnpm exec playwright test src/tools/lane-c --project=chromium --reporter=line
-
       - name: Upload PDF to EPUB content screenshots
         if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
@@ -287,3 +282,8 @@ jobs:
           path: app/test-results/**/pdf-to-epub-content-*.png
           if-no-files-found: error
           retention-days: 14
+
+      - name: Verify lane C tool outputs in the browser
+        if: steps.build.outcome == 'success'
+        timeout-minutes: 30
+        run: pnpm exec playwright test src/tools/lane-c --project=chromium --reporter=line

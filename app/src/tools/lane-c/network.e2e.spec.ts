@@ -116,14 +116,16 @@ async function assertDnsOutput(
   const requestedHosts = await installDnsRoutes(page, recordType, fixture);
 
   await page.goto(route);
-  const pauseTime = await page.evaluate(() => Date.now() + 1000);
-  await page.clock.pauseAt(new Date(pauseTime));
   await page.getByRole('textbox', { name: 'Domain', exact: true }).fill(DOMAIN);
 
   const select = page.getByRole('combobox', { name: 'Record type', exact: true });
   await select.click();
   await expect(page.getByRole('option')).toHaveText([...recordTypes]);
   await page.getByRole('option', { name: recordType, exact: true }).click();
+  await expect(page.getByRole('option')).toHaveCount(0);
+
+  const pauseTime = await page.evaluate(() => Date.now() + 1000);
+  await page.clock.pauseAt(new Date(pauseTime));
   await page.getByRole('button', { name: action, exact: true }).click();
 
   const output = page.getByRole('textbox', { name: outputLabel, exact: true });
@@ -162,6 +164,31 @@ test.describe('DNS resolver', () => {
         RESPONSE_FIXTURES[recordType],
         RESOLVER_OUTPUTS[recordType],
       );
+    });
+  }
+});
+
+test.describe('DNS invalid domain input', () => {
+  for (const { route, action, outputLabel } of [
+    { route: '/dns-propagation-tester', action: 'Check propagation', outputLabel: 'Result' },
+    { route: '/dns-resolver', action: 'Ask the resolvers', outputLabel: 'Answers' },
+  ]) {
+    test(`${route} explains an invalid domain without sending a request`, async ({ page }) => {
+      let requestCount = 0;
+      await page.route(DNS_REQUEST, async (request) => {
+        requestCount += 1;
+        await request.abort();
+      });
+
+      await page.goto(route);
+      await page.getByRole('textbox', { name: 'Domain', exact: true }).fill('not a domain');
+      await page.getByRole('button', { name: action, exact: true }).click();
+
+      const error = page.locator('.vk-why span');
+      await expect(error.nth(0)).toHaveText('What happened: What you typed is not something this tool can use.');
+      await expect(error.nth(1)).toHaveText('What to do: Type a domain name such as example.com.');
+      await expect(page.getByRole('textbox', { name: outputLabel, exact: true })).toHaveCount(0);
+      expect(requestCount).toBe(0);
     });
   }
 });
