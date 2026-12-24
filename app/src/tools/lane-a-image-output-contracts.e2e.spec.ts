@@ -2186,6 +2186,41 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     });
   }
 
+  test('image-upscale parses the scale and marked colors for every model choice', async ({ page }, testInfo) => {
+    const input = await blockPng(page);
+    for (const model of [
+      { label: 'Fast x2', key: 'fast', scale: 2 },
+      { label: 'Quality x2', key: 'quality', scale: 2 },
+      { label: 'Photo x4', key: 'photo', scale: 4 },
+    ]) {
+      await page.goto('/image-upscale');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-upscale.png', mimeType: 'image/png', buffer: input });
+      await page.getByRole('radiogroup', { name: 'Model' }).getByRole('radio', { name: model.label, exact: true }).click();
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-upscale-${model.key}.png`));
+      expect([image.width, image.height]).toEqual([64 * model.scale, 64 * model.scale]);
+      const points = quadrantPoints.map(([x, y]) => [x * model.scale, y * model.scale] as [number, number]);
+      expectSamples(samplePixels(image, points), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 75);
+    }
+  });
+
+  test('image-upscale explains an image above its pixel limit', async ({ page }) => {
+    await page.goto('/image-upscale');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-too-large.png', mimeType: 'image/png', buffer: await solidRectPng(page, 633, 633, [10, 20, 30, 255]) });
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this picture is too big for the upscaler');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('image-upscale explains an unreadable image', async ({ page }) => {
+    await page.goto('/image-upscale');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
   for (const format of [
     { label: 'PNG', type: 'image/png' as const, target: MagickFormat.Png, tolerance: 0 },
     { label: 'JPG', type: 'image/jpeg' as const, target: MagickFormat.Jpeg, tolerance: 18 },
