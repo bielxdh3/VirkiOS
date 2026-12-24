@@ -1323,4 +1323,43 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const minSilence of [0.1, 0.5, 5]) {
+    test(`silence-removal keeps signal order with a ${minSilence}s threshold`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/silence-removal', {
+        name: 'lane-a-gapped-tone.wav',
+        mimeType: 'audio/wav',
+        buffer: sequenceWav([440, 0, 0, 660]),
+      });
+      await page.getByRole('spinbutton', { name: 'Shortest silence to cut (seconds)' }).fill(String(minSilence));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-silence-${minSilence}.wav`);
+      const expectedDuration = minSilence < 1 ? 1 : 2;
+      const metrics = await decodedAudio(page, output);
+      const windows = expectedDuration === 1
+        ? [{ start: 0.1, end: 0.4 }, { start: 0.6, end: 0.9 }]
+        : [{ start: 0.1, end: 0.4 }, { start: 0.75, end: 1.25 }, { start: 1.6, end: 1.9 }];
+      const audio = await audioWindowRms(page, output, windows);
+      expect(Math.abs(metrics.duration - expectedDuration)).toBeLessThan(0.15);
+      if (expectedDuration === 1) {
+        const sections = await audioSectionFrequencies(page, output, 2);
+        expect(sections.frequencies[0]).toBeGreaterThan(415);
+        expect(sections.frequencies[0]).toBeLessThan(465);
+        expect(sections.frequencies[1]).toBeGreaterThan(635);
+        expect(sections.frequencies[1]).toBeLessThan(685);
+        expect(audio[1]).toBeGreaterThan(0.1);
+      }
+      else {
+        expect(audio[1]).toBeLessThan(audio[0]! * 0.2);
+        expect(audio[2]).toBeGreaterThan(0.1);
+      }
+    });
+  }
+
+  test('silence-removal explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/silence-removal', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
