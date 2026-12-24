@@ -1562,7 +1562,7 @@ test('BentoPDF linearize alias explains a corrupted file', { timeout: 120_000 },
       mimeType: 'application/pdf',
       buffer: corruptPdf,
     });
-    await page.getByText(/An error occurred processing\s+linearized_lane-b-corrupt\.pdf/i).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByText(/An error occured processing\s+linearized_lane-b-corrupt\.pdf/i).waitFor({ state: 'visible', timeout: 30_000 });
   });
 });
 
