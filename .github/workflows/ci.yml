@@ -285,7 +285,7 @@ jobs:
           retention-days: 14
 
       - name: Verify Lane E file tool contents in the browser
-        if: steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success'
         run: pnpm exec playwright test src/tools/lane-e --project=chromium --reporter=line
 
       - name: Verify Lane A file tool contents in the browser
