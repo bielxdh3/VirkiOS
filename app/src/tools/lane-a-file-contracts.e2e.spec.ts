@@ -879,4 +879,31 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const loops of [1, 2, 3]) {
+    test(`audio-loop parses all four signal sections across ${loops} plays`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/audio-loop', {
+        name: 'lane-a-sequence.wav',
+        mimeType: 'audio/wav',
+        buffer: sequenceWav([220, 440, 660, 880]),
+      });
+      await page.getByRole('spinbutton', { name: 'How many times the audio plays' }).fill(String(loops));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-loop-${loops}.wav`);
+      const audio = await audioSectionFrequencies(page, output, 4 * loops);
+      expect(Math.abs(audio.duration - 2 * loops)).toBeLessThan(0.08);
+      for (const [index, actual] of audio.frequencies.entries()) {
+        const expected = [220, 440, 660, 880][index % 4]!;
+        expect(actual).toBeGreaterThan(expected - 25);
+        expect(actual).toBeLessThan(expected + 25);
+      }
+    });
+  }
+
+  test('audio-loop explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/audio-loop', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
