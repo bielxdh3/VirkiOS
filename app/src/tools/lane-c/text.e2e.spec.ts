@@ -385,7 +385,7 @@ test.describe('Tool - Split text', () => {
 
     await expect(page.getByText('What happened: The regular expression has a mistake.', { exact: true })).toBeVisible();
     await expect(
-      page.getByText('What to do: Check that brackets and parentheses are closed, or split by symbol.', { exact: true }),
+      page.getByText('What to do: Check that brackets and parentheses are closed, or split by a symbol.', { exact: true }),
     ).toBeVisible();
   });
 });

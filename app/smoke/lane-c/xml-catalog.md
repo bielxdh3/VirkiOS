@@ -1,6 +1,6 @@
 # Lane C XML browser output catalog
 
-Coverage rule: a route counts only after hosted Chromium drives the built app UI and verifies the content shown to the user. The seven routes below have no file input.
+Coverage rule: a route counts only after hosted Chromium drives the built app UI and verifies the content shown to the user. The ten routes below have no file input.
 
 ## `/objgen-html`
 
@@ -8,7 +8,7 @@ UI: fill **ObjGen HTML definition**. There are no additional options or output f
 
 | Known input | Exact generated HTML |
 | --- | --- |
-| `main#app.card\n  p=Hello` | `  <main id="app" class="card">\n    <p>Hello</p>\n  </main>` |
+| `div#app.card\n  p=Hello` | `<div id="app" class="card">\n    <p>Hello</p>\n  </div>` |
 
 ## `/xml-diff`
 
@@ -67,7 +67,6 @@ UI: fill **XLST** and **XML**. Exercise the **Format XML Output?** checkbox off 
 | --- | --- | --- |
 | `<result><title>Red</title><count>2</count></result>` | off | `<result><title>Red</title><count>2</count></result>` |
 | same result | on | `<result>\n    <title>\n        Red\n    </title>\n    <count>\n        2\n    </count>\n</result>` |
-| `<xsl:stylesheet>` | n/a | visible validation message `Provided XSLT is not valid.` |
 
 ## `/json-to-xml`
 

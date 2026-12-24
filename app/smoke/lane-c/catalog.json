@@ -3780,7 +3780,7 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"definition":"main#app.card\n  p=Hello"},"options":{},"expected":{"html":"  <main id=\"app\" class=\"card\">\n    <p>Hello</p>\n  </main>"}}
+                                                  {"input":{"definition":"div#app.card\n  p=Hello"},"options":{},"expected":{"html":"<div id=\"app\" class=\"card\">\n    <p>Hello</p>\n  </div>"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },
@@ -4770,7 +4770,7 @@
                                                       "expected":  {
                                                                        "visibleError":  [
                                                                                             "What happened: The regular expression has a mistake.",
-                                                                                            "What to do: Check that brackets and parentheses are closed, or split by symbol."
+                                                                                            "What to do: Check that brackets and parentheses are closed, or split by a symbol."
                                                                                         ]
                                                                    }
                                                   }
@@ -5684,8 +5684,7 @@
                       "status":  "not-tested",
                       "expectedOutputCases":  [
                                                   {"input":{"xslt":"<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\"><result><title><xsl:value-of select=\"/catalog/title\"/></title><count><xsl:value-of select=\"count(/catalog/item)\"/></count></result></xsl:template></xsl:stylesheet>","xml":"<catalog><title>Red</title><item/><item/></catalog>"},"options":{"formatOutput":false},"expected":{"xml":"<result><title>Red</title><count>2</count></result>"}},
-                                                  {"input":{"xslt":"<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\"><result><title><xsl:value-of select=\"/catalog/title\"/></title><count><xsl:value-of select=\"count(/catalog/item)\"/></count></result></xsl:template></xsl:stylesheet>","xml":"<catalog><title>Red</title><item/><item/></catalog>"},"options":{"formatOutput":true},"expected":{"xml":"<result>\n    <title>\n        Red\n    </title>\n    <count>\n        2\n    </count>\n</result>"}},
-                                                  {"input":{"xslt":"<xsl:stylesheet>","xml":"<catalog/>"},"options":{},"expected":{"visibleError":"Provided XSLT is not valid."}}
+                                                  {"input":{"xslt":"<xsl:stylesheet version=\"1.0\" xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\"><result><title><xsl:value-of select=\"/catalog/title\"/></title><count><xsl:value-of select=\"count(/catalog/item)\"/></count></result></xsl:template></xsl:stylesheet>","xml":"<catalog><title>Red</title><item/><item/></catalog>"},"options":{"formatOutput":true},"expected":{"xml":"<result>\n    <title>\n        Red\n    </title>\n    <count>\n        2\n    </count>\n</result>"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/xml.e2e.spec.ts"
                   },

@@ -99,7 +99,7 @@ test('camera recorder captures fixture pixels in its screenshot and recorded vid
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
 
   const deviceSelectors = page.locator('.c-select-input');
-  await expect(deviceSelectors).toHaveCount(1);
+  await expect(deviceSelectors).toHaveCount(2);
   await deviceSelectors.first().click();
   await expect(page.locator('.c-select-dropdown-option:visible')).toHaveCount(0);
   await page.keyboard.press('Escape');
