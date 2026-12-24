@@ -74,7 +74,7 @@ function pptxFixture(): Buffer {
   }));
 }
 
-function sineWav(durationSeconds = 2, frequencyHz = 440): Buffer {
+function sineWav(durationSeconds = 2, frequencyHz = 440, amplitude = 16_000): Buffer {
   const sampleRate = 22_050;
   const sampleCount = Math.floor(sampleRate * durationSeconds);
   const wav = Buffer.alloc(44 + sampleCount * 2);
@@ -91,7 +91,7 @@ function sineWav(durationSeconds = 2, frequencyHz = 440): Buffer {
   wav.write('data', 36);
   wav.writeUInt32LE(sampleCount * 2, 40);
   for (let sample = 0; sample < sampleCount; sample += 1) {
-    wav.writeInt16LE(Math.round(Math.sin((2 * Math.PI * frequencyHz * sample) / sampleRate) * 16_000), 44 + sample * 2);
+    wav.writeInt16LE(Math.round(Math.sin((2 * Math.PI * frequencyHz * sample) / sampleRate) * amplitude), 44 + sample * 2);
   }
   return wav;
 }
@@ -733,6 +733,41 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('audio-converter explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/audio-converter', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const setting of [
+    { unit: 'Decibels (dB)', value: -30, multiplier: 10 ** (-30 / 20), label: 'decibels at minimum' },
+    { unit: 'Decibels (dB)', value: 3, multiplier: 10 ** (3 / 20), label: 'default decibels' },
+    { unit: 'Decibels (dB)', value: 30, multiplier: 10 ** (30 / 20), label: 'decibels at maximum' },
+    { unit: 'Percent (%)', value: 0, multiplier: 0, label: 'percent at minimum' },
+    { unit: 'Percent (%)', value: 150, multiplier: 1.5, label: 'default percent' },
+    { unit: 'Percent (%)', value: 400, multiplier: 4, label: 'percent at maximum' },
+  ]) {
+    test(`volume-adjust parses the ${setting.label} signal level`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/volume-adjust', {
+        name: 'lane-a-quiet-tone.wav',
+        mimeType: 'audio/wav',
+        buffer: sineWav(2, 440, 1_000),
+      });
+      await selectRadio(page, 'Unit', setting.unit);
+      await page.getByRole('spinbutton', { name: 'Change by' }).fill(String(setting.value));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-volume-${setting.value}.wav`);
+      const audio = await decodedAudio(page, output);
+      const expectedRms = (1_000 / 32_768 / Math.sqrt(2)) * setting.multiplier;
+      expect(Math.abs(audio.rms - expectedRms)).toBeLessThan(0.002);
+      if (setting.multiplier > 0) {
+        expect(audio.frequency).toBeGreaterThan(420);
+        expect(audio.frequency).toBeLessThan(460);
+      }
+    });
+  }
+
+  test('volume-adjust explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/volume-adjust', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
