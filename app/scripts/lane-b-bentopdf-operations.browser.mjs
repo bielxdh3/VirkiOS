@@ -1589,3 +1589,206 @@ test('BentoPDF Extract Attachments handles several files and explains missing or
     await page.getByText('Error: Failed to load PDF file.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
   });
 });
+
+for (const route of ['/pdf/rotate-pdf', '/pdf/page-numbers', '/pdf/header-footer', '/pdf/add-attachments', '/pdf/remove-blank-pages', '/pdf/split-pdf']) {
+  test(`BentoPDF ${route} explains a corrupted PDF`, { timeout: 120_000 }, async () => {
+    await withPage(route, async (page) => {
+      await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+      await assertAlert(page, 'Error', 'Failed to load PDF file.');
+    });
+  });
+}
+
+test('BentoPDF Edit Attachments explains a corrupted file and a save with nothing selected', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ attachments: [{ name: 'note.txt', bytes: Buffer.from('note\n') }] });
+  await withPage('/pdf/edit-attachments', async (page) => {
+    await upload(page, 'nothing-selected.pdf', fixture);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'No Changes', 'No attachments selected for removal.');
+
+    await openTool(page, '/pdf/edit-attachments');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /^Failed to load PDF/);
+  });
+});
+
+test('BentoPDF Add Attachments requires a page range for page-level files', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/add-attachments', async (page) => {
+    await upload(page, 'page-range-fixture.pdf', fixture);
+    await page.locator('#attachment-files-input').waitFor({ state: 'visible', timeout: 20_000 });
+    await upload(page, 'page-note.txt', Buffer.from('note\n'), 'attachment-files-input');
+    await page.locator('input[name="attachment-level"][value="page"]').check();
+    await waitForProcess(page);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Please specify a page range for page-level attachments.');
+  });
+});
+
+test('BentoPDF Header & Footer fills page placeholders on every page and refuses an invalid range', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/header-footer', async (page) => {
+    await upload(page, 'placeholders.pdf', fixture);
+    await page.locator('#header-left').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#footer-center').fill('Sheet {page} of {total}');
+    const texts = await pdfPageTexts(await clickAndReadDownload(page));
+    assert.equal(texts.length, 3);
+    texts.forEach((text, index) => assert.ok(text.includes(`Sheet ${index + 1} of 3`), `page ${index + 1}: ${text}`));
+
+    await openTool(page, '/pdf/header-footer');
+    await upload(page, 'placeholders.pdf', fixture);
+    await page.locator('#header-left').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#header-left').fill('X');
+    await page.locator('#page-range').fill('9');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Invalid page range specified.');
+  });
+});
+
+test('BentoPDF Remove Blank Pages sensitivity changes what counts as blank', { timeout: 300_000 }, async () => {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  for (const marker of ['FIRST PAGE', 'THIRD PAGE']) {
+    const full = document.addPage([300, 400]);
+    full.drawRectangle({ x: 20, y: 20, width: 260, height: 100, color: rgb(0, 0, 0) });
+    full.drawText(marker, { x: 12, y: 200, size: 10, font });
+  }
+  // About 2% of the middle page is dark: blank at sensitivity 0 (5% limit), not at 100 (0.1% limit).
+  const faint = document.insertPage(1, [300, 400]);
+  faint.drawRectangle({ x: 100, y: 180, width: 60, height: 40, color: rgb(0, 0, 0) });
+  const fixture = Buffer.from(await document.save());
+
+  await withPage('/pdf/remove-blank-pages', async (page) => {
+    await upload(page, 'faint.pdf', fixture);
+    await page.locator('#sensitivity-slider').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#sensitivity-slider').fill('100');
+    await page.locator('#detect-btn').click();
+    await assertAlert(page, 'Info', 'No blank pages detected in this PDF.');
+
+    await openTool(page, '/pdf/remove-blank-pages');
+    await upload(page, 'faint.pdf', fixture);
+    await page.locator('#sensitivity-slider').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#sensitivity-slider').fill('0');
+    await page.locator('#detect-btn').click();
+    await page.locator('#blank-pages-preview [data-page-index="1"][data-selected="true"]').waitFor({ state: 'visible', timeout: 30_000 });
+    await assertPageMarkers(await clickAndReadDownload(page), ['FIRST PAGE', 'THIRD PAGE']);
+  });
+});
+
+async function createBookmarkedPdf() {
+  const document = await PDFDocument.load(await createPdf({ markers: ['P1', 'P2', 'P3', 'P4', 'P5'] }));
+  const { context } = document;
+  const pages = document.getPages();
+  const [root, top, child] = [context.nextRef(), context.nextRef(), context.nextRef()];
+  const item = (title, pageIndex, extra) => context.obj({
+    Title: PDFString.of(title),
+    Dest: [pages[pageIndex].ref, 'Fit'],
+    ...extra,
+  });
+  context.assign(top, item('Chapter', 2, { Parent: root, First: child, Last: child, Count: 1 }));
+  context.assign(child, item('Section', 4, { Parent: top }));
+  context.assign(root, context.obj({ Type: 'Outlines', First: top, Last: top, Count: 2 }));
+  document.catalog.set(PDFName.of('Outlines'), root);
+  return Buffer.from(await document.save());
+}
+
+test('BentoPDF Split PDF splits by every bookmark level and explains unusable selections', { timeout: 900_000 }, async () => {
+  const fixture = await createBookmarkedPdf();
+  const open = async (page, mode) => {
+    await openTool(page, '/pdf/split-pdf');
+    await upload(page, 'bookmarks.pdf', fixture);
+    await page.locator('#split-mode').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#split-mode').selectOption(mode);
+  };
+  await withPage('/pdf/split-pdf', async (page) => {
+    for (const [level, groups] of [
+      ['all', [['P1', 'P2'], ['P3', 'P4'], ['P5']]],
+      ['0', [['P1', 'P2'], ['P3', 'P4', 'P5']]],
+      ['1', [['P1', 'P2', 'P3', 'P4'], ['P5']]],
+    ]) {
+      await open(page, 'bookmarks');
+      await page.locator('#bookmark-level').selectOption(level);
+      const entries = zipPdfEntries(await clickAndReadDownload(page));
+      assert.equal(entries.length, groups.length, `bookmark level ${level} file count`);
+      for (let index = 0; index < groups.length; index += 1) await assertPageMarkers(entries[index][1], groups[index]);
+    }
+    for (const level of ['2', '3']) {
+      await open(page, 'bookmarks');
+      await page.locator('#bookmark-level').selectOption(level);
+      await page.locator('#process-btn').click();
+      await assertAlert(page, 'Error', 'No bookmarks found at the selected level.');
+    }
+    await open(page, 'range');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Choose a valid page range.');
+    await open(page, 'range');
+    await page.locator('#page-range').fill('9');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'No pages were selected for splitting.');
+    await open(page, 'n-times');
+    await page.locator('#split-n-value').fill('0');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'N must be at least 1.');
+  });
+});
+
+test('BentoPDF Remove Restrictions refuses a wrong password and a corrupted file', { timeout: 300_000 }, async () => {
+  const locked = await createLockedPdf();
+  await withPage('/pdf/remove-restrictions', async (page) => {
+    await upload(page, 'locked.pdf', locked);
+    await page.locator('#owner-password-remove').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#owner-password-remove').fill('wrong-password');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Operation Failed', 'An error occurred: Failed to remove restrictions. The PDF may require the correct owner password.');
+
+    await openTool(page, '/pdf/remove-restrictions');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Operation Failed');
+    assert.match(await page.locator('#alert-message').innerText(), /PDF/i);
+  });
+});
+
+async function createLockedPdf() {
+  const fixture = await createPdf();
+  return withPage('/pdf/change-permissions', async (page) => {
+    await upload(page, 'to-lock.pdf', fixture);
+    await page.locator('#new-user-password').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#new-user-password').fill('virki-user-test-42');
+    await page.locator('#new-owner-password').fill('virki-owner-test-42');
+    return Buffer.from(await clickAndReadDownload(page));
+  });
+}
+
+test('BentoPDF Change Permissions handles the current password and explains invalid input', { timeout: 300_000 }, async () => {
+  const locked = await createLockedPdf();
+  const open = async (page, bytes) => {
+    await openTool(page, '/pdf/change-permissions');
+    await upload(page, 'locked.pdf', bytes);
+    await page.locator('#current-password').waitFor({ state: 'visible', timeout: 20_000 });
+  };
+  await withPage('/pdf/change-permissions', async (page) => {
+    await open(page, locked);
+    await page.locator('#current-password').fill('virki-user-test-42');
+    await assertPageMarkers(await clickAndReadDownload(page), ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
+
+    await open(page, locked);
+    await page.locator('#current-password').fill('wrong-password');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Incorrect Password', 'The current password you entered is incorrect. Please try again.');
+
+    await open(page, locked);
+    await page.locator('#new-user-password').fill('only-a-user-password');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Owner Password Required', 'An owner password is required when setting permissions');
+
+    await open(page, corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Processing Failed');
+    assert.match(await page.locator('#alert-message').innerText(), /PDF/i);
+  });
+});
