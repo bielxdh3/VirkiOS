@@ -120,6 +120,33 @@ function stereoWav(durationSeconds = 2): Buffer {
   return wav;
 }
 
+function sequenceWav(frequenciesHz: number[]): Buffer {
+  const sampleRate = 22_050;
+  const samplesPerSection = sampleRate / 2;
+  const sampleCount = samplesPerSection * frequenciesHz.length;
+  const wav = Buffer.alloc(44 + sampleCount * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(sampleCount * 2, 40);
+  for (let section = 0; section < frequenciesHz.length; section += 1) {
+    for (let sample = 0; sample < samplesPerSection; sample += 1) {
+      const value = Math.sin((2 * Math.PI * frequenciesHz[section]! * sample) / sampleRate) * 12_000;
+      const index = section * samplesPerSection + sample;
+      wav.writeInt16LE(Math.round(value), 44 + index * 2);
+    }
+  }
+  return wav;
+}
+
 async function decodedAudio(page: Page, bytes: Buffer): Promise<{ duration: number; frequency: number; rms: number }> {
   return page.evaluate(async (values) => {
     const context = new AudioContext();
@@ -167,6 +194,30 @@ async function audioChannelSignals(page: Page, bytes: Buffer, frequenciesHz: num
     await context.close();
     return result;
   }, { values: [...bytes], frequencies: frequenciesHz });
+}
+
+async function audioSectionFrequencies(page: Page, bytes: Buffer, sectionCount: number): Promise<{ duration: number; frequencies: number[] }> {
+  return page.evaluate(async ({ values, sections }) => {
+    const context = new AudioContext();
+    const decoded = await context.decodeAudioData(new Uint8Array(values).buffer);
+    const samples = decoded.getChannelData(0);
+    const sectionSeconds = decoded.duration / sections;
+    const windowSeconds = sectionSeconds * 0.6;
+    const frequencies = Array.from({ length: sections }, (_, section) => {
+      const start = Math.floor((section * sectionSeconds + sectionSeconds * 0.2) * decoded.sampleRate);
+      const count = Math.floor(windowSeconds * decoded.sampleRate);
+      let crossings = 0;
+      for (let index = start + 1; index < start + count; index += 1) {
+        if (samples[index - 1]! <= 0 && samples[index]! > 0) {
+          crossings += 1;
+        }
+      }
+      return crossings / (count / decoded.sampleRate);
+    });
+    const result = { duration: decoded.duration, frequencies };
+    await context.close();
+    return result;
+  }, { values: [...bytes], sections: sectionCount });
 }
 
 function epubFile(bytes: Buffer, path: string): string {
@@ -800,6 +851,30 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('audio-speed explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/audio-speed', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('reverse-audio reverses the order of four known signal sections', async ({ page }, testInfo) => {
+    await openAndUpload(page, '/reverse-audio', {
+      name: 'lane-a-sequence.wav',
+      mimeType: 'audio/wav',
+      buffer: sequenceWav([220, 440, 660, 880]),
+    });
+    await page.locator('[data-test="run"]').click();
+    const output = await downloadResult(page, testInfo, 'lane-a-reversed.wav');
+    const audio = await audioSectionFrequencies(page, output, 4);
+    expect(Math.abs(audio.duration - 2)).toBeLessThan(0.08);
+    expect(audio.frequencies).toHaveLength(4);
+    for (const [index, expected] of [880, 660, 440, 220].entries()) {
+      expect(audio.frequencies[index]).toBeGreaterThan(expected - 25);
+      expect(audio.frequencies[index]).toBeLessThan(expected + 25);
+    }
+  });
+
+  test('reverse-audio explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/reverse-audio', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
