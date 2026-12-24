@@ -9,6 +9,7 @@ on:
       - 'app/package.json'
       - 'app/pnpm-lock.yaml'
       - 'app/scripts/capture-subapp-screenshots.mjs'
+      - 'app/scripts/lane-b-subapp-routes.test.mjs'
       - 'app/nginx.conf'
       - 'docker-compose.yml'
       - 'scripts/smoke-subapps.sh'
@@ -48,6 +49,10 @@ jobs:
           node-version: 24
           cache: pnpm
           cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Check every lane B sub-app route
+        run: node --test scripts/lane-b-subapp-routes.test.mjs
+        working-directory: app
 
       - name: Test sub-app chrome markup
         run: node --test apps/subapp-chrome.test.mjs
