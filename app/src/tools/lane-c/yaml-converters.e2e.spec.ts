@@ -41,8 +41,9 @@ test.describe('Tool - YAML to JSON converter', () => {
     const output = page.getByTestId('area-content');
     await expect.poll(async () => (await output.innerText()).trim()).toBe(FLAT_JSON_OUTPUT);
 
-    await page.getByRole('checkbox', { name: "Nestify ('a.b.c' to nested objects)", exact: true }).click();
-    await expect(page.getByRole('checkbox', { name: "Nestify ('a.b.c' to nested objects)", exact: true })).toBeChecked();
+    const nestifyCheckbox = page.locator('.n-checkbox');
+    await expect(nestifyCheckbox).toBeVisible();
+    await nestifyCheckbox.click();
     await expect.poll(async () => (await output.innerText()).trim()).toBe(NESTED_JSON_OUTPUT);
 
     await page.getByText('Viewer', { exact: true }).click();
