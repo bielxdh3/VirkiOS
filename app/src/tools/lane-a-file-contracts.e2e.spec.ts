@@ -1073,4 +1073,36 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const shift of [
+    { semitones: -12, expectedHz: 220, label: 'minimum' },
+    { semitones: 3, expectedHz: 440 * 2 ** (3 / 12), label: 'default' },
+    { semitones: 12, expectedHz: 880, label: 'maximum' },
+  ]) {
+    test(`pitch-shift parses the ${shift.label} semitone pitch and preserves duration`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/pitch-shift', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+      await page.getByRole('spinbutton', { name: 'Semitones' }).fill(String(shift.semitones));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-pitch-${shift.semitones}.wav`);
+      const audio = await decodedAudio(page, output);
+      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.16);
+      expect(Math.abs(audio.frequency - shift.expectedHz)).toBeLessThan(20);
+      expect(audio.rms).toBeGreaterThan(0.1);
+    });
+  }
+
+  test('pitch-shift explains when zero semitones would not change the signal', async ({ page }) => {
+    await openAndUpload(page, '/pitch-shift', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('spinbutton', { name: 'Semitones' }).fill('0');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'with 0 semitones the sound would stay the same.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('pitch-shift explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/pitch-shift', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
