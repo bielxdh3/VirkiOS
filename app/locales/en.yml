@@ -3048,6 +3048,7 @@ tools:
     title: HEX File Converter
     description: Convert between file and hexadecimal representation
     texts:
+      message-invalid-hex: "Invalid hex: use whole bytes (two digits from 0-9 or A-F each)"
       text-hex-string-copied-to-the-clipboard: Hex string copied to the clipboard
       title-hex-to-file: HEX to file
       label-file-name: File Name

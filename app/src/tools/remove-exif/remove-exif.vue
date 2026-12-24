@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { Base64 } from 'js-base64';
 import ExifTransformer from 'exif-be-gone';
 import MemoryStream from 'memorystream';
+import { fileTypeFromBuffer } from 'file-type';
 import { useDownloadFileFromBase64 } from '@/composable/downloadBase64';
 
 const { t } = useI18n();
@@ -20,7 +21,6 @@ const fileName = ref('');
 const { download } = useDownloadFileFromBase64({
   source: base64OutputFile,
   filename: fileName,
-  extension: 'jpg',
 });
 
 async function onFileUploaded(uploadedFile: File) {
@@ -30,6 +30,12 @@ async function onFileUploaded(uploadedFile: File) {
   fileName.value = `noexif_${uploadedFile.name}`;
   status.value = 'processing';
   try {
+    // exif-be-gone passes unknown bytes through unchanged, so refuse what is not a picture.
+    const type = await fileTypeFromBuffer(new Uint8Array(fileBuffer));
+    if (!type?.mime.startsWith('image/')) {
+      status.value = 'error';
+      return;
+    }
     const inStream = MemoryStream.createReadStream(Buffer.from(fileBuffer));
     const outStream = MemoryStream.createWriteStream();
     const trans = new ExifTransformer();

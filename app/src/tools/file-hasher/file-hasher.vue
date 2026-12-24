@@ -150,7 +150,7 @@ const hashWasmValues = computed(() =>
     const encodingValue = encoding.value;
     const hashesValue = hashes.value;
 
-    const ret = defaultHashWasmValues;
+    const ret = { ...defaultHashWasmValues };
     for (const algo of algoWasmNames) {
       ret[algo] = formatHexWithEncoding(hashesValue[algo], encodingValue);
     }

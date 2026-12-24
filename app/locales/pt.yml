@@ -3048,6 +3048,7 @@ tools:
     title: Conversor de arquivos HEX
     description: Converter entre representação de arquivo e hexadecimal
     texts:
+      message-invalid-hex: "Hex inválido: use bytes inteiros (dois dígitos de 0-9 ou A-F cada)"
       text-hex-string-copied-to-the-clipboard: String hexadecimal copiada para a área de transferência
       title-hex-to-file: HEX para arquivar
       label-file-name: Nome do arquivo
