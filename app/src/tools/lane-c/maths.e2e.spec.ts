@@ -193,30 +193,32 @@ test.describe('Tool - Math evaluator', () => {
 });
 
 test.describe('Tool - Math formats converter', () => {
-  test('shows the selected source and target format content', async ({ page }) => {
-    const cases = [
-      { source: 'AsciiMath', target: 'AsciiMath', input: 'x+1', expected: 'x+1' },
-      { source: 'Latex', target: 'Latex', input: 'x', expected: 'x' },
-      { source: 'MathML', target: 'MathML', input: '<math><mi>x</mi></math>', expected: '<math><mi>x</mi></math>' },
-      { source: 'Html', target: 'Html', input: '<span>x</span>', expected: '<span>x</span>' },
-      {
-        source: 'OOML', target: 'OOML',
-        input: '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>',
-        expected: '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>',
-      },
-      { source: 'Latex', target: 'AsciiMath', input: 'x', expected: 'x' },
-      { source: 'Latex', target: 'Typst', input: 'x', expected: 'x' },
-    ];
+  // One test per case: each reloads the page, so a single loop does not fit one test's time budget.
+  const cases = [
+    { source: 'AsciiMath', target: 'AsciiMath', input: 'x+1', expected: 'x+1' },
+    { source: 'Latex', target: 'Latex', input: 'x', expected: 'x' },
+    { source: 'MathML', target: 'MathML', input: '<math><mi>x</mi></math>', expected: '<math><mi>x</mi></math>' },
+    { source: 'Html', target: 'Html', input: '<span>x</span>', expected: '<span>x</span>' },
+    {
+      source: 'OOML',
+      target: 'OOML',
+      input: '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>',
+      expected: '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>',
+    },
+    { source: 'Latex', target: 'AsciiMath', input: 'x', expected: 'x' },
+    { source: 'Latex', target: 'Typst', input: 'x', expected: 'x' },
+  ];
 
-    for (const testCase of cases) {
+  for (const testCase of cases) {
+    test(`converts ${testCase.source} to ${testCase.target}`, async ({ page }) => {
       await page.goto('/math-formats-converter');
       await page.getByRole('textbox', { name: 'Mathematical expression to convert', exact: true }).fill(testCase.input);
       await chooseCustomOption(page, 0, testCase.source);
       await chooseCustomOption(page, 1, testCase.target);
 
       await expect(page.locator('[data-test-id="area-content"]')).toHaveText(testCase.expected, { useInnerText: true });
-    }
-  });
+    });
+  }
 });
 
 test.describe('Tool - Number to words', () => {

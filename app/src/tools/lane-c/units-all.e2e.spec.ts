@@ -84,7 +84,8 @@ const converters: Converter[] = [
       'yd²': yard ** 2,
       'mi²': mile ** 2,
     },
-    prefixed: [...Object.keys(squares), 'ca', 'da', 'daa', 'ha'],
+    // Hectare stays listed: it is an accepted unit under its own name, unlike deciare or decare.
+    prefixed: [...Object.keys(squares), 'ca', 'da', 'daa'],
   },
   {
     route: '/energy-converter',
