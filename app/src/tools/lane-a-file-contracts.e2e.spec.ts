@@ -493,6 +493,58 @@ async function recordedVideoFixture(page: Page, width = 32, height = 32, backgro
   return { mimeType: result.mimeType, bytes: Buffer.from(result.bytes) };
 }
 
+async function recordedJitterVideoFixture(page: Page): Promise<{ mimeType: string; bytes: Buffer }> {
+  const result = await page.evaluate(async () => {
+    const width = 320;
+    const height = 180;
+    const shifts = [0, 6, 0, -6];
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d')!;
+    const stream = canvas.captureStream(10);
+    const mp4Type = 'video/mp4;codecs=avc1.42E01E';
+    const webmType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm';
+    const mimeType = MediaRecorder.isTypeSupported(mp4Type) ? mp4Type : webmType;
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks: Blob[] = [];
+    recorder.addEventListener('dataavailable', (event) => {
+      if (event.data.size > 0) {
+        chunks.push(event.data);
+      }
+    });
+    let frame = 0;
+    const drawFrame = () => {
+      const shift = shifts[frame++ % shifts.length]!;
+      context.fillStyle = '#808080';
+      context.fillRect(0, 0, width, height);
+      context.save();
+      context.translate(shift, 0);
+      for (let y = 0; y < height; y += 16) {
+        for (let x = 0; x < width; x += 16) {
+          context.fillStyle = (x / 16 + y / 16) % 2 === 0 ? '#f0f0f0' : '#202020';
+          context.fillRect(x, y, 16, 16);
+        }
+      }
+      context.fillStyle = '#ff0000';
+      context.fillRect(140, 70, 24, 24);
+      context.restore();
+    };
+    drawFrame();
+    const timer = window.setInterval(drawFrame, 100);
+    const stopped = new Promise<void>((resolve) => recorder.addEventListener('stop', () => resolve(), { once: true }));
+    recorder.start();
+    await new Promise((resolve) => window.setTimeout(resolve, 2_100));
+    recorder.stop();
+    await stopped;
+    window.clearInterval(timer);
+    stream.getTracks().forEach((track) => track.stop());
+    const bytes = new Uint8Array(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
+    return { mimeType: recorder.mimeType, bytes: Array.from(bytes) };
+  });
+  return { mimeType: result.mimeType, bytes: Buffer.from(result.bytes) };
+}
+
 async function decodedVideo(page: Page, bytes: Buffer): Promise<{ width: number; height: number; duration: number; corners: number[][] }> {
   return page.evaluate(async (source) => {
     const video = document.createElement('video');
@@ -617,6 +669,56 @@ async function decodedVideoPointSamples(page: Page, bytes: Buffer, seconds: numb
     }
     return { width: video.videoWidth, height: video.videoHeight, duration: video.duration, samples };
   }, { source: `data:video/mp4;base64,${bytes.toString('base64')}`, sampleTimes: seconds, locations: points });
+}
+
+async function decodedVideoRedCentroids(page: Page, bytes: Buffer, seconds: number[], mimeType = 'video/mp4'): Promise<{
+  width: number;
+  height: number;
+  duration: number;
+  centroids: [number, number][];
+}> {
+  return page.evaluate(async ({ source, sampleTimes }) => {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    const metadata = new Promise<void>((resolve, reject) => {
+      video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+      video.addEventListener('error', () => reject(new Error('The browser could not read the converted video')), { once: true });
+    });
+    video.src = source;
+    await metadata;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d')!;
+    const centroids: [number, number][] = [];
+    for (const requestedTime of sampleTimes) {
+      const time = Math.min(requestedTime, Math.max(0, video.duration - 0.05));
+      const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
+      video.currentTime = time;
+      await seeked;
+      context.drawImage(video, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let xTotal = 0;
+      let yTotal = 0;
+      let count = 0;
+      for (let y = 24; y < canvas.height - 24; y += 1) {
+        for (let x = 24; x < canvas.width - 24; x += 1) {
+          const start = (y * canvas.width + x) * 4;
+          if (pixels[start]! > 140 && pixels[start]! > pixels[start + 1]! * 1.5 && pixels[start]! > pixels[start + 2]! * 1.5) {
+            xTotal += x;
+            yTotal += y;
+            count += 1;
+          }
+        }
+      }
+      if (count === 0) {
+        throw new Error('The known red marker was not found in the video frame');
+      }
+      centroids.push([xTotal / count, yTotal / count]);
+    }
+    return { width: video.videoWidth, height: video.videoHeight, duration: video.duration, centroids };
+  }, { source: `data:${mimeType.split(';')[0]};base64,${bytes.toString('base64')}`, sampleTimes: seconds });
 }
 
 function rgbaDistance(first: number[], second: number[]): number {
@@ -2470,6 +2572,39 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect(isMagenta(imageWidthPixels[2]!)).toBe(true);
     expect(isMagenta(imageWidthPixels[3]!)).toBe(true);
     expect(isMagenta(imageWidthPixels[7]!)).toBe(true);
+  });
+
+  test('stabilize-video reduces the measured marker movement at every strength', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const input = await recordedJitterVideoFixture(page);
+    const sampleTimes = Array.from({ length: 10 }, (_, frame) => 0.05 + frame * 0.1);
+    const original = await decodedVideoRedCentroids(page, input.bytes, sampleTimes, input.mimeType);
+    const averageMovement = (centroids: [number, number][]) => centroids.slice(1).reduce((sum, point, index) => {
+      const previous = centroids[index]!;
+      return sum + Math.hypot(point[0] - previous[0], point[1] - previous[1]);
+    }, 0) / (centroids.length - 1);
+    const originalMovement = averageMovement(original.centroids);
+    expect([original.width, original.height]).toEqual([320, 180]);
+    expect(originalMovement).toBeGreaterThan(3);
+
+    for (const [label, strength] of [
+      ['Light', 'light'], ['Medium', 'medium'], ['Strong', 'strong'],
+    ] as const) {
+      const extension = input.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+      await openAndUpload(page, '/stabilize-video', {
+        name: `lane-a-shaky-source.${extension}`,
+        mimeType: input.mimeType,
+        buffer: input.bytes,
+      });
+      await selectRadio(page, 'Strength', label);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-stabilized-${strength}.mp4`);
+      const output = await decodedVideoRedCentroids(page, bytes, sampleTimes);
+      expect([output.width, output.height]).toEqual([320, 180]);
+      expect(Math.abs(output.duration - original.duration)).toBeLessThan(0.4);
+      expect(output.centroids.every(([x, y]) => x > 120 && x < 190 && y > 60 && y < 110)).toBe(true);
+      expect(averageMovement(output.centroids)).toBeLessThan(originalMovement * 0.8);
+    }
   });
 
   test('video-compress parses every width and the minimum, default and maximum CRF', async ({ page }, testInfo) => {
