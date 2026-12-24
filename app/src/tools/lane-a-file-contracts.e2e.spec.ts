@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { decompressFrames, parseGIF } from 'gifuct-js';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import markdownDocx, { Packer } from 'markdown-docx';
 import piexif from 'piexifjs';
@@ -547,7 +548,7 @@ async function mediaTrackCounts(page: Page, bytes: Buffer): Promise<{ audio: num
     });
     video.src = source;
     await metadata;
-    const stream = video.captureStream();
+    const stream = (video as HTMLVideoElement & { captureStream: () => MediaStream }).captureStream();
     await video.play();
     await new Promise<void>((resolve) => video.requestVideoFrameCallback(() => resolve()));
     const counts = { audio: stream.getAudioTracks().length, video: stream.getVideoTracks().length };
@@ -555,6 +556,43 @@ async function mediaTrackCounts(page: Page, bytes: Buffer): Promise<{ audio: num
     stream.getTracks().forEach((track) => track.stop());
     return counts;
   }, `data:video/mp4;base64,${bytes.toString('base64')}`);
+}
+
+async function decodedVideoPointSamples(page: Page, bytes: Buffer, seconds: number[], points: [number, number][]): Promise<{
+  width: number;
+  height: number;
+  duration: number;
+  samples: number[][][];
+}> {
+  return page.evaluate(async ({ source, sampleTimes, locations }) => {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    const metadata = new Promise<void>((resolve, reject) => {
+      video.addEventListener('loadedmetadata', () => resolve(), { once: true });
+      video.addEventListener('error', () => reject(new Error('The browser could not read the converted video')), { once: true });
+    });
+    video.src = source;
+    await metadata;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d')!;
+    const samples: number[][][] = [];
+    for (const requestedTime of sampleTimes) {
+      const time = Math.min(requestedTime, Math.max(0, video.duration - 0.05));
+      const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
+      video.currentTime = time;
+      await seeked;
+      context.drawImage(video, 0, 0);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      samples.push(locations.map(([x, y]) => {
+        const start = (y * canvas.width + x) * 4;
+        return Array.from(pixels.slice(start, start + 4));
+      }));
+    }
+    return { width: video.videoWidth, height: video.videoHeight, duration: video.duration, samples };
+  }, { source: `data:video/mp4;base64,${bytes.toString('base64')}`, sampleTimes: seconds, locations: points });
 }
 
 function rgbaDistance(first: number[], second: number[]): number {
@@ -706,6 +744,18 @@ async function decodedRaster(page: Page, dataUrl: string): Promise<{ width: numb
 
 function pngDimensions(bytes: Buffer): [number, number] {
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
+
+interface LaneAGifFrame {
+  delay: number;
+  dims: { left: number; top: number; width: number; height: number };
+  patch: Uint8ClampedArray;
+}
+
+function decodedGif(bytes: Buffer): { width: number; height: number; frames: LaneAGifFrame[] } {
+  const data = new Uint8Array(bytes);
+  const parsed = parseGIF(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer);
+  return { width: parsed.lsd.width, height: parsed.lsd.height, frames: decompressFrames(parsed, true) as LaneAGifFrame[] };
 }
 
 function id3Frames(bytes: Buffer): Map<string, Buffer> {
@@ -1244,6 +1294,113 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
+  test('aspect-pad parses every target shape and preserves the marked frame over black bars', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const sourceMarker = (await decodedVideoPointSamples(page, input, [0.06], [[5, 5]])).samples[0]![0]!;
+    for (const target of [
+      { label: '16:9 (wide)', height: 36, padding: 2 },
+      { label: '9:16 (vertical, for stories and reels)', height: 114, padding: 41 },
+      { label: '1:1 (square)', height: 64, padding: 16 },
+      { label: '4:3', height: 48, padding: 8 },
+      { label: '3:4 (vertical)', height: 86, padding: 27 },
+    ]) {
+      await openAndUpload(page, '/aspect-pad', { name: 'lane-a-aspect-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await selectOption(page, 'Shape to reach', target.label);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-aspect-pad-${target.height}.mp4`);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([64, target.height]);
+      const points: [number, number][] = [
+        [32, 0],
+        [32, target.height - 1],
+        [5, target.padding + 5],
+      ];
+      const pixels = (await decodedVideoPointSamples(page, bytes, [0.06], points)).samples[0]!;
+      expect(Math.max(...pixels[0]!.slice(0, 3))).toBeLessThan(25);
+      expect(Math.max(...pixels[1]!.slice(0, 3))).toBeLessThan(25);
+      expect(rgbaDistance(pixels[2]!, sourceMarker)).toBeLessThan(40);
+    }
+  });
+
+  test('aspect-pad explains an unreadable video and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/aspect-pad', routeInput('lane-a-broken-aspect.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('aspect-pad applies the selected bar colour in the parsed frame', async ({ page }, testInfo) => {
+    const input = await recordedMp4Fixture(page, testInfo);
+    await openAndUpload(page, '/aspect-pad', { name: 'lane-a-color-bars-source.mp4', mimeType: 'video/mp4', buffer: input });
+    await selectOption(page, 'Shape to reach', '9:16 (vertical, for stories and reels)');
+    await page.getByRole('button', { name: 'Colour of the bars' }).click();
+    const hexField = page.locator('.n-color-picker-panel input').last();
+    await expect(hexField).toBeVisible();
+    await hexField.fill('#ff00ff');
+    await hexField.press('Enter');
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-aspect-pad-magenta.mp4');
+    const pixels = (await decodedVideoPointSamples(page, bytes, [0.06], [[32, 0], [32, 113], [5, 46]])).samples[0]!;
+    expect(pixels[0]![0]).toBeGreaterThan(220);
+    expect(pixels[0]![1]).toBeLessThan(40);
+    expect(pixels[0]![2]).toBeGreaterThan(220);
+    expect(rgbaDistance(pixels[0]!, pixels[1]!)).toBeLessThan(10);
+    expect(pixels[2]![1]).toBeGreaterThan(pixels[2]![0]! + 70);
+  });
+
+  test('video-loudnorm parses minimum, default and maximum loudness targets without changing video', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const originalVideo = await decodedVideo(page, input);
+    const originalFrames = await decodedVideoCornerFrames(page, input, [0.06, 0.16]);
+    const results = new Map<number, { audio: Awaited<ReturnType<typeof decodedAudio>>; video: Awaited<ReturnType<typeof decodedVideo>> }>();
+    for (const target of [-30, -16, -5]) {
+      await openAndUpload(page, '/video-loudnorm', { name: 'lane-a-loudness-source.mp4', mimeType: 'video/mp4', buffer: input });
+      if (target !== -16) {
+        await page.getByRole('spinbutton', { name: 'Target loudness' }).fill(String(target));
+      }
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-video-loudnorm-${target}.mp4`);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([originalVideo.width, originalVideo.height]);
+      expect(Math.abs(video.duration - originalVideo.duration)).toBeLessThan(0.05);
+      const frames = await decodedVideoCornerFrames(page, bytes, [0.06, 0.16]);
+      for (let sample = 0; sample < frames.frames.length; sample += 1) {
+        for (let corner = 0; corner < 2; corner += 1) {
+          expect(rgbaDistance(frames.frames[sample]![corner]!, originalFrames.frames[sample]![corner]!)).toBeLessThan(5);
+        }
+      }
+      const audio = await decodedAudio(page, bytes, [440]);
+      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.15);
+      expect(Math.abs(audio.frequency - 440)).toBeLessThan(15);
+      results.set(target, { audio, video });
+    }
+    expect(results.get(-30)!.audio.rms).toBeLessThan(results.get(-16)!.audio.rms);
+    expect(results.get(-16)!.audio.rms).toBeLessThan(results.get(-5)!.audio.rms);
+    const rmsDb = (target: number) => 20 * Math.log10(results.get(target)!.audio.rms);
+    expect(Math.abs((rmsDb(-16) - rmsDb(-30)) - 14)).toBeLessThan(5);
+    expect(Math.abs((rmsDb(-5) - rmsDb(-16)) - 11)).toBeLessThan(5);
+  });
+
+  test('video-loudnorm explains an unreadable or silent video and offers no output', async ({ page }) => {
+    const silent = await recordedVideoFixture(page);
+    const extension = silent.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+    await openAndUpload(page, '/video-loudnorm', { name: `lane-a-silent-video.${extension}`, mimeType: silent.mimeType, buffer: silent.bytes });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the file has no sound to work on.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await openAndUpload(page, '/video-loudnorm', routeInput('lane-a-broken-loudnorm.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
   test('video-resize parses every preset and custom aspect-ratio setting', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     const input = await recordedMp4Fixture(page, testInfo);
@@ -1278,6 +1435,58 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.locator('[data-test="run"]').click();
     const exact = await decodedVideo(page, await downloadResult(page, testInfo, 'lane-a-resize-custom-exact.mp4'));
     expect([exact.width, exact.height]).toEqual([80, 60]);
+  });
+
+  test('video-to-gif parses every quality, frame timing, marker pixels and a selected range', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const qualities = [
+      { label: 'Low', width: 240, fps: 5 },
+      { label: 'Medium', width: 320, fps: 10 },
+      { label: 'High', width: 480, fps: 15 },
+      { label: 'Ultra', width: 640, fps: 15 },
+    ] as const;
+    for (const quality of qualities) {
+      await openAndUpload(page, '/video-to-gif', { name: 'lane-a-video-to-gif-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await selectOption(page, 'Quality', quality.label);
+      await page.locator('[data-test="run"]').click();
+      const gif = decodedGif(await downloadResult(page, testInfo, `lane-a-video-to-gif-${quality.label.toLowerCase()}.gif`));
+      expect([gif.width, gif.height]).toEqual([quality.width, quality.width / 2]);
+      const duration = gif.frames.reduce((total, frame) => total + frame.delay, 0) / 1000;
+      expect(Math.abs(gif.frames.length / duration - quality.fps)).toBeLessThan(1.5);
+      const marker = gif.frames[0]!;
+      const markerOffset = ((5 - marker.dims.top) * marker.dims.width + (5 - marker.dims.left)) * 4;
+      const markerPixel = Array.from(marker.patch.slice(markerOffset, markerOffset + 4));
+      expect(markerPixel[1]).toBeGreaterThan(markerPixel[0]! + 70);
+      expect(markerPixel[1]).toBeGreaterThan(markerPixel[2]! + 70);
+    }
+
+    await openAndUpload(page, '/video-to-gif', { name: 'lane-a-video-to-gif-range-source.mp4', mimeType: 'video/mp4', buffer: input });
+    await page.getByRole('textbox', { name: 'Part (start - end)' }).fill('0.5 - 1.5');
+    await page.locator('[data-test="run"]').click();
+    const ranged = decodedGif(await downloadResult(page, testInfo, 'lane-a-video-to-gif-range.gif'));
+    expect([ranged.width, ranged.height]).toEqual([320, 160]);
+    const rangedDuration = ranged.frames.reduce((total, frame) => total + frame.delay, 0) / 1000;
+    expect(Math.abs(rangedDuration - 1)).toBeLessThan(0.25);
+    expect(ranged.frames.length).toBeGreaterThanOrEqual(8);
+    expect(ranged.frames.length).toBeLessThanOrEqual(12);
+  });
+
+  test('video-to-gif explains invalid video content and an invalid range', async ({ page }) => {
+    await openAndUpload(page, '/video-to-gif', routeInput('lane-a-broken-gif.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    const input = await recordedVideoFixture(page);
+    const extension = input.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+    await openAndUpload(page, '/video-to-gif', { name: `lane-a-range-source.${extension}`, mimeType: input.mimeType, buffer: input.bytes });
+    await page.getByRole('textbox', { name: 'Part (start - end)' }).fill('1.5 - 0.5');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the part you typed is not a time range.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
   test('video-compress parses every width and the minimum, default and maximum CRF', async ({ page }, testInfo) => {
