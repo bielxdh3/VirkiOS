@@ -5143,7 +5143,7 @@
                       "expectedOutputCases":  [
                           {
                               "input": {
-                                  "toml": "title = \"Lantern\"\ncount = 2"
+                                  "toml": "title=\"Lantern\"\ncount=2"
                               },
                               "options": {},
                               "expected": {
@@ -5152,7 +5152,7 @@
                           },
                           {
                               "input": {
-                                  "toml": "title ="
+                                  "toml": "title="
                               },
                               "options": {},
                               "expected": {

@@ -40,7 +40,7 @@ test.describe('Tool - TOML linter', () => {
   test('shows the exact success message for valid TOML', async ({ page }) => {
     await page.goto('/toml-linter');
     await expect(page.locator('.monaco-editor')).toBeVisible();
-    await replaceMonacoText(page, 'title = "Lantern"\ncount = 2');
+    await replaceMonacoText(page, 'title="Lantern"\ncount=2');
 
     await expect(page.getByText('Valid TOML', { exact: true })).toBeVisible();
     await expect(page.getByText('No errors found. Your TOML is valid!', { exact: true })).toBeVisible();
@@ -49,7 +49,7 @@ test.describe('Tool - TOML linter', () => {
   test('shows a parser error for a missing value', async ({ page }) => {
     await page.goto('/toml-linter');
     await expect(page.locator('.monaco-editor')).toBeVisible();
-    await replaceMonacoText(page, 'title =');
+    await replaceMonacoText(page, 'title=');
 
     await expect(page.getByText('Linting Error', { exact: true })).toBeVisible();
     await expect(page.locator('.n-alert pre').last()).not.toBeEmpty();
