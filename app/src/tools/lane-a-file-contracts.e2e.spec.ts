@@ -147,6 +147,34 @@ function sequenceWav(frequenciesHz: number[]): Buffer {
   return wav;
 }
 
+function noisySineWav(durationSeconds = 2): Buffer {
+  const sampleRate = 22_050;
+  const sampleCount = Math.floor(sampleRate * durationSeconds);
+  const wav = Buffer.alloc(44 + sampleCount * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(sampleCount * 2, 40);
+  let state = 0x1a2b3c4d;
+  for (let sample = 0; sample < sampleCount; sample += 1) {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    const noise = ((state >>> 0) / 0x1_0000_0000 * 2 - 1) * 4_000;
+    const signal = Math.sin((2 * Math.PI * 440 * sample) / sampleRate) * 12_000;
+    wav.writeInt16LE(Math.round(signal + noise), 44 + sample * 2);
+  }
+  return wav;
+}
+
 async function decodedAudio(page: Page, bytes: Buffer): Promise<{ duration: number; frequency: number; rms: number }> {
   return page.evaluate(async (values) => {
     const context = new AudioContext();
@@ -237,6 +265,39 @@ async function audioWindowRms(page: Page, bytes: Buffer, windows: { start: numbe
     await context.close();
     return rms;
   }, { values: [...bytes], ranges: windows });
+}
+
+async function audioToneAndNoise(page: Page, bytes: Buffer, frequencyHz: number): Promise<{
+  duration: number;
+  toneRms: number;
+  noiseRms: number;
+  snrDb: number;
+}> {
+  return page.evaluate(async ({ values, frequency }) => {
+    const context = new AudioContext();
+    const decoded = await context.decodeAudioData(new Uint8Array(values).buffer);
+    const samples = decoded.getChannelData(0);
+    let real = 0;
+    let imaginary = 0;
+    for (let index = 0; index < samples.length; index += 1) {
+      const phase = (2 * Math.PI * frequency * index) / decoded.sampleRate;
+      real += samples[index]! * Math.cos(phase);
+      imaginary += samples[index]! * Math.sin(phase);
+    }
+    const cosineAmplitude = (2 * real) / samples.length;
+    const sineAmplitude = (2 * imaginary) / samples.length;
+    let noiseSquares = 0;
+    for (let index = 0; index < samples.length; index += 1) {
+      const phase = (2 * Math.PI * frequency * index) / decoded.sampleRate;
+      const fittedTone = cosineAmplitude * Math.cos(phase) + sineAmplitude * Math.sin(phase);
+      noiseSquares += (samples[index]! - fittedTone) ** 2;
+    }
+    const toneRms = Math.hypot(cosineAmplitude, sineAmplitude) / Math.sqrt(2);
+    const noiseRms = Math.sqrt(noiseSquares / samples.length);
+    const result = { duration: decoded.duration, toneRms, noiseRms, snrDb: 20 * Math.log10(toneRms / noiseRms) };
+    await context.close();
+    return result;
+  }, { values: [...bytes], frequency: frequencyHz });
 }
 
 function epubFile(bytes: Buffer, path: string): string {
@@ -1358,6 +1419,33 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('silence-removal explains unreadable audio content', async ({ page }) => {
     await openAndUpload(page, '/silence-removal', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const strength of [
+    { label: 'Light', improvementDb: 1 },
+    { label: 'Medium', improvementDb: 3 },
+    { label: 'Strong', improvementDb: 6 },
+  ]) {
+    test(`noise-reduction preserves the tone and improves SNR at ${strength.label.toLowerCase()} strength`, async ({ page }, testInfo) => {
+      const input = noisySineWav();
+      await openAndUpload(page, '/noise-reduction', { name: 'lane-a-noisy-tone.wav', mimeType: 'audio/wav', buffer: input });
+      const original = await audioToneAndNoise(page, input, 440);
+      await selectRadio(page, 'Strength', strength.label);
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-denoised-${strength.label.toLowerCase()}.wav`);
+      const reduced = await audioToneAndNoise(page, output, 440);
+      expect(Math.abs(reduced.duration - 2)).toBeLessThan(0.12);
+      expect(reduced.toneRms).toBeGreaterThan(original.toneRms * 0.65);
+      expect(reduced.noiseRms).toBeLessThan(original.noiseRms * 0.95);
+      expect(reduced.snrDb).toBeGreaterThan(original.snrDb + strength.improvementDb);
+    });
+  }
+
+  test('noise-reduction explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/noise-reduction', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
