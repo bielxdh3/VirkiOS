@@ -285,3 +285,20 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
+
+test('a page whose script chunk was cancelled once still opens', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/assets/pinia-*.js', (route) => (requests++ === 0 ? route.abort('aborted') : route.continue()));
+  await page.goto('/csv-merge');
+  await expect(page.locator('.app-root')).toBeVisible();
+  expect(requests).toBeGreaterThan(1);
+});
+
+test('a script chunk that never loads does not reload the page for ever', async ({ page }) => {
+  let documents = 0;
+  page.on('request', (request) => request.resourceType() === 'document' && documents++);
+  await page.route('**/assets/pinia-*.js', (route) => route.abort('failed'));
+  await page.goto('/csv-merge');
+  await page.waitForTimeout(3_000);
+  expect(documents).toBe(2);
+});
