@@ -14,9 +14,12 @@ const JSON_OUTPUT = [
 const YAML_OUTPUT = 'title: Lantern\ncount: 2\nlabels:\n  primary: amber\n';
 
 async function replaceMonacoText(page: Page, value: string) {
-  await page.locator('.monaco-editor').click();
+  const editor = page.locator('.monaco-editor');
+  await expect(editor.locator('textarea.inputarea')).toBeAttached();
+  await editor.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText(value);
+  await expect.poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n')).toBe(value);
 }
 
 async function expectDownloadedText(page: Page, fileName: string, expected: string) {
@@ -63,7 +66,7 @@ test.describe('Tool - TOML to JSON', () => {
     const output = page.getByTestId('area-content');
     await expect.poll(async () => (await output.innerText()).trim()).toBe(JSON_OUTPUT);
 
-    await page.getByRole('tab', { name: 'Viewer', exact: true }).click();
+    await page.getByText('Viewer', { exact: true }).click();
     const viewer = page.locator('.cm-content:visible');
     await expect.poll(async () => (await viewer.innerText()).trim()).toBe(JSON_OUTPUT);
 
@@ -87,7 +90,7 @@ test.describe('Tool - TOML to YAML', () => {
     const output = page.getByTestId('area-content');
     await expect.poll(async () => (await output.innerText()).trim()).toBe(YAML_OUTPUT.trim());
 
-    await page.getByRole('tab', { name: 'Viewer', exact: true }).click();
+    await page.getByText('Viewer', { exact: true }).click();
     const viewer = page.locator('.cm-content:visible');
     await expect.poll(async () => (await viewer.innerText()).trim()).toBe(YAML_OUTPUT.trim());
 
