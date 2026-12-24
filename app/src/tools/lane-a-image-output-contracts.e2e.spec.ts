@@ -1650,4 +1650,36 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  test('meme-generator parses top and bottom caption pixels on the image', async ({ page }, testInfo) => {
+    await page.goto('/meme-generator');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-meme.png', mimeType: 'image/png', buffer: await solidRectPng(page, 128, 128, [32, 32, 32, 255]) });
+    await page.getByRole('textbox', { name: 'Top text' }).fill('Lane A title');
+    await page.getByRole('textbox', { name: 'Bottom text' }).fill('Lane A footer');
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const rendered = await readPng(await download(page, testInfo, 'lane-a-captioned-meme-large.png'));
+    const whitePixels = (top: number, bottom: number) => {
+      let count = 0;
+      for (let y = top; y < bottom; y += 1) {
+        for (let x = 0; x < rendered.width; x += 1) {
+          const pixel = pixelAt(rendered, x, y);
+          if (pixel[0]! > 230 && pixel[1]! > 230 && pixel[2]! > 230) {
+            count += 1;
+          }
+        }
+      }
+      return count;
+    };
+    expect([rendered.width, rendered.height]).toEqual([128, 128]);
+    expect(whitePixels(0, 32)).toBeGreaterThan(0);
+    expect(whitePixels(96, 128)).toBeGreaterThan(0);
+    expect(whitePixels(48, 80)).toBe(0);
+  });
+
+  test('meme-generator explains when both captions are empty', async ({ page }) => {
+    await page.goto('/meme-generator');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-meme.png', mimeType: 'image/png', buffer: await solidPng(page, [32, 32, 32, 255]) });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('there is no text to add.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
