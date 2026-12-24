@@ -41,7 +41,7 @@ describe('CInputNumberI18N', () => {
   });
 
   it('Refuses text without any digit instead of reading it as zero', () => {
-    expect(parseNumber('abc')).to.be.NaN;
-    expect(parseNumber('-')).to.be.NaN;
+    expect(parseNumber('abc')).toBeNaN();
+    expect(parseNumber('-')).toBeNaN();
   });
 });
