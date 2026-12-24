@@ -220,6 +220,25 @@ async function audioSectionFrequencies(page: Page, bytes: Buffer, sectionCount: 
   }, { values: [...bytes], sections: sectionCount });
 }
 
+async function audioWindowRms(page: Page, bytes: Buffer, windows: { start: number; end: number }[]): Promise<number[]> {
+  return page.evaluate(async ({ values, ranges }) => {
+    const context = new AudioContext();
+    const decoded = await context.decodeAudioData(new Uint8Array(values).buffer);
+    const samples = decoded.getChannelData(0);
+    const rms = ranges.map(({ start, end }) => {
+      const first = Math.floor(start * decoded.sampleRate);
+      const last = Math.min(samples.length, Math.floor(end * decoded.sampleRate));
+      let squares = 0;
+      for (let index = first; index < last; index += 1) {
+        squares += samples[index]! * samples[index]!;
+      }
+      return Math.sqrt(squares / (last - first));
+    });
+    await context.close();
+    return rms;
+  }, { values: [...bytes], ranges: windows });
+}
+
 function epubFile(bytes: Buffer, path: string): string {
   const file = unzipSync(new Uint8Array(bytes))[path];
   return file ? strFromU8(file) : '';
@@ -937,6 +956,44 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') },
       { name: 'lane-a-second.wav', mimeType: 'audio/wav', buffer: sequenceWav([880, 880]) },
     ]);
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const fade of [
+    { seconds: 0.5, label: 'short' },
+    { seconds: 1, label: 'default' },
+    { seconds: 30, label: 'maximum' },
+  ]) {
+    test(`fade-audio parses start, middle, and end levels with ${fade.label} fades`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/fade-audio', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+      await page.getByRole('spinbutton', { name: 'Fade in (seconds)' }).fill(String(fade.seconds));
+      await page.getByRole('spinbutton', { name: 'Fade out (seconds)' }).fill(String(fade.seconds));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-faded-${fade.seconds}.wav`);
+      const [start, middle, end] = await audioWindowRms(page, output, [
+        { start: 0.1, end: 0.3 },
+        { start: 0.8, end: 1.2 },
+        { start: 1.7, end: 1.9 },
+      ]);
+      expect(middle).toBeGreaterThan(0.05);
+      expect(start).toBeLessThan(middle! * 0.65);
+      expect(end).toBeLessThan(middle! * 0.65);
+    });
+  }
+
+  test('fade-audio explains when both fade durations are zero', async ({ page }) => {
+    await openAndUpload(page, '/fade-audio', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('spinbutton', { name: 'Fade in (seconds)' }).fill('0');
+    await page.getByRole('spinbutton', { name: 'Fade out (seconds)' }).fill('0');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'there is no fade to add.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('fade-audio explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/fade-audio', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
