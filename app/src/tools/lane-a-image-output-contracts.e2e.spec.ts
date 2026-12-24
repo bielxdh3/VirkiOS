@@ -1794,7 +1794,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await page.getByRole('checkbox', { name: 'Box behind the text' }).check();
     await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
     const boxed = await readPng(await download(page, testInfo, 'lane-a-text-box.png'));
-    const countDark = (image: { width: number; pixels: number[] }) => {
+    const countDark = (image: { width: number; height: number; pixels: number[] }) => {
       let count = 0;
       for (let y = 0; y < image.height; y += 1) {
         for (let x = 0; x < image.width; x += 1) {
