@@ -74,7 +74,7 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
     }
     catch (error) {
       const body = await page.locator('body').innerText().catch(() => 'unavailable');
-      const diagnostics = browserErrors.length ? browserErrors.slice(0, 12).join('\n') : 'none';
+      const diagnostics = browserErrors.length ? browserErrors.slice(-12).join('\n') : 'none';
       throw new Error(
         `Tool route ${route} did not mount its file input. URL: ${page.url()}. App mounted: ${await page.locator('.app-root').count() === 1}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}`,
         { cause: error },
@@ -494,8 +494,8 @@ async function audioToneAndNoise(page: Page, bytes: Buffer, frequencyHz: number)
   }, { values: [...bytes], frequency: frequencyHz });
 }
 
-async function recordedVideoFixture(page: Page, width = 32, height = 32, backgroundColors: [string, string] = ['#e5523f', '#185abc'], pattern = false): Promise<{ mimeType: string; bytes: Buffer }> {
-  const result = await page.evaluate(async ({ width, height, colors, patterned }) => {
+async function recordedVideoFixture(page: Page, width = 32, height = 32, backgroundColors: [string, string] = ['#e5523f', '#185abc'], pattern = false, ticksPerColor = 1): Promise<{ mimeType: string; bytes: Buffer }> {
+  const result = await page.evaluate(async ({ width, height, colors, patterned, hold }) => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -513,7 +513,7 @@ async function recordedVideoFixture(page: Page, width = 32, height = 32, backgro
     });
     let frame = 0;
     const drawFrame = () => {
-      const phase = frame++ % 2;
+      const phase = Math.floor(frame++ / hold) % 2;
       if (patterned) {
         for (let y = 0; y < height; y += 8) {
           for (let x = 0; x < width; x += 8) {
@@ -540,7 +540,7 @@ async function recordedVideoFixture(page: Page, width = 32, height = 32, backgro
     stream.getTracks().forEach((track) => track.stop());
     const bytes = new Uint8Array(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
     return { mimeType: recorder.mimeType, bytes: Array.from(bytes) };
-  }, { width, height, colors: backgroundColors, patterned: pattern });
+  }, { width, height, colors: backgroundColors, patterned: pattern, hold: ticksPerColor });
   return { mimeType: result.mimeType, bytes: Buffer.from(result.bytes) };
 }
 
@@ -776,8 +776,8 @@ function rgbaDistance(first: number[], second: number[]): number {
   return Math.max(...first.slice(0, 3).map((channel, index) => Math.abs(channel - second[index]!)));
 }
 
-async function recordedMp4Fixture(page: Page, testInfo: TestInfo, audio = sineWav(), width = 64, height = 32, backgroundColors?: [string, string], pattern = false): Promise<Buffer> {
-  const video = await recordedVideoFixture(page, width, height, backgroundColors, pattern);
+async function recordedMp4Fixture(page: Page, testInfo: TestInfo, audio = sineWav(), width = 64, height = 32, backgroundColors?: [string, string], pattern = false, ticksPerColor = 1): Promise<Buffer> {
+  const video = await recordedVideoFixture(page, width, height, backgroundColors, pattern, ticksPerColor);
   const extension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
   await page.goto('/video-add-audio');
   await uploadFiles(page, '[data-test="file-input"]', { name: `lane-a-trim-source.${extension}`, mimeType: video.mimeType, buffer: video.bytes });
@@ -1657,7 +1657,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         expect(Math.max(...darkening)).toBeGreaterThan(60);
       }
       else if (adjustment.expected === 'bright') {
-        expect(corners.every((pixel, index) => luma(pixel) > luma(baselineCorners[index]!) + 40), JSON.stringify({ corners, baselineCorners })).toBe(true);
+        // A corner that is already bright clips, so it cannot gain as much as a dark one.
+        const gains = corners.map((pixel, index) => luma(pixel) - luma(baselineCorners[index]!));
+        expect(gains.every((gain) => gain > 30), JSON.stringify({ corners, baselineCorners })).toBe(true);
+        expect(Math.max(...gains)).toBeGreaterThan(100);
       }
       else if (adjustment.expected === 'gray') {
         if (adjustment.label === 'Contrast') {
@@ -1950,10 +1953,12 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('video-to-webp parses FPS, width, quality, loop state and the marked animated frame', async ({ page }, testInfo) => {
     test.setTimeout(360_000);
     const input = await recordedMp4Fixture(page, testInfo);
+    // At 1 fps a picture that flips every tick looks still; this one changes once a second.
+    const slowInput = await recordedMp4Fixture(page, testInfo, sineWav(), 64, 32, undefined, false, 10);
     const makeWebp = async (name: string, settings: { fps?: number; width?: number; quality?: number; loop?: boolean }) => {
       const fps = settings.fps ?? 12;
       const width = settings.width ?? 480;
-      await openAndUpload(page, '/video-to-webp', { name: 'lane-a-video-to-webp-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await openAndUpload(page, '/video-to-webp', { name: 'lane-a-video-to-webp-source.mp4', mimeType: 'video/mp4', buffer: settings.fps === 1 ? slowInput : input });
       if (settings.fps !== undefined) {
         await page.getByRole('spinbutton', { name: 'Frames per second' }).fill(String(fps));
       }
@@ -2686,7 +2691,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       const output = await decodedVideoRedCentroids(page, bytes, sampleTimes);
       expect([output.width, output.height]).toEqual([320, 180]);
       expect(Math.abs(output.duration - original.duration)).toBeLessThan(0.4);
-      expect(output.centroids.every(([x, y]) => x > 120 && x < 190 && y > 60 && y < 110)).toBe(true);
+      expect(output.centroids.every(([x, y]) => x > 120 && x < 190 && y > 60 && y < 110), JSON.stringify({ strength, got: output.centroids, want: original.centroids })).toBe(true);
       expect(averageMovement(output.centroids)).toBeLessThan(originalMovement * 0.8);
     }
   });
@@ -2763,7 +2768,8 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       expect([video.width, video.height]).toEqual([originalVideo.width, originalVideo.height]);
       expect(Math.abs(video.duration - originalVideo.duration * loops)).toBeLessThan(0.45);
 
-      const times = Array.from({ length: loops }, (_, repeat) => sampleTimes.map((time) => repeat * originalTiming.duration + time)).flat();
+      // Each repeat starts one whole file later (the sound can outlast the picture).
+      const times = Array.from({ length: loops }, (_, repeat) => sampleTimes.map((time) => (repeat * video.duration) / loops + time)).flat();
       const frames = await decodedVideoCornerFrames(page, bytes, times);
       for (let repeat = 0; repeat < loops; repeat += 1) {
         for (let sample = 0; sample < sampleTimes.length; sample += 1) {

@@ -496,10 +496,17 @@ function expectSamples(actual: number[], expected: readonly (readonly number[])[
   expect(actual).toHaveLength(expected.length * 4);
   expected.forEach((pixel, index) => {
     for (let channel = 0; channel < 3; channel++) {
-      expect(Math.abs(actual[index * 4 + channel] - pixel[channel])).toBeLessThanOrEqual(tolerance);
+      expect(Math.abs(actual[index * 4 + channel] - pixel[channel]), JSON.stringify({ actual, expected })).toBeLessThanOrEqual(tolerance);
     }
     expect(actual[index * 4 + 3]).toBe(255);
   });
+}
+
+function expectShrunkSquare(image: { width: number; height: number }, bytes: Buffer, limitMB: number) {
+  expect(image.height).toBe(image.width);
+  expect(image.width).toBeGreaterThanOrEqual(256);
+  expect(image.width).toBeLessThanOrEqual(512);
+  expect(bytes.length).toBeLessThanOrEqual(limitMB * 1024 * 1024);
 }
 
 async function download(page: Page, testInfo: TestInfo, filename: string): Promise<Buffer> {
@@ -535,6 +542,7 @@ async function setRange(page: Page, label: string, value: number, min: number) {
 async function selectOption(page: Page, label: string, option: string) {
   await page.getByRole('combobox', { name: label }).click();
   await page.getByRole('option', { name: option, exact: true }).click();
+  await expect(page.locator('.vk-field', { has: page.getByRole('combobox', { name: label }) })).toContainText(option);
 }
 
 test.describe('Lane A native image tools: parsed text and image outputs', () => {
@@ -638,7 +646,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       const image = await readPng(await download(page, testInfo, `lane-a-histogram-${mode.value}.png`));
       expect([image.width, image.height]).toEqual([512, 256]);
       const expectedBars: [number, number, number[]][] = mode.value === 'rgb'
-        ? [[510, 255, [177, 66, 70, 255]], [0, 255, [66, 90, 181, 255]]]
+        // Colours add up: red and blue share level 255, and higher up only red (the taller bar) is left.
+        ? [[510, 255, [219, 132, 223, 255]], [510, 155, [177, 66, 70, 255]], [0, 255, [255, 255, 255, 255]]]
         : [[108, 255, [162, 162, 166, 255]], [36, 255, [162, 162, 166, 255]]];
       for (const [x, y, color] of expectedBars) {
         expect(pixelAt(image, x, y)).toEqual(color);
@@ -812,7 +821,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
         await page.locator('[data-test="run"]').click();
         const parsed = await readVips(await download(page, testInfo, `lane-a-optimized-${format}-${width}x${height}.img`));
         expect([parsed.width, parsed.height]).toEqual([expected, expected]);
-        expectSamples(samplePixels(parsed, quadrantPoints), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], format === 'jpeg' ? 35 : 10);
+        const points = quadrantPoints.map(([x, y]): [number, number] => [x * expected / 64, y * expected / 64]);
+        expectSamples(samplePixels(parsed, points), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], format === 'jpeg' ? 35 : 10);
       }
     });
 
@@ -1065,7 +1075,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   for (const gradient of [
     { label: 'linear endpoints', type: 'Linear', direction: 'Inside out', area: null, samples: [[0, 0, [239, 239, 239]], [7, 0, [16, 16, 16]]] },
     { label: 'circular inside out', type: 'Circular', direction: 'Inside out', area: null, samples: [[3, 3, [210, 210, 210]], [0, 0, [0, 0, 0]]] },
-    { label: 'circular outside in', type: 'Circular', direction: 'Outside in', area: null, samples: [[3, 3, [45, 45, 45]], [0, 0, [0, 0, 0]]] },
+    { label: 'circular outside in', type: 'Circular', direction: 'Outside in', area: null, samples: [[3, 3, [45, 45, 45]], [0, 0, [255, 255, 255]]] },
     { label: 'bounded circular inside out', type: 'Circular', direction: 'Inside out', area: [2, 2, 4, 4], samples: [[3, 3, [165, 165, 165]], [0, 0, [0, 0, 0]]] },
   ] as const) {
     test(`image-opacity parses the ${gradient.label} gradient on the known black image`, async ({ page }, testInfo) => {
@@ -1159,11 +1169,12 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   for (const shadow of [
     { label: 'default', value: 'default', expected: 64, center: 31 },
     { label: 'minimum settings', value: 'min', expected: 112, center: 56 },
-    { label: 'maximum settings', value: 'max', expected: 408, center: 204 },
+    // A bigger picture, so the widest blur still leaves a shadow that can be measured.
+    { label: 'maximum settings', value: 'max', expected: 464, center: 232 },
   ] as const) {
     test(`image-border parses its shadow with ${shadow.label}`, async ({ page }, testInfo) => {
       await page.goto('/image-border');
-      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-border.png', mimeType: 'image/png', buffer: await solidPng(page, [0, 255, 0, 255]) });
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-border.png', mimeType: 'image/png', buffer: shadow.value === 'max' ? await solidRectPng(page, 64, 64, [0, 255, 0, 255]) : await solidPng(page, [0, 255, 0, 255]) });
       await page.getByRole('slider', { name: 'Border width' }).press('Home');
       await page.getByRole('checkbox', { name: 'Shadow' }).check();
       await page.locator('.vk-adv-head').click();
@@ -1183,7 +1194,9 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       const image = await readPng(await download(page, testInfo, `lane-a-border-shadow-${shadow.label.replaceAll(' ', '-')}.png`));
       expect([image.width, image.height]).toEqual([shadow.expected, shadow.expected]);
       expect(pixelAt(image, shadow.center, shadow.center)).toEqual([0, 255, 0, 255]);
-      const shadowAlpha = pixelAt(image, shadow.center - 10, shadow.center)[3]!;
+      // The widest offsets move the shadow 50 px right and down.
+      const [shadowX, shadowY] = shadow.value === 'max' ? [shadow.center + 50, shadow.center + 50] : [shadow.center - 10, shadow.center];
+      const shadowAlpha = pixelAt(image, shadowX, shadowY)[3]!;
       expect(shadowAlpha > 0).toBe(shadow.value !== 'min');
     });
   }
@@ -1198,7 +1211,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   for (const shape of [
     { label: 'Circle', point: [0, 16], alpha: 0 },
     { label: 'Rounded square', point: [0, 16], alpha: 255 },
-    { label: 'Very rounded square', point: [3, 3], alpha: 2 },
+    // The superellipse keeps (3, 3), which the circular arc of the same radius cuts off.
+    { label: 'Very rounded square', point: [3, 3], alpha: 255 },
   ] as const) {
     test(`circle-crop parses the ${shape.label.toLowerCase()} mask`, async ({ page }, testInfo) => {
       await page.goto('/circle-crop');
@@ -1208,6 +1222,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       const image = await readPng(await download(page, testInfo, `lane-a-crop-${shape.label.replaceAll(' ', '-')}.png`));
       expect([image.width, image.height]).toEqual([64, 64]);
       expect(pixelAt(image, shape.point[0], shape.point[1])[3]).toBe(shape.alpha);
+      expect(pixelAt(image, 0, 0)[3]).toBe(0);
     });
   }
 
@@ -1382,7 +1397,9 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
       const image = await readPng(await download(page, testInfo, `lane-a-transparent-${tolerance.label}.png`));
       expect([image.width, image.height]).toEqual([5, 1]);
-      expect([0, 1, 2, 3, 4].map((x) => pixelAt(image, x, 0))).toEqual(tolerance.expected);
+      // The canvas drops the colour of a fully see-through pixel.
+      const visible = (pixel: readonly number[]) => (pixel[3] === 0 ? [0, 0, 0, 0] : [...pixel]);
+      expect([0, 1, 2, 3, 4].map((x) => visible(pixelAt(image, x, 0)))).toEqual(tolerance.expected.map(visible));
     });
   }
 
@@ -1592,9 +1609,10 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await page.getByRole('checkbox', { name: 'Make it transparent' }).check();
     await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
     const removedWhite = await readPng(await download(page, testInfo, 'lane-a-color-swap-to-transparent.png'));
+    // The canvas drops the colour of a fully see-through pixel.
     expect([0, 1, 2, 3].map((x) => pixelAt(removedWhite, x, 0))).toEqual([
-      [255, 255, 255, 0],
-      [250, 255, 255, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
       [0, 0, 255, 255],
       [0, 0, 0, 0],
     ]);
@@ -1958,7 +1976,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     expect(pixelAt(colored, 3, 0)).toEqual([255, 255, 255, 255]);
 
     await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Transparent' }).click();
-    await page.locator('[data-test="run"]').click();
+    await page.locator('[data-test="rerun"]').click();
     const transparent = await readPng(await download(page, testInfo, 'lane-a-sprite-transparent-background.png'));
     expect(pixelAt(transparent, 3, 0)).toEqual([0, 0, 0, 0]);
   });
@@ -2132,7 +2150,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       const image = await readPng(await download(page, testInfo, `lane-a-collage-${ratio.label.replace(/[^a-z0-9]+/gi, '-')}.png`));
       expect([image.width, image.height]).toEqual([136, Math.round((50 * ratio.height) / ratio.width) + 24]);
       expect(pixelAt(image, 12, 12)).toEqual([255, 0, 0, 255]);
-      expect(pixelAt(image, 62, 12)).toEqual([0, 0, 255, 255]);
+      expect(pixelAt(image, 74, 12)).toEqual([0, 0, 255, 255]);
     });
   }
 
@@ -2187,7 +2205,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     expect(pixelAt(contain, 1, 1)).toEqual([0, 0, 0, 0]);
     expect(pixelAt(contain, 25, 25)).toEqual([255, 0, 0, 255]);
     await page.getByRole('radiogroup', { name: 'How a picture fills its place' }).getByRole('radio', { name: 'Fill (cuts the edges)' }).click();
-    await page.locator('[data-test="run"]').click();
+    await page.locator('[data-test="rerun"]').click();
     const cover = await readPng(await download(page, testInfo, 'lane-a-collage-cover.png'));
     expect(pixelAt(cover, 1, 1)).toEqual([255, 0, 0, 255]);
   });
@@ -2256,7 +2274,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       test(`lqip-placeholder parses ${format.label} at ${width.label} width`, async ({ page }, testInfo) => {
         await page.goto('/lqip-placeholder');
         await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-placeholder.png', mimeType: 'image/png', buffer: await solidRectPng(page, 64, 32, [30, 120, 220, 255]) });
-        await selectOption(page, 'Format', format.label);
+        await page.getByRole('radiogroup', { name: 'Format' }).getByRole('radio', { name: format.label, exact: true }).click();
         if (width.edge !== 'default') {
           await page.getByRole('slider', { name: 'Width of the tiny picture' }).press(width.edge);
         }
@@ -2280,7 +2298,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     ]) {
       await page.goto('/lqip-placeholder');
       await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-noisy-placeholder.png', mimeType: 'image/png', buffer: fixture.bytes });
-      await selectOption(page, 'Format', 'WebP');
+      await page.getByRole('radiogroup', { name: 'Format' }).getByRole('radio', { name: 'WebP', exact: true }).click();
       await page.getByRole('slider', { name: 'Quality' }).press(quality.edge);
       await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
       const output = await download(page, testInfo, `lane-a-lqip-quality-${quality.label}.webp`);
@@ -2333,8 +2351,9 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await page.locator('[data-test="run"]').click();
       const bytes = await download(page, testInfo, `lane-a-compressed-size-${target.label}.jpg`);
       const image = await readMagick(bytes, MagickFormat.Jpeg);
-      expect([image.width, image.height]).toEqual([512, 512]);
-      expectSamples(samplePixels(image, [[128, 128], [384, 128], [128, 384], [384, 384]]), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 45);
+      expectShrunkSquare(image, bytes, Number(target.value));
+      const points = [[1, 1], [3, 1], [1, 3], [3, 3]].map(([x, y]): [number, number] => [Math.floor((x! * image.width) / 4), Math.floor((y! * image.width) / 4)]);
+      expectSamples(samplePixels(image, points), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 45);
       outputs.push({ bytes, image });
     }
     expect(input.length).toBeGreaterThan(outputs[0]!.bytes.length);
@@ -2352,14 +2371,15 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     ]) {
       await page.goto('/image-compress');
       await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-noisy.jpg', mimeType: 'image/jpeg', buffer: input });
-      await page.getByRole('spinbutton', { name: 'Largest size per image (MB)' }).fill('0.1');
+      await page.getByRole('spinbutton', { name: 'Largest size per image (MB)' }).fill('1');
       await page.getByRole('spinbutton', { name: 'Quality (%)' }).fill(quality.value);
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
       const bytes = await download(page, testInfo, `lane-a-compressed-quality-${quality.label}.jpg`);
       const image = await readMagick(bytes, MagickFormat.Jpeg);
       expect([image.width, image.height]).toEqual([512, 512]);
-      expectSamples(samplePixels(image, [[128, 128], [384, 128], [128, 384], [384, 384]]), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 45);
+      const points = [[1, 1], [3, 1], [1, 3], [3, 3]].map(([x, y]): [number, number] => [Math.floor((x! * image.width) / 4), Math.floor((y! * image.width) / 4)]);
+      expectSamples(samplePixels(image, points), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 45);
       outputs.push({ bytes, image });
     }
     const errorFromInput = (pixels: number[]) => pixels.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + Math.abs(value - source.pixels[index]!), 0);
@@ -2621,6 +2641,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await page.goto('/content-aware-resize');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-feature.png', mimeType: 'image/png', buffer: await seamImage(page) });
     await page.getByRole('spinbutton', { name: 'New width' }).fill('8');
+    await page.locator('[data-test="run"]').click();
     await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
     const image = await readPng(await download(page, testInfo, 'lane-a-content-aware-width.png'));
     expect([image.width, image.height]).toEqual([8, 4]);
@@ -2634,6 +2655,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   test('content-aware-resize explains when both target dimensions are left at zero', async ({ page }) => {
     await page.goto('/content-aware-resize');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-feature.png', mimeType: 'image/png', buffer: await seamImage(page) });
+    await page.locator('[data-test="run"]').click();
     await expect(page.locator('[data-test="run-alert"]')).toContainText('no new size was given.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });

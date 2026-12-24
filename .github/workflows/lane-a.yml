@@ -48,6 +48,17 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The Docker image adds pandoc.wasm to the build; the browser test needs the same file at the same path.
+      - if: matrix.suite == 'file'
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^ARG PANDOC_VERSION=//p' Dockerfile)
+          sha=$(sed -n 's/^ARG PANDOC_WASM_ZIP_SHA256=//p' Dockerfile)
+          curl -fsSL -o "$RUNNER_TEMP/pandoc.zip" "https://github.com/jgm/pandoc/releases/download/$version/pandoc-$version-wasm.zip"
+          echo "$sha  $RUNNER_TEMP/pandoc.zip" | sha256sum -c -
+          mkdir -p public/wasm/pandoc
+          unzip -j "$RUNNER_TEMP/pandoc.zip" '*/pandoc.wasm' -d public/wasm/pandoc
+
       - run: pnpm build
 
       - run: pnpm exec playwright install --with-deps chromium
