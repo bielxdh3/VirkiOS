@@ -851,3 +851,225 @@ test('BentoPDF Remove Restrictions decrypts a restricted file created through th
     await assertPageMarkers(unlocked, ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
   });
 });
+
+test('BentoPDF Add Watermark applies every text-position preset to a known PDF page', { timeout: 600_000 }, async () => {
+  const positions = [
+    ['Top Left', 'top left'],
+    ['Top', 'top'],
+    ['Top Right', 'top right'],
+    ['Left', 'left'],
+    ['Center', 'center'],
+    ['Right', 'right'],
+    ['Bottom Left', 'bottom left'],
+    ['Bottom', 'bottom'],
+    ['Bottom Right', 'bottom right'],
+  ];
+  const fixture = await createPdf({ markers: ['WATERMARK SOURCE PAGE'] });
+
+  for (const [index, [label, position]] of positions.entries()) {
+    await withPage('/pdf/add-watermark', async (page) => {
+      await upload(page, 'watermark-position.pdf', fixture);
+      await waitForProcess(page);
+      const watermark = 'LANE B WATERMARK ' + label.toUpperCase().replaceAll(' ', '_');
+      await page.locator('#watermark-text').fill(watermark);
+      await page.locator('#font-size').fill('24');
+      await page.locator('#text-color').evaluate((input) => {
+        input.value = '#e42615';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      for (const [selector, value] of [['#opacity-text', '0.75'], ['#angle-text', '0']]) {
+        await page.locator(selector).evaluate((input, nextValue) => {
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          setter?.call(input, nextValue);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }, value);
+      }
+      await page.locator('.pos-preset-btn').nth(index).click();
+
+      const output = await clickAndReadDownload(page);
+      const pages = await pdfTextItems(output);
+      assert.equal(pages.length, 1, 'watermark output should preserve the source page count');
+      assert.ok(pages[0].some((item) => item.text === 'WATERMARK SOURCE PAGE'));
+      assertPosition(pages[0].find((item) => item.text === watermark), position, 300, 400);
+    });
+  }
+});
+
+test('BentoPDF Add Watermark tiles exact text on only the selected page', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK RANGE PAGE ONE', 'WATERMARK RANGE PAGE TWO'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-range.pdf', fixture);
+    await waitForProcess(page);
+    assert.equal(await page.locator('#apply-all-pages').isChecked(), true, 'apply-to-all should start enabled');
+    await page.locator('#watermark-text').fill('LANE B TILED WATERMARK');
+    await page.locator('#layout-tile-btn').click();
+    for (const [selector, value] of [
+      ['#tile-gap-x', '100'],
+      ['#tile-gap-y', '50'],
+      ['#opacity-text', '0.6'],
+      ['#angle-text', '15'],
+    ]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+    await page.locator('#page-range-input').fill('2');
+
+    const output = await clickAndReadDownload(page);
+    const pages = await pdfTextItems(output);
+    assert.equal(pages.length, 2, 'page-range watermark output should preserve both source pages');
+    assert.ok(pages[0].some((item) => item.text === 'WATERMARK RANGE PAGE ONE'));
+    assert.ok(pages[1].some((item) => item.text === 'WATERMARK RANGE PAGE TWO'));
+    assert.equal(pages[0].some((item) => item.text === 'LANE B TILED WATERMARK'), false, 'page one is outside the selected range');
+    assert.ok(
+      pages[1].filter((item) => item.text === 'LANE B TILED WATERMARK').length > 1,
+      'tiled layout should draw the exact text multiple times on page two',
+    );
+  });
+});
+
+test('BentoPDF Add Watermark explains empty text input before downloading', { timeout: 120_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK EMPTY INPUT SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-empty-text.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#watermark-text').fill('   ');
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /Please enter text for the watermark/i);
+  });
+});
+
+test('BentoPDF Add Watermark applies per-page settings only to pages with watermark content', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['PER PAGE SOURCE ONE', 'PER PAGE SOURCE TWO'] });
+  const initialWatermark = 'LANE B WATERMARK BASE';
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-per-page.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#watermark-text').fill(initialWatermark);
+    await page.locator('#apply-all-pages').uncheck();
+    await page.locator('#watermark-text').fill('LANE B PAGE ONE WATERMARK');
+
+    await page.locator('#next-page-btn').click();
+    await page.waitForFunction((value) => {
+      return document.querySelector('#watermark-text')?.value === value;
+    }, initialWatermark);
+    await page.locator('#watermark-text').fill('');
+
+    const output = await clickAndReadDownload(page);
+    const pages = await pdfTextItems(output);
+    assert.equal(pages.length, 2, 'per-page watermark output should preserve both source pages');
+    assert.ok(pages[0].some((item) => item.text === 'PER PAGE SOURCE ONE'));
+    assert.ok(pages[0].some((item) => item.text === 'LANE B PAGE ONE WATERMARK'));
+    assert.ok(pages[1].some((item) => item.text === 'PER PAGE SOURCE TWO'));
+    assert.equal(pages[1].some((item) => item.text === 'LANE B PAGE ONE WATERMARK'), false, 'page two should not inherit page one edits');
+  });
+});
+
+test('BentoPDF Add Watermark explains a missing image watermark file', { timeout: 120_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK IMAGE ERROR SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-image-error.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#type-image-btn').click();
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /Please select an image file for the watermark/i);
+  });
+});
+
+test('BentoPDF Add Watermark embeds PNG watermarks in single, tiled, and flattened output', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK IMAGE SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-image.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#type-image-btn').click();
+
+    const imageBase64 = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 8;
+      canvas.height = 8;
+      const drawing = canvas.getContext('2d');
+      if (!drawing) throw new Error('Canvas 2D is unavailable');
+      drawing.fillStyle = '#e42615';
+      drawing.fillRect(0, 0, 4, 4);
+      drawing.fillStyle = '#1584e4';
+      drawing.fillRect(4, 0, 4, 4);
+      drawing.fillStyle = '#2ba04a';
+      drawing.fillRect(0, 4, 4, 4);
+      drawing.fillStyle = '#f0c820';
+      drawing.fillRect(4, 4, 4, 4);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.locator('#image-watermark-input').setInputFiles({
+      name: 'lane-b-watermark.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(imageBase64, 'base64'),
+    });
+    for (const [selector, value] of [
+      ['#image-scale', '125'],
+      ['#opacity-image', '0.65'],
+      ['#angle-image', '30'],
+    ]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+
+    const hasImage = async (bytes, expectedCount) => {
+      const document = await readPdfJs(bytes);
+      try {
+        const page = await document.getPage(1);
+        const operators = await page.getOperatorList();
+        const count = operators.fnArray.filter((operator) => (
+          operator === pdfjs.OPS.paintImageXObject ||
+          operator === pdfjs.OPS.paintInlineImageXObject
+        )).length;
+        assert.ok(count >= expectedCount, 'downloaded PDF should contain the expected number of parsed image draws');
+      } finally {
+        await document.destroy();
+      }
+    };
+
+    const single = await clickAndReadDownload(page);
+    assert.match((await pdfPageTexts(single)).join(' '), /WATERMARK IMAGE SOURCE/);
+    await hasImage(single, 1);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#alert-ok').click();
+
+    await page.locator('#layout-tile-btn').click();
+    for (const [selector, value] of [['#tile-gap-x', '100'], ['#tile-gap-y', '50']]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+    const tiled = await clickAndReadDownload(page);
+    assert.match((await pdfPageTexts(tiled)).join(' '), /WATERMARK IMAGE SOURCE/);
+    await hasImage(tiled, 2);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#alert-ok').click();
+
+    await page.locator('#flatten-watermark').check();
+    const flattened = await clickAndReadDownload(page);
+    assert.doesNotMatch((await pdfPageTexts(flattened)).join(' '), /WATERMARK IMAGE SOURCE/);
+    await hasImage(flattened, 1);
+  });
+});
