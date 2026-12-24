@@ -80,8 +80,9 @@ async function parsedModel(bytes: Buffer, format: 'obj' | 'stl' | 'gltf' | 'glb'
     return { vertices: geometry.getAttribute('position').count, triangles: (geometry.index?.count ?? geometry.getAttribute('position').count) / 3, size: [size.x, size.y, size.z] };
   }
   let json: { meshes?: { primitives?: { attributes?: { POSITION?: number }; indices?: number }[] }[]; accessors?: { count: number; min?: number[]; max?: number[] }[] };
+  let magic: string | undefined;
   if (format === 'glb') {
-    expect(bytes.toString('ascii', 0, 4)).toBe('glTF');
+    magic = bytes.toString('ascii', 0, 4);
     const jsonLength = bytes.readUInt32LE(12);
     json = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
   }
@@ -93,7 +94,7 @@ async function parsedModel(bytes: Buffer, format: 'obj' | 'stl' | 'gltf' | 'glb'
   const accessor = position === undefined ? undefined : json.accessors?.[position];
   const indices = primitive?.indices;
   const indexCount = indices === undefined ? accessor?.count : json.accessors?.[indices]?.count;
-  return { vertices: accessor?.count, triangles: indexCount === undefined ? undefined : indexCount / 3, min: accessor?.min, max: accessor?.max };
+  return { vertices: accessor?.count, triangles: indexCount === undefined ? undefined : indexCount / 3, min: accessor?.min, max: accessor?.max, magic };
 }
 
 async function fontShape(bytes: Buffer, format: 'ttf' | 'woff' | 'woff2') {
@@ -113,23 +114,25 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
       test(`csv-split parses every ZIP part with rows=${rows} and header=${header}`, async ({ page }, testInfo) => {
         const files = await csvSplit(page, testInfo, rows, header);
         const records = Object.values(files).map((text) => text.replace(/\r\n/g, '\n'));
+        let expected: string[];
         if (header && rows === 1) {
-          expect(records).toEqual([
+          expected = [
             'id,name\n1,alpha\n',
             'id,name\n2,beta\n',
             'id,name\n3,gamma\n',
             'id,name\n4,delta\n',
-          ]);
+          ];
         }
         else if (header) {
-          expect(records).toEqual(['id,name\n1,alpha\n2,beta\n', 'id,name\n3,gamma\n4,delta\n']);
+          expected = ['id,name\n1,alpha\n2,beta\n', 'id,name\n3,gamma\n4,delta\n'];
         }
         else if (rows === 1) {
-          expect(records).toEqual(['id,name\n', '1,alpha\n', '2,beta\n', '3,gamma\n', '4,delta\n']);
+          expected = ['id,name\n', '1,alpha\n', '2,beta\n', '3,gamma\n', '4,delta\n'];
         }
         else {
-          expect(records).toEqual(['id,name\n1,alpha\n', '2,beta\n3,gamma\n', '4,delta\n']);
+          expected = ['id,name\n1,alpha\n', '2,beta\n3,gamma\n', '4,delta\n'];
         }
+        expect(records).toEqual(expected);
       });
     }
   }
@@ -150,6 +153,7 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('this file has no rows.')).toBeVisible();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file has no rows.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -185,6 +189,7 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('all these files are empty.')).toBeVisible();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('all these files are empty.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -222,6 +227,7 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('this PDF has no text to convert.')).toBeVisible();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this PDF has no text to convert.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -241,15 +247,12 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
       await page.locator('[data-test="run"]').click();
       const bytes = await download(page, testInfo, `lane-a-triangle.${format}`);
       const parsed = await parsedModel(bytes, format);
-      if (format === 'obj') {
-        expect(parsed).toEqual({ vertices: 3, faces: 1 });
-      }
-      else if (format === 'stl' || format === 'ply') {
-        expect(parsed).toMatchObject({ vertices: 3, triangles: 1, size: [1, 1, 0] });
-      }
-      else {
-        expect(parsed).toMatchObject({ vertices: 3, triangles: 1, min: [0, 0, 0], max: [1, 1, 0] });
-      }
+      const expected = format === 'obj'
+        ? { vertices: 3, faces: 1 }
+        : format === 'stl' || format === 'ply'
+          ? { vertices: 3, triangles: 1, size: [1, 1, 0] }
+          : { vertices: 3, triangles: 1, min: [0, 0, 0], max: [1, 1, 0], magic: format === 'glb' ? 'glTF' : undefined };
+      expect(parsed).toMatchObject(expected);
     });
   }
 
@@ -259,6 +262,7 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('this 3D file has no shapes to convert.')).toBeVisible();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this 3D file has no shapes to convert.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -282,6 +286,7 @@ test.describe('Lane A native file tools: additional parsed output contracts', ()
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('Virki could not read this font.')).toBeVisible();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('Virki could not read this font.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });

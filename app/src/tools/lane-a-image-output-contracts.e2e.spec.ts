@@ -259,6 +259,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       buffer: Buffer.from('not a PNG'),
     });
     await expect(page.getByText('this file did not open as an image.')).toBeVisible();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -285,13 +286,11 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await expect(text).toHaveValue(expected);
       const image = await readPng(await download(page, testInfo, `lane-a-histogram-${mode.value}.png`));
       expect([image.width, image.height]).toEqual([512, 256]);
-      if (mode.value === 'rgb') {
-        expect(pixelAt(image, 510, 255)).toEqual([177, 66, 70, 255]);
-        expect(pixelAt(image, 0, 255)).toEqual([66, 90, 181, 255]);
-      }
-      else {
-        expect(pixelAt(image, 108, 255)).toEqual([162, 162, 166, 255]);
-        expect(pixelAt(image, 36, 255)).toEqual([162, 162, 166, 255]);
+      const expectedBars: [number, number, number[]][] = mode.value === 'rgb'
+        ? [[510, 255, [177, 66, 70, 255]], [0, 255, [66, 90, 181, 255]]]
+        : [[108, 255, [162, 162, 166, 255]], [36, 255, [162, 162, 166, 255]]];
+      for (const [x, y, color] of expectedBars) {
+        expect(pixelAt(image, x, y)).toEqual(color);
       }
       expect(pixelAt(image, 200, 255)).toEqual([24, 24, 28, 255]);
     });
@@ -305,6 +304,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       buffer: Buffer.from('not a PNG'),
     });
     await expect(page.getByText('this file did not open as an image.')).toBeVisible();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -323,6 +323,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
       await expect(page.getByText(message)).toBeVisible();
+      await expect(page.locator('[data-test="run-alert"]')).toContainText(message);
       await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
     });
   }

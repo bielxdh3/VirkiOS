@@ -54,9 +54,8 @@ describe('convertWithVips', () => {
       const bands = image.pixels.length / (image.width * image.height);
       expect([3, 4]).toContain(bands);
       const meanError = PIXELS.reduce((sum, value, i) => sum + Math.abs(image.pixels[Math.floor(i / 3) * bands + i % 3]! - value), 0) / PIXELS.length;
-      if (bands === 4) {
-        expect([0, 1, 2, 3].map((pixel) => image.pixels[pixel * bands + 3])).toEqual([255, 255, 255, 255]);
-      }
+      const alpha = bands === 4 ? [0, 1, 2, 3].map((pixel) => image.pixels[pixel * bands + 3]) : [];
+      expect(alpha).toEqual(bands === 4 ? [255, 255, 255, 255] : []);
       expect(meanError).toBeLessThan(90);
     }
   });

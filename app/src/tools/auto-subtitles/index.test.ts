@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { transcribe } from './whisper';
 
-const transcribeMock = vi.hoisted(() => vi.fn());
+const transcribeMock = vi.hoisted(() => vi.fn<typeof transcribe>());
 
 vi.mock('./whisper', () => ({
   ModelDownloadError: class ModelDownloadError extends Error {},
@@ -33,7 +34,7 @@ describe('auto-subtitles tool output', () => {
           const result = await tool.run(
             { id: 'lane-a', file },
             { model, language, format },
-            { signal: new AbortController().signal, progress: vi.fn() },
+            { signal: new AbortController().signal, progress: vi.fn<() => void>() },
           );
 
           expect(transcribeMock).toHaveBeenCalledWith(file, {

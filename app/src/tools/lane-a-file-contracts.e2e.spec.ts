@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import markdownDocx, { Packer } from 'markdown-docx';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { getDocument } from 'pdfjs-dist';
 
 const routeInput = (name: string, content: string, mimeType: string) => ({
   name,
@@ -44,6 +47,77 @@ async function mergeTextFiles(page: Page, separator: string, testInfo: TestInfo)
   await expect(page.locator('[data-test="run"]')).toBeEnabled();
   await page.locator('[data-test="run"]').click();
   return (await downloadResult(page, testInfo, `lane-a-merged-${separator}.txt`)).toString('utf8');
+}
+
+async function pdfFixture(pages: { title: string; body: string }[]): Promise<Buffer> {
+  const pdf = await PDFDocument.create();
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  for (const { title, body } of pages) {
+    const page = pdf.addPage([595, 842]);
+    page.drawText(title, { x: 50, y: 780, size: 28, font: bold });
+    page.drawText(body, { x: 50, y: 740, size: 12, font: regular });
+  }
+  return Buffer.from(await pdf.save());
+}
+
+function pptxFixture(): Buffer {
+  const ns = {
+    a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
+    p: 'http://schemas.openxmlformats.org/presentationml/2006/main',
+    r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  };
+  return Buffer.from(zipSync({
+    'ppt/presentation.xml': strToU8(`<p:presentation xmlns:p="${ns.p}" xmlns:r="${ns.r}"><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst></p:presentation>`),
+    'ppt/_rels/presentation.xml.rels': strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/></Relationships>'),
+    'ppt/slides/slide1.xml': strToU8(`<p:sld xmlns:a="${ns.a}" xmlns:p="${ns.p}"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Lane A slide title</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:nvSpPr><p:nvPr/></p:nvSpPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>Lane A slide body</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`),
+  }));
+}
+
+function epubFile(bytes: Buffer, path: string): string {
+  const file = unzipSync(new Uint8Array(bytes))[path];
+  return file ? strFromU8(file) : '';
+}
+
+async function pdfPages(bytes: Buffer): Promise<{ size: [number, number]; text: string }[]> {
+  const document = await getDocument({ data: new Uint8Array(bytes) }).promise;
+  try {
+    const pages: { size: [number, number]; text: string }[] = [];
+    for (let number = 1; number <= document.numPages; number += 1) {
+      const page = await document.getPage(number);
+      const text = await page.getTextContent();
+      pages.push({
+        size: [page.view[2]! - page.view[0]!, page.view[3]! - page.view[1]!],
+        text: text.items.map((item) => ('str' in item ? item.str : '')).join(' '),
+      });
+    }
+    return pages;
+  }
+  finally {
+    await document.destroy();
+  }
+}
+
+async function expectAnnouncedError(page: Page, message: string) {
+  await expect(page.locator('[data-test="run-alert"]')).toContainText(message);
+}
+
+async function pngSamples(page: Page, bytes: Buffer, points: [number, number][]): Promise<number[][]> {
+  return page.evaluate(async ({ dataUrl, samples }) => {
+    const image = new Image();
+    image.src = dataUrl;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    return samples.map(([x, y]) => {
+      const start = (y * canvas.width + x) * 4;
+      return Array.from(pixels.slice(start, start + 4));
+    });
+  }, { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, samples: points });
 }
 
 test.describe('Lane A native file tools: real browser content contracts', () => {
@@ -98,6 +172,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await openAndUpload(page, '/vcf-to-csv', routeInput('lane-a-empty.vcf', 'Lane A has no card', 'text/vcard'));
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('this file has no contact in vCard format.')).toBeVisible();
+    await expectAnnouncedError(page, 'this file has no contact in vCard format.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -138,6 +213,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     ));
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('Virki could not read this Word file.')).toBeVisible();
+    await expectAnnouncedError(page, 'Virki could not read this Word file. It may be damaged, protected with a password or an old .doc file.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
@@ -177,15 +253,12 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         await page.locator('[data-test="run"]').click();
 
         const output = (await downloadResult(page, testInfo, `lane-a-${encoding.value}.${format.extension}`)).toString('utf8');
-        if (format.value === 'srt') {
-          expect(output).toBe(`1\n00:00:01,000 --> 00:00:02,000\n${encoding.text}\n`);
-        }
-        else if (format.value === 'vtt') {
-          expect(output).toBe(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${encoding.text}\n`);
-        }
-        else {
-          expect(output).toContain(`Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,${encoding.text}`);
-        }
+        const expectedCue = format.value === 'srt'
+          ? `1\n00:00:01,000 --> 00:00:02,000\n${encoding.text}\n`
+          : format.value === 'vtt'
+            ? `WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${encoding.text}\n`
+            : `Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,${encoding.text}`;
+        expect(format.value === 'ass' ? output.includes(expectedCue) : output === expectedCue).toBe(true);
       });
     }
   }
@@ -194,6 +267,181 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await openAndUpload(page, '/convert-subtitles', routeInput('lane-a-broken.srt', 'Lane A has no cue timing', 'text/plain'));
     await page.locator('[data-test="run"]').click();
     await expect(page.getByText('Virki found no subtitle lines in this file.')).toBeVisible();
+    await expectAnnouncedError(page, 'Virki found no subtitle lines in this file.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const input of [
+    { name: 'lane-a-book.md', mimeType: 'text/markdown', content: '# Lane A Markdown title\n\nLane A Markdown body.', expected: 'Lane A Markdown body.' },
+    { name: 'lane-a-book.txt', mimeType: 'text/plain', content: 'Lane A plain-text body.', expected: 'Lane A plain-text body.' },
+    { name: 'lane-a-book.html', mimeType: 'text/html', content: '<!doctype html><html><body><h1>Lane A HTML title</h1><p>Lane A HTML body.</p></body></html>', expected: 'Lane A HTML body.' },
+  ]) {
+    test(`to-epub parses the known ${input.mimeType} document content`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/to-epub', routeInput(input.name, input.content, input.mimeType));
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `${input.name}.epub`);
+      expect(epubFile(bytes, 'mimetype')).toBe('application/epub+zip');
+      expect(epubFile(bytes, 'OEBPS/chapter1.xhtml')).toContain(input.expected);
+    });
+  }
+
+  test('to-epub converts a Word document and keeps its heading and paragraph', async ({ page }, testInfo) => {
+    const docx = await Packer.toBlob(await markdownDocx('# Lane A Word title\n\nLane A Word body.'));
+    await openAndUpload(page, '/to-epub', {
+      name: 'lane-a-word.docx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      buffer: Buffer.from(await docx.arrayBuffer()),
+    });
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-word.epub');
+    const chapter = epubFile(bytes, 'OEBPS/chapter1.xhtml');
+    expect(chapter).toContain('<h1>Lane A Word title</h1>');
+    expect(chapter).toContain('Lane A Word body.');
+  });
+
+  test('to-epub announces an empty document and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/to-epub', routeInput('lane-a-empty.md', '', 'text/markdown'));
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'this document has no text to put in the book.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('to-markdown parses the known PDF and PowerPoint slide content', async ({ page }, testInfo) => {
+    const pdf = await pdfFixture([{ title: 'Lane A PDF title', body: 'Lane A PDF body.' }]);
+    await openAndUpload(page, '/to-markdown', {
+      name: 'lane-a-document.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdf,
+    });
+    await page.locator('[data-test="run"]').click();
+    const markdown = (await downloadResult(page, testInfo, 'lane-a-pdf.md')).toString('utf8');
+    expect(markdown).toContain('# Lane A PDF title');
+    expect(markdown).toContain('Lane A PDF body.');
+
+    await openAndUpload(page, '/to-markdown', {
+      name: 'lane-a-slides.pptx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      buffer: pptxFixture(),
+    });
+    await page.locator('[data-test="run"]').click();
+    const slide = (await downloadResult(page, testInfo, 'lane-a-slides.md')).toString('utf8');
+    expect(slide).toContain('# Lane A slide title');
+    expect(slide).toContain('Lane A slide body');
+  });
+
+  test('to-markdown announces malformed PDFs and PowerPoint files', async ({ page }) => {
+    for (const input of [
+      {
+        file: routeInput('lane-a-broken.pdf', 'not a PDF', 'application/pdf'),
+        error: 'Virki could not read this PDF. It may be damaged or incomplete.',
+      },
+      {
+        file: routeInput('lane-a-broken.pptx', 'not a PowerPoint package', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'),
+        error: 'Virki could not read this file as a PowerPoint presentation.',
+      },
+    ]) {
+      await openAndUpload(page, '/to-markdown', input.file);
+      await page.locator('[data-test="run"]').click();
+      await expectAnnouncedError(page, input.error);
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    }
+  });
+
+  test('pdf-to-epub parses one ordered chapter for each known PDF page', async ({ page }, testInfo) => {
+    const pdf = await pdfFixture([
+      { title: 'Lane A first page', body: 'Lane A first body.' },
+      { title: 'Lane A second page', body: 'Lane A second body.' },
+    ]);
+    await openAndUpload(page, '/pdf-to-epub', { name: 'lane-a-pages.pdf', mimeType: 'application/pdf', buffer: pdf });
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-pages.epub');
+    const packageFile = epubFile(bytes, 'OEBPS/content.opf');
+    const first = epubFile(bytes, 'OEBPS/chapter1.xhtml');
+    const second = epubFile(bytes, 'OEBPS/chapter2.xhtml');
+    expect(packageFile).toContain('<itemref idref="chapter2"/>');
+    expect(first).toContain('Lane A first page');
+    expect(first).toContain('Lane A first body.');
+    expect(second).toContain('Lane A second page');
+    expect(second).toContain('Lane A second body.');
+  });
+
+  test('pdf-to-epub announces a PDF without selectable text and offers no output', async ({ page }) => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage([595, 842]);
+    await openAndUpload(page, '/pdf-to-epub', {
+      name: 'lane-a-no-text.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(await pdf.save()),
+    });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'this PDF has no text to put in the book.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  const postscriptDpis = [
+    { label: 'Small file', value: 100 },
+    { label: 'Normal', value: 150 },
+    { label: 'Sharp, big file', value: 300 },
+  ] as const;
+  const postscriptOutputs = [
+    { label: 'PDF', value: 'pdf' },
+    { label: 'PNG images', value: 'png' },
+  ] as const;
+  for (const output of postscriptOutputs) {
+    for (const dpi of postscriptDpis) {
+      test(`postscript-converter parses its ${output.value} output at ${dpi.value} DPI`, async ({ page }, testInfo) => {
+        const eps = '%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 72 36\n%%EndComments\n1 0 0 setrgbcolor 0 0 72 36 rectfill\n/Helvetica findfont 6 scalefont setfont\n2 15 moveto (Lane A PostScript marker) show\nshowpage\n';
+        await openAndUpload(page, '/postscript-converter', routeInput('lane-a-marker.eps', eps, 'application/eps'));
+        await selectRadio(page, 'Output', output.label);
+        await selectRadio(page, 'Quality of the images', dpi.label);
+        await page.locator('[data-test="run"]').click();
+        const bytes = await downloadResult(page, testInfo, `lane-a-postscript-${output.value}-${dpi.value}.${output.value}`);
+        let dimensions: number[];
+        let marker: boolean;
+        if (output.value === 'pdf') {
+          const parsed = await pdfPages(bytes);
+          dimensions = parsed[0]!.size;
+          marker = parsed[0]!.text.includes('Lane A PostScript marker');
+        }
+        else {
+          dimensions = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+          const samples = await pngSamples(page, bytes, [[0, 0], [Math.floor(dimensions[0]! / 2), Math.floor(dimensions[1]! / 2)]]);
+          marker = samples.every(([red, green, blue, alpha]) => red === 255 && green === 0 && blue === 0 && alpha === 255);
+        }
+        expect({ dimensions, marker }).toEqual({ dimensions: output.value === 'pdf' ? [72, 36] : [dpi.value, dpi.value / 2], marker: true });
+      });
+    }
+  }
+
+  test('postscript-converter announces a damaged PostScript file and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/postscript-converter', routeInput('lane-a-broken.ps', 'not PostScript', 'application/postscript'));
+    await selectRadio(page, 'Output', 'PDF');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'Virki could not read this PostScript file.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const pageSize of [
+    { value: 'fit', label: 'Same size as the drawing', size: [150, 75] },
+    { value: 'a4', label: 'A4 sheet', size: [595.28, 841.89] },
+  ] as const) {
+    test(`svg-to-pdf parses the marker and ${pageSize.value} page dimensions`, async ({ page }, testInfo) => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect x="10" y="10" width="80" height="40" fill="#ff0000"/><text x="15" y="70">Lane A SVG marker</text></svg>';
+      await openAndUpload(page, '/svg-to-pdf', routeInput('lane-a-drawing.svg', svg, 'image/svg+xml'));
+      await selectRadio(page, 'Page', pageSize.label);
+      await page.locator('[data-test="run"]').click();
+      const parsed = await pdfPages(await downloadResult(page, testInfo, `lane-a-svg-${pageSize.value}.pdf`));
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0]!.size[0]).toBeCloseTo(pageSize.size[0], 0);
+      expect(parsed[0]!.size[1]).toBeCloseTo(pageSize.size[1], 0);
+      expect(parsed[0]!.text).toContain('Lane A SVG marker');
+    });
+  }
+
+  test('svg-to-pdf announces a malformed SVG and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/svg-to-pdf', routeInput('lane-a-broken.svg', '<svg><', 'image/svg+xml'));
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'Virki could not read this SVG. It may be damaged, empty or have no size.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
