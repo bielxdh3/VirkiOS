@@ -69,6 +69,20 @@ async function solidPng(page: Page, color: [number, number, number, number]): Pr
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function transparencyPng(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const colors = [[255, 255, 255, 255], [250, 255, 255, 255], [0, 0, 0, 255], [255, 0, 0, 255], [0, 0, 255, 255]];
+    const canvas = document.createElement('canvas');
+    canvas.width = colors.length;
+    canvas.height = 1;
+    const pixels = new ImageData(colors.length, 1);
+    colors.forEach((color, index) => pixels.data.set(color, index * 4));
+    canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png');
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function palettePng(page: Page): Promise<Buffer> {
   const dataUrl = await page.evaluate(() => {
     const colors: [number, number][] = [
@@ -998,6 +1012,31 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await page.goto('/adjust-colors');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  for (const tolerance of [
+    { label: 'minimum', edge: 'Home', expected: [[255, 255, 255, 0], [250, 255, 255, 255], [0, 0, 0, 255], [255, 0, 0, 255], [0, 0, 255, 255]] },
+    { label: 'default', edge: 'default', expected: [[255, 255, 255, 0], [250, 255, 255, 0], [0, 0, 0, 255], [255, 0, 0, 255], [0, 0, 255, 255]] },
+    { label: 'maximum', edge: 'End', expected: [[255, 255, 255, 0], [250, 255, 255, 0], [0, 0, 0, 0], [255, 0, 0, 0], [0, 0, 255, 0]] },
+  ] as const) {
+    test(`image-transparent parses its ${tolerance.label} tolerance on known colors`, async ({ page }, testInfo) => {
+      await page.goto('/image-transparent');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-transparent.png', mimeType: 'image/png', buffer: await transparencyPng(page) });
+      if (tolerance.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Tolerance (%)' }).press(tolerance.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-transparent-${tolerance.label}.png`));
+      expect([image.width, image.height]).toEqual([5, 1]);
+      expect([0, 1, 2, 3, 4].map((x) => pixelAt(image, x, 0))).toEqual(tolerance.expected);
+    });
+  }
+
+  test('image-transparent explains an unreadable image', async ({ page }) => {
+    await page.goto('/image-transparent');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file looks damaged or incomplete');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
