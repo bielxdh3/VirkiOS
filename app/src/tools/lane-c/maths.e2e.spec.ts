@@ -2,9 +2,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function chooseOption(page: Page, select: Locator, optionName: string) {
   await select.click();
-  const option = page.locator('.n-select-menu:visible .n-base-select-option').filter({ hasText: optionName });
+  const menu = page.locator('.n-select-menu:visible').last();
+  const option = menu.getByText(optionName, { exact: true });
   await expect(option).toHaveCount(1);
   await option.click();
+  await expect(menu).toBeHidden();
+  await expect(select).toContainText(optionName);
 }
 
 async function chooseCustomOption(page: Page, selectIndex: number, optionName: string) {
