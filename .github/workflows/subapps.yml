@@ -10,6 +10,7 @@ on:
       - 'app/pnpm-lock.yaml'
       - 'app/scripts/capture-subapp-screenshots.mjs'
       - 'app/scripts/lane-b-subapp-routes.test.mjs'
+      - 'app/scripts/lane-b-cyberchef.test.mjs'
       - 'app/nginx.conf'
       - 'docker-compose.yml'
       - 'scripts/smoke-subapps.sh'
@@ -63,6 +64,10 @@ jobs:
 
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
+        working-directory: app
+
+      - name: Verify CyberChef output
+        run: node --test scripts/lane-b-cyberchef.test.mjs
         working-directory: app
 
       - name: Capture desktop and mobile screenshots

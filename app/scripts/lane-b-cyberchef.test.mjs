@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { chromium } from '@playwright/test';
+
+const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
+
+async function assertCyberChefOutput(operationName, input, expectedOutput) {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ locale: 'pt-BR', serviceWorkers: 'block' });
+  const pageErrors = [];
+  try {
+    await context.addInitScript(() => {
+      window.localStorage.setItem('locale', 'pt');
+    });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    const response = await page.goto(`${baseUrl}/cyberchef/`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 120_000,
+    });
+    assert.equal(response?.status(), 200, 'CyberChef should load successfully');
+
+    const operationSearch = page.locator('#search');
+    await operationSearch.fill(operationName);
+    await operationSearch.press('Enter');
+    const operation = page.locator(`#search-results li.operation[data-vk-operation="${operationName}"]`);
+    await operation.waitFor({ state: 'visible', timeout: 10_000 });
+    await operation.dblclick();
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('#rec-list .op-title')]
+        .some((item) => item.getAttribute('data-vk-operation') === operationName),
+    operationName, { timeout: 10_000 });
+
+    const inputEditor = page.locator('#input-text .cm-content');
+    await inputEditor.click();
+    await inputEditor.pressSequentially(input);
+    assert.equal((await inputEditor.innerText()).trim(), input);
+    await page.getByRole('button', { name: 'Processar receita', exact: true }).click();
+    await page.waitForFunction((expected) =>
+      document.querySelector('#output-text .cm-content')?.textContent.trim() === expected,
+    expectedOutput, { timeout: 10_000 });
+
+    assert.equal(await page.locator('#output-text .cm-content').innerText(), expectedOutput);
+    assert.deepEqual(pageErrors, [], 'CyberChef should process the fixture without uncaught JavaScript errors');
+  } finally {
+    try {
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  }
+}
+
+test('CyberChef To Base64 returns the exact encoding for a known string', { timeout: 120_000 }, async () => {
+  await assertCyberChefOutput('To Base64', 'Ola Virki', 'T2xhIFZpcmtp');
+});
+
+test('CyberChef From Base64 returns the exact original string', { timeout: 120_000 }, async () => {
+  await assertCyberChefOutput('From Base64', 'T2xhIFZpcmtp', 'Ola Virki');
+});
