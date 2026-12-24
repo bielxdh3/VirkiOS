@@ -139,3 +139,104 @@ test.describe('Tool - Number list generator', () => {
     await expect(page.getByRole('textbox', { name: 'Generated numbers', exact: true })).toHaveValue('');
   });
 });
+
+test.describe('Tool - Text to Unicode', () => {
+  test('checks all eight visible encodings with ASCII skipping enabled and disabled', async ({ page }) => {
+    await page.goto('/text-to-unicode');
+    const encodings = [
+      { name: 'HTML decimal', withAscii: 'A&#128512;', withoutAscii: '&#65;&#128512;' },
+      { name: 'HTML hexadecimal', withAscii: 'A&#x1f600;', withoutAscii: '&#x41;&#x1f600;' },
+      { name: 'U+ notation', withAscii: 'A U+1f600', withoutAscii: 'U+00041 U+1f600' },
+      { name: 'antiuni', withAscii: 'A\\u1f600', withoutAscii: '\\u41\\u1f600' },
+      { name: 'CSS', withAscii: 'A\\01f600', withoutAscii: '\\000041\\01f600' },
+      { name: 'Python', withAscii: 'A\\U0001f600', withoutAscii: '\\x41\\U0001f600' },
+      { name: 'JavaScript', withAscii: 'A\\u{1f600}', withoutAscii: '\\u0041\\u{1f600}' },
+      { name: 'UTF-16', withAscii: 'A\\ud83d\\ude00', withoutAscii: '\\u0041\\ud83d\\ude00' },
+    ] as const;
+    const encodingSelect = page.locator('.c-select-input').first();
+    const encodingOptions = page.locator('.c-select-dropdown-option');
+    await encodingSelect.click();
+    await expect(encodingOptions).toHaveCount(encodings.length);
+    await encodingOptions.first().click();
+
+    const skipAscii = page.getByRole('checkbox', { name: 'Skip Ascii characters', exact: true });
+    await expect(skipAscii).toBeChecked();
+    await page.getByTestId('text-to-unicode-input').fill('A😀');
+
+    for (const [index, encoding] of encodings.entries()) {
+      if (index > 0) {
+        await encodingSelect.click();
+        await encodingOptions.nth(index).click();
+      }
+
+      await expect(page.getByTestId('text-to-unicode-output'), `${encoding.name} with ASCII skipped`).toHaveValue(
+        encoding.withAscii,
+      );
+      await page.getByTestId('unicode-to-text-input').fill(encoding.withAscii);
+      await expect(page.getByTestId('unicode-to-text-output'), `${encoding.name} round-trip with ASCII skipped`).toHaveValue(
+        'A😀',
+      );
+    }
+
+    await skipAscii.click();
+    await expect(skipAscii).not.toBeChecked();
+
+    for (const [index, encoding] of encodings.entries()) {
+      await encodingSelect.click();
+      await encodingOptions.nth(index).click();
+
+      await expect(page.getByTestId('text-to-unicode-output'), `${encoding.name} with ASCII encoded`).toHaveValue(
+        encoding.withoutAscii,
+      );
+      await page.getByTestId('unicode-to-text-input').fill(encoding.withoutAscii);
+      await expect(page.getByTestId('unicode-to-text-output'), `${encoding.name} round-trip with ASCII encoded`).toHaveValue(
+        'A😀',
+      );
+    }
+  });
+});
+
+test.describe('Tool - Text to UTF-8 binary', () => {
+  test('converts text into exact UTF-8 binary groups', async ({ page }) => {
+    await page.goto('/text-to-binary');
+    await page.getByTestId('text-to-binary-input').fill('it-tools');
+
+    await expect(page.getByTestId('text-to-binary-output')).toHaveValue(
+      '01101001 01110100 00101101 01110100 01101111 01101111 01101100 01110011',
+    );
+  });
+
+  test('converts exact UTF-8 binary groups back into text', async ({ page }) => {
+    await page.goto('/text-to-binary');
+    await page
+      .getByTestId('binary-to-text-input')
+      .fill('01101001 01110100 00101101 01110100 01101111 01101111 01101100 01110011');
+
+    await expect(page.getByTestId('binary-to-text-output')).toHaveValue('it-tools');
+  });
+});
+
+test.describe('Tool - Numeronym generator', () => {
+  test('reduces a long word to its exact numeronym', async ({ page }) => {
+    await page.goto('/numeronym-generator');
+    await page.getByTestId('word-input').fill('internationalization');
+
+    await expect(page.getByTestId('numeronym')).toHaveValue('i18n');
+  });
+
+  test('leaves words of three characters unchanged', async ({ page }) => {
+    await page.goto('/numeronym-generator');
+    await page.getByTestId('word-input').fill('abc');
+
+    await expect(page.getByTestId('numeronym')).toHaveValue('abc');
+  });
+});
+
+test.describe('Tool - Extract text from HTML', () => {
+  test('shows the exact text extracted from the supplied HTML', async ({ page }) => {
+    await page.goto('/extract-text-from-html');
+    await page.getByTestId('input').fill('<p>Paste your HTML in the input form on the left</p>');
+
+    await expect(page.getByTestId('area-content')).toHaveText('Paste your HTML in the input form on the left');
+  });
+});
