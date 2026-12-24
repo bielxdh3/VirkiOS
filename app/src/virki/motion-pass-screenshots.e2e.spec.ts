@@ -128,12 +128,12 @@ for (const tool of tools) {
                 probe.remove();
                 return color;
               };
-              return { border: resolveColor('--vk-border'), brand: resolveColor('--vk-brand') };
+              return { controlBorder: resolveColor('--vk-control-border'), brand: resolveColor('--vk-brand') };
             });
             const restingRadio = page.locator('.tool-content .n-radio:not(.n-radio--checked)').first();
             await expect(restingRadio).toBeVisible();
             const restingShadow = await restingRadio.locator('.n-radio__dot').evaluate((element) => getComputedStyle(element).boxShadow);
-            expect(restingShadow).toContain(radioColors.border);
+            expect(restingShadow).toContain(radioColors.controlBorder);
 
             const selectedRadio = page.locator('.tool-content .n-radio.n-radio--checked').first();
             await expect(selectedRadio).toBeVisible();

@@ -175,17 +175,17 @@ html.vk-motion-desligadas *::after {
   color: var(--vk-text) !important;
 }
 
+.n-radio {
+  --n-box-shadow: inset 0 0 0 1px var(--vk-control-border) !important;
+  --n-box-shadow-active: inset 0 0 0 1px var(--vk-brand) !important;
+  --n-box-shadow-hover: inset 0 0 0 1px var(--vk-brand) !important;
+  --n-box-shadow-disabled: inset 0 0 0 1px var(--vk-control-border) !important;
+  --n-dot-color-active: var(--vk-brand) !important;
+  --n-dot-color-disabled: var(--vk-text-2) !important;
+}
+
 .n-radio .n-radio__dot {
-  border-color: var(--vk-border) !important;
-  transition: border-color var(--vk-motion-fast) var(--vk-motion-ease-out), box-shadow var(--vk-motion-fast) var(--vk-motion-ease-out);
-}
-
-.n-radio.n-radio--checked .n-radio__dot {
-  border-color: var(--vk-brand) !important;
-}
-
-.n-radio.n-radio--checked .n-radio__dot::after {
-  background-color: var(--vk-brand) !important;
+  transition: box-shadow var(--vk-motion-fast) var(--vk-motion-ease-out);
 }
 
 .n-radio:focus-within .n-radio__dot {

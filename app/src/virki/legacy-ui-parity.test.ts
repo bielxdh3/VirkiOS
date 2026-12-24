@@ -56,8 +56,12 @@ describe('shared legacy tool presentation', () => {
   it('styles Naive radios and color picker controls with the shared palette', () => {
     const tokens = source('src/virki/tokens.css');
 
-    expect(tokens).toContain('.n-radio__label');
-    expect(tokens).toContain('.n-radio--checked .n-radio__dot');
+    expect(tokens).toContain('--n-box-shadow: inset 0 0 0 1px var(--vk-control-border) !important;');
+    expect(tokens).toContain('--n-box-shadow-active: inset 0 0 0 1px var(--vk-brand) !important;');
+    expect(tokens).toContain('--n-box-shadow-hover: inset 0 0 0 1px var(--vk-brand) !important;');
+    expect(tokens).toContain('--n-box-shadow-disabled: inset 0 0 0 1px var(--vk-control-border) !important;');
+    expect(tokens).toContain('--n-dot-color-active: var(--vk-brand) !important;');
+    expect(tokens).toContain('--n-dot-color-disabled: var(--vk-text-2) !important;');
     expect(tokens).toContain('.n-color-picker');
     expect(tokens).toContain('.n-color-picker__fill');
     expect(tokens).toContain('font-family: var(--vk-font)');
