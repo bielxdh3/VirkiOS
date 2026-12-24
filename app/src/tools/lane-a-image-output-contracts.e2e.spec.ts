@@ -1682,4 +1682,104 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('there is no text to add.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const position of [
+    { label: 'Top', band: 'top' },
+    { label: 'Middle', band: 'middle' },
+    { label: 'Bottom', band: 'bottom' },
+    { label: 'Custom', band: 'middle' },
+  ] as const) {
+    test(`text-overlay places text at the ${position.label.toLowerCase()} position`, async ({ page }, testInfo) => {
+      await page.goto('/text-overlay');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-text.png', mimeType: 'image/png', buffer: await solidRectPng(page, 128, 128, [32, 32, 32, 255]) });
+      await page.getByRole('textbox', { name: 'Text' }).fill('Lane A');
+      await selectOption(page, 'Position', position.label);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-text-${position.label.toLowerCase()}.png`));
+      const countWhite = (top: number, bottom: number) => {
+        let count = 0;
+        for (let y = top; y < bottom; y += 1) {
+          for (let x = 0; x < image.width; x += 1) {
+            const pixel = pixelAt(image, x, y);
+            if (pixel[0]! > 230 && pixel[1]! > 230 && pixel[2]! > 230) {
+              count += 1;
+            }
+          }
+        }
+        return count;
+      };
+      expect([image.width, image.height]).toEqual([128, 128]);
+      expect(countWhite(position.band === 'top' ? 0 : position.band === 'middle' ? 40 : 96, position.band === 'top' ? 32 : position.band === 'middle' ? 88 : 128)).toBeGreaterThan(0);
+      if (position.band === 'top') {
+        expect(countWhite(40, 88)).toBe(0);
+        expect(countWhite(96, 128)).toBe(0);
+      }
+      else if (position.band === 'bottom') {
+        expect(countWhite(0, 32)).toBe(0);
+        expect(countWhite(40, 88)).toBe(0);
+      }
+      else {
+        expect(countWhite(0, 32)).toBe(0);
+        expect(countWhite(96, 128)).toBe(0);
+      }
+    });
+  }
+
+  for (const size of [
+    { label: 'minimum', edge: 'Home' as const },
+    { label: 'default', edge: 'default' as const },
+    { label: 'maximum', edge: 'End' as const },
+  ]) {
+    test(`text-overlay parses its ${size.label} font size`, async ({ page }, testInfo) => {
+      await page.goto('/text-overlay');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-text.png', mimeType: 'image/png', buffer: await solidRectPng(page, 128, 128, [32, 32, 32, 255]) });
+      await page.getByRole('textbox', { name: 'Text' }).fill('Lane A');
+      if (size.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Text size (% of the width)' }).press(size.edge);
+      }
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-text-size-${size.label}.png`));
+      const whitePixels = image.pixels.filter((value, index) => index % 4 === 0 && value > 230).length;
+      expect([image.width, image.height]).toEqual([128, 128]);
+      expect(whitePixels).toBeGreaterThan(0);
+      if (size.label === 'maximum') {
+        expect(whitePixels).toBeGreaterThan(20);
+      }
+    });
+  }
+
+  test('text-overlay paints the optional background box', async ({ page }, testInfo) => {
+    await page.goto('/text-overlay');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-text.png', mimeType: 'image/png', buffer: await solidRectPng(page, 128, 128, [200, 200, 200, 255]) });
+    await page.getByRole('textbox', { name: 'Text' }).fill('Lane A');
+    await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const plain = await readPng(await download(page, testInfo, 'lane-a-text-no-box.png'));
+
+    await page.locator('.vk-adv-head').click();
+    await page.getByRole('checkbox', { name: 'Box behind the text' }).check();
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const boxed = await readPng(await download(page, testInfo, 'lane-a-text-box.png'));
+    const countDark = (image: { width: number; pixels: number[] }) => {
+      let count = 0;
+      for (let y = 0; y < image.height; y += 1) {
+        for (let x = 0; x < image.width; x += 1) {
+          const pixel = pixelAt(image, x, y);
+          if (pixel[0]! < 120 && pixel[1]! < 120 && pixel[2]! < 120) {
+            count += 1;
+          }
+        }
+      }
+      return count;
+    };
+    expect(countDark(plain)).toBe(0);
+    expect(countDark(boxed)).toBeGreaterThan(0);
+  });
+
+  test('text-overlay explains when no text is entered', async ({ page }) => {
+    await page.goto('/text-overlay');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-text.png', mimeType: 'image/png', buffer: await solidPng(page, [32, 32, 32, 255]) });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('there is no text to add.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
