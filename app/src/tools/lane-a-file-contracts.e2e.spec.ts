@@ -772,4 +772,36 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expectAnnouncedError(page, 'could not read this file as video or audio');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const speed of [
+    { value: 0.1, label: 'minimum' },
+    { value: 2, label: 'default' },
+    { value: 4, label: 'changed' },
+  ]) {
+    for (const format of [
+      { label: 'MP3', extension: 'mp3' },
+      { label: 'AAC', extension: 'aac' },
+      { label: 'WAV', extension: 'wav' },
+    ] as const) {
+      test(`audio-speed parses its ${format.label} output at ${speed.label} speed`, async ({ page }, testInfo) => {
+        await openAndUpload(page, '/audio-speed', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+        await page.getByRole('spinbutton', { name: 'New speed' }).fill(String(speed.value));
+        await selectRadio(page, 'Output format', format.label);
+        await page.locator('[data-test="run"]').click();
+        const output = await downloadResult(page, testInfo, `lane-a-speed-${speed.value}.${format.extension}`);
+        const audio = await decodedAudio(page, output);
+        expect(Math.abs(audio.duration - 2 / speed.value)).toBeLessThan(0.16);
+        expect(audio.frequency).toBeGreaterThan(420);
+        expect(audio.frequency).toBeLessThan(460);
+        expect(audio.rms).toBeGreaterThan(0.15);
+      });
+    }
+  }
+
+  test('audio-speed explains unreadable audio content', async ({ page }) => {
+    await openAndUpload(page, '/audio-speed', { name: 'lane-a-damaged.wav', mimeType: 'audio/wav', buffer: Buffer.from('not an audio stream') });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
