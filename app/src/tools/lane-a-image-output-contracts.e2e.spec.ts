@@ -202,6 +202,53 @@ async function blockPng(page: Page): Promise<Buffer> {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function compressionFixture(page: Page, type: 'image/png' | 'image/jpeg' | 'image/webp'): Promise<Buffer> {
+  const dataUrl = await page.evaluate((mime) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#ff0000';
+    context.fillRect(0, 0, 32, 32);
+    context.fillStyle = '#00ff00';
+    context.fillRect(32, 0, 32, 32);
+    context.fillStyle = '#0000ff';
+    context.fillRect(0, 32, 32, 32);
+    context.fillStyle = '#ffffff';
+    context.fillRect(32, 32, 32, 32);
+    return canvas.toDataURL(mime, 0.98);
+  }, type);
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
+async function noisyJpeg(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const size = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const pixels = new ImageData(size, size);
+    let state = 0x73a89f21;
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      for (let channel = 0; channel < 3; channel += 1) {
+        state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+        pixels.data[i + channel] = state >>> 24;
+      }
+      pixels.data[i + 3] = 255;
+    }
+    const context = canvas.getContext('2d')!;
+    context.putImageData(pixels, 0, 0);
+    for (const [x, y, color] of [
+      [64, 64, '#ff0000'], [320, 64, '#00ff00'], [64, 320, '#0000ff'], [320, 320, '#ffffff'],
+    ] as const) {
+      context.fillStyle = color;
+      context.fillRect(x, y, 128, 128);
+    }
+    return canvas.toDataURL('image/jpeg', 1);
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function noisyPng(page: Page): Promise<{ bytes: Buffer; pixels: number[] }> {
   const pixels = new Uint8ClampedArray(64 * 64 * 4);
   let state = 0x12345678;
@@ -2007,6 +2054,89 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const format of [
+    { label: 'PNG', extension: 'png', type: 'image/png' as const, target: MagickFormat.Png, tolerance: 0 },
+    { label: 'JPG', extension: 'jpg', type: 'image/jpeg' as const, target: MagickFormat.Jpeg, tolerance: 35 },
+    { label: 'WebP', extension: 'webp', type: 'image/webp' as const, target: MagickFormat.WebP, tolerance: 35 },
+  ]) {
+    test(`image-compress keeps the parsed ${format.label} dimensions and marked pixels`, async ({ page }, testInfo) => {
+      await page.goto('/image-compress');
+      await page.locator('[data-test="file-input"]').setInputFiles({
+        name: `lane-a-compress.${format.extension}`,
+        mimeType: format.type,
+        buffer: await compressionFixture(page, format.type),
+      });
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const bytes = await download(page, testInfo, `lane-a-compress-output.${format.extension}`);
+      const parsed = format.target === MagickFormat.Png ? await readPng(bytes) : await readMagick(bytes, format.target);
+      expect([parsed.width, parsed.height]).toEqual([64, 64]);
+      expectSamples(samplePixels(parsed, quadrantPoints), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], format.tolerance);
+    });
+  }
+
+  test('image-compress parses the minimum and default file-size targets', async ({ page }, testInfo) => {
+    const input = await noisyJpeg(page);
+    const outputs: { bytes: Buffer; image: { width: number; height: number; pixels: number[] } }[] = [];
+    for (const target of [
+      { label: 'minimum', value: '0.1' },
+      { label: 'default', value: '1' },
+    ]) {
+      await page.goto('/image-compress');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-noisy.jpg', mimeType: 'image/jpeg', buffer: input });
+      await page.getByRole('spinbutton', { name: 'Largest size per image (MB)' }).fill(target.value);
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const bytes = await download(page, testInfo, `lane-a-compressed-size-${target.label}.jpg`);
+      const image = await readMagick(bytes, MagickFormat.Jpeg);
+      expect([image.width, image.height]).toEqual([512, 512]);
+      expectSamples(samplePixels(image, [[128, 128], [384, 128], [128, 384], [384, 384]]), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 45);
+      outputs.push({ bytes, image });
+    }
+    expect(input.length).toBeGreaterThan(outputs[0]!.bytes.length);
+    expect(outputs[1]!.bytes.length).toBeGreaterThan(outputs[0]!.bytes.length);
+  });
+
+  test('image-compress parses minimum, default and maximum quality without losing the markers', async ({ page }, testInfo) => {
+    const input = await noisyJpeg(page);
+    const source = await readMagick(input, MagickFormat.Jpeg);
+    const outputs: { bytes: Buffer; image: { width: number; height: number; pixels: number[] } }[] = [];
+    for (const quality of [
+      { label: 'minimum', value: '10' },
+      { label: 'default', value: '80' },
+      { label: 'maximum', value: '100' },
+    ]) {
+      await page.goto('/image-compress');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-noisy.jpg', mimeType: 'image/jpeg', buffer: input });
+      await page.getByRole('spinbutton', { name: 'Largest size per image (MB)' }).fill('0.1');
+      await page.getByRole('spinbutton', { name: 'Quality (%)' }).fill(quality.value);
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const bytes = await download(page, testInfo, `lane-a-compressed-quality-${quality.label}.jpg`);
+      const image = await readMagick(bytes, MagickFormat.Jpeg);
+      expect([image.width, image.height]).toEqual([512, 512]);
+      expectSamples(samplePixels(image, [[128, 128], [384, 128], [128, 384], [384, 384]]), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 45);
+      outputs.push({ bytes, image });
+    }
+    const errorFromInput = (pixels: number[]) => pixels.reduce((sum, value, index) => index % 4 === 3 ? sum : sum + Math.abs(value - source.pixels[index]!), 0);
+    expect(outputs[0]!.bytes.length).toBeLessThan(outputs[2]!.bytes.length);
+    expect(errorFromInput(outputs[0]!.image.pixels)).toBeGreaterThan(errorFromInput(outputs[2]!.image.pixels));
+  });
+
+  for (const invalid of [
+    { label: 'damaged PNG', name: 'lane-a-broken.png', type: 'image/png', bytes: Buffer.from('not a PNG'), message: 'Virki could not compress this image.' },
+    { label: 'GIF', name: 'lane-a-animation.gif', type: 'image/gif', bytes: Buffer.from('GIF89a'), message: 'Virki does not compress GIF or SVG' },
+    { label: 'SVG', name: 'lane-a-vector.svg', type: 'image/svg+xml', bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), message: 'Virki does not compress GIF or SVG' },
+  ]) {
+    test(`image-compress explains an invalid ${invalid.label}`, async ({ page }) => {
+      await page.goto('/image-compress');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: invalid.name, mimeType: invalid.type, buffer: invalid.bytes });
+      await page.locator('[data-test="run"]').click();
+      await expect(page.locator('[data-test="run-alert"]')).toContainText(invalid.message);
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    });
+  }
 
   test('content-aware-resize parses the smaller width and preserves the marked feature', async ({ page }, testInfo) => {
     await page.goto('/content-aware-resize');
