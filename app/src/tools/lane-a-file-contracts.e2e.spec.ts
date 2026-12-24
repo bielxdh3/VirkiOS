@@ -687,7 +687,8 @@ async function decodedVideoCornerFrames(page: Page, bytes: Buffer, seconds: numb
       const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
       video.currentTime = time;
       await seeked;
-      context.drawImage(video, 0, 0);
+      // Drawing the element right after `seeked` can paint nothing yet; a bitmap holds the decoded frame.
+      context.drawImage(await createImageBitmap(video), 0, 0);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       frames.push(points.map(([x, y]) => {
         const start = (y * canvas.width + x) * 4;
