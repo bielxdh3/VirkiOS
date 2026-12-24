@@ -8,7 +8,16 @@ vi.mock('@/virki/kit/ffmpeg', async (original) => ({
   runFFmpegTask: (await import('../_media-b/fake')).fakeRunFFmpegTask,
 }));
 
-beforeEach(() => fake.reset());
+// jsdom has no picture decoder: this one rejects empty files, as the browser rejects unreadable ones.
+beforeEach(() => {
+  fake.reset();
+  vi.stubGlobal('createImageBitmap', async (file: File) => {
+    if (!file.size) {
+      throw new Error('cannot decode');
+    }
+    return { close() {} };
+  });
+});
 
 import { slideshowGraph } from './service';
 
@@ -37,5 +46,11 @@ describe('images-to-video', () => {
     expect(args).toEqual(expect.arrayContaining(['-i', 't2.jpg', '-map', '[v]', '-r', '25', 'libx264']));
     expect(args[args.length - 1]).toBe('t3.mp4');
     expect(r).toMatchObject({ status: 'ok', name: 'slideshow.mp4' });
+  });
+
+  it('refuses a picture that cannot be decoded before running FFmpeg', async () => {
+    const r = await runTool('images-to-video', { files: [new File([], 'bad.png', { type: 'image/png' })] }, { secondsPerImage: 1, fps: 25 }).result;
+    expect(r).toMatchObject({ status: 'error' });
+    expect(fake.exec).toHaveLength(0);
   });
 });

@@ -16,20 +16,13 @@ export interface SlideshowOptions {
   fade: boolean;
 }
 
-function ensureReadableImage(file: File): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve();
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new MediaUnreadableError(`${file.name}: not a readable picture`));
-    };
-    image.src = url;
-  });
+async function ensureReadableImage(file: File): Promise<void> {
+  try {
+    (await createImageBitmap(file)).close();
+  }
+  catch {
+    throw new MediaUnreadableError(`${file.name}: not a readable picture`);
+  }
 }
 
 /** One filter chain per picture (fitted into the frame, with bars), joined by `concat`. */
