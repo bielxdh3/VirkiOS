@@ -97,6 +97,16 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       throw new Error(`OmniTools image editor did not render the uploaded red and blue image; canvases=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
     }
 
+    const resizeTab = page.locator('.FIE_tabs .FIE_tab').filter({ hasText: 'Resize' });
+    await resizeTab.click();
+    const resizeWidth = page.locator('.FIE_resize-width-option input');
+    const resizeHeight = page.locator('.FIE_resize-height-option input');
+    await resizeWidth.waitFor({ state: 'visible', timeout: 10_000 });
+    await resizeWidth.fill('40');
+    await resizeHeight.fill('20');
+    assert.deepEqual([await resizeWidth.inputValue(), await resizeHeight.inputValue()], ['40', '20']);
+    await page.locator('.FIE_tabs .FIE_tab').first().click();
+
     const rotateTool = page.locator('.FIE_rotate-tool-button');
     await rotateTool.waitFor({ state: 'visible', timeout: 30_000 });
     await rotateTool.click();

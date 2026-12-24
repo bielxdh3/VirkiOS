@@ -301,6 +301,19 @@ async function addPageGroupDictionaries(`,
 );
 write(pdfaFile, pdfaSource);
 
+const pdfToZipFile = 'src/js/logic/pdf-to-zip-page.ts';
+let pdfToZipSource = read(pdfToZipFile);
+pdfToZipSource = replaceExactlyOnce(
+  pdfToZipFile,
+  pdfToZipSource,
+  '    if (pdfFiles.length > 0) {',
+  `    if (pdfFiles.length !== files.length) {
+      showAlert('Invalid Files', 'Only PDF files can be added to the ZIP archive.');
+    }
+    if (pdfFiles.length > 0) {`,
+);
+write(pdfToZipFile, pdfToZipSource);
+
 const permissionsFile = 'src/js/logic/change-permissions-page.ts';
 const permissionsSource = read(permissionsFile);
 const restrictedPermissions = `      if (finalOwnerPassword) {

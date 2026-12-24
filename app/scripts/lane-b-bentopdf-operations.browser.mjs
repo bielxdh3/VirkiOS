@@ -83,6 +83,50 @@ async function createPdf({
   return Buffer.from(await document.save());
 }
 
+async function createImagePdf(pngBytes, jpegBytes) {
+  const document = await PDFDocument.create();
+  const page = document.addPage([300, 200]);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const png = await document.embedPng(pngBytes);
+  const jpeg = await document.embedJpg(jpegBytes);
+  page.drawText('EXTRACT IMAGE SOURCE', { x: 12, y: 170, size: 10, font });
+  page.drawImage(png, { x: 30, y: 40, width: 48, height: 48 });
+  page.drawImage(jpeg, { x: 120, y: 40, width: 48, height: 48 });
+  return Buffer.from(await document.save());
+}
+
+async function createPageLabeledPdf(markers, prefix) {
+  const bytes = await createPdf({ markers });
+  const document = await PDFDocument.load(bytes);
+  document.catalog.set(PDFName.of('PageLabels'), document.context.obj({
+    Nums: [0, { P: prefix, S: PDFName.of('D'), St: 1 }],
+  }));
+  return Buffer.from(await document.save());
+}
+
+async function createRasterImage(page, mimeType, colors) {
+  const dataUrl = await page.evaluate(({ mimeType, colors }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 8;
+    canvas.height = 8;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D is unavailable while creating the embedded image.');
+    const regions = [
+      [0, 0, 4, 4],
+      [4, 0, 4, 4],
+      [0, 4, 4, 4],
+      [4, 4, 4, 4],
+    ];
+    for (let index = 0; index < regions.length; index += 1) {
+      const [x, y, width, height] = regions[index];
+      context.fillStyle = colors[index];
+      context.fillRect(x, y, width, height);
+    }
+    return canvas.toDataURL(mimeType, 0.95);
+  }, { mimeType, colors });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function withPage(route, action) {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
@@ -235,6 +279,15 @@ async function pdfPageTexts(bytes, options = {}) {
   return pages.map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim());
 }
 
+async function pdfPageLabels(bytes) {
+  const document = await readPdfJs(bytes);
+  try {
+    return document.getPageLabels();
+  } finally {
+    await document.destroy();
+  }
+}
+
 async function pdfAttachments(bytes) {
   const document = await readPdfJs(bytes);
   try {
@@ -260,6 +313,22 @@ async function assertPageFillColor(bytes, expected) {
     };
     const matched = operatorList.argsArray.some(matchesColor);
     assert.ok(matched, `downloaded PDF should contain fill color ${expected.join(', ')}`);
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function assertPageStrokeColor(bytes, expected) {
+  const document = await readPdfJs(bytes);
+  try {
+    const page = await document.getPage(1);
+    const operators = await page.getOperatorList();
+    const index = operators.fnArray.indexOf(pdfjs.OPS.setStrokeRGBColor);
+    assert.notEqual(index, -1, 'downloaded PDF should contain the selected stroke color');
+    const actual = operators.argsArray[index].slice(0, 3).map((channel) => channel > 1 ? channel / 255 : channel);
+    expected.forEach((channel, channelIndex) => {
+      assert.ok(Math.abs(actual[channelIndex] - channel) < 0.02, `stroke color channel ${channelIndex} should match the selected color`);
+    });
   } finally {
     await document.destroy();
   }
@@ -1117,5 +1186,222 @@ test('BentoPDF Add Watermark embeds PNG watermarks in single, tiled, and flatten
     const flattened = await clickAndReadDownload(page);
     assert.doesNotMatch((await pdfPageTexts(flattened)).join(' '), /WATERMARK IMAGE SOURCE/);
     await hasImage(flattened, 1);
+  });
+});
+
+test('BentoPDF PDFs to ZIP preserves every uploaded PDF byte for byte and rejects unsupported input', { timeout: 300_000 }, async () => {
+  const first = await createPdf({ markers: ['ZIP FIRST PDF'] });
+  const second = await createPdf({ markers: ['ZIP SECOND PDF'] });
+
+  await withPage('/pdf/pdf-to-zip', async (page) => {
+    await uploadMany(page, [
+      { name: 'lane-b-first.pdf', bytes: first },
+      { name: 'lane-b-second.pdf', bytes: second },
+    ]);
+    await waitForProcess(page);
+    const archive = await clickAndReadDownload(page);
+    const entries = zipEntries(archive);
+    assert.deepEqual(Object.keys(entries).sort(), ['lane-b-first.pdf', 'lane-b-second.pdf']);
+    assert.equal(Buffer.compare(Buffer.from(entries['lane-b-first.pdf']), first), 0);
+    assert.equal(Buffer.compare(Buffer.from(entries['lane-b-second.pdf']), second), 0);
+  });
+
+  await withPage('/pdf/pdf-to-zip', async (page) => {
+    await page.locator('#file-input').setInputFiles({
+      name: 'lane-b-invalid.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('This is not a PDF.'),
+    });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Invalid Files');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Only PDF files can be added to the ZIP archive.');
+  });
+});
+
+test('BentoPDF Alternate Merge interleaves known pages and preserves labels only when selected', { timeout: 600_000 }, async () => {
+  const first = await createPageLabeledPdf(['ALPHA PAGE ONE', 'ALPHA PAGE TWO'], 'Alpha-');
+  const second = await createPageLabeledPdf(['BRAVO PAGE ONE', 'BRAVO PAGE TWO'], 'Bravo-');
+
+  await withPage('/pdf/alternate-merge', async (page) => {
+    const files = [
+      { name: 'lane-b-alpha.pdf', bytes: first },
+      { name: 'lane-b-bravo.pdf', bytes: second },
+    ];
+    await uploadMany(page, files);
+    await waitForProcess(page);
+    const naturalLabels = await clickAndReadDownload(page);
+    await assertPageMarkers(naturalLabels, ['ALPHA PAGE ONE', 'BRAVO PAGE ONE', 'ALPHA PAGE TWO', 'BRAVO PAGE TWO']);
+    const naturalPageLabels = await pdfPageLabels(naturalLabels);
+    assert.ok(!naturalPageLabels?.some((label) => /^(Alpha|Bravo)-/.test(label)), 'default output should use natural labels');
+
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#alert-ok').click();
+    await uploadMany(page, files);
+    await waitForProcess(page);
+    await page.locator('#retain-page-labels').check();
+    const retainedLabels = await clickAndReadDownload(page);
+    await assertPageMarkers(retainedLabels, ['ALPHA PAGE ONE', 'BRAVO PAGE ONE', 'ALPHA PAGE TWO', 'BRAVO PAGE TWO']);
+    assert.deepEqual(await pdfPageLabels(retainedLabels), ['Alpha-1', 'Bravo-1', 'Alpha-2', 'Bravo-2']);
+  });
+
+  await withPage('/pdf/alternate-merge', async (page) => {
+    await page.locator('#file-input').setInputFiles([
+      { name: 'lane-b-invalid-one.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') },
+      { name: 'lane-b-invalid-two.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') },
+    ]);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load one or more PDF files.');
+  });
+});
+
+test('BentoPDF Extract Images returns each embedded image individually and in the exact bulk ZIP', { timeout: 600_000 }, async () => {
+  await withPage('/pdf/extract-images', async (page) => {
+    const png = await createRasterImage(page, 'image/png', ['#ff0000', '#00ff00', '#0000ff', '#ffffff']);
+    const jpeg = await createRasterImage(page, 'image/jpeg', ['#ffff00', '#00ffff', '#ff00ff', '#111111']);
+    const fixture = await createImagePdf(png, jpeg);
+    await upload(page, 'lane-b-image-source.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#process-btn').click();
+    await page.locator('#images-container:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Extraction Complete');
+    assert.equal(await page.locator('#images-grid img').count(), 2, 'both embedded images should appear in the preview grid');
+    await page.locator('#alert-ok').click();
+
+    const [individualDownload] = await Promise.all([
+      page.waitForEvent('download', { timeout }),
+      page.locator('#images-grid button').first().click(),
+    ]);
+    const individualPath = await individualDownload.path();
+    assert.ok(individualPath, 'individual image download should produce bytes');
+    const individualBytes = new Uint8Array(await readFile(individualPath));
+
+    const archive = await clickAndReadDownload(page, '#download-all-btn');
+    const images = Object.entries(zipEntries(archive));
+    assert.equal(images.length, 2, 'bulk ZIP should contain both embedded images');
+    assert.ok(images.some(([name]) => /\.png$/i.test(name)), 'bulk ZIP should retain the embedded PNG format');
+    assert.ok(images.some(([name]) => /\.jpe?g$/i.test(name)), 'bulk ZIP should retain the embedded JPEG format');
+    assert.ok(images.some(([, bytes]) => Buffer.compare(Buffer.from(bytes), Buffer.from(individualBytes)) === 0), 'individual and bulk image outputs should match byte for byte');
+
+    const inspectImage = async (bytes, mimeType) => page.evaluate(async ({ base64, mimeType }) => {
+      const image = new Image();
+      image.src = `data:${mimeType};base64,${base64}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas 2D is unavailable while checking extracted images.');
+      context.drawImage(image, 0, 0);
+      const sample = (x, y) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
+      return { width: canvas.width, height: canvas.height, samples: [sample(1, 1), sample(6, 1), sample(1, 6), sample(6, 6)] };
+    }, { base64: Buffer.from(bytes).toString('base64'), mimeType });
+
+    for (const [, bytes] of images) {
+      const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
+      const image = await inspectImage(bytes, isPng ? 'image/png' : 'image/jpeg');
+      assert.deepEqual([image.width, image.height], [8, 8]);
+      const expected = isPng
+        ? [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]]
+        : [[255, 255, 0], [0, 255, 255], [255, 0, 255], [17, 17, 17]];
+      const tolerance = isPng ? 0 : 45;
+      image.samples.forEach((sample, index) => {
+        sample.forEach((channel, channelIndex) => {
+          assert.ok(Math.abs(channel - expected[index][channelIndex]) <= tolerance, `${isPng ? 'PNG' : 'JPEG'} extracted pixel ${index} should match its input color`);
+        });
+      });
+    }
+  });
+
+  await withPage('/pdf/extract-images', async (page) => {
+    await upload(page, 'lane-b-invalid.pdf', Buffer.from('not a PDF'));
+    await waitForProcess(page);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /An error occurred during extraction\./);
+  });
+});
+
+test('BentoPDF N-Up applies every page count, paper size, orientation, margin, and border option', { timeout: 900_000 }, async () => {
+  const markers = ['NUP PAGE ONE', 'NUP PAGE TWO', 'NUP PAGE THREE', 'NUP PAGE FOUR'];
+  const fixture = await createPdf({ markers });
+
+  await withPage('/pdf/n-up-pdf', async (page) => {
+    const run = async ({ pagesPerSheet = '4', pageSize = 'Letter', orientation = 'auto', margins = false, border = false } = {}) => {
+      await upload(page, 'lane-b-n-up.pdf', fixture);
+      await waitForProcess(page);
+      await page.locator('#pages-per-sheet').selectOption(pagesPerSheet);
+      await page.locator('#output-page-size').selectOption(pageSize);
+      await page.locator('#output-orientation').selectOption(orientation);
+      const marginOption = page.locator('#add-margins');
+      if (margins) await marginOption.check(); else await marginOption.uncheck();
+      const borderOption = page.locator('#add-border');
+      if (border) {
+        await borderOption.check();
+        await page.locator('#border-color').evaluate((input) => {
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          setter?.call(input, '#e42615');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      } else {
+        await borderOption.uncheck();
+      }
+
+      const bytes = await clickAndReadDownload(page);
+      const pdf = await readPdf(bytes);
+      const outputPages = pdf.getPages();
+      const countPerSheet = Number(pagesPerSheet);
+      const expectedPageCount = Math.ceil(markers.length / countPerSheet);
+      assert.equal(outputPages.length, expectedPageCount, `${pagesPerSheet}-up should group the four input pages as configured`);
+      const pageTexts = await pdfPageTexts(bytes);
+      const expectedMarkersByPage = Array.from({ length: expectedPageCount }, (_, pageIndex) =>
+        markers.slice(pageIndex * countPerSheet, (pageIndex + 1) * countPerSheet),
+      );
+      assert.deepEqual(
+        pageTexts.map((text) => markers
+          .filter((marker) => text.includes(marker))
+          .sort((left, right) => text.indexOf(left) - text.indexOf(right))),
+        expectedMarkersByPage,
+        `${pagesPerSheet}-up should preserve every page marker in reading order`,
+      );
+
+      const [width, height] = outputPages[0].getSize();
+      const pageDimensions = {
+        Letter: [612, 792],
+        A4: [595.28, 841.89],
+        Legal: [612, 1008],
+        A3: [841.89, 1190.55],
+      }[pageSize];
+      const expectedDimensions = orientation === 'landscape'
+        ? [pageDimensions[1], pageDimensions[0]]
+        : pageDimensions;
+      assert.ok(Math.abs(width - expectedDimensions[0]) < 1, `${pageSize} ${orientation} output width should match its selected paper`);
+      assert.ok(Math.abs(height - expectedDimensions[1]) < 1, `${pageSize} ${orientation} output height should match its selected paper`);
+      if (border) await assertPageStrokeColor(bytes, [228 / 255, 38 / 255, 21 / 255]);
+
+      await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.locator('#alert-ok').click();
+      return bytes;
+    };
+
+    for (const pagesPerSheet of ['2', '4', '9', '16']) await run({ pagesPerSheet });
+    for (const pageSize of ['Letter', 'A4', 'Legal', 'A3']) await run({ pageSize });
+    for (const orientation of ['auto', 'portrait', 'landscape']) await run({ orientation });
+    const noMargins = await run({ margins: false });
+    const withMargins = await run({ margins: true });
+    const [withoutMarginText] = await pdfTextItems(noMargins);
+    const [withMarginText] = await pdfTextItems(withMargins);
+    assert.ok(withMarginText[0].scale < withoutMarginText[0].scale, 'Add Margins should reduce the placed page content size');
+    await run({ border: true });
+  });
+
+  await withPage('/pdf/n-up-pdf', async (page) => {
+    await upload(page, 'lane-b-invalid.pdf', Buffer.from('not a PDF'));
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load PDF file.');
   });
 });

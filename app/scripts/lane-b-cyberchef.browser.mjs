@@ -37,7 +37,8 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
     }, undefined, { timeout: 60_000 });
 
     const operationSearch = page.locator('#search');
-    await operationSearch.fill(operationName);
+    await operationSearch.fill('');
+    await operationSearch.pressSequentially(operationName);
     const operation = page.locator(`#search-results li.operation[data-vk-operation="${operationName}"]`);
     const diagnosticState = async () => page.evaluate(() => ({
       searchText: document.querySelector('#search')?.value,

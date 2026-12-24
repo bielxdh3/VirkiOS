@@ -35,4 +35,10 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
     ghostscript.includes("'<pdfaid:conformance>B</pdfaid:conformance>'"),
     'the PDF/A conformance must be written as an XMP element',
   );
+
+  const pdfToZip = readFileSync(path.join(sourceRoot, 'src/js/logic/pdf-to-zip-page.ts'), 'utf8');
+  assert.ok(
+    pdfToZip.includes("showAlert('Invalid Files', 'Only PDF files can be added to the ZIP archive.')"),
+    'the PDF ZIP tool must explain when the user selects a non-PDF file',
+  );
 });
