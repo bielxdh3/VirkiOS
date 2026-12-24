@@ -41,6 +41,7 @@ interface PageTextLine {
   x: number;
   right: number;
   size: number;
+  fontSamples: { size: number; characters: number }[];
   itemIndexes: number[];
 }
 
@@ -129,7 +130,16 @@ function pageTextLines(items: PdfTextContentItem[], viewportTransform: number[],
     // XML-forbidden characters go first: \s would turn U+000B and U+000C into real spaces.
     const x = Math.min(...row.map((item) => item.x));
     const right = Math.max(...row.map((item) => item.x + item.width));
-    return { text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(), x, right, y: row[0].y, size: Math.max(...row.map((item) => item.size)), itemIndexes: row.filter((item) => item.str.trim()).map((item) => item.index) };
+    const textItems = row.filter((item) => item.str.trim());
+    return {
+      text: text.replace(NOT_XML, '').replace(/\s+/g, ' ').trim(),
+      x,
+      right,
+      y: row[0].y,
+      size: Math.max(...row.map((item) => item.size)),
+      fontSamples: textItems.map((item) => ({ size: item.size, characters: item.str.length })),
+      itemIndexes: textItems.map((item) => item.index),
+    };
   });
 }
 
@@ -161,7 +171,10 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
   }
   const charsBySize = new Map<number, number>();
   for (const line of samples) {
-    charsBySize.set(roundSize(line.size), (charsBySize.get(roundSize(line.size)) ?? 0) + line.text.length);
+    for (const sample of line.fontSamples) {
+      const size = roundSize(sample.size);
+      charsBySize.set(size, (charsBySize.get(size) ?? 0) + sample.characters);
+    }
   }
   const [bodySize = 0] = [...charsBySize].sort(([sizeA, a], [sizeB, b]) => b - a || sizeA - sizeB)[0] ?? [];
   // Set larger than the body text, a margin line is a heading: neither removed nor counted as evidence.

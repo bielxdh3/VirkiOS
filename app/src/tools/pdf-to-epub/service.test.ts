@@ -199,6 +199,27 @@ describe('convertPdfToEpub', () => {
     }
   });
 
+  it('counts each run at its own size when a drop cap shares a body line', async () => {
+    const body = 'body paragraph that carries most of the text on this page';
+    pdf.sizes = { 'Top title': 16, A: 24, [body]: 10 };
+    const positions: Record<number, [number, number]> = {
+      0: [54, 750],
+      1: [54, 396],
+      2: [66, 396],
+      3: [54, 36],
+    };
+    pdf.positionsByPage = { 1: positions, 2: positions, 3: positions };
+    pdf.pages = [1, 2, 3].map((n) => ['Top title', 'A', body, `End ${n}`]);
+
+    const zip = await open(await convertPdfToEpub(input()));
+
+    for (const n of [1, 2, 3]) {
+      const chapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${n}.xhtml`), 'application/xhtml+xml');
+      expect(chapter.querySelector('h1')?.textContent).toBe('Top title');
+      expect(chapter.querySelector('body p')?.textContent).toContain(body);
+    }
+  });
+
   it('keeps furniture matching work bounded for a long PDF', async () => {
     const pageCount = 128;
     pdf.pages = Array.from({ length: pageCount }, (_, pageIndex) => [
