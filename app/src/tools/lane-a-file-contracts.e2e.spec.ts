@@ -5,6 +5,7 @@ import markdownDocx, { Packer } from 'markdown-docx';
 import piexif from 'piexifjs';
 import { PDFDocument, PageSizes, StandardFonts } from 'pdf-lib';
 import { getDocument, OPS } from 'pdfjs-dist';
+import { BOY_JB2_DJVU } from './djvu-converter/fixtures';
 
 const routeInput = (name: string, content: string, mimeType: string) => ({
   name,
@@ -136,6 +137,18 @@ async function imagePagesPdf(
   }
   await page.locator('[data-test="run"]').click();
   return downloadResult(page, testInfo, outputName);
+}
+
+async function convertDjvu(page: Page, testInfo: TestInfo, output: 'PDF' | 'PNG images', dpi: 'Small file' | 'Normal' | 'Sharp, big file', filename: string): Promise<Buffer> {
+  await openAndUpload(page, '/djvu-converter', {
+    name: 'lane-a-scan.djvu',
+    mimeType: 'image/vnd.djvu',
+    buffer: Buffer.from(BOY_JB2_DJVU),
+  });
+  await selectRadio(page, 'Output', output);
+  await selectRadio(page, 'Quality of the pages', dpi);
+  await page.locator('[data-test="run"]').click();
+  return downloadResult(page, testInfo, filename);
 }
 
 function pptxFixture(): Buffer {
@@ -842,6 +855,46 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'this PDF has no text to put in the book.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('djvu-converter parses PDF and PNG page content at every DPI', async ({ page }, testInfo) => {
+    const sizes: [number, number][] = [];
+    for (const dpi of [
+      { value: 100, label: 'Small file' as const },
+      { value: 150, label: 'Normal' as const },
+      { value: 300, label: 'Sharp, big file' as const },
+    ]) {
+      const png = await convertDjvu(page, testInfo, 'PNG images', dpi.label, `lane-a-djvu-${dpi.value}.png`);
+      const dimensions = pngDimensions(png);
+      const raster = await decodedRaster(page, `data:image/png;base64,${png.toString('base64')}`);
+      expect([raster.width, raster.height]).toEqual(dimensions);
+      let darkPixels = 0;
+      for (let index = 0; index < raster.pixels.length; index += 4) {
+        if (raster.pixels[index]! < 128) {
+          darkPixels += 1;
+        }
+      }
+      expect(darkPixels).toBeGreaterThan(50);
+
+      const pdf = await convertDjvu(page, testInfo, 'PDF', dpi.label, `lane-a-djvu-${dpi.value}.pdf`);
+      const parsed = await pdfPages(pdf);
+      expect(parsed).toHaveLength(1);
+      expect(parsed[0]!.operatorCount).toBeGreaterThan(0);
+      expect(parsed[0]!.size[0] * dpi.value / 72).toBeCloseTo(dimensions[0], 0);
+      expect(parsed[0]!.size[1] * dpi.value / 72).toBeCloseTo(dimensions[1], 0);
+      const points: [number, number][] = [[0, 0], [Math.floor(dimensions[0] / 2), Math.floor(dimensions[1] / 2)], [dimensions[0] - 1, dimensions[1] - 1]];
+      expect(await pdfImageSamples(pdf, points)).toEqual(await pngSamples(page, png, points));
+      sizes.push(dimensions);
+    }
+    expect(sizes[1]![0]).toBeGreaterThan(sizes[0]![0]);
+    expect(sizes[2]![0]).toBeGreaterThan(sizes[1]![0]);
+  });
+
+  test('djvu-converter explains a file that is not DjVu and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/djvu-converter', routeInput('lane-a-broken.djvu', 'not a DjVu document', 'image/vnd.djvu'));
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'Virki could not read this DjVu file.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
