@@ -5141,8 +5141,27 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "toml": "title = \"Lantern\"\ncount = 2"
+                              },
+                              "options": {},
+                              "expected": {
+                                  "validMessage": "No errors found. Your TOML is valid!"
+                              }
+                          },
+                          {
+                              "input": {
+                                  "toml": "title ="
+                              },
+                              "options": {},
+                              "expected": {
+                                  "errorTitle": "Linting Error",
+                                  "errorContains": "expected value"
+                              }
+                          }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/toml.e2e.spec.ts"
                   },
                   {
                       "path":  "/toml-to-json",
@@ -5151,8 +5170,30 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "toml": "title = \"Lantern\"\ncount = 2\n[labels]\nprimary = \"amber\""
+                              },
+                              "options": {
+                                  "tabs": ["Output", "Viewer"],
+                                  "download": "output.json"
+                              },
+                              "expected": {
+                                  "json": "{\n   \"title\": \"Lantern\",\n   \"count\": 2,\n   \"labels\": {\n      \"primary\": \"amber\"\n   }\n}"
+                              }
+                          },
+                          {
+                              "input": {
+                                  "toml": "title ="
+                              },
+                              "options": {},
+                              "expected": {
+                                  "visibleError": "Provided TOML is not valid.",
+                                  "json": ""
+                              }
+                          }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/toml.e2e.spec.ts"
                   },
                   {
                       "path":  "/toml-to-yaml",
@@ -5161,8 +5202,30 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input": {
+                                  "toml": "title = \"Lantern\"\ncount = 2\n[labels]\nprimary = \"amber\""
+                              },
+                              "options": {
+                                  "tabs": ["Output", "Viewer"],
+                                  "download": "output.yaml"
+                              },
+                              "expected": {
+                                  "yaml": "title: Lantern\ncount: 2\nlabels:\n  primary: amber\n"
+                              }
+                          },
+                          {
+                              "input": {
+                                  "toml": "title ="
+                              },
+                              "options": {},
+                              "expected": {
+                                  "visibleError": "Provided TOML is not valid.",
+                                  "yaml": ""
+                              }
+                          }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/toml.e2e.spec.ts"
                   },
                   {
                       "path":  "/toon-to-json",
