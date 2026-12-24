@@ -1018,7 +1018,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
   });
 
-  test('video-rotate parses every angle, swaps dimensions and moves a marked corner', async ({ page }, testInfo) => {
+  test('video-rotate parses every angle and video-flip mirrors the marked corner', async ({ page }, testInfo) => {
     test.setTimeout(120_000);
     const input = await recordedVideoFixture(page, 64, 32);
     const extension = input.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
@@ -1038,6 +1038,28 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       expect(green!).toBeGreaterThan(red! + 60);
       expect(green!).toBeGreaterThan(blue! + 60);
     }
+    for (const flip of [
+      { label: 'Horizontal', corner: 1 },
+      { label: 'Vertical', corner: 2 },
+    ] as const) {
+      await openAndUpload(page, '/video-flip', { name: `lane-a-flip.${extension}`, mimeType: input.mimeType, buffer: input.bytes });
+      await selectRadio(page, 'Direction', flip.label);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-flipped-${flip.label.toLowerCase()}.mp4`);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([64, 32]);
+      const [red, green, blue] = video.corners[flip.corner]!;
+      expect(green!).toBeGreaterThan(red! + 60);
+      expect(green!).toBeGreaterThan(blue! + 60);
+    }
+
+    await page.goto('/video-crop');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: `lane-a-crop.${extension}`, mimeType: input.mimeType, buffer: input.bytes });
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    const cropped = await decodedVideo(page, await downloadResult(page, testInfo, 'lane-a-cropped-video.mp4'));
+    expect([cropped.width, cropped.height]).toEqual([50, 26]);
+    expect(Math.abs(cropped.duration - 2.1)).toBeLessThan(0.35);
   });
 
   test('video-trim parses the whole video and selected ranges, and explains an invalid range', async ({ page }, testInfo) => {
@@ -1077,6 +1099,42 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       expect([output.width, output.height]).toEqual([64, 32]);
       expect(Math.abs(output.duration - original.duration / speed)).toBeLessThan(0.4);
     }
+  });
+
+  test('video-resize parses every preset and custom aspect-ratio setting', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    for (const preset of [
+      { label: '240p', width: 240 },
+      { label: '360p', width: 360 },
+      { label: '480p', width: 480 },
+      { label: '720p', width: 720 },
+      { label: '1080p', width: 1080 },
+    ]) {
+      await openAndUpload(page, '/video-resize', { name: 'lane-a-resize-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await selectOption(page, 'Preset (width)', preset.label);
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-resize-${preset.width}.mp4`);
+      const video = await decodedVideo(page, bytes);
+      expect([video.width, video.height]).toEqual([preset.width, preset.width / 2]);
+    }
+
+    await openAndUpload(page, '/video-resize', { name: 'lane-a-resize-source.mp4', mimeType: 'video/mp4', buffer: input });
+    await selectRadio(page, 'How to choose the size', 'Custom');
+    await page.getByRole('spinbutton', { name: 'Width' }).fill('80');
+    await page.getByRole('spinbutton', { name: 'Height' }).fill('60');
+    await page.locator('[data-test="run"]').click();
+    const proportional = await decodedVideo(page, await downloadResult(page, testInfo, 'lane-a-resize-custom-proportional.mp4'));
+    expect([proportional.width, proportional.height]).toEqual([80, 40]);
+
+    await openAndUpload(page, '/video-resize', { name: 'lane-a-resize-source.mp4', mimeType: 'video/mp4', buffer: input });
+    await selectRadio(page, 'How to choose the size', 'Custom');
+    await page.getByRole('spinbutton', { name: 'Width' }).fill('80');
+    await page.getByRole('spinbutton', { name: 'Height' }).fill('60');
+    await page.getByRole('checkbox', { name: 'Keep the proportion' }).uncheck();
+    await page.locator('[data-test="run"]').click();
+    const exact = await decodedVideo(page, await downloadResult(page, testInfo, 'lane-a-resize-custom-exact.mp4'));
+    expect([exact.width, exact.height]).toEqual([80, 60]);
   });
 
   const postscriptDpis = [
