@@ -63,17 +63,25 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       timeout: 60_000,
     });
     assert.equal(response?.status(), 200, 'the real image editor should load');
+    const fixture = await colorFixture(page);
+    assert.deepEqual([fixture.readUInt32BE(16), fixture.readUInt32BE(20)], [40, 20], 'the synthetic input should be a 40x20 PNG');
     await page.locator('input[type="file"]').first().setInputFiles({
       name: 'lane-b-color-blocks.png',
       mimeType: 'image/png',
-      buffer: await colorFixture(page),
+      buffer: fixture,
     });
 
     const rotateTool = page.locator('.FIE_rotate-tool-button');
     await rotateTool.waitFor({ state: 'visible', timeout: 30_000 });
     await rotateTool.click();
-    const rotationControls = page.locator('.FIE_rotate-slider').locator('..');
-    await rotationControls.getByRole('button').last().click();
+    const rotationInput = page.locator('.FIE_rotate-slider input[type="range"]');
+    await rotationInput.evaluate((input) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(input, '90');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.getByText('90°', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
 
     const saveButton = page.locator('.FIE_topbar-save-button');
     try {
@@ -104,7 +112,7 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       const download = await downloadPromise;
       assert.match(download.suggestedFilename(), new RegExp(`\\.${format}$`, 'i'));
       const image = await parseDownloadedImage(page, download);
-      assert.deepEqual([image.width, image.height], [20, 40], `${format} output should contain the 90 degree rotation`);
+      assert.deepEqual([image.width, image.height], [20, 40], `${format} output should contain the 90 degree rotation; image=${JSON.stringify(image)}`);
       assertNearColor(image.top, [255, 0, 0], `${format} top marker`);
       assertNearColor(image.bottom, [0, 0, 255], `${format} bottom marker`);
     }

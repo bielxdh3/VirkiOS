@@ -26,14 +26,33 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
 
     const operationSearch = page.locator('#search');
     await operationSearch.fill(operationName);
-    await operationSearch.press('Enter');
     const operation = page.locator(`#search-results li.operation[data-vk-operation="${operationName}"]`);
-    await operation.waitFor({ state: 'visible', timeout: 10_000 });
+    const diagnosticState = async () => page.evaluate(() => ({
+      searchText: document.querySelector('#search')?.value,
+      searchResults: [...document.querySelectorAll('#search-results li.operation')].map((item) => ({
+        operation: item.getAttribute('data-vk-operation'),
+        label: item.querySelector('.vk-op-label')?.textContent,
+        html: item.outerHTML,
+      })),
+      recipe: [...document.querySelectorAll('#rec-list .op-title')].map((item) => ({
+        operation: item.getAttribute('data-vk-operation'),
+        text: item.textContent,
+      })),
+    }));
+    try {
+      await operation.waitFor({ state: 'visible', timeout: 10_000 });
+    } catch (error) {
+      throw new Error(`CyberChef operation ${operationName} was not available; state=${JSON.stringify(await diagnosticState())}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
+    }
     await operation.dblclick();
-    await page.waitForFunction((name) => {
-      const operations = [...document.querySelectorAll('#rec-list .op-title')];
-      return operations.length === 1 && operations[0].getAttribute('data-vk-operation') === name;
-    }, operationName, { timeout: 10_000 });
+    try {
+      await page.waitForFunction((name) => {
+        const operations = [...document.querySelectorAll('#rec-list .op-title')];
+        return operations.length === 1 && operations[0].getAttribute('data-vk-operation') === name;
+      }, operationName, { timeout: 10_000 });
+    } catch (error) {
+      throw new Error(`CyberChef did not add exactly one ${operationName} operation; state=${JSON.stringify(await diagnosticState())}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
+    }
 
     const inputEditor = page.locator('#input-text .cm-content');
     await inputEditor.click();

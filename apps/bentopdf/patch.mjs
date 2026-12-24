@@ -243,8 +243,6 @@ pdfaSource = replaceExactlyOnce(
     const now = new Date().toISOString();
     const xmpAttributes = [
       'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"',
-      'pdfaid:part="' + pdfaMap[level] + '"',
-      'pdfaid:conformance="B"',
       'xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
       'xmlns:dc="http://purl.org/dc/elements/1.1/"',
       'xmp:MetadataDate="' + xmlEscape(now) + '"',
@@ -256,6 +254,8 @@ pdfaSource = replaceExactlyOnce(
       ...(keywords ? ['pdf:Keywords="' + xmlEscape(keywords) + '"'] : []),
     ].join(' ');
     const xmpProperties = [
+      '<pdfaid:part>' + pdfaMap[level] + '</pdfaid:part>',
+      '<pdfaid:conformance>B</pdfaid:conformance>',
       '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + title + '</rdf:li></rdf:Alt></dc:title>',
       ...(author ? ['<dc:creator><rdf:Seq><rdf:li>' + xmlEscape(author) + '</rdf:li></rdf:Seq></dc:creator>'] : []),
       ...(subject ? ['<dc:description><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEscape(subject) + '</rdf:li></rdf:Alt></dc:description>'] : []),

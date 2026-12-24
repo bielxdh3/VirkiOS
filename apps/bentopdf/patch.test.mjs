@@ -27,4 +27,12 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
     ghostscript.includes("xmpDocument.catalog.set(PDFName.of('Metadata'), metadataRef)"),
     'the PDF/A catalog must reference the generated metadata stream',
   );
+  assert.ok(
+    ghostscript.includes("'<pdfaid:part>' + pdfaMap[level] + '</pdfaid:part>'"),
+    'the PDF/A part must be written as an XMP element',
+  );
+  assert.ok(
+    ghostscript.includes("'<pdfaid:conformance>B</pdfaid:conformance>'"),
+    'the PDF/A conformance must be written as an XMP element',
+  );
 });
