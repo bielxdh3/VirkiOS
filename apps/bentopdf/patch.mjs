@@ -424,7 +424,7 @@ alternateMergePage = replaceExactlyOnce(
           name,
           data: bytes,
           pageCount: pdf.numPages,
-          pageLabels: pdf.getPageLabels(),
+          pageLabels: await pdf.getPageLabels(),
         });
       }
     }`,
