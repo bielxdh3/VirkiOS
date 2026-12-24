@@ -540,12 +540,12 @@ function rgbaDistance(first: number[], second: number[]): number {
   return Math.max(...first.slice(0, 3).map((channel, index) => Math.abs(channel - second[index]!)));
 }
 
-async function recordedMp4Fixture(page: Page, testInfo: TestInfo): Promise<Buffer> {
+async function recordedMp4Fixture(page: Page, testInfo: TestInfo, audio = sineWav()): Promise<Buffer> {
   const video = await recordedVideoFixture(page, 64, 32);
   const extension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
   await page.goto('/video-add-audio');
   await page.locator('[data-test="file-input"]').setInputFiles({ name: `lane-a-trim-source.${extension}`, mimeType: video.mimeType, buffer: video.bytes });
-  await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-trim-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+  await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-trim-tone.wav', mimeType: 'audio/wav', buffer: audio });
   await expect(page.locator('[data-test="run"]')).toBeEnabled();
   await page.locator('[data-test="run"]').click();
   return downloadResult(page, testInfo, 'lane-a-trim-source-with-audio.mp4');
@@ -1143,6 +1143,82 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
   });
 
+  test('video-color parses the minimum, default and maximum for every adjustment', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const input = await recordedMp4Fixture(page, testInfo);
+    const baseline = await decodedVideoCornerFrames(page, input, [0.06]);
+    const baselineCorners = baseline.frames[0]!;
+    const baselineBackground = baselineCorners[1]!;
+    const rgbSpread = (pixel: number[]) => Math.max(...pixel.slice(0, 3)) - Math.min(...pixel.slice(0, 3));
+    const rgbTotal = (pixel: number[]) => pixel[0]! + pixel[1]! + pixel[2]!;
+    const luma = (pixel: number[]) => 0.2126 * pixel[0]! + 0.7152 * pixel[1]! + 0.0722 * pixel[2]!;
+    const adjustments = [
+      { label: 'Brightness', edge: 'minimum', expected: 'dark' },
+      { label: 'Brightness', edge: 'default', expected: 'same' },
+      { label: 'Brightness', edge: 'maximum', expected: 'bright' },
+      { label: 'Contrast', edge: 'minimum', expected: 'gray' },
+      { label: 'Contrast', edge: 'default', expected: 'same' },
+      { label: 'Contrast', edge: 'maximum', expected: 'strong' },
+      { label: 'Colour strength', edge: 'minimum', expected: 'gray' },
+      { label: 'Colour strength', edge: 'default', expected: 'same' },
+      { label: 'Colour strength', edge: 'maximum', expected: 'vivid' },
+      { label: 'Gamma', edge: 'minimum', expected: 'darker' },
+      { label: 'Gamma', edge: 'default', expected: 'same' },
+      { label: 'Gamma', edge: 'maximum', expected: 'brighter' },
+    ] as const;
+
+    for (const adjustment of adjustments) {
+      await openAndUpload(page, '/video-color', { name: 'lane-a-color-source.mp4', mimeType: 'video/mp4', buffer: input });
+      if (adjustment.edge !== 'default') {
+        await page.getByRole('slider', { name: adjustment.label }).press(adjustment.edge === 'minimum' ? 'Home' : 'End');
+      }
+      await page.locator('[data-test="run"]').click();
+      const bytes = await downloadResult(page, testInfo, `lane-a-video-color-${adjustment.label.toLowerCase()}-${adjustment.edge}.mp4`);
+      const output = await decodedVideoCornerFrames(page, bytes, [0.06]);
+      expect([output.width, output.height]).toEqual([baseline.width, baseline.height]);
+      const corners = output.frames[0]!;
+      const background = corners[1]!;
+
+      if (adjustment.expected === 'same') {
+        for (let corner = 0; corner < baselineCorners.length; corner += 1) {
+          expect(rgbaDistance(corners[corner]!, baselineCorners[corner]!)).toBeLessThan(35);
+        }
+      }
+      else if (adjustment.expected === 'dark') {
+        expect(corners.every((pixel) => Math.max(...pixel.slice(0, 3)) < 30)).toBe(true);
+      }
+      else if (adjustment.expected === 'bright') {
+        expect(corners.every((pixel) => Math.min(...pixel.slice(0, 3)) > 220)).toBe(true);
+      }
+      else if (adjustment.expected === 'gray') {
+        expect(corners.every((pixel) => rgbSpread(pixel) < 20)).toBe(true);
+      }
+      else if (adjustment.expected === 'strong') {
+        const baselineDifference = Math.abs(luma(baselineCorners[0]!) - luma(baselineBackground));
+        const outputDifference = Math.abs(luma(corners[0]!) - luma(background));
+        expect(outputDifference).toBeGreaterThan(baselineDifference + 20);
+      }
+      else if (adjustment.expected === 'vivid') {
+        expect(rgbSpread(background)).toBeGreaterThan(rgbSpread(baselineBackground) + 15);
+      }
+      else if (adjustment.expected === 'darker') {
+        expect(rgbTotal(background)).toBeLessThan(rgbTotal(baselineBackground) - 50);
+      }
+      else {
+        expect(rgbTotal(background)).toBeGreaterThan(rgbTotal(baselineBackground) + 50);
+      }
+    }
+  });
+
+  test('video-color explains an unreadable video and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/video-color', routeInput('lane-a-broken-color.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
   test('video-resize parses every preset and custom aspect-ratio setting', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     const input = await recordedMp4Fixture(page, testInfo);
@@ -1219,6 +1295,42 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('video-loop explains an unreadable video and offers no output', async ({ page }) => {
     await openAndUpload(page, '/video-loop', routeInput('lane-a-broken-video.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('reverse-video reverses marked frame order and each known audio section', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const expectedAudio = [440, 550, 660, 770];
+    const input = await recordedMp4Fixture(page, testInfo, sequenceWav(expectedAudio));
+    const original = await decodedVideo(page, input);
+    const candidates = [0.06, 0.16, 0.26, 0.36, 0.46];
+    const inputFrames = await decodedVideoCornerFrames(page, input, [...candidates, ...candidates.map((time) => original.duration - time)]);
+    const selected = candidates.findIndex((_, index) => rgbaDistance(inputFrames.frames[index]![1]!, inputFrames.frames[candidates.length + index]![1]!) > 40);
+    expect(selected).toBeGreaterThanOrEqual(0);
+
+    await openAndUpload(page, '/reverse-video', { name: 'lane-a-reverse-source.mp4', mimeType: 'video/mp4', buffer: input });
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-reversed-video.mp4');
+    const reversed = await decodedVideo(page, bytes);
+    expect([reversed.width, reversed.height]).toEqual([original.width, original.height]);
+    expect(Math.abs(reversed.duration - original.duration)).toBeLessThan(0.3);
+    const selectedTime = candidates[selected]!;
+    const outputFrames = await decodedVideoCornerFrames(page, bytes, [selectedTime, reversed.duration - selectedTime]);
+    expect(rgbaDistance(outputFrames.frames[0]![1]!, inputFrames.frames[candidates.length + selected]![1]!)).toBeLessThan(40);
+    expect(rgbaDistance(outputFrames.frames[1]![1]!, inputFrames.frames[selected]![1]!)).toBeLessThan(40);
+
+    const audio = await audioSectionFrequencies(page, bytes, expectedAudio.length);
+    for (let section = 0; section < expectedAudio.length; section += 1) {
+      expect(Math.abs(audio.frequencies[section]! - expectedAudio[expectedAudio.length - section - 1]!)).toBeLessThan(25);
+    }
+  });
+
+  test('reverse-video explains an unreadable video and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/reverse-video', routeInput('lane-a-broken-reverse.mp4', 'not a video stream', 'video/mp4'));
     await page.locator('[data-test="run"]').click();
     const alert = page.locator('[data-test="run-alert"]');
     await expect(alert).toBeVisible();
