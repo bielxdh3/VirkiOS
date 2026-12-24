@@ -22,8 +22,12 @@ async function setOption(page: Page, tool: string, key: string, value: string | 
     await field.getByRole('radio', { name: option.values[value as string], exact: true }).click();
   }
   else if (option.values) {
-    await field.getByRole('combobox').click();
-    await page.getByRole('option', { name: option.values[value as string], exact: true }).click();
+    // Scoped to this field's own list: the list closed just before is still on screen while it fades out.
+    const combobox = field.getByRole('combobox');
+    await combobox.click();
+    await expect(combobox).toHaveAttribute('aria-controls', /./);
+    const list = page.locator(`[id="${await combobox.getAttribute('aria-controls')}"]`);
+    await list.getByRole('option', { name: option.values[value as string], exact: true }).click();
   }
   else {
     const input = field.locator('input, textarea').first();

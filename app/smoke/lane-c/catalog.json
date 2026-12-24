@@ -180,7 +180,7 @@
                       "name":  "acceleration-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
@@ -261,7 +261,7 @@
                       "name":  "angle-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
@@ -326,7 +326,7 @@
                       "name":  "area-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -707,7 +707,7 @@
                       "name":  "change-csv-separator",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1053,7 +1053,7 @@
                       "name":  "csv-rows-to-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1073,7 +1073,7 @@
                       "name":  "csv-to-tsv",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1263,7 +1263,7 @@
                       "name":  "discord-timestamp",
                       "category":  "Datetime",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1819,7 +1819,7 @@
                       "name":  "energy-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1921,7 +1921,7 @@
                       "name":  "find-incomplete-csv-records",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1991,7 +1991,7 @@
                       "name":  "force-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -2035,7 +2035,7 @@
                       "name":  "frequency-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                           {
                               "input": {
@@ -2457,7 +2457,7 @@
                       "name":  "insert-csv-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3213,7 +3213,7 @@
                       "name":  "length-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3274,7 +3274,7 @@
                       "name":  "list-duplicates",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3284,7 +3284,7 @@
                       "name":  "list-most-popular",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3306,7 +3306,7 @@
                       "name":  "list-shuffle",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3560,7 +3560,7 @@
                       "name":  "mass-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3581,7 +3581,7 @@
                       "name":  "math-formats-converter",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
                                                   {"input":{"expression":"x+1"},"options":{"sourceFormat":"AsciiMath","targetFormat":"AsciiMath"},"expected":{"text":"x+1"}},
                                                   {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Latex"},"expected":{"text":"x"}},
@@ -4104,7 +4104,7 @@
                       "name":  "power-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4124,7 +4124,7 @@
                       "name":  "pressure-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4194,7 +4194,7 @@
                       "name":  "randomize-case",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4801,7 +4801,7 @@
                       "name":  "speed-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4980,7 +4980,7 @@
                       "name":  "swap-csv-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4990,7 +4990,7 @@
                       "name":  "table-text-converter",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5336,7 +5336,7 @@
                       "name":  "transpose-csv",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5357,7 +5357,7 @@
                       "name":  "truncate-clock-time",
                       "category":  "Datetime",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5414,7 +5414,7 @@
                       "name":  "tsv-to-json",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5644,7 +5644,7 @@
                       "name":  "volume-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5654,7 +5654,7 @@
                       "name":  "volume-flow-rate-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
