@@ -607,8 +607,54 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  { "text":  "Bad wolf and BAD bird" },
+                                                      "options":  {
+                                                                      "wordsToCensor":  "bad\nbird",
+                                                                      "censoredBySymbol":  true,
+                                                                      "censorSymbol":  "*",
+                                                                      "eachLetter":  true
+                                                                  },
+                                                      "expected":  { "text":  "*** wolf and *** ****" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "Bad wolf and BAD bird" },
+                                                      "options":  {
+                                                                      "wordsToCensor":  "bad\nbird",
+                                                                      "censoredBySymbol":  true,
+                                                                      "censorSymbol":  "*",
+                                                                      "eachLetter":  false
+                                                                  },
+                                                      "expected":  { "text":  "* wolf and * *" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "Bad wolf and BAD bird" },
+                                                      "options":  {
+                                                                      "wordsToCensor":  "bad\nbird",
+                                                                      "censoredBySymbol":  false,
+                                                                      "censorSymbol":  "█",
+                                                                      "eachLetter":  true,
+                                                                      "censorWord":  "[hidden]"
+                                                                  },
+                                                      "expected":  { "text":  "[hidden] wolf and [hidden] [hidden]" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "Bad wolf" },
+                                                      "options":  {
+                                                                      "wordsToCensor":  "bad",
+                                                                      "censoredBySymbol":  true,
+                                                                      "censorSymbol":  "A",
+                                                                      "eachLetter":  true
+                                                                  },
+                                                      "expected":  {
+                                                                       "visibleError":  [
+                                                                                            "What happened: That symbol cannot be used to censor.",
+                                                                                            "What to do: Use a sign or an emoji, such as █ or *, with no letters or numbers."
+                                                                                        ]
+                                                                   }
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/change-csv-separator",
@@ -2557,8 +2603,26 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  { "text":  "a  \n \nb  " },
+                                                      "options":  {
+                                                                      "joinCharacter":  "",
+                                                                      "deleteBlank":  true,
+                                                                      "deleteTrailing":  true
+                                                                  },
+                                                      "expected":  { "text":  "ab" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "a  \n \nb  " },
+                                                      "options":  {
+                                                                      "joinCharacter":  "|",
+                                                                      "deleteBlank":  false,
+                                                                      "deleteTrailing":  false
+                                                                  },
+                                                      "expected":  { "text":  "a  | |b  " }
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/jq-memo",
@@ -4299,8 +4363,23 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  { "text":  "abcdef\nghijkl" },
+                                                      "options":  { "step":  1, "direction":  "right", "multiLine":  true },
+                                                      "expected":  { "text":  "fabcde\nlghijk" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abcdef\nghijkl" },
+                                                      "options":  { "step":  2, "direction":  "left", "multiLine":  true },
+                                                      "expected":  { "text":  "cdefab\nijklgh" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abcdef\nghijkl" },
+                                                      "options":  { "step":  1, "direction":  "right", "multiLine":  false },
+                                                      "expected":  { "text":  "labcdef\nghijk" }
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/rsa-ecdsa-signing",
@@ -4659,8 +4738,44 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  { "text":  "red,green,blue" },
+                                                      "options":  { "splitSeparatorType":  "symbol", "symbolValue":  "," },
+                                                      "expected":  { "text":  "red\ngreen\nblue" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "red  green\tblue" },
+                                                      "options":  { "splitSeparatorType":  "regex", "regexValue":  "\\s+" },
+                                                      "expected":  { "text":  "red\ngreen\nblue" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abcdef" },
+                                                      "options":  { "splitSeparatorType":  "length", "lengthValue":  2 },
+                                                      "expected":  { "text":  "ab\ncd\nef" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abcdefg" },
+                                                      "options":  {
+                                                                      "splitSeparatorType":  "chunks",
+                                                                      "chunksValue":  3,
+                                                                      "outputSeparator":  "|",
+                                                                      "charBeforeChunk":  "[",
+                                                                      "charAfterChunk":  "]"
+                                                                  },
+                                                      "expected":  { "text":  "[abc]|[de]|[fg]" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abc" },
+                                                      "options":  { "splitSeparatorType":  "regex", "regexValue":  "[" },
+                                                      "expected":  {
+                                                                       "visibleError":  [
+                                                                                            "What happened: The regular expression has a mistake.",
+                                                                                            "What to do: Check that brackets and parentheses are closed, or split by symbol."
+                                                                                        ]
+                                                                   }
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/sql-minifier",
@@ -5096,8 +5211,45 @@
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  { "text":  "abcdefghijklmnopqr" },
+                                                      "options":  { "truncationSide":  "right", "maxLength":  15 },
+                                                      "expected":  { "text":  "abcdefghijklmno" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abcdefghij" },
+                                                      "options":  {
+                                                                      "truncationSide":  "left",
+                                                                      "maxLength":  5,
+                                                                      "lineByLine":  false,
+                                                                      "addIndicator":  true,
+                                                                      "indicator":  "..."
+                                                                  },
+                                                      "expected":  { "text":  "...ij" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abcdef\nuvwxyz" },
+                                                      "options":  { "truncationSide":  "right", "maxLength":  3, "lineByLine":  true },
+                                                      "expected":  { "text":  "abc\nuvw" }
+                                                  },
+                                                  {
+                                                      "input":  { "text":  "abcdef" },
+                                                      "options":  {
+                                                                      "truncationSide":  "right",
+                                                                      "maxLength":  2,
+                                                                      "lineByLine":  false,
+                                                                      "addIndicator":  true,
+                                                                      "indicator":  "..."
+                                                                  },
+                                                      "expected":  {
+                                                                       "visibleError":  [
+                                                                                            "What happened: The cut mark is longer than the cut text.",
+                                                                                            "What to do: Shorten the mark or raise the maximum."
+                                                                                        ]
+                                                                   }
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/tsv-to-json",

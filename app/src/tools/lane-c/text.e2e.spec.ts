@@ -15,6 +15,11 @@ async function runTextTool(
   await expect(page.getByRole('textbox', { name: outputLabel, exact: true })).toHaveValue(expected);
 }
 
+async function chooseToolOption(page: Page, label: string, option: string) {
+  await page.getByRole('combobox', { name: label, exact: true }).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
 test.describe('Tool - ROT13', () => {
   test('shows the exact ROT13 result for letters, punctuation, and digits', async ({ page }) => {
     await runTextTool(
@@ -275,5 +280,209 @@ test.describe('Tool - Text to NATO alphabet', () => {
     await expect(languages).toHaveCount(27);
     await languages.getByText('(France)', { exact: true }).click();
     await expect(page.getByText("ANATOLE (digit 1) {punctuation ! => point d'exclamation}", { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Tool - Join lines', () => {
+  test('uses the default blank-line and trailing-space cleanup', async ({ page }) => {
+    await runTextTool(page, '/join-text', 'Lines to join', 'Join', 'Joined text', 'a  \n \nb  ', 'ab');
+  });
+
+  test('keeps blank lines and trailing spaces with a custom separator', async ({ page }) => {
+    await page.goto('/join-text');
+    await page.getByRole('textbox', { name: 'Lines to join', exact: true }).fill('a  \n \nb  ');
+    await page.getByRole('textbox', { name: 'Separator', exact: true }).fill('|');
+    await page.getByRole('switch', { name: 'Delete blank lines', exact: true }).click();
+    await page.getByRole('switch', { name: 'Trim spaces at the end of each line', exact: true }).click();
+    await page.getByRole('button', { name: 'Join', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Joined text', exact: true })).toHaveValue('a  | |b  ');
+  });
+});
+
+test.describe('Tool - Rotate text', () => {
+  test('rotates each line right by the default one position', async ({ page }) => {
+    await runTextTool(
+      page,
+      '/rotate-text',
+      'Text to rotate',
+      'Rotate',
+      'Rotated text',
+      'abcdef\nghijkl',
+      'fabcde\nlghijk',
+    );
+  });
+
+  test('rotates each line left by the selected number of positions', async ({ page }) => {
+    await page.goto('/rotate-text');
+    await page.getByRole('textbox', { name: 'Text to rotate', exact: true }).fill('abcdef\nghijkl');
+    await page.getByRole('spinbutton', { name: 'How many positions', exact: true }).fill('2');
+    await page.getByRole('radio', { name: 'Left', exact: true }).click();
+    await page.getByRole('button', { name: 'Rotate', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Rotated text', exact: true })).toHaveValue('cdefab\nijklgh');
+  });
+
+  test('rotates the complete multiline string when per-line rotation is off', async ({ page }) => {
+    await page.goto('/rotate-text');
+    await page.getByRole('textbox', { name: 'Text to rotate', exact: true }).fill('abcdef\nghijkl');
+    await page.getByRole('switch', { name: 'Rotate each line separately', exact: true }).click();
+    await page.getByRole('button', { name: 'Rotate', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Rotated text', exact: true })).toHaveValue('labcdef\nghijk');
+  });
+});
+
+test.describe('Tool - Split text', () => {
+  test('splits by a symbol', async ({ page }) => {
+    await page.goto('/split-text');
+    await page.getByRole('textbox', { name: 'Text to split', exact: true }).fill('red,green,blue');
+    await page.getByRole('textbox', { name: 'Symbol', exact: true }).fill(',');
+    await page.getByRole('button', { name: 'Split', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Pieces', exact: true })).toHaveValue('red\ngreen\nblue');
+  });
+
+  test('splits by a regular expression', async ({ page }) => {
+    await page.goto('/split-text');
+    await chooseToolOption(page, 'How to split', 'By regular expression');
+    await page.getByRole('textbox', { name: 'Text to split', exact: true }).fill('red  green\tblue');
+    await page.getByRole('textbox', { name: 'Regular expression', exact: true }).fill('\\s+');
+    await page.getByRole('button', { name: 'Split', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Pieces', exact: true })).toHaveValue('red\ngreen\nblue');
+  });
+
+  test('splits into pieces of the selected size', async ({ page }) => {
+    await page.goto('/split-text');
+    await chooseToolOption(page, 'How to split', 'By the size of each piece');
+    await page.getByRole('textbox', { name: 'Text to split', exact: true }).fill('abcdef');
+    await page.getByRole('spinbutton', { name: 'Size of each piece', exact: true }).fill('2');
+    await page.getByRole('button', { name: 'Split', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Pieces', exact: true })).toHaveValue('ab\ncd\nef');
+  });
+
+  test('splits into balanced parts with exact wrappers and a separator', async ({ page }) => {
+    await page.goto('/split-text');
+    await chooseToolOption(page, 'How to split', 'Into a number of parts');
+    await page.getByRole('textbox', { name: 'Text to split', exact: true }).fill('abcdefg');
+    await page.getByRole('spinbutton', { name: 'Number of parts', exact: true }).fill('3');
+    await page.getByRole('textbox', { name: 'Separator in the result', exact: true }).fill('|');
+    await page.getByRole('textbox', { name: 'Before each part', exact: true }).fill('[');
+    await page.getByRole('textbox', { name: 'After each part', exact: true }).fill(']');
+    await page.getByRole('button', { name: 'Split', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Pieces', exact: true })).toHaveValue('[abc]|[de]|[fg]');
+  });
+
+  test('shows the visible error for an invalid regular expression', async ({ page }) => {
+    await page.goto('/split-text');
+    await chooseToolOption(page, 'How to split', 'By regular expression');
+    await page.getByRole('textbox', { name: 'Text to split', exact: true }).fill('abc');
+    await page.getByRole('textbox', { name: 'Regular expression', exact: true }).fill('[');
+    await page.getByRole('button', { name: 'Split', exact: true }).click();
+
+    await expect(page.getByText('What happened: The regular expression has a mistake.', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('What to do: Check that brackets and parentheses are closed, or split by symbol.', { exact: true }),
+    ).toBeVisible();
+  });
+});
+
+test.describe('Tool - Truncate text', () => {
+  test('uses the default limit and cuts at the end', async ({ page }) => {
+    await runTextTool(
+      page,
+      '/truncate-text',
+      'Text to cut',
+      'Truncate',
+      'Truncated text',
+      'abcdefghijklmnopqr',
+      'abcdefghijklmno',
+    );
+  });
+
+  test('cuts from the start and includes the selected cut mark within the limit', async ({ page }) => {
+    await page.goto('/truncate-text');
+    await page.getByRole('textbox', { name: 'Text to cut', exact: true }).fill('abcdefghij');
+    await page.getByRole('radio', { name: 'The start', exact: true }).click();
+    await page.getByRole('spinbutton', { name: 'Maximum characters', exact: true }).fill('5');
+    await page.getByRole('switch', { name: 'Mark where it was cut', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Cut mark', exact: true }).fill('...');
+    await page.getByRole('button', { name: 'Truncate', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Truncated text', exact: true })).toHaveValue('...ij');
+  });
+
+  test('cuts each line separately', async ({ page }) => {
+    await page.goto('/truncate-text');
+    await page.getByRole('textbox', { name: 'Text to cut', exact: true }).fill('abcdef\nuvwxyz');
+    await page.getByRole('spinbutton', { name: 'Maximum characters', exact: true }).fill('3');
+    await page.getByRole('switch', { name: 'Cut line by line', exact: true }).click();
+    await page.getByRole('button', { name: 'Truncate', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Truncated text', exact: true })).toHaveValue('abc\nuvw');
+  });
+
+  test('shows the visible error when the cut mark exceeds the limit', async ({ page }) => {
+    await page.goto('/truncate-text');
+    await page.getByRole('textbox', { name: 'Text to cut', exact: true }).fill('abcdef');
+    await page.getByRole('spinbutton', { name: 'Maximum characters', exact: true }).fill('2');
+    await page.getByRole('switch', { name: 'Mark where it was cut', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Cut mark', exact: true }).fill('...');
+    await page.getByRole('button', { name: 'Truncate', exact: true }).click();
+
+    await expect(page.getByText('What happened: The cut mark is longer than the cut text.', { exact: true })).toBeVisible();
+    await expect(page.getByText('What to do: Shorten the mark or raise the maximum.', { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Tool - Censor words', () => {
+  test('uses one symbol per letter and matches words without case sensitivity', async ({ page }) => {
+    await page.goto('/censor-words');
+    await page.getByRole('textbox', { name: 'Text to censor', exact: true }).fill('Bad wolf and BAD bird');
+    await page.getByRole('textbox', { name: 'Words to hide', exact: true }).fill('bad\nbird');
+    await page.getByRole('textbox', { name: 'Symbol', exact: true }).fill('*');
+    await page.getByRole('button', { name: 'Censor', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Censored text', exact: true })).toHaveValue('*** wolf and *** ****');
+  });
+
+  test('uses one symbol for each censored word when the per-letter option is off', async ({ page }) => {
+    await page.goto('/censor-words');
+    await page.getByRole('textbox', { name: 'Text to censor', exact: true }).fill('Bad wolf and BAD bird');
+    await page.getByRole('textbox', { name: 'Words to hide', exact: true }).fill('bad\nbird');
+    await page.getByRole('textbox', { name: 'Symbol', exact: true }).fill('*');
+    await page.getByRole('switch', { name: 'One symbol for each letter', exact: true }).click();
+    await page.getByRole('button', { name: 'Censor', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Censored text', exact: true })).toHaveValue('* wolf and * *');
+  });
+
+  test('uses a replacement word when symbol censoring is off', async ({ page }) => {
+    await page.goto('/censor-words');
+    await page.getByRole('textbox', { name: 'Text to censor', exact: true }).fill('Bad wolf and BAD bird');
+    await page.getByRole('textbox', { name: 'Words to hide', exact: true }).fill('bad\nbird');
+    await page.getByRole('switch', { name: 'Censor with a symbol', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Replacement word', exact: true }).fill('[hidden]');
+    await page.getByRole('button', { name: 'Censor', exact: true }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Censored text', exact: true })).toHaveValue(
+      '[hidden] wolf and [hidden] [hidden]',
+    );
+  });
+
+  test('shows the visible error when the censor symbol is a letter', async ({ page }) => {
+    await page.goto('/censor-words');
+    await page.getByRole('textbox', { name: 'Text to censor', exact: true }).fill('Bad wolf');
+    await page.getByRole('textbox', { name: 'Words to hide', exact: true }).fill('bad');
+    await page.getByRole('textbox', { name: 'Symbol', exact: true }).fill('A');
+    await page.getByRole('button', { name: 'Censor', exact: true }).click();
+
+    await expect(page.getByText('What happened: That symbol cannot be used to censor.', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('What to do: Use a sign or an emoji, such as █ or *, with no letters or numbers.', { exact: true }),
+    ).toBeVisible();
   });
 });
