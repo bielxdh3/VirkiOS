@@ -407,6 +407,13 @@ describe('convertPdfToEpub', () => {
 
     const zip = await open(await convertPdfToEpub(input()));
 
+    for (const n of [1, 2, 3]) {
+      const footerChapter = new DOMParser().parseFromString(await text(zip, `OEBPS/chapter${n}.xhtml`), 'application/xhtml+xml');
+      const bodyText = [...footerChapter.querySelectorAll('body p')].map((paragraph) => paragraph.textContent ?? '').join(' ');
+      expect(footerChapter.querySelector('h1')?.textContent).toBe(`Title ${n}`);
+      expect(bodyText).toBe(`Body ${n}`);
+    }
+
     const chapter = new DOMParser().parseFromString(await text(zip, 'OEBPS/chapter4.xhtml'), 'application/xhtml+xml');
     expect(chapter.querySelector('h1')?.textContent).toBe('Resumo');
     expect(chapter.querySelector('body p')?.textContent).toBe('Body 4');

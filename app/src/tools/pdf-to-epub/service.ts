@@ -144,20 +144,18 @@ function pageTextLines(items: PdfTextContentItem[], viewportTransform: number[],
 }
 
 function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
-  const isTopLine = (line: PageTextLine, page: ExtractedPage) => (line.y - page.minY) / (page.maxY - page.minY) >= 0.88;
-  const isBottomLine = (line: PageTextLine, page: ExtractedPage) => {
-    const height = page.maxY - page.minY;
-    return height > 0 && (line.y - page.minY) / height <= 0.12;
-  };
-  const isMarginLine = (line: PageTextLine, page: ExtractedPage) => {
+  const marginEdge = (line: PageTextLine, page: ExtractedPage): 'top' | 'bottom' | undefined => {
     const height = page.maxY - page.minY;
     if (height <= 0) {
-      return false;
+      return undefined;
     }
     const position = (line.y - page.minY) / height;
     // shortcut: the outer 12% marks page furniture; widen only when a real PDF places it lower.
-    return position <= 0.12 || position >= 0.88;
+    return position <= 0.12 ? 'bottom' : position >= 0.88 ? 'top' : undefined;
   };
+  const isTopLine = (line: PageTextLine, page: ExtractedPage) => marginEdge(line, page) === 'top';
+  const isBottomLine = (line: PageTextLine, page: ExtractedPage) => marginEdge(line, page) === 'bottom';
+  const isMarginLine = (line: PageTextLine, page: ExtractedPage) => marginEdge(line, page) !== undefined;
   // The body size is the one most characters of the whole book are set in: a callout or a pull quote cannot move it.
   const roundSize = (size: number) => Math.round(size * 10) / 10;
   const lineKey = (line: PageTextLine) => line.text.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -183,7 +181,7 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     && PAGE_NUMBER.exec(line.text)?.[1] === line.text && roundSize(line.size) >= bodySize;
   const isCandidate = (line: PageTextLine, page: ExtractedPage) => isMarginLine(line, page)
     && roundSize(line.size) <= bodySize && !isAmbiguousTitle(line, page);
-  const edgeLines = new Map<string, { pageIndex: number; y: number; x: number; right: number }[]>();
+  const edgeLines = new Map<string, { pageIndex: number; y: number; x: number; right: number; edge: 'top' | 'bottom' }[]>();
   // Numbered lines grouped by how far they are from the page's own position, which page numbering keeps constant.
   const numberLines = new Map<number, { pageIndex: number; y: number; x: number; right: number }[]>();
   pages.forEach((page, pageIndex) => {
@@ -192,11 +190,12 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
         const text = lineKey(line);
         if (text) {
           const seen = edgeLines.get(text);
+          const evidence = { pageIndex, y: line.y, x: line.x, right: line.right, edge: marginEdge(line, page)! };
           if (seen) {
-            seen.push({ pageIndex, y: line.y, x: line.x, right: line.right });
+            seen.push(evidence);
           }
           else {
-            edgeLines.set(text, [{ pageIndex, y: line.y, x: line.x, right: line.right }]);
+            edgeLines.set(text, [evidence]);
           }
           const number = PAGE_NUMBER.exec(text)?.[1];
           if (number) {
@@ -258,15 +257,16 @@ function removePageFurniture(pages: ExtractedPage[]): PageContent[] {
     const otherEdges = horizontalEdges(other);
     return edges.some((edge, edgeIndex) => Math.abs(otherEdges[edgeIndex]! - edge) <= line.size * 0.5);
   };
-  const isFurniture = (matches: { pageIndex: number; y: number; x: number; right: number }[], line: PageTextLine) => (
-    hasThreePagesAtSameHeight(matches, line, (other) => isHorizontallyAligned(line, other))
+  const isFurniture = (matches: { pageIndex: number; y: number; x: number; right: number; edge: 'top' | 'bottom' }[], line: PageTextLine, edge: 'top' | 'bottom') => (
+    hasThreePagesAtSameHeight(matches, line, (other) => other.edge === edge && isHorizontallyAligned(line, other))
   );
   const isRepeatedText = (text: string, line: PageTextLine, page: ExtractedPage) => {
     // A repeated footer number can be content; only its page sequence proves it is furniture.
-    if (isBottomLine(line, page) && PAGE_NUMBER.exec(text)) {
+    const edge = marginEdge(line, page);
+    if (edge === 'bottom' && PAGE_NUMBER.exec(text)) {
       return false;
     }
-    return isFurniture(edgeLines.get(text) ?? [], line);
+    return edge !== undefined && isFurniture(edgeLines.get(text) ?? [], line, edge);
   };
   const isPageNumber = (text: string, line: PageTextLine, pageIndex: number) => {
     const number = PAGE_NUMBER.exec(text)?.[1];
