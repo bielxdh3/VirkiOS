@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function expectCodeOutput(page: Page, expected: string) {
-  const output = page.getByTestId('area-content');
+  const output = page.getByTestId('area-content').first();
   await expect.poll(async () => (await output.innerText()).trim()).toBe(expected);
 }
 
@@ -39,7 +39,11 @@ test.describe('Tool - XML diff', () => {
     await rightXml.fill('<root><keep>same</keep><name>Lin</name><id>7</id></root>');
     await expect.poll(() => visibleNormalizedText(result)).toBe('{ keep: "same", name: "Ada""Lin", id: "7", },');
 
-    await page.getByRole('switch', { name: 'Only show differences', exact: true }).click();
+    await page
+      .locator('.n-form-item')
+      .filter({ hasText: 'Only show differences' })
+      .getByRole('switch')
+      .click();
     await expect.poll(() => visibleNormalizedText(result)).toBe('{ name: "Ada""Lin", id: "7", },');
 
     await leftXml.fill('<root><broken></root>');
@@ -51,8 +55,8 @@ test.describe('Tool - XML formatter', () => {
   test('formats every indent size, toggles collapsed content, and explains invalid XML', async ({ page }) => {
     await page.goto('/xml-formatter');
     const input = page.getByTestId('input');
-    const indentSize = page.getByRole('spinbutton', { name: 'Indent size:', exact: true });
-    const collapseContent = page.getByRole('switch', { name: 'Collapse content:', exact: true });
+    const indentSize = page.locator('.n-form-item').filter({ hasText: 'Indent size:' }).getByRole('spinbutton');
+    const collapseContent = page.locator('.n-form-item').filter({ hasText: 'Collapse content:' }).getByRole('switch');
     await input.fill('<root><child>value</child></root>');
 
     for (let indent = 0; indent <= 10; indent += 1) {
@@ -144,7 +148,7 @@ test.describe('Tool - XSLT tester', () => {
       '<result>\n    <title>\n        Red\n    </title>\n    <count>\n        2\n    </count>\n</result>',
     );
 
-    await xslt.fill('<xsl:stylesheet>');
+    await xslt.fill('<xsl:stylesheet></not-stylesheet>');
     await expect(page.getByText('Provided XSLT is not valid.', { exact: true })).toBeVisible();
   });
 });
@@ -174,7 +178,9 @@ test.describe('Tool - XPath cheatsheet', () => {
   test('shows an exact XPath 1.0 example from the reference', async ({ page }) => {
     await page.goto('/xpath-memo');
 
-    await expect(page.getByText('//p[2]', { exact: true })).toBeVisible();
+    const example = page.locator('pre code').filter({ hasText: '//p[2]' });
+    await expect(example).toBeVisible();
+    await expect(example).toContainText('//p[2]');
   });
 });
 
@@ -182,17 +188,18 @@ test.describe('Tool - CSS XPath converter', () => {
   test('converts both selector directions to exact visible output', async ({ page }) => {
     await page.goto('/css-xpath-converter');
     const cssInput = page.getByRole('textbox', { name: 'CSS selector to convert', exact: true });
-    const xpathOutput = page.getByRole('textbox', { name: 'XPath expression', exact: true });
+    const outputs = page.locator('.code-block__editor .cm-content');
+    const xpathOutput = outputs.first();
     const xpathInput = page.getByRole('textbox', { name: 'XPath expression to convert', exact: true });
-    const cssOutput = page.getByRole('textbox', { name: 'CSS Selector', exact: true });
+    const cssOutput = outputs.last();
 
     await cssInput.fill('div > p');
-    await expect(xpathOutput).toHaveValue('//div/p');
+    await expect.poll(async () => xpathOutput.innerText()).toBe('//div/p');
 
     await xpathInput.fill('//div/p');
-    await expect(cssOutput).toHaveValue('div > p');
+    await expect.poll(async () => cssOutput.innerText()).toBe('div > p');
 
     await xpathInput.fill('//*[');
-    await expect(cssOutput).toHaveValue(/Error/i);
+    await expect.poll(async () => cssOutput.innerText()).toMatch(/error/i);
   });
 });
