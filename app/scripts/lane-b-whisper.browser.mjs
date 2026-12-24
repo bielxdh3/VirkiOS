@@ -17,6 +17,31 @@ function normalizeTranscript(value) {
     .trim();
 }
 
+async function waitForTranscript(page, expectedWords, modelName, threadCount, pageErrors, consoleErrors) {
+  try {
+    await page.waitForFunction(({ expected }) => {
+      const text = document.querySelector('#output')?.value ?? '';
+      const normalized = text.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+      return normalized.includes(expected);
+    }, { expected: expectedWords }, { timeout: 120_000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      output: document.querySelector('#output')?.value?.slice(-2_000),
+      module: {
+        calledRun: window.Module?.calledRun,
+        runtimeInitialized: window.Module?.runtimeInitialized,
+        runDependencies: window.Module?.runDependencies,
+      },
+      buttons: [...document.querySelectorAll('button')]
+        .filter((button) => button.getClientRects().length > 0)
+        .map((button) => ({ text: button.innerText.trim(), disabled: button.disabled })),
+    }));
+    throw new Error(`Whisper ${modelName} with ${threadCount} threads did not show ${JSON.stringify(expectedWords)}; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
+  }
+  const text = await page.locator('#output').inputValue();
+  assert.ok(normalizeTranscript(text).includes(expectedWords), `${modelName} with ${threadCount} threads should display the known spoken sentence; actual output: ${text}`);
+}
+
 async function downloadBundledModel(modelName, outputPath) {
   const response = await fetch(`${baseUrl}/whisper/models/ggml-${modelName}.bin`, {
     signal: AbortSignal.timeout(120_000),
@@ -40,11 +65,15 @@ async function assertWhisperBrowserOutput(modelName, modelPath, audioPath, actio
   });
   const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
   const pageErrors = [];
+  const consoleErrors = [];
 
   try {
     await context.addInitScript(() => localStorage.setItem('locale', 'en'));
     const page = await context.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
     const response = await page.goto(`${baseUrl}/whisper/`, {
       waitUntil: 'domcontentloaded',
       timeout: 60_000,
@@ -93,29 +122,14 @@ async function assertWhisperBrowserOutput(modelName, modelPath, audioPath, actio
       assert.equal(await threadSlider.inputValue(), String(threadCount));
       await output.fill('');
       await page.getByRole('button', { name: actionName, exact: true }).click();
-      await page.waitForFunction(({ expected }) => {
-        const text = document.querySelector('#output')?.value ?? '';
-        const normalized = text.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
-        return normalized.includes(expected);
-      }, { expected: expectedWords }, { timeout: 120_000 });
-
-      const visibleTranscript = normalizeTranscript(await output.inputValue());
-      assert.ok(
-        visibleTranscript.includes(expectedWords),
-        `${modelName} with ${threadCount} threads should display the known spoken sentence; actual output: ${await output.inputValue()}`,
-      );
+      await waitForTranscript(page, expectedWords, modelName, threadCount, pageErrors, consoleErrors);
     }
     if (audioMode === 'file') {
       await threadSlider.press('Home');
       for (let index = 1; index < 8; index += 1) await threadSlider.press('ArrowRight');
       await output.fill('');
       await page.getByRole('button', { name: 'Translate', exact: true }).click();
-      await page.waitForFunction(({ expected }) => {
-        const text = document.querySelector('#output')?.value ?? '';
-        const normalized = text.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
-        return normalized.includes(expected);
-      }, { expected: expectedWords }, { timeout: 120_000 });
-      assert.ok(normalizeTranscript(await output.inputValue()).includes(expectedWords));
+      await waitForTranscript(page, expectedWords, modelName, 'Translate', pageErrors, consoleErrors);
     }
     assert.deepEqual(pageErrors, [], 'Whisper should run without uncaught browser errors');
   } finally {

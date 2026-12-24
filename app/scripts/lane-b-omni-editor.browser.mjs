@@ -50,8 +50,14 @@ function assertNearColor(actual, expected, label) {
 test('OmniTools image editor rotates the UI input and saves every offered image format', { timeout: 120_000 }, async () => {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ locale: 'en-US', acceptDownloads: true, serviceWorkers: 'block' });
+  const pageErrors = [];
+  const consoleErrors = [];
   try {
     const page = await context.newPage();
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
     const response = await page.goto(`${baseUrl}/omni/image-generic/editor`, {
       waitUntil: 'domcontentloaded',
       timeout: 60_000,
@@ -70,6 +76,21 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
     await rotationControls.getByRole('button').last().click();
 
     const saveButton = page.locator('.FIE_topbar-save');
+    try {
+      await saveButton.waitFor({ state: 'visible', timeout: 30_000 });
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        title: document.title,
+        path: location.pathname,
+        visibleButtons: [...document.querySelectorAll('button')]
+          .filter((button) => button.getClientRects().length > 0)
+          .map((button) => ({ text: button.innerText.trim(), className: button.className, ariaLabel: button.getAttribute('aria-label') })),
+        editorTools: [...document.querySelectorAll('[class*="tool-button"], [class*="topbar-"]')]
+          .filter((element) => element.getClientRects().length > 0)
+          .map((element) => ({ className: element.className, text: element.textContent.trim() })),
+      }));
+      throw new Error(`OmniTools image editor save control was not visible; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
+    }
     const formats = ['png', 'jpeg', 'jpg', 'webp'];
     for (const format of formats) {
       await saveButton.click();

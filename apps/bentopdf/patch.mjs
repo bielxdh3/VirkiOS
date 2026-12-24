@@ -186,4 +186,47 @@ for (const [phrase, replacement] of [
 }
 write(ptUiFile, `${JSON.stringify(ptUi, null, 2)}\n`);
 
+const bmpFile = 'src/js/logic/pdf-to-bmp-page.ts';
+const bmpSource = read(bmpFile);
+const browserBmpEncoder = `  const width = canvas.width;
+  const height = canvas.height;
+  const rowBytes = Math.ceil((width * 3) / 4) * 4;
+  const pixelBytes = rowBytes * height;
+  const bmp = new ArrayBuffer(54 + pixelBytes);
+  const header = new DataView(bmp);
+  const pixels = context!.getImageData(0, 0, width, height).data;
+
+  header.setUint8(0, 0x42);
+  header.setUint8(1, 0x4d);
+  header.setUint32(2, bmp.byteLength, true);
+  header.setUint32(10, 54, true);
+  header.setUint32(14, 40, true);
+  header.setInt32(18, width, true);
+  header.setInt32(22, height, true);
+  header.setUint16(26, 1, true);
+  header.setUint16(28, 24, true);
+  header.setUint32(34, pixelBytes, true);
+
+  for (let y = 0; y < height; y++) {
+    const sourceRow = height - 1 - y;
+    for (let x = 0; x < width; x++) {
+      const source = (sourceRow * width + x) * 4;
+      const destination = 54 + y * rowBytes + x * 3;
+      const alpha = pixels[source + 3] / 255;
+      header.setUint8(destination, Math.round(pixels[source + 2] * alpha + 255 * (1 - alpha)));
+      header.setUint8(destination + 1, Math.round(pixels[source + 1] * alpha + 255 * (1 - alpha)));
+      header.setUint8(destination + 2, Math.round(pixels[source] * alpha + 255 * (1 - alpha)));
+    }
+  }
+
+  const blob = new Blob([bmp], { type: 'image/bmp' });`;
+write(bmpFile, replaceExactlyOnce(
+  bmpFile,
+  bmpSource,
+  `  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/bmp')
+  );`,
+  browserBmpEncoder,
+));
+
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with native Virki chrome and Sora.`);

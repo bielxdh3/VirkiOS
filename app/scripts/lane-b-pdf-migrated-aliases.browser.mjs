@@ -97,6 +97,7 @@ test('BentoPDF compressor alias emits valid PDFs for every quality and compatibi
     const page = await context.newPage();
     await openAlias(page, '/pdf/compress-pdf', '/pdf-compressor');
     const selects = page.locator('.c-select');
+    await selects.nth(1).waitFor({ state: 'visible', timeout: 20_000 });
     assert.equal(await selects.count(), 2, 'the compressor exposes quality and compatibility selectors');
     for (const quality of qualities) {
       for (const version of versions) {

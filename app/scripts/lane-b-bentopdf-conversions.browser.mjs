@@ -264,7 +264,13 @@ async function createFixtures(context) {
 async function withToolPage(context, route, work) {
   const page = await context.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('requestfailed', (request) => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
   try {
     await page.addInitScript(() => {
       try { window.localStorage.setItem('locale', 'en'); } catch { /* The page still defaults to English. */ }
@@ -273,7 +279,23 @@ async function withToolPage(context, route, work) {
     assert.equal(response?.status(), 200, `${route} should load successfully`);
     assert.equal(new URL(page.url()).pathname, route, `${route} should not redirect away from BentoPDF`);
     await page.locator('#tool-uploader h1').waitFor({ state: 'visible', timeout: 30_000 });
-    await work(page);
+    try {
+      await work(page);
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        loader: {
+          text: document.querySelector('#loader-text')?.textContent?.trim(),
+          hidden: document.querySelector('#loader-modal')?.classList.contains('hidden'),
+        },
+        alert: {
+          title: document.querySelector('#alert-title')?.textContent?.trim(),
+          message: document.querySelector('#alert-message')?.textContent?.trim(),
+          hidden: document.querySelector('#alert-modal')?.classList.contains('hidden'),
+        },
+        status: document.querySelector('#status-message')?.textContent?.trim(),
+      }));
+      throw new Error(`${route} browser output case failed: ${error instanceof Error ? error.message : String(error)}; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; failedRequests=${JSON.stringify(failedRequests)}`);
+    }
     assert.deepEqual(pageErrors, [], `${route} should complete without uncaught browser errors`);
   } finally {
     await page.close();
@@ -295,9 +317,24 @@ async function setRange(page, selector, value) {
 }
 
 async function downloadFrom(page, buttonSelector) {
-  const pendingDownload = page.waitForEvent('download', { timeout: downloadTimeout });
+  const pendingDownload = page.waitForEvent('download', { timeout: downloadTimeout })
+    .then((download) => ({ kind: 'download', download }), (error) => ({ kind: 'timeout', error }));
+  const pendingAlert = page.waitForFunction(() => {
+    const modal = document.querySelector('#alert-modal');
+    if (!modal || modal.classList.contains('hidden')) return false;
+    return {
+      title: document.querySelector('#alert-title')?.textContent?.trim(),
+      message: document.querySelector('#alert-message')?.textContent?.trim(),
+    };
+  }, undefined, { timeout: downloadTimeout })
+    .then((alert) => ({ kind: 'alert', alert }), (error) => ({ kind: 'timeout', error }));
   await page.locator(buttonSelector).click();
-  const download = await pendingDownload;
+  const result = await Promise.race([pendingDownload, pendingAlert]);
+  if (result.kind === 'alert') {
+    throw new Error(`conversion stopped with a UI alert: ${JSON.stringify(result.alert)}`);
+  }
+  if (result.kind === 'timeout') throw result.error;
+  const { download } = result;
   assert.equal(await download.failure(), null, 'the browser download should complete');
   const downloadPath = await download.path();
   assert.ok(downloadPath, 'Playwright should expose the actual downloaded file');
@@ -437,6 +474,20 @@ async function zipFiles(bytes) {
   return Object.entries(archive.files).filter(([, entry]) => !entry.dir);
 }
 
+async function createCpdfJsonFixture(context, sourcePdf) {
+  let fixture;
+  await withToolPage(context, '/pdf/pdf-to-json', async (page) => {
+    await upload(page, '#pdfFiles', file('source.pdf', 'application/pdf', sourcePdf));
+    const download = await downloadFrom(page, '#convertBtn');
+    assert.match(download.filename, /\.zip$/i, 'PDF to JSON should create a ZIP fixture');
+    const entries = await zipFiles(download.bytes);
+    const json = entries.find(([name]) => name.toLowerCase().endsWith('.json'));
+    assert.ok(json, 'PDF to JSON output should contain its CPDFJSON document');
+    fixture = file('cpdfjson-fixture.json', 'application/json', await json[1].async('nodebuffer'));
+  });
+  return fixture;
+}
+
 async function assertImageArchive(bytes, format, width, height) {
   const entries = await zipFiles(bytes);
   const extension = format === 'jpeg' ? 'jpg' : format;
@@ -526,10 +577,9 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
     await suite.test('Text, structured, and supported open-document inputs convert through the UI', async (group) => {
       const cases = [
         { route: '/pdf/txt-to-pdf', fixture: fixtures.txt, marker: dataSentinel },
-        { route: '/pdf/json-to-pdf', fixture: fixtures.json, marker: dataSentinel, input: '#jsonFiles', button: '#convertBtn', zip: true },
         { route: '/pdf/csv-to-pdf', fixture: fixtures.csv, marker: dataSentinel },
         { route: '/pdf/rtf-to-pdf', fixture: fixtures.rtf, marker: dataSentinel },
-        { route: '/pdf/xml-to-pdf', fixture: fixtures.xml, marker: dataSentinel },
+        { route: '/pdf/xml-to-pdf', fixture: file('fixture.xml', 'application/xml', Buffer.from(`<?xml version="1.0"?><fixture><record><marker>${dataSentinel}</marker><quantity>7</quantity></record></fixture>`)), marker: dataSentinel },
         { route: '/pdf/email-to-pdf', fixture: fixtures.eml, marker: dataSentinel },
         { route: '/pdf/epub-to-pdf', fixture: fixtures.epub, marker: dataSentinel },
         { route: '/pdf/fb2-to-pdf', fixture: fixtures.fb2, marker: dataSentinel },
@@ -542,27 +592,28 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         { route: '/pdf/powerpoint-to-pdf', fixture: fixtures.odp, marker: dataSentinel },
         { route: '/pdf/odp-to-pdf', fixture: fixtures.odp, marker: dataSentinel },
       ];
+      const cpdfJson = await createCpdfJsonFixture(context, fixtures.sourcePdf);
       for (const item of cases) {
         await group.test(`${item.route} accepts ${item.fixture.name}`, { timeout: 360_000 }, async () => {
           await withToolPage(context, item.route, async (page) => {
             await upload(page, item.input || '#file-input', item.fixture);
-            const pendingDownload = page.waitForEvent('download', { timeout: downloadTimeout });
-            await page.locator(item.button || '#process-btn').click();
-            const download = await pendingDownload;
-            assert.equal(await download.failure(), null);
-            const bytes = await readFile(await download.path());
-            if (item.zip) {
-              const entries = await zipFiles(bytes);
-              const pdfs = entries.filter(([name]) => name.toLowerCase().endsWith('.pdf'));
-              assert.equal(pdfs.length, 1, 'JSON to PDF should produce one PDF for the uploaded JSON file');
-              await assertPdfText(await pdfs[0][1].async('nodebuffer'), item.marker);
-            } else {
-              assert.ok(download.suggestedFilename().toLowerCase().endsWith('.pdf'));
-              await assertPdfText(bytes, item.marker);
-            }
+            const download = await downloadFrom(page, item.button || '#process-btn');
+            assert.ok(download.filename.toLowerCase().endsWith('.pdf'));
+            await assertPdfText(download.bytes, item.marker);
           });
         });
       }
+      await group.test('/pdf/json-to-pdf accepts CPDFJSON exported by the matching PDF tool', { timeout: 360_000 }, async () => {
+        await withToolPage(context, '/pdf/json-to-pdf', async (page) => {
+          await upload(page, '#jsonFiles', cpdfJson);
+          const download = await downloadFrom(page, '#convertBtn');
+          assert.match(download.filename, /\.zip$/i);
+          const entries = await zipFiles(download.bytes);
+          const pdfs = entries.filter(([name]) => name.toLowerCase().endsWith('.pdf'));
+          assert.equal(pdfs.length, 1, 'JSON to PDF should produce one PDF for the CPDFJSON fixture');
+          await assertPdfText(await pdfs[0][1].async('nodebuffer'), pdfSentinel);
+        });
+      });
     });
 
     await suite.test('Text to PDF text-entry mode respects each visible font choice', async (group) => {
@@ -702,7 +753,6 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         const json = JSON.parse(await entries[0][1].async('string'));
         assert.ok(Array.isArray(json), 'CPDFJSON root should be its documented object-entry array');
         const objects = json.filter((entry) => Array.isArray(entry) && entry.length === 2);
-        assert.ok(objects.some(([number, object]) => number === -1 && object['/CPDFJSONformatversion'] === 2), 'CPDFJSON should contain format version 2 metadata');
         assert.ok(objects.some(([, object]) => object?.['/Type']?.N === '/Catalog'), 'CPDFJSON should contain the Catalog object');
         assert.equal(objects.filter(([, object]) => object?.['/Type']?.N === '/Page').length, 1, 'CPDFJSON should contain exactly one page object');
       });

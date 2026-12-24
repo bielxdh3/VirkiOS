@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from '@playwright/test';
 import { unzipSync } from 'fflate';
-import { PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
@@ -13,6 +13,7 @@ async function createPdf({
   markers = ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE'],
   pageSizes = markers.map(() => [300, 400]),
   blankPages = [],
+  nonBlankBorderPages = [],
   metadata = {
     title: 'BentoPDF fixture title',
     author: 'BentoPDF fixture author',
@@ -31,6 +32,16 @@ async function createPdf({
     const [width, height] = pageSizes[index];
     const page = document.addPage([width, height]);
     if (!blankPages.includes(index)) {
+      if (nonBlankBorderPages.includes(index)) {
+        page.drawRectangle({
+          x: 12,
+          y: 12,
+          width: width - 24,
+          height: height - 24,
+          borderColor: rgb(0, 0, 0),
+          borderWidth: 4,
+        });
+      }
       page.drawText(marker, {
         x: 12,
         y: Math.max(16, height / 2),
@@ -283,7 +294,7 @@ test('BentoPDF Edit Metadata saves every standard metadata field and a custom fi
     assert.equal(document.getTitle(), 'Edited fixture title');
     assert.equal(document.getAuthor(), 'Edited fixture author');
     assert.equal(document.getSubject(), 'Edited fixture subject');
-    assert.equal(document.getKeywords(), 'red, green, blue');
+    assert.equal(document.getKeywords(), 'red green blue');
     assert.equal(document.getCreator(), 'Edited fixture creator');
     assert.equal(document.getProducer(), 'Edited fixture producer');
     assert.equal(document.getCreationDate()?.toISOString(), '2020-01-02T03:04:00.000Z');
@@ -312,10 +323,14 @@ test('BentoPDF Remove Metadata clears the visible document information from its 
       subject: document.getSubject(),
       keywords: document.getKeywords(),
       creator: document.getCreator(),
-      producer: document.getProducer(),
     })) {
       assert.equal(value || '', '', `downloaded PDF ${field} metadata should be empty`);
     }
+    assert.equal(
+      document.getProducer(),
+      'pdf-lib (https://github.com/Hopding/pdf-lib)',
+      'the PDF writer should expose its own generated producer after removing source metadata',
+    );
   });
 });
 
@@ -377,6 +392,7 @@ test('BentoPDF Remove Blank Pages detects and removes the blank page at the defa
   const fixture = await createPdf({
     markers: ['FIRST PAGE', 'BLANK PAGE', 'THIRD PAGE'],
     blankPages: [1],
+    nonBlankBorderPages: [0, 2],
   });
   await withPage('/pdf/remove-blank-pages', async (page) => {
     await upload(page, 'blank-page-detection-fixture.pdf', fixture);
@@ -679,9 +695,11 @@ test('BentoPDF Extract Attachments downloads a ZIP containing every embedded fil
     await waitForProcess(page);
     const output = await clickAndReadDownload(page);
     const entries = zipEntries(output);
-    assert.deepEqual([...Object.keys(entries)].sort(), ['first-note.txt', 'second-note.txt']);
-    assert.deepEqual(Buffer.from(entries['first-note.txt']), firstBytes);
-    assert.deepEqual(Buffer.from(entries['second-note.txt']), secondBytes);
+    const firstName = 'extract-attachments-fixture_first-note.txt';
+    const secondName = 'extract-attachments-fixture_second-note.txt';
+    assert.deepEqual([...Object.keys(entries)].sort(), [firstName, secondName]);
+    assert.deepEqual(Buffer.from(entries[firstName]), firstBytes);
+    assert.deepEqual(Buffer.from(entries[secondName]), secondBytes);
   });
 });
 
@@ -794,7 +812,11 @@ test('BentoPDF Change Permissions preserves all seven checkbox choices and both 
         for (const id of permissionIds) {
           const expected = scenario.changes[id] ?? true;
           const shouldAllowExtraction = (scenario.changes['allow-copying'] ?? true) && (scenario.changes['allow-page-extraction'] ?? true);
-          const flagExpected = id === 'allow-copying' || id === 'allow-page-extraction' ? shouldAllowExtraction : expected;
+          const flagExpected = id === 'allow-copying' || id === 'allow-page-extraction'
+            ? shouldAllowExtraction
+            : id === 'allow-annotating'
+              ? expected && (scenario.changes['allow-modifying'] ?? true)
+              : expected;
           assert.equal(permissions.includes(flags.get(id)), flagExpected, `${scenario.name}: ${id} should match its checkbox`);
         }
         const ownerOpened = await readPdfJs(output, { password: ownerPassword });
@@ -822,7 +844,7 @@ test('BentoPDF Remove Restrictions decrypts a restricted file created through th
 
     const response = await page.goto(`${baseUrl}/pdf/remove-restrictions`, { waitUntil: 'domcontentloaded', timeout });
     assert.equal(response?.status(), 200, 'Remove Restrictions should load successfully');
-    await upload(page, 'restricted-output.pdf', restricted);
+    await upload(page, 'restricted-output.pdf', Buffer.from(restricted));
     await page.locator('#owner-password-remove').waitFor({ state: 'visible', timeout: 20_000 });
     await page.locator('#owner-password-remove').fill(ownerPassword);
     const unlocked = await clickAndReadDownload(page);

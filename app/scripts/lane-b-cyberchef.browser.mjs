@@ -8,12 +8,16 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ locale: 'pt-BR', serviceWorkers: 'block' });
   const pageErrors = [];
+  const consoleErrors = [];
   try {
     await context.addInitScript(() => {
       window.localStorage.setItem('locale', 'pt');
     });
     const page = await context.newPage();
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
     const response = await page.goto(`${baseUrl}/cyberchef/`, {
       waitUntil: 'domcontentloaded',
       timeout: 120_000,
@@ -25,20 +29,29 @@ async function assertCyberChefOutput(operationName, input, expectedOutput) {
     await operationSearch.press('Enter');
     const operation = page.locator(`#search-results li.operation[data-vk-operation="${operationName}"]`);
     await operation.waitFor({ state: 'visible', timeout: 10_000 });
-    await operation.dblclick();
-    await page.waitForFunction(() =>
-      [...document.querySelectorAll('#rec-list .op-title')]
-        .some((item) => item.getAttribute('data-vk-operation') === operationName),
-    operationName, { timeout: 10_000 });
+    await page.waitForFunction((name) => {
+      const operations = [...document.querySelectorAll('#rec-list .op-title')];
+      return operations.length === 1 && operations[0].getAttribute('data-vk-operation') === name;
+    }, operationName, { timeout: 10_000 });
 
     const inputEditor = page.locator('#input-text .cm-content');
     await inputEditor.click();
     await inputEditor.pressSequentially(input);
     assert.equal((await inputEditor.innerText()).trim(), input);
     await page.getByRole('button', { name: 'Processar receita', exact: true }).click();
-    await page.waitForFunction((expected) =>
-      document.querySelector('#output-text .cm-content')?.textContent.trim() === expected,
-    expectedOutput, { timeout: 10_000 });
+    try {
+      await page.waitForFunction((expected) =>
+        document.querySelector('#output-text .cm-content')?.textContent.trim() === expected,
+      expectedOutput, { timeout: 10_000 });
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        input: document.querySelector('#input-text .cm-content')?.textContent,
+        output: document.querySelector('#output-text .cm-content')?.textContent,
+        recipe: [...document.querySelectorAll('#rec-list .op-title')].map((item) => item.getAttribute('data-vk-operation')),
+        bakeDisabled: document.querySelector('#bake')?.disabled,
+      }));
+      throw new Error(`CyberChef output did not match ${JSON.stringify(expectedOutput)}; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; waitError=${error.message}`);
+    }
 
     assert.equal(await page.locator('#output-text .cm-content').innerText(), expectedOutput);
     assert.deepEqual(pageErrors, [], 'CyberChef should process the fixture without uncaught JavaScript errors');
