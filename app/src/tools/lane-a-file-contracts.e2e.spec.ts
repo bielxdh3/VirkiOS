@@ -1973,7 +1973,13 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       expect(webp.frames.length).toBeGreaterThan(0);
       expect(webp.loop).toBe(settings.loop === false ? 1 : 0);
       const duration = webp.frames.reduce((total, frame) => total + frame.duration, 0);
-      expect(Math.abs(webp.frames.length / (duration / 1000) - fps)).toBeLessThan(1.5);
+      // The encoder joins identical frames, so each one lasts a whole number of frame intervals.
+      expect(duration).toBeGreaterThan(0);
+      for (const { duration: frameDuration } of webp.frames) {
+        const intervals = frameDuration * fps / 1000;
+        expect(Math.round(intervals)).toBeGreaterThanOrEqual(1);
+        expect(Math.abs(intervals - Math.round(intervals))).toBeLessThan(0.05);
+      }
       const frame = webp.frames[0]!;
       expect([frame.x, frame.y]).toEqual([0, 0]);
       const raster = await decodedRaster(page, stillWebpDataUrl(frame));

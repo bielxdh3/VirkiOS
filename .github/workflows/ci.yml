@@ -291,9 +291,9 @@ jobs:
         run: pnpm exec playwright test src/tools/lane-a-file-contracts.e2e.spec.ts --project=chromium --workers=1 --reporter=line
 
       - name: Verify Lane A data and format outputs in the browser
-        if: steps.build.outcome == 'success'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm exec playwright test src/tools/lane-a-data-and-format-contracts.e2e.spec.ts --project=chromium --reporter=line
 
       - name: Verify Lane A image contents in the browser
-        if: steps.build.outcome == 'success'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm exec playwright test src/tools/lane-a-image-output-contracts.e2e.spec.ts --project=chromium --reporter=line

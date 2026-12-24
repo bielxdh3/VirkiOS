@@ -16,7 +16,7 @@ describe('images-to-gif', () => {
   it('lists each picture with its duration and runs the original arguments', async () => {
     const r = await runTool('images-to-gif', { files: pictures() }).result;
     expect(fake.written.get('t1.txt')).toBe('file \'t3.png\'\nduration 0.1\nfile \'t4.jpg\'\nduration 0.1\nfile \'t4.jpg\'');
-    expect(fake.exec).toEqual([['-f', 'concat', '-safe', '0', '-i', 't1.txt', '-vf', 'scale=iw:-2:flags=lanczos', '-loop', '0', '-fps_mode', 'vfr', '-r', '100', 't2.gif']]);
+    expect(fake.exec).toEqual([['-f', 'concat', '-safe', '0', '-i', 't1.txt', '-vf', 'settb=1/1000,setpts=N*0.1/TB,scale=iw:-2:flags=lanczos', '-loop', '0', '-fps_mode', 'vfr', '-r', '100', 't2.gif']]);
     expect(r).toMatchObject({ status: 'ok', name: 'animated.gif' });
     expect(r.blob!.type).toBe('image/gif');
   });
