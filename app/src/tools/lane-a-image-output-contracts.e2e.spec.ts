@@ -1782,4 +1782,101 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('there is no text to add.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  const collageInputs = async (page: Page, first: { width: number; height: number }, second: { width: number; height: number }) => [
+    { name: 'lane-a-red.png', mimeType: 'image/png', buffer: await solidRectPng(page, first.width, first.height, [255, 0, 0, 255]) },
+    { name: 'lane-a-blue.png', mimeType: 'image/png', buffer: await solidRectPng(page, second.width, second.height, [0, 0, 255, 255]) },
+  ];
+
+  for (const ratio of [
+    { label: 'Square (1:1)', width: 1, height: 1 },
+    { label: '4:3', width: 4, height: 3 },
+    { label: '3:2', width: 3, height: 2 },
+    { label: 'Wide (16:9)', width: 16, height: 9 },
+    { label: 'Tall (3:4)', width: 3, height: 4 },
+    { label: 'Tall (2:3)', width: 2, height: 3 },
+    { label: 'Vertical (9:16)', width: 9, height: 16 },
+  ] as const) {
+    test(`image-collage parses its ${ratio.label} cell ratio`, async ({ page }, testInfo) => {
+      await page.goto('/image-collage');
+      await page.locator('[data-test="file-input"]').setInputFiles(await collageInputs(page, { width: 4, height: 2 }, { width: 2, height: 4 }));
+      await page.locator('.vk-adv-head').click();
+      await page.getByRole('spinbutton', { name: 'Width of each picture' }).fill('50');
+      await selectOption(page, 'Shape of each picture', ratio.label);
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-collage-${ratio.label.replace(/[^a-z0-9]+/gi, '-')}.png`));
+      expect([image.width, image.height]).toEqual([136, Math.round((50 * ratio.height) / ratio.width) + 24]);
+      expect(pixelAt(image, 12, 12)).toEqual([255, 0, 0, 255]);
+      expect(pixelAt(image, 62, 12)).toEqual([0, 0, 255, 255]);
+    });
+  }
+
+  for (const columns of [
+    { label: 'minimum', edge: 'Home' as const, size: [74, 136] },
+    { label: 'maximum', edge: 'End' as const, size: [136, 74] },
+  ]) {
+    test(`image-collage parses its ${columns.label} column count`, async ({ page }, testInfo) => {
+      await page.goto('/image-collage');
+      await page.locator('[data-test="file-input"]').setInputFiles(await collageInputs(page, { width: 8, height: 8 }, { width: 8, height: 8 }));
+      await page.locator('.vk-adv-head').click();
+      await page.getByRole('spinbutton', { name: 'Width of each picture' }).fill('50');
+      await page.getByRole('slider', { name: 'Pictures per row' }).press(columns.edge);
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-collage-columns-${columns.label}.png`));
+      expect([image.width, image.height]).toEqual(columns.size);
+    });
+  }
+
+  for (const gap of [
+    { label: 'minimum', edge: 'Home' as const, size: [100, 50] },
+    { label: 'default', edge: 'default' as const, size: [136, 74] },
+    { label: 'maximum', edge: 'End' as const, size: [400, 250] },
+  ]) {
+    test(`image-collage parses its ${gap.label} gap size`, async ({ page }, testInfo) => {
+      await page.goto('/image-collage');
+      await page.locator('[data-test="file-input"]').setInputFiles(await collageInputs(page, { width: 8, height: 8 }, { width: 8, height: 8 }));
+      await page.locator('.vk-adv-head').click();
+      await page.getByRole('spinbutton', { name: 'Width of each picture' }).fill('50');
+      if (gap.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Space between pictures' }).press(gap.edge);
+      }
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const image = await readPng(await download(page, testInfo, `lane-a-collage-gap-${gap.label}.png`));
+      expect([image.width, image.height]).toEqual(gap.size);
+    });
+  }
+
+  test('image-collage parses cover and contain with transparent background', async ({ page }, testInfo) => {
+    await page.goto('/image-collage');
+    await page.locator('[data-test="file-input"]').setInputFiles(await collageInputs(page, { width: 4, height: 2 }, { width: 2, height: 4 }));
+    await page.locator('.vk-adv-head').click();
+    await page.getByRole('spinbutton', { name: 'Width of each picture' }).fill('50');
+    await page.getByRole('slider', { name: 'Space between pictures' }).press('Home');
+    await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Transparent' }).click();
+    await page.getByRole('radiogroup', { name: 'How a picture fills its place' }).getByRole('radio', { name: 'Fit inside' }).click();
+    await page.locator('[data-test="run"]').click();
+    const contain = await readPng(await download(page, testInfo, 'lane-a-collage-contain.png'));
+    expect([contain.width, contain.height]).toEqual([100, 50]);
+    expect(pixelAt(contain, 1, 1)).toEqual([0, 0, 0, 0]);
+    expect(pixelAt(contain, 25, 25)).toEqual([255, 0, 0, 255]);
+    await page.getByRole('radiogroup', { name: 'How a picture fills its place' }).getByRole('radio', { name: 'Fill (cuts the edges)' }).click();
+    await page.locator('[data-test="run"]').click();
+    const cover = await readPng(await download(page, testInfo, 'lane-a-collage-cover.png'));
+    expect(pixelAt(cover, 1, 1)).toEqual([255, 0, 0, 255]);
+  });
+
+  test('image-collage explains an unreadable image', async ({ page }) => {
+    await page.goto('/image-collage');
+    await page.locator('[data-test="file-input"]').setInputFiles([
+      { name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') },
+      { name: 'lane-a-good.png', mimeType: 'image/png', buffer: await solidPng(page, [255, 0, 0, 255]) },
+    ]);
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
