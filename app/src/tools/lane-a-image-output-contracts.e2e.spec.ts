@@ -202,6 +202,28 @@ async function blockPng(page: Page): Promise<Buffer> {
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function alphaBlocksPng(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const pixels = new ImageData(64, 64);
+    const colors = [
+      [255, 0, 0, 255], [0, 255, 0, 192],
+      [0, 0, 255, 128], [255, 255, 255, 64],
+    ];
+    for (let y = 0; y < 64; y += 1) {
+      for (let x = 0; x < 64; x += 1) {
+        const color = colors[(y >= 32 ? 2 : 0) + (x >= 32 ? 1 : 0)]!;
+        pixels.data.set(color, (y * 64 + x) * 4);
+      }
+    }
+    canvas.getContext('2d')!.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png');
+  });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function compressionFixture(page: Page, type: 'image/png' | 'image/jpeg' | 'image/webp'): Promise<Buffer> {
   const dataUrl = await page.evaluate((mime) => {
     const canvas = document.createElement('canvas');
@@ -667,6 +689,62 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       const parsed = await readMagick(await download(page, testInfo, `lane-a-blocks.${format}`), target.format);
       expect([parsed.width, parsed.height]).toEqual([64, 64]);
       expectSamples(samplePixels(parsed, quadrantPoints), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], target.exact ? 0 : 35);
+    });
+  }
+
+  for (const [format, index, extension, tolerance] of [
+    ['JPEG XL', 0, 'jxl', 0], ['PNG', 1, 'png', 0], ['JPG', 2, 'jpg', 35],
+  ] as const) {
+    test(`jxl-converter parses the known pixels in ${format} output`, async ({ page }, testInfo) => {
+      let source = await blockPng(page);
+      let sourceName = 'lane-a-blocks.png';
+      let sourceMime = 'image/png';
+      if (format === 'PNG') {
+        await page.goto('/jxl-converter');
+        await page.locator('[data-test="file-input"]').setInputFiles({ name: sourceName, mimeType: sourceMime, buffer: source });
+        await setRange(page, 'Quality', 100, 10);
+        await page.locator('[data-test="run"]').click();
+        source = await download(page, testInfo, 'lane-a-blocks-source.jxl');
+        sourceName = 'lane-a-blocks-source.jxl';
+        sourceMime = 'image/jxl';
+      }
+      await page.goto('/jxl-converter');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: sourceName, mimeType: sourceMime, buffer: source });
+      await page.getByRole('radiogroup').getByRole('radio').nth(index).click();
+      if (format !== 'PNG') {
+        await setRange(page, 'Quality', 100, 10);
+      }
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      await page.locator('[data-test="run"]').click();
+      const bytes = await download(page, testInfo, `lane-a-jxl-blocks.${extension}`);
+      const parsed = await readVips(bytes);
+      expect([parsed.width, parsed.height]).toEqual([64, 64]);
+      expectSamples(samplePixels(parsed, quadrantPoints), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], tolerance);
+
+      if (format === 'JPEG XL') {
+        const alphaInput = await alphaBlocksPng(page);
+        await page.goto('/jxl-converter');
+        await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-alpha.png', mimeType: 'image/png', buffer: alphaInput });
+        await page.getByRole('radiogroup').getByRole('radio').nth(0).click();
+        await setRange(page, 'Quality', 100, 10);
+        await page.locator('[data-test="run"]').click();
+        const jxl = await download(page, testInfo, 'lane-a-alpha.jxl');
+        expect([...jxl.subarray(0, 2)]).toEqual([0xff, 0x0a]);
+        const lossless = await readVips(jxl);
+        expect(samplePixels(lossless, quadrantPoints)).toEqual([
+          255, 0, 0, 255, 0, 255, 0, 192, 0, 0, 255, 128, 255, 255, 255, 64,
+        ]);
+
+        await page.goto('/jxl-converter');
+        await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-alpha.jxl', mimeType: 'image/jxl', buffer: jxl });
+        await page.getByRole('radiogroup').getByRole('radio').nth(1).click();
+        await page.locator('[data-test="run"]').click();
+        const png = await readVips(await download(page, testInfo, 'lane-a-alpha-round-trip.png'));
+        expect([png.width, png.height]).toEqual([64, 64]);
+        expect(samplePixels(png, quadrantPoints)).toEqual([
+          255, 0, 0, 255, 0, 255, 0, 192, 0, 0, 255, 128, 255, 255, 255, 64,
+        ]);
+      }
     });
   }
 
