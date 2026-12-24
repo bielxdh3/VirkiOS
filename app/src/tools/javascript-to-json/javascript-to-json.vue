@@ -14,7 +14,7 @@ function parseJSON(value: string) {
     return JSON.parseBigNum(
       value.replace(
         /`((?:[^`]|\\`)*)`/g,
-        (_m, s) => `"${s.replace(/"/g, '\\""').replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`,
+        (_m, s) => `"${s.replace(/"/g, '\\"').replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`,
       ),
     );
   }

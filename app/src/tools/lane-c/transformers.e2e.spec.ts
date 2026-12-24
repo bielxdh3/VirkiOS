@@ -200,7 +200,10 @@ test.describe('Transformer - csv-to-json', () => {
     await shown(page, '[\n  {\n    "id": "1",\n    "name": "a,b",\n    "x": null\n  }\n]');
     await page.getByRole('checkbox').click();
     await shown(page, '[\n  {\n    "id": 1,\n    "name": "a,b",\n    "x": null\n  }\n]');
-    await rejected(page, texts('csv-to-json')['message-provided-csv-is-not-valid'], 'abc');
+    // A single line has headers and no rows, so the output is an empty list next to the message.
+    await fill(page, 'abc');
+    await expect(page.locator('.feedback')).toHaveText(texts('csv-to-json')['message-provided-csv-is-not-valid']);
+    await shown(page, '[]');
   });
 });
 
