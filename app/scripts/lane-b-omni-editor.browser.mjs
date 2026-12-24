@@ -98,7 +98,7 @@ test('OmniTools image editor rotates the UI input and saves every offered image 
       await saveModal.waitFor({ state: 'visible', timeout: 10_000 });
       const extensionSelector = saveModal.locator('.FIE_save-extension-selector');
       await extensionSelector.click();
-      await page.getByText(format, { exact: true }).last().click();
+      await page.locator('.SfxMenu-root:visible').getByText(format, { exact: true }).click();
       const downloadPromise = page.waitForEvent('download', { timeout: 30_000 });
       await saveModal.getByRole('button', { name: /save/i }).click();
       const download = await downloadPromise;

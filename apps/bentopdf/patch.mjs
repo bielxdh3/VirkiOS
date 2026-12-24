@@ -283,7 +283,7 @@ pdfaSource = replaceExactlyOnce(
     updateMetadata: false,
   });
   const metadataRef = xmpDocument.context.register(
-    xmpDocument.context.stream(xmpPacket, {
+    xmpDocument.context.stream(new TextEncoder().encode(xmpPacket), {
       Type: PDFName.of('Metadata'),
       Subtype: PDFName.of('XML'),
     }),

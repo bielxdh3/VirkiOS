@@ -20,8 +20,8 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
     'the PDF/A XMP packet must remain in scope through Ghostscript post-processing',
   );
   assert.ok(
-    ghostscript.includes('xmpDocument.context.stream(xmpPacket'),
-    'the PDF/A output must attach its generated XMP packet as a metadata stream',
+    ghostscript.includes('xmpDocument.context.stream(new TextEncoder().encode(xmpPacket)'),
+    'the PDF/A output must attach the UTF-8 encoded XMP packet as a metadata stream',
   );
   assert.ok(
     ghostscript.includes("xmpDocument.catalog.set(PDFName.of('Metadata'), metadataRef)"),

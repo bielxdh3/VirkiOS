@@ -173,6 +173,7 @@ async function docxFixture() {
 async function xlsxFixture() {
   const workbook = XLSX.utils.book_new();
   const worksheet = XLSX.utils.aoa_to_sheet([['Marker', 'Quantity'], [dataSentinel, '42']]);
+  worksheet['!cols'] = [{ wch: 24 }, { wch: 12 }];
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Fixture');
   return XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
 }

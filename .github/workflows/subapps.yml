@@ -69,10 +69,11 @@ jobs:
         working-directory: app
 
       - name: Verify lane B sub-app outputs in Chromium
-        run: node --test scripts/lane-b-cyberchef.browser.mjs scripts/lane-b-omni-editor.browser.mjs scripts/lane-b-omni-migrated-text.browser.mjs scripts/lane-b-whisper.browser.mjs scripts/lane-b-pdf-migrated-aliases.browser.mjs scripts/lane-b-bentopdf-conversions.browser.mjs scripts/lane-b-bentopdf-operations.browser.mjs
+        run: node --test --test-concurrency=1 scripts/lane-b-cyberchef.browser.mjs scripts/lane-b-omni-editor.browser.mjs scripts/lane-b-omni-migrated-text.browser.mjs scripts/lane-b-whisper.browser.mjs scripts/lane-b-pdf-migrated-aliases.browser.mjs scripts/lane-b-bentopdf-conversions.browser.mjs scripts/lane-b-bentopdf-operations.browser.mjs
         working-directory: app
 
       - name: Capture desktop and mobile screenshots
+        if: always()
         run: node scripts/capture-subapp-screenshots.mjs
         working-directory: app
 
