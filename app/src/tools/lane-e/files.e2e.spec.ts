@@ -64,7 +64,7 @@ const pixels = (page: Page, bytes: Buffer) => page.evaluate(async (base64) => {
 test('remove-exif strips JPEG and PNG metadata without touching pixels and refuses non-images', async ({ page }) => {
   await page.goto('/remove-exif');
   const jpegUrl = await canvasImage(page, 'image/jpeg');
-  const jpeg = Buffer.from(piexif.insert(piexif.dump({ '0th': { [piexif.ImageIFD.Artist]: 'LANE-E-SECRET' } }), jpegUrl).split(',')[1], 'base64');
+  const jpeg = Buffer.from(piexif.insert(piexif.dump({ '0th': { [piexif.ImageIFD.Artist]: 'LANE-E-SECRET' } } as unknown as Parameters<typeof piexif.dump>[0]), jpegUrl).split(',')[1], 'base64');
   const png = Buffer.from((await canvasImage(page, 'image/png')).split(',')[1], 'base64');
   // Text chunk goes right after IHDR (8 byte signature + 25 byte chunk).
   const taggedPng = Buffer.concat([png.subarray(0, 33), pngChunk('tEXt', Buffer.from('Author\0LANE-E-SECRET')), png.subarray(33)]);
