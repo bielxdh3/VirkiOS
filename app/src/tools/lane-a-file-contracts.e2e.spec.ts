@@ -825,7 +825,7 @@ async function pdfImageSamples(bytes: Buffer, points: [number, number][]): Promi
       commonObjs: PdfObjectStore;
     };
     for (let index = 0; index < operators.fnArray.length; index += 1) {
-      if (operators.fnArray[index] !== OPS.paintImageXObject && operators.fnArray[index] !== OPS.paintJpegXObject) {
+      if (operators.fnArray[index] !== OPS.paintImageXObject) {
         continue;
       }
       const id = operators.argsArray[index]?.[0];
