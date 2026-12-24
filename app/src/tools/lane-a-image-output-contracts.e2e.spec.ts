@@ -1282,4 +1282,93 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+
+  for (const preset of [
+    { label: 'Sunset', first: [255, 126, 95], second: [254, 180, 123] },
+    { label: 'Ocean', first: [33, 147, 176], second: [109, 213, 237] },
+    { label: 'Forest', first: [19, 78, 94], second: [113, 178, 128] },
+    { label: 'Night', first: [15, 32, 39], second: [44, 83, 100] },
+    { label: 'Candy', first: [255, 154, 158], second: [161, 140, 209] },
+    { label: 'Gray', first: [233, 233, 233], second: [189, 189, 189] },
+    { label: 'My colors', first: [255, 126, 95], second: [106, 90, 205] },
+  ] as const) {
+    test(`beautify-screenshot parses the ${preset.label} gradient and padded card`, async ({ page }, testInfo) => {
+      await page.goto('/beautify-screenshot');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-card.png', mimeType: 'image/png', buffer: await solidPng(page, [100, 50, 25, 255]) });
+      await selectOption(page, 'Background', preset.label);
+      await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-beautified-${preset.label.toLowerCase().replace(/\s+/g, '-')}.png`));
+      expect([image.width, image.height]).toEqual([10, 10]);
+      expect(pixelAt(image, 5, 5)).toEqual([100, 50, 25, 255]);
+      for (let channel = 0; channel < 3; channel += 1) {
+        expect(Math.abs(pixelAt(image, 0, 0)[channel]! - preset.first[channel]!)).toBeLessThanOrEqual(8);
+        expect(Math.abs(pixelAt(image, 9, 9)[channel]! - preset.second[channel]!)).toBeLessThanOrEqual(8);
+      }
+    });
+  }
+
+  for (const padding of [
+    { label: 'minimum', edge: 'Home' as const, size: 8 },
+    { label: 'default', edge: 'default' as const, size: 10 },
+    { label: 'maximum', edge: 'End' as const, size: 14 },
+  ]) {
+    test(`beautify-screenshot parses its ${padding.label} padding dimensions`, async ({ page }, testInfo) => {
+      await page.goto('/beautify-screenshot');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-card.png', mimeType: 'image/png', buffer: await solidPng(page, [100, 50, 25, 255]) });
+      if (padding.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Space around' }).press(padding.edge);
+      }
+      await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-beautified-padding-${padding.label}.png`));
+      expect([image.width, image.height]).toEqual([padding.size, padding.size]);
+    });
+  }
+
+  for (const radius of [
+    { label: 'minimum', edge: 'Home' as const, rounded: false },
+    { label: 'default', edge: 'default' as const, rounded: false },
+    { label: 'maximum', edge: 'End' as const, rounded: true },
+  ]) {
+    test(`beautify-screenshot parses its ${radius.label} corner radius`, async ({ page }, testInfo) => {
+      await page.goto('/beautify-screenshot');
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-card.png', mimeType: 'image/png', buffer: await solidPng(page, [100, 50, 25, 255]) });
+      if (radius.edge !== 'default') {
+        await page.getByRole('slider', { name: 'Rounded corners' }).press(radius.edge);
+      }
+      await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      const image = await readPng(await download(page, testInfo, `lane-a-beautified-radius-${radius.label}.png`));
+      expect([image.width, image.height]).toEqual([10, 10]);
+      const corner = pixelAt(image, 1, 1);
+      if (radius.rounded) {
+        expect(corner).not.toEqual([100, 50, 25, 255]);
+      }
+      else {
+        expect(corner).toEqual([100, 50, 25, 255]);
+      }
+    });
+  }
+
+  test('beautify-screenshot applies the shadow without changing card pixels', async ({ page }, testInfo) => {
+    await page.goto('/beautify-screenshot');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-card.png', mimeType: 'image/png', buffer: await solidPng(page, [100, 50, 25, 255]) });
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const withShadow = await readPng(await download(page, testInfo, 'lane-a-beautified-shadow.png'));
+    await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const withoutShadow = await readPng(await download(page, testInfo, 'lane-a-beautified-no-shadow.png'));
+    expect([withShadow.width, withShadow.height]).toEqual([withoutShadow.width, withoutShadow.height]);
+    expect(pixelAt(withShadow, 5, 5)).toEqual([100, 50, 25, 255]);
+    expect(pixelAt(withoutShadow, 5, 5)).toEqual([100, 50, 25, 255]);
+    expect(withShadow.pixels.some((value, index) => value !== withoutShadow.pixels[index])).toBe(true);
+  });
+
+  test('beautify-screenshot explains an unreadable image', async ({ page }) => {
+    await page.goto('/beautify-screenshot');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
