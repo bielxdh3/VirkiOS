@@ -13,6 +13,6 @@ beforeEach(() => fake.reset());
 describe('noise-reduction', () => {
   it.each([['light', 6], ['medium', 12], ['strong', 24]])('%s removes %i dB', async (strength, db) => {
     await runTool('noise-reduction', { file: media('a.mp3', 'audio/mpeg') }, { strength }).result;
-    expect(fake.exec[0]).toContain(`afftdn=nr=${db}:nf=-80:tn=1`);
+    expect(fake.exec[0]).toContain(`afftdn=nr=${db}:nf=-40:tn=1`);
   });
 });

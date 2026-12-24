@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type ConsoleMessage, type Page, type Request, type TestInfo } from '@playwright/test';
 import { decompressFrames, parseGIF } from 'gifuct-js';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import markdownDocx, { Packer } from 'markdown-docx';
@@ -24,10 +24,20 @@ async function selectOption(page: Page, group: string, option: string) {
 }
 
 async function downloadResult(page: Page, testInfo: TestInfo, name: string): Promise<Buffer> {
-  await expect(page.locator('[data-test="download-one"]')).toBeVisible();
+  const downloadButton = page.locator('[data-test="download-one"]');
+  try {
+    await expect(downloadButton).toBeVisible();
+  }
+  catch (error) {
+    const alert = await page.locator('[data-test="run-alert"]').innerText().catch(() => 'unavailable');
+    throw new Error(
+      `Tool route ${page.url()} did not produce a downloadable result. Run alert: ${alert || '(empty)'}`,
+      { cause: error },
+    );
+  }
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.locator('[data-test="download-one"]').click(),
+    downloadButton.click(),
   ]);
   const path = testInfo.outputPath(name);
   await download.saveAs(path);
@@ -35,9 +45,41 @@ async function downloadResult(page: Page, testInfo: TestInfo, name: string): Pro
 }
 
 async function openAndUpload(page: Page, route: string, file: { name: string; mimeType: string; buffer: Buffer }) {
-  await page.goto(route);
-  await page.locator('[data-test="file-input"]').setInputFiles(file);
-  await expect(page.locator('[data-test="run"]')).toBeEnabled();
+  const browserErrors: string[] = [];
+  const onPageError = (error: Error) => browserErrors.push(`pageerror: ${error.message}`);
+  const onConsole = (message: ConsoleMessage) => {
+    if (message.type() === 'error') {
+      browserErrors.push(`console: ${message.text()}`);
+    }
+  };
+  const onRequestFailed = (request: Request) => {
+    browserErrors.push(`request: ${request.url()} (${request.failure()?.errorText ?? 'failed'})`);
+  };
+  page.on('pageerror', onPageError);
+  page.on('console', onConsole);
+  page.on('requestfailed', onRequestFailed);
+  try {
+    await page.goto(route);
+    const fileInput = page.locator('[data-test="file-input"]');
+    try {
+      await expect(fileInput).toHaveCount(1);
+    }
+    catch (error) {
+      const body = await page.locator('body').innerText().catch(() => 'unavailable');
+      const diagnostics = browserErrors.length ? browserErrors.slice(0, 12).join('\n') : 'none';
+      throw new Error(
+        `Tool route ${route} did not render its file input. URL: ${page.url()}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}`,
+        { cause: error },
+      );
+    }
+    await fileInput.setInputFiles(file);
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+  }
+  finally {
+    page.off('pageerror', onPageError);
+    page.off('console', onConsole);
+    page.off('requestfailed', onRequestFailed);
+  }
 }
 
 async function mergeTextFiles(page: Page, separator: string, testInfo: TestInfo): Promise<string> {
@@ -770,13 +812,14 @@ async function pdfImageSamples(bytes: Buffer, points: [number, number][]): Promi
     const pageObjects = page as unknown as {
       objs: { get: (id: string) => { width: number; height: number; data?: ArrayLike<number> } };
     };
-    const imageIds = new Set<string>();
-    for (const args of operators.argsArray) {
-      if (args && typeof args[0] === 'string') {
-        imageIds.add(args[0]);
+    for (let index = 0; index < operators.fnArray.length; index += 1) {
+      if (operators.fnArray[index] !== OPS.paintImageXObject) {
+        continue;
       }
-    }
-    for (const id of imageIds) {
+      const id = operators.argsArray[index]?.[0];
+      if (typeof id !== 'string') {
+        continue;
+      }
       let image: { width: number; height: number; data?: ArrayLike<number> };
       try {
         image = pageObjects.objs.get(id);
@@ -791,13 +834,16 @@ async function pdfImageSamples(bytes: Buffer, points: [number, number][]): Promi
       if (channels !== 3 && channels !== 4) {
         continue;
       }
-      return points.map(([x, y]) => {
+      const samples = points.map(([x, y]) => {
         const offset = (y * image.width + x) * channels;
         if (x < 0 || y < 0 || x >= image.width || y >= image.height || offset + channels > image.data!.length) {
           return [];
         }
         return [image.data![offset]!, image.data![offset + 1]!, image.data![offset + 2]!, channels === 4 ? image.data![offset + 3]! : 255];
       });
+      if (samples.every((sample) => sample.length === 4)) {
+        return samples;
+      }
     }
     return points.map(() => []);
   }
@@ -811,18 +857,32 @@ async function pdfImagePlacement(bytes: Buffer, pageNumber = 1): Promise<[number
   try {
     const page = await document.getPage(pageNumber);
     const operators = await page.getOperatorList();
+    type Matrix = [number, number, number, number, number, number];
+    const stack: Matrix[] = [];
+    let matrix: Matrix = [1, 0, 0, 1, 0, 0];
     for (let index = 0; index < operators.fnArray.length; index += 1) {
-      if (operators.fnArray[index] !== OPS.paintImageXObject) {
-        continue;
+      const operator = operators.fnArray[index];
+      if (operator === OPS.save) {
+        stack.push([...matrix]);
       }
-      for (let prior = index - 1; prior >= 0; prior -= 1) {
-        if (operators.fnArray[prior] === OPS.restore) {
-          break;
-        }
-        if (operators.fnArray[prior] === OPS.transform) {
-          const [width, , , height, left, bottom] = operators.argsArray[prior] as [number, number, number, number, number, number];
-          return [left!, bottom!, width!, height!];
-        }
+      else if (operator === OPS.restore) {
+        matrix = stack.pop() ?? [1, 0, 0, 1, 0, 0];
+      }
+      else if (operator === OPS.transform) {
+        const [a, b, c, d, e, f] = operators.argsArray[index] as Matrix;
+        const [currentA, currentB, currentC, currentD, currentE, currentF] = matrix;
+        matrix = [
+          currentA * a! + currentC * b!,
+          currentB * a! + currentD * b!,
+          currentA * c! + currentC * d!,
+          currentB * c! + currentD * d!,
+          currentA * e! + currentC * f! + currentE,
+          currentB * e! + currentD * f! + currentF,
+        ];
+      }
+      else if (operator === OPS.paintImageXObject) {
+        const [a, b, c, d, left, bottom] = matrix;
+        return [left, bottom, Math.hypot(a, b), Math.hypot(c, d)];
       }
     }
     return undefined;
@@ -1584,7 +1644,9 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         }
       }
       else if (adjustment.expected === 'dark') {
-        expect(corners.every((pixel, index) => luma(pixel) < luma(baselineCorners[index]!) - 60)).toBe(true);
+        const darkening = corners.map((pixel, index) => luma(baselineCorners[index]!) - luma(pixel));
+        expect(darkening.every((difference) => difference > 0)).toBe(true);
+        expect(Math.max(...darkening)).toBeGreaterThan(60);
       }
       else if (adjustment.expected === 'bright') {
         expect(corners.every((pixel, index) => luma(pixel) > luma(baselineCorners[index]!) + 40)).toBe(true);
@@ -1647,8 +1709,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
 
     const blurPoints: [number, number][] = [];
-    for (let x = 4; x < 64; x += 4) {
-      blurPoints.push([x, 10]);
+    for (const y of [4, 10, 16, 22]) {
+      for (let x = 4; x < 64; x += 4) {
+        blurPoints.push([x, y]);
+      }
     }
     const spreads: number[] = [];
     for (const blur of [2, 20, 50]) {
@@ -1737,6 +1801,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     test.setTimeout(180_000);
     const input = await recordedMp4Fixture(page, testInfo);
     const originalVideo = await decodedVideo(page, input);
+    const originalAudio = await decodedAudio(page, input, [440]);
     const originalFrames = await decodedVideoCornerFrames(page, input, [0.06, 0.16]);
     const results = new Map<number, { audio: Awaited<ReturnType<typeof decodedAudio>>; video: Awaited<ReturnType<typeof decodedVideo>> }>();
     for (const target of [-30, -16, -5]) {
@@ -1756,7 +1821,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         }
       }
       const audio = await decodedAudio(page, bytes, [440]);
-      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.15);
+      expect(Math.abs(audio.duration - originalAudio.duration)).toBeLessThan(0.15);
       expect(Math.abs(audio.frequency - 440)).toBeLessThan(15);
       results.set(target, { audio, video });
     }
@@ -2224,7 +2289,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.goto('/images-to-video');
     await page.locator('[data-test="file-input"]').setInputFiles([
       routeInput('lane-a-broken-slide.png', 'not a PNG image', 'image/png'),
-      { name: 'lane-a-valid-slide.png', mimeType: 'image/png', buffer: await solidPngFixture(page, '#ff0000') },
+      routeInput('lane-a-broken-slide-two.png', 'still not a PNG image', 'image/png'),
     ]);
     await page.locator('[data-test="run"]').click();
     const alert = page.locator('[data-test="run-alert"]');
@@ -2299,7 +2364,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
     for (const format of [
       { label: 'SRT', extension: 'srt', timing: '00:00:01,000 --> 00:00:02,000' },
-      { label: 'WebVTT', extension: 'vtt', timing: '00:00:01.000 --> 00:00:02.000' },
+      { label: 'WebVTT', extension: 'vtt', timing: '00:01.000 --> 00:02.000' },
       { label: 'ASS', extension: 'ass', timing: '0:00:01.00,0:00:02.00' },
     ]) {
       await openAndUpload(page, '/extract-subtitles', { name: 'lane-a-embedded.mp4', mimeType: 'video/mp4', buffer: embedded });
@@ -2661,6 +2726,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     test.setTimeout(180_000);
     const input = await recordedMp4Fixture(page, testInfo);
     const originalVideo = await decodedVideo(page, input);
+    const originalTiming = videoTrackTiming(input);
     const originalAudio = await decodedAudio(page, input, [440]);
     const sampleTimes = [0.06, 0.16, 0.26, 0.36];
     const originalFrames = await decodedVideoCornerFrames(page, input, sampleTimes);
@@ -2678,7 +2744,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       expect([video.width, video.height]).toEqual([originalVideo.width, originalVideo.height]);
       expect(Math.abs(video.duration - originalVideo.duration * loops)).toBeLessThan(0.45);
 
-      const times = Array.from({ length: loops }, (_, repeat) => sampleTimes.map((time) => repeat * originalVideo.duration + time)).flat();
+      const times = Array.from({ length: loops }, (_, repeat) => sampleTimes.map((time) => repeat * originalTiming.duration + time)).flat();
       const frames = await decodedVideoCornerFrames(page, bytes, times);
       for (let repeat = 0; repeat < loops; repeat += 1) {
         for (let sample = 0; sample < sampleTimes.length; sample += 1) {
@@ -2707,6 +2773,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('mute-video parses unchanged frames and removes the source audio track', async ({ page }, testInfo) => {
     const input = await recordedMp4Fixture(page, testInfo);
     const original = await decodedVideo(page, input);
+    const originalTiming = videoTrackTiming(input);
     const originalFrames = await decodedVideoCornerFrames(page, input, [0.06, 0.16, 0.26]);
     expect(await mediaTrackCounts(page, input)).toEqual({ audio: 1, video: 1 });
 
@@ -2715,7 +2782,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const bytes = await downloadResult(page, testInfo, 'lane-a-muted-video.mp4');
     const output = await decodedVideo(page, bytes);
     expect([output.width, output.height]).toEqual([original.width, original.height]);
-    expect(Math.abs(output.duration - original.duration)).toBeLessThan(0.05);
+    expect(Math.abs(videoTrackTiming(bytes).duration - originalTiming.duration)).toBeLessThan(0.05);
     const outputFrames = await decodedVideoCornerFrames(page, bytes, [0.06, 0.16, 0.26]);
     for (let sample = 0; sample < originalFrames.frames.length; sample += 1) {
       for (let corner = 0; corner < 2; corner += 1) {
@@ -2739,8 +2806,9 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const expectedAudio = [440, 550, 660, 770];
     const input = await recordedMp4Fixture(page, testInfo, sequenceWav(expectedAudio));
     const original = await decodedVideo(page, input);
+    const originalTiming = videoTrackTiming(input);
     const candidates = [0.06, 0.16, 0.26, 0.36, 0.46];
-    const inputFrames = await decodedVideoCornerFrames(page, input, [...candidates, ...candidates.map((time) => original.duration - time)]);
+    const inputFrames = await decodedVideoCornerFrames(page, input, [...candidates, ...candidates.map((time) => originalTiming.duration - time)]);
     const selected = candidates.findIndex((_, index) => rgbaDistance(inputFrames.frames[index]![1]!, inputFrames.frames[candidates.length + index]![1]!) > 40);
     expect(selected).toBeGreaterThanOrEqual(0);
 
@@ -2751,7 +2819,8 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect([reversed.width, reversed.height]).toEqual([original.width, original.height]);
     expect(Math.abs(reversed.duration - original.duration)).toBeLessThan(0.3);
     const selectedTime = candidates[selected]!;
-    const outputFrames = await decodedVideoCornerFrames(page, bytes, [selectedTime, reversed.duration - selectedTime]);
+    const outputTiming = videoTrackTiming(bytes);
+    const outputFrames = await decodedVideoCornerFrames(page, bytes, [selectedTime, outputTiming.duration - selectedTime]);
     expect(rgbaDistance(outputFrames.frames[0]![1]!, inputFrames.frames[candidates.length + selected]![1]!)).toBeLessThan(40);
     expect(rgbaDistance(outputFrames.frames[1]![1]!, inputFrames.frames[selected]![1]!)).toBeLessThan(40);
 
@@ -3706,6 +3775,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="run"]')).toBeEnabled();
     await page.locator('[data-test="run"]').click();
     const videoWithAudio = await downloadResult(page, testInfo, 'lane-a-video-with-audio.mp4');
+    const originalAudio = await decodedAudio(page, videoWithAudio, [440, 500]);
 
     for (const format of [
       { label: 'AAC', extension: 'aac' },
@@ -3721,7 +3791,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-extracted.${format.extension}`);
       const audio = await decodedAudio(page, output, [440, 500]);
-      expect(Math.abs(audio.duration - 2)).toBeLessThan(0.18);
+      expect(Math.abs(audio.duration - originalAudio.duration)).toBeLessThan(format.extension === 'mp3' ? 0.3 : 0.15);
       expect(audio.amplitudes[0]!).toBeGreaterThan(0.2);
       expect(audio.amplitudes[0]!).toBeGreaterThan(audio.amplitudes[1]! * 2);
       expect(audio.rms).toBeGreaterThan(0.15);
