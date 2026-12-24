@@ -16,6 +16,10 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
 
   const ghostscript = readFileSync(path.join(sourceRoot, 'src/js/utils/ghostscript-loader.ts'), 'utf8');
   assert.ok(
+    ghostscript.includes("let xmpPacket = '';"),
+    'the PDF/A XMP packet must remain in scope through Ghostscript post-processing',
+  );
+  assert.ok(
     ghostscript.includes('xmpDocument.context.stream(xmpPacket'),
     'the PDF/A output must attach its generated XMP packet as a metadata stream',
   );

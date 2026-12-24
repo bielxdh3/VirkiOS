@@ -213,6 +213,12 @@ pdfaSource = replaceExactlyOnce(
 pdfaSource = replaceExactlyOnce(
   pdfaFile,
   pdfaSource,
+  "  try {\n    const iccFileName = 'sRGB_IEC61966-2-1_no_black_scaling.icc';",
+  "  let xmpPacket = '';\n  try {\n    const iccFileName = 'sRGB_IEC61966-2-1_no_black_scaling.icc';",
+);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
   "    const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';",
   `    const sourceDoc = await PDFDocument.load(pdfData, {
       ignoreEncryption: true,
@@ -254,7 +260,7 @@ pdfaSource = replaceExactlyOnce(
       ...(author ? ['<dc:creator><rdf:Seq><rdf:li>' + xmlEscape(author) + '</rdf:li></rdf:Seq></dc:creator>'] : []),
       ...(subject ? ['<dc:description><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEscape(subject) + '</rdf:li></rdf:Alt></dc:description>'] : []),
     ].join('');
-    const xmpPacket = '<?xpacket begin="\\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\\n' +
+    xmpPacket = '<?xpacket begin="\\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\\n' +
       '<x:xmpmeta xmlns:x="adobe:ns:meta/">\\n' +
       '  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\\n' +
       '    <rdf:Description rdf:about="" ' + xmpAttributes + '>' + xmpProperties + '</rdf:Description>\\n' +
