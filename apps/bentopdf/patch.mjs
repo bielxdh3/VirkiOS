@@ -273,7 +273,7 @@ pdfaSource = replaceExactlyOnce(
   '[{Catalog} << /OutputIntents [ {OutputIntent_PDFA} ] >> /PUT pdfmark',
   `[/_objdef {XMP_PDFA} /type /stream /OBJ pdfmark
 [{XMP_PDFA} << /Type /Metadata /Subtype /XML >> /PUT pdfmark
-[{XMP_PDFA} <${xmpHex}> /PUT pdfmark
+[{XMP_PDFA} <\${xmpHex}> /PUT pdfmark
 
 % Attach OutputIntent and XMP conformance metadata to the document Catalog
 [{Catalog} << /OutputIntents [ {OutputIntent_PDFA} ] /Metadata {XMP_PDFA} >> /PUT pdfmark`,
