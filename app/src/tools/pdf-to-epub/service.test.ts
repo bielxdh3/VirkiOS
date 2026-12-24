@@ -419,6 +419,28 @@ describe('convertPdfToEpub', () => {
     expect(chapter.querySelector('body p')?.textContent).toBe('Body 4');
   });
 
+  it('does not compare a top page number title against bottom footers on taller pages', async () => {
+    pdf.pageHeights = [792, 792, 792, 100];
+    pdf.pages = [
+      ['Title 1', 'Body 1', 'Page 1'],
+      ['Title 2', 'Body 2', 'Page 2'],
+      ['Title 3', 'Body 3', 'Page 3'],
+      ['Page 4', 'Body 4'],
+    ];
+    pdf.positionsByPage = {
+      1: { 0: [54, 750], 1: [54, 396], 2: [54, 90] },
+      2: { 0: [54, 750], 1: [54, 396], 2: [54, 90] },
+      3: { 0: [54, 750], 1: [54, 396], 2: [54, 90] },
+      4: { 0: [54, 90], 1: [54, 50] },
+    };
+
+    const zip = await open(await convertPdfToEpub(input()));
+    const chapter = new DOMParser().parseFromString(await text(zip, 'OEBPS/chapter4.xhtml'), 'application/xhtml+xml');
+
+    expect(chapter.querySelector('h1')?.textContent).toBe('Page 4');
+    expect(chapter.querySelector('body p')?.textContent).toBe('Body 4');
+  });
+
   it('keeps left-aligned table values when right-aligned page numbers share their row', async () => {
     const pageNumbers = [41, 42, 43];
     pdf.positions = { '42': [54, 36], 'Page 41': [540, 36], 'Page 42': [540, 36], 'Page 43': [540, 36] };
