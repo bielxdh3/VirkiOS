@@ -271,8 +271,18 @@ jobs:
           retention-days: 14
 
       - name: Verify generated PDF to EPUB contents in the browser
+        id: pdf_to_epub_e2e
         if: steps.build.outcome == 'success'
         run: pnpm exec playwright test src/tools/pdf-to-epub/pdf-to-epub.e2e.spec.ts --project=chromium --reporter=line
+
+      - name: Upload PDF to EPUB content screenshots
+        if: always() && steps.build.outcome == 'success' && steps.pdf_to_epub_e2e.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: virki-pdf-to-epub-content-${{ github.sha }}
+          path: app/test-results/**/pdf-to-epub-content-*.png
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Verify Lane A file tool contents in the browser
         if: steps.build.outcome == 'success'
@@ -285,12 +295,3 @@ jobs:
       - name: Verify Lane A image contents in the browser
         if: steps.build.outcome == 'success'
         run: pnpm exec playwright test src/tools/lane-a-image-output-contracts.e2e.spec.ts --project=chromium --reporter=line
-
-      - name: Upload PDF to EPUB content screenshots
-        if: always() && steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: virki-pdf-to-epub-content-${{ github.sha }}
-          path: app/test-results/**/pdf-to-epub-content-*.png
-          if-no-files-found: error
-          retention-days: 14
