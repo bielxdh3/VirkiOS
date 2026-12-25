@@ -68,6 +68,42 @@ test.describe('Tool - String obfuscator', () => {
   });
 });
 
+test.describe('Tool - Emoji picker', () => {
+  test('honors the result limit and shows exact emoji, code-point, and escape output', async ({ page }) => {
+    await page.goto('/emoji-picker');
+
+    const search = page.getByPlaceholder(
+      "Search emojis (e.g. 'smile') or paste an emoji (e.g. '😄')",
+      { exact: true },
+    );
+    const resultLimit = page.locator('.n-input-number input');
+    await expect(resultLimit).toHaveCount(1);
+    await resultLimit.fill('10');
+    await resultLimit.blur();
+
+    await search.fill('smile');
+    await expect(page.getByText('(10 found)', { exact: true })).toBeVisible();
+
+    await resultLimit.fill('500');
+    await resultLimit.blur();
+    await search.fill('grinning face');
+    await expect(page.getByText('😀', { exact: true })).toBeVisible();
+    await expect(page.getByText('Grinning Face', { exact: true })).toBeVisible();
+    await expect(page.getByText('U+1F600', { exact: true })).toBeVisible();
+    await expect(page.getByText('\\u1f600', { exact: true })).toBeVisible();
+
+    await search.fill('😀');
+    await expect(page.getByText('(1 found)', { exact: true })).toBeVisible();
+    await expect(page.getByText('Grinning Face', { exact: true })).toBeVisible();
+
+    await search.fill('zzqv987654');
+    await expect(page.getByText('No results found', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Try searching for something else like "smile", "flag", or "😄"', { exact: true }),
+    ).toBeVisible();
+  });
+});
+
 test.describe('Tool - Leap year check', () => {
   test('reports Gregorian leap years, common years, and an invalid line', async ({ page }) => {
     await runTextTool(

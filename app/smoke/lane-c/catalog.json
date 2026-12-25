@@ -1772,9 +1772,30 @@
                       "name":  "emoji-picker",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                              ]
+                                                  {
+                                                      "input":  {"search":"smile","maxResults":10},
+                                                      "options":  {},
+                                                      "expected":  {"resultCount":"(10 found)"}
+                                                  },
+                                                  {
+                                                      "input":  {"search":"grinning face","maxResults":500},
+                                                      "options":  {},
+                                                      "expected":  {"emoji":"😀","name":"Grinning Face","codePoints":"U+1F600","unicode":"\\u1f600"}
+                                                  },
+                                                  {
+                                                      "input":  {"search":"😀","maxResults":500},
+                                                      "options":  {},
+                                                      "expected":  {"resultCount":"(1 found)","name":"Grinning Face"}
+                                                  },
+                                                  {
+                                                      "input":  {"search":"zzqv987654","maxResults":500},
+                                                      "options":  {},
+                                                      "expected":  {"noResults":"No results found","guidance":"Try searching for something else like \"smile\", \"flag\", or \"😄\""}
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/emv-tlv-decoder",
