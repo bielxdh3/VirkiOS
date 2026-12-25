@@ -1,3 +1,4 @@
+import intersect from 'fast_array_intersect';
 import diff from 'arr-diff';
 
 export function compareLists({
@@ -23,7 +24,7 @@ export function compareLists({
   const list2Arr = prepareList(list2);
 
   return {
-    same: [...new Set(list1Arr.filter((item) => list2Arr.includes(item)))],
+    same: [...new Set(intersect([list1Arr, list2Arr]))],
     list2Not1: [...new Set(diff(list2Arr, list1Arr))],
     list1Not2: [...new Set(diff(list1Arr, list2Arr))],
   };
