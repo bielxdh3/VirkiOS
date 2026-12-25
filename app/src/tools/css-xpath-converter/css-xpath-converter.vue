@@ -45,7 +45,12 @@ const cssOutput = computed(() => {
 
       <div mb-5>
         <div class="mb-1">{{ t('tools.css-xpath-converter.texts.label-xpath-expression') }}</div>
-        <CodeBlockCopyable :value="xpathOutput" language="xml" />
+        <CodeBlockCopyable
+          :value="xpathOutput"
+          language="xml"
+          :aria-label="t('tools.css-xpath-converter.texts.label-xpath-expression')"
+          focusable
+        />
       </div>
     </c-card>
 
@@ -66,7 +71,12 @@ const cssOutput = computed(() => {
 
       <div mb-5>
         <div class="mb-1">{{ t('tools.css-xpath-converter.texts.label-css-selector') }}</div>
-        <CodeBlockCopyable :value="cssOutput" language="css" />
+        <CodeBlockCopyable
+          :value="cssOutput"
+          language="css"
+          :aria-label="t('tools.css-xpath-converter.texts.label-css-selector')"
+          focusable
+        />
       </div>
     </c-card>
   </div>

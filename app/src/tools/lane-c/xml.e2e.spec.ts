@@ -188,10 +188,9 @@ test.describe('Tool - CSS XPath converter', () => {
   test('converts both selector directions to exact visible output', async ({ page }) => {
     await page.goto('/css-xpath-converter');
     const cssInput = page.getByRole('textbox', { name: 'CSS selector to convert', exact: true });
-    const outputs = page.locator('.code-block__editor .cm-content');
-    const xpathOutput = outputs.first();
+    const xpathOutput = page.getByRole('textbox', { name: 'XPath expression', exact: true });
     const xpathInput = page.getByRole('textbox', { name: 'XPath expression to convert', exact: true });
-    const cssOutput = outputs.last();
+    const cssOutput = page.getByRole('textbox', { name: 'CSS Selector', exact: true });
 
     await cssInput.fill('div > p');
     await expect.poll(async () => xpathOutput.innerText()).toBe('//div/p');
@@ -201,5 +200,15 @@ test.describe('Tool - CSS XPath converter', () => {
 
     await xpathInput.fill('//*[');
     await expect.poll(async () => cssOutput.innerText()).toMatch(/error/i);
+
+    const xpathCopy = page.getByRole('button', { name: 'Copy to clipboard: XPath expression', exact: true });
+    const cssCopy = page.getByRole('button', { name: 'Copy to clipboard: CSS Selector', exact: true });
+    await expect(xpathCopy).toBeVisible();
+    await expect(cssCopy).toBeVisible();
+    await expect(xpathOutput).toHaveAttribute('tabindex', '0');
+    await expect(cssOutput).toHaveAttribute('tabindex', '0');
+    await xpathCopy.focus();
+    await page.keyboard.press('Tab');
+    await expect(xpathOutput).toBeFocused();
   });
 });

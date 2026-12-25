@@ -326,7 +326,7 @@
                       "name":  "area-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -358,6 +358,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["IPv4 and IPv6 names decode exactly; a bad name shows an error"]
                   },
                   {
@@ -456,6 +457,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["header equals the Base64 of user:password"]
                   },
                   {
@@ -702,7 +704,7 @@
                       "name":  "change-csv-separator",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1048,17 +1050,18 @@
                       "name":  "csv-rows-to-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"a,6\" pipe,b"},"options":{"emptyValuesFilling":false,"customFiller":"x","commentCharacter":"//"},"expected":{"text":"a\n\"6\"\" pipe\"\nb"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/csv-to-json",
                       "name":  "csv-to-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -1069,7 +1072,7 @@
                       "name":  "csv-to-tsv",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1257,7 +1260,7 @@
                       "name":  "discord-timestamp",
                       "category":  "Datetime",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1761,6 +1764,7 @@
                       "category":  "Converters",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["each line is normalized or reported; clear empties the output"]
                   },
                   {
@@ -1770,7 +1774,6 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
                                               ]
                   },
                   {
@@ -1808,7 +1811,7 @@
                       "name":  "energy-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1910,7 +1913,7 @@
                       "name":  "find-incomplete-csv-records",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1980,7 +1983,7 @@
                       "name":  "force-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -2267,6 +2270,7 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["escape and unescape of < > & \" and ' give the exact text"]
                   },
                   {
@@ -2445,7 +2449,7 @@
                       "name":  "insert-csv-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -2534,6 +2538,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["all eleven representations are exact; a bad address shows an error"]
                   },
                   {
@@ -2661,7 +2666,7 @@
                       "name":  "javascript-to-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -2751,7 +2756,7 @@
                       "name":  "json-flatten-nestify",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -2782,7 +2787,7 @@
                       "name":  "json-minify",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -2854,7 +2859,7 @@
                       "name":  "json-string-converter",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -2875,7 +2880,7 @@
                       "name":  "json-to-csv",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -2886,7 +2891,7 @@
                       "name":  "json-to-env",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -2917,7 +2922,7 @@
                       "name":  "json-to-javascript",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -2938,7 +2943,7 @@
                       "name":  "json-to-object",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -3019,7 +3024,7 @@
                       "name":  "json-to-toml",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -3030,7 +3035,7 @@
                       "name":  "json-to-toon",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -3041,7 +3046,7 @@
                       "name":  "json-to-ts",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -3074,7 +3079,7 @@
                       "name":  "json-to-yaml-converter",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -3155,13 +3160,13 @@
                       "name":  "keyboard-tester",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
                                                                     "ui":  "keyboard",
-                                                                    "key":  "a",
-                                                                    "code":  "KeyA"
+                                                                    "key":  "e",
+                                                                    "code":  "KeyE"
                                                                 },
                                                       "options":  {
                                                                       "layout":  [
@@ -3177,19 +3182,19 @@
                                                                                ]
                                                                   },
                                                       "expected":  {
-                                                                       "keyALabelByLayout":  [
-                                                                                                 "A",
-                                                                                                 "Q",
-                                                                                                 "A",
-                                                                                                 "A"
+                                                                       "keyELabelByLayout":  [
+                                                                                                 "E",
+                                                                                                 "E",
+                                                                                                 ".",
+                                                                                                 "F"
                                                                                              ],
                                                                        "visibleKeyCountBySize":  [
                                                                                                      104,
                                                                                                      87,
                                                                                                      61
                                                                                                  ],
-                                                                       "pressedKey":  "KeyA is shown with tested green state",
-                                                                       "reset":  "KeyA no longer has tested green state"
+                                                                       "pressedKey":  "KeyE is shown with tested green state",
+                                                                       "reset":  "KeyE no longer has tested green state"
                                                                    }
                                                   }
                                               ],
@@ -3211,7 +3216,7 @@
                       "name":  "length-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3222,6 +3227,7 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["distance, relative distance and similarity are exact"]
                   },
                   {
@@ -3269,7 +3275,7 @@
                       "name":  "list-duplicates",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3279,7 +3285,7 @@
                       "name":  "list-most-popular",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3301,10 +3307,14 @@
                       "name":  "list-shuffle",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"a,b,c,d"},"options":{"splitOperatorType":"symbol","splitSeparator":",","joinSeparator":","},"expected":{"text":"b,c,d,a"}},
+                                                  {"input":{"text":"a b c d"},"options":{"splitOperatorType":"symbol","splitSeparator":" ","joinSeparator":";"},"expected":{"text":"b;c;d;a"}},
+                                                  {"input":{"text":"a1b22c333d"},"options":{"splitOperatorType":"regex","splitSeparator":"\\d+","joinSeparator":","},"expected":{"text":"b,c,d,a"}},
+                                                  {"input":{"text":"a,b,c,d"},"options":{"splitOperatorType":"symbol","splitSeparator":",","joinSeparator":",","length":"2"},"expected":{"text":"b,c"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-truncate",
@@ -3366,6 +3376,7 @@
                       "category":  "Data",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["valid and wrong numbers show exact verdict, key and value; text without digits is flagged"]
                   },
                   {
@@ -3552,7 +3563,7 @@
                       "name":  "mass-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -3575,12 +3586,12 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"expression":"x+1"},"options":{"sourceFormat":"AsciiMath","targetFormat":"AsciiMath"},"expected":{"text":"x+1"}},
+                                                  {"input":{"expression":"x^2"},"options":{"sourceFormat":"AsciiMath","targetFormat":"Latex"},"expected":{"text":"x^{2}"}},
                                                   {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Latex"},"expected":{"text":"x"}},
                                                   {"input":{"expression":"\u003cmath\u003e\u003cmi\u003ex\u003c/mi\u003e\u003c/math\u003e"},"options":{"sourceFormat":"MathML","targetFormat":"MathML"},"expected":{"text":"\u003cmath\u003e\u003cmi\u003ex\u003c/mi\u003e\u003c/math\u003e"}},
                                                   {"input":{"expression":"\u003cspan\u003ex\u003c/span\u003e"},"options":{"sourceFormat":"Html","targetFormat":"Html"},"expected":{"text":"\u003cspan\u003ex\u003c/span\u003e"}},
                                                   {"input":{"expression":"\u003cm:oMath\u003e\u003cm:r\u003e\u003cm:t\u003ex\u003c/m:t\u003e\u003c/m:r\u003e\u003c/m:oMath\u003e"},"options":{"sourceFormat":"OOML","targetFormat":"OOML"},"expected":{"text":"\u003cm:oMath\u003e\u003cm:r\u003e\u003cm:t\u003ex\u003c/m:t\u003e\u003c/m:r\u003e\u003c/m:oMath\u003e"}},
-                                                  {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"AsciiMath"},"expected":{"text":"x"}},
+                                                  {"input":{"expression":"\\frac{1}{2}"},"options":{"sourceFormat":"Latex","targetFormat":"AsciiMath"},"expected":{"text":"frac(1)(2)"}},
                                                   {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Typst"},"expected":{"text":"x"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
@@ -4037,7 +4048,7 @@
                       "name":  "php-array-to-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -4098,7 +4109,7 @@
                       "name":  "power-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4118,7 +4129,7 @@
                       "name":  "pressure-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4128,7 +4139,7 @@
                       "name":  "properties-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -4150,6 +4161,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["both directions give the exact domain; a bad label shows an error"]
                   },
                   {
@@ -4167,7 +4179,7 @@
                       "name":  "quote-converter",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -4188,7 +4200,7 @@
                       "name":  "randomize-case",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4423,6 +4435,7 @@
                       "category":  "Converters",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["both directions give exact values; out of range and malformed input show errors"]
                   },
                   {
@@ -4557,6 +4570,7 @@
                       "category":  "Forensic",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["original address is shown; another address shows an error"]
                   },
                   {
@@ -4654,7 +4668,7 @@
                       "name":  "shell-formatter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -4665,7 +4679,7 @@
                       "name":  "shell-linearizer",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -4696,7 +4710,7 @@
                       "name":  "sip-auth",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -4728,6 +4742,7 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["default and custom separator give the exact slug"]
                   },
                   {
@@ -4795,7 +4810,7 @@
                       "name":  "speed-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4977,7 +4992,7 @@
                       "name":  "swap-csv-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4987,7 +5002,7 @@
                       "name":  "table-text-converter",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -4998,6 +5013,7 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["tab size, leading-only and inner-spacing options give the exact text"]
                   },
                   {
@@ -5303,7 +5319,7 @@
                       "name":  "toon-to-json",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],
@@ -5334,7 +5350,7 @@
                       "name":  "transpose-csv",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5344,9 +5360,9 @@
                       "name":  "trigo-viewer",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"equation":"sin(x)","domainMinimum":"0","domainMaximum":"90"},"options":{"action":"Reset Zoom"},"expected":{"greenCurvePixelsMinimum":51,"upperRightGreenCurvePixelsMinimum":1}}
+                                                  {"input":{"equation":"sin(x)","domainMinimum":"0","domainMaximum":"360"},"options":{"action":"Reset Zoom"},"expected":{"positivePeakGreenPixelsMinimum":6,"negativeTroughGreenPixelsMinimum":6}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -5355,7 +5371,7 @@
                       "name":  "truncate-clock-time",
                       "category":  "Datetime",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5412,7 +5428,7 @@
                       "name":  "tsv-to-json",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5514,6 +5530,7 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["each of the five encodings has its exact output", "decoding shows the text; a bad escape shows the error"]
                   },
                   {
@@ -5532,6 +5549,7 @@
                       "category":  "Forensic",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["every part and repeated parameters are exact; a bad URL shows an error"]
                   },
                   {
@@ -5639,7 +5657,7 @@
                       "name":  "volume-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5649,7 +5667,7 @@
                       "name":  "volume-flow-rate-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -5855,7 +5873,7 @@
                       "name":  "yaml-flatten-nestify",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
 
                                               ],

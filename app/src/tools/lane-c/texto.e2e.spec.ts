@@ -46,6 +46,19 @@ async function runTool(page: Page, tool: string, input: string, options: Options
   return page.locator('[data-test=output] textarea').first();
 }
 
+async function runToolWithZeroRandom(page: Page, tool: string, input: string, options: Options = {}) {
+  await page.goto(`/${tool}`);
+  await page.locator('[data-test=input] textarea').first().fill(input);
+  for (const [key, value] of Object.entries(options)) {
+    await setOption(page, tool, key, value);
+  }
+  await page.evaluate(() => {
+    Math.random = () => 0;
+  });
+  await page.locator('[data-test=run]').click();
+  return page.locator('[data-test=output] textarea').first();
+}
+
 // [name, input, options, expected output]
 type Case = [string, string, Options, string];
 
@@ -67,6 +80,10 @@ function errors(tool: string, cases: [string, string, Options, string][]) {
     });
   }
 }
+
+outputs('csv-rows-to-columns', [
+  ['preserves a quote inside an unquoted cell', 'a,6" pipe,b', {}, 'a\n"6"" pipe"\nb'],
+]);
 
 outputs('change-csv-separator', [
   ['default separators, comments removed, empty lines kept', '#note\na,b\n\n1,2', {}, 'a;b\n\n1;2'],
@@ -180,23 +197,20 @@ errors('list-most-popular', [
 
 test.describe('list-shuffle', () => {
   const cases: [string, string, Options, string][] = [
-    ['keeps every item', 'a,b,c,d', {}, ','],
-    ['uses the chosen separators', 'a b c d', { splitSeparator: ' ', joinSeparator: ';' }, ';'],
-    ['splits by regular expression', 'a1b22c333d', { splitOperatorType: 'regex', splitSeparator: '\\d+' }, ','],
+    ['keeps every item in the deterministic shuffled order', 'a,b,c,d', {}, 'b,c,d,a'],
+    ['uses the chosen separators', 'a b c d', { splitSeparator: ' ', joinSeparator: ';' }, 'b;c;d;a'],
+    ['splits by regular expression', 'a1b22c333d', { splitOperatorType: 'regex', splitSeparator: '\\d+' }, 'b,c,d,a'],
   ];
-  for (const [name, input, options, joiner] of cases) {
+  for (const [name, input, options, expected] of cases) {
     test(name, async ({ page }) => {
-      const output = await runTool(page, 'list-shuffle', input, options);
-      await expect(output).not.toHaveValue('');
-      expect((await output.inputValue()).split(joiner).sort()).toEqual(['a', 'b', 'c', 'd']);
+      const output = await runToolWithZeroRandom(page, 'list-shuffle', input, options);
+      await expect(output).toHaveValue(expected);
     });
   }
 
   test('shows only the requested number of items', async ({ page }) => {
-    const output = await runTool(page, 'list-shuffle', 'a,b,c,d', { length: '2' });
-    await expect(output).toHaveValue(/^[a-d],[a-d]$/);
-    const [first, second] = (await output.inputValue()).split(',');
-    expect(first).not.toBe(second);
+    const output = await runToolWithZeroRandom(page, 'list-shuffle', 'a,b,c,d', { length: '2' });
+    await expect(output).toHaveValue('b,c');
   });
 });
 errors('list-shuffle', [

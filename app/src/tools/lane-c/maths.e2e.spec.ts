@@ -195,7 +195,7 @@ test.describe('Tool - Math evaluator', () => {
 test.describe('Tool - Math formats converter', () => {
   // One test per case: each reloads the page, so a single loop does not fit one test's time budget.
   const cases = [
-    { source: 'AsciiMath', target: 'AsciiMath', input: 'x+1', expected: 'x+1' },
+    { source: 'AsciiMath', target: 'Latex', input: 'x^2', expected: 'x^{2}' },
     { source: 'Latex', target: 'Latex', input: 'x', expected: 'x' },
     { source: 'MathML', target: 'MathML', input: '<math><mi>x</mi></math>', expected: '<math><mi>x</mi></math>' },
     { source: 'Html', target: 'Html', input: '<span>x</span>', expected: '<span>x</span>' },
@@ -205,7 +205,7 @@ test.describe('Tool - Math formats converter', () => {
       input: '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>',
       expected: '<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>',
     },
-    { source: 'Latex', target: 'AsciiMath', input: 'x', expected: 'x' },
+    { source: 'Latex', target: 'AsciiMath', input: '\\frac{1}{2}', expected: 'frac(1)(2)' },
     { source: 'Latex', target: 'Typst', input: 'x', expected: 'x' },
   ];
 
@@ -297,26 +297,28 @@ test.describe('Tool - Tip calculator', () => {
 });
 
 test.describe('Tool - Trigonometric/equation curve visualizer', () => {
-  test('shows the rising sine curve for the selected equation and domain', async ({ page }) => {
+  test('shows the positive and negative extrema of sine across a full cycle', async ({ page }) => {
     await page.goto('/trigo-viewer');
     await page.getByRole('textbox', { name: 'Equation in term of x:', exact: true }).fill('sin(x)');
     const domain = page.locator('.n-input-number input');
     await domain.nth(0).fill('0');
-    await domain.nth(1).fill('90');
+    await domain.nth(0).blur();
+    await domain.nth(1).fill('360');
+    await domain.nth(1).blur();
     await page.getByRole('button', { name: 'Reset Zoom', exact: true }).click();
 
     const canvas = page.locator('canvas');
-    const plottedPixels = async () => canvas.evaluate((element) => {
+    const extremaPixels = async () => canvas.evaluate((element) => {
       const canvasElement = element as HTMLCanvasElement;
       const context = canvasElement.getContext('2d');
       if (!context) {
-        return { total: 0, upperRight: 0 };
+        return { positivePeak: 0, negativeTrough: 0 };
       }
 
       const { width, height } = canvasElement;
       const pixels = context.getImageData(0, 0, width, height).data;
-      let total = 0;
-      let upperRight = 0;
+      let positivePeak = 0;
+      let negativeTrough = 0;
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const offset = (y * width + x) * 4;
@@ -324,17 +326,19 @@ test.describe('Tool - Trigonometric/equation curve visualizer', () => {
           const green = pixels[offset + 1];
           const blue = pixels[offset + 2];
           if (red < 110 && green > 130 && blue > 100 && green > red * 1.6 && green > blue * 1.1) {
-            total++;
-            if (x > width * 0.7 && y < height * 0.55) {
-              upperRight++;
+            if (x > width * 0.15 && x < width * 0.35 && y < height * 0.4) {
+              positivePeak++;
+            }
+            if (x > width * 0.65 && x < width * 0.85 && y > height * 0.6) {
+              negativeTrough++;
             }
           }
         }
       }
-      return { total, upperRight };
+      return { positivePeak, negativeTrough };
     });
 
-    await expect.poll(async () => (await plottedPixels()).total).toBeGreaterThan(50);
-    await expect.poll(async () => (await plottedPixels()).upperRight).toBeGreaterThan(0);
+    await expect.poll(async () => (await extremaPixels()).positivePeak).toBeGreaterThan(5);
+    await expect.poll(async () => (await extremaPixels()).negativeTrough).toBeGreaterThan(5);
   });
 });
