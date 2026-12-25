@@ -9,7 +9,9 @@ async function chooseKernel(page: Page, kernel: string) {
 test.describe('Tool - EMV TLV decoder', () => {
   test('decodes an exact currency tag for every kernel option', async ({ page }) => {
     await page.goto('/emv-tlv-decoder');
-    await page.getByLabel('TLV Hex Input', { exact: true }).fill('5F2A020978');
+    const tlvInput = page.locator('.n-form-item').filter({ hasText: 'TLV Hex Input' }).locator('textarea');
+    await expect(tlvInput).toHaveCount(1);
+    await tlvInput.fill('5F2A020978');
 
     const parseButton = page.getByRole('button', { name: 'Parse TLV', exact: true });
     const expectedRow = ['5F2A', '02', '0978', 'Transaction Currency Code', '—'];
@@ -28,7 +30,9 @@ test.describe('Tool - EMV TLV decoder', () => {
 
   test('shows a clear error and no decoded row for malformed hex', async ({ page }) => {
     await page.goto('/emv-tlv-decoder');
-    await page.getByLabel('TLV Hex Input', { exact: true }).fill('GG');
+    const tlvInput = page.locator('.n-form-item').filter({ hasText: 'TLV Hex Input' }).locator('textarea');
+    await expect(tlvInput).toHaveCount(1);
+    await tlvInput.fill('GG');
     await page.getByRole('button', { name: 'Parse TLV', exact: true }).click();
 
     await expect(page.getByText('Error: Invalid EMV TLV data', { exact: true })).toBeVisible();
