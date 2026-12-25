@@ -1,15 +1,17 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import catalogJson from '../../../smoke/lane-c/catalog.json';
 import { describe, expect, it } from 'vitest';
 
-const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url));
-const catalog = JSON.parse(readFileSync(resolve(repositoryRoot, 'app/smoke/lane-c/catalog.json'), 'utf8')) as {
+const laneSpecs = new Set(
+  Object.keys(import.meta.glob('./*.e2e.spec.ts')).map(
+    (path) => `app/src/tools/lane-c/${path.slice(2)}`,
+  ),
+);
+const catalog = catalogJson as {
   tools: Array<{
     path: string;
     status: string;
     expectedOutputCases?: unknown[];
-    spec?: string;
+    spec?: string | null;
   }>;
 };
 
@@ -21,7 +23,7 @@ describe('Lane C coverage catalog', () => {
         (tool) =>
           !tool.expectedOutputCases?.length ||
           !tool.spec ||
-          !existsSync(resolve(repositoryRoot, tool.spec)),
+          !laneSpecs.has(tool.spec),
       )
       .map((tool) => tool.path);
 
