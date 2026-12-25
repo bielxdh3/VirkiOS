@@ -143,13 +143,12 @@ export async function getKeyOrCertificateInfosAsync(keyOrCertificateValue: strin
     }
 
     const signature = canParse(inputKeyOrCertificateValue, (value) => {
-      //
+      // Signatures are bare base64; sshpk would otherwise take any sentence for one.
+      if (typeof value === 'string' && !/^[A-Za-z0-9+/]{64,}={0,2}$/.test(value.replace(/\r?\n/g, ''))) {
+        return null;
+      }
       for (const algo of ['dsa', 'rsa', 'ecdsa', 'ed25519']) {
         for (const format of ['asn1', 'ssh', 'raw']) {
-          // A raw signature is bare base64; sshpk would otherwise take any sentence for one.
-          if (format === 'raw' && typeof value === 'string' && !/^[A-Za-z0-9+/]{64,}={0,2}$/.test(value)) {
-            continue;
-          }
           try {
             return parseSignature(value, algo as AlgorithmType, format as SignatureFormatType);
           } catch {}
