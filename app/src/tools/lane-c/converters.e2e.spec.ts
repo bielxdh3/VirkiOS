@@ -8,7 +8,7 @@ const texts = (tool: string) => en.tools[tool].texts;
 
 async function choose(page: Page, option: string, nth = 0) {
   await page.locator('.c-select-input').nth(nth).click();
-  await page.locator('.c-select-dropdown-option').getByText(option, { exact: true }).click();
+  await page.locator('.c-select-dropdown-option:visible').getByText(option, { exact: true }).click();
 }
 
 async function area(page: Page, expected: string, nth = 0) {
@@ -150,7 +150,7 @@ test.describe('Converters - integers-to-ip', () => {
     const input = page.getByPlaceholder(tool['placeholder-put-your-number-here-ex-3232235777']);
     await input.fill('0x0A000001');
     await expect(field(page, tool['label-formatted-ipv4'])).toHaveValue('10.0.0.1');
-    await input.fill('12z');
+    await input.fill('12g');
     await expect(field(page, tool['label-formatted-ipv4'])).toHaveValue(/Invalid digit/);
   });
 });
@@ -296,7 +296,7 @@ test.describe('Converters - which-day', () => {
   const tool = texts('which-day');
 
   async function set(page: Page, label: string, value: string) {
-    const input = page.locator('.n-form-item', { hasText: label }).locator('input');
+    const input = page.locator('.n-form-item', { hasText: new RegExp(`^${label.trim()}`) }).locator('input');
     await input.fill(value);
     await input.blur();
   }
