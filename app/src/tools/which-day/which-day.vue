@@ -33,7 +33,8 @@ const results = computed(() => {
   try {
     for (let year = startYear.value; year <= endYear.value; year++) {
       const date = new Date(year, month.value - 1, day.value);
-      if (date && !Number.isNaN(date)) {
+      // Date rolls 29 February over to March in common years: that year has no such day.
+      if (date.getMonth() === month.value - 1) {
         output.push({
           year,
           weekday: weekdays[date.getDay()],
@@ -71,6 +72,10 @@ const results = computed(() => {
 
     <c-alert v-if="error">
       {{ error }}
+    </c-alert>
+
+    <c-alert v-if="!results.length && startYear <= endYear">
+      {{ t('tools.which-day.text.no-such-date') }}
     </c-alert>
 
     <n-data-table v-if="results.length" :columns="columns" :data="results" striped bordered />

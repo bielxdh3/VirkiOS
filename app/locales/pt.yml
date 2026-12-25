@@ -4113,7 +4113,7 @@ tools:
     description: Converter valores entre unidades de pressão
     texts:
       label-pascal: Pascal
-      label-pettapascal: pettapascal
+      label-pettapascal: petapascal
       label-terapascal: terapascal
       label-gigapascal: gigapascal
       label-megapascal: megapascal
@@ -8984,6 +8984,7 @@ tools:
       saturday: Sábado
       year: Ano
       weekday: Dia da semana
+      no-such-date: Essa data não existe nos anos escolhidos.
   wireguard-config-generator:
     title: Gerador de configuração Wireguard
     description: Gerar arquivos de configuração do servidor e dos clientes Wireguard

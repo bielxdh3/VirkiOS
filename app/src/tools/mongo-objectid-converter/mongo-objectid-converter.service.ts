@@ -19,5 +19,8 @@ export function generateMongoFilter({
 }
 
 export function dateFromObjectId(objectId: string) {
+  if (!/^[\da-f]{24}$/i.test(objectId)) {
+    throw new Error('Invalid ObjectId');
+  }
   return new Date(Number.parseInt(objectId.substring(0, 8), 16) * 1000);
 }
