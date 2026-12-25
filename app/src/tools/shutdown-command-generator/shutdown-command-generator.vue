@@ -60,6 +60,11 @@ function buildWindowsCommand() {
     args.push('/f');
   }
 
+  // Windows rejects /t together with /l: a logoff is always immediate.
+  if (args[0] === '/l') {
+    return `shutdown ${args.join(' ')}`;
+  }
+
   if (mode.value === 'delay') {
     args.push(`/t ${delay.value}`);
   } else if (timeValue.value) {
@@ -87,6 +92,18 @@ function buildLinuxCommand() {
     return 'systemctl hibernate';
   }
 
+  // shutdown(8) has no force flag (a trailing "now" is only a wall message), so force goes through systemctl.
+  if (force.value && !logoff.value) {
+    const action = `systemctl ${reboot.value ? 'reboot' : 'poweroff'} --force`;
+    if (mode.value === 'delay') {
+      return `sleep ${delay.value} && ${action}`;
+    }
+    if (timeValue.value) {
+      return `sleep ${Math.max(0, Math.floor((timeValue.value - Date.now()) / 1000))} && ${action}`;
+    }
+    return action;
+  }
+
   const args: string[] = [];
 
   if (reboot.value) {
@@ -106,10 +123,6 @@ function buildLinuxCommand() {
     args.push(`${hh}:${mm}`);
   }
 
-  if (force.value) {
-    args.push('now');
-  }
-
   return `shutdown ${args.join(' ')}`;
 }
 
@@ -127,6 +140,10 @@ function buildMacCommand() {
       return `sleep ${diff} && sudo pmset hibernatemode 25 && sudo pmset sleepnow`;
     }
     return 'sudo pmset hibernatemode 25 && sudo pmset sleepnow';
+  }
+
+  if (logoff.value && !reboot.value) {
+    return 'osascript -e \'tell application "System Events" to log out\'';
   }
 
   const args: string[] = [];

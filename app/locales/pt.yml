@@ -4325,6 +4325,7 @@ tools:
     description: Extrair registro de data e hora, ID da máquina e número de
       sequência de um ID do Snowflake
     texts:
+      message-invalid-number: O Snowflake ID e a época devem ser números inteiros.
       label-snowflake-id: ID do floco de neve
       placeholder-put-snowflake-id-here-eg-1263785187301658678: "Coloque o ID do Snowflake aqui (ex.: 1263785187301658678)"
       label-epoch: Época
@@ -4451,6 +4452,7 @@ tools:
     description: Rastreador de anúncios limpos, UTM, Facebook e outros parâmetros de
       provedores de anúncios de uma URL
     texts:
+      message-invalid-url: "Informe um URL válido, começando com http:// ou https://."
       title-clean-url: URL limpa
       placeholder-put-your-url-here: Coloque sua URL aqui...
       label-url-to-clean: URL para limpar
@@ -10676,6 +10678,8 @@ tools:
     description: Gerar linhas de comando UFW
     externalAccess: nulo
     texts:
+      range-needs-protocol: Um intervalo de portas exige TCP ou UDP.
+      invalid-port: As portas devem ser números inteiros de 1 a 65535, e o intervalo deve ser crescente.
       label-allow: Permitir
       label-deny: Negar
       label-reject: Rejeitar

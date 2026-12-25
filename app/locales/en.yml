@@ -4315,6 +4315,7 @@ tools:
     title: Snowflake ID extractor
     description: Extract timestamp, machine ID, and sequence number from a Snowflake ID
     texts:
+      message-invalid-number: The Snowflake ID and the epoch must be whole numbers.
       label-snowflake-id: Snowflake ID
       placeholder-put-snowflake-id-here-eg-1263785187301658678: Put Snowflake ID here (eg. 1263785187301658678)
       label-epoch: Epoch
@@ -4434,6 +4435,7 @@ tools:
     description: Clean Ads tracker, UTM, Facebook and other ads provider parameters
       from an URL
     texts:
+      message-invalid-url: "Enter a valid URL, starting with http:// or https://."
       title-clean-url: Clean url
       placeholder-put-your-url-here: Put your url here...
       label-url-to-clean: Url to clean
@@ -10619,6 +10621,8 @@ tools:
     description: Generate UFW command lines
     externalAccess: "null"
     texts:
+      range-needs-protocol: A port range needs TCP or UDP.
+      invalid-port: Ports must be whole numbers from 1 to 65535, and a range must go up.
       label-allow: Allow
       label-deny: Deny
       label-reject: Reject

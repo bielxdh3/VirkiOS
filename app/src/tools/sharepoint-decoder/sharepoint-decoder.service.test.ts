@@ -14,6 +14,12 @@ describe('sharepoint-decoder', () => {
         );
       });
 
+      it('throws instead of returning a "null" path when the link has no id', () => {
+        expect(() => decodeSharePointsURL('https://my-site.sharepoint.com/sites/x')).toThrow(
+          'Invalid SharePoint URL provided',
+        );
+      });
+
       it('throw on not outlook sharepoint urls', () => {
         expect(() => decodeSharePointsURL('https://google.com')).toThrow('Invalid SharePoint URL provided');
       });

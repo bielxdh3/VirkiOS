@@ -35,51 +35,33 @@ const protocolOptions = [
 
 const ufwCommand = computed(() => {
   try {
-    const parts: string[] = ['ufw'];
-
-    // action
-    parts.push(state.action);
-
-    // direction
-    if (state.direction) {
-      parts.push(state.direction);
-    }
-
-    // port or port range
-    if (state.port && state.portTo) {
-      parts.push(`${state.port}:${state.portTo}`);
-    } else if (state.port) {
-      parts.push(state.port);
-    } else {
+    if (!state.port) {
       throw new Error(t('tools.ufw-generator.texts.missing-port'));
     }
-
-    // protocol
-    if (state.protocol !== 'any') {
-      parts.push(`proto ${state.protocol}`);
+    const ports = state.portTo ? [state.port, state.portTo] : [state.port];
+    const isPort = (value: string) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 65535;
+    if (!ports.every(isPort) || (state.portTo && Number(state.portTo) <= Number(state.port))) {
+      throw new Error(t('tools.ufw-generator.texts.invalid-port'));
+    }
+    if (state.portTo && state.protocol === 'any') {
+      throw new Error(t('tools.ufw-generator.texts.range-needs-protocol'));
     }
 
-    // from
-    if (state.fromIp) {
-      parts.push(`from ${state.fromIp}`);
-    }
-
-    // to
-    if (state.toIp) {
-      parts.push(`to ${state.toIp}`);
-    }
-
-    // interface
+    // ufw full syntax: "proto" is only accepted together with "from"/"to ... port".
+    const parts: string[] = ['ufw', state.action, state.direction];
     if (state.interface) {
       parts.push(`on ${state.interface}`);
     }
-
-    // logging
     if (state.log) {
       parts.push('log');
     }
-
-    // comment
+    if (state.protocol !== 'any') {
+      parts.push(`proto ${state.protocol}`);
+    }
+    if (state.fromIp) {
+      parts.push(`from ${state.fromIp}`);
+    }
+    parts.push(`to ${state.toIp || 'any'} port ${ports.join(':')}`);
     if (state.comment) {
       parts.push(`comment '${state.comment.replace(/'/g, '')}'`);
     }
