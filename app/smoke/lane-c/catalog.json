@@ -1852,20 +1852,30 @@
                       "name":  "energy-computer",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "wattage":  2000, "hours":  3, "costPerKWh":  0.25 },
+                              "options":  {},
+                              "expected":  { "totalCost":  "1.500" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/physics-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/energy-converter",
                       "name":  "energy-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "J", "value":  "3600" },
+                              "options":  { "excludeSIPrefixes":  false },
+                              "expected":  { "kJ":  "3", "Wh":  "1" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts"
                   },
                   {
                       "path":  "/env-variables-converter",
@@ -2024,20 +2034,45 @@
                       "name":  "food-energy-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "kcal", "value":  "1" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          },
+                          {
+                              "input":  { "unit":  "cal", "value":  "1000" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          },
+                          {
+                              "input":  { "unit":  "kJ", "value":  "4.184" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          },
+                          {
+                              "input":  { "unit":  "J", "value":  "4184" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/physics-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/force-converter",
                       "name":  "force-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "N", "value":  "9.80665" },
+                              "options":  {},
+                              "expected":  { "kgf":  "1" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts"
                   },
                   {
                       "path":  "/fortune-wheel",
@@ -4160,10 +4195,15 @@
                       "name":  "power-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "W", "value":  "1000" },
+                              "options":  { "excludeSIPrefixes":  false },
+                              "expected":  { "kW":  "1" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts"
                   },
                   {
                       "path":  "/powershell-memo",

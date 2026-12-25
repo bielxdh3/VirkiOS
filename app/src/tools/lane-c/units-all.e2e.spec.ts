@@ -307,3 +307,30 @@ for (const converter of converters) {
     });
   });
 }
+
+const exactConversions = [
+  { route: '/energy-converter', input: 'J', value: '3600', outputs: { kJ: '3', Wh: '1' } },
+  { route: '/force-converter', input: 'N', value: '9.80665', outputs: { kgf: '1' } },
+  { route: '/power-converter', input: 'W', value: '1000', outputs: { kW: '1' } },
+];
+
+for (const conversion of exactConversions) {
+  test(`${conversion.route} shows exact results for representative units`, async ({ page }) => {
+    await page.goto(conversion.route);
+    await page.getByRole('checkbox', { name: 'Exclude SI Prefixes', exact: true }).uncheck();
+
+    const source = rows(page)
+      .filter({ has: page.locator('.n-input-group-label:last-child').getByText(conversion.input, { exact: true }) })
+      .locator('input');
+    await expect(source).toHaveCount(1);
+    await source.fill(conversion.value);
+
+    for (const [unit, expected] of Object.entries(conversion.outputs)) {
+      const output = rows(page)
+        .filter({ has: page.locator('.n-input-group-label:last-child').getByText(unit, { exact: true }) })
+        .locator('input');
+      await expect(output).toHaveCount(1);
+      await expect(output).toHaveValue(expected);
+    }
+  });
+}
