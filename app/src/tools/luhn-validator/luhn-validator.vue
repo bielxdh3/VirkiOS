@@ -10,7 +10,8 @@ const rawValue = useQueryParam({ tool: 'luhn-validator', name: 'luhn', defaultVa
 const cleanedValue = computed(() => rawValue.value.replace(/[^\d]/g, ''));
 const isValid = computed(() => {
   try {
-    return Luhn.isValid(cleanedValue.value);
+    // An empty string passes the checksum, so require at least one digit.
+    return cleanedValue.value !== '' && Luhn.isValid(cleanedValue.value);
   } catch (_) {
     return false;
   }
