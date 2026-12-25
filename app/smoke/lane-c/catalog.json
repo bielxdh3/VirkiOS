@@ -2384,8 +2384,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"Il1O0x"},"options":{},"expected":{"visibleText":"Il1O0x","highlightedCharacters":[{"text":"I","backgroundColor":"#0040f3"},{"text":"l","backgroundColor":"#f39c12"},{"text":"1","backgroundColor":"#e74c3c"},{"text":"O","backgroundColor":"#8e44ad"},{"text":"0","backgroundColor":"#06a085"}],"unhighlightedSuffix":"x"}}
+                                              ],
+                      "spec": "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/iban-validator-and-parser",
