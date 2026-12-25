@@ -48,7 +48,7 @@ export async function getKeysOrCertificatesInfosAsync(
     certificateX509DER?: undefined | string;
   }> = [];
   for (let i = 0; i < parts.length; i += 2) {
-    const pemPart = parts[i] + parts[i + 1];
+    const pemPart = parts[i] + (parts[i + 1] ?? '');
     parsedPEMs.push(await getKeyOrCertificateInfosAsync(pemPart, passphrase));
   }
   return parsedPEMs;
@@ -146,6 +146,10 @@ export async function getKeyOrCertificateInfosAsync(keyOrCertificateValue: strin
       //
       for (const algo of ['dsa', 'rsa', 'ecdsa', 'ed25519']) {
         for (const format of ['asn1', 'ssh', 'raw']) {
+          // A raw signature is bare base64; sshpk would otherwise take any sentence for one.
+          if (format === 'raw' && typeof value === 'string' && !/^[A-Za-z0-9+/]{64,}={0,2}$/.test(value)) {
+            continue;
+          }
           try {
             return parseSignature(value, algo as AlgorithmType, format as SignatureFormatType);
           } catch {}
