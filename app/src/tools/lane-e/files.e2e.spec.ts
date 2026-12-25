@@ -19,7 +19,7 @@ test('torrent-to-magnet reads a torrent file or magnet text and refuses junk', a
   await expect(page.getByLabel('infoHash', { exact: true })).toHaveValue(`"${hash}"`);
   await expect(page.getByLabel('name', { exact: true })).toHaveValue('"lane-e.txt"');
 
-  await page.getByRole('radio', { name: 'Content' }).click({ force: true });
+  await page.locator('.n-radio').filter({ hasText: 'Content' }).click();
   const content = page.getByLabel('Torrent/Magnet Content');
   await content.fill(`magnet:?xt=urn:btih:${hash}&dn=pasted`);
   await expect(magnet).toHaveValue(new RegExp(`btih:${hash}.*dn=pasted`));
@@ -155,7 +155,7 @@ test('msgpack-to-json decodes a file or hex text and reports truncated data', as
   await expect(page.locator('.cm-content')).toContainText('é');
   expect(await json()).toEqual({ name: 'data.msgpack.json', value: expected });
 
-  await page.getByRole('radio', { name: 'Hex Content:' }).click({ force: true });
+  await page.locator('.n-radio').filter({ hasText: 'Hex Content:' }).click();
   const input = page.getByRole('textbox', { name: 'Hex Content:' });
   await input.fill('cfffffffffffffffff');
   await expect(page.locator('.cm-content')).toContainText('18446744073709551615');

@@ -157,7 +157,7 @@ test('pdf-encrypt applies both passwords, every restriction and every level', as
     ['Allow no modifications', without(MODIFY, ANNOTATE, FORMS, ASSEMBLE)],
     ['Allow document assembly only', without(MODIFY, ANNOTATE, FORMS)],
     ['Allow document assembly only + filling in form fields and signing', without(MODIFY, ANNOTATE)],
-    ['Allow document assembly only + filling in form fields and signing, commenting and modifying forms', without(MODIFY)],
+    ['Allow document assembly only + filling in form fields and signing + commenting and modifying forms', without(MODIFY)],
     ['Allow full document modification', ALL],
   ] as const) {
     await choose(page, 0, label);
