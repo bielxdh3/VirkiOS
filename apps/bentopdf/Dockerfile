@@ -45,7 +45,7 @@ RUN set -eu; cd /in; \
 # build: SPA do BentoPDF com base path /pdf/ (BASE_URL, lido pelo vite.config.ts do upstream)
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
-COPY patch.mjs patch.test.mjs check-locales.mjs virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
+COPY patch.mjs patch.test.mjs check-locales.mjs virki-input-check.ts virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
 COPY assets ./virki-patch/assets
 COPY --from=source /src/package*.json ./
 COPY --from=source /src/vendor ./vendor

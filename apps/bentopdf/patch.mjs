@@ -486,10 +486,30 @@ onPageReady(() => {`,
 import * as XLSX from 'xlsx';
 
 async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
-  if (!file.name.toLowerCase().endsWith('.xlsx')) return file;
+  const isCsv = file.name.toLowerCase().endsWith('.csv');
+  if (!isCsv && !file.name.toLowerCase().endsWith('.xlsx')) return file;
+
+  const input = new Uint8Array(await file.arrayBuffer());
+  // Leave broken files untouched: SheetJS would read them as text and hide the problem.
+  if (isCsv ? input.includes(0) : input[0] !== 0x50 || input[1] !== 0x4b) return file;
 
   // cellStyles keeps the column widths; without them LibreOffice clips long cell text.
-  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellStyles: true });
+  // LibreOffice never finishes importing a raw CSV here, so it goes through a workbook too.
+  const workbook = isCsv
+    ? XLSX.read(new TextDecoder().decode(input), { type: 'string', raw: true })
+    : XLSX.read(input, { type: 'array', cellStyles: true });
+  if (isCsv) {
+    for (const sheet of Object.values(workbook.Sheets)) {
+      const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false });
+      const widths: number[] = [];
+      for (const row of rows) {
+        row.forEach((cell, column) => {
+          widths[column] = Math.min(80, Math.max(widths[column] || 10, String(cell).length + 4));
+        });
+      }
+      sheet['!cols'] = Array.from(widths, (wch) => ({ wch: wch || 10 }));
+    }
+  }
   // shortcut: BIFF8 stops at 256 columns / 65536 rows; bigger sheets go through ODS and lose widths.
   const fitsXls = Object.values(workbook.Sheets).every((sheet) => {
     const end = XLSX.utils.decode_range(sheet['!ref'] || 'A1').e;
@@ -498,7 +518,7 @@ async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
   const bookType = fitsXls ? 'biff8' : 'ods';
   const bytes = XLSX.write(workbook, { bookType, type: 'array', bookSST: true });
   const extension = fitsXls ? '.xls' : '.ods';
-  return new File([bytes], file.name.replace(/\\.xlsx$/i, extension), {
+  return new File([bytes], file.name.replace(/\\.(xlsx|csv)$/i, extension), {
     type: fitsXls ? 'application/vnd.ms-excel' : 'application/vnd.oasis.opendocument.spreadsheet',
   });
 }
@@ -573,3 +593,37 @@ write(editAttachmentsFile, replaceExactlyOnce(
 ));
 
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);
+
+write('src/js/utils/virki-input-check.ts', fs.readFileSync(path.join(patchRoot, 'virki-input-check.ts'), 'utf8'));
+
+for (const [file, anchor, check] of [
+  [
+    'src/js/utils/libreoffice-loader.ts',
+    '      const uint8Array = new Uint8Array(arrayBuffer);',
+    '      assertDocumentBytes(file.name, uint8Array);',
+  ],
+  [
+    'src/js/utils/csv-to-pdf.ts',
+    '  const { onProgress } = options || {};',
+    '  assertDocumentBytes(file.name, new Uint8Array(await file.arrayBuffer()));',
+  ],
+  [
+    'src/js/utils/xml-to-pdf.ts',
+    "  onProgress?.(30, trText('Parsing XML structure...'));",
+    `  const wellFormed = XMLValidator.validate(xmlText, { allowBooleanAttributes: true });
+  if (wellFormed !== true) throw new Error('Invalid XML: ' + toSafeText(wellFormed.err.msg));`,
+  ],
+]) {
+  let source = replaceExactlyOnce(file, read(file), anchor, `${anchor}\n${check}`);
+  if (file.endsWith('xml-to-pdf.ts')) {
+    source = replaceExactlyOnce(
+      file,
+      source,
+      "import { XMLParser } from 'fast-xml-parser';",
+      "import { XMLParser, XMLValidator } from 'fast-xml-parser';",
+    );
+  } else {
+    source = `import { assertDocumentBytes } from './virki-input-check.js';\n${source}`;
+  }
+  write(file, source);
+}
