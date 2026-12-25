@@ -316,7 +316,7 @@ test.describe('Encoders - ipv4-address-converter', () => {
       ['label-cidr-notation', '10.1.2.3/32'],
       ['label-arpa', '3.2.1.10.in-addr.arpa.'],
       ['label-ip-class', 'A'],
-      ['label-type', 'Private-Use'],
+      ['label-type', 'Private Use'],
     ]) {
       await expect(page.getByLabel(tool[label].trim(), { exact: true }), label).toHaveValue(value);
     }
@@ -326,6 +326,6 @@ test.describe('Encoders - ipv4-address-converter', () => {
     await page.goto('/ipv4-address-converter');
     await page.getByPlaceholder(tool['placeholder-the-ipv4-address']).fill('300.1.1.1');
     await expect(page.locator('.feedback')).toHaveText(tool['message-invalid-ipv4-address']);
-    await expect(page.getByLabel(tool['label-decimal'].trim(), { exact: true })).toHaveValue('');
+    await expect(page.getByLabel(tool['label-decimal'].trim(), { exact: true })).toHaveCount(0);
   });
 });
