@@ -82,7 +82,7 @@ test('age-crypto round-trips text and files and refuses the wrong key', async ({
   await expect(code(page)).toHaveText(secretText);
   await visible.nth(0).fill(other.secret);
   await page.getByRole('button', { name: 'Decrypt', exact: true }).click();
-  await expect(page.getByText(/no identity matched|incorrect|failed/i)).toBeVisible();
+  await expect(page.locator('.c-alert')).toContainText(/identity|incorrect|failed/i);
 
   const payload = Buffer.from([0, 1, 2, 250, 255, 10, 13]);
   await page.locator('.n-tabs-tab[data-name="encryptBinary"]').click();
@@ -125,9 +125,9 @@ test('certificate-key-parser shows the certificate fields, exports DER and repor
   const exported = await download(page, () => page.getByRole('button', { name: 'Download X509 DER certificate' }).click());
   expect(exported.bytes).toEqual(der);
   await radio(page, 'Content');
-  await page.locator('textarea').fill(pem);
+  await page.locator('textarea[placeholder^="Your Public Key"]').fill(pem);
   await expectShown(page, ['CN=virki.test']);
-  await page.locator('textarea').fill('this is not a key');
+  await page.locator('textarea[placeholder^="Your Public Key"]').fill('this is not a key');
   await expectShown(page, ['Unknown format or invalid passphrase']);
 });
 
@@ -337,5 +337,5 @@ test('rsvp-reader reads TXT, PDF and EPUB word by word and refuses other files',
   await expect(word).toHaveText('inside');
   await tab(page, 'Text');
   await upload(page, file('sheet.csv', 'a,b'));
-  await expect(page.getByText(/unsupported file type|not supported|not accepted/i).first()).toBeVisible();
+  await expect(page.getByText(/unsupported file type|not an accepted type/i).first()).toBeVisible();
 });

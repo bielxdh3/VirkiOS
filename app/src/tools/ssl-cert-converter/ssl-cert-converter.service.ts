@@ -64,7 +64,7 @@ export function convertCertificates(inputKeyOrCertificateValue: string | Buffer,
     const pemPart = parts[i] + parts[i + 1];
     parsedPEMs = [...parsedPEMs, ...(convertCertificate(pemPart, password) || [])];
   }
-  return parsedPEMs;
+  return parsedPEMs.length ? parsedPEMs : null;
 }
 
 export function convertCertificate(inputKeyOrCertificateValue: string | Buffer, password: string) {
