@@ -457,6 +457,10 @@ async function noisyPng(page: Page): Promise<{ bytes: Buffer; pixels: number[] }
   return { bytes: Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'), pixels: [...pixels] };
 }
 
+function pngDimensions(bytes: Buffer): [number, number] {
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
+
 async function readPng(bytes: Buffer) {
   parserReady ??= readFile(wasmPath).then((wasm) => initializeImageMagick(new Uint8Array(wasm)));
   await parserReady;
@@ -2667,4 +2671,321 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
+});
+
+// Option values the cases above leave at their default: colours, extra ranges and bounds.
+async function pickColor(page: Page, label: string, hex: string) {
+  await page.getByRole('button', { name: label }).click();
+  const field = page.locator('.n-color-picker-panel:visible input').last();
+  await field.fill(hex);
+  await field.press('Enter');
+  await page.mouse.click(5, 5);
+  await expect(page.locator('.n-color-picker-panel:visible')).toHaveCount(0);
+}
+
+async function openImage(page: Page, tool: string, ...buffers: Buffer[]) {
+  await page.goto(`/${tool}`);
+  await page.locator('[data-test="file-input"]').setInputFiles(buffers.map((buffer, index) => ({ name: `lane-a-gap-${index}.png`, mimeType: 'image/png', buffer })));
+}
+
+/** A live tool redraws after each change, so the download is read again until it shows the new setting. */
+async function expectImage(page: Page, testInfo: TestInfo, check: (image: { width: number; height: number; pixels: number[] }) => void) {
+  await expect(async () => {
+    check(await readPng(await download(page, testInfo, 'lane-a-gap-output.png')));
+  }).toPass();
+}
+
+async function runTool(page: Page) {
+  await expect(page.locator('[data-test="run"]')).toBeEnabled();
+  await page.locator('[data-test="run"]').click();
+}
+
+function countColor(image: { pixels: number[] }, match: (r: number, g: number, b: number) => boolean) {
+  let count = 0;
+  for (let i = 0; i < image.pixels.length; i += 4) {
+    if (match(image.pixels[i]!, image.pixels[i + 1]!, image.pixels[i + 2]!)) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function colorBox(image: { width: number; pixels: number[] }, match: (r: number, g: number, b: number) => boolean) {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = 0; i < image.pixels.length; i += 4) {
+    if (match(image.pixels[i]!, image.pixels[i + 1]!, image.pixels[i + 2]!)) {
+      xs.push((i / 4) % image.width);
+      ys.push(Math.floor(i / 4 / image.width));
+    }
+  }
+  expect(xs.length).toBeGreaterThan(0);
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+}
+
+const isRed = (r: number, g: number, b: number) => r > 160 && g < 100 && b < 100;
+const isGreen = (r: number, g: number, b: number) => g > 160 && r < 100 && b < 100;
+
+test.describe('Lane A native image tools: remaining option values', () => {
+  test('duotone applies chosen shadow and highlight colours', async ({ page }, testInfo) => {
+    await openImage(page, 'duotone', await grayPng(page));
+    await pickColor(page, 'Color for the dark parts', '#00ff00');
+    await pickColor(page, 'Color for the light parts', '#ff0000');
+    await expectImage(page, testInfo, (image) => {
+      expect(pixelAt(image, 0, 0)).toEqual([0, 255, 0, 255]);
+      expect(pixelAt(image, 2, 0)).toEqual([255, 0, 0, 255]);
+    });
+  });
+
+  test('image-pad applies a chosen colour and the widest and tallest own shapes', async ({ page }, testInfo) => {
+    await openImage(page, 'image-pad', await solidPng(page, [0, 255, 0, 255]));
+    await selectOption(page, 'Shape', 'Wide (16:9)');
+    await pickColor(page, 'Color', '#ff00ff');
+    await expectImage(page, testInfo, (image) => {
+      expect(pixelAt(image, 0, 0)).toEqual([255, 0, 255, 255]);
+    });
+    await selectOption(page, 'Shape', 'My own');
+    await page.locator('.vk-adv-head').click();
+    for (const [width, height, size] of [[100, 1, [800, 8]], [1, 100, [8, 800]]] as const) {
+      await page.getByRole('spinbutton', { name: 'My shape: width' }).fill(String(width));
+      await page.getByRole('spinbutton', { name: 'My shape: height' }).fill(String(height));
+      await expectImage(page, testInfo, (image) => {
+        expect([image.width, image.height]).toEqual(size);
+        expect(pixelAt(image, 0, 0)).toEqual([255, 0, 255, 255]);
+      });
+    }
+  });
+
+  test('image-opacity applies a chosen background colour', async ({ page }, testInfo) => {
+    await openImage(page, 'image-opacity', await fixturePng(page));
+    await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Color', exact: true }).click();
+    await pickColor(page, 'Background color', '#00ff00');
+    await expectImage(page, testInfo, (image) => {
+      expectSamples(image.pixels, [[128, 127, 0], [128, 127, 0], [128, 127, 0], [0, 127, 128]], 1);
+    });
+  });
+
+  test('image-border applies a chosen border colour', async ({ page }, testInfo) => {
+    await openImage(page, 'image-border', await solidPng(page, [0, 255, 0, 255]));
+    await pickColor(page, 'Border color', '#ff00ff');
+    await expectImage(page, testInfo, (image) => {
+      expect(pixelAt(image, 0, 0)).toEqual([255, 0, 255, 255]);
+      expect(pixelAt(image, 24, 24)).toEqual([0, 255, 0, 255]);
+    });
+  });
+
+  test('circle-crop applies the corner roundness bounds, ring colour and largest size', async ({ page }, testInfo) => {
+    await openImage(page, 'circle-crop', await blockPng(page));
+    await page.getByRole('radiogroup', { name: 'Shape' }).getByRole('radio', { name: 'Rounded square', exact: true }).click();
+    const radius = page.getByRole('slider', { name: 'Roundness of the corners (%)' });
+    await radius.press('Home');
+    await expectImage(page, testInfo, (image) => expect(pixelAt(image, 0, 0)[3]).toBe(255));
+    await radius.press('End');
+    await expectImage(page, testInfo, (image) => expect(pixelAt(image, 0, 16)[3]).toBe(0));
+    await page.locator('.vk-adv-head').click();
+    await page.getByRole('slider', { name: 'Ring width' }).press('ArrowRight');
+    await page.getByRole('slider', { name: 'Ring width' }).press('ArrowRight');
+    await pickColor(page, 'Ring color', '#ff00ff');
+    await expectImage(page, testInfo, (image) => expect(pixelAt(image, 32, 0)).toEqual([255, 0, 255, 255]));
+    await page.getByRole('spinbutton', { name: 'Size of the result' }).fill('4096');
+    await expect(async () => {
+      expect(pngDimensions(await download(page, testInfo, 'lane-a-gap-largest.png'))).toEqual([4096, 4096]);
+    }).toPass();
+  });
+
+  test('image-transparent erases a chosen colour', async ({ page }, testInfo) => {
+    await openImage(page, 'image-transparent', await transparencyPng(page));
+    await pickColor(page, 'Color to erase', '#000000');
+    await expectImage(page, testInfo, (image) => {
+      expect([0, 1, 2, 3, 4].map((x) => pixelAt(image, x, 0)[3])).toEqual([255, 255, 0, 255, 255]);
+    });
+  });
+
+  test('image-change-colors swaps a chosen colour for another', async ({ page }, testInfo) => {
+    await openImage(page, 'image-change-colors', await changeColorPng(page));
+    await pickColor(page, 'Color to replace', '#0000ff');
+    await pickColor(page, 'New color', '#ff0000');
+    await expectImage(page, testInfo, (image) => {
+      expect([0, 1, 2].map((x) => pixelAt(image, x, 0))).toEqual([[255, 255, 255, 255], [250, 255, 255, 255], [255, 0, 0, 255]]);
+    });
+  });
+
+  test('beautify-screenshot applies own colours at the lowest, a quarter and the highest direction', async ({ page }, testInfo) => {
+    await openImage(page, 'beautify-screenshot', await solidPng(page, [0, 255, 0, 255]));
+    await selectOption(page, 'Background', 'My colors');
+    await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+    await page.locator('.vk-adv-head').click();
+    await pickColor(page, 'First color', '#ff0000');
+    await pickColor(page, 'Second color', '#0000ff');
+    const angle = page.getByRole('slider', { name: 'Direction of the gradient' });
+    // 0 and 360 degrees run from bottom to top; 90 degrees runs from left to right.
+    for (const [key, steps, first, last] of [['Home', 0, 'blue', 'red'], ['Home', 90, 'red', 'blue'], ['End', 0, 'blue', 'red']] as const) {
+      await angle.press(key);
+      for (let step = 0; step < steps; step += 1) {
+        await angle.press('ArrowRight');
+      }
+      await expectImage(page, testInfo, (image) => {
+        for (const [point, color] of [[0, first], [9, last]] as const) {
+          const [red, , blue] = pixelAt(image, point, point);
+          expect(color === 'red' ? red! - blue! : blue! - red!).toBeGreaterThan(200);
+        }
+      });
+    }
+  });
+
+  test('stitch-images applies a chosen background colour', async ({ page }, testInfo) => {
+    await openImage(page, 'stitch-images', await solidRectPng(page, 4, 2, [255, 0, 0, 255]), await solidRectPng(page, 2, 4, [0, 0, 255, 255]));
+    await page.getByRole('radiogroup', { name: 'Sizes' }).getByRole('radio', { name: 'Keep each size' }).click();
+    await pickColor(page, 'Background color', '#ff00ff');
+    await runTool(page);
+    await expectImage(page, testInfo, (image) => expect(pixelAt(image, 0, 0)).toEqual([255, 0, 255, 255]));
+  });
+
+  test('sprite-sheet applies a chosen background colour', async ({ page }, testInfo) => {
+    await openImage(page, 'sprite-sheet', await solidRectPng(page, 2, 2, [255, 0, 0, 255]), await solidRectPng(page, 1, 2, [0, 255, 0, 255]));
+    await page.getByRole('slider', { name: 'Pictures per row' }).press('Home');
+    await page.getByRole('slider', { name: 'Space between pictures' }).press('End');
+    await page.getByRole('radiogroup', { name: 'Background' }).getByRole('radio', { name: 'Color' }).click();
+    await pickColor(page, 'Background color', '#ff00ff');
+    await runTool(page);
+    await expectImage(page, testInfo, (image) => expect(pixelAt(image, 3, 0)).toEqual([255, 0, 255, 255]));
+  });
+
+  test('image-collage applies a chosen colour, the cell size bounds and the largest rounding', async ({ page }, testInfo) => {
+    await openImage(page, 'image-collage', await solidPng(page, [255, 0, 0, 255]), await solidPng(page, [0, 0, 255, 255]));
+    await pickColor(page, 'Background color', '#00ff00');
+    await page.locator('.vk-adv-head').click();
+    const cell = page.getByRole('spinbutton', { name: 'Width of each picture' });
+    await cell.fill('50');
+    await page.getByRole('slider', { name: 'Rounded corners' }).press('End');
+    await runTool(page);
+    await expectImage(page, testInfo, (image) => {
+      expect(pixelAt(image, 0, 0)).toEqual([0, 255, 0, 255]);
+      expect(pixelAt(image, 12, 12)).toEqual([0, 255, 0, 255]);
+      expect(pixelAt(image, 37, 37)).toEqual([255, 0, 0, 255]);
+    });
+    // Three per row is capped at the two pictures: 2 cells and 3 gaps of 12.
+    await cell.fill('2000');
+    await page.locator('[data-test="rerun"]').click();
+    await expect(async () => {
+      expect(pngDimensions(await download(page, testInfo, 'lane-a-gap-collage.png'))).toEqual([4036, 2024]);
+    }).toPass();
+  });
+
+  test('image-compose moves a custom overlay to both ends of each axis', async ({ page }, testInfo) => {
+    await composeFixture(page, [0, 0, 255, 255], [255, 0, 0, 255]);
+    await selectOption(page, 'Position', 'Custom');
+    await page.locator('.vk-adv-head').click();
+    for (const [x, y, red, blue] of [['Home', 'Home', [0, 0], [7, 7]], ['End', 'Home', [7, 0], [0, 7]], ['Home', 'End', [0, 7], [7, 0]], ['End', 'End', [7, 7], [0, 0]]] as const) {
+      await page.getByRole('slider', { name: 'Horizontal place (%)' }).press(x);
+      await page.getByRole('slider', { name: 'Vertical place (%)' }).press(y);
+      await expectImage(page, testInfo, (image) => {
+        expect(pixelAt(image, red[0], red[1])).toEqual([255, 0, 0, 255]);
+        expect(pixelAt(image, blue[0], blue[1])).toEqual([0, 0, 255, 255]);
+      });
+    }
+  });
+
+  test('meme-generator applies text and outline colours and both text size bounds', async ({ page }, testInfo) => {
+    await openImage(page, 'meme-generator', await solidRectPng(page, 128, 128, [32, 32, 32, 255]));
+    await page.getByRole('textbox', { name: 'Top text' }).fill('AAA');
+    await pickColor(page, 'Text color', '#ff0000');
+    await pickColor(page, 'Outline color', '#00ff00');
+    const size = page.getByRole('slider', { name: 'Text size (% of the width)' });
+    await size.press('End');
+    let largest = 0;
+    await expectImage(page, testInfo, (image) => {
+      expect(countColor(image, isRed)).toBeGreaterThan(0);
+      expect(countColor(image, isGreen)).toBeGreaterThan(0);
+      const box = colorBox(image, isGreen);
+      largest = box.bottom - box.top;
+      expect(largest).toBeGreaterThan(15);
+    });
+    await size.press('Home');
+    await expectImage(page, testInfo, (image) => {
+      const box = colorBox(image, isGreen);
+      expect(box.bottom - box.top).toBeLessThan(largest);
+    });
+  });
+
+  test('text-overlay applies text colour, every font and the box colour', async ({ page }, testInfo) => {
+    await openImage(page, 'text-overlay', await solidRectPng(page, 128, 128, [200, 200, 200, 255]));
+    await page.getByRole('textbox', { name: 'Text' }).fill('Iimw');
+    await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+    await page.getByRole('slider', { name: 'Text size (% of the width)' }).press('End');
+    await pickColor(page, 'Text color', '#ff0000');
+    await page.locator('.vk-adv-head').click();
+    const drawn: Record<string, string> = {};
+    for (const font of ['Serif', 'Monospace', 'Bold impact', 'Sans-serif']) {
+      await selectOption(page, 'Font', font);
+      await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+      await expectImage(page, testInfo, (image) => {
+        expect(countColor(image, isRed)).toBeGreaterThan(20);
+        drawn[font] = image.pixels.join(',');
+        if (font !== 'Serif') {
+          expect(drawn[font]).not.toBe(drawn.Serif);
+        }
+      });
+    }
+    await page.getByRole('checkbox', { name: 'Box behind the text' }).check();
+    await pickColor(page, 'Box color', '#0000ff');
+    await expectImage(page, testInfo, (image) => {
+      expect(countColor(image, (r, g, b) => b > 220 && r < 90 && g < 90)).toBeGreaterThan(20);
+    });
+  });
+
+  test('text-overlay wraps by the widest line and places custom text at both ends', async ({ page }, testInfo) => {
+    await openImage(page, 'text-overlay', await solidRectPng(page, 128, 128, [32, 32, 32, 255]));
+    await page.getByRole('textbox', { name: 'Text' }).fill('MM MM MM');
+    await page.getByRole('checkbox', { name: 'Shadow' }).uncheck();
+    await page.getByRole('slider', { name: 'Text size (% of the width)' }).press('End');
+    await pickColor(page, 'Text color', '#ff0000');
+    await page.locator('.vk-adv-head').click();
+    const widest = page.getByRole('slider', { name: 'Widest line (% of the width)' });
+    const height = (image: { width: number; pixels: number[] }) => {
+      const box = colorBox(image, isRed);
+      return box.bottom - box.top;
+    };
+    await widest.press('Home');
+    await expectImage(page, testInfo, (image) => expect(height(image)).toBeGreaterThan(70));
+    await page.getByRole('checkbox', { name: 'Break long text into lines' }).uncheck();
+    await expectImage(page, testInfo, (image) => expect(height(image)).toBeLessThan(45));
+    await page.getByRole('checkbox', { name: 'Break long text into lines' }).check();
+    await widest.press('End');
+    await page.getByRole('textbox', { name: 'Text' }).fill('M');
+    await selectOption(page, 'Position', 'Custom');
+    for (const [key, check] of [['Home', (box: { left: number; top: number; right: number; bottom: number }) => expect(Math.max(box.right, box.bottom)).toBeLessThan(64)], ['End', (box: { left: number; top: number; right: number; bottom: number }) => expect(Math.min(box.left, box.top)).toBeGreaterThan(64)]] as const) {
+      await page.getByRole('slider', { name: 'Horizontal position (%)' }).press(key);
+      await page.getByRole('slider', { name: 'Vertical position (%)' }).press(key);
+      await expectImage(page, testInfo, (image) => check(colorBox(image, isRed)));
+    }
+  });
+
+  test('smart-crop applies the own-shape bounds and the largest result width', async ({ page }, testInfo) => {
+    const wide = await runSmartCrop(page, testInfo, 'lane-a-gap-smart-widest.png', { ratio: 'My own', customRatio: [100, 1], outputWidth: 8000 });
+    expect([wide.width, wide.height]).toEqual([8000, 80]);
+    const tall = await runSmartCrop(page, testInfo, 'lane-a-gap-smart-tallest.png', { ratio: 'My own', customRatio: [1, 100] });
+    expect([tall.width, tall.height]).toEqual([1, 100]);
+  });
+
+  for (const format of [
+    { label: 'JPEG XL', extension: 'jxl' },
+    { label: 'JPG', extension: 'jpg' },
+  ] as const) {
+    test(`jxl-converter quality changes parsed ${format.label} output at min/default/max`, async ({ page }, testInfo) => {
+      const input = await noisyPng(page);
+      const errors: number[] = [];
+      for (const quality of [10, 90, 100]) {
+        await openImage(page, 'jxl-converter', input.bytes);
+        await page.getByRole('radiogroup').getByRole('radio', { name: format.label, exact: true }).click();
+        await setRange(page, 'Quality (100 = lossless)', quality, 10);
+        await runTool(page);
+        const parsed = await readVips(await download(page, testInfo, `lane-a-gap-quality-${quality}.${format.extension}`));
+        expect([parsed.width, parsed.height]).toEqual([64, 64]);
+        errors.push(input.pixels.reduce((sum, value, i) => i % 4 === 3 ? sum : sum + Math.abs(parsed.pixels[i]! - value), 0));
+      }
+      expect(errors[1]).toBeLessThan(errors[0]!);
+      expect(errors[2]).toBeLessThan(errors[1]!);
+    });
+  }
 });

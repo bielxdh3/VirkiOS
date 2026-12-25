@@ -3881,3 +3881,79 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
   });
 });
+
+// Option values the audio cases above do not reach.
+test.describe('Lane A native audio tools: remaining option values', () => {
+  test('fade-audio fades only the side whose length is above zero', async ({ page }, testInfo) => {
+    for (const side of ['Fade in (seconds)', 'Fade out (seconds)'] as const) {
+      await openAndUpload(page, '/fade-audio', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+      await page.getByRole('spinbutton', { name: 'Fade in (seconds)' }).fill(side.startsWith('Fade in') ? '1' : '0');
+      await page.getByRole('spinbutton', { name: 'Fade out (seconds)' }).fill(side.startsWith('Fade out') ? '1' : '0');
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-one-side-${side.startsWith('Fade in') ? 'in' : 'out'}.wav`);
+      const [start, middle, end] = await audioWindowRms(page, output, [{ start: 0.1, end: 0.3 }, { start: 0.8, end: 1.2 }, { start: 1.7, end: 1.9 }]);
+      const [faded, full] = side.startsWith('Fade in') ? [start!, end!] : [end!, start!];
+      expect(faded).toBeLessThan(middle! * 0.65);
+      expect(full).toBeGreaterThan(middle! * 0.9);
+    }
+  });
+
+  for (const threshold of [
+    { value: -80, seconds: 2 },
+    { value: -20, seconds: 1 },
+  ]) {
+    test(`silence-removal treats a quiet passage by the ${threshold.value} dB threshold`, async ({ page }, testInfo) => {
+      // Half a second loud, one second at -40 dB, half a second loud.
+      const data = Buffer.concat([sineWav(0.5, 440), sineWav(1, 880, 328), sineWav(0.5, 660)].map((wav) => wav.subarray(44)));
+      const wav = Buffer.concat([sineWav(0.5).subarray(0, 44), data]);
+      wav.writeUInt32LE(wav.length - 8, 4);
+      wav.writeUInt32LE(data.length, 40);
+      await openAndUpload(page, '/silence-removal', { name: 'lane-a-quiet-gap.wav', mimeType: 'audio/wav', buffer: wav });
+      await page.getByRole('spinbutton', { name: 'What counts as silence' }).fill(String(threshold.value));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-threshold-${threshold.value}.wav`);
+      expect(Math.abs((await decodedAudio(page, output)).duration - threshold.seconds)).toBeLessThan(0.15);
+    });
+  }
+
+  for (const parts of [4, 100]) {
+    test(`split-audio cuts ${parts} equal parts`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/split-audio', { name: 'lane-a-sequence.wav', mimeType: 'audio/wav', buffer: sequenceWav([220, 440, 660, 880]) });
+      await selectRadio(page, 'How to split', 'Equal parts');
+      await page.getByRole('spinbutton', { name: 'Number of parts' }).fill(String(parts));
+      await page.locator('[data-test="run"]').click();
+      const zip = unzipSync(new Uint8Array(await downloadResult(page, testInfo, `lane-a-split-${parts}.zip`)));
+      const names = Object.keys(zip).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+      expect(names).toHaveLength(parts);
+      for (const name of [names[0]!, names[parts - 1]!]) {
+        expect(Math.abs((await decodedAudio(page, Buffer.from(zip[name]!))).duration - 2 / parts)).toBeLessThan(0.1 / parts);
+      }
+      const last = await decodedAudio(page, Buffer.from(zip[names[parts - 1]!]!));
+      expect(last.frequency).toBeGreaterThan(820);
+      expect(last.frequency).toBeLessThan(940);
+    });
+  }
+
+  test('split-audio explains that the longest part length leaves one part', async ({ page }) => {
+    await openAndUpload(page, '/split-audio', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('spinbutton', { name: 'Length of each part (seconds)' }).fill('3600');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the audio is shorter than one part, so there is nothing to split.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('waveform-image draws in a chosen colour', async ({ page }, testInfo) => {
+    await openAndUpload(page, '/waveform-image', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('spinbutton', { name: 'Width (pixels)' }).fill('256');
+    await page.getByRole('spinbutton', { name: 'Height (pixels)' }).fill('64');
+    await page.getByRole('button', { name: 'Colour' }).click();
+    const field = page.locator('.n-color-picker-panel:visible input').last();
+    await field.fill('#ff0000');
+    await field.press('Enter');
+    await page.mouse.click(5, 5);
+    await page.locator('[data-test="run"]').click();
+    const output = await downloadResult(page, testInfo, 'lane-a-waveform-red.png');
+    const column = await pngSamples(page, output, Array.from({ length: 64 }, (_, y): [number, number] => [128, y]));
+    expect(column.filter((pixel) => pixel[0]! > 230 && pixel[1]! < 30 && pixel[2]! < 30).length).toBeGreaterThan(0);
+  });
+});
