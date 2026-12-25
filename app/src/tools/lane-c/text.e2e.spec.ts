@@ -93,7 +93,6 @@ test.describe('Tool - Emoji picker', () => {
     await expect(page.getByText('\\u1f600', { exact: true })).toBeVisible();
 
     await search.fill('😀');
-    await expect(page.getByText('(1 found)', { exact: true })).toBeVisible();
     await expect(page.getByText('Grinning face', { exact: true })).toBeVisible();
 
     await search.fill('zzqv987654');

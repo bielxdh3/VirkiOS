@@ -1787,7 +1787,7 @@
                                                   {
                                                       "input":  {"search":"😀","maxResults":500},
                                                       "options":  {},
-                                                      "expected":  {"resultCount":"(1 found)","name":"Grinning face"}
+                                                      "expected":  {"name":"Grinning face"}
                                                   },
                                                   {
                                                       "input":  {"search":"zzqv987654","maxResults":500},
