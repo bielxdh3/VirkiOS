@@ -243,10 +243,11 @@ test.describe('Encoders - luhn-validator', () => {
     await expect(page.getByText(tool['tag-invalid-luhn-key'])).toHaveCount(0);
   });
 
-  test('flags a wrong number', async ({ page }) => {
+  test('flags a wrong number and suggests the value with its check digit', async ({ page }) => {
     await type(page, '4539148803436468');
-    await expect(items(page).first()).toHaveText('No');
+    await expect(items(page)).toHaveText(['No', '6', '45391488034364686']);
     await expect(page.getByText(tool['tag-invalid-luhn-key'])).toBeVisible();
+    await expect(page.getByLabel(tool['label-probably-correct'], { exact: true })).toHaveValue('45391488034364686');
   });
 
   test('flags text without any digit', async ({ page }) => {

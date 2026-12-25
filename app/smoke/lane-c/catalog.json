@@ -357,10 +357,8 @@
                       "name":  "arpa-decoder",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["IPv4 and IPv6 names decode exactly; a bad name shows an error"]
                   },
                   {
                       "path":  "/ascii-text-drawer",
@@ -457,10 +455,8 @@
                       "name":  "basic-auth-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["header equals the Base64 of user:password"]
                   },
                   {
                       "path":  "/bcrypt",
@@ -1770,10 +1766,8 @@
                       "name":  "email-normalizer",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["each line is normalized or reported; clear empties the output"]
                   },
                   {
                       "path":  "/emoji-picker",
@@ -2278,10 +2272,8 @@
                       "name":  "html-entities",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["escape and unescape of < > & \" and ' give the exact text"]
                   },
                   {
                       "path":  "/html-minifier",
@@ -2548,10 +2540,8 @@
                       "name":  "ipv4-address-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["all eleven representations are exact; a bad address shows an error"]
                   },
                   {
                       "path":  "/ipv4-range-expander",
@@ -3236,10 +3226,8 @@
                       "name":  "levenshtein-calculator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["distance, relative distance and similarity are exact"]
                   },
                   {
                       "path":  "/libreoffice-converter",
@@ -3383,10 +3371,8 @@
                       "name":  "luhn-validator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["valid and wrong numbers show exact verdict, key and value; text without digits is flagged"]
                   },
                   {
                       "path":  "/mac-address-converter",
@@ -4169,10 +4155,8 @@
                       "name":  "punycode-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["both directions give the exact domain; a bad label shows an error"]
                   },
                   {
                       "path":  "/qr-contact-info-generator",
@@ -4441,10 +4425,8 @@
                       "name":  "roman-numeral-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["both directions give exact values; out of range and malformed input show errors"]
                   },
                   {
                       "path":  "/rot13",
@@ -4577,10 +4559,8 @@
                       "name":  "safelink-decoder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["original address is shown; another address shows an error"]
                   },
                   {
                       "path":  "/saml-parser",
@@ -4750,10 +4730,8 @@
                       "name":  "slugify-string",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["default and custom separator give the exact slug"]
                   },
                   {
                       "path":  "/smart-raw-converter",
@@ -5019,10 +4997,8 @@
                       "name":  "tab-to-spaces",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["tab size, leading-only and inner-spacing options give the exact text"]
                   },
                   {
                       "path":  "/tcpdump-generator",
@@ -5534,10 +5510,8 @@
                       "name":  "url-encoder",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["each of the five encodings has its exact output", "decoding shows the text; a bad escape shows the error"]
                   },
                   {
                       "path":  "/url-fanger",
@@ -5554,10 +5528,8 @@
                       "name":  "url-parser",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  ["every part and repeated parameters are exact; a bad URL shows an error"]
                   },
                   {
                       "path":  "/url-redirection-checker",
