@@ -787,3 +787,30 @@ test.describe('Tool - Unicode to GSM-7', () => {
     await expect(page.getByRole('textbox', { name: 'Non GSM-7 characters:', exact: true })).toHaveValue('');
   });
 });
+
+test.describe('Tool - Random line picker', () => {
+  test('applies count, repeat, prefix, and refresh to a deterministic one-line input', async ({ page }) => {
+    await page.goto('/random-line-picker');
+    const input = page.getByTestId('input');
+    const output = page.getByTestId('output');
+    await input.fill('alpha');
+    await expect(output).toHaveValue('alpha');
+
+    const repeat = page.locator('.n-form-item').filter({ hasText: 'Allow repeated lines' }).getByRole('switch');
+    const prefix = page.locator('.n-form-item').filter({ hasText: 'Add line numbers' }).getByRole('switch');
+    await expect(repeat).toHaveCount(1);
+    await expect(prefix).toHaveCount(1);
+
+    await prefix.click();
+    await expect(output).toHaveValue('1. alpha');
+
+    await repeat.click();
+    await page.getByRole('spinbutton', { name: 'Number of lines to pick:', exact: true }).fill('3');
+    await expect(output).toHaveValue('1. alpha\n2. alpha\n3. alpha');
+
+    await prefix.click();
+    await expect(output).toHaveValue('alpha\nalpha\nalpha');
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(output).toHaveValue('alpha\nalpha\nalpha');
+  });
+});
