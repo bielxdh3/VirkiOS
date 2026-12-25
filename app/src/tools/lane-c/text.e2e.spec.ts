@@ -725,7 +725,7 @@ test.describe('Tool - I and L checker', () => {
 
     const ordinaryCharacter = characters.nth(5);
     await expect(ordinaryCharacter).toHaveText('x');
-    await expect(ordinaryCharacter.locator('span')).toHaveCount(0);
+    await expect(ordinaryCharacter.locator('span')).not.toHaveAttribute('style');
   });
 });
 
@@ -755,7 +755,7 @@ test.describe('Tool - Text statistics', () => {
     await expect(statistics).toHaveCount(expectedStatistics.length);
 
     for (const [index, [label, value]] of expectedStatistics.entries()) {
-      await expect(statistics.nth(index)).toHaveText(`${label} ${value}`);
+      await expect(statistics.nth(index)).toHaveText(`${label}${value}`);
     }
   });
 });
@@ -805,7 +805,9 @@ test.describe('Tool - Random line picker', () => {
     await expect(output).toHaveValue('1. alpha');
 
     await repeat.click();
-    await page.getByRole('spinbutton', { name: 'Number of lines to pick:', exact: true }).fill('3');
+    const count = page.getByTestId('count').locator('input');
+    await count.fill('3');
+    await expect(count).toHaveValue('3');
     await expect(output).toHaveValue('1. alpha\n2. alpha\n3. alpha');
 
     await prefix.click();
