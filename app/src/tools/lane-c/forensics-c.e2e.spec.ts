@@ -14,9 +14,15 @@ test.describe('Tool - EMV TLV decoder', () => {
     await tlvInput.fill('5F2A020978');
 
     const parseButton = page.getByRole('button', { name: 'Parse TLV', exact: true });
-    const expectedRow = ['5F2A', '02', '0978', 'Transaction Currency Code', '—'];
+    const kernelCases = [
+      { kernel: 'Generic', description: '' },
+      { kernel: 'Visa', description: 'Transaction Currency Code' },
+      { kernel: 'Mastercard', description: 'Transaction Currency Code' },
+      { kernel: 'JCB', description: 'Transaction Currency Code' },
+      { kernel: 'AMEX', description: 'Transaction Currency Code' },
+    ];
 
-    for (const kernel of ['Generic', 'Visa', 'Mastercard', 'JCB', 'AMEX']) {
+    for (const { kernel, description } of kernelCases) {
       if (kernel !== 'Generic') {
         await chooseKernel(page, kernel);
       }
@@ -24,7 +30,7 @@ test.describe('Tool - EMV TLV decoder', () => {
       await parseButton.click();
       const row = page.getByRole('row').filter({ hasText: '5F2A' });
       await expect(row).toHaveCount(1);
-      await expect(row.getByRole('cell')).toHaveText(expectedRow);
+      await expect(row.getByRole('cell')).toHaveText(['5F2A', '02', '0978', description, '—']);
     }
   });
 

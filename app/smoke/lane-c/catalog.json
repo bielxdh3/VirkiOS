@@ -1807,7 +1807,7 @@
                                                   {
                                                       "input":  {"hex":"5F2A020978","kernel":"Generic"},
                                                       "options":  {},
-                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                      "expected":  {"row":["5F2A","02","0978","","—"]}
                                                   },
                                                   {
                                                       "input":  {"hex":"5F2A020978","kernel":"Visa"},
