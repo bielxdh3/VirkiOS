@@ -142,10 +142,10 @@ test('svg-previewer draws the file without running its scripts and rejects non-S
 
 test('svg-previewer keeps <use> and keeps the file styles and links away from the portal', async ({ page }) => {
   const outside: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('outside.invalid')) {
-      outside.push(request.url());
-    }
+  // Only a request that the content policy lets through reaches the route.
+  await page.route(/outside\.invalid/, (route) => {
+    outside.push(route.request().url());
+    return route.abort();
   });
   await page.goto('/svg-previewer');
   await upload(page, file('sprite.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><style>textarea{display:none}</style><defs><rect id="shape" width="30" height="10"/></defs><use id="copy" href="#shape"/><image href="https://outside.invalid/a.png" width="5" height="5"/></svg>', 'image/svg+xml'));
