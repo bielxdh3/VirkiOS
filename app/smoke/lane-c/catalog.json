@@ -4194,8 +4194,12 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"alpha"},"options":{"count":1,"repeat":false,"prefix":false},"expected":{"text":"alpha"}},
+                                                  {"input":{"text":"alpha"},"options":{"count":1,"repeat":false,"prefix":true},"expected":{"text":"1. alpha"}},
+                                                  {"input":{"text":"alpha"},"options":{"count":3,"repeat":true,"prefix":false},"expected":{"text":"alpha\nalpha\nalpha"}},
+                                                  {"input":{"text":"alpha"},"options":{"count":3,"repeat":true,"prefix":true},"expected":{"text":"1. alpha\n2. alpha\n3. alpha"}}
+                                              ],
+                      "spec": "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/random-numbers-generator",
