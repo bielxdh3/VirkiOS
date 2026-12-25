@@ -18,6 +18,10 @@ function escapeMarkdown(value: any) {
     .replace(/\r\n|\r|\n/g, '<br>');
 }
 
+export function exportExtension(format: string) {
+  return { csv_semicolon: 'csv', markdown: 'md' }[format] ?? format;
+}
+
 export function objectArrayToData(
   data: any[],
   format: ExportFormat,

@@ -159,7 +159,9 @@ test('msgpack-to-json decodes a file or hex text and reports truncated data', as
   const input = page.getByRole('textbox', { name: 'Hex Content:' });
   await input.fill('cfffffffffffffffff');
   await expect(page.locator('.cm-content')).toContainText('18446744073709551615');
-  expect(await json()).toEqual({ name: 'msgpack.json', value: '18446744073709551615' });
+  // Written as an exact JSON number; JSON.parse would round it.
+  const big = await download(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
+  expect([big.name, big.bytes.toString('utf8')]).toEqual(['msgpack.json', '18446744073709551615']);
   await input.fill('daffff41');
   await expect(page.locator('.c-alert')).toContainText('Error');
 });

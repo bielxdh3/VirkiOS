@@ -3173,6 +3173,7 @@ tools:
     title: Image to CSS
     description: Convert image to CSS (url, background, ...)
     texts:
+      message-not-an-image: The file must be an image
       label-background: Background
       label-border: Border
       label-listitem-bullet: ListItem Bullet
@@ -4881,6 +4882,7 @@ tools:
     title: Csv to Data
     description: Convert CSV file to JSON, YAML, CSV, SQL INSERT, XML, Markdown or XLSX
     texts:
+      message-no-data-rows: No data rows found
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: SQL INSERT
@@ -6016,6 +6018,7 @@ tools:
     title: QR Code decoder
     description: QR Code Reader
     texts:
+      message-no-qr-code: No QR code could be read from this image
       title-drag-and-drop-a-qr-code-here-or-click-to-select-a-file: Drag and drop a QR Code here, or click to select a file
       tag-decoded: Decoded
       tag-parsed: Parsed
@@ -8333,6 +8336,7 @@ tools:
     description: Detect text possible charsets and allow to decode using each
       detected encoding
     texts:
+      message-empty-file: The file is empty
       title-input: Input
       label-file: File
       label-content: Content
@@ -9786,6 +9790,7 @@ tools:
     title: SVG Previewer
     description: Preview SVG files
     texts:
+      message-invalid-svg: This is not a valid SVG
       title-upload-a-svg-file: Upload a SVG File
       title-raw-svg-content: "Raw SVG Content:"
       placeholder-paste-raw-svg-content-here: Paste raw SVG content here...

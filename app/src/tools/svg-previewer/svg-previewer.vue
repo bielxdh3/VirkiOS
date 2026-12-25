@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import DOMPurify from 'dompurify';
 import { useI18n } from 'vue-i18n';
 
 const svgContent = ref<string | undefined>(undefined);
 const backgroundColor = ref<string>('#ffffff');
 
 const { t } = useI18n();
+
+const safeSvg = computed(() =>
+  DOMPurify.sanitize(svgContent.value ?? '', { USE_PROFILES: { svg: true, svgFilters: true } }),
+);
 
 function readAsTextAsync(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -45,7 +50,7 @@ async function onFileUploaded(uploadedFile: File) {
 
     <NCard :title="t('tools.svg-previewer.texts.title-svg-preview')" style="margin-top: 16px; min-height: 300px">
       <div
-        v-if="svgContent"
+        v-if="safeSvg.includes('<svg')"
         :style="{
           backgroundColor,
           display: 'flex',
@@ -55,8 +60,11 @@ async function onFileUploaded(uploadedFile: File) {
           height: '100%',
           overflow: 'auto',
         }"
-        v-html="svgContent"
+        v-html="safeSvg"
       />
+      <c-alert v-else-if="svgContent" type="error">
+        {{ t('tools.svg-previewer.texts.message-invalid-svg') }}
+      </c-alert>
       <NEmpty v-else description="No SVG loaded yet" />
     </NCard>
   </div>

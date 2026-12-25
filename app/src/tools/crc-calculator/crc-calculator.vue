@@ -43,7 +43,8 @@ const CRCValues = computed(() =>
 
     const ret = defaultCRCValues;
     for (const algo of algoWasmNames) {
-      ret[algo] = formatHexWithEncoding(hashesValue[algo], encodingValue);
+      const width = algo.startsWith('crc16') ? 4 : algo === 'crc24' ? 6 : algo.startsWith('crc32') || algo === 'crcjam' ? 8 : 2;
+      ret[algo] = formatHexWithEncoding(hashesValue[algo].padStart(width, '0'), encodingValue);
     }
     return ret;
   }, defaultCRCValues),
