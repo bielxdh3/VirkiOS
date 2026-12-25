@@ -425,10 +425,9 @@
                       "name":  "base64-string-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "every encoding and both URL safe switches", "expected": "exact base64 and decoded text", "invalid": "invalid base64"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/base-converter",
@@ -530,10 +529,9 @@
                       "name":  "bmi-calculator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "metric and US measures", "expected": "BMI and category", "invalid": "weight or height not positive"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/bounce-parser",
@@ -764,10 +762,9 @@
                       "name":  "cidr-in-cidr",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "CIDR, range, wildcard, mask and IPv6", "expected": "inclusion and subnet bounds", "invalid": "unparsable range"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/citation-generator",
@@ -1190,10 +1187,9 @@
                       "name":  "date-duration-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "reference date and durations", "expected": "result dates and duration", "invalid": "invalid line listed"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/days-calculator",
@@ -1210,10 +1206,9 @@
                       "name":  "dbm-mw-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "dBm and mW values", "expected": "both conversions", "invalid": "milliwatts not positive"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/dead-pixel",
@@ -1270,10 +1265,9 @@
                       "name":  "distinct-words",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "text with repeated words", "expected": "count per word", "invalid": "any text is valid"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/django-secret-generator",
@@ -1704,20 +1698,18 @@
                       "name":  "duplicate-line-finder",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "repeated lines with a cleaning regex", "expected": "duplicated lines", "invalid": "invalid regex"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/duration-calculator",
                       "name":  "duration-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "signed duration lines and a comment", "expected": "all thirteen formats", "invalid": "invalid line listed"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/ebook-converter",
@@ -2460,10 +2452,9 @@
                       "name":  "integers-to-ip",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "binary, octal, decimal and hexadecimal", "expected": "IPv4 and IPv6", "invalid": "invalid digit"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/ip-address-inspector",
@@ -2520,10 +2511,9 @@
                       "name":  "ip-range-to-cidr",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "IPv4 and IPv6 ranges", "expected": "exact CIDR blocks and the switch button", "invalid": "invalid address, versions and order"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/iptables-generator",
@@ -3255,10 +3245,9 @@
                       "name":  "list-comparer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "two lists, trim, case and separator options", "expected": "the three result lists", "invalid": "any text is valid"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-converter",
@@ -3379,10 +3368,9 @@
                       "name":  "mac-address-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "00:1A:2B:3C:4D:5E", "expected": "every listed address format", "invalid": "Invalid MAC address"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/mac-address-generator",
@@ -3637,10 +3625,9 @@
                       "name":  "middle-endian-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "16, 32 and 64 bit, byte and word swapped", "expected": "big, little, decimal, octal, hexadecimal", "invalid": "bad hex and length"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/mime-converter",
@@ -4264,10 +4251,9 @@
                       "name":  "rem-px-converter",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "px and rem values", "expected": "both conversions", "invalid": "numeric controls only"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/repeat-text",
@@ -5686,10 +5672,9 @@
                       "name":  "which-day",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "day, month and year range", "expected": "weekday per year", "invalid": "date that never exists"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/whitespace-cleaner",
