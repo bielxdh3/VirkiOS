@@ -1,9 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function chooseKernel(page: Page, kernel: string) {
-  const select = page.getByRole('combobox', { name: 'Kernel Type:', exact: true });
+  const select = page.locator('.c-select-input');
+  await expect(select).toHaveCount(1);
   await select.click();
-  await page.getByRole('option', { name: kernel, exact: true }).click();
+  const option = page.locator('.c-select-dropdown-option').filter({ hasText: kernel });
+  await expect(option).toHaveCount(1);
+  await expect(option).toBeVisible();
+  await option.click();
 }
 
 test.describe('Tool - EMV TLV decoder', () => {
