@@ -695,3 +695,95 @@ test.describe('Tool - List wrap', () => {
     );
   });
 });
+
+test.describe('Tool - I and L checker', () => {
+  test('highlights every ambiguous character in the visible entered text', async ({ page }) => {
+    await page.goto('/i-and-l-checker');
+    const input = page.getByRole('textbox', { name: 'Text to check:', exact: true });
+    const highlightedText = page.locator('.highlighted-text');
+    await expect(highlightedText).toHaveCount(0);
+
+    await input.fill('Il1O0x');
+
+    await expect(highlightedText).toHaveText('Il1O0x', { useInnerText: true });
+    const characters = highlightedText.locator(':scope > span');
+    await expect(characters).toHaveCount(6);
+
+    const expectedHighlights = [
+      { index: 0, text: 'I', color: 'rgb(0, 64, 243)' },
+      { index: 1, text: 'l', color: 'rgb(243, 156, 18)' },
+      { index: 2, text: '1', color: 'rgb(231, 76, 60)' },
+      { index: 3, text: 'O', color: 'rgb(142, 68, 173)' },
+      { index: 4, text: '0', color: 'rgb(6, 160, 133)' },
+    ];
+
+    for (const highlight of expectedHighlights) {
+      const character = characters.nth(highlight.index);
+      await expect(character).toHaveText(highlight.text);
+      await expect(character.locator('span')).toHaveCSS('background-color', highlight.color);
+    }
+
+    const ordinaryCharacter = characters.nth(5);
+    await expect(ordinaryCharacter).toHaveText('x');
+    await expect(ordinaryCharacter.locator('span')).toHaveCount(0);
+  });
+});
+
+test.describe('Tool - Text statistics', () => {
+  test('shows exact counts for every visible statistic', async ({ page }) => {
+    await page.goto('/text-statistics');
+    await page.getByPlaceholder('Your text...', { exact: true }).fill('A a! 7 a a a a a a a');
+
+    const expectedStatistics = [
+      ['Character count', '20'],
+      ['Word count', '10'],
+      ['Sentences count', '2'],
+      ['Line count', '1'],
+      ['Byte size', '20 Bytes'],
+      ['Unique Word count', '3'],
+      ['Unique Word count (case insensitive)', '2'],
+      ['Read Time', '3 seconds'],
+      ['Chars (no spaces)', '11'],
+      ['Uppercase chars', '1'],
+      ['Lowercase chars', '8'],
+      ['Digit chars', '1'],
+      ['Punctuations', '1'],
+      ['Spaces chars', '9'],
+      ['Word count (no punct)', '10'],
+    ] as const;
+    const statistics = page.locator('.n-statistic');
+    await expect(statistics).toHaveCount(expectedStatistics.length);
+
+    for (const [index, [label, value]] of expectedStatistics.entries()) {
+      await expect(statistics.nth(index)).toHaveText(`${label} ${value}`);
+    }
+  });
+});
+
+test.describe('Tool - Text to Unicode names', () => {
+  test('shows the Unicode name and code point for each character', async ({ page }) => {
+    await page.goto('/text-to-unicode-names');
+    await page.getByRole('textbox', { name: 'Enter text to convert to Unicode Names', exact: true }).fill('A!');
+
+    await expect(page.locator('[data-test-id="area-content"]:visible')).toHaveText(
+      'A (U+0041: LATIN CAPITAL LETTER A)\n! (U+0021: EXCLAMATION MARK)',
+      { useInnerText: true },
+    );
+  });
+});
+
+test.describe('Tool - Unicode to GSM-7', () => {
+  test('shows the encoded text and exact single-segment SMS details', async ({ page }) => {
+    await page.goto('/unicode-to-gsm7');
+    await page
+      .getByRole('textbox', { name: 'Your text to encode to GSM-7', exact: true })
+      .fill('HELLO');
+
+    await expect(page.locator('[data-test-id="area-content"]:visible')).toHaveText('HELLO', { useInnerText: true });
+    await expect(page.getByRole('textbox', { name: 'Encoding:', exact: true })).toHaveValue('GSM-7');
+    await expect(page.getByRole('textbox', { name: 'Message size:', exact: true })).toHaveValue('35');
+    await expect(page.getByRole('textbox', { name: 'Total size:', exact: true })).toHaveValue('35');
+    await expect(page.getByRole('textbox', { name: 'Segments count:', exact: true })).toHaveValue('1');
+    await expect(page.getByRole('textbox', { name: 'Non GSM-7 characters:', exact: true })).toHaveValue('');
+  });
+});
