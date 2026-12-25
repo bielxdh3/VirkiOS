@@ -302,3 +302,22 @@ test('a script chunk that never loads does not reload the page for ever', async 
   await page.waitForTimeout(3_000);
   expect(documents).toBe(2);
 });
+
+test.describe('startup recovery', () => {
+  // Without the worker every chunk request can be intercepted on both visits.
+  test.use({ serviceWorkers: 'block' });
+
+  test('a chunk cancelled again soon after a successful start is recovered too', async ({ page }) => {
+    let cancel = true;
+    await page.route('**/assets/pinia-*.js', (route) => {
+      const abort = cancel;
+      cancel = false;
+      return abort ? route.abort('aborted') : route.continue();
+    });
+    await page.goto('/csv-merge');
+    await expect(page.locator('.app-root')).toBeVisible();
+    cancel = true;
+    await page.goto('/csv-split');
+    await expect(page.locator('.app-root')).toBeVisible();
+  });
+});

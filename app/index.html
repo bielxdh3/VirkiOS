@@ -23,7 +23,8 @@
     </script>
     <script>
       // A cancelled or failed startup chunk stops the whole module graph without any message and leaves the page
-      // blank (Chromium does cancel preloads now and then). Load the page again, at most once in 30 seconds.
+      // blank (Chromium does cancel preloads now and then). Load the page again, at most once in 30 seconds unless the app
+      // has started in between (src/main.ts clears the mark).
       addEventListener('error', function (event) {
         var tag = event.target;
         if (!tag || !(tag.type === 'module' || tag.rel === 'modulepreload') || document.querySelector('.app-root')) return;

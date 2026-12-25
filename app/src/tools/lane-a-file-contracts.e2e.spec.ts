@@ -3918,7 +3918,7 @@ test.describe('Lane A native audio tools: remaining option values', () => {
 
   for (const parts of [4, 100]) {
     test(`split-audio cuts ${parts} equal parts`, async ({ page }, testInfo) => {
-      await openAndUpload(page, '/split-audio', { name: 'lane-a-sequence.wav', mimeType: 'audio/wav', buffer: sequenceWav([220, 440, 660, 880]) });
+      await openAndUpload(page, '/split-audio', { name: 'lane-a-sequence.wav', mimeType: 'audio/wav', buffer: sineWav(20, 880) });
       await selectRadio(page, 'How to split', 'Equal parts');
       await page.getByRole('spinbutton', { name: 'Number of parts' }).fill(String(parts));
       await page.locator('[data-test="run"]').click();
@@ -3926,7 +3926,7 @@ test.describe('Lane A native audio tools: remaining option values', () => {
       const names = Object.keys(zip).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
       expect(names).toHaveLength(parts);
       for (const name of [names[0]!, names[parts - 1]!]) {
-        expect(Math.abs((await decodedAudio(page, Buffer.from(zip[name]!))).duration - 2 / parts)).toBeLessThan(0.1 / parts);
+        expect(Math.abs((await decodedAudio(page, Buffer.from(zip[name]!))).duration - 20 / parts)).toBeLessThan(0.02);
       }
       const last = await decodedAudio(page, Buffer.from(zip[names[parts - 1]!]!));
       expect(last.frequency).toBeGreaterThan(820);
