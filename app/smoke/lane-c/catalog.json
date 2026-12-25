@@ -1802,10 +1802,40 @@
                       "name":  "emv-tlv-decoder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"Generic"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"Visa"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"Mastercard"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"JCB"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"AMEX"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"GG","kernel":"Generic"},
+                                                      "options":  {},
+                                                      "expected":  {"error":"Error: Invalid EMV TLV data","decodedRows":0}
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/forensics-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/encryption",

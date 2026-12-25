@@ -1,0 +1,37 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function chooseKernel(page: Page, kernel: string) {
+  const select = page.getByRole('combobox', { name: 'Kernel Type:', exact: true });
+  await select.click();
+  await page.getByRole('option', { name: kernel, exact: true }).click();
+}
+
+test.describe('Tool - EMV TLV decoder', () => {
+  test('decodes an exact currency tag for every kernel option', async ({ page }) => {
+    await page.goto('/emv-tlv-decoder');
+    await page.getByLabel('TLV Hex Input', { exact: true }).fill('5F2A020978');
+
+    const parseButton = page.getByRole('button', { name: 'Parse TLV', exact: true });
+    const expectedRow = ['5F2A', '02', '0978', 'Transaction Currency Code', '—'];
+
+    for (const kernel of ['Generic', 'Visa', 'Mastercard', 'JCB', 'AMEX']) {
+      if (kernel !== 'Generic') {
+        await chooseKernel(page, kernel);
+      }
+
+      await parseButton.click();
+      const row = page.getByRole('row').filter({ hasText: '5F2A' });
+      await expect(row).toHaveCount(1);
+      await expect(row.getByRole('cell')).toHaveText(expectedRow);
+    }
+  });
+
+  test('shows a clear error and no decoded row for malformed hex', async ({ page }) => {
+    await page.goto('/emv-tlv-decoder');
+    await page.getByLabel('TLV Hex Input', { exact: true }).fill('GG');
+    await page.getByRole('button', { name: 'Parse TLV', exact: true }).click();
+
+    await expect(page.getByText('Error: Invalid EMV TLV data', { exact: true })).toBeVisible();
+    await expect(page.getByRole('row')).toHaveCount(1);
+  });
+});
