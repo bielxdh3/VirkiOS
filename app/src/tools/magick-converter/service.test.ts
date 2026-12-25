@@ -27,6 +27,29 @@ function bmp(): File {
   return new File([header, new Uint8Array(data)], 'sample.bmp');
 }
 
+function noisyBmp(): File {
+  const width = 64;
+  const height = 64;
+  const pixels = new Uint8Array(width * height * 3);
+  let state = 0x12345678;
+  for (let i = 0; i < pixels.length; i++) {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    pixels[i] = state >>> 24;
+  }
+  const header = new Uint8Array(54);
+  const view = new DataView(header.buffer);
+  header.set([0x42, 0x4D]);
+  view.setUint32(2, header.length + pixels.length, true);
+  view.setUint32(10, header.length, true);
+  view.setUint32(14, 40, true);
+  view.setInt32(18, width, true);
+  view.setInt32(22, height, true);
+  view.setUint16(26, 1, true);
+  view.setUint16(28, 24, true);
+  view.setUint32(34, pixels.length, true);
+  return new File([header, pixels], 'lane-a-noisy.bmp');
+}
+
 function rgba(bytes: Uint8Array, format?: MagickFormat) {
   const read = (image: Parameters<Parameters<typeof ImageMagick.read>[1]>[0]) => ({
     width: image.width,
@@ -56,6 +79,15 @@ describe('convertWithMagick', () => {
     });
   }
 
+  it('writes BMP from another format and preserves every pixel', async () => {
+    const png = (await convertWithMagick(bmp(), { outputFormat: 'png', wasm })) as File;
+    const out = (await convertWithMagick(png, { outputFormat: 'bmp', wasm })) as File;
+    const image = await rgba(new Uint8Array(await out.arrayBuffer()), OUTPUT_FORMATS.bmp.format);
+    expect(out.name).toBe('sample.bmp');
+    expect(out.type).toBe('image/bmp');
+    expect(image.pixels).toEqual(EXPECTED);
+  });
+
   it('writes the lossy and the other formats with the right size', async () => {
     for (const format of ['jpg', 'webp', 'gif', 'dds'] as const) {
       const out = (await convertWithMagick(bmp(), { outputFormat: format, wasm })) as File;
@@ -63,6 +95,22 @@ describe('convertWithMagick', () => {
       expect([format, image.width, image.height]).toEqual([format, 2, 2]);
     }
   });
+
+  for (const format of ['jpg', 'webp'] as const) {
+    it(`quality changes the parsed ${format.toUpperCase()} output`, async () => {
+      const source = noisyBmp();
+      const original = await rgba(new Uint8Array(await source.arrayBuffer()), MagickFormat.Bmp);
+      const low = (await convertWithMagick(source, { outputFormat: format, quality: 10, wasm })) as File;
+      const high = (await convertWithMagick(source, { outputFormat: format, quality: 100, wasm })) as File;
+      const lowImage = await rgba(new Uint8Array(await low.arrayBuffer()), OUTPUT_FORMATS[format].format);
+      const highImage = await rgba(new Uint8Array(await high.arrayBuffer()), OUTPUT_FORMATS[format].format);
+      const error = (pixels: number[]) => pixels.reduce((sum, value, i) => sum + Math.abs(value - original.pixels[i]), 0) / pixels.length;
+
+      expect([lowImage.width, lowImage.height, highImage.width, highImage.height]).toEqual([64, 64, 64, 64]);
+      expect(low.size).toBeLessThan(high.size);
+      expect(error(highImage.pixels)).toBeLessThan(error(lowImage.pixels));
+    }, 60_000);
+  }
 
   it('says so when the file is already in the chosen format', async () => {
     expect(await convertWithMagick(bmp(), { outputFormat: 'bmp', wasm })).toBe('same');

@@ -20,7 +20,7 @@ describe('gifToWebpArgs', () => {
 describe('webpToGifArgs', () => {
   it('reads the numbered frames at the given rate and builds a palette', () => {
     expect(webpToGifArgs('f%05d.png', 'o.gif', 12.5, base)).toEqual([
-      '-framerate', '12.5', '-i', 'f%05d.png', '-filter_complex', '[0:v]split[a][b];[a]palettegen[p];[b][p]paletteuse', '-loop', '0', '-f', 'gif', 'o.gif',
+      '-framerate', '12.5', '-i', 'f%05d.png', '-filter_complex', '[0:v]split[a][b];[a]palettegen[p];[b][p]paletteuse', '-loop', '0', '-f', 'gif', '-fps_mode', 'vfr', '-r', '100', 'o.gif',
     ]);
   });
 

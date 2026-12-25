@@ -11,11 +11,15 @@ async function loadToolsSettings(): Promise<ToolsSettings> {
   if (isStandalone()) {
     return {};
   }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5_000);
   try {
-    const response = await fetch(`${base}tools-settings.json`);
+    const response = await fetch(`${base}tools-settings.json`, { signal: controller.signal });
     return response.ok ? ((await response.json()) as ToolsSettings) : {};
   } catch {
     return {};
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

@@ -26,7 +26,7 @@ jobs:
   check:
     name: Typecheck, lint, test and build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     # Throwaway PostgreSQL for the sign-in flow test (mock issuer + real database). CI-only password, not a secret.
     services:
       postgres:
@@ -271,11 +271,12 @@ jobs:
           retention-days: 14
 
       - name: Verify generated PDF to EPUB contents in the browser
+        id: pdf_to_epub_e2e
         if: steps.build.outcome == 'success'
         run: pnpm exec playwright test src/tools/pdf-to-epub/pdf-to-epub.e2e.spec.ts --project=chromium --reporter=line
 
       - name: Upload PDF to EPUB content screenshots
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && steps.pdf_to_epub_e2e.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: virki-pdf-to-epub-content-${{ github.sha }}

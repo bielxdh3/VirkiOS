@@ -16,11 +16,15 @@ async function fetchOptionalJson<T>(file: string, fallback: T): Promise<T> {
   if (isStandalone()) {
     return fallback;
   }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5_000);
   try {
-    const response = await fetch(`${base}${file}`);
+    const response = await fetch(`${base}${file}`, { signal: controller.signal });
     return response.ok ? ((await response.json()) as T) : fallback;
   } catch {
     return fallback;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

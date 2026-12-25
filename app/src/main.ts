@@ -117,3 +117,8 @@ app.use(store, 'pomodoro-store');
 app.use(Vue3Katex);
 
 app.mount('#app');
+
+// The start worked, so the next cancelled startup chunk may reload the page again (see index.html).
+try {
+  sessionStorage.removeItem('vkChunkReload');
+} catch {}
