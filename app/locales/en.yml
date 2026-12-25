@@ -14384,7 +14384,7 @@ tools:
       group: "Group {n}"
       none: "No duplicates found."
       skipped: "Could not open:"
-      checked: "{n} pictures checked."
+      checked: "{n} pictures checked. | {n} picture checked. | {n} pictures checked."
     options:
       threshold:
         label: "How alike (0 = identical)"

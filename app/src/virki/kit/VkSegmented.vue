@@ -92,7 +92,7 @@ onUnmounted(() => {
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--vk-seg-n), 1fr);
-  height: 42px;
+  min-height: 42px;
   padding: 3px;
   box-sizing: border-box;
   background: var(--vk-surface);
@@ -105,14 +105,17 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 0;
+  padding: 4px;
   border: 0;
   border-radius: 7px;
   background: none;
   color: var(--vk-text-2);
   font: inherit;
   font-size: 13px;
-  white-space: nowrap;
+  /* A long label wraps: unwrapped it spills over its neighbour and takes that neighbour's clicks. */
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
   cursor: pointer;
   transition: color 0.2s;
 }
@@ -130,6 +133,6 @@ onUnmounted(() => {
   transition: left 0.35s var(--vk-ease), width 0.35s var(--vk-ease);
 }
 @media (max-width: 640px) {
-  .vk-seg { height: 44px; }
+  .vk-seg { min-height: 44px; }
 }
 </style>

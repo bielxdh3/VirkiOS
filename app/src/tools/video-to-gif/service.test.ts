@@ -15,8 +15,8 @@ describe('video-to-gif', () => {
     const { ctx, result } = runTool('video-to-gif', { file: media('clip.mov') });
     const r = await result;
     expect(fake.exec).toEqual([
-      ['-i', 't1.mp4', '-ss', '0', '-vf', 'fps=10,scale=320:-1:flags=bicubic,palettegen', 't3.png'],
-      ['-i', 't1.mp4', '-i', 't3.png', '-ss', '0', '-filter_complex', 'fps=10,scale=320:-1:flags=bicubic[x];[x][1:v]paletteuse', '-fps_mode', 'cfr', 't2.gif'],
+      ['-ss', '0', '-i', 't1.mp4', '-vf', 'fps=10,scale=320:-1:flags=bicubic,palettegen', 't3.png'],
+      ['-ss', '0', '-i', 't1.mp4', '-i', 't3.png', '-filter_complex', 'fps=10,scale=320:-1:flags=bicubic[x];[x][1:v]paletteuse', '-fps_mode', 'cfr', 't2.gif'],
     ]);
     expect(r).toMatchObject({ status: 'ok', name: 'clip.gif' });
     expect(r.blob!.type).toBe('image/gif');
@@ -25,7 +25,7 @@ describe('video-to-gif', () => {
 
   it('reads times as mm:ss and uses the chosen quality', async () => {
     await runTool('video-to-gif', { file: media('c.mp4') }, { range: '00:05 - 1:10', quality: 'ultra' }).result;
-    expect(fake.exec[0].slice(2, 8)).toEqual(['-ss', '5', '-to', '70', '-vf', 'fps=15,scale=640:-1:flags=lanczos,palettegen']);
+    expect(fake.exec[0].slice(0, 8)).toEqual(['-ss', '5', '-to', '70', '-i', 't1.mp4', '-vf', 'fps=15,scale=640:-1:flags=lanczos,palettegen']);
   });
 
   it.each(['', '10', '10 - 5', '5 - 5', 'a - b', '- 5', ' - '])('refuses the period %j without starting ffmpeg', async (range) => {

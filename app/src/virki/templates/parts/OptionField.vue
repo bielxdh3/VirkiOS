@@ -69,6 +69,15 @@ const file = ref<HTMLInputElement>();
 const second = computed(() => (props.modelValue instanceof File ? props.modelValue.name : ''));
 const inline = computed(() => ['toggle', 'checkbox'].includes(props.option.kind));
 
+// Naive's slider only answers the arrow keys; Home and End are part of the slider keyboard pattern.
+function sliderEnds(event: KeyboardEvent) {
+  const { min, max } = props.option as { min: number; max: number };
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault();
+    set(event.key === 'Home' ? min : max);
+  }
+}
+
 // ---- names Naive UI has no prop for ----
 // Its icons are decoration: without this they are read as unnamed graphics.
 const hideIcons = (root: HTMLElement) => root.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
@@ -149,7 +158,7 @@ const patchDate = (root: HTMLElement) => root.querySelector('.n-input')?.setAttr
     </div>
     <SelectField v-else-if="option.kind === 'select'" :label-id="labelId" :value="str" :options="choices" @update:value="set" />
     <VkSegmented v-else-if="option.kind === 'segmented'" :model-value="str" :options="choices" :label="label" @update:model-value="set" />
-    <n-slider v-else-if="option.kind === 'range'" v-label-focusable="labelId" :value="Number(modelValue ?? option.min)" :min="option.min" :max="option.max" :step="option.step ?? 1" @update:value="set" />
+    <n-slider v-else-if="option.kind === 'range'" v-label-focusable="labelId" :value="Number(modelValue ?? option.min)" :min="option.min" :max="option.max" :step="option.step ?? 1" @update:value="set" @keydown="sliderEnds" />
     <div v-else-if="option.kind === 'color'" v-label-focusable.trigger="labelId"><n-color-picker :value="str || null" :show-alpha="false" @update:value="set" /></div>
     <div v-else-if="option.kind === 'datetime'" v-patch-dom="patchDate"><n-date-picker v-label-focusable="labelId" type="datetime" :value="typeof modelValue === 'number' ? modelValue : null" :placeholder="placeholder" @update:value="set" /></div>
     <div v-else-if="option.kind === 'secondFile'" class="vk-field-row">

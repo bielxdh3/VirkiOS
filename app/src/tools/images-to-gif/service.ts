@@ -48,7 +48,9 @@ export function imagesToGif(
 
     await ffmpeg.writeFile(listName, listContent);
 
-    await execEveryInput(ffmpeg, ['-f', 'concat', '-safe', '0', '-i', listName, '-vf', 'scale=iw:-2:flags=lanczos', '-loop', '0', '-fps_mode', 'vfr', '-r', '100', outputName]);
+    // Still pictures are read on a 1/25 s clock, which turned 50 ms into 40 ms: set each time exactly.
+    const filter = `settb=1/1000,setpts=N*${durationSeconds}/TB,scale=iw:-2:flags=lanczos`;
+    await execEveryInput(ffmpeg, ['-f', 'concat', '-safe', '0', '-i', listName, '-vf', filter, '-loop', '0', '-fps_mode', 'vfr', '-r', '100', outputName]);
 
     return mediaFile(await ffmpeg.readFile(outputName), 'animated.gif', 'image/gif');
   }, run);

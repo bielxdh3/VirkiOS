@@ -14,6 +14,19 @@ const routeInput = (name: string, content: string, mimeType: string) => ({
   buffer: Buffer.from(content, 'utf8'),
 });
 
+// Decoded sound alone does not prove which container came out.
+function expectAudioContainer(bytes: Buffer, extension: string) {
+  const ascii = bytes.subarray(0, 4).toString('latin1');
+  const matches = {
+    mp3: ascii.startsWith('ID3') || (bytes[0] === 0xFF && (bytes[1]! & 0xE6) === 0xE2),
+    aac: bytes[0] === 0xFF && (bytes[1]! & 0xF6) === 0xF0,
+    ogg: ascii === 'OggS',
+    wav: ascii === 'RIFF',
+    flac: ascii === 'fLaC',
+  }[extension];
+  expect(matches, `not a ${extension} file: ${bytes.subarray(0, 12).toString('hex')}`).toBe(true);
+}
+
 async function selectRadio(page: Page, group: string, option: string) {
   await page.getByRole('radiogroup', { name: group }).getByRole('radio', { name: option, exact: true }).click();
 }
@@ -31,7 +44,7 @@ async function downloadResult(page: Page, testInfo: TestInfo, name: string): Pro
   catch (error) {
     const alert = await page.locator('[data-test="run-alert"]').innerText().catch(() => 'unavailable');
     throw new Error(
-      `Tool route ${page.url()} did not produce a downloadable result. Run alert: ${alert || '(empty)'}`,
+      `Tool route ${page.url()} did not produce ${name}. Run alert: ${alert || '(empty)'}. Page: ${(await page.locator('.app-root').innerText().catch(() => 'unavailable')).slice(0, 1_500)}`,
       { cause: error },
     );
   }
@@ -65,6 +78,13 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
   page.on('pageerror', onPageError);
   page.on('console', onConsole);
   page.on('requestfailed', onRequestFailed);
+  // A route that stays blank is waiting on something: keep what never finished.
+  const pending = new Set<Request>();
+  const onRequest = (request: Request) => pending.add(request);
+  const onRequestDone = (request: Request) => pending.delete(request);
+  page.on('request', onRequest);
+  page.on('requestfinished', onRequestDone);
+  page.on('requestfailed', onRequestDone);
   try {
     await page.goto(route);
     const fileInput = page.locator('[data-test="file-input"]');
@@ -74,9 +94,16 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
     }
     catch (error) {
       const body = await page.locator('body').innerText().catch(() => 'unavailable');
-      const diagnostics = browserErrors.length ? browserErrors.slice(0, 12).join('\n') : 'none';
+      const diagnostics = browserErrors.length ? browserErrors.slice(-12).join('\n') : 'none';
+      const state = await page.evaluate(async () => ({
+        readyState: document.readyState,
+        controller: navigator.serviceWorker?.controller?.state ?? 'none',
+        workers: (await navigator.serviceWorker?.getRegistrations())?.map(r => [r.installing?.state, r.waiting?.state, r.active?.state]),
+        resources: performance.getEntriesByType('resource').length,
+      })).catch(e => String(e));
+      const unfinished = [...pending].slice(0, 20).map(r => `${r.url()} (${r.serviceWorker() ? 'worker' : 'page'})`).join('\n') || 'none';
       throw new Error(
-        `Tool route ${route} did not mount its file input. URL: ${page.url()}. App mounted: ${await page.locator('.app-root').count() === 1}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}`,
+        `Tool route ${route} did not mount its file input. URL: ${page.url()}. App mounted: ${await page.locator('.app-root').count() === 1}. Page text: ${body.slice(0, 2_000)}. Browser errors: ${diagnostics}. State: ${JSON.stringify(state)}. Unfinished requests: ${unfinished}`,
         { cause: error },
       );
     }
@@ -87,6 +114,9 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
     page.off('pageerror', onPageError);
     page.off('console', onConsole);
     page.off('requestfailed', onRequestFailed);
+    page.off('request', onRequest);
+    page.off('requestfinished', onRequestDone);
+    page.off('requestfailed', onRequestDone);
   }
 }
 
@@ -494,8 +524,8 @@ async function audioToneAndNoise(page: Page, bytes: Buffer, frequencyHz: number)
   }, { values: [...bytes], frequency: frequencyHz });
 }
 
-async function recordedVideoFixture(page: Page, width = 32, height = 32, backgroundColors: [string, string] = ['#e5523f', '#185abc'], pattern = false): Promise<{ mimeType: string; bytes: Buffer }> {
-  const result = await page.evaluate(async ({ width, height, colors, patterned }) => {
+async function recordedVideoFixture(page: Page, width = 32, height = 32, backgroundColors: [string, string] = ['#e5523f', '#185abc'], pattern = false, ticksPerColor = 1): Promise<{ mimeType: string; bytes: Buffer }> {
+  const result = await page.evaluate(async ({ width, height, colors, patterned, hold }) => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -513,7 +543,7 @@ async function recordedVideoFixture(page: Page, width = 32, height = 32, backgro
     });
     let frame = 0;
     const drawFrame = () => {
-      const phase = frame++ % 2;
+      const phase = Math.floor(frame++ / hold) % 2;
       if (patterned) {
         for (let y = 0; y < height; y += 8) {
           for (let x = 0; x < width; x += 8) {
@@ -540,7 +570,7 @@ async function recordedVideoFixture(page: Page, width = 32, height = 32, backgro
     stream.getTracks().forEach((track) => track.stop());
     const bytes = new Uint8Array(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
     return { mimeType: recorder.mimeType, bytes: Array.from(bytes) };
-  }, { width, height, colors: backgroundColors, patterned: pattern });
+  }, { width, height, colors: backgroundColors, patterned: pattern, hold: ticksPerColor });
   return { mimeType: result.mimeType, bytes: Buffer.from(result.bytes) };
 }
 
@@ -571,10 +601,14 @@ async function recordedJitterVideoFixture(page: Page): Promise<{ mimeType: strin
       context.fillRect(0, 0, width, height);
       context.save();
       context.translate(shift, 0);
-      for (let y = 0; y < height; y += 16) {
-        for (let x = 0; x < width; x += 16) {
-          context.fillStyle = (x / 16 + y / 16) % 2 === 0 ? '#f0f0f0' : '#202020';
-          context.fillRect(x, y, 16, 16);
+      // Irregular grays: a repeating pattern matches itself at several offsets and misleads any motion search.
+      let seed = 1;
+      for (let y = 0; y < height; y += 8) {
+        for (let x = 0; x < width; x += 8) {
+          seed = (seed * 48271) % 2147483647;
+          const level = 32 + (seed % 192);
+          context.fillStyle = `rgb(${level}, ${level}, ${level})`;
+          context.fillRect(x, y, 8, 8);
         }
       }
       context.fillStyle = '#ff0000';
@@ -777,8 +811,8 @@ function rgbaDistance(first: number[], second: number[]): number {
   return Math.max(...first.slice(0, 3).map((channel, index) => Math.abs(channel - second[index]!)));
 }
 
-async function recordedMp4Fixture(page: Page, testInfo: TestInfo, audio = sineWav(), width = 64, height = 32, backgroundColors?: [string, string], pattern = false): Promise<Buffer> {
-  const video = await recordedVideoFixture(page, width, height, backgroundColors, pattern);
+async function recordedMp4Fixture(page: Page, testInfo: TestInfo, audio = sineWav(), width = 64, height = 32, backgroundColors?: [string, string], pattern = false, ticksPerColor = 1): Promise<Buffer> {
+  const video = await recordedVideoFixture(page, width, height, backgroundColors, pattern, ticksPerColor);
   const extension = video.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
   await page.goto('/video-add-audio');
   await uploadFiles(page, '[data-test="file-input"]', { name: `lane-a-trim-source.${extension}`, mimeType: video.mimeType, buffer: video.bytes });
@@ -1473,7 +1507,9 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     for (const output of outputs) {
       const bytes = await convertPandoc(page, testInfo, sourceName, source, output.label, `lane-a-pandoc-${output.id}.out`);
       expect(bytes.length).toBeGreaterThan(0);
-      expect(textOf(bytes, output.binary)).toContain(marker);
+      // Pandoc JSON holds one entry per word and space.
+      const text = textOf(bytes, output.binary);
+      expect(output.id === 'json' ? text.replaceAll('"},{"t":"Space"},{"t":"Str","c":"', ' ') : text).toContain(marker);
     }
 
     const fullHtml = await convertPandoc(page, testInfo, sourceName, source, 'HTML', 'lane-a-pandoc-full.html');
@@ -1490,7 +1526,8 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect(wrapped.toString('utf8').trim().split(/\r?\n/).length).toBeGreaterThan(1);
 
     for (const from of ['Markdown', 'GitHub Markdown']) {
-      const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', source, 'Plain text', `lane-a-pandoc-from-${from}.txt`, { from });
+      // Markdown source: pandoc's plain writer drops raw HTML tags and what they hold.
+      const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', `# ${marker}`, 'Plain text', `lane-a-pandoc-from-${from}.txt`, { from });
       expect(bytes.toString('utf8')).toContain(marker);
     }
   });
@@ -1658,11 +1695,17 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
         expect(Math.max(...darkening)).toBeGreaterThan(60);
       }
       else if (adjustment.expected === 'bright') {
-        expect(corners.every((pixel, index) => luma(pixel) > luma(baselineCorners[index]!) + 40)).toBe(true);
+        // A corner that is already bright clips, so it cannot gain as much as a dark one.
+        const gains = corners.map((pixel, index) => luma(pixel) - luma(baselineCorners[index]!));
+        expect(gains.every((gain) => gain > 30), JSON.stringify({ corners, baselineCorners })).toBe(true);
+        expect(Math.max(...gains)).toBeGreaterThan(100);
       }
       else if (adjustment.expected === 'gray') {
         if (adjustment.label === 'Contrast') {
-          expect(corners.every((pixel) => luma(pixel) > 110 && luma(pixel) < 150)).toBe(true);
+          // FFmpeg's eq contrast flattens brightness only (BT.601) and keeps the colour, so clipped RGB lands near mid gray.
+          const levels = corners.map((pixel) => 0.299 * pixel[0]! + 0.587 * pixel[1]! + 0.114 * pixel[2]!);
+          expect(levels.every((level) => level > 115 && level < 145), JSON.stringify({ corners, baselineCorners })).toBe(true);
+          expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(15);
         }
         else {
           expect(corners.every((pixel) => rgbSpread(pixel) < 20)).toBe(true);
@@ -1860,6 +1903,17 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
+  for (const route of ['/extract-audio', '/stabilize-video', '/video-speed', '/video-rotate', '/video-resize']) {
+    test(`${route.slice(1)} explains an unreadable video and offers no output`, async ({ page }) => {
+      await openAndUpload(page, route, routeInput('lane-a-broken-video.mp4', 'not a video stream', 'video/mp4'));
+      await page.locator('[data-test="run"]').click();
+      const alert = page.locator('[data-test="run-alert"]');
+      await expect(alert).toBeVisible();
+      await expect(alert).toHaveText(/\S/);
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    });
+  }
+
   test('video-resize parses every preset and custom aspect-ratio setting', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     const input = await recordedMp4Fixture(page, testInfo);
@@ -1951,10 +2005,12 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
   test('video-to-webp parses FPS, width, quality, loop state and the marked animated frame', async ({ page }, testInfo) => {
     test.setTimeout(360_000);
     const input = await recordedMp4Fixture(page, testInfo);
+    // At 1 fps a picture that flips every tick looks still; this one changes once a second.
+    const slowInput = await recordedMp4Fixture(page, testInfo, sineWav(), 64, 32, undefined, false, 10);
     const makeWebp = async (name: string, settings: { fps?: number; width?: number; quality?: number; loop?: boolean }) => {
       const fps = settings.fps ?? 12;
       const width = settings.width ?? 480;
-      await openAndUpload(page, '/video-to-webp', { name: 'lane-a-video-to-webp-source.mp4', mimeType: 'video/mp4', buffer: input });
+      await openAndUpload(page, '/video-to-webp', { name: 'lane-a-video-to-webp-source.mp4', mimeType: 'video/mp4', buffer: settings.fps === 1 ? slowInput : input });
       if (settings.fps !== undefined) {
         await page.getByRole('spinbutton', { name: 'Frames per second' }).fill(String(fps));
       }
@@ -1970,11 +2026,17 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await page.locator('[data-test="run"]').click();
       const bytes = await downloadResult(page, testInfo, `${name}.webp`);
       const webp = decodedAnimatedWebp(bytes);
-      expect([webp.width, webp.height]).toEqual([width, width / 2]);
+      expect([webp.width, webp.height], `${name}: ${bytes.length} bytes, first chunk ${bytes.toString('ascii', 12, 16)}`).toEqual([width, width / 2]);
       expect(webp.frames.length).toBeGreaterThan(0);
       expect(webp.loop).toBe(settings.loop === false ? 1 : 0);
       const duration = webp.frames.reduce((total, frame) => total + frame.duration, 0);
-      expect(Math.abs(webp.frames.length / (duration / 1000) - fps)).toBeLessThan(1.5);
+      // The encoder joins identical frames, so each one lasts a whole number of frame intervals.
+      expect(duration).toBeGreaterThan(0);
+      for (const { duration: frameDuration } of webp.frames) {
+        const intervals = frameDuration * fps / 1000;
+        expect(Math.round(intervals)).toBeGreaterThanOrEqual(1);
+        expect(Math.abs(intervals - Math.round(intervals))).toBeLessThan(0.05);
+      }
       const frame = webp.frames[0]!;
       expect([frame.x, frame.y]).toEqual([0, 0]);
       const raster = await decodedRaster(page, stillWebpDataUrl(frame));
@@ -2681,7 +2743,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       const output = await decodedVideoRedCentroids(page, bytes, sampleTimes);
       expect([output.width, output.height]).toEqual([320, 180]);
       expect(Math.abs(output.duration - original.duration)).toBeLessThan(0.4);
-      expect(output.centroids.every(([x, y]) => x > 120 && x < 190 && y > 60 && y < 110)).toBe(true);
+      expect(output.centroids.every(([x, y]) => x > 120 && x < 190 && y > 60 && y < 110), JSON.stringify({ strength, got: output.centroids, want: original.centroids })).toBe(true);
       expect(averageMovement(output.centroids)).toBeLessThan(originalMovement * 0.8);
     }
   });
@@ -2758,12 +2820,13 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       expect([video.width, video.height]).toEqual([originalVideo.width, originalVideo.height]);
       expect(Math.abs(video.duration - originalVideo.duration * loops)).toBeLessThan(0.45);
 
-      const times = Array.from({ length: loops }, (_, repeat) => sampleTimes.map((time) => repeat * originalTiming.duration + time)).flat();
+      // Each repeat starts one whole file later (the sound can outlast the picture).
+      const times = Array.from({ length: loops }, (_, repeat) => sampleTimes.map((time) => (repeat * video.duration) / loops + time)).flat();
       const frames = await decodedVideoCornerFrames(page, bytes, times);
       for (let repeat = 0; repeat < loops; repeat += 1) {
         for (let sample = 0; sample < sampleTimes.length; sample += 1) {
           for (let corner = 0; corner < 2; corner += 1) {
-            expect(rgbaDistance(frames.frames[repeat * sampleTimes.length + sample]![corner]!, originalFrames.frames[sample]![corner]!)).toBeLessThan(40);
+            expect(rgbaDistance(frames.frames[repeat * sampleTimes.length + sample]![corner]!, originalFrames.frames[sample]![corner]!), JSON.stringify({ loops, repeat, sample, corner, outputS: video.duration, inputS: originalVideo.duration, trackS: originalTiming.duration, got: frames.frames, want: originalFrames.frames })).toBeLessThan(40);
           }
         }
       }
@@ -3207,6 +3270,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await selectOption(page, 'Output format', format.label);
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-converted.${format.extension}`);
+      expectAudioContainer(output, format.extension);
       const audio = await decodedAudio(page, output);
       expect(Math.abs(audio.duration - 2)).toBeLessThan(0.12);
       expect(audio.frequency).toBeGreaterThan(420);
@@ -3355,6 +3419,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-merged.${format.extension}`);
+      expectAudioContainer(output, format.extension);
       const audio = await audioSectionFrequencies(page, output, 2);
       expect(Math.abs(audio.duration - 2)).toBeLessThan(0.16);
       expect(audio.frequencies[0]).toBeGreaterThan(415);
@@ -3807,11 +3872,88 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       await selectRadio(page, 'Output format', format.label);
       await page.locator('[data-test="run"]').click();
       const output = await downloadResult(page, testInfo, `lane-a-extracted.${format.extension}`);
+      expectAudioContainer(output, format.extension);
       const audio = await decodedAudio(page, output, [440, 500]);
       expect(Math.abs(audio.duration - originalAudio.duration)).toBeLessThan(format.extension === 'mp3' ? 0.3 : 0.15);
       expect(audio.amplitudes[0]!).toBeGreaterThan(0.2);
       expect(audio.amplitudes[0]!).toBeGreaterThan(audio.amplitudes[1]! * 2);
       expect(audio.rms).toBeGreaterThan(0.15);
     }
+  });
+});
+
+// Option values the audio cases above do not reach.
+test.describe('Lane A native audio tools: remaining option values', () => {
+  test('fade-audio fades only the side whose length is above zero', async ({ page }, testInfo) => {
+    for (const side of ['Fade in (seconds)', 'Fade out (seconds)'] as const) {
+      await openAndUpload(page, '/fade-audio', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+      await page.getByRole('spinbutton', { name: 'Fade in (seconds)' }).fill(side.startsWith('Fade in') ? '1' : '0');
+      await page.getByRole('spinbutton', { name: 'Fade out (seconds)' }).fill(side.startsWith('Fade out') ? '1' : '0');
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-one-side-${side.startsWith('Fade in') ? 'in' : 'out'}.wav`);
+      const [start, middle, end] = await audioWindowRms(page, output, [{ start: 0.1, end: 0.3 }, { start: 0.8, end: 1.2 }, { start: 1.7, end: 1.9 }]);
+      const [faded, full] = side.startsWith('Fade in') ? [start!, end!] : [end!, start!];
+      expect(faded).toBeLessThan(middle! * 0.65);
+      expect(full).toBeGreaterThan(middle! * 0.9);
+    }
+  });
+
+  for (const threshold of [
+    { value: -80, seconds: 2 },
+    { value: -20, seconds: 1 },
+  ]) {
+    test(`silence-removal treats a quiet passage by the ${threshold.value} dB threshold`, async ({ page }, testInfo) => {
+      // Half a second loud, one second at -40 dB, half a second loud.
+      const data = Buffer.concat([sineWav(0.5, 440), sineWav(1, 880, 328), sineWav(0.5, 660)].map((wav) => wav.subarray(44)));
+      const wav = Buffer.concat([sineWav(0.5).subarray(0, 44), data]);
+      wav.writeUInt32LE(wav.length - 8, 4);
+      wav.writeUInt32LE(data.length, 40);
+      await openAndUpload(page, '/silence-removal', { name: 'lane-a-quiet-gap.wav', mimeType: 'audio/wav', buffer: wav });
+      await page.getByRole('spinbutton', { name: 'What counts as silence' }).fill(String(threshold.value));
+      await page.locator('[data-test="run"]').click();
+      const output = await downloadResult(page, testInfo, `lane-a-threshold-${threshold.value}.wav`);
+      expect(Math.abs((await decodedAudio(page, output)).duration - threshold.seconds)).toBeLessThan(0.15);
+    });
+  }
+
+  for (const parts of [4, 100]) {
+    test(`split-audio cuts ${parts} equal parts`, async ({ page }, testInfo) => {
+      await openAndUpload(page, '/split-audio', { name: 'lane-a-sequence.wav', mimeType: 'audio/wav', buffer: sequenceWav([220, 440, 660, 880]) });
+      await selectRadio(page, 'How to split', 'Equal parts');
+      await page.getByRole('spinbutton', { name: 'Number of parts' }).fill(String(parts));
+      await page.locator('[data-test="run"]').click();
+      const zip = unzipSync(new Uint8Array(await downloadResult(page, testInfo, `lane-a-split-${parts}.zip`)));
+      const names = Object.keys(zip).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+      expect(names).toHaveLength(parts);
+      for (const name of [names[0]!, names[parts - 1]!]) {
+        expect(Math.abs((await decodedAudio(page, Buffer.from(zip[name]!))).duration - 2 / parts)).toBeLessThan(0.1 / parts);
+      }
+      const last = await decodedAudio(page, Buffer.from(zip[names[parts - 1]!]!));
+      expect(last.frequency).toBeGreaterThan(820);
+      expect(last.frequency).toBeLessThan(940);
+    });
+  }
+
+  test('split-audio explains that the longest part length leaves one part', async ({ page }) => {
+    await openAndUpload(page, '/split-audio', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('spinbutton', { name: 'Length of each part (seconds)' }).fill('3600');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the audio is shorter than one part, so there is nothing to split.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('waveform-image draws in a chosen colour', async ({ page }, testInfo) => {
+    await openAndUpload(page, '/waveform-image', { name: 'lane-a-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.getByRole('spinbutton', { name: 'Width (pixels)' }).fill('256');
+    await page.getByRole('spinbutton', { name: 'Height (pixels)' }).fill('64');
+    await page.getByRole('button', { name: 'Colour' }).click();
+    const field = page.locator('.n-color-picker-panel:visible input').last();
+    await field.fill('#ff0000');
+    await field.press('Enter');
+    await page.mouse.click(5, 5);
+    await page.locator('[data-test="run"]').click();
+    const output = await downloadResult(page, testInfo, 'lane-a-waveform-red.png');
+    const column = await pngSamples(page, output, Array.from({ length: 64 }, (_, y): [number, number] => [128, y]));
+    expect(column.filter((pixel) => pixel[0]! > 230 && pixel[1]! < 30 && pixel[2]! < 30).length).toBeGreaterThan(0);
   });
 });
