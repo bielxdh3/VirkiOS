@@ -1782,12 +1782,12 @@
                                                   {
                                                       "input":  {"search":"grinning face","maxResults":500},
                                                       "options":  {},
-                                                      "expected":  {"emoji":"😀","name":"Grinning Face","codePoints":"U+1F600","unicode":"\\u1f600"}
+                                                      "expected":  {"emoji":"😀","name":"Grinning face","codePoints":"U+1F600","unicode":"\\u1f600"}
                                                   },
                                                   {
                                                       "input":  {"search":"😀","maxResults":500},
                                                       "options":  {},
-                                                      "expected":  {"resultCount":"(1 found)","name":"Grinning Face"}
+                                                      "expected":  {"resultCount":"(1 found)","name":"Grinning face"}
                                                   },
                                                   {
                                                       "input":  {"search":"zzqv987654","maxResults":500},
