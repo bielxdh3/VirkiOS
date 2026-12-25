@@ -22,7 +22,7 @@ async function expectShown(page: Page, values: string[]) {
 // Code 39, narrow = 1 unit, wide = 3, bars and spaces alternating.
 function code39Svg(text: string) {
   const patterns: Record<string, string> = {
-    '*': 'nwnnwnwnn', 'V': 'nwwnnnnnn', 'K': 'wnnnnnnww', '4': 'nnnwwnnnw', '2': 'nnwwnnnnw',
+    '*': 'nwnnwnwnn', 'V': 'nwwnnnnnw', 'K': 'wnnnnnnww', '4': 'nnnwwnnnw', '2': 'nnwwnnnnw',
   };
   let x = 20;
   let bars = '';
@@ -60,6 +60,7 @@ test('age-crypto round-trips text and files and refuses the wrong key', async ({
     await expect(boxes.nth(1)).toContainText('age1');
     return { secret: (await boxes.nth(0).innerText()).trim(), recipient: (await boxes.nth(1).innerText()).trim() };
   };
+  const visible = page.locator('.n-tab-pane:visible textarea');
   const other = await generate();
   await page.getByRole('button', { name: 'Generate Keys' }).click();
   await expect(code(page).nth(0)).not.toContainText(other.secret);
@@ -67,32 +68,32 @@ test('age-crypto round-trips text and files and refuses the wrong key', async ({
   const secretText = 'attack at dawn — ação';
 
   await page.locator('.n-tabs-tab[data-name="encrypt"]').click();
-  await page.getByPlaceholder('Recipient key or keys, one per line').fill(keys.recipient);
-  await page.getByPlaceholder('Message to encrypt').fill(secretText);
+  await visible.nth(0).fill(keys.recipient);
+  await visible.nth(1).fill(secretText);
   await page.getByRole('button', { name: 'Encrypt', exact: true }).click();
   await expect(code(page)).toContainText('-----BEGIN AGE ENCRYPTED FILE-----');
   const armored = await code(page).innerText();
   expect(armored).not.toContain('attack');
 
   await page.locator('.n-tabs-tab[data-name="decrypt"]').click();
-  await page.getByPlaceholder('Identity key or keys, one per line').fill(keys.secret);
-  await page.getByPlaceholder('Paste here encrypted text').fill(armored);
+  await visible.nth(0).fill(keys.secret);
+  await visible.nth(1).fill(armored);
   await page.getByRole('button', { name: 'Decrypt', exact: true }).click();
   await expect(code(page)).toHaveText(secretText);
-  await page.getByPlaceholder('Identity key or keys, one per line').fill(other.secret);
+  await visible.nth(0).fill(other.secret);
   await page.getByRole('button', { name: 'Decrypt', exact: true }).click();
   await expect(page.getByText(/no identity matched|incorrect|failed/i)).toBeVisible();
 
   const payload = Buffer.from([0, 1, 2, 250, 255, 10, 13]);
   await page.locator('.n-tabs-tab[data-name="encryptBinary"]').click();
-  await page.getByPlaceholder('Recipient key or keys, one per line').fill(keys.recipient);
+  await visible.nth(0).fill(keys.recipient);
   await upload(page, file('data.bin', payload));
   const encrypted = await download(page, () => page.getByRole('button', { name: 'Encrypt Binary', exact: true }).click());
   expect(encrypted.name).toBe('data.bin.age');
   expect(encrypted.bytes.subarray(0, 21).toString()).toBe('age-encryption.org/v1');
 
   await page.locator('.n-tabs-tab[data-name="decryptBinary"]').click();
-  await page.getByPlaceholder('Identity key or keys, one per line').fill(keys.secret);
+  await visible.nth(0).fill(keys.secret);
   await upload(page, file('data.bin.age', encrypted.bytes));
   const decrypted = await download(page, () => page.getByRole('button', { name: 'Decrypt Binary', exact: true }).click());
   expect(decrypted.name).toBe('data.bin');
@@ -124,9 +125,9 @@ test('certificate-key-parser shows the certificate fields, exports DER and repor
   const exported = await download(page, () => page.getByRole('button', { name: 'Download X509 DER certificate' }).click());
   expect(exported.bytes).toEqual(der);
   await radio(page, 'Content');
-  await page.getByTestId('input').fill(pem);
+  await page.locator('textarea').fill(pem);
   await expectShown(page, ['CN=virki.test']);
-  await page.getByTestId('input').fill('this is not a key');
+  await page.locator('textarea').fill('this is not a key');
   await expectShown(page, ['Unknown format or invalid passphrase']);
 });
 
@@ -147,9 +148,9 @@ test('ssl-cert-converter converts PEM, DER and PKCS#12 and reports junk', async 
   await page.locator('input[type="password"]').fill('wrong');
   await expect(page.locator('.c-alert')).toContainText('enter the good password');
   await radio(page, 'Content');
-  await page.getByTestId('input').fill(pem);
+  await page.locator('textarea').fill(pem);
   expect(await bytes('Download DER')).toEqual(der);
-  await page.getByTestId('input').fill('junk');
+  await page.locator('textarea').fill('junk');
   await expect(page.locator('.c-alert')).toBeVisible();
 });
 
@@ -230,12 +231,13 @@ test('pack-files-for-ai packs uploaded files with every option and format', asyn
     file('notes.txt', 'just notes', 'text/plain'),
   ]);
   const output = code(page);
+  const pattern = (label: string) => page.locator('.n-form-item').filter({ hasText: label }).locator('input');
   const option = (name: string) => page.locator('.n-checkbox').filter({ hasText: name }).click();
   await page.getByRole('button', { name: 'Generate MARKDOWN' }).click();
   await expect(output).toContainText('# File Summary');
   await expect(output).toContainText('- main.js\n- notes.txt');
   await expect(output).toContainText('## File: main.js\n```\n// secret comment\nconst a = 1;\n\nconst b = 2;\n```');
-  const saved = await download(page, () => page.getByRole('button', { name: 'Download' }).click());
+  const saved = await download(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
   expect(saved.name).toBe('output.md');
   expect(saved.bytes.toString()).toContain('## File: notes.txt\n```\njust notes\n```');
 
@@ -252,20 +254,20 @@ test('pack-files-for-ai packs uploaded files with every option and format', asyn
   await option('Include file summary');
   await option('Include directory structure');
   await page.locator('.n-radio-button').filter({ hasText: 'XML' }).click();
-  await page.getByPlaceholder(/include/i).fill('\\.js$');
+  await pattern('Include files').fill('\\.js$');
   await page.getByRole('button', { name: 'Generate XML' }).click();
   await expect(output).toContainText('This section contains a summary of this file.');
   await expect(output).toContainText('<file path="main.js">\n1: const a = 1;');
   await expect(output).not.toContainText('notes.txt');
   await expect(output).not.toContainText('{{');
-  const xml = await download(page, () => page.getByRole('button', { name: 'Download' }).click());
+  const xml = await download(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
   expect(xml.name).toBe('output.xml');
-  await page.getByPlaceholder(/include/i).fill('');
-  await page.getByPlaceholder(/exclude/i).fill('main');
+  await pattern('Include files').fill('');
+  await pattern('Exclude files').fill('main');
   await page.getByRole('button', { name: 'Generate XML' }).click();
   await expect(output).toContainText('<file path="notes.txt">');
   await expect(output).not.toContainText('main.js');
-  await page.getByPlaceholder(/exclude/i).fill('(');
+  await pattern('Exclude files').fill('(');
   await page.getByRole('button', { name: 'Generate XML' }).click();
   await expect(page.locator('.c-alert')).toContainText('Invalid regular expression');
 });
@@ -278,8 +280,8 @@ test('pgp-file-encryption writes files openpgp can read, reads them back and ref
   await upload(page, file('secret.bin', payload));
   const areas = page.locator('textarea');
   await areas.nth(0).fill(keys.publicKey);
-  await page.getByRole('button', { name: 'Encrypt Stream' }).click();
-  const encrypted = await download(page, () => page.getByRole('button', { name: /Download Encrypted/i }).click());
+  await page.getByRole('button', { name: 'Encrypt (stream)' }).click();
+  const encrypted = await download(page, () => page.getByRole('button', { name: 'Download encrypted' }).click());
   expect(encrypted.name).toBe('secret.bin.pgp');
   const opened = await openpgp.decrypt({ message: await openpgp.readMessage({ binaryMessage: new Uint8Array(encrypted.bytes) }), decryptionKeys: privateKey, format: 'binary' });
   expect(Buffer.from(opened.data as Uint8Array)).toEqual(payload);
@@ -287,16 +289,16 @@ test('pgp-file-encryption writes files openpgp can read, reads them back and ref
   await upload(page, file('secret.bin.pgp', encrypted.bytes));
   await areas.nth(1).fill(keys.privateKey);
   await page.locator('input[type="password"]').fill('pass phrase');
-  await page.getByRole('button', { name: 'Decrypt Stream' }).click();
-  const decrypted = await download(page, () => page.getByRole('button', { name: /Download Decrypted/i }).click());
+  await page.getByRole('button', { name: 'Decrypt (stream)' }).click();
+  const decrypted = await download(page, () => page.getByRole('button', { name: 'Download decrypted' }).click());
   expect(decrypted.name).toBe('decrypted-secret.bin');
   expect(decrypted.bytes).toEqual(payload);
 
   await page.locator('input[type="password"]').fill('wrong');
-  await page.getByRole('button', { name: 'Decrypt Stream' }).click();
+  await page.getByRole('button', { name: 'Decrypt (stream)' }).click();
   await expect(page.locator('.c-alert')).toContainText(/passphrase/i);
   await areas.nth(0).fill('not a key');
-  await page.getByRole('button', { name: 'Encrypt Stream' }).click();
+  await page.getByRole('button', { name: 'Encrypt (stream)' }).click();
   await expect(page.locator('.c-alert')).toContainText(/armored|key/i);
 });
 
@@ -321,9 +323,9 @@ test('rsvp-reader reads TXT, PDF and EPUB word by word and refuses other files',
   await load('words.txt', 'alpha beta gamma delta', 'alpha beta gamma delta');
   await expect(word).toHaveText('alpha');
   await expect(page.getByText('1 / 4 words')).toBeVisible();
-  await page.getByRole('button', { name: /Next/ }).click();
+  await page.getByRole('button', { name: 'Next (→)' }).click();
   await expect(word).toHaveText('beta');
-  await page.getByRole('button', { name: /Back/ }).click();
+  await page.getByRole('button', { name: 'Back (←)' }).click();
   await expect(word).toHaveText('alpha');
   await page.getByRole('button', { name: /Play/ }).click();
   await expect(word).toHaveText('delta');

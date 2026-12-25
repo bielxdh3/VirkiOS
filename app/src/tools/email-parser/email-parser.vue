@@ -9,15 +9,24 @@ const emailContent = ref('');
 const fileInput = ref() as Ref<File | null>;
 const error = ref('');
 
+async function parseEmail(source: ArrayBuffer | string) {
+  const email = await PostalMime.parse(source);
+  // postal-mime accepts anything; without a single header this is not an e-mail.
+  if (!email.headers.some((header) => header.key)) {
+    throw new Error('Invalid e-mail: no headers found.');
+  }
+  return email;
+}
+
 const parsedEmail = computedAsync(async () => {
   const emailContentValue = emailContent.value;
   const file = fileInput.value;
   error.value = '';
   try {
     if (inputType.value === 'file' && file) {
-      return await PostalMime.parse(await file.arrayBuffer());
+      return await parseEmail(await file.arrayBuffer());
     } else if (inputType.value === 'content' && emailContentValue) {
-      return await PostalMime.parse(emailContentValue);
+      return await parseEmail(emailContentValue);
     } else {
       return null;
     }
