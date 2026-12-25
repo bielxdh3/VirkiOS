@@ -8,7 +8,8 @@ const dbmInput = ref(1);
 const mwOutput = computed(() => dbmToMw(dbmInput.value).toFixed(3));
 
 const mwInput = ref(1);
-const dbmOutput = computed(() => mwToDbm(mwInput.value).toFixed(3));
+const isMwValid = computed(() => mwInput.value > 0);
+const dbmOutput = computed(() => (isMwValid.value ? mwToDbm(mwInput.value).toFixed(3) : ''));
 </script>
 
 <template>
@@ -28,6 +29,10 @@ const dbmOutput = computed(() => mwToDbm(mwInput.value).toFixed(3));
     <n-form-item :label="t('tools.dbm-mw-converter.texts.label-mw-value')" label-placement="left">
       <n-input-number-i18n v-model:value="mwInput" :min="0" />
     </n-form-item>
+
+    <n-alert v-if="!isMwValid" type="error" mb-2>
+      {{ t('tools.dbm-mw-converter.service.texts.power-in-milliwatts-must-be-greater-than-0') }}
+    </n-alert>
 
     <input-copyable
       :label="t('tools.dbm-mw-converter.texts.label-corresponding-dbm-value')"

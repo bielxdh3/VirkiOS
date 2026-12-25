@@ -98,7 +98,7 @@ const encodings = [
   { label: 'MacGreek', value: 'macgreek' },
   { label: 'MacTurkish', value: 'macturkish' },
   { label: 'MacCyrillic', value: 'maccyrillic' },
-  { label: 'MacCentralEurope', value: 'maccentraleurope' },
+  { label: 'MacCentralEurope', value: 'maccenteuro' },
   { label: 'MacIceland', value: 'maciceland' },
 ];
 </script>

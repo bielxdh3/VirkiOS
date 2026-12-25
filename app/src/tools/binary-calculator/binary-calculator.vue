@@ -93,7 +93,7 @@ function parseInputA(value: string) {
   return parseInput(value, inputFormatA.value);
 }
 function parseInputB(value: string) {
-  return parseInput(value, inputFormatA.value);
+  return parseInput(value, inputFormatB.value);
 }
 
 const result = computed(() => {

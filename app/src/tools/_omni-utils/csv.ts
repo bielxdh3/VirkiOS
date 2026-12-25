@@ -24,12 +24,18 @@ export function splitCsvLine(
     const char = line[i];
     const nextChar = line[i + 1];
 
-    if (char === quoteChar) {
+    // Only a quote at the start of a cell (ignoring leading whitespace) starts quoting.
+    // A quote embedded in an unquoted value is literal and must not hide later delimiters.
+    if (char === quoteChar && quoteChar !== '') {
       if (inQuotes && nextChar === quoteChar) {
         current += quoteChar;
         i++; // Skip the escaped quote
+      } else if (inQuotes) {
+        inQuotes = false;
+      } else if (current.trim() === '') {
+        inQuotes = true;
       } else {
-        inQuotes = !inQuotes;
+        current += char;
       }
     } else if (char === delimiter && !inQuotes) {
       result.push(cell(current));

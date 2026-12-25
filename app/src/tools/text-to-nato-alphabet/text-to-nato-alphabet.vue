@@ -23,7 +23,14 @@ const usePunctuationsNames = useQueryParamOrStorage({
   storageName: 'text-to-nato:puncts',
   defaultValue: false,
 });
-const natoText = computed(() => textToNatoAlphabet({ text: input.value, langOrCountry: lang.value }));
+const natoText = computed(() =>
+  textToNatoAlphabet({
+    text: input.value,
+    langOrCountry: lang.value,
+    useDigitsNames: useDigitsNames.value,
+    usePunctuationsNames: usePunctuationsNames.value,
+  }),
+);
 const { copy } = useCopy({
   source: natoText,
   text: t('tools.text-to-nato-alphabet.texts.text-nato-alphabet-string-copied'),
@@ -36,10 +43,10 @@ const { copy } = useCopy({
 
     <div flex justify-center>
       <n-form-item :label="t('tools.text-to-nato-alphabet.texts.label-use-digits-pronunciation')">
-        <n-checkbox v-model:checked="usePunctuationsNames" />
+        <n-checkbox v-model:checked="useDigitsNames" />
       </n-form-item>
       <n-form-item :label="t('tools.text-to-nato-alphabet.texts.label-use-punctuations-pronunciation')">
-        <n-checkbox v-model:checked="useDigitsNames" />
+        <n-checkbox v-model:checked="usePunctuationsNames" />
       </n-form-item>
     </div>
 

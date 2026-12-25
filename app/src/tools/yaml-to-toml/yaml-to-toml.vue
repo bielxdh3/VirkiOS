@@ -15,7 +15,7 @@ const transformer = (value: string) =>
 const rules: UseValidationRule<string>[] = [
   {
     validator: (v: string) => v === '' || parseYaml(v),
-    message: t('tools.yaml-to-toml.texts.message-provided-json-is-not-valid'),
+    message: t('tools.yaml-to-toml.texts.message-provided-yaml-is-not-valid'),
   },
 ];
 </script>

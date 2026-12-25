@@ -246,11 +246,11 @@ describe('ipv4/6 util', () => {
   }); // NOSONAR
   describe('to6to4Prefix', () => {
     it('returns networks count', () => {
-      expect(to6to4Prefix('1.1.1.1')).to.eql('2002:01:0:1:01:01::/48'); // NOSONAR
-      expect(to6to4Prefix('10.10.1.1')).to.eql('2002:0a:0:a:01:01::/48'); // NOSONAR
-      expect(to6to4Prefix('172.18.10.9')).to.eql('2002:ac:1:2:0a:09::/48'); // NOSONAR
-      expect(to6to4Prefix('192.168.1.1')).to.eql('2002:c0:a:8:01:01::/48'); // NOSONAR
-      expect(to6to4Prefix('255.255.255.0')).to.eql('2002:ff:f:f:ff:00::/48'); // NOSONAR
+      expect(to6to4Prefix('1.1.1.1')).to.eql('2002:0101:0101::/48'); // NOSONAR
+      expect(to6to4Prefix('10.10.1.1')).to.eql('2002:0a0a:0101::/48'); // NOSONAR
+      expect(to6to4Prefix('172.18.10.9')).to.eql('2002:ac12:0a09::/48'); // NOSONAR
+      expect(to6to4Prefix('192.168.1.1')).to.eql('2002:c0a8:0101::/48'); // NOSONAR
+      expect(to6to4Prefix('255.255.255.0')).to.eql('2002:ffff:ff00::/48'); // NOSONAR
       expect(to6to4Prefix('2001:db8:0:85a3::ac1f:8001')).to.eql(''); // NOSONAR
     }); // NOSONAR
   }); // NOSONAR

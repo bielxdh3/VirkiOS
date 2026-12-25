@@ -1626,7 +1626,7 @@ tools:
     title: YAML to TOML
     description: Parse and convert YAML to TOML.
     texts:
-      message-provided-json-is-not-valid: Provided JSON is not valid.
+      message-provided-yaml-is-not-valid: Provided YAML is not valid.
       input-label-your-yaml: Your YAML
       input-placeholder-paste-your-yaml-here: Paste your YAML here...
       output-label-toml-from-your-yaml: TOML from your YAML
@@ -4109,7 +4109,7 @@ tools:
     description: Convert values between pressure units
     texts:
       label-pascal: pascal
-      label-pettapascal: pettapascal
+      label-pettapascal: petapascal
       label-terapascal: terapascal
       label-gigapascal: gigapascal
       label-megapascal: megapascal
@@ -4822,6 +4822,7 @@ tools:
       title-result: Result
       label-bmi: "BMI:"
       label-category: "Category:"
+      message-weight-and-height-must-be-greater-than-zero: Weight and height must be greater than zero
   citation-generator:
     title: Citation Generator
     description: Generate citation of papers/books in MLA or APA format
@@ -9010,6 +9011,7 @@ tools:
       saturday: Saturday
       year: Year
       weekday: Weekday
+      no-such-date: This date does not exist in the chosen years.
   wireguard-config-generator:
     title: Wireguard Config Generator
     description: Generate Wireguard Server and Clients configuration files
@@ -9824,6 +9826,7 @@ tools:
   UnitsConverter:
     texts:
       exclude-si-prefixes: Exclude SI Prefixes
+      message-invalid-number: Enter a valid number.
     text:
       si-converter: Goto SI Prefixes Converter
   geo-coordinates-converter:
