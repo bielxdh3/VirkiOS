@@ -2382,7 +2382,7 @@
                       "name":  "i-and-l-checker",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"Il1O0x"},"options":{},"expected":{"visibleText":"Il1O0x","highlightedCharacters":[{"text":"I","backgroundColor":"#0040f3"},{"text":"l","backgroundColor":"#f39c12"},{"text":"1","backgroundColor":"#e74c3c"},{"text":"O","backgroundColor":"#8e44ad"},{"text":"0","backgroundColor":"#06a085"}],"unhighlightedSuffix":"x"}}
                                               ],
@@ -4192,7 +4192,7 @@
                       "name":  "random-line-picker",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"alpha"},"options":{"count":1,"repeat":false,"prefix":false},"expected":{"text":"alpha"}},
                                                   {"input":{"text":"alpha"},"options":{"count":1,"repeat":false,"prefix":true},"expected":{"text":"1. alpha"}},
@@ -5036,7 +5036,7 @@
                       "name":  "text-statistics",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"A a! 7 a a a a a a a"},"options":{},"expected":{"characterCount":20,"wordCount":10,"sentences":2,"lines":1,"byteSize":"20 Bytes","uniqueWordCount":3,"uniqueWordCountCaseInsensitive":2,"readTime":"3 seconds","charactersWithoutSpaces":11,"uppercase":1,"lowercase":8,"digits":1,"punctuation":1,"spaces":9,"wordsWithoutPunctuation":10}}
                                               ],
@@ -5135,7 +5135,7 @@
                       "name":  "text-to-unicode-names",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"A!"},"options":{},"expected":{"text":"A (U+0041: LATIN CAPITAL LETTER A)\n! (U+0021: EXCLAMATION MARK)"}}
                                               ],
@@ -5463,7 +5463,7 @@
                       "name":  "unicode-to-gsm7",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"HELLO"},"options":{},"expected":{"encodedText":"HELLO","encoding":"GSM-7","messageSize":35,"totalSize":35,"segments":1,"nonGsm7Characters":""}}
                                               ],
