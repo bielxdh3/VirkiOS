@@ -808,6 +808,7 @@ test.describe('Tool - Random line picker', () => {
     const count = page.getByTestId('count').locator('input');
     await count.fill('3');
     await expect(count).toHaveValue('3');
+    await count.blur();
     await expect(output).toHaveValue('1. alpha\n2. alpha\n3. alpha');
 
     await prefix.click();
