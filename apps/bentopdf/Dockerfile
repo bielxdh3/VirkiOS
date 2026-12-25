@@ -45,7 +45,7 @@ RUN set -eu; cd /in; \
 # build: SPA do BentoPDF com base path /pdf/ (BASE_URL, lido pelo vite.config.ts do upstream)
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
-COPY patch.mjs check-locales.mjs virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
+COPY patch.mjs patch.test.mjs check-locales.mjs virki-input-check.ts virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
 COPY assets ./virki-patch/assets
 COPY --from=source /src/package*.json ./
 COPY --from=source /src/vendor ./vendor
@@ -71,7 +71,7 @@ ENV BASE_URL=${BASE_URL} \
     DISABLE_GITHUB_STARS=true \
     COMPRESSION_MODE=o \
     NODE_OPTIONS=--max-old-space-size=3072
-RUN node ./virki-patch/patch.mjs /app ./virki-patch \
+RUN BENTO_PDF_SOURCE_ROOT=/app node --test ./virki-patch/patch.test.mjs \
     && node ./virki-patch/check-locales.mjs /app
 RUN export VITE_TESSERACT_AVAILABLE_LANGUAGES="$(echo $OCR_LANGS | tr ' ' ',')" && npm run build
 

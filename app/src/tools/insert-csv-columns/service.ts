@@ -1,7 +1,7 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/csv/insert-csv-columns/service.ts and types.ts
 
-import { splitCsv } from '../_omni-utils/csv';
+import { escapeCsvField, splitCsv } from '../_omni-utils/csv';
 import { transpose, normalizeAndFill } from '../_omni-utils/array';
 
 export type insertingPosition = 'prepend' | 'append' | 'custom';
@@ -102,5 +102,8 @@ export function main(input: string, options: InitialValuesType): string {
   const normalizedColumns = normalizeAndFill(columns, options.customFillValue);
   const finalRows = transpose(normalizedColumns);
 
-  return finalRows.map((row) => row.join(options.separator)).join('\n');
+  // Virki: a cell that holds the separator or a quote is quoted again, or it would split in two.
+  return finalRows
+    .map((row) => row.map((cell) => escapeCsvField(cell, options.separator, options.quoteChar)).join(options.separator))
+    .join('\n');
 }

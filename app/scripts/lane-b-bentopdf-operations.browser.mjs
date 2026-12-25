@@ -1,0 +1,1794 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { chromium } from '@playwright/test';
+import { unzipSync } from 'fflate';
+import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+
+const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
+const timeout = 120_000;
+
+async function createPdf({
+  markers = ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE'],
+  pageSizes = markers.map(() => [300, 400]),
+  blankPages = [],
+  nonBlankBorderPages = [],
+  metadata = {
+    title: 'BentoPDF fixture title',
+    author: 'BentoPDF fixture author',
+    subject: 'BentoPDF fixture subject',
+    keywords: ['fixture', 'operations'],
+    creator: 'VirkiOS hosted browser test',
+    producer: 'VirkiOS synthetic fixture',
+  },
+  attachments = [],
+  form = false,
+} = {}) {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+
+  markers.forEach((marker, index) => {
+    const [width, height] = pageSizes[index];
+    const page = document.addPage([width, height]);
+    if (!blankPages.includes(index)) {
+      if (nonBlankBorderPages.includes(index)) {
+        page.drawRectangle({
+          x: 12,
+          y: 12,
+          width: width - 24,
+          height: height - 24,
+          borderColor: rgb(0, 0, 0),
+          borderWidth: 4,
+        });
+      }
+      page.drawText(marker, {
+        x: 12,
+        y: Math.max(16, height / 2),
+        size: 10,
+        font,
+      });
+    }
+  });
+
+  document.setTitle(metadata.title);
+  document.setAuthor(metadata.author);
+  document.setSubject(metadata.subject);
+  document.setKeywords(metadata.keywords);
+  document.setCreator(metadata.creator);
+  document.setProducer(metadata.producer);
+  document.setCreationDate(new Date('2024-01-02T03:04:05.000Z'));
+  document.setModificationDate(new Date('2024-02-03T04:05:06.000Z'));
+
+  for (const attachment of attachments) {
+    await document.attach(attachment.bytes, attachment.name, {
+      mimeType: attachment.mimeType || 'text/plain',
+      description: attachment.description || 'Synthetic hosted test attachment',
+    });
+  }
+
+  if (form) {
+    const textField = document.getForm().createTextField('FixtureField');
+    textField.setText('VISIBLE FORM VALUE');
+    textField.addToPage(document.getPages()[0], {
+      x: 24,
+      y: 24,
+      width: 180,
+      height: 28,
+      font,
+    });
+    document.getForm().updateFieldAppearances(font);
+  }
+
+  return Buffer.from(await document.save());
+}
+
+async function createImagePdf(pngBytes, jpegBytes) {
+  const document = await PDFDocument.create();
+  const page = document.addPage([300, 200]);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const png = await document.embedPng(pngBytes);
+  const jpeg = await document.embedJpg(jpegBytes);
+  page.drawText('EXTRACT IMAGE SOURCE', { x: 12, y: 170, size: 10, font });
+  page.drawImage(png, { x: 30, y: 40, width: 48, height: 48 });
+  page.drawImage(jpeg, { x: 120, y: 40, width: 48, height: 48 });
+  return Buffer.from(await document.save());
+}
+
+async function createPageLabeledPdf(markers, prefix) {
+  const bytes = await createPdf({ markers });
+  const document = await PDFDocument.load(bytes);
+  document.catalog.set(PDFName.of('PageLabels'), document.context.obj({
+    Nums: [0, { P: PDFString.of(prefix), S: PDFName.of('D'), St: 1 }],
+  }));
+  return Buffer.from(await document.save());
+}
+
+async function createRasterImage(page, mimeType, colors) {
+  const encodedImage = await page.evaluate(async ({ mimeType, colors }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 8;
+    canvas.height = 8;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D is unavailable while creating the embedded image.');
+    const regions = [
+      [0, 0, 4, 4],
+      [4, 0, 4, 4],
+      [0, 4, 4, 4],
+      [4, 4, 4, 4],
+    ];
+    for (let index = 0; index < regions.length; index += 1) {
+      const [x, y, width, height] = regions[index];
+      context.fillStyle = colors[index];
+      context.fillRect(x, y, width, height);
+    }
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.95));
+    if (!blob) throw new Error(`Chromium cannot encode ${mimeType}`);
+    return {
+      mimeType: blob.type,
+      bytes: [...new Uint8Array(await blob.arrayBuffer())],
+    };
+  }, { mimeType, colors });
+  assert.equal(encodedImage.mimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
+  const bytes = new Uint8Array(encodedImage.bytes);
+  if (mimeType === 'image/jpeg') {
+    assert.deepEqual([...bytes.subarray(0, 2)], [0xff, 0xd8], 'the synthetic JPEG should have a valid start marker');
+    assert.deepEqual([...bytes.subarray(-2)], [0xff, 0xd9], 'the synthetic JPEG should have a valid end marker');
+  }
+  return bytes;
+}
+
+async function withPage(route, action) {
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
+  await context.addInitScript(() => {
+    window.localStorage.setItem('locale', 'en');
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  try {
+    const response = await page.goto(`${baseUrl}${route}`, {
+      waitUntil: 'domcontentloaded',
+      timeout,
+    });
+    assert.equal(response?.status(), 200, `${route} should load successfully`);
+    const result = await action(page);
+    assert.deepEqual(pageErrors, [], `${route} should finish without uncaught browser errors`);
+    return result;
+  } finally {
+    try {
+      await context.close();
+    } finally {
+      await browser.close();
+    }
+  }
+}
+
+async function upload(page, name, bytes, inputId = 'file-input') {
+  await page.locator(`#${inputId}`).setInputFiles({
+    name,
+    mimeType: inputId === 'attachment-files-input' ? 'text/plain' : 'application/pdf',
+    buffer: bytes,
+  });
+}
+
+async function uploadMany(page, files, inputId = 'file-input') {
+  await page.locator(`#${inputId}`).setInputFiles(
+    files.map(({ name, bytes }) => ({
+      name,
+      mimeType: inputId === 'attachment-files-input' ? 'text/plain' : 'application/pdf',
+      buffer: bytes,
+    })),
+  );
+}
+
+async function waitForProcess(page) {
+  await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 20_000 });
+}
+
+async function clickAndReadDownload(page, selector = '#process-btn') {
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout }),
+    page.locator(selector).click(),
+  ]);
+  const path = await download.path();
+  assert.ok(path, `${download.suggestedFilename()} should be downloaded`);
+  return new Uint8Array(await readFile(path));
+}
+
+async function readPdf(bytes, options = {}) {
+  const document = await PDFDocument.load(bytes, { updateMetadata: false, ...options });
+  return document;
+}
+
+async function readPdfJs(bytes, options = {}) {
+  const loadingTask = pdfjs.getDocument({
+    data: new Uint8Array(bytes),
+    isEvalSupported: false,
+    useWorkerFetch: false,
+    verbosity: 0,
+    ...options,
+  });
+  return loadingTask.promise;
+}
+
+async function pdfTextItems(bytes, options = {}) {
+  const document = await readPdfJs(bytes, options);
+  try {
+    const pages = [];
+    for (let index = 1; index <= document.numPages; index += 1) {
+      const page = await document.getPage(index);
+      const content = await page.getTextContent();
+      pages.push(
+        content.items
+          .filter((item) => typeof item.str === 'string')
+          .map((item) => ({
+            text: item.str,
+            x: item.transform?.[4] ?? 0,
+            y: item.transform?.[5] ?? 0,
+            scale: Math.hypot(item.transform?.[0] ?? 0, item.transform?.[1] ?? 0),
+            width: item.width ?? 0,
+          })),
+      );
+    }
+    return pages;
+  } finally {
+    await document.destroy();
+  }
+}
+
+function multiplyPdfTransforms(left, right) {
+  const [a, b, c, d, e, f] = left;
+  const [g, h, i, j, k, l] = right;
+  return [
+    a * g + c * h,
+    b * g + d * h,
+    a * i + c * j,
+    b * i + d * j,
+    a * k + c * l + e,
+    b * k + d * l + f,
+  ];
+}
+
+async function pdfImageDraws(bytes, pageNumber = 1) {
+  const document = await readPdfJs(bytes);
+  try {
+    const page = await document.getPage(pageNumber);
+    const operators = await page.getOperatorList();
+    const stack = [];
+    let transform = [1, 0, 0, 1, 0, 0];
+    const draws = [];
+
+    for (let index = 0; index < operators.fnArray.length; index += 1) {
+      const operation = operators.fnArray[index];
+      if (operation === pdfjs.OPS.save) {
+        stack.push(transform);
+      } else if (operation === pdfjs.OPS.restore) {
+        transform = stack.pop() || [1, 0, 0, 1, 0, 0];
+      } else if (operation === pdfjs.OPS.transform) {
+        transform = multiplyPdfTransforms(transform, operators.argsArray[index]);
+      } else if (operation === pdfjs.OPS.paintImageXObject || operation === pdfjs.OPS.paintInlineImageXObject) {
+        const [a, b, c, d, e, f] = transform;
+        draws.push({
+          width: Math.hypot(a, b),
+          height: Math.hypot(c, d),
+          centerX: e + (a + c) / 2,
+          centerY: f + (b + d) / 2,
+        });
+      }
+    }
+    return draws;
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function pdfPageTexts(bytes, options = {}) {
+  const pages = await pdfTextItems(bytes, options);
+  return pages.map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim());
+}
+
+async function pdfPageLabels(bytes) {
+  const document = await readPdfJs(bytes);
+  try {
+    return document.getPageLabels();
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function pdfAttachments(bytes) {
+  const document = await readPdfJs(bytes);
+  try {
+    return (await document.getAttachments()) || {};
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function assertPageFillColor(bytes, expected) {
+  const document = await readPdfJs(bytes);
+  try {
+    const page = await document.getPage(1);
+    const operatorList = await page.getOperatorList();
+    const matchesColor = (value) => {
+      if (!Array.isArray(value) && !ArrayBuffer.isView(value)) return false;
+      const channels = Array.from(value);
+      if (channels.length >= 3 && channels.slice(0, 3).every((channel) => typeof channel === 'number')) {
+        const normalized = channels.slice(0, 3).map((channel) => (channel > 1 ? channel / 255 : channel));
+        if (normalized.every((channel, index) => Math.abs(channel - expected[index]) < 0.02)) return true;
+      }
+      return channels.some(matchesColor);
+    };
+    const matched = operatorList.argsArray.some(matchesColor);
+    assert.ok(matched, `downloaded PDF should contain fill color ${expected.join(', ')}`);
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function assertPageStrokeColor(bytes, expected) {
+  const document = await readPdfJs(bytes);
+  try {
+    const page = await document.getPage(1);
+    const operators = await page.getOperatorList();
+    const strokeColors = operators.fnArray.flatMap((operation, index) =>
+      operation === pdfjs.OPS.setStrokeRGBColor
+        ? [Array.from(operators.argsArray[index]).slice(0, 3).map((channel) => channel > 1 ? channel / 255 : channel)]
+        : [],
+    );
+    const matched = strokeColors.some((actual) =>
+      expected.every((channel, channelIndex) => Math.abs(actual[channelIndex] - channel) < 0.02),
+    );
+    assert.ok(
+      matched,
+      `downloaded PDF should contain the selected stroke color ${expected.join(', ')}; received ${JSON.stringify(strokeColors)}`,
+    );
+  } finally {
+    await document.destroy();
+  }
+}
+
+function zipEntries(bytes) {
+  return unzipSync(new Uint8Array(bytes));
+}
+
+function zipPdfEntries(bytes) {
+  return Object.entries(zipEntries(bytes)).filter(([name]) => name.toLowerCase().endsWith('.pdf'));
+}
+
+async function assertPageMarkers(bytes, expected) {
+  const pages = await pdfPageTexts(bytes);
+  assert.equal(pages.length, expected.length, 'downloaded PDF page count should match the selected page structure');
+  for (let index = 0; index < expected.length; index += 1) {
+    if (expected[index] === null) {
+      assert.equal(pages[index], '', `downloaded PDF page ${index + 1} should be blank`);
+    } else {
+      assert.match(pages[index], new RegExp(expected[index]), `downloaded PDF page ${index + 1} should retain its expected source content`);
+    }
+  }
+}
+
+function assertPosition(item, position, pageWidth = 300, pageHeight = 400) {
+  assert.ok(item, `${position} text should be present in the downloaded PDF`);
+  if (position.includes('left')) assert.ok(item.x < pageWidth / 3, `${position} text should be in the left third`);
+  if (position.includes('center')) {
+    assert.ok(Math.abs(item.x + item.width / 2 - pageWidth / 2) < 20, `${position} text should be centered`);
+  }
+  if (position.includes('right')) assert.ok(item.x + item.width > (pageWidth * 2) / 3, `${position} text should be in the right third`);
+  if (position.startsWith('top')) assert.ok(item.y > pageHeight * 0.75, `${position} text should be in the top quarter`);
+  if (position.startsWith('bottom')) assert.ok(item.y < pageHeight * 0.25, `${position} text should be in the bottom quarter`);
+}
+
+test('BentoPDF View Metadata displays known PDF title, author, subject, and keywords', { timeout }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/view-metadata', async (page) => {
+    await upload(page, 'metadata-fixture.pdf', fixture);
+    const displayed = page.locator('#metadata-display');
+    await displayed.waitFor({ state: 'visible', timeout: 20_000 });
+    await page.waitForFunction(() =>
+      document.querySelector('#metadata-display')?.textContent?.includes('BentoPDF fixture title'),
+    );
+    const text = await displayed.innerText();
+    for (const expected of [
+      'BentoPDF fixture title',
+      'BentoPDF fixture author',
+      'BentoPDF fixture subject',
+      'fixture',
+      'operations',
+    ]) {
+      assert.ok(text.includes(expected), `visible metadata should include ${expected}`);
+    }
+  });
+});
+
+test('BentoPDF Edit Metadata saves every standard metadata field and a custom field into the downloaded PDF', { timeout }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/edit-metadata', async (page) => {
+    await upload(page, 'edit-metadata-fixture.pdf', fixture);
+    await page.locator('#meta-title').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#meta-title').fill('Edited fixture title');
+    await page.locator('#meta-author').fill('Edited fixture author');
+    await page.locator('#meta-subject').fill('Edited fixture subject');
+    await page.locator('#meta-keywords').fill('red, green, blue');
+    await page.locator('#meta-creator').fill('Edited fixture creator');
+    await page.locator('#meta-producer').fill('Edited fixture producer');
+    await page.locator('#meta-creation-date').fill('2020-01-02T03:04');
+    await page.locator('#meta-mod-date').fill('2021-02-03T04:05');
+    await page.locator('#add-custom-field').click();
+    await page.locator('.custom-meta-key').last().fill('FixtureCustomKey');
+    await page.locator('.custom-meta-value').last().fill('FixtureCustomValue');
+
+    const output = await clickAndReadDownload(page);
+    const document = await readPdf(output);
+    assert.equal(document.getTitle(), 'Edited fixture title');
+    assert.equal(document.getAuthor(), 'Edited fixture author');
+    assert.equal(document.getSubject(), 'Edited fixture subject');
+    assert.equal(document.getKeywords(), 'red green blue');
+    assert.equal(document.getCreator(), 'Edited fixture creator');
+    assert.equal(document.getProducer(), 'Edited fixture producer');
+    assert.equal(document.getCreationDate()?.toISOString(), '2020-01-02T03:04:00.000Z');
+    assert.equal(document.getModificationDate()?.toISOString(), '2021-02-03T04:05:00.000Z');
+
+    const infoRef = document.context.trailerInfo.Info;
+    assert.ok(infoRef, 'downloaded PDF should retain its information dictionary');
+    const info = document.context.lookup(infoRef);
+    const customRef = info.lookup(PDFName.of('FixtureCustomKey'));
+    assert.ok(customRef, 'downloaded PDF should retain the custom metadata key');
+    const customValue = document.context.lookup(customRef);
+    assert.equal(customValue?.decodeText?.(), 'FixtureCustomValue');
+  });
+});
+
+test('BentoPDF Remove Metadata clears the visible document information from its downloaded PDF', { timeout }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/remove-metadata', async (page) => {
+    await upload(page, 'remove-metadata-fixture.pdf', fixture);
+    await waitForProcess(page);
+    const output = await clickAndReadDownload(page);
+    const document = await readPdf(output);
+    for (const [field, value] of Object.entries({
+      title: document.getTitle(),
+      author: document.getAuthor(),
+      subject: document.getSubject(),
+      keywords: document.getKeywords(),
+      creator: document.getCreator(),
+    })) {
+      assert.equal(value || '', '', `downloaded PDF ${field} metadata should be empty`);
+    }
+    assert.equal(document.getProducer() || '', '', 'downloaded PDF producer metadata should be empty');
+  });
+});
+
+test('BentoPDF Page Dimensions renders all unit choices and exports the selected values as CSV', { timeout }, async () => {
+  const fixture = await createPdf({ markers: ['DIMENSION CHECK'], pageSizes: [[72, 144]] });
+  await withPage('/pdf/page-dimensions', async (page) => {
+    await upload(page, 'dimensions-fixture.pdf', fixture);
+    await page.locator('#dimensions-results').waitFor({ state: 'visible', timeout: 20_000 });
+
+    const expected = new Map([
+      ['pt', '72.00 x 144.00 pt'],
+      ['in', '1.00 x 2.00 in'],
+      ['mm', '25.40 x 50.80 mm'],
+      ['px', '96.00 x 192.00 px'],
+    ]);
+    for (const [unit, dimensions] of expected) {
+      await page.locator('#units-select').selectOption(unit);
+      const displayed = await page.locator('#dimensions-table-body tr:first-child td:nth-child(2)').innerText();
+      assert.equal(displayed, dimensions, `page dimensions should be correct in ${unit}`);
+
+      const csv = await clickAndReadDownload(page, '#export-csv-btn');
+      const text = Buffer.from(csv).toString('utf8');
+      assert.match(text, new RegExp(`Width \\(${unit}\\).*Height \\(${unit}\\)`, 'i'));
+      assert.match(text, /\n1,/, 'downloaded CSV should contain the measured first page');
+      if (unit === 'pt') assert.match(text, /\n1,72\.00,144\.00,/);
+      if (unit === 'in') assert.match(text, /\n1,1\.00,2\.00,/);
+      if (unit === 'mm') assert.match(text, /\n1,25\.40,50\.80,/);
+      if (unit === 'px') assert.match(text, /\n1,96\.00,192\.00,/);
+    }
+  });
+});
+
+test('BentoPDF Add Blank Page inserts the requested number at the requested page position', { timeout }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/add-blank-page', async (page) => {
+    await upload(page, 'blank-page-fixture.pdf', fixture);
+    await page.locator('#page-position').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#page-position').fill('1');
+    await page.locator('#page-count').fill('2');
+    const output = await clickAndReadDownload(page);
+    await assertPageMarkers(output, ['FIRST PAGE', null, null, 'SECOND PAGE', 'THIRD PAGE']);
+  });
+});
+
+test('BentoPDF Delete Pages removes the page selected in the rendered thumbnail UI', { timeout }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/delete-pages', async (page) => {
+    await upload(page, 'delete-pages-fixture.pdf', fixture);
+    const pageTwo = page.locator('#delete-pages-preview [data-page="2"]');
+    await pageTwo.waitFor({ state: 'visible', timeout: 30_000 });
+    await pageTwo.click();
+    assert.equal(await page.locator('#pages-to-delete').inputValue(), '2');
+    const output = await clickAndReadDownload(page);
+    await assertPageMarkers(output, ['FIRST PAGE', 'THIRD PAGE']);
+  });
+});
+
+test('BentoPDF Remove Blank Pages detects and removes the blank page at the default sensitivity', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({
+    markers: ['FIRST PAGE', 'BLANK PAGE', 'THIRD PAGE'],
+    blankPages: [1],
+    nonBlankBorderPages: [0, 2],
+  });
+  await withPage('/pdf/remove-blank-pages', async (page) => {
+    await upload(page, 'blank-page-detection-fixture.pdf', fixture);
+    await page.locator('#sensitivity-slider').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#sensitivity-slider').inputValue(), '80', 'the fixture should run at the displayed default sensitivity');
+    await page.locator('#detect-btn').click();
+    const detectedBlank = page.locator('#blank-pages-preview [data-page-index="1"][data-selected="true"]');
+    await detectedBlank.waitFor({ state: 'visible', timeout: 30_000 });
+    assert.match(await page.locator('#preview-info').innerText(), /1/, 'the UI should report one detected blank page');
+    const output = await clickAndReadDownload(page);
+    await assertPageMarkers(output, ['FIRST PAGE', 'THIRD PAGE']);
+  });
+});
+
+test('BentoPDF Rotate PDF exercises per-page and all-page left/right controls in the downloaded PDF', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  const normalizedRotations = async (bytes) => {
+    const document = await readPdf(bytes);
+    return document.getPages().map((page) => ((page.getRotation().angle % 360) + 360) % 360);
+  };
+
+  await withPage('/pdf/rotate-pdf', async (page) => {
+    await upload(page, 'rotate-fixture.pdf', fixture);
+    const pageTwoButtons = page.locator('#page-thumbnails .page-thumbnail[data-page-index="1"] button');
+    await pageTwoButtons.first().waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#rotate-all-right').click();
+    await pageTwoButtons.nth(0).click();
+    const rightThenPageLeft = await clickAndReadDownload(page);
+    assert.deepEqual(await normalizedRotations(rightThenPageLeft), [90, 0, 90]);
+    await assertPageMarkers(rightThenPageLeft, ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
+
+    await page.goto(`${baseUrl}/pdf/rotate-pdf`, { waitUntil: 'domcontentloaded', timeout });
+    await upload(page, 'rotate-fixture.pdf', fixture);
+    const secondPageControls = page.locator('#page-thumbnails .page-thumbnail[data-page-index="1"] button');
+    await secondPageControls.nth(1).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#rotate-all-left').click();
+    await secondPageControls.nth(1).click();
+    const leftThenPageRight = await clickAndReadDownload(page);
+    assert.deepEqual(await normalizedRotations(leftThenPageRight), [270, 0, 270]);
+    await assertPageMarkers(leftThenPageRight, ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
+  });
+});
+
+test('BentoPDF Split PDF covers range, parity, all-page, visual, N-page grouping, and PDF/ZIP outputs', { timeout: 1_200_000 }, async () => {
+  const fixture = await createPdf({ markers: ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE', 'FOURTH PAGE', 'FIFTH PAGE'] });
+  const cases = [
+    {
+      name: 'range to one PDF',
+      setup: async (page) => {
+        await page.locator('#split-mode').selectOption('range');
+        await page.locator('#page-range').fill('2,4-5');
+      },
+      verify: async (output) => assertPageMarkers(output, ['SECOND PAGE', 'FOURTH PAGE', 'FIFTH PAGE']),
+    },
+    {
+      name: 'range to ZIP',
+      setup: async (page) => {
+        await page.locator('#split-mode').selectOption('range');
+        await page.locator('#page-range').fill('1-2,4-5');
+        await page.locator('#output-separate').check();
+      },
+      verify: async (output) => {
+        const entries = zipPdfEntries(output);
+        assert.equal(entries.length, 2, 'range-separated output should contain both selected page groups');
+        await assertPageMarkers(entries[0][1], ['FIRST PAGE', 'SECOND PAGE']);
+        await assertPageMarkers(entries[1][1], ['FOURTH PAGE', 'FIFTH PAGE']);
+      },
+    },
+    {
+      name: 'even pages to one PDF',
+      setup: async (page) => {
+        await page.locator('#split-mode').selectOption('even-odd');
+        await page.locator('#split-even').check();
+      },
+      verify: async (output) => assertPageMarkers(output, ['SECOND PAGE', 'FOURTH PAGE']),
+    },
+    {
+      name: 'odd pages to one PDF',
+      setup: async (page) => {
+        await page.locator('#split-mode').selectOption('even-odd');
+        await page.locator('#split-odd').check();
+      },
+      verify: async (output) => assertPageMarkers(output, ['FIRST PAGE', 'THIRD PAGE', 'FIFTH PAGE']),
+    },
+    {
+      name: 'all pages to ZIP',
+      setup: async (page) => page.locator('#split-mode').selectOption('all'),
+      verify: async (output) => {
+        const entries = zipPdfEntries(output);
+        assert.equal(entries.length, 5, 'all-pages output should have one PDF for each input page');
+        for (let index = 0; index < entries.length; index += 1) {
+          await assertPageMarkers(entries[index][1], [['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE', 'FOURTH PAGE', 'FIFTH PAGE'][index]]);
+        }
+      },
+    },
+    {
+      name: 'visual selection to one PDF',
+      setup: async (page) => {
+        await page.locator('#split-mode').selectOption('visual');
+        await page.locator('#page-selector-grid [data-page-index="0"]').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.locator('#page-selector-grid [data-page-index="0"]').click();
+        await page.locator('#page-selector-grid [data-page-index="3"]').click();
+      },
+      verify: async (output) => assertPageMarkers(output, ['FIRST PAGE', 'FOURTH PAGE']),
+    },
+    {
+      name: 'visual selection to ZIP',
+      setup: async (page) => {
+        await page.locator('#split-mode').selectOption('visual');
+        await page.locator('#page-selector-grid [data-page-index="1"]').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.locator('#page-selector-grid [data-page-index="1"]').click();
+        await page.locator('#page-selector-grid [data-page-index="4"]').click();
+        await page.locator('#output-separate').check();
+      },
+      verify: async (output) => {
+        const entries = zipPdfEntries(output);
+        assert.equal(entries.length, 2, 'visual-separated output should contain one PDF per selected page');
+        await assertPageMarkers(entries[0][1], ['SECOND PAGE']);
+        await assertPageMarkers(entries[1][1], ['FIFTH PAGE']);
+      },
+    },
+    {
+      name: 'N pages per ZIP entry',
+      setup: async (page) => {
+        await page.locator('#split-mode').selectOption('n-times');
+        await page.locator('#split-n-value').fill('2');
+      },
+      verify: async (output) => {
+        const entries = zipPdfEntries(output);
+        assert.equal(entries.length, 3, 'N=2 should create two-page, two-page, and one-page PDF groups');
+        await assertPageMarkers(entries[0][1], ['FIRST PAGE', 'SECOND PAGE']);
+        await assertPageMarkers(entries[1][1], ['THIRD PAGE', 'FOURTH PAGE']);
+        await assertPageMarkers(entries[2][1], ['FIFTH PAGE']);
+      },
+    },
+  ];
+
+  for (const scenario of cases) {
+    await withPage('/pdf/split-pdf', async (page) => {
+      await upload(page, 'split-fixture.pdf', fixture);
+      await page.locator('#split-mode').waitFor({ state: 'visible', timeout: 20_000 });
+      await scenario.setup(page);
+      const output = await clickAndReadDownload(page);
+      await scenario.verify(output);
+    });
+  }
+});
+
+test('BentoPDF Reverse Pages reverses single-PDF downloads and every PDF inside multi-file ZIP output', { timeout: 300_000 }, async () => {
+  const first = await createPdf({ markers: ['ALPHA FIRST', 'ALPHA SECOND', 'ALPHA THIRD'] });
+  const second = await createPdf({ markers: ['BRAVO FIRST', 'BRAVO SECOND'] });
+  await withPage('/pdf/reverse-pages', async (page) => {
+    await upload(page, 'alpha.pdf', first);
+    await waitForProcess(page);
+    const single = await clickAndReadDownload(page);
+    await assertPageMarkers(single, ['ALPHA THIRD', 'ALPHA SECOND', 'ALPHA FIRST']);
+
+    await page.goto(`${baseUrl}/pdf/reverse-pages`, { waitUntil: 'domcontentloaded', timeout });
+    await uploadMany(page, [
+      { name: 'alpha.pdf', bytes: first },
+      { name: 'bravo.pdf', bytes: second },
+    ]);
+    await waitForProcess(page);
+    const multiple = await clickAndReadDownload(page);
+    const entries = zipPdfEntries(multiple);
+    assert.equal(entries.length, 2, 'multi-file reverse should download a ZIP with one PDF per input');
+    const byName = new Map(entries.map(([name, bytes]) => [name, bytes]));
+    await assertPageMarkers(byName.get('alpha.pdf'), ['ALPHA THIRD', 'ALPHA SECOND', 'ALPHA FIRST']);
+    await assertPageMarkers(byName.get('bravo.pdf'), ['BRAVO SECOND', 'BRAVO FIRST']);
+  });
+});
+
+test('BentoPDF Page Numbers exercises every position and both number formats in the downloaded PDF', { timeout: 900_000 }, async () => {
+  const fixture = await createPdf();
+  const positions = [
+    'bottom-center',
+    'bottom-left',
+    'bottom-right',
+    'top-center',
+    'top-left',
+    'top-right',
+  ];
+
+  for (const position of positions) {
+    for (const format of ['page_only', 'page_x_of_y']) {
+      await withPage('/pdf/page-numbers', async (page) => {
+        await upload(page, 'page-numbers-fixture.pdf', fixture);
+        await page.locator('#position').waitFor({ state: 'visible', timeout: 20_000 });
+        await page.locator('#position').selectOption(position);
+        await page.locator('#number-format').selectOption(format);
+        await page.locator('#font-size').fill('16');
+        await page.locator('#text-color').fill('#cc0000');
+        const output = await clickAndReadDownload(page);
+        const pages = await pdfTextItems(output);
+        assert.equal(pages.length, 3, 'page-number output should retain the three fixture pages');
+        for (let index = 0; index < pages.length; index += 1) {
+          const numberText = format === 'page_only' ? String(index + 1) : `${index + 1} / 3`;
+          const numberItem = pages[index].find((item) => item.text.replace(/\s+/g, ' ').trim() === numberText);
+          assertPosition(numberItem, position);
+          assert.ok(numberItem.scale >= 15, 'page number should use the requested 16-point text size');
+        }
+        await assertPageFillColor(output, [0.8, 0, 0]);
+      });
+    }
+  }
+});
+
+test('BentoPDF Header & Footer writes all six positions only to the requested page range', { timeout }, async () => {
+  const fixture = await createPdf();
+  const fields = [
+    ['header-left', 'HEADER LEFT TOKEN', 'top-left'],
+    ['header-center', 'HEADER CENTER TOKEN', 'top-center'],
+    ['header-right', 'HEADER RIGHT TOKEN', 'top-right'],
+    ['footer-left', 'FOOTER LEFT TOKEN', 'bottom-left'],
+    ['footer-center', 'FOOTER CENTER TOKEN', 'bottom-center'],
+    ['footer-right', 'FOOTER RIGHT TOKEN', 'bottom-right'],
+  ];
+
+  await withPage('/pdf/header-footer', async (page) => {
+    await upload(page, 'header-footer-fixture.pdf', fixture);
+    await page.locator('#header-left').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#page-range').fill('1');
+    await page.locator('#font-size').fill('14');
+    await page.locator('#font-color').fill('#0066cc');
+    for (const [field, value] of fields) await page.locator(`#${field}`).fill(value);
+
+    const output = await clickAndReadDownload(page);
+    const pages = await pdfTextItems(output);
+    assert.equal(pages.length, 3);
+    for (const [, value, position] of fields) {
+      const item = pages[0].find((candidate) => candidate.text.includes(value));
+      assertPosition(item, position);
+    }
+    await assertPageFillColor(output, [0, 0.4, 0.8]);
+    assert.ok(!pages.slice(1).flat().some((item) => fields.some(([, value]) => item.text.includes(value))), 'header and footer text should not leak outside page range 1');
+  });
+});
+
+test('BentoPDF Add Attachments embeds document-level and page-level files in the downloaded PDF', { timeout: 600_000 }, async () => {
+  const fixture = await createPdf();
+  const documentBytes = Buffer.from('document-level attachment: alpha\n');
+  const secondDocumentBytes = Buffer.from('document-level attachment: bravo\n');
+  const pageBytes = Buffer.from('page-level attachment: bravo\n');
+
+  await withPage('/pdf/add-attachments', async (page) => {
+    await upload(page, 'add-attachment-fixture.pdf', fixture);
+    await page.locator('#attachment-files-input').waitFor({ state: 'visible', timeout: 20_000 });
+    await uploadMany(page, [
+      { name: 'document-note.txt', bytes: documentBytes },
+      { name: 'second-document-note.txt', bytes: secondDocumentBytes },
+    ], 'attachment-files-input');
+    await waitForProcess(page);
+    await page.locator('input[name="attachment-level"][value="document"]').check();
+    const output = await clickAndReadDownload(page);
+    const attachments = Object.values(await pdfAttachments(output));
+    const embedded = attachments.find((attachment) => attachment.filename === 'document-note.txt');
+    const secondEmbedded = attachments.find((attachment) => attachment.filename === 'second-document-note.txt');
+    assert.ok(embedded, 'downloaded PDF should contain the document-level attachment');
+    assert.ok(secondEmbedded, 'downloaded PDF should contain every selected document-level attachment');
+    assert.deepEqual(Buffer.from(embedded.content), documentBytes, 'document attachment bytes should be preserved');
+    assert.deepEqual(Buffer.from(secondEmbedded.content), secondDocumentBytes, 'second document attachment bytes should be preserved');
+  });
+
+  await withPage('/pdf/add-attachments', async (page) => {
+    await upload(page, 'add-page-attachment-fixture.pdf', fixture);
+    await page.locator('#attachment-files-input').waitFor({ state: 'visible', timeout: 20_000 });
+    await upload(page, 'page-note.txt', pageBytes, 'attachment-files-input');
+    await page.locator('input[name="attachment-level"][value="page"]').check();
+    await page.locator('#attachment-page-range').fill('2');
+    await waitForProcess(page);
+    const output = await clickAndReadDownload(page);
+    const document = await readPdfJs(output);
+    try {
+      const pageOne = await document.getPage(1);
+      const pageTwo = await document.getPage(2);
+      const firstAnnotations = await pageOne.getAnnotations({ intent: 'display' });
+      const secondAnnotations = await pageTwo.getAnnotations({ intent: 'display' });
+      assert.ok(!firstAnnotations.some((annotation) => annotation.subtype === 'FileAttachment'), 'page 1 should not receive the page-level attachment');
+      const fileAnnotation = secondAnnotations.find((annotation) => annotation.subtype === 'FileAttachment');
+      assert.equal(fileAnnotation?.file?.filename, 'page-note.txt');
+      assert.deepEqual(Buffer.from(fileAnnotation.file.content), pageBytes, 'page-level attachment bytes should be preserved');
+    } finally {
+      await document.destroy();
+    }
+  });
+});
+
+test('BentoPDF Extract Attachments downloads a ZIP containing every embedded file with exact bytes', { timeout }, async () => {
+  const firstBytes = Buffer.from('first embedded synthetic file\n');
+  const secondBytes = Buffer.from('second embedded synthetic file\n');
+  const fixture = await createPdf({
+    attachments: [
+      { name: 'first-note.txt', bytes: firstBytes },
+      { name: 'second-note.txt', bytes: secondBytes },
+    ],
+  });
+
+  await withPage('/pdf/extract-attachments', async (page) => {
+    await upload(page, 'extract-attachments-fixture.pdf', fixture);
+    await waitForProcess(page);
+    const output = await clickAndReadDownload(page);
+    const entries = zipEntries(output);
+    const firstName = 'extract-attachments-fixture_first-note.txt';
+    const secondName = 'extract-attachments-fixture_second-note.txt';
+    assert.deepEqual([...Object.keys(entries)].sort(), [firstName, secondName]);
+    assert.deepEqual(Buffer.from(entries[firstName]), firstBytes);
+    assert.deepEqual(Buffer.from(entries[secondName]), secondBytes);
+  });
+});
+
+test('BentoPDF Edit Attachments removes a selected file and supports removing all files', { timeout: 600_000 }, async () => {
+  const firstBytes = Buffer.from('remove selected attachment\n');
+  const secondBytes = Buffer.from('keep selected attachment\n');
+  const fixture = await createPdf({
+    attachments: [
+      { name: 'remove-me.txt', bytes: firstBytes },
+      { name: 'keep-me.txt', bytes: secondBytes },
+    ],
+  });
+
+  await withPage('/pdf/edit-attachments', async (page) => {
+    await upload(page, 'edit-attachments-fixture.pdf', fixture);
+    await page.locator('#attachments-list [data-attachment-index="0"] button').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#attachments-list [data-attachment-index="0"] button').click();
+    const selectedOutput = await clickAndReadDownload(page);
+    const selectedAttachments = Object.values(await pdfAttachments(selectedOutput));
+    assert.deepEqual(selectedAttachments.map((attachment) => attachment.filename), ['keep-me.txt']);
+    assert.deepEqual(Buffer.from(selectedAttachments[0].content), secondBytes);
+
+    await page.goto(`${baseUrl}/pdf/edit-attachments`, { waitUntil: 'domcontentloaded', timeout });
+    await upload(page, 'edit-all-attachments-fixture.pdf', fixture);
+    const removeAll = page.getByRole('button', { name: 'Remove All Attachments', exact: true });
+    await removeAll.waitFor({ state: 'visible', timeout: 30_000 });
+    await removeAll.click();
+    const allOutput = await clickAndReadDownload(page);
+    assert.deepEqual(Object.values(await pdfAttachments(allOutput)), [], 'Remove All should clear all attachments from the downloaded PDF');
+  });
+});
+
+test('BentoPDF Flatten PDF flattens form fields for single PDF and multi-PDF ZIP output', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ form: true });
+  await withPage('/pdf/flatten-pdf', async (page) => {
+    await upload(page, 'flatten-one.pdf', fixture);
+    await waitForProcess(page);
+    const single = await clickAndReadDownload(page);
+    const document = await readPdf(single);
+    assert.equal(document.getForm().getFields().length, 0, 'flattened single PDF should no longer contain interactive form fields');
+    assert.match((await pdfPageTexts(single))[0], /VISIBLE FORM VALUE/, 'flattened single PDF should retain the visible form value');
+
+    await page.goto(`${baseUrl}/pdf/flatten-pdf`, { waitUntil: 'domcontentloaded', timeout });
+    await uploadMany(page, [
+      { name: 'flatten-one.pdf', bytes: fixture },
+      { name: 'flatten-two.pdf', bytes: fixture },
+    ]);
+    await waitForProcess(page);
+    const multiple = await clickAndReadDownload(page);
+    const entries = zipPdfEntries(multiple);
+    assert.equal(entries.length, 2, 'multi-PDF flatten output should be a ZIP containing both processed PDFs');
+    for (const [, bytes] of entries) {
+      const flattened = await readPdf(bytes);
+      assert.equal(flattened.getForm().getFields().length, 0);
+      assert.match((await pdfPageTexts(bytes))[0], /VISIBLE FORM VALUE/);
+    }
+  });
+});
+
+test('BentoPDF Change Permissions preserves all seven checkbox choices and both output passwords', { timeout }, async () => {
+  const fixture = await createPdf();
+  const userPassword = 'virki-user-test-42';
+  const ownerPassword = 'virki-owner-test-42';
+  const permissionIds = [
+    'allow-printing',
+    'allow-copying',
+    'allow-modifying',
+    'allow-annotating',
+    'allow-filling-forms',
+    'allow-document-assembly',
+    'allow-page-extraction',
+  ];
+  const flags = new Map([
+    ['allow-printing', 4],
+    ['allow-modifying', 8],
+    ['allow-copying', 16],
+    ['allow-annotating', 32],
+    ['allow-filling-forms', 256],
+    ['allow-document-assembly', 1024],
+    ['allow-page-extraction', 16],
+  ]);
+  const cases = [
+    { name: 'all permissions enabled', changes: {} },
+    ...permissionIds.map((id) => ({ name: `${id} disabled`, changes: { [id]: false } })),
+  ];
+
+  await withPage('/pdf/change-permissions', async (page) => {
+    for (let index = 0; index < cases.length; index += 1) {
+      if (index > 0) {
+        const response = await page.goto(`${baseUrl}/pdf/change-permissions`, { waitUntil: 'domcontentloaded', timeout });
+        assert.equal(response?.status(), 200, 'Change Permissions should remain available for every option case');
+      }
+      const scenario = cases[index];
+      await upload(page, 'permissions-fixture.pdf', fixture);
+      await page.locator('#new-user-password').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.locator('#new-user-password').fill(userPassword);
+      await page.locator('#new-owner-password').fill(ownerPassword);
+      for (const id of permissionIds) {
+        const value = scenario.changes[id] ?? true;
+        if (value) await page.locator(`#${id}`).check();
+        else await page.locator(`#${id}`).uncheck();
+      }
+
+      const output = await clickAndReadDownload(page);
+      const document = await readPdfJs(output, { password: userPassword });
+      try {
+        assert.equal(document.numPages, 3, `${scenario.name}: encrypted output should preserve the input pages`);
+        const permissions = await document.getPermissions();
+        assert.ok(permissions, `${scenario.name}: encrypted output should expose a PDF permissions array`);
+        for (const id of permissionIds) {
+          const expected = scenario.changes[id] ?? true;
+          const shouldAllowExtraction = (scenario.changes['allow-copying'] ?? true) && (scenario.changes['allow-page-extraction'] ?? true);
+          const flagExpected = id === 'allow-copying' || id === 'allow-page-extraction'
+            ? shouldAllowExtraction
+            : expected;
+          assert.equal(permissions.includes(flags.get(id)), flagExpected, `${scenario.name}: ${id} should match its checkbox`);
+        }
+        const ownerOpened = await readPdfJs(output, { password: ownerPassword });
+        try {
+          assert.equal(ownerOpened.numPages, 3, `${scenario.name}: owner password should open the downloaded PDF`);
+        } finally {
+          await ownerOpened.destroy();
+        }
+      } finally {
+        await document.destroy();
+      }
+    }
+  });
+});
+
+test('BentoPDF Remove Restrictions decrypts a restricted file created through the permissions UI', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  const ownerPassword = 'virki-owner-test-42';
+  await withPage('/pdf/change-permissions', async (page) => {
+    await upload(page, 'restricted-source.pdf', fixture);
+    await page.locator('#new-owner-password').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#new-owner-password').fill(ownerPassword);
+    await page.locator('#allow-copying').uncheck();
+    const restricted = await clickAndReadDownload(page);
+
+    const response = await page.goto(`${baseUrl}/pdf/remove-restrictions`, { waitUntil: 'domcontentloaded', timeout });
+    assert.equal(response?.status(), 200, 'Remove Restrictions should load successfully');
+    await upload(page, 'restricted-output.pdf', Buffer.from(restricted));
+    await page.locator('#owner-password-remove').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#owner-password-remove').fill(ownerPassword);
+    const unlocked = await clickAndReadDownload(page);
+    const document = await readPdf(unlocked);
+    assert.equal(document.getPageCount(), 3, 'unlocked PDF should preserve all pages');
+    await assertPageMarkers(unlocked, ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
+  });
+});
+
+test('BentoPDF Add Watermark applies every text-position preset to a known PDF page', { timeout: 600_000 }, async () => {
+  const positions = [
+    ['Top Left', 'top left'],
+    ['Top', 'top'],
+    ['Top Right', 'top right'],
+    ['Left', 'left'],
+    ['Center', 'center'],
+    ['Right', 'right'],
+    ['Bottom Left', 'bottom left'],
+    ['Bottom', 'bottom'],
+    ['Bottom Right', 'bottom right'],
+  ];
+  const fixture = await createPdf({ markers: ['WATERMARK SOURCE PAGE'] });
+
+  for (const [index, [label, position]] of positions.entries()) {
+    await withPage('/pdf/add-watermark', async (page) => {
+      await upload(page, 'watermark-position.pdf', fixture);
+      await waitForProcess(page);
+      const watermark = 'LANE B WATERMARK ' + label.toUpperCase().replaceAll(' ', '_');
+      await page.locator('#watermark-text').fill(watermark);
+      await page.locator('#font-size').fill('24');
+      await page.locator('#text-color').evaluate((input) => {
+        input.value = '#e42615';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      for (const [selector, value] of [['#opacity-text', '0.75'], ['#angle-text', '0']]) {
+        await page.locator(selector).evaluate((input, nextValue) => {
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          setter?.call(input, nextValue);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }, value);
+      }
+      await page.locator('.pos-preset-btn').nth(index).click();
+      const preset = await page.locator('.pos-preset-btn').nth(index).getAttribute('data-pos');
+      assert.ok(preset, `${label} position preset should expose its selected coordinates`);
+      const [xRatio, yRatio] = preset.split(',').map(Number);
+
+      const output = await clickAndReadDownload(page);
+      const pages = await pdfTextItems(output);
+      assert.equal(pages.length, 1, 'watermark output should preserve the source page count');
+      assert.ok(pages[0].some((item) => item.text === 'WATERMARK SOURCE PAGE'));
+      const draws = await pdfImageDraws(output);
+      assert.equal(draws.length, 1, `${label} text should produce one visible watermark image`);
+      assert.ok(draws[0].width > 0 && draws[0].height > 0, `${label} watermark image should have visible dimensions`);
+      assert.ok(Math.abs(draws[0].centerX - xRatio * 300) < 2, `${position} watermark should use the selected horizontal position`);
+      assert.ok(Math.abs(draws[0].centerY - (1 - yRatio) * 400) < 2, `${position} watermark should use the selected vertical position`);
+    });
+  }
+});
+
+test('BentoPDF Add Watermark tiles exact text on only the selected page', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK RANGE PAGE ONE', 'WATERMARK RANGE PAGE TWO'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-range.pdf', fixture);
+    await waitForProcess(page);
+    assert.equal(await page.locator('#apply-all-pages').isChecked(), true, 'apply-to-all should start enabled');
+    await page.locator('#watermark-text').fill('LANE B TILED WATERMARK');
+    await page.locator('#layout-tile-btn').click();
+    for (const [selector, value] of [
+      ['#tile-gap-x', '100'],
+      ['#tile-gap-y', '50'],
+      ['#opacity-text', '0.6'],
+      ['#angle-text', '15'],
+    ]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+    await page.locator('#page-range-input').fill('2');
+
+    const output = await clickAndReadDownload(page);
+    const pages = await pdfTextItems(output);
+    assert.equal(pages.length, 2, 'page-range watermark output should preserve both source pages');
+    assert.ok(pages[0].some((item) => item.text === 'WATERMARK RANGE PAGE ONE'));
+    assert.ok(pages[1].some((item) => item.text === 'WATERMARK RANGE PAGE TWO'));
+    assert.equal((await pdfImageDraws(output, 1)).length, 0, 'page one is outside the selected range');
+    assert.ok((await pdfImageDraws(output, 2)).length > 1, 'the selected page should contain repeated visible watermark images');
+  });
+});
+
+test('BentoPDF Add Watermark explains empty text input before downloading', { timeout: 120_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK EMPTY INPUT SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-empty-text.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#watermark-text').fill('   ');
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /Please enter text for the watermark/i);
+  });
+});
+
+test('BentoPDF Add Watermark applies per-page settings only to pages with watermark content', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['PER PAGE SOURCE ONE', 'PER PAGE SOURCE TWO'] });
+  const initialWatermark = 'LANE B WATERMARK BASE';
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-per-page.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#watermark-text').fill(initialWatermark);
+    await page.locator('#apply-all-pages').uncheck();
+    await page.locator('#watermark-text').fill('LANE B PAGE ONE WATERMARK');
+
+    await page.locator('#next-page-btn').click();
+    await page.waitForFunction((value) => {
+      return document.querySelector('#watermark-text')?.value === value;
+    }, initialWatermark);
+    await page.locator('#watermark-text').fill('');
+
+    const output = await clickAndReadDownload(page);
+    const pages = await pdfTextItems(output);
+    assert.equal(pages.length, 2, 'per-page watermark output should preserve both source pages');
+    assert.ok(pages[0].some((item) => item.text === 'PER PAGE SOURCE ONE'));
+    assert.ok(pages[1].some((item) => item.text === 'PER PAGE SOURCE TWO'));
+    assert.equal((await pdfImageDraws(output, 1)).length, 1, 'page one should contain its specific watermark image');
+    assert.equal((await pdfImageDraws(output, 2)).length, 0, 'page two should not inherit page one edits');
+  });
+});
+
+test('BentoPDF Add Watermark explains a missing image watermark file', { timeout: 120_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK IMAGE ERROR SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-image-error.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#type-image-btn').click();
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /Please select an image file for the watermark/i);
+  });
+});
+
+test('BentoPDF Add Watermark embeds PNG watermarks in single, tiled, and flattened output', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK IMAGE SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'watermark-image.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#type-image-btn').click();
+
+    const imageBase64 = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 8;
+      canvas.height = 8;
+      const drawing = canvas.getContext('2d');
+      if (!drawing) throw new Error('Canvas 2D is unavailable');
+      drawing.fillStyle = '#e42615';
+      drawing.fillRect(0, 0, 4, 4);
+      drawing.fillStyle = '#1584e4';
+      drawing.fillRect(4, 0, 4, 4);
+      drawing.fillStyle = '#2ba04a';
+      drawing.fillRect(0, 4, 4, 4);
+      drawing.fillStyle = '#f0c820';
+      drawing.fillRect(4, 4, 4, 4);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.locator('#image-watermark-input').setInputFiles({
+      name: 'lane-b-watermark.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(imageBase64, 'base64'),
+    });
+    for (const [selector, value] of [
+      ['#image-scale', '125'],
+      ['#opacity-image', '0.65'],
+      ['#angle-image', '30'],
+    ]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+
+    const hasImage = async (bytes, expectedCount) => {
+      const document = await readPdfJs(bytes);
+      try {
+        const page = await document.getPage(1);
+        const operators = await page.getOperatorList();
+        const count = operators.fnArray.filter((operator) => (
+          operator === pdfjs.OPS.paintImageXObject ||
+          operator === pdfjs.OPS.paintInlineImageXObject
+        )).length;
+        assert.ok(count >= expectedCount, 'downloaded PDF should contain the expected number of parsed image draws');
+      } finally {
+        await document.destroy();
+      }
+    };
+
+    const single = await clickAndReadDownload(page);
+    assert.match((await pdfPageTexts(single)).join(' '), /WATERMARK IMAGE SOURCE/);
+    await hasImage(single, 1);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#alert-ok').click();
+
+    await page.locator('#layout-tile-btn').click();
+    for (const [selector, value] of [['#tile-gap-x', '100'], ['#tile-gap-y', '50']]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+    const tiled = await clickAndReadDownload(page);
+    assert.match((await pdfPageTexts(tiled)).join(' '), /WATERMARK IMAGE SOURCE/);
+    await hasImage(tiled, 2);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#alert-ok').click();
+
+    await page.locator('#flatten-watermark').check();
+    const flattened = await clickAndReadDownload(page);
+    assert.doesNotMatch((await pdfPageTexts(flattened)).join(' '), /WATERMARK IMAGE SOURCE/);
+    await hasImage(flattened, 1);
+  });
+});
+
+test('BentoPDF PDFs to ZIP preserves every uploaded PDF byte for byte and rejects unsupported input', { timeout: 300_000 }, async () => {
+  const first = await createPdf({ markers: ['ZIP FIRST PDF'] });
+  const second = await createPdf({ markers: ['ZIP SECOND PDF'] });
+
+  await withPage('/pdf/pdf-to-zip', async (page) => {
+    await uploadMany(page, [
+      { name: 'lane-b-first.pdf', bytes: first },
+      { name: 'lane-b-second.pdf', bytes: second },
+    ]);
+    await waitForProcess(page);
+    const archive = await clickAndReadDownload(page);
+    const entries = zipEntries(archive);
+    assert.deepEqual(Object.keys(entries).sort(), ['lane-b-first.pdf', 'lane-b-second.pdf']);
+    assert.equal(Buffer.compare(Buffer.from(entries['lane-b-first.pdf']), first), 0);
+    assert.equal(Buffer.compare(Buffer.from(entries['lane-b-second.pdf']), second), 0);
+  });
+
+  await withPage('/pdf/pdf-to-zip', async (page) => {
+    await page.locator('#file-input').setInputFiles({
+      name: 'lane-b-invalid.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('This is not a PDF.'),
+    });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Invalid Files');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Only PDF files can be added to the ZIP archive.');
+  });
+});
+
+test('BentoPDF Alternate Merge interleaves known pages and preserves labels only when selected', { timeout: 600_000 }, async () => {
+  const first = await createPageLabeledPdf(['ALPHA PAGE ONE', 'ALPHA PAGE TWO'], 'Alpha-');
+  const second = await createPageLabeledPdf(['BRAVO PAGE ONE', 'BRAVO PAGE TWO'], 'Bravo-');
+  assert.deepEqual(await pdfPageLabels(first), ['Alpha-1', 'Alpha-2']);
+  assert.deepEqual(await pdfPageLabels(second), ['Bravo-1', 'Bravo-2']);
+
+  await withPage('/pdf/alternate-merge', async (page) => {
+    const files = [
+      { name: 'lane-b-alpha.pdf', bytes: first },
+      { name: 'lane-b-bravo.pdf', bytes: second },
+    ];
+    await uploadMany(page, files);
+    await waitForProcess(page);
+    const naturalLabels = await clickAndReadDownload(page);
+    await assertPageMarkers(naturalLabels, ['ALPHA PAGE ONE', 'BRAVO PAGE ONE', 'ALPHA PAGE TWO', 'BRAVO PAGE TWO']);
+    const naturalPageLabels = await pdfPageLabels(naturalLabels);
+    assert.ok(!naturalPageLabels?.some((label) => /^(Alpha|Bravo)-/.test(label)), 'default output should use natural labels');
+
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#alert-ok').click();
+    await uploadMany(page, files);
+    await waitForProcess(page);
+    await page.locator('#retain-page-labels').check();
+    const retainedLabels = await clickAndReadDownload(page);
+    await assertPageMarkers(retainedLabels, ['ALPHA PAGE ONE', 'BRAVO PAGE ONE', 'ALPHA PAGE TWO', 'BRAVO PAGE TWO']);
+    assert.deepEqual(await pdfPageLabels(retainedLabels), ['Alpha-1', 'Bravo-1', 'Alpha-2', 'Bravo-2']);
+  });
+
+  await withPage('/pdf/alternate-merge', async (page) => {
+    await page.locator('#file-input').setInputFiles([
+      { name: 'lane-b-invalid-one.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') },
+      { name: 'lane-b-invalid-two.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') },
+    ]);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load one or more PDF files.');
+  });
+});
+
+test('BentoPDF Extract Images returns each embedded image individually and in the exact bulk ZIP', { timeout: 600_000 }, async () => {
+  await withPage('/pdf/extract-images', async (page) => {
+    const png = await createRasterImage(page, 'image/png', ['#ff0000', '#00ff00', '#0000ff', '#ffffff']);
+    const jpeg = await createRasterImage(page, 'image/jpeg', ['#ffff00', '#00ffff', '#ff00ff', '#111111']);
+    const fixture = await createImagePdf(png, jpeg);
+    await upload(page, 'lane-b-image-source.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#process-btn').click();
+    await page.locator('#images-container:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Extraction Complete');
+    assert.equal(await page.locator('#images-grid img').count(), 2, 'both embedded images should appear in the preview grid');
+    await page.locator('#alert-ok').click();
+
+    const [individualDownload] = await Promise.all([
+      page.waitForEvent('download', { timeout }),
+      page.locator('#images-grid button').first().click(),
+    ]);
+    const individualPath = await individualDownload.path();
+    assert.ok(individualPath, 'individual image download should produce bytes');
+    const individualBytes = new Uint8Array(await readFile(individualPath));
+
+    const archive = await clickAndReadDownload(page, '#download-all-btn');
+    const images = Object.entries(zipEntries(archive));
+    assert.equal(images.length, 2, 'bulk ZIP should contain both embedded images');
+    assert.ok(images.some(([name]) => /\.png$/i.test(name)), 'bulk ZIP should retain the embedded PNG format');
+    assert.ok(images.some(([name]) => /\.jpe?g$/i.test(name)), 'bulk ZIP should retain the embedded JPEG format');
+    assert.ok(images.some(([, bytes]) => Buffer.compare(Buffer.from(bytes), Buffer.from(individualBytes)) === 0), 'individual and bulk image outputs should match byte for byte');
+
+    const inspectImage = async (bytes, mimeType) => page.evaluate(async ({ base64, mimeType }) => {
+      const image = new Image();
+      image.src = `data:${mimeType};base64,${base64}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas 2D is unavailable while checking extracted images.');
+      context.drawImage(image, 0, 0);
+      const sample = (x, y) => [...context.getImageData(x, y, 1, 1).data].slice(0, 3);
+      return { width: canvas.width, height: canvas.height, samples: [sample(1, 1), sample(6, 1), sample(1, 6), sample(6, 6)] };
+    }, { base64: Buffer.from(bytes).toString('base64'), mimeType });
+
+    for (const [, bytes] of images) {
+      const isPng = bytes[0] === 0x89 && bytes[1] === 0x50;
+      const image = await inspectImage(bytes, isPng ? 'image/png' : 'image/jpeg');
+      assert.deepEqual([image.width, image.height], [8, 8]);
+      const expected = isPng
+        ? [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]]
+        : [[255, 255, 0], [0, 255, 255], [255, 0, 255], [17, 17, 17]];
+      const tolerance = isPng ? 0 : 45;
+      image.samples.forEach((sample, index) => {
+        sample.forEach((channel, channelIndex) => {
+          assert.ok(Math.abs(channel - expected[index][channelIndex]) <= tolerance, `${isPng ? 'PNG' : 'JPEG'} extracted pixel ${index} should match its input color`);
+        });
+      });
+    }
+  });
+
+  await withPage('/pdf/extract-images', async (page) => {
+    await upload(page, 'lane-b-invalid.pdf', Buffer.from('not a PDF'));
+    await waitForProcess(page);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /An error occurred during extraction\./);
+  });
+});
+
+test('BentoPDF N-Up applies every page count, paper size, orientation, margin, and border option', { timeout: 900_000 }, async () => {
+  const markers = ['NUP PAGE ONE', 'NUP PAGE TWO', 'NUP PAGE THREE', 'NUP PAGE FOUR'];
+  const fixture = await createPdf({ markers });
+
+  await withPage('/pdf/n-up-pdf', async (page) => {
+    const run = async ({ pagesPerSheet = '4', pageSize = 'Letter', orientation = 'auto', margins = false, border = false } = {}) => {
+      await upload(page, 'lane-b-n-up.pdf', fixture);
+      await waitForProcess(page);
+      await page.locator('#pages-per-sheet').selectOption(pagesPerSheet);
+      await page.locator('#output-page-size').selectOption(pageSize);
+      await page.locator('#output-orientation').selectOption(orientation);
+      const marginOption = page.locator('#add-margins');
+      if (margins) await marginOption.check(); else await marginOption.uncheck();
+      const borderOption = page.locator('#add-border');
+      if (border) {
+        await borderOption.check();
+        const borderColorInput = page.locator('#border-color');
+        await borderColorInput.evaluate((input) => {
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          setter?.call(input, '#e42615');
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        assert.equal(await borderColorInput.inputValue(), '#e42615', 'the UI should use the selected border color');
+      } else {
+        await borderOption.uncheck();
+      }
+
+      const bytes = await clickAndReadDownload(page);
+      const pdf = await readPdf(bytes);
+      const outputPages = pdf.getPages();
+      const countPerSheet = Number(pagesPerSheet);
+      const expectedPageCount = Math.ceil(markers.length / countPerSheet);
+      assert.equal(outputPages.length, expectedPageCount, `${pagesPerSheet}-up should group the four input pages as configured`);
+      const pageTexts = await pdfPageTexts(bytes);
+      const expectedMarkersByPage = Array.from({ length: expectedPageCount }, (_, pageIndex) =>
+        markers.slice(pageIndex * countPerSheet, (pageIndex + 1) * countPerSheet),
+      );
+      assert.deepEqual(
+        pageTexts.map((text) => markers
+          .filter((marker) => text.includes(marker))
+          .sort((left, right) => text.indexOf(left) - text.indexOf(right))),
+        expectedMarkersByPage,
+        `${pagesPerSheet}-up should preserve every page marker in reading order`,
+      );
+
+      const { width, height } = outputPages[0].getSize();
+      const pageDimensions = {
+        Letter: [612, 792],
+        A4: [595.28, 841.89],
+        Legal: [612, 1008],
+        A3: [841.89, 1190.55],
+      }[pageSize];
+      const expectedDimensions = orientation === 'landscape'
+        ? [pageDimensions[1], pageDimensions[0]]
+        : pageDimensions;
+      assert.ok(Math.abs(width - expectedDimensions[0]) < 1, `${pageSize} ${orientation} output width should match its selected paper`);
+      assert.ok(Math.abs(height - expectedDimensions[1]) < 1, `${pageSize} ${orientation} output height should match its selected paper`);
+      if (border) await assertPageStrokeColor(bytes, [228 / 255, 38 / 255, 21 / 255]);
+
+      await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.locator('#alert-ok').click();
+      return bytes;
+    };
+
+    for (const pagesPerSheet of ['2', '4', '9', '16']) await run({ pagesPerSheet });
+    for (const pageSize of ['Letter', 'A4', 'Legal', 'A3']) await run({ pageSize });
+    for (const orientation of ['auto', 'portrait', 'landscape']) await run({ orientation });
+    const noMargins = await run({ margins: false });
+    const withMargins = await run({ margins: true });
+    const [withoutMarginText] = await pdfTextItems(noMargins);
+    const [withMarginText] = await pdfTextItems(withMargins);
+    assert.ok(withMarginText[0].scale < withoutMarginText[0].scale, 'Add Margins should reduce the placed page content size');
+    await run({ border: true });
+  });
+
+  await withPage('/pdf/n-up-pdf', async (page) => {
+    await upload(page, 'lane-b-invalid.pdf', Buffer.from('not a PDF'));
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load PDF file.');
+  });
+});
+
+for (const route of ['/pdf/remove-metadata', '/pdf/reverse-pages']) {
+  test(`BentoPDF ${route} explains malformed PDF input in the UI`, { timeout: 120_000 }, async () => {
+    await withPage(route, async (page) => {
+      await upload(page, 'lane-b-invalid.pdf', Buffer.from('not a PDF'));
+      await page.locator('#process-btn').click();
+      await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+      assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    });
+  });
+}
+
+async function openTool(page, route) {
+  await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded', timeout });
+}
+
+async function assertAlert(page, title, message) {
+  await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+  assert.equal(await page.locator('#alert-title').innerText(), title);
+  assert.equal(await page.locator('#alert-message').innerText(), message);
+}
+
+const corruptPdf = Buffer.from('not a PDF');
+
+for (const route of ['/pdf/page-dimensions', '/pdf/edit-metadata', '/pdf/add-blank-page', '/pdf/delete-pages']) {
+  test(`BentoPDF ${route} says a corrupted file failed to load`, { timeout: 120_000 }, async () => {
+    await withPage(route, async (page) => {
+      await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+      await assertAlert(page, 'Error', 'Failed to load PDF file.');
+    });
+  });
+}
+
+test('BentoPDF View Metadata copies the metadata as JSON and explains a corrupted file', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/view-metadata', async (page) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await upload(page, 'metadata-fixture.pdf', fixture);
+    await page.locator('#copy-metadata').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#copy-metadata').click();
+    await assertAlert(page, 'Copied', 'Metadata copied to clipboard as JSON.');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    JSON.parse(copied);
+    for (const expected of ['BentoPDF fixture title', 'BentoPDF fixture author', 'BentoPDF fixture subject']) {
+      assert.ok(copied.includes(expected), `copied JSON should include ${expected}; received ${copied}`);
+    }
+
+    await openTool(page, '/pdf/view-metadata');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await assertAlert(page, 'Error', 'Could not fully analyze the PDF. It may be corrupted or have an unusual structure.');
+  });
+});
+
+test('BentoPDF Edit Metadata drops a removed custom field and keeps the remaining one', { timeout }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/edit-metadata', async (page) => {
+    await upload(page, 'custom-field-fixture.pdf', fixture);
+    await page.locator('#add-custom-field').waitFor({ state: 'visible', timeout: 20_000 });
+    for (const name of ['RemovedKey', 'KeptKey']) {
+      await page.locator('#add-custom-field').click();
+      await page.locator('.custom-meta-key').last().fill(name);
+      await page.locator('.custom-meta-value').last().fill(`${name} value`);
+    }
+    await page.locator('#custom-fields-container > div').first().locator('button').click();
+    const document = await readPdf(await clickAndReadDownload(page));
+    const info = document.context.lookup(document.context.trailerInfo.Info);
+    assert.equal(info.lookup(PDFName.of('KeptKey'))?.decodeText(), 'KeptKey value');
+    assert.equal(info.lookup(PDFName.of('RemovedKey')), undefined);
+  });
+});
+
+test('BentoPDF Add Blank Page inserts at both ends and explains out-of-range input', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  const open = async (page, position, count) => {
+    await openTool(page, '/pdf/add-blank-page');
+    await upload(page, 'blank-ends-fixture.pdf', fixture);
+    await page.locator('#page-position').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#page-position').fill(position);
+    await page.locator('#page-count').fill(count);
+  };
+  await withPage('/pdf/add-blank-page', async (page) => {
+    await open(page, '0', '1');
+    await assertPageMarkers(await clickAndReadDownload(page), [null, 'FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
+    await open(page, '3', '1');
+    await assertPageMarkers(await clickAndReadDownload(page), ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE', null]);
+    await open(page, '4', '1');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Invalid Input', 'Please enter a number between 0 and 3.');
+    await open(page, '1', '0');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Invalid Input', 'Please enter a valid number of pages (1 or more).');
+  });
+});
+
+test('BentoPDF Delete Pages accepts typed ranges and refuses an empty or complete selection', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  const open = async (page) => {
+    await openTool(page, '/pdf/delete-pages');
+    await upload(page, 'delete-range-fixture.pdf', fixture);
+    await page.locator('#delete-pages-preview [data-page="3"]').waitFor({ state: 'visible', timeout: 30_000 });
+  };
+  await withPage('/pdf/delete-pages', async (page) => {
+    for (const [range, remaining] of [['1,3', ['SECOND PAGE']], ['2-3', ['FIRST PAGE']]]) {
+      await open(page);
+      await page.locator('#pages-to-delete').fill(range);
+      await assertPageMarkers(await clickAndReadDownload(page), remaining);
+    }
+    await open(page);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'No Pages', 'Please select pages to delete.');
+    await open(page);
+    await page.locator('#pages-to-delete').fill('1-3');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Cannot delete all pages.');
+  });
+});
+
+test('BentoPDF Flatten PDF explains a corrupted file', { timeout: 120_000 }, async () => {
+  await withPage('/pdf/flatten-pdf', async (page) => {
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /PDF/i);
+  });
+});
+
+// /pdf/linearize-pdf redirects to the native single-file tool, so it has its own upload control.
+test('BentoPDF linearize alias explains a corrupted file', { timeout: 120_000 }, async () => {
+  await withPage('/pdf/linearize-pdf', async (page) => {
+    await page.waitForURL((url) => new URL(url).pathname === '/pdf-linearize', { timeout: 20_000 });
+    await page.locator('input[type="file"]').first().setInputFiles({
+      name: 'lane-b-corrupt.pdf',
+      mimeType: 'application/pdf',
+      buffer: corruptPdf,
+    });
+    await page.getByText(/An error occured processing\s+linearized_lane-b-corrupt\.pdf/i).waitFor({ state: 'visible', timeout: 30_000 });
+  });
+});
+
+test('BentoPDF Extract Attachments handles several files and explains missing or corrupted input', { timeout: 300_000 }, async () => {
+  const alpha = await createPdf({ attachments: [{ name: 'alpha.txt', bytes: Buffer.from('alpha bytes\n') }] });
+  const bravo = await createPdf({ attachments: [{ name: 'bravo.txt', bytes: Buffer.from('bravo bytes\n') }] });
+  const plain = await createPdf();
+  await withPage('/pdf/extract-attachments', async (page) => {
+    await uploadMany(page, [{ name: 'one.pdf', bytes: alpha }, { name: 'two.pdf', bytes: bravo }]);
+    await waitForProcess(page);
+    const entries = zipEntries(await clickAndReadDownload(page));
+    assert.deepEqual(Object.keys(entries).sort(), ['one_alpha.txt', 'two_bravo.txt']);
+    assert.equal(Buffer.from(entries['one_alpha.txt']).toString(), 'alpha bytes\n');
+    assert.equal(Buffer.from(entries['two_bravo.txt']).toString(), 'bravo bytes\n');
+
+    await openTool(page, '/pdf/extract-attachments');
+    await upload(page, 'plain.pdf', plain);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'No Attachments', 'The PDF file(s) do not contain any attachments to extract.');
+
+    await openTool(page, '/pdf/extract-attachments');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.getByText('Error: Failed to load PDF file.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+  });
+});
+
+for (const route of ['/pdf/rotate-pdf', '/pdf/page-numbers', '/pdf/header-footer', '/pdf/add-attachments', '/pdf/remove-blank-pages', '/pdf/split-pdf']) {
+  test(`BentoPDF ${route} explains a corrupted PDF`, { timeout: 120_000 }, async () => {
+    await withPage(route, async (page) => {
+      await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+      await assertAlert(page, 'Error', 'Failed to load PDF file.');
+    });
+  });
+}
+
+test('BentoPDF Edit Attachments explains a corrupted file and a save with nothing selected', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ attachments: [{ name: 'note.txt', bytes: Buffer.from('note\n') }] });
+  await withPage('/pdf/edit-attachments', async (page) => {
+    await upload(page, 'nothing-selected.pdf', fixture);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'No Changes', 'No attachments selected for removal.');
+
+    await openTool(page, '/pdf/edit-attachments');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /^Failed to load PDF/);
+  });
+});
+
+test('BentoPDF Add Attachments requires a page range for page-level files', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/add-attachments', async (page) => {
+    await upload(page, 'page-range-fixture.pdf', fixture);
+    await page.locator('#attachment-files-input').waitFor({ state: 'visible', timeout: 20_000 });
+    await upload(page, 'page-note.txt', Buffer.from('note\n'), 'attachment-files-input');
+    await page.locator('input[name="attachment-level"][value="page"]').check();
+    await waitForProcess(page);
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Please specify a page range for page-level attachments.');
+  });
+});
+
+test('BentoPDF Header & Footer fills page placeholders on every page and refuses an invalid range', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf();
+  await withPage('/pdf/header-footer', async (page) => {
+    await upload(page, 'placeholders.pdf', fixture);
+    await page.locator('#header-left').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#footer-center').fill('Sheet {page} of {total}');
+    const texts = await pdfPageTexts(await clickAndReadDownload(page));
+    assert.equal(texts.length, 3);
+    texts.forEach((text, index) => assert.ok(text.includes(`Sheet ${index + 1} of 3`), `page ${index + 1}: ${text}`));
+
+    await openTool(page, '/pdf/header-footer');
+    await upload(page, 'placeholders.pdf', fixture);
+    await page.locator('#header-left').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#header-left').fill('X');
+    await page.locator('#page-range').fill('9');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Invalid page range specified.');
+  });
+});
+
+test('BentoPDF Remove Blank Pages sensitivity changes what counts as blank', { timeout: 300_000 }, async () => {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  for (const marker of ['FIRST PAGE', 'THIRD PAGE']) {
+    const full = document.addPage([300, 400]);
+    full.drawRectangle({ x: 20, y: 20, width: 260, height: 100, color: rgb(0, 0, 0) });
+    full.drawText(marker, { x: 12, y: 200, size: 10, font });
+  }
+  // About 2% of the middle page is dark: blank at sensitivity 0 (5% limit), not at 100 (0.1% limit).
+  const faint = document.insertPage(1, [300, 400]);
+  faint.drawRectangle({ x: 100, y: 180, width: 60, height: 40, color: rgb(0, 0, 0) });
+  const fixture = Buffer.from(await document.save());
+
+  await withPage('/pdf/remove-blank-pages', async (page) => {
+    await upload(page, 'faint.pdf', fixture);
+    await page.locator('#sensitivity-slider').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#sensitivity-slider').fill('100');
+    await page.locator('#detect-btn').click();
+    await assertAlert(page, 'Info', 'No blank pages detected in this PDF.');
+
+    await openTool(page, '/pdf/remove-blank-pages');
+    await upload(page, 'faint.pdf', fixture);
+    await page.locator('#sensitivity-slider').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#sensitivity-slider').fill('0');
+    await page.locator('#detect-btn').click();
+    await page.locator('#blank-pages-preview [data-page-index="1"][data-selected="true"]').waitFor({ state: 'visible', timeout: 30_000 });
+    await assertPageMarkers(await clickAndReadDownload(page), ['FIRST PAGE', 'THIRD PAGE']);
+  });
+});
+
+async function createBookmarkedPdf() {
+  const document = await PDFDocument.load(await createPdf({ markers: ['P1', 'P2', 'P3', 'P4', 'P5'] }));
+  const { context } = document;
+  const pages = document.getPages();
+  const [root, top, child] = [context.nextRef(), context.nextRef(), context.nextRef()];
+  const item = (title, pageIndex, extra) => context.obj({
+    Title: PDFString.of(title),
+    Dest: [pages[pageIndex].ref, 'Fit'],
+    ...extra,
+  });
+  context.assign(top, item('Chapter', 2, { Parent: root, First: child, Last: child, Count: 1 }));
+  context.assign(child, item('Section', 4, { Parent: top }));
+  context.assign(root, context.obj({ Type: 'Outlines', First: top, Last: top, Count: 2 }));
+  document.catalog.set(PDFName.of('Outlines'), root);
+  return Buffer.from(await document.save());
+}
+
+test('BentoPDF Split PDF splits by every bookmark level and explains unusable selections', { timeout: 900_000 }, async () => {
+  const fixture = await createBookmarkedPdf();
+  const open = async (page, mode) => {
+    await openTool(page, '/pdf/split-pdf');
+    await upload(page, 'bookmarks.pdf', fixture);
+    await page.locator('#split-mode').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#split-mode').selectOption(mode);
+  };
+  await withPage('/pdf/split-pdf', async (page) => {
+    for (const [level, groups] of [
+      ['all', [['P1', 'P2'], ['P3', 'P4'], ['P5']]],
+      ['0', [['P1', 'P2'], ['P3', 'P4', 'P5']]],
+      ['1', [['P1', 'P2', 'P3', 'P4'], ['P5']]],
+    ]) {
+      await open(page, 'bookmarks');
+      await page.locator('#bookmark-level').selectOption(level);
+      const entries = zipPdfEntries(await clickAndReadDownload(page));
+      assert.equal(entries.length, groups.length, `bookmark level ${level} file count`);
+      for (let index = 0; index < groups.length; index += 1) await assertPageMarkers(entries[index][1], groups[index]);
+    }
+    for (const level of ['2', '3']) {
+      await open(page, 'bookmarks');
+      await page.locator('#bookmark-level').selectOption(level);
+      await page.locator('#process-btn').click();
+      await assertAlert(page, 'Error', 'No bookmarks found at the selected level.');
+    }
+    await open(page, 'range');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'Choose a valid page range.');
+    await open(page, 'range');
+    await page.locator('#page-range').fill('9');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'No pages were selected for splitting.');
+    await open(page, 'n-times');
+    await page.locator('#split-n-value').fill('0');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Error', 'N must be at least 1.');
+  });
+});
+
+test('BentoPDF Remove Restrictions refuses a wrong password and a corrupted file', { timeout: 300_000 }, async () => {
+  const locked = await createLockedPdf();
+  await withPage('/pdf/remove-restrictions', async (page) => {
+    await upload(page, 'locked.pdf', locked);
+    await page.locator('#owner-password-remove').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#owner-password-remove').fill('wrong-password');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Operation Failed', 'An error occurred: The PDF might be corrupted or password-protected.');
+
+    await openTool(page, '/pdf/remove-restrictions');
+    await upload(page, 'lane-b-corrupt.pdf', corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Operation Failed');
+    assert.match(await page.locator('#alert-message').innerText(), /PDF/i);
+  });
+});
+
+async function createLockedPdf() {
+  const fixture = await createPdf();
+  return withPage('/pdf/change-permissions', async (page) => {
+    await upload(page, 'to-lock.pdf', fixture);
+    await page.locator('#new-user-password').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('#new-user-password').fill('virki-user-test-42');
+    await page.locator('#new-owner-password').fill('virki-owner-test-42');
+    return Buffer.from(await clickAndReadDownload(page));
+  });
+}
+
+test('BentoPDF Change Permissions handles the current password and explains invalid input', { timeout: 300_000 }, async () => {
+  const locked = await createLockedPdf();
+  const open = async (page, bytes) => {
+    await openTool(page, '/pdf/change-permissions');
+    await upload(page, 'locked.pdf', bytes);
+    await page.locator('#current-password').waitFor({ state: 'visible', timeout: 20_000 });
+  };
+  await withPage('/pdf/change-permissions', async (page) => {
+    await open(page, locked);
+    await page.locator('#current-password').fill('virki-user-test-42');
+    await assertPageMarkers(await clickAndReadDownload(page), ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE']);
+
+    await open(page, locked);
+    await page.locator('#current-password').fill('wrong-password');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Processing Failed', 'An error occurred: The PDF might be corrupted or password protected.');
+
+    await open(page, locked);
+    await page.locator('#new-user-password').fill('only-a-user-password');
+    await page.locator('#process-btn').click();
+    await assertAlert(page, 'Owner Password Required', 'An owner password is required when setting permissions');
+
+    await open(page, corruptPdf);
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Processing Failed');
+    assert.match(await page.locator('#alert-message').innerText(), /PDF/i);
+  });
+});

@@ -129,6 +129,50 @@ i18n
   'src/pages/home/index.tsx': [
     ['url(/assets/${', 'url(${import.meta.env.BASE_URL}assets/${'],
   ],
+  'src/pages/tools/string/hidden-character-detector/index.tsx': [
+    [
+      "import ToolTextResult from '@components/result/ToolTextResult';\n",
+      "import ToolTextResult from '@components/result/ToolTextResult';\nimport CheckboxWithDesc from '@components/options/CheckboxWithDesc';\nimport { GetGroupsType } from '@components/options/ToolOptions';\n",
+    ],
+    [
+      '  return (\n    <ToolContent\n      title={title}\n      inputComponent={',
+      `  const getGroups: GetGroupsType<InitialValuesType> = ({ values, updateField }) => [
+    {
+      title: t('hiddenCharacterDetector.analysisOptions'),
+      component: (
+        <Box>
+          <CheckboxWithDesc
+            checked={values.showUnicodeCodes}
+            onChange={(checked) => updateField('showUnicodeCodes', checked)}
+            title={t('hiddenCharacterDetector.unicode')}
+          />
+          <CheckboxWithDesc
+            checked={values.highlightRTL}
+            onChange={(checked) => updateField('highlightRTL', checked)}
+            title={t('hiddenCharacterDetector.rtlOverride')}
+          />
+          <CheckboxWithDesc
+            checked={values.showInvisibleChars}
+            onChange={(checked) => updateField('showInvisibleChars', checked)}
+            title={t('hiddenCharacterDetector.invisibleChar')}
+          />
+          <CheckboxWithDesc
+            checked={values.includeZeroWidthChars}
+            onChange={(checked) => updateField('includeZeroWidthChars', checked)}
+            title={t('hiddenCharacterDetector.zeroWidthChar')}
+          />
+        </Box>
+      ),
+    },
+  ];
+
+  return (
+    <ToolContent
+      title={title}
+      inputComponent={`,
+    ],
+    ['      getGroups={null}', '      getGroups={getGroups}'],
+  ],
   'src/pages/tools/image/generic/editor/index.tsx': [
     [
       "import { ToolComponentProps } from '@tools/defineTool';\n",

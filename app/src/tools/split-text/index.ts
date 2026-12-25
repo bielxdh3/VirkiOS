@@ -29,7 +29,7 @@ export const tool = defineVkTool({
   options: [
     { kind: 'select', key: 'splitSeparatorType', values: ['symbol', 'regex', 'length', 'chunks'], default: 'symbol' },
     { kind: 'text', key: 'symbolValue', default: ' ' },
-    { kind: 'text', key: 'regexValue', default: '/\\s+/' },
+    { kind: 'text', key: 'regexValue', default: '\\s+' },
     { kind: 'number', key: 'lengthValue', default: 16, min: 1 },
     { kind: 'number', key: 'chunksValue', default: 4, min: 1 },
     { kind: 'text', key: 'outputSeparator', default: '\\n' },

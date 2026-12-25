@@ -186,4 +186,444 @@ for (const [phrase, replacement] of [
 }
 write(ptUiFile, `${JSON.stringify(ptUi, null, 2)}\n`);
 
-console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with native Virki chrome and Sora.`);
+const metadataFile = 'src/js/logic/edit-metadata-page.ts';
+let metadataSource = read(metadataFile);
+metadataSource = replaceExactlyOnce(
+  metadataFile,
+  metadataSource,
+  'pageState.pdfDoc = await loadPdfDocument(result.bytes);',
+  'pageState.pdfDoc = await loadPdfDocument(result.bytes, { updateMetadata: false });',
+);
+write(metadataFile, metadataSource);
+
+const pdfaFile = 'src/js/utils/ghostscript-loader.ts';
+let pdfaSource = read(pdfaFile);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  "'-sColorConversionStrategy=UseDeviceIndependentColor',",
+  "'-sColorConversionStrategy=RGB',",
+);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  "import { PDFDict, PDFName, PDFArray } from 'pdf-lib';",
+  "import { PDFDict, PDFName, PDFArray, PDFDocument } from 'pdf-lib';",
+);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  "  try {\n    const iccFileName = 'sRGB_IEC61966-2-1_no_black_scaling.icc';",
+  "  let xmpPacket = '';\n  try {\n    const iccFileName = 'sRGB_IEC61966-2-1_no_black_scaling.icc';",
+);
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  "    const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';",
+  `    const sourceDoc = await PDFDocument.load(pdfData, {
+      ignoreEncryption: true,
+      throwOnInvalidObject: false,
+      updateMetadata: false,
+    });
+    const xmlEscape = (value: string) => value
+      .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    const title = xmlEscape(sourceDoc.getTitle() || 'Untitled');
+    const author = sourceDoc.getAuthor();
+    const subject = sourceDoc.getSubject();
+    const keywords = sourceDoc.getKeywords();
+    const creator = sourceDoc.getCreator();
+    const producer = sourceDoc.getProducer();
+    const created = sourceDoc.getCreationDate()?.toISOString();
+    const modified = sourceDoc.getModificationDate()?.toISOString();
+    const now = new Date().toISOString();
+    const xmpAttributes = [
+      'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"',
+      'xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
+      'xmlns:dc="http://purl.org/dc/elements/1.1/"',
+      'xmp:MetadataDate="' + xmlEscape(now) + '"',
+      ...(created ? ['xmp:CreateDate="' + xmlEscape(created) + '"'] : []),
+      ...(modified ? ['xmp:ModifyDate="' + xmlEscape(modified) + '"'] : []),
+      ...(creator ? ['xmp:CreatorTool="' + xmlEscape(creator) + '"'] : []),
+      ...(producer || keywords ? ['xmlns:pdf="http://ns.adobe.com/pdf/1.3/"'] : []),
+      ...(producer ? ['pdf:Producer="' + xmlEscape(producer) + '"'] : []),
+      ...(keywords ? ['pdf:Keywords="' + xmlEscape(keywords) + '"'] : []),
+    ].join(' ');
+    const xmpProperties = [
+      '<pdfaid:part>' + pdfaMap[level] + '</pdfaid:part>',
+      '<pdfaid:conformance>B</pdfaid:conformance>',
+      '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + title + '</rdf:li></rdf:Alt></dc:title>',
+      ...(author ? ['<dc:creator><rdf:Seq><rdf:li>' + xmlEscape(author) + '</rdf:li></rdf:Seq></dc:creator>'] : []),
+      ...(subject ? ['<dc:description><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEscape(subject) + '</rdf:li></rdf:Alt></dc:description>'] : []),
+    ].join('');
+    xmpPacket = '<?xpacket begin="\\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\\n' +
+      '<x:xmpmeta xmlns:x="adobe:ns:meta/">\\n' +
+      '  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\\n' +
+      '    <rdf:Description rdf:about="" ' + xmpAttributes + '>' + xmpProperties + '</rdf:Description>\\n' +
+      '  </rdf:RDF>\\n' +
+      '</x:xmpmeta>\\n' +
+      '<?xpacket end="w"?>';
+    const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';`,
+);
+const pdfaReturn = `  return output;
+}
+
+async function addPageGroupDictionaries(`;
+pdfaSource = replaceExactlyOnce(
+  pdfaFile,
+  pdfaSource,
+  pdfaReturn,
+  `  const xmpDocument = await PDFDocument.load(output, {
+    ignoreEncryption: true,
+    throwOnInvalidObject: false,
+    updateMetadata: false,
+  });
+  const metadataRef = xmpDocument.context.register(
+    xmpDocument.context.stream(new TextEncoder().encode(xmpPacket), {
+      Type: PDFName.of('Metadata'),
+      Subtype: PDFName.of('XML'),
+    }),
+  );
+  xmpDocument.catalog.set(PDFName.of('Metadata'), metadataRef);
+  output = await xmpDocument.save({
+    useObjectStreams: false,
+    addDefaultPage: false,
+    updateFieldAppearances: false,
+  });
+  return output;
+}
+
+async function addPageGroupDictionaries(`,
+);
+write(pdfaFile, pdfaSource);
+
+const pdfToZipFile = 'src/js/logic/pdf-to-zip-page.ts';
+let pdfToZipSource = read(pdfToZipFile);
+pdfToZipSource = replaceExactlyOnce(
+  pdfToZipFile,
+  pdfToZipSource,
+  '    if (pdfFiles.length > 0) {',
+  `    if (pdfFiles.length !== files.length) {
+      showAlert('Invalid Files', 'Only PDF files can be added to the ZIP archive.');
+    }
+    if (pdfFiles.length > 0) {`,
+);
+write(pdfToZipFile, pdfToZipSource);
+
+const permissionsFile = 'src/js/logic/change-permissions-page.ts';
+const permissionsSource = read(permissionsFile);
+const restrictedPermissions = `      if (finalOwnerPassword) {
+        if (!allowModifying) args.push('--modify=none');
+        if (!allowCopying) args.push('--extract=n');
+        if (!allowPrinting) args.push('--print=none');
+        if (!allowAnnotating) args.push('--annotate=n');
+        if (!allowDocumentAssembly) args.push('--assemble=n');
+        if (!allowFillingForms) args.push('--form=n');
+        if (!allowPageExtraction) args.push('--extract=n');
+        if (!allowModifying) args.push('--modify-other=n');
+      } else if (finalUserPassword) {`;
+const independentPermissions = `      if (finalOwnerPassword) {
+        args.push(allowModifying ? '--modify-other=y' : '--modify-other=n');
+        args.push(allowAnnotating ? '--annotate=y' : '--annotate=n');
+        args.push(allowFillingForms ? '--form=y' : '--form=n');
+        args.push(allowDocumentAssembly ? '--assemble=y' : '--assemble=n');
+        args.push(allowCopying && allowPageExtraction ? '--extract=y' : '--extract=n');
+        args.push(allowPrinting ? '--print=full' : '--print=none');
+      } else if (finalUserPassword) {`;
+write(permissionsFile, replaceExactlyOnce(
+  permissionsFile,
+  permissionsSource,
+  restrictedPermissions,
+  independentPermissions,
+));
+
+const bmpFile = 'src/js/logic/pdf-to-bmp-page.ts';
+const bmpSource = read(bmpFile);
+const browserBmpEncoder = `  const width = canvas.width;
+  const height = canvas.height;
+  const rowBytes = Math.ceil((width * 3) / 4) * 4;
+  const pixelBytes = rowBytes * height;
+  const bmp = new ArrayBuffer(54 + pixelBytes);
+  const header = new DataView(bmp);
+  const pixels = context!.getImageData(0, 0, width, height).data;
+
+  header.setUint8(0, 0x42);
+  header.setUint8(1, 0x4d);
+  header.setUint32(2, bmp.byteLength, true);
+  header.setUint32(10, 54, true);
+  header.setUint32(14, 40, true);
+  header.setInt32(18, width, true);
+  header.setInt32(22, height, true);
+  header.setUint16(26, 1, true);
+  header.setUint16(28, 24, true);
+  header.setUint32(34, pixelBytes, true);
+
+  for (let y = 0; y < height; y++) {
+    const sourceRow = height - 1 - y;
+    for (let x = 0; x < width; x++) {
+      const source = (sourceRow * width + x) * 4;
+      const destination = 54 + y * rowBytes + x * 3;
+      const alpha = pixels[source + 3] / 255;
+      header.setUint8(destination, Math.round(pixels[source + 2] * alpha + 255 * (1 - alpha)));
+      header.setUint8(destination + 1, Math.round(pixels[source + 1] * alpha + 255 * (1 - alpha)));
+      header.setUint8(destination + 2, Math.round(pixels[source] * alpha + 255 * (1 - alpha)));
+    }
+  }
+
+  const blob = new Blob([bmp], { type: 'image/bmp' });`;
+write(bmpFile, replaceExactlyOnce(
+  bmpFile,
+  bmpSource,
+  `  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/bmp')
+  );`,
+  browserBmpEncoder,
+));
+
+const alternateMergePageFile = 'src/js/logic/alternate-merge-page.ts';
+let alternateMergePage = read(alternateMergePageFile);
+alternateMergePage = replaceExactlyOnce(
+  alternateMergePageFile,
+  alternateMergePage,
+  `import { interleavePdfs } from '../utils/alternate-merge.js';`,
+  `import { interleavePdfs } from '../utils/alternate-merge.js';
+import { PDFDocument, PDFName, PDFString } from 'pdf-lib';`,
+);
+alternateMergePage = replaceExactlyOnce(
+  alternateMergePageFile,
+  alternateMergePage,
+  `    interface InterleaveFile {
+      name: string;
+      data: ArrayBuffer;
+    }
+
+    const filesToMerge: InterleaveFile[] = [];
+    for (const name of sortedFileNames) {
+      const bytes = pageState.pdfBytes.get(name);
+      if (bytes) {
+        filesToMerge.push({ name, data: bytes });
+      }
+    }`,
+  `    interface InterleaveFile {
+      name: string;
+      data: ArrayBuffer;
+      pageCount: number;
+      pageLabels: string[] | null;
+    }
+
+    const filesToMerge: InterleaveFile[] = [];
+    for (const name of sortedFileNames) {
+      const bytes = pageState.pdfBytes.get(name);
+      const pdf = pageState.pdfDocs.get(name);
+      if (bytes && pdf) {
+        filesToMerge.push({
+          name,
+          data: bytes,
+          pageCount: pdf.numPages,
+          pageLabels: await pdf.getPageLabels(),
+        });
+      }
+    }`,
+);
+alternateMergePage = replaceExactlyOnce(
+  alternateMergePageFile,
+  alternateMergePage,
+  `    const mergedBytes = await interleavePdfs(filesToMerge, {
+      retainPageLabels: retainCheckbox?.checked ?? false,
+    });
+    hideLoader();
+    const blob = new Blob([new Uint8Array(mergedBytes)], {
+      type: 'application/pdf',
+    });`,
+  `    const retainPageLabels = retainCheckbox?.checked ?? false;
+    const mergedBytes = await interleavePdfs(filesToMerge, {
+      retainPageLabels,
+    });
+    let outputBytes = mergedBytes;
+    if (retainPageLabels) {
+      const outputLabels: string[] = [];
+      const maxPages = Math.max(...filesToMerge.map((file) => file.pageCount));
+      for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
+        for (const file of filesToMerge) {
+          if (pageIndex >= file.pageCount) continue;
+          outputLabels.push(file.pageLabels?.[pageIndex] ?? String(pageIndex + 1));
+        }
+      }
+
+      const mergedDocument = await PDFDocument.load(mergedBytes, {
+        updateMetadata: false,
+      });
+      const pageLabelNums: (number | Record<string, PDFString>)[] = [];
+      outputLabels.forEach((label, pageIndex) => {
+        pageLabelNums.push(pageIndex, { P: PDFString.of(label) });
+      });
+      mergedDocument.catalog.set(
+        PDFName.of('PageLabels'),
+        mergedDocument.context.obj({ Nums: pageLabelNums }),
+      );
+      outputBytes = await mergedDocument.save();
+    }
+    hideLoader();
+    const blob = new Blob([new Uint8Array(outputBytes)], {
+      type: 'application/pdf',
+    });`,
+);
+write(alternateMergePageFile, alternateMergePage);
+
+const excelPageFile = 'src/js/logic/excel-to-pdf-page.ts';
+let excelPage = read(excelPageFile);
+excelPage = replaceExactlyOnce(
+  excelPageFile,
+  excelPage,
+  `import { trText, onPageReady } from '../i18n/i18n.js';
+
+onPageReady(() => {`,
+  `import { trText, onPageReady } from '../i18n/i18n.js';
+import * as XLSX from 'xlsx';
+
+async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
+  const isCsv = file.name.toLowerCase().endsWith('.csv');
+  if (!isCsv && !file.name.toLowerCase().endsWith('.xlsx')) return file;
+
+  const input = new Uint8Array(await file.arrayBuffer());
+  // Leave broken files untouched: SheetJS would read them as text and hide the problem.
+  if (isCsv ? input.includes(0) : input[0] !== 0x50 || input[1] !== 0x4b) return file;
+
+  // cellStyles keeps the column widths; without them LibreOffice clips long cell text.
+  // LibreOffice never finishes importing a raw CSV here, so it goes through a workbook too.
+  const workbook = isCsv
+    ? XLSX.read(new TextDecoder().decode(input), { type: 'string', raw: true })
+    : XLSX.read(input, { type: 'array', cellStyles: true });
+  if (isCsv) {
+    for (const sheet of Object.values(workbook.Sheets)) {
+      const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false });
+      const widths: number[] = [];
+      for (const row of rows) {
+        row.forEach((cell, column) => {
+          widths[column] = Math.min(80, Math.max(widths[column] || 10, String(cell).length + 4));
+        });
+      }
+      sheet['!cols'] = Array.from(widths, (wch) => ({ wch: wch || 10 }));
+    }
+  }
+  // shortcut: BIFF8 stops at 256 columns / 65536 rows; bigger sheets go through ODS and lose widths.
+  const fitsXls = Object.values(workbook.Sheets).every((sheet) => {
+    const end = XLSX.utils.decode_range(sheet['!ref'] || 'A1').e;
+    return end.c < 256 && end.r < 65536;
+  });
+  const bookType = fitsXls ? 'biff8' : 'ods';
+  const bytes = XLSX.write(workbook, { bookType, type: 'array', bookSST: true });
+  const extension = fitsXls ? '.xls' : '.ods';
+  return new File([bytes], file.name.replace(/\\.(xlsx|csv)$/i, extension), {
+    type: fitsXls ? 'application/vnd.ms-excel' : 'application/vnd.oasis.opendocument.spreadsheet',
+  });
+}
+
+onPageReady(() => {`,
+);
+excelPage = replaceExactlyOnce(
+  excelPageFile,
+  excelPage,
+  `        const pdfBlob = await converter.convertToPdf(originalFile);`,
+  `        const conversionFile = await normalizeXlsxForLibreOffice(originalFile);
+        const pdfBlob = await converter.convertToPdf(conversionFile);`,
+);
+excelPage = replaceExactlyOnce(
+  excelPageFile,
+  excelPage,
+  `          const pdfBlob = await converter.convertToPdf(file);`,
+  `          const conversionFile = await normalizeXlsxForLibreOffice(file);
+          const pdfBlob = await converter.convertToPdf(conversionFile);`,
+);
+write(excelPageFile, excelPage);
+
+const attachmentWorkerFile = 'public/workers/extract-attachments.worker.js';
+let attachmentWorker = read(attachmentWorkerFile);
+// A file that cannot be read must not be reported as "no attachments".
+attachmentWorker = replaceExactlyOnce(
+  attachmentWorkerFile,
+  attachmentWorker,
+  '    const totalFiles = fileBuffers.length;',
+  '    const totalFiles = fileBuffers.length;\n    let failedFiles = 0;',
+);
+attachmentWorker = replaceExactlyOnce(
+  attachmentWorkerFile,
+  attachmentWorker,
+  'console.warn(`Failed to load PDF: ${fileName}`, error);',
+  'console.warn(`Failed to load PDF: ${fileName}`, error);\n        failedFiles += 1;',
+);
+attachmentWorker = replaceExactlyOnce(
+  attachmentWorkerFile,
+  attachmentWorker,
+  '    if (allAttachments.length === 0) {',
+  `    if (failedFiles === totalFiles) {
+      self.postMessage({ status: 'error', message: 'Failed to load PDF file.' });
+      return;
+    }
+
+    if (allAttachments.length === 0) {`,
+);
+write(attachmentWorkerFile, attachmentWorker);
+
+const splitHelpersFile = 'src/js/utils/split-pdf-helpers.ts';
+// Page 1 always starts the first file; without it the first bookmark split point was swallowed.
+write(splitHelpersFile, replaceExactlyOnce(
+  splitHelpersFile,
+  read(splitHelpersFile),
+  'const sorted = [...splitPages].sort((a, b) => a - b);',
+  'const sorted = [...new Set([0, ...splitPages])].sort((a, b) => a - b);',
+));
+
+const editAttachmentsFile = 'src/js/logic/edit-attachments-page.ts';
+// An unreadable file rejected here with no message at all.
+write(editAttachmentsFile, replaceExactlyOnce(
+  editAttachmentsFile,
+  read(editAttachmentsFile),
+  `      const result = await loadPdfWithPasswordPrompt(file);
+      if (!result) return;`,
+  `      const result = await loadPdfWithPasswordPrompt(file).catch((): null => {
+        showAlert('Error', 'Failed to load PDF file.');
+        return null;
+      });
+      if (!result) return;`,
+));
+
+console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);
+
+write('src/js/utils/virki-input-check.ts', fs.readFileSync(path.join(patchRoot, 'virki-input-check.ts'), 'utf8'));
+
+for (const [file, anchor, check] of [
+  [
+    'src/js/utils/libreoffice-loader.ts',
+    '      const uint8Array = new Uint8Array(arrayBuffer);',
+    '      assertDocumentBytes(file.name, uint8Array);',
+  ],
+  [
+    'src/js/utils/csv-to-pdf.ts',
+    '  const { onProgress } = options || {};',
+    '  assertDocumentBytes(file.name, new Uint8Array(await file.arrayBuffer()));',
+  ],
+  [
+    'src/js/utils/xml-to-pdf.ts',
+    "  onProgress?.(30, trText('Parsing XML structure...'));",
+    `  const wellFormed = XMLValidator.validate(xmlText, { allowBooleanAttributes: true });
+  if (wellFormed !== true) throw new Error('Invalid XML: ' + toSafeText(wellFormed.err.msg));`,
+  ],
+]) {
+  let source = replaceExactlyOnce(file, read(file), anchor, `${anchor}\n${check}`);
+  if (file.endsWith('xml-to-pdf.ts')) {
+    source = replaceExactlyOnce(
+      file,
+      source,
+      "import { XMLParser } from 'fast-xml-parser';",
+      "import { XMLParser, XMLValidator } from 'fast-xml-parser';",
+    );
+  } else {
+    source = `import { assertDocumentBytes } from './virki-input-check.js';\n${source}`;
+  }
+  write(file, source);
+}
