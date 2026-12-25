@@ -444,7 +444,7 @@
                       "name":  "bash-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{},"options":{},"expected":{"code":"#!/usr/bin/env bash\nset -euo pipefail"}}
                                               ],
@@ -743,7 +743,7 @@
                       "name":  "chmod-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{},"options":{},"expected":{"code":"chmod [options] <mode> <file>..."}}
                                               ],
@@ -2700,7 +2700,7 @@
                       "name":  "jq-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{},"options":{},"expected":{"code":"# pretty-print a file\njq . data.json\n\n# read from a pipe\ncurl -s https://api.example.com/users | jq '.[] | .name'"}}
                                               ],
@@ -2803,7 +2803,7 @@
                       "name":  "jsonpath-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{},"options":{},"expected":{"example":"$.store.book[0].title"}}
                                               ],
@@ -3669,7 +3669,7 @@
                       "name":  "morse-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"SOS"},"options":{},"expected":{"morse":"... --- ..."}},
                                                   {"input":{"morse":".... . .-.. .-.. ---"},"options":{},"expected":{"text":"hello"}}
@@ -4933,8 +4933,11 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":4,"keepLast":4,"keepSpace":true},"expected":{"text":"AB C**FGHI"}},
+                                                  {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":2,"keepLast":2,"keepSpace":true},"expected":{"text":"AB *****HI"}},
+                                                  {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":2,"keepLast":2,"keepSpace":false},"expected":{"text":"AB******HI"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/sum-numbers",
@@ -6000,7 +6003,7 @@
                       "name":  "zpool-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{},"options":{},"expected":{"command":"zpool create mypool /dev/disk/by-id/<disk>"}}
                                               ],

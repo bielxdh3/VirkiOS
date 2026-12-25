@@ -48,6 +48,26 @@ test.describe('Tool - Morse converter', () => {
   });
 });
 
+test.describe('Tool - String obfuscator', () => {
+  test('applies the keep-first, keep-last, and keep-spaces options exactly', async ({ page }) => {
+    await page.goto('/string-obfuscator');
+    await page.getByRole('textbox', { name: 'String to obfuscate:', exact: true }).fill('AB CDEFGHI');
+
+    await expect(page.getByText('AB C**FGHI', { exact: true })).toBeVisible();
+
+    const numberInputs = page.locator('.n-input-number input');
+    await expect(numberInputs).toHaveCount(2);
+    await numberInputs.nth(0).fill('2');
+    await numberInputs.nth(0).blur();
+    await numberInputs.nth(1).fill('2');
+    await numberInputs.nth(1).blur();
+    await expect(page.getByText('AB *****HI', { exact: true })).toBeVisible();
+
+    await page.getByRole('switch').click();
+    await expect(page.getByText('AB******HI', { exact: true })).toBeVisible();
+  });
+});
+
 test.describe('Tool - Leap year check', () => {
   test('reports Gregorian leap years, common years, and an invalid line', async ({ page }) => {
     await runTextTool(
