@@ -4165,6 +4165,8 @@ tools:
     title: Remover EXIF
     description: Remover Exif de arquivos JPEG
     texts:
+      message-not-a-picture: "{name} não é uma imagem."
+      message-processing-failed: "Não foi possível processar {name}."
       title-drag-and-drop-a-image-file-here-or-click-to-select-a-file:
         Arraste e solte um arquivo de imagem aqui ou clique para selecionar um
         arquivo
@@ -7274,6 +7276,7 @@ tools:
     title: Analisador de e-mail
     description: Analisar e extrair informações do conteúdo bruto do e-mail
     texts:
+      message-no-headers: "E-mail inválido: nenhum cabeçalho encontrado."
       title-input: Entrada
       label-file: Arquivo
       label-content: Contente
@@ -8752,6 +8755,7 @@ tools:
     description: Empacote um diretório de arquivos de código-fonte em um único
       formato analisável por IA (como repomix)
     texts:
+      message-invalid-regexp: "Expressão regular inválida. Confira os padrões de inclusão e exclusão."
       title-repomix-like-ai-pack-generator: Repomix como gerador de pacotes de IA
       label-directory-structure: "Estrutura de diretório:"
       label-include-files-regexp: "Incluir arquivos (RegExp):"

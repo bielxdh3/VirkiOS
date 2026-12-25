@@ -78,7 +78,7 @@ test('remove-exif strips JPEG and PNG metadata without touching pixels and refus
   }
 
   await upload(page, file('fake.jpg', 'plain text, not a picture', 'image/jpeg'));
-  await expect(page.locator('.c-alert')).toContainText('noexif_fake.jpg');
+  await expect(page.locator('.c-alert')).toContainText('fake.jpg is not a picture');
 });
 
 test('file-type names the format from the bytes, not the file name', async ({ page }) => {

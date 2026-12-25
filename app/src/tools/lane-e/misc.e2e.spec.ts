@@ -129,14 +129,30 @@ test('qr-code-decoder reads each kind of payload and reports an image without a 
 test('svg-previewer draws the file without running its scripts and rejects non-SVG', async ({ page }) => {
   await page.goto('/svg-previewer');
   await upload(page, file('shape.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" onload="window.pwned=1"><script>window.pwned=2</script><rect id="lane-e" width="40" height="20" fill="#ff0000"/><image href="x" onerror="window.pwned=3"/></svg>', 'image/svg+xml'));
-  const shape = page.locator('rect#lane-e');
+  const preview = page.frameLocator('iframe[title="SVG Preview"]');
+  const shape = preview.locator('rect#lane-e');
   await expect(shape).toHaveAttribute('fill', '#ff0000');
   expect(await shape.boundingBox()).toMatchObject({ width: 40, height: 20 });
   expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
   await page.locator('textarea').first().fill('<svg width="10" height="10"><circle id="typed" r="5"/></svg>');
-  await expect(page.locator('circle#typed')).toHaveAttribute('r', '5');
+  await expect(preview.locator('circle#typed')).toHaveAttribute('r', '5');
   await upload(page, file('bad.svg', 'just words', 'image/svg+xml'));
-  await expect(page.locator('.c-alert')).toContainText('not a valid SVG');
+  await expect(page.getByRole('alert')).toContainText('not a valid SVG');
+});
+
+test('svg-previewer keeps <use> and keeps the file styles and links away from the portal', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('outside.invalid')) {
+      outside.push(request.url());
+    }
+  });
+  await page.goto('/svg-previewer');
+  await upload(page, file('sprite.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><style>textarea{display:none}</style><defs><rect id="shape" width="30" height="10"/></defs><use id="copy" href="#shape"/><image href="https://outside.invalid/a.png" width="5" height="5"/></svg>', 'image/svg+xml'));
+  const copy = page.frameLocator('iframe[title="SVG Preview"]').locator('use#copy');
+  await expect.poll(async () => (await copy.boundingBox())?.width).toBe(30);
+  await expect(page.locator('textarea').first()).toBeVisible();
+  expect(outside).toEqual([]);
 });
 
 test('image-to-css writes usable CSS of every type from a file or SVG text', async ({ page }) => {
@@ -155,7 +171,8 @@ test('image-to-css writes usable CSS of every type from a file or SVG text', asy
     await expect(css).toHaveText(expected, { useInnerText: true });
   }
   await upload(page, file('notes.txt', 'words', 'text/plain'));
-  await expect(css).toContainText('The file must be an image');
+  await expect(page.getByRole('alert')).toContainText('The file must be an image');
+  await expect(css).toHaveCount(0);
 
   await radio(page, 'Content');
   await page.getByLabel('SVG Content').fill('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4" fill="red"/></svg>');

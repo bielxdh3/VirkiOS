@@ -70,9 +70,9 @@ async function generateOutput() {
   try {
     include = includePattern.value ? new RegExp(includePattern.value) : null;
     exclude = excludePattern.value ? new RegExp(excludePattern.value) : null;
-  } catch (e) {
+  } catch {
     output.value = '';
-    error.value = String(e);
+    error.value = t('tools.pack-files-for-ai.texts.message-invalid-regexp');
     return;
   }
   const filteredFiles = files.value.filter((f) => {
@@ -333,7 +333,7 @@ function processSourceCode(content: string, extension: string, options: ProcessO
       <n-button mb-1 @click="generateOutput"> Generate {{ outputFormat.toUpperCase() }} </n-button>
     </n-space>
 
-    <c-alert v-if="error" mb-1>
+    <c-alert v-if="error" type="error" mb-1>
       {{ error }}
     </c-alert>
     <textarea-copyable

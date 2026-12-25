@@ -168,7 +168,7 @@ function onDecryptFilesUploaded(uploadedFiles: File[]) {
 </script>
 
 <template>
-  <c-alert v-if="error" mb-1>
+  <c-alert v-if="error" type="error" mb-1>
     {{ error }}
   </c-alert>
   <n-tabs type="card" @update:value="error = ''">

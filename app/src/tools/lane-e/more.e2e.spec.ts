@@ -192,7 +192,7 @@ test('email-parser shows headers, body and attachments from a file or pasted tex
   await expectShown(page, ['b@example.com', 'Pasted one']);
   await radio(page, 'File');
   await upload(page, file('junk.eml', ''));
-  await expect(page.locator('.c-alert')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('Invalid e-mail: no headers found.');
 });
 
 const dmarcXml = `<?xml version="1.0"?><feedback><report_metadata><org_name>reporter.example</org_name><email>dmarc@reporter.example</email><report_id>r-77</report_id><date_range><begin>1700000000</begin><end>1700086400</end></date_range></report_metadata><policy_published><domain>sender.example</domain><p>reject</p><pct>100</pct></policy_published><record><row><source_ip>192.0.2.7</source_ip><count>13</count><policy_evaluated><disposition>reject</disposition><dkim>fail</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>sender.example</header_from></identifiers><auth_results><spf><domain>sender.example</domain><result>pass</result></spf></auth_results></record></feedback>`;
