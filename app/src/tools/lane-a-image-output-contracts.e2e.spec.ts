@@ -2406,15 +2406,15 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     });
   }
 
-  test('image-upscale parses the scale and marked colors for every model choice', async ({ page }, testInfo) => {
-    const input = await blockPng(page);
-    for (const model of [
-      { label: 'Fast x2', key: 'fast', scale: 2 },
-      { label: 'Quality x2', key: 'quality', scale: 2 },
-      { label: 'Photo x4', key: 'photo', scale: 4 },
-    ]) {
+  // One test per model: all three together do not fit in one test's time on a shared runner.
+  for (const model of [
+    { label: 'Fast x2', key: 'fast', scale: 2 },
+    { label: 'Quality x2', key: 'quality', scale: 2 },
+    { label: 'Photo x4', key: 'photo', scale: 4 },
+  ]) {
+    test(`image-upscale parses the scale and marked colors of ${model.label}`, async ({ page }, testInfo) => {
       await page.goto('/image-upscale');
-      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-upscale.png', mimeType: 'image/png', buffer: input });
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-upscale.png', mimeType: 'image/png', buffer: await blockPng(page) });
       await page.getByRole('radiogroup', { name: 'Model' }).getByRole('radio', { name: model.label, exact: true }).click();
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
@@ -2422,8 +2422,8 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       expect([image.width, image.height]).toEqual([64 * model.scale, 64 * model.scale]);
       const points = quadrantPoints.map(([x, y]) => [x * model.scale, y * model.scale] as [number, number]);
       expectSamples(samplePixels(image, points), [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]], 75);
-    }
-  });
+    });
+  }
 
   test('image-upscale explains an image above its pixel limit', async ({ page }) => {
     await page.goto('/image-upscale');
@@ -2782,6 +2782,8 @@ test.describe('Lane A native image tools: remaining option values', () => {
     await expectImage(page, testInfo, (image) => expect(pixelAt(image, 0, 0)[3]).toBe(255));
     await radius.press('End');
     await expectImage(page, testInfo, (image) => expect(pixelAt(image, 0, 16)[3]).toBe(0));
+    // Square corners again, so the ring covers the edge pixel completely.
+    await radius.press('Home');
     await page.locator('.vk-adv-head').click();
     await page.getByRole('slider', { name: 'Ring width' }).press('ArrowRight');
     await page.getByRole('slider', { name: 'Ring width' }).press('ArrowRight');
