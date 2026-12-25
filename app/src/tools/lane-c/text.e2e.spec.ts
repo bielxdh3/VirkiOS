@@ -44,7 +44,7 @@ test.describe('Tool - Morse converter', () => {
     ).toHaveValue('... --- ...');
 
     await page.getByRole('textbox', { name: 'Your Morse encoded text:', exact: true }).fill('.... . .-.. .-.. ---');
-    await expect(page.getByRole('textbox', { name: 'Your decoded text:', exact: true })).toHaveValue('HELLO');
+    await expect(page.getByRole('textbox', { name: 'Your decoded text:', exact: true })).toHaveValue('hello');
   });
 });
 

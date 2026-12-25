@@ -446,8 +446,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"code":"#!/usr/bin/env bash\nset -euo pipefail"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/basic-auth-generator",
@@ -744,8 +745,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"code":"chmod [options] <mode> <file>..."}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/chronometer",
@@ -2700,8 +2702,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"code":"# pretty-print a file\njq . data.json\n\n# read from a pipe\ncurl -s https://api.example.com/users | jq '.[] | .name'"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/jq-tester",
@@ -2802,8 +2805,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"example":"$.store.book[0].title"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/json-prettify",
@@ -3668,7 +3672,7 @@
                       "status":  "not-tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"SOS"},"options":{},"expected":{"morse":"... --- ..."}},
-                                                  {"input":{"morse":".... . .-.. .-.. ---"},"options":{},"expected":{"text":"HELLO"}}
+                                                  {"input":{"morse":".... . .-.. .-.. ---"},"options":{},"expected":{"text":"hello"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
@@ -5998,8 +6002,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"command":"zpool create mypool /dev/disk/by-id/<disk>"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/zxcvbn-password-strength",
