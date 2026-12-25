@@ -65,7 +65,8 @@ const converted = computed(() => {
     return null;
   }
   const delta = fromPrefix.value.exponent - toPrefix.value.exponent;
-  return new Big(inputValue.value).times(new Big(10).pow(delta));
+  // Not Big(10).pow(delta): a negative power divides with 20 decimal places and returns 0 below 1e-20.
+  return new Big(inputValue.value).times(new Big(`1e${delta}`));
 });
 
 // Formatting pipeline
