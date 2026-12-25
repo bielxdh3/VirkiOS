@@ -3667,8 +3667,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"SOS"},"options":{},"expected":{"morse":"... --- ..."}},
+                                                  {"input":{"morse":".... . .-.. .-.. ---"},"options":{},"expected":{"text":"HELLO"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/mttdl-calculator",

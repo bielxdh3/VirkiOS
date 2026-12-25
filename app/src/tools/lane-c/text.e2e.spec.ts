@@ -34,6 +34,20 @@ test.describe('Tool - ROT13', () => {
   });
 });
 
+test.describe('Tool - Morse converter', () => {
+  test('encodes text and decodes Morse into exact visible output', async ({ page }) => {
+    await page.goto('/morse-converter');
+
+    await page.getByRole('textbox', { name: 'Your text:', exact: true }).fill('SOS');
+    await expect(
+      page.getByRole('textbox', { name: 'Your text encoded to Morse code:', exact: true }),
+    ).toHaveValue('... --- ...');
+
+    await page.getByRole('textbox', { name: 'Your Morse encoded text:', exact: true }).fill('.... . .-.. .-.. ---');
+    await expect(page.getByRole('textbox', { name: 'Your decoded text:', exact: true })).toHaveValue('HELLO');
+  });
+});
+
 test.describe('Tool - Leap year check', () => {
   test('reports Gregorian leap years, common years, and an invalid line', async ({ page }) => {
     await runTextTool(
