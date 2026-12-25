@@ -35,6 +35,10 @@ const encodings = computedAsync(async () => {
     if (buffer === null) {
       return null;
     }
+    if (buffer.length === 0) {
+      error.value = t('tools.charset-detector.texts.message-empty-file');
+      return null;
+    }
     return chardet.analyse(buffer);
   } catch (e: any) {
     error.value = e.toString();

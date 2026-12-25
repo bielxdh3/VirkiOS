@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { Base64 } from 'js-base64';
-import { Transform, decodeIco, decodeImage, encodeIcoImages, encodePng } from 'image-in-browser';
+import { IcoDecoder, Transform, decodeImage, encodeIcoImages, encodePng } from 'image-in-browser';
 import { useDownloadFileFromBase64 } from '@/composable/downloadBase64';
 
 const { t } = useI18n();
@@ -26,10 +26,10 @@ async function onFileUploaded(uploadedFile: File) {
   status.value = 'processing';
   try {
     if (uploadedFile.type.includes('icon')) {
-      const decodedIco = decodeIco({
-        data: fileBuffer,
-        largest: true,
-      });
+      // ICO stores 256 pixels as width 0, so the library's own "largest" skips it.
+      const decoder = new IcoDecoder();
+      const widths = decoder.startDecode(fileBuffer)?.images.map(image => image.width || 256) ?? [];
+      const decodedIco = decoder.decodeFrame(widths.indexOf(Math.max(...widths)));
       if (decodedIco == null) {
         throw new Error(t('tools.ico-converter.texts.invalid-ico-file'));
       }

@@ -122,6 +122,9 @@ export function splitContent(
   } catch {
     const parser = new DOMParser();
     const xmlDoc = parser.parseFromString(content, 'application/xml');
+    if (xmlDoc.getElementsByTagName('parsererror').length) {
+      throw new Error(t('tools.file-splitter.service.texts.unsupported-format-or-invalid-content'));
+    }
     const root = xmlDoc.documentElement;
     const children = Array.from(root.children);
 

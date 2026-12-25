@@ -75,14 +75,21 @@ async function onProcessClicked() {
     options.push(`${ownerPassword.value}`);
     options.push('128');
     options.push('--use-aes=y');
-    options.push(`--accessibility=${restrictAccessibility.value ? 'n' : 'y'}`);
-    options.push(`--annotate=${restrictAnnotate.value ? 'n' : 'y'}`);
-    options.push(`--assemble=${restrictAssemble.value ? 'n' : 'y'}`);
-    options.push(`--extract=${restrictExtract.value ? 'n' : 'y'}`);
-    options.push(`--form=${restrictForm.value ? 'n' : 'y'}`);
-    options.push(`--modify-other=${restrictModifyOther.value ? 'n' : 'y'}`);
+    // Order matters to qpdf: the level first, then only the explicit restrictions, so none is re-enabled.
     options.push(`--modify=${restrictModify.value}`);
     options.push(`--print=${restrictPrint.value}`);
+    for (const [flag, restricted] of [
+      ['accessibility', restrictAccessibility.value],
+      ['annotate', restrictAnnotate.value],
+      ['assemble', restrictAssemble.value],
+      ['extract', restrictExtract.value],
+      ['form', restrictForm.value],
+      ['modify-other', restrictModifyOther.value],
+    ] as const) {
+      if (restricted) {
+        options.push(`--${flag}=n`);
+      }
+    }
     if (clearTextMetadata.value) {
       options.push('--cleartext-metadata');
     }
@@ -194,7 +201,7 @@ const modificationRestrictionOptions = [
     </c-card>
     <n-form-item :label="t('tools.pdf-encrypt.texts.label-owner-password')" label-placement="left" mb-1>
       <n-input
-        :value="ownerPassword"
+        v-model:value="ownerPassword"
         type="password"
         :placeholder="t('tools.pdf-encrypt.texts.placeholder-owner-password-optional')"
       />
@@ -202,7 +209,7 @@ const modificationRestrictionOptions = [
 
     <n-form-item :label="t('tools.pdf-encrypt.texts.label-user-password')" label-placement="left" mb-1>
       <n-input
-        :value="userPassword"
+        v-model:value="userPassword"
         type="password"
         :placeholder="t('tools.pdf-encrypt.texts.placeholder-user-password-optional')"
       />

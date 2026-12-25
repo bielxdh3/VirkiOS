@@ -9,20 +9,29 @@ const emailContent = ref('');
 const fileInput = ref() as Ref<File | null>;
 const error = ref('');
 
+async function parseEmail(source: ArrayBuffer | string) {
+  const email = await PostalMime.parse(source);
+  // postal-mime accepts anything; without a single header this is not an e-mail.
+  if (!email.headers.some((header) => header.key)) {
+    throw new Error(t('tools.email-parser.texts.message-no-headers'));
+  }
+  return email;
+}
+
 const parsedEmail = computedAsync(async () => {
   const emailContentValue = emailContent.value;
   const file = fileInput.value;
   error.value = '';
   try {
     if (inputType.value === 'file' && file) {
-      return await PostalMime.parse(await file.arrayBuffer());
+      return await parseEmail(await file.arrayBuffer());
     } else if (inputType.value === 'content' && emailContentValue) {
-      return await PostalMime.parse(emailContentValue);
+      return await parseEmail(emailContentValue);
     } else {
       return null;
     }
   } catch (e: any) {
-    error.value = e.toString();
+    error.value = e.message;
     return null;
   }
 });
@@ -72,7 +81,7 @@ function onUpload(file: File) {
       />
     </c-card>
 
-    <c-alert v-if="error">
+    <c-alert v-if="error" type="error">
       {{ error }}
     </c-alert>
 

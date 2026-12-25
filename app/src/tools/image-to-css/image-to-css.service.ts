@@ -1,3 +1,4 @@
+import { translate as t } from '@/plugins/i18n.plugin';
 import { type Config, type PluginConfig, optimize } from 'svgo';
 
 function svgo(config: Config) {
@@ -52,15 +53,20 @@ export async function imageToCSS(image: File | string, type: CSSType) {
   if (image === '' || !image) {
     return '';
   }
+  if (image instanceof File && !image.type.startsWith('image/')) {
+    throw new Error(t('tools.image-to-css.texts.message-not-an-image'));
+  }
   const dataURI = image instanceof File ? await fileToDataUrl(image) : svgToDataUrl(image);
+  // Quoted: the SVG data URL keeps spaces and single quotes.
+  const url = `url("${dataURI}")`;
   switch (type) {
     case 'Background':
-      return `background-image: url(${dataURI});`;
+      return `background-image: ${url};`;
     case 'Border':
-      return `border-image-source: url(${dataURI});`;
+      return `border-image-source: ${url};`;
     case 'ListItemBullet':
-      return `li{\n  list-style-image: ${dataURI};\n}\nli::marker{\n  font-size: 1.5em;\n}'}`;
+      return `li {\n  list-style-image: ${url};\n}\nli::marker {\n  font-size: 1.5em;\n}`;
     default:
-      return `url(${dataURI})`;
+      return url;
   }
 }

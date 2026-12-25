@@ -27,6 +27,9 @@ const torrentInfosRaw = computedAsync(async () => {
 });
 const torrentInfos = computed(() =>
   withDefaultOnError(() => {
+    if ('error' in torrentInfosRaw.value) {
+      return [];
+    }
     return Object.entries(torrentInfosRaw.value).map(([k, v]) => {
       return {
         label: k?.toString() || '',
@@ -35,7 +38,8 @@ const torrentInfos = computed(() =>
     });
   }, []),
 );
-const magnetURI = computed(() => withDefaultOnError(() => toMagnetURI(torrentInfosRaw.value), ''));
+const magnetURI = computed(() => (torrentInfos.value.length ? withDefaultOnError(() => toMagnetURI(torrentInfosRaw.value), '') : ''));
+const isInvalid = computed(() => Boolean(torrentInfosRaw.value && 'error' in torrentInfosRaw.value) && Boolean(fileInput.value || torrentContent.value));
 
 async function onUpload(file: File) {
   if (file) {
@@ -83,6 +87,10 @@ const { attrs: validationAttrs } = useValidation({
       multiline
       mb-2
     />
+
+    <c-alert v-if="isInvalid" type="error">
+      {{ t('tools.torrent-to-magnet.texts.message-invalid-torrent-content') }}
+    </c-alert>
 
     <n-divider />
 

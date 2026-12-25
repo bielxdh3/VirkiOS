@@ -22,6 +22,7 @@ export {
   evenFilter,
   videoFilter,
   seconds,
+  loudnormFilter,
   hexColor,
   runB,
   runAudioFilter,
@@ -243,6 +244,15 @@ function videoFilter(...filters: (string | false | undefined)[]): string {
 function seconds(value: number): string {
   const text = value.toFixed(3).replace(/\.?0+$/, '');
   return text === '' || text === '-0' ? '0' : text;
+}
+
+/**
+ * loudnorm misses its target on sound shorter than 3 s, so a short clip is padded with silence (which the loudness
+ * measurement ignores) and cut back to its length afterwards.
+ */
+function loudnormFilter(targetLufs: number, durationS: number | null): string {
+  const loudnorm = `loudnorm=I=${targetLufs}:TP=-1.5:LRA=11:linear=false`;
+  return durationS !== null && durationS < 3 ? `apad=whole_dur=4,${loudnorm},atrim=end=${seconds(durationS)}` : loudnorm;
 }
 
 /** `#rrggbb` as ffmpeg writes a colour. */

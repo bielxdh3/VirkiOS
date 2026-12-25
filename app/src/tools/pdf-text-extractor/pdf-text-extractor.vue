@@ -34,9 +34,10 @@ async function processPDF() {
     status.value = 'processing';
     const fileBuffer = await file.value.arrayBuffer();
     const pdf = await getDocumentProxy(new Uint8Array(fileBuffer));
-    const data = await extractText(pdf, { mergePages: mergePages.value as never });
+    const data = await extractText(pdf, { mergePages: false });
     totalPages.value = data.totalPages;
-    text.value = Array.isArray(data.text) ? data.text.join('\n') : data.text;
+    // unpdf's own merge also joins with newlines, which made the option a no-op.
+    text.value = mergePages.value ? data.text.join(' ').replace(/\s+/g, ' ') : data.text.join('\n');
     status.value = 'done';
   } catch (e: any) {
     errorMessage.value = e.toString();

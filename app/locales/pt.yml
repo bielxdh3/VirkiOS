@@ -3048,6 +3048,7 @@ tools:
     title: Conversor de arquivos HEX
     description: Converter entre representação de arquivo e hexadecimal
     texts:
+      message-invalid-hex: "Hex inválido: use bytes inteiros (dois dígitos de 0-9 ou A-F cada)"
       text-hex-string-copied-to-the-clipboard: String hexadecimal copiada para a área de transferência
       title-hex-to-file: HEX para arquivar
       label-file-name: Nome do arquivo
@@ -3168,6 +3169,7 @@ tools:
     title: Imagem para CSS
     description: Converter imagem em CSS (url, plano de fundo, ...)
     texts:
+      message-not-an-image: O arquivo precisa ser uma imagem
       label-background: Fundo
       label-border: Fronteira
       label-listitem-bullet: Marcador de item de lista
@@ -4163,6 +4165,8 @@ tools:
     title: Remover EXIF
     description: Remover Exif de arquivos JPEG
     texts:
+      message-not-a-picture: "{name} não é uma imagem."
+      message-processing-failed: "Não foi possível processar {name}."
       title-drag-and-drop-a-image-file-here-or-click-to-select-a-file:
         Arraste e solte um arquivo de imagem aqui ou clique para selecionar um
         arquivo
@@ -4894,6 +4898,7 @@ tools:
     description: Converta arquivo CSV para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX
     texts:
+      message-no-data-rows: Nenhuma linha de dados encontrada
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: INSERÇÃO SQL
@@ -5955,6 +5960,7 @@ tools:
     title: Decodificador de código QR
     description: Leitor de código QR
     texts:
+      message-no-qr-code: Não foi possível ler um QR code nesta imagem
       title-drag-and-drop-a-qr-code-here-or-click-to-select-a-file: Arraste e solte um código QR aqui ou clique para selecionar um arquivo
       tag-decoded: Decodificado
       tag-parsed: Analisado
@@ -7270,6 +7276,7 @@ tools:
     title: Analisador de e-mail
     description: Analisar e extrair informações do conteúdo bruto do e-mail
     texts:
+      message-no-headers: "E-mail inválido: nenhum cabeçalho encontrado."
       title-input: Entrada
       label-file: Arquivo
       label-content: Contente
@@ -8292,6 +8299,7 @@ tools:
     description: Detectar possíveis conjuntos de caracteres no texto e permitir
       decodificar usando cada codificação detectada
     texts:
+      message-empty-file: O arquivo está vazio
       title-input: Entrada
       label-file: Arquivo
       label-content: Contente
@@ -8747,6 +8755,7 @@ tools:
     description: Empacote um diretório de arquivos de código-fonte em um único
       formato analisável por IA (como repomix)
     texts:
+      message-invalid-regexp: "Expressão regular inválida. Confira os padrões de inclusão e exclusão."
       title-repomix-like-ai-pack-generator: Repomix como gerador de pacotes de IA
       label-directory-structure: "Estrutura de diretório:"
       label-include-files-regexp: "Incluir arquivos (RegExp):"
@@ -9789,6 +9798,7 @@ tools:
     title: Visualizador de SVG
     description: Pré-visualização de arquivos SVG
     texts:
+      message-invalid-svg: Este não é um SVG válido
       title-upload-a-svg-file: Carregar um arquivo SVG
       title-raw-svg-content: "Conteúdo SVG bruto:"
       placeholder-paste-raw-svg-content-here: Cole aqui o conteúdo SVG bruto...
@@ -14531,7 +14541,7 @@ tools:
       group: "Grupo {n}"
       none: "Nenhuma duplicada encontrada."
       skipped: "Não deu para abrir:"
-      checked: "{n} imagens conferidas."
+      checked: "{n} imagens conferidas. | {n} imagem conferida. | {n} imagens conferidas."
     options:
       threshold:
         label: "Quão parecidas (0 = idênticas)"

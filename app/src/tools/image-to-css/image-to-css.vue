@@ -17,7 +17,9 @@ const inputType = ref<'file' | 'content'>('file');
 const type = ref('Background');
 const svgContent = ref('');
 const fileInput = ref() as Ref<File | null>;
+const error = ref('');
 const cssCode = computedAsync(async () => {
+  error.value = '';
   try {
     if (inputType.value === 'file' && fileInput.value) {
       return await imageToCSS(fileInput.value, type.value as CSSType);
@@ -25,7 +27,8 @@ const cssCode = computedAsync(async () => {
       return await imageToCSS(svgContent.value, type.value as CSSType);
     }
   } catch (e: any) {
-    return e.toString();
+    error.value = e.message;
+    return '';
   }
 });
 
@@ -78,7 +81,11 @@ watch(svgContent, (newValue) => {
       :placeholder="t('tools.image-to-css.texts.placeholder-select-css-type')"
     />
 
-    <div v-if="cssCode !== ''">
+    <c-alert v-if="error" type="error" mt-3>
+      {{ error }}
+    </c-alert>
+
+    <div v-if="cssCode">
       <n-divider />
 
       <h3>{{ t('tools.image-to-css.texts.tag-css-code') }}</h3>

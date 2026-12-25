@@ -95,3 +95,12 @@ describe('OptionField: a number typed with a decimal comma', () => {
     w.unmount();
   });
 });
+
+describe('OptionField: slider keyboard', () => {
+  it.each([['Home', 10], ['End', 90]])('%s jumps to the limit', async (key, value) => {
+    const w = mountField({ kind: 'range', key: 'k', min: 10, max: 90 }, 40);
+    await w.get('[role="slider"]').trigger('keydown', { key });
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual([value]);
+    w.unmount();
+  });
+});

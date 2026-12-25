@@ -47,8 +47,10 @@ export function splitAudio(input: File, options: SplitOptions, run?: FFmpegOptio
     }
 
     const ext = extOf(input.name) || '.mp3';
-    // Copying FLAC keeps the whole file's length in every part's header, so FLAC is encoded again (still lossless).
-    const codec = ext === '.flac' ? ['-c:a', 'flac'] : ['-c', 'copy'];
+    // Copying FLAC keeps the whole file's length in every part's header, and copying PCM cuts only between blocks of
+    // about 0.1 s, so both are encoded again with their own codec (still lossless).
+    const encoder = ext === '.flac' ? 'flac' : info.audio.codec.startsWith('pcm_') ? info.audio.codec : null;
+    const codec = encoder ? ['-c:a', encoder] : ['-c', 'copy'];
     const digits = String(bounds.length).length;
     const files: Record<string, Uint8Array> = {};
     for (const [index, [from, to]] of bounds.entries()) {
