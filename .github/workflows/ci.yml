@@ -287,3 +287,12 @@ jobs:
       - name: Verify Lane E file tool contents in the browser
         if: always() && steps.build.outcome == 'success'
         run: pnpm exec playwright test src/tools/lane-e --project=chromium --reporter=line
+
+      - name: Upload Lane E failure traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lane-e-traces-${{ github.sha }}
+          path: app/test-results/tools-lane-e-*/**
+          if-no-files-found: ignore
+          retention-days: 7
