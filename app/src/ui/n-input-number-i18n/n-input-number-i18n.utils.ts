@@ -12,6 +12,10 @@ export function parseNumber(value: string) {
     return null;
   }
   let cleanedValue = value.replace(/[^,\.\d-]/g, '');
+  // Text without a digit is not a number: NaN makes the field keep its value, where Number('') would write 0.
+  if (!/\d/.test(cleanedValue)) {
+    return Number.NaN;
+  }
   if (countChar(cleanedValue, ',') > 1) {
     cleanedValue = cleanedValue.replace(/,/g, '');
   }

@@ -8,6 +8,8 @@ import { withDefaultOnError } from '@/utils/defaults';
 const { t } = useI18n();
 
 const inputUrl = ref('');
+const isInvalid = computed(() => inputUrl.value !== '' && !/^https?:\/\/[^\s/]+\S*$/i.test(inputUrl.value.trim()));
+
 const cleanedUrl = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value), undefined));
 const isClean = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value)?.url === inputUrl.value, false));
 </script>
@@ -22,7 +24,10 @@ const isClean = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.v
 
     <n-divider />
 
-    <div v-if="inputUrl">
+    <c-alert v-if="isInvalid" type="error">
+        {{ t('tools.url-cleaner.texts.message-invalid-url') }}
+      </c-alert>
+      <div v-else-if="inputUrl">
       <n-p v-if="isClean" text-center>
         <n-icon color="green"> <CheckIcon /> </n-icon>{{ t('tools.url-cleaner.texts.tag-is-clean') }}
       </n-p>

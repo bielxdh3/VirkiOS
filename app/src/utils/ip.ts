@@ -160,7 +160,7 @@ export function to6to4Prefix(address: string) {
     return '';
   }
 
-  const hexIP = new Address4(address).toHex();
+  const hexIP = new Address4(address).toHex().replace(/:/g, '');
   return `2002:${hexIP.substring(0, 4)}:${hexIP.substring(4)}::/48`;
 }
 

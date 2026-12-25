@@ -7,9 +7,21 @@ import { useQueryParam } from '@/composable/queryParams';
 const { t } = useI18n();
 
 const punycodeInput = useQueryParam({ tool: 'puny-conv', name: 'punycode', defaultValue: '' });
+// The library reads some symbols as digits and returns garbage, so reject them first.
+function assertPunycodeDigits(value: string) {
+  for (const label of value.split(/[.@]/)) {
+    const encoded = /^xn--(.*)$/i.exec(label)?.[1] ?? '';
+    if (!/^[a-z0-9]*$/i.test(encoded.slice(encoded.lastIndexOf('-') + 1))) {
+      throw new RangeError('Invalid input');
+    }
+  }
+}
+
 const intlOutput = computed(() => {
   try {
-    return toUnicode(punycodeInput.value?.trim());
+    const value = punycodeInput.value?.trim();
+    assertPunycodeDigits(value);
+    return toUnicode(value);
   } catch (e: any) {
     return e.toString();
   }

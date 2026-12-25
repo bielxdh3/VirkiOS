@@ -1626,7 +1626,7 @@ tools:
     title: YAML to TOML
     description: Parse and convert YAML to TOML.
     texts:
-      message-provided-json-is-not-valid: Provided JSON is not valid.
+      message-provided-yaml-is-not-valid: Provided YAML is not valid.
       input-label-your-yaml: Your YAML
       input-placeholder-paste-your-yaml-here: Paste your YAML here...
       output-label-toml-from-your-yaml: TOML from your YAML
@@ -2046,6 +2046,7 @@ tools:
     uuidhexlower: HEX notation (lower)
     uuidversion: RFC Version
     input:
+      invalid: "This is not a valid UUID."
       label: Your Input
       placeholder: Your UUID with/without hyphen
   ad-ldap-searcher:
@@ -4109,7 +4110,7 @@ tools:
     description: Convert values between pressure units
     texts:
       label-pascal: pascal
-      label-pettapascal: pettapascal
+      label-pettapascal: petapascal
       label-terapascal: terapascal
       label-gigapascal: gigapascal
       label-megapascal: megapascal
@@ -4314,6 +4315,7 @@ tools:
     title: Snowflake ID extractor
     description: Extract timestamp, machine ID, and sequence number from a Snowflake ID
     texts:
+      message-invalid-number: The Snowflake ID and the epoch must be whole numbers.
       label-snowflake-id: Snowflake ID
       placeholder-put-snowflake-id-here-eg-1263785187301658678: Put Snowflake ID here (eg. 1263785187301658678)
       label-epoch: Epoch
@@ -4433,6 +4435,7 @@ tools:
     description: Clean Ads tracker, UTM, Facebook and other ads provider parameters
       from an URL
     texts:
+      message-invalid-url: "Enter a valid URL, starting with http:// or https://."
       title-clean-url: Clean url
       placeholder-put-your-url-here: Put your url here...
       label-url-to-clean: Url to clean
@@ -4600,6 +4603,7 @@ tools:
     description: WPA Pre-shared Key Generator to convert a WPA passphrase and SSID
       to the 256-bit pre-shared ("raw") key
     texts:
+      message-passphrase-length: "The passphrase must have 8 to 63 characters, or be 64 hexadecimal digits."
       message-ssid-must-not-be-empty: SSID must not be empty.
       title-wifi-infos: Wifi Infos
       label-ssid: SSID
@@ -4612,6 +4616,7 @@ tools:
     title: X-VR-SpamCause Decoder
     description: Decode X-VR-SPAMCAUSE header in OVH mails
     texts:
+      message-incomplete: "The value is incomplete: it must have an even number of characters."
       label-encoded-x-vr-spamcause: "Encoded X-VR-SPAMCAUSE:"
       placeholder-your-x-vr-spamcause-header-value: Your X-VR-SPAMCAUSE header value...
       label-decoded: Decoded
@@ -9010,6 +9015,7 @@ tools:
       saturday: Saturday
       year: Year
       weekday: Weekday
+      no-such-date: This date does not exist in the chosen years.
   wireguard-config-generator:
     title: Wireguard Config Generator
     description: Generate Wireguard Server and Clients configuration files
@@ -9143,7 +9149,7 @@ tools:
       title-suggestions: Suggestions
       tag-estimated-fast-offline-crack-time-1e10-s: "Estimated fast offline crack time (1e10/s):"
       tag-estimated-slow-offline-crack-time-1e4-s: "Estimated slow offline crack time (1e4/s):"
-      tag-estimated-online-throttling-crack-time-10-s: "Estimated online throttling crack time (10/s):"
+      tag-estimated-online-throttling-crack-time-10-s: "Estimated online throttling crack time (100/hour):"
       tag-estimated-online-no-throttling-crack-time-10-s: "Estimated online no throttling crack time (10/s):"
   credit-card-checker:
     title: Credit Card Checker
@@ -9824,6 +9830,7 @@ tools:
   UnitsConverter:
     texts:
       exclude-si-prefixes: Exclude SI Prefixes
+      message-invalid-number: Enter a valid number.
     text:
       si-converter: Goto SI Prefixes Converter
   geo-coordinates-converter:
@@ -10614,6 +10621,8 @@ tools:
     description: Generate UFW command lines
     externalAccess: "null"
     texts:
+      range-needs-protocol: A port range needs TCP or UDP.
+      invalid-port: Ports must be whole numbers from 1 to 65535, and a range must go up.
       label-allow: Allow
       label-deny: Deny
       label-reject: Reject

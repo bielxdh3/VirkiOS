@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import xPathToCss from 'xpath-to-css';
 import cssToXpath from 'csstoxpath';
-import TextareaCopyable from '@/components/TextareaCopyable.vue';
+import CodeBlockCopyable from '@/components/CodeBlockCopyable.vue';
 import { useQueryParam } from '@/composable/queryParams';
 
 const { t } = useI18n();
@@ -43,12 +43,10 @@ const cssOutput = computed(() => {
 
       <n-divider />
 
-      <TextareaCopyable
-        :label="t('tools.css-xpath-converter.texts.label-xpath-expression')"
-        :value="xpathOutput"
-        readonly
-        mb-5
-      />
+      <div mb-5>
+        <div class="mb-1">{{ t('tools.css-xpath-converter.texts.label-xpath-expression') }}</div>
+        <CodeBlockCopyable :value="xpathOutput" language="xml" />
+      </div>
     </c-card>
 
     <c-card :title="t('tools.css-xpath-converter.texts.title-xpath-to-css')" mt-5>
@@ -66,12 +64,10 @@ const cssOutput = computed(() => {
 
       <n-divider />
 
-      <TextareaCopyable
-        :label="t('tools.css-xpath-converter.texts.label-css-selector')"
-        :value="cssOutput"
-        readonly
-        mb-5
-      />
+      <div mb-5>
+        <div class="mb-1">{{ t('tools.css-xpath-converter.texts.label-css-selector') }}</div>
+        <CodeBlockCopyable :value="cssOutput" language="css" />
+      </div>
     </c-card>
   </div>
 </template>

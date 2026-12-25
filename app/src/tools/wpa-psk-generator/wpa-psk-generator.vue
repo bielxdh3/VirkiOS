@@ -10,13 +10,29 @@ const ssid = useQueryParam({ tool: 'wpa-psk-gen', name: 'ssid', defaultValue: ''
 const passphrase = ref('');
 
 const wpaPSKRawKey = ref('');
+// WPA accepts 8 to 63 characters, or the 256-bit key itself as 64 hex digits.
+const isValidPassphrase = (value: string) => /^(?:.{8,63}|[0-9a-f]{64})$/i.test(value);
 function computeRawKey() {
+  if (!isValidPassphrase(passphrase.value)) {
+    wpaPSKRawKey.value = '';
+    return;
+  }
   try {
     wpaPSKRawKey.value = generateWpaPskRawKey(ssid.value, passphrase.value)?.psk;
   } catch (e: any) {
     wpaPSKRawKey.value = e.toString();
   }
 }
+
+const passphraseValidation = useValidation({
+  source: passphrase,
+  rules: [
+    {
+      validator: (v) => v === '' || isValidPassphrase(v),
+      message: t('tools.wpa-psk-generator.texts.message-passphrase-length'),
+    },
+  ],
+});
 
 const ssidValidation = useValidation({
   source: ssid,
@@ -43,6 +59,7 @@ const ssidValidation = useValidation({
 
       <c-input-text
         v-model:value="passphrase"
+        :validation="passphraseValidation"
         :label="t('tools.wpa-psk-generator.texts.label-passphrase')"
         label-position="left"
         :placeholder="t('tools.wpa-psk-generator.texts.placeholder-put-your-passphrase-here')"

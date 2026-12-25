@@ -1643,7 +1643,7 @@ tools:
     title: YAML para TOML
     description: Analise e converta YAML em TOML.
     texts:
-      message-provided-json-is-not-valid: O JSON fornecido não é válido.
+      message-provided-yaml-is-not-valid: O YAML fornecido não é válido.
       input-label-your-yaml: Seu YAML
       input-placeholder-paste-your-yaml-here: Cole seu YAML aqui...
       output-label-toml-from-your-yaml: TOML do seu YAML
@@ -2056,6 +2056,7 @@ tools:
     uuidhexlower: Notação HEX (inferior)
     uuidversion: Versão RFC
     input:
+      invalid: "Este não é um UUID válido."
       label: Sua contribuição
       placeholder: Seu UUID com/sem hífen
   ad-ldap-searcher:
@@ -4112,7 +4113,7 @@ tools:
     description: Converter valores entre unidades de pressão
     texts:
       label-pascal: Pascal
-      label-pettapascal: pettapascal
+      label-pettapascal: petapascal
       label-terapascal: terapascal
       label-gigapascal: gigapascal
       label-megapascal: megapascal
@@ -4324,6 +4325,7 @@ tools:
     description: Extrair registro de data e hora, ID da máquina e número de
       sequência de um ID do Snowflake
     texts:
+      message-invalid-number: O Snowflake ID e a época devem ser números inteiros.
       label-snowflake-id: ID do floco de neve
       placeholder-put-snowflake-id-here-eg-1263785187301658678: "Coloque o ID do Snowflake aqui (ex.: 1263785187301658678)"
       label-epoch: Época
@@ -4450,6 +4452,7 @@ tools:
     description: Rastreador de anúncios limpos, UTM, Facebook e outros parâmetros de
       provedores de anúncios de uma URL
     texts:
+      message-invalid-url: "Informe um URL válido, começando com http:// ou https://."
       title-clean-url: URL limpa
       placeholder-put-your-url-here: Coloque sua URL aqui...
       label-url-to-clean: URL para limpar
@@ -4617,6 +4620,7 @@ tools:
     description: Gerador de chaves pré-compartilhadas WPA para converter uma senha
       WPA e SSID para a chave pré-compartilhada (&quot;bruta&quot;) de 256 bits
     texts:
+      message-passphrase-length: "A senha precisa ter de 8 a 63 caracteres, ou ser 64 dígitos hexadecimais."
       message-ssid-must-not-be-empty: O SSID não deve estar vazio.
       title-wifi-infos: Informações sobre Wi-Fi
       label-ssid: SSID
@@ -4629,6 +4633,7 @@ tools:
     title: Decodificador X-VR-SpamCause
     description: Decodificar cabeçalho X-VR-SPAMCAUSE em e-mails OVH
     texts:
+      message-incomplete: "O valor está incompleto: ele precisa ter um número par de caracteres."
       label-encoded-x-vr-spamcause: "X-VR-SPAMCAUSE codificado:"
       placeholder-your-x-vr-spamcause-header-value: O valor do seu cabeçalho X-VR-SPAMCAUSE...
       label-decoded: Decodificado
@@ -8981,6 +8986,7 @@ tools:
       saturday: Sábado
       year: Ano
       weekday: Dia da semana
+      no-such-date: Essa data não existe nos anos escolhidos.
   wireguard-config-generator:
     title: Gerador de configuração Wireguard
     description: Gerar arquivos de configuração do servidor e dos clientes Wireguard
@@ -9114,7 +9120,7 @@ tools:
       title-suggestions: Sugestões
       tag-estimated-fast-offline-crack-time-1e10-s: "Tempo estimado de crack rápido offline (1e10/s):"
       tag-estimated-slow-offline-crack-time-1e4-s: "Tempo estimado de crack lento offline (1e4/s):"
-      tag-estimated-online-throttling-crack-time-10-s: "Tempo estimado de interrupção da limitação on-line (10/s):"
+      tag-estimated-online-throttling-crack-time-10-s: "Tempo estimado de interrupção da limitação on-line (100/hora):"
       tag-estimated-online-no-throttling-crack-time-10-s: "Tempo estimado de crack sem limitação on-line (10/s):"
   credit-card-checker:
     title: Verificador de cartão de crédito
@@ -9828,6 +9834,7 @@ tools:
   UnitsConverter:
     texts:
       exclude-si-prefixes: Excluir prefixos SI
+      message-invalid-number: Insira um número válido.
     text:
       si-converter: Acesse o Conversor de Prefixos SI
   geo-coordinates-converter:
@@ -10671,6 +10678,8 @@ tools:
     description: Gerar linhas de comando UFW
     externalAccess: nulo
     texts:
+      range-needs-protocol: Um intervalo de portas exige TCP ou UDP.
+      invalid-port: As portas devem ser números inteiros de 1 a 65535, e o intervalo deve ser crescente.
       label-allow: Permitir
       label-deny: Negar
       label-reject: Rejeitar

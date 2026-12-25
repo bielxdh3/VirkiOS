@@ -15,6 +15,9 @@ const inputProps = {
   readonly: true,
   'mb-2': '',
 } as const;
+
+// BigInt() throws on anything but digits, which used to break the whole page.
+const isInvalid = computed(() => ![inputId.value, inputEpoch.value].every((value) => /^\s*\d*\s*$/.test(String(value))));
 </script>
 
 <template>
@@ -41,59 +44,65 @@ const inputProps = {
         label-align="right"
       />
 
+      <c-alert v-if="isInvalid" type="error" mt-3>
+        {{ t('tools.snowflake-id-extractor.texts.message-invalid-number') }}
+      </c-alert>
+
       <n-divider />
 
-      <InputCopyable
-        :label="t('tools.snowflake-id-extractor.texts.label-local-date')"
-        v-bind="inputProps"
-        :value="
-          inputEpoch
-            ? new Date(extractTimestamp(BigInt(inputId.valueOf()), BigInt(inputEpoch.valueOf()))).toLocaleString()
-            : ''
-        "
-        :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-epoch-timestamp-will-be-here')"
-        label-position="left"
-        label-width="110px"
-        mb-2
-        label-align="right"
-      />
+      <template v-if="!isInvalid">
+        <InputCopyable
+          :label="t('tools.snowflake-id-extractor.texts.label-local-date')"
+          v-bind="inputProps"
+          :value="
+            inputEpoch
+              ? new Date(extractTimestamp(BigInt(inputId.valueOf()), BigInt(inputEpoch.valueOf()))).toLocaleString()
+              : ''
+          "
+          :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-epoch-timestamp-will-be-here')"
+          label-position="left"
+          label-width="110px"
+          mb-2
+          label-align="right"
+        />
 
-      <InputCopyable
-        :label="t('tools.snowflake-id-extractor.texts.label-timestamp')"
-        v-bind="inputProps"
-        :value="
-          inputEpoch
-            ? new Date(extractTimestamp(BigInt(inputId.valueOf()), BigInt(inputEpoch.valueOf()))).getTime()
-            : ''
-        "
-        :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-epoch-timestamp-will-be-here')"
-        label-position="left"
-        label-width="110px"
-        mb-2
-        label-align="right"
-      />
+        <InputCopyable
+          :label="t('tools.snowflake-id-extractor.texts.label-timestamp')"
+          v-bind="inputProps"
+          :value="
+            inputEpoch
+              ? new Date(extractTimestamp(BigInt(inputId.valueOf()), BigInt(inputEpoch.valueOf()))).getTime()
+              : ''
+          "
+          :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-epoch-timestamp-will-be-here')"
+          label-position="left"
+          label-width="110px"
+          mb-2
+          label-align="right"
+        />
 
-      <InputCopyable
-        :label="t('tools.snowflake-id-extractor.texts.label-machine-id')"
-        v-bind="inputProps"
-        :value="extractMachineId(BigInt(inputId.valueOf()))"
-        :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-machine-id-will-be-here')"
-        label-position="left"
-        label-width="110px"
-        mb-2
-        label-align="right"
-      />
+        <InputCopyable
+          :label="t('tools.snowflake-id-extractor.texts.label-machine-id')"
+          v-bind="inputProps"
+          :value="extractMachineId(BigInt(inputId.valueOf()))"
+          :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-machine-id-will-be-here')"
+          label-position="left"
+          label-width="110px"
+          mb-2
+          label-align="right"
+        />
 
-      <InputCopyable
-        :label="t('tools.snowflake-id-extractor.texts.label-sequence')"
-        v-bind="inputProps"
-        :value="extractId(BigInt(inputId.valueOf()))"
-        :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-sequence-number-will-be-here')"
-        label-position="left"
-        label-width="110px"
-        mb-2
-        label-align="right"
-      />
+        <InputCopyable
+          :label="t('tools.snowflake-id-extractor.texts.label-sequence')"
+          v-bind="inputProps"
+          :value="extractId(BigInt(inputId.valueOf()))"
+          :placeholder="t('tools.snowflake-id-extractor.texts.placeholder-sequence-number-will-be-here')"
+          label-position="left"
+          label-width="110px"
+          mb-2
+          label-align="right"
+        />
+      </template>
     </c-card>
   </div>
 </template>

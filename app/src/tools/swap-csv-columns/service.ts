@@ -1,7 +1,7 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/csv/swap-csv-columns/service.ts and types.ts
 
-import { splitCsv } from '../_omni-utils/csv';
+import { escapeCsvField, splitCsv } from '../_omni-utils/csv';
 
 export type InitialValuesType = {
   fromPositionStatus: boolean;
@@ -82,5 +82,6 @@ export function csvColumnsSwap(input: string, options: InitialValuesType) {
   const positions = retrieveFromAndTo(rows[0], options);
 
   const result = swap(rows, positions[0], positions[1]);
-  return result.join('\n');
+  // Virki: a cell with a comma or a quote goes back quoted, or it would turn into two columns.
+  return result.map((row) => row.map((cell) => escapeCsvField(cell, ',')).join(',')).join('\n');
 }

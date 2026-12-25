@@ -5,13 +5,18 @@ import { spamCauseDecode } from './x-vr-spamcause-decoder.service';
 const { t } = useI18n();
 
 const encodedXVRSpamCause = ref('');
-const decoded = computed(() => spamCauseDecode(encodedXVRSpamCause.value));
+const isComplete = (value: string) => value.length % 2 === 0;
+const decoded = computed(() =>
+  isComplete(encodedXVRSpamCause.value) ? spamCauseDecode(encodedXVRSpamCause.value) : '',
+);
+const validationRules = [{ validator: isComplete, message: t('tools.x-vr-spamcause-decoder.texts.message-incomplete') }];
 </script>
 
 <template>
   <div>
     <c-input-text
       v-model:value="encodedXVRSpamCause"
+      :validation-rules="validationRules"
       :label="t('tools.x-vr-spamcause-decoder.texts.label-encoded-x-vr-spamcause')"
       multiline
       rows="1"

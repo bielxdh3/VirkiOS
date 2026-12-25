@@ -5,10 +5,10 @@ const { t } = useI18n();
 const pxRemRatio = 16;
 
 const pxInput = ref(16);
-const remOutput = computed(() => (pxInput.value / pxRemRatio).toFixed(3));
+const remOutput = computed(() => (pxInput.value === null ? '' : (pxInput.value / pxRemRatio).toFixed(3)));
 
 const remInput = ref(1);
-const pxOutput = computed(() => (remInput.value * pxRemRatio).toFixed(3));
+const pxOutput = computed(() => (remInput.value === null ? '' : (remInput.value * pxRemRatio).toFixed(3)));
 </script>
 
 <template>

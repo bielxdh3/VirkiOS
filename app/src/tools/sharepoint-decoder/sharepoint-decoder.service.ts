@@ -6,5 +6,10 @@ export function decodeSharePointsURL(sharePointsUrl: string) {
   }
 
   const url = new URL(sharePointsUrl);
-  return `${url.protocol}//${url.hostname}${url.searchParams.get('id')}`;
+  const id = url.searchParams.get('id');
+  // Only links that carry the file path in "id" can be decoded; others used to end in "null".
+  if (!id) {
+    throw new Error(t('tools.sharepoint-decoder.text.invalid-sharepoint-url-provided'));
+  }
+  return `${url.protocol}//${url.hostname}${id}`;
 }
