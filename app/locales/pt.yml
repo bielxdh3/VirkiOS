@@ -4835,6 +4835,7 @@ tools:
       title-result: Resultado
       label-bmi: "IMC:"
       label-category: "Categoria:"
+      message-weight-and-height-must-be-greater-than-zero: O peso e a altura devem ser maiores que zero
   citation-generator:
     title: Gerador de citações
     description: Gerar citação de artigos/livros em formato MLA ou APA

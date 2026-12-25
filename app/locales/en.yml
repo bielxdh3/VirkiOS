@@ -4822,6 +4822,7 @@ tools:
       title-result: Result
       label-bmi: "BMI:"
       label-category: "Category:"
+      message-weight-and-height-must-be-greater-than-zero: Weight and height must be greater than zero
   citation-generator:
     title: Citation Generator
     description: Generate citation of papers/books in MLA or APA format
