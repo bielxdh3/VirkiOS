@@ -855,10 +855,9 @@
                       "name":  "common-regex-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/common-regex-memo/common-regex.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/connectivity-test",
@@ -1018,10 +1017,9 @@
                       "name":  "css-selectors-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/css-selectors-memo/css-selectors.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/css-units-converter",
@@ -1543,10 +1541,9 @@
                       "name":  "docker-compose-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/docker-compose-memo/docker-compose.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/docker-compose-to-docker-run-converter",
@@ -1613,10 +1610,9 @@
                       "name":  "dockerfile-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/dockerfile-memo/dockerfile.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/docker-image-downloader",
@@ -1643,10 +1639,9 @@
                       "name":  "docker-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/docker-memo/docker.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/docker-pangolin-labels",
@@ -1693,10 +1688,9 @@
                       "name":  "docker-swarm-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/docker-swarm-memo/docker-swarm.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/duplicate-line-finder",
@@ -2201,20 +2195,18 @@
                       "name":  "git-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/git-memo/git-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/git-semantic-commit-memo",
                       "name":  "git-semantic-commit-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/git-semantic-commit-memo/git-sem.memo.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/globalping-mtr",
@@ -3216,10 +3208,9 @@
                       "name":  "k8s-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/k8s-memo/k8s-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/k8s-rbac-generator",
@@ -3519,10 +3510,9 @@
                       "name":  "markdown-cheatsheet",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/markdown-cheatsheet/md-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/markdown-diff",
@@ -3818,10 +3808,9 @@
                       "name":  "nano-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/nano-memo/nano-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/nginx-formatter",
@@ -3838,10 +3827,9 @@
                       "name":  "nginx-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/nginx-memo/nginx-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/niceware-bytes-to-passphrase",
@@ -4210,10 +4198,9 @@
                       "name":  "powershell-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/powershell-memo/powershell-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/pressure-converter",
@@ -4345,10 +4332,9 @@
                       "name":  "regex-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/regex-memo/regex-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/regex-tester",
@@ -4505,10 +4491,9 @@
                       "name":  "rj45-memo",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/rj45-memo/rj45-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/rmb-numbers",
@@ -4679,10 +4664,9 @@
                       "name":  "screen-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/screen-memo/screen-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/security-checklist",
@@ -4709,10 +4693,9 @@
                       "name":  "sed-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/sed-memo/sed.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/sensitive-data-masker",
@@ -5297,10 +5280,9 @@
                       "name":  "tmux-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/tmux-memo/tmux-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/token-generator",
@@ -5718,10 +5700,9 @@
                       "name":  "vim-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/vim-memo/vim-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/visual-subnet-calculator",
@@ -6092,10 +6073,9 @@
                       "name":  "zellij-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/zellij-memo/zellij-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/zpool-calculator",
