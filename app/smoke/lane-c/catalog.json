@@ -704,10 +704,9 @@
                       "name":  "change-csv-separator",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of change-csv-separator in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/check-leap-years",
@@ -1048,10 +1047,8 @@
                       "name":  "csv-rows-to-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-                                                  {"input":{"text":"a,6\" pipe,b"},"options":{"emptyValuesFilling":false,"customFiller":"x","commentCharacter":"//"},"expected":{"text":"a\n\"6\"\" pipe\"\nb"}}
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of csv-rows-to-columns in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
                       "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
@@ -1070,10 +1067,9 @@
                       "name":  "csv-to-tsv",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of csv-to-tsv in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/curl-converter",
@@ -1258,10 +1254,9 @@
                       "name":  "discord-timestamp",
                       "category":  "Datetime",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of discord-timestamp in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/distinct-words",
@@ -2527,10 +2522,9 @@
                       "name":  "insert-csv-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of insert-csv-columns in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/integers-to-ip",
@@ -3352,20 +3346,18 @@
                       "name":  "list-duplicates",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of list-duplicates in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-most-popular",
                       "name":  "list-most-popular",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of list-most-popular in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-rotate",
@@ -3384,13 +3376,8 @@
                       "name":  "list-shuffle",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-                                                  {"input":{"text":"a,b,c,d"},"options":{"splitOperatorType":"symbol","splitSeparator":",","joinSeparator":","},"expected":{"text":"b,c,d,a"}},
-                                                  {"input":{"text":"a b c d"},"options":{"splitOperatorType":"symbol","splitSeparator":" ","joinSeparator":";"},"expected":{"text":"b;c;d;a"}},
-                                                  {"input":{"text":"a1b22c333d"},"options":{"splitOperatorType":"regex","splitSeparator":"\\d+","joinSeparator":","},"expected":{"text":"b,c,d,a"}},
-                                                  {"input":{"text":"a,b,c,d"},"options":{"splitOperatorType":"symbol","splitSeparator":",","joinSeparator":",","length":"2"},"expected":{"text":"b,c"}}
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of list-shuffle in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
                       "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
@@ -4278,10 +4265,9 @@
                       "name":  "randomize-case",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of randomize-case in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/random-line-picker",
@@ -5066,20 +5052,18 @@
                       "name":  "swap-csv-columns",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of swap-csv-columns in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/table-text-converter",
                       "name":  "table-text-converter",
                       "category":  "Text",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of table-text-converter in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/tab-to-spaces",
@@ -5423,10 +5407,9 @@
                       "name":  "transpose-csv",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of transpose-csv in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/trigo-viewer",
@@ -5444,10 +5427,9 @@
                       "name":  "truncate-clock-time",
                       "category":  "Datetime",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of truncate-clock-time in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/truncate-text",
@@ -5501,10 +5483,9 @@
                       "name":  "tsv-to-json",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "cases of tsv-to-json in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/ttl-calculator",
