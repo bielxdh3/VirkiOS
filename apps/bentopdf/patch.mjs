@@ -546,6 +546,33 @@ greyscaleSource = replaceExactlyOnce(
 );
 write(greyscaleFile, greyscaleSource);
 
+// The browser build of qpdf gives up on a broken cross-reference table instead of rebuilding it.
+// pdf-lib reads the objects one after another, so it can still write the document out again.
+const repairFile = 'src/js/logic/repair-pdf.ts';
+let repairSource = replaceExactlyOnce(
+  repairFile,
+  read(repairFile),
+  "import JSZip from 'jszip';",
+  "import JSZip from 'jszip';\nimport { PDFDocument } from 'pdf-lib';",
+);
+repairSource = replaceExactlyOnce(
+  repairFile,
+  repairSource,
+  '    return repairedData;\n',
+  `    if (!repairedData?.length) {
+      try {
+        const rebuilt = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
+        if (rebuilt.getPageCount() > 0) repairedData = await rebuilt.save();
+      } catch (e) {
+        console.warn(\`Could not rebuild \${file.name}:\`, e);
+      }
+    }
+
+    return repairedData;
+`,
+);
+write(repairFile, repairSource);
+
 const splitHelpersFile = 'src/js/utils/split-pdf-helpers.ts';
 // Page 1 always starts the first file; without it the first bookmark split point was swallowed.
 write(splitHelpersFile, replaceExactlyOnce(
