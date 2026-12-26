@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { chromium } from '@playwright/test';
 import JSZip from 'jszip';
-import { PDFDocument, PDFName, PDFString, StandardFonts, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, PageSizes, StandardFonts, degrees, rgb } from 'pdf-lib';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 
@@ -124,6 +124,7 @@ for (const route of [
   'invert-colors', 'background-color', 'text-color', 'pdf-to-greyscale', 'remove-annotations',
   'combine-single-page', 'rotate-custom', 'rasterize-pdf', 'repair-pdf', 'font-to-outline',
   'divide-pages', 'extract-pages', 'fix-page-size', 'posterize-pdf',
+  'duplex-collate', 'organize-pdf', 'remove-blank-pages', 'pdf-booklet', 'sanitize-pdf',
 ]) {
   test(`/pdf/${route} shows a clear error for an invalid file`, options, async () => {
     await withTool(route, async (page) => {
@@ -137,7 +138,7 @@ for (const route of [
       };
       // Some pages reject the file on selection, others only when asked to process it.
       const early = await page.waitForFunction(failed, undefined, { timeout: 20_000 }).catch(() => null);
-      if (!early) await page.locator('#process-btn').click();
+      if (!early) await page.locator(route === 'pdf-booklet' ? '#download-btn' : '#process-btn').click();
       const message = await (await page.waitForFunction(failed, undefined, { timeout: 90_000 })).jsonValue();
       assert.match(message, /error|fail|invalid|could not|unable|corrupt|repair/i);
       assert.doesNotMatch(message, /success/i);
@@ -590,4 +591,258 @@ test('/pdf/posterize-pdf overlaps the tiles by the requested length in every uni
       assert.ok(Math.abs(widest - (240 + 2 * points)) <= 1, `${value} ${unit} of overlap gave a ${widest} pixel tile`);
     });
   }
+});
+
+const sheets = (bytes) => pdfText(bytes).match(/SHEET_\d/g).map((name) => Number(name.slice(6)));
+
+test('/pdf/duplex-collate honors split point, back order and grouping', options, async () => {
+  const buffer = await numberedPdf(6);
+  const run = (configure) => withTool('duplex-collate', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#split-page').waitFor({ state: 'visible' });
+    await configure(page);
+    return download(page);
+  });
+
+  assert.deepEqual(sheets((await run(async () => {})).bytes), [1, 6, 2, 5, 3, 4]);
+  assert.deepEqual(sheets((await run((page) => page.locator('#back-order').selectOption('keep'))).bytes), [1, 4, 2, 5, 3, 6]);
+  const reset = await run(async (page) => {
+    await page.locator('#split-page').fill('2');
+    await page.locator('#auto-split-btn').click();
+  });
+  assert.deepEqual(sheets(reset.bytes), [1, 6, 2, 5, 3, 4]);
+
+  const uneven = await withTool('duplex-collate', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#split-page').fill('2');
+    await page.locator('#process-btn').click();
+    await page.locator('#confirm-proceed').waitFor({ state: 'visible' });
+    return download(page, '#confirm-proceed');
+  });
+  assert.deepEqual(sheets(uneven.bytes), [1, 6, 2, 5, 4, 3]);
+
+  const grouped = await run(async (page) => {
+    await page.locator('#export-grouped').check();
+    await page.locator('#pages-per-document').fill('2');
+  });
+  assert.equal(grouped.name, 'file1_collated_grouped.zip');
+  const archive = await JSZip.loadAsync(grouped.bytes);
+  const entries = await Promise.all([1, 2, 3].map((number) => archive.file(`file1_doc_${number}.pdf`).async('nodebuffer')));
+  assert.deepEqual(entries.map(sheets), [[1, 6], [2, 5], [3, 4]]);
+});
+
+test('/pdf/duplex-collate explains a one-page file and a bad group size', options, async () => {
+  await withTool('duplex-collate', async (page) => {
+    await upload(page, await numberedPdf(1));
+    // The page may refuse on upload or only when asked to collate.
+    if (!(await page.locator('#alert-modal').isVisible())) await page.locator('#process-btn').click({ timeout: 10_000 }).catch(() => {});
+    assert.match(await alertText(page), /at least 2 pages/i);
+  });
+  await withTool('duplex-collate', async (page) => {
+    await upload(page, await numberedPdf(4));
+    await page.locator('#export-grouped').check();
+    await page.locator('#pages-per-document').fill('0');
+    await page.locator('#process-btn').click();
+    assert.match(await alertText(page), /valid number of pages/i);
+  });
+});
+
+test('/pdf/organize-pdf reorders, duplicates and deletes pages', options, async () => {
+  const buffer = await numberedPdf(3);
+  const run = (configure) => withTool('organize-pdf', async (page) => {
+    await upload(page, buffer);
+    await page.locator('.page-thumbnail').nth(2).waitFor({ state: 'visible' });
+    await configure(page);
+    return sheets((await download(page)).bytes);
+  });
+
+  assert.deepEqual(await run(async (page) => {
+    await page.locator('#page-order-input').fill('3,1,2');
+    await page.locator('#apply-order-btn').click();
+  }), [3, 1, 2]);
+  assert.deepEqual(await run((page) => page.locator('.page-thumbnail .duplicate-btn').first().click()), [1, 1, 2, 3]);
+  assert.deepEqual(await run((page) => page.locator('.page-thumbnail .delete-btn').nth(1).click()), [1, 3]);
+});
+
+test('/pdf/organize-pdf rejects an incomplete, repeated or non-numeric order', options, async () => {
+  await withTool('organize-pdf', async (page) => {
+    await upload(page, await numberedPdf(3));
+    await page.locator('.page-thumbnail').nth(2).waitFor({ state: 'visible' });
+    for (const [order, message] of [['1,2', /does not match/i], ['1,1,2', /unique/i], ['a,b,c', /positive numbers/i]]) {
+      await page.locator('#page-order-input').fill(order);
+      await page.locator('#apply-order-btn').click();
+      assert.match(await alertText(page), message, order);
+      await page.locator('#alert-ok').click();
+    }
+  });
+});
+
+test('/pdf/remove-blank-pages honors the sensitivity and a deselected page', options, async () => {
+  // Text page, empty page, and a page with a mark covering 2% of it.
+  const document = await PDFDocument.load(await numberedPdf(1));
+  document.addPage([240, 120]);
+  document.addPage([240, 120]).drawRectangle({ x: 10, y: 10, width: 24, height: 24, color: rgb(0, 0, 0) });
+  const buffer = Buffer.from(await document.save());
+  const run = (sensitivity, configure = async () => {}) => withTool('remove-blank-pages', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#detect-btn').waitFor({ state: 'visible' });
+    await page.locator('#sensitivity-slider').fill(sensitivity);
+    await page.locator('#detect-btn').click();
+    await page.locator('#blank-pages-preview [data-selected]').first().waitFor({ state: 'visible' });
+    await configure(page);
+    return pageCount((await download(page)).bytes);
+  });
+
+  // At the lowest sensitivity up to 5% of ink still counts as blank, the numbered page included.
+  assert.ok((await run('0')) < 2);
+  assert.equal(await run('100'), 2);
+  assert.equal(await run('0', (page) => page.locator('#blank-pages-preview [data-page-index="2"]').click()), 2);
+});
+
+async function booklet(buffer, configure = async () => {}) {
+  return withTool('pdf-booklet', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#download-btn').waitFor({ state: 'visible' });
+    await configure(page);
+    return (await download(page, '#download-btn')).bytes;
+  });
+}
+
+const firstSize = async (bytes) => {
+  const { width, height } = (await PDFDocument.load(bytes)).getPage(0).getSize();
+  return [Math.round(width), Math.round(height)];
+};
+
+test('/pdf/pdf-booklet imposes pages for every grid, orientation and paper size', { timeout: 900_000 }, async () => {
+  const buffer = await numberedPdf(4);
+  const folded = await booklet(buffer);
+  assert.equal(await pageCount(folded), 2);
+  assert.deepEqual(await firstSize(folded), [792, 612]);
+  assert.deepEqual(sheets(folded), [4, 1, 2, 3]);
+
+  const many = await numberedPdf(9);
+  for (const [grid, count] of [['2x2', 3], ['2x4', 2], ['4x4', 1]]) {
+    const bytes = await booklet(many, (page) => page.locator(`input[name="grid-mode"][value="${grid}"]`).check());
+    assert.equal(await pageCount(bytes), count, grid);
+    assert.deepEqual(sheets(bytes).sort(), [1, 2, 3, 4, 5, 6, 7, 8, 9], grid);
+  }
+
+  for (const [orientation, expected] of [['portrait', [612, 792]], ['landscape', [792, 612]]]) {
+    const bytes = await booklet(buffer, (page) => page.locator(`input[name="orientation"][value="${orientation}"]`).check());
+    assert.deepEqual(await firstSize(bytes), expected, orientation);
+  }
+
+  await withTool('pdf-booklet', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#paper-size').waitFor({ state: 'visible' });
+    const papers = await page.locator('#paper-size option').evaluateAll((list) => list.map((option) => option.value));
+    assert.ok(papers.length >= 30);
+    for (const paper of papers) {
+      await upload(page, buffer);
+      await page.locator('#paper-size').selectOption(paper);
+      const [width, height] = PageSizes[paper];
+      assert.deepEqual(await firstSize((await download(page, '#download-btn')).bytes), [Math.round(height), Math.round(width)], paper);
+      await page.locator('#alert-ok').click();
+    }
+  });
+});
+
+test('/pdf/pdf-booklet turns the pages for every rotation choice', options, async () => {
+  // Offset from the red area to the black square: to the right when the page is not turned.
+  const direction = (picture) => {
+    const centre = (match) => {
+      let [x, y, count] = [0, 0, 0];
+      for (let row = 0; row < picture.size[1]; row += 2) {
+        for (let column = 0; column < picture.size[0]; column += 2) {
+          if (match(...picture.at(column, row))) { x += column; y += row; count += 1; }
+        }
+      }
+      assert.ok(count > 0, 'the page should be drawn');
+      return [x / count, y / count];
+    };
+    const red = centre((r, g, b) => r > 200 && g < 60 && b < 60);
+    const black = centre((r, g, b) => r < 60 && g < 60 && b < 60);
+    const [dx, dy] = [black[0] - red[0], black[1] - red[1]];
+    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'none' : 'half';
+    return dy > 0 ? '90cw' : '90ccw';
+  };
+  const single = await colorPdf();
+  const two = await PDFDocument.load(single);
+  const [copy] = await two.copyPages(two, [0]);
+  two.addPage(copy);
+  const pair = Buffer.from(await two.save());
+  const rotation = (value) => (page) => Promise.all([
+    page.locator(`input[name="rotation"][value="${value}"]`).check(),
+  ]).then(() => page.locator('input[name="grid-mode"][value="2x2"]').check());
+
+  for (const value of ['none', '90cw', '90ccw']) {
+    assert.equal(direction(render(await booklet(single, rotation(value)))), value, value);
+  }
+  // Alternate turns odd pages one way and even pages the other, side by side on the first sheet.
+  const picture = render(await booklet(pair, rotation('alternate')));
+  const half = (offset) => ({ size: [picture.size[0] / 2, picture.size[1]], at: (x, y) => picture.at(x + offset, y) });
+  assert.equal(direction(half(0)), '90cw');
+  assert.equal(direction(half(Math.floor(picture.size[0] / 2))), '90ccw');
+});
+
+async function dirtyPdf() {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const page = document.addPage([240, 120]);
+  page.drawText('CLEAN_ME', { x: 10, y: 90, size: 14, font });
+  document.setTitle('TITLE_27C4');
+  document.getForm().createTextField('field').addToPage(page, { x: 10, y: 10, width: 80, height: 20 });
+  const { context, catalog } = document;
+  for (const extra of [{ Subtype: 'Text', Contents: PDFString.of('NOTE_27C4') }, { Subtype: 'Link', A: { Type: 'Action', S: 'URI', URI: PDFString.of('https://example.test/') } }]) {
+    page.node.addAnnot(context.register(context.obj({ Type: 'Annot', Rect: [100, 10, 130, 30], ...extra })));
+  }
+  catalog.set(PDFName.of('OpenAction'), context.obj({ Type: 'Action', S: 'JavaScript', JS: PDFString.of('app.alert(1)') }));
+  await document.attach(Buffer.from('attached'), 'inside.txt', { mimeType: 'text/plain' });
+  catalog.set(PDFName.of('OCProperties'), context.obj({ OCGs: [], D: {} }));
+  catalog.set(PDFName.of('StructTreeRoot'), context.register(context.obj({ Type: 'StructTreeRoot' })));
+  catalog.set(PDFName.of('MarkInfo'), context.obj({ Marked: true }));
+  // A font with an embedded program, so that removing fonts has something to remove.
+  const program = context.register(context.stream('FONT_PROGRAM'));
+  const descriptor = context.register(context.obj({ Type: 'FontDescriptor', FontName: 'Fixture', FontFile2: program }));
+  page.node.setFontDictionary(PDFName.of('FX'), context.register(context.obj({ Type: 'Font', Subtype: 'TrueType', BaseFont: 'Fixture', FontDescriptor: descriptor })));
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
+test('/pdf/sanitize-pdf removes exactly what each option names', { timeout: 900_000 }, async () => {
+  const buffer = await dirtyPdf();
+  const boxes = ['flatten-forms', 'remove-metadata', 'remove-annotations', 'remove-javascript', 'remove-embedded-files', 'remove-layers', 'remove-links', 'remove-structure-tree', 'remove-markinfo', 'remove-fonts'];
+  const inspect = async (bytes) => {
+    const document = await PDFDocument.load(bytes, { updateMetadata: false });
+    const subtypes = (document.getPage(0).node.Annots()?.asArray() ?? []).map((ref) => String(document.context.lookup(ref).get(PDFName.of('Subtype'))));
+    const names = document.catalog.lookup(PDFName.of('Names'));
+    return {
+      'flatten-forms': document.getForm().getFields().length === 0,
+      'remove-metadata': !document.getTitle(),
+      'remove-annotations': !subtypes.includes('/Text'),
+      'remove-javascript': !bytes.includes('app.alert'),
+      'remove-embedded-files': !names?.has(PDFName.of('EmbeddedFiles')),
+      'remove-layers': !document.catalog.has(PDFName.of('OCProperties')),
+      'remove-links': !subtypes.includes('/Link'),
+      'remove-structure-tree': !document.catalog.has(PDFName.of('StructTreeRoot')),
+      'remove-markinfo': !document.catalog.has(PDFName.of('MarkInfo')),
+      'remove-fonts': !bytes.includes('/FontFile2'),
+    };
+  };
+  const run = (chosen) => withTool('sanitize-pdf', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#flatten-forms').waitFor({ state: 'visible' });
+    for (const box of boxes) await page.locator(`#${box}`).setChecked(chosen.includes(box));
+    return (await download(page)).bytes;
+  });
+
+  // One option at a time; removing annotations necessarily takes the links with them.
+  for (const box of boxes) {
+    const state = await inspect(await run([box]));
+    assert.equal(state[box], true, `${box} should remove its content`);
+    for (const other of ['remove-metadata', 'remove-javascript', 'remove-embedded-files', 'remove-layers', 'remove-structure-tree', 'remove-markinfo', 'remove-fonts']) {
+      if (other !== box) assert.equal(state[other], false, `${box} should not apply ${other}`);
+    }
+  }
+  const all = await inspect(await run(boxes));
+  assert.ok(Object.values(all).every(Boolean), JSON.stringify(all));
 });
