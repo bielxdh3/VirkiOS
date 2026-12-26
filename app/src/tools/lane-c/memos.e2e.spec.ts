@@ -40,7 +40,8 @@ for (const [route, file] of Object.entries(memos)) {
       ([html, selector]) =>
         Array.from(new DOMParser().parseFromString(html, 'text/html').querySelectorAll(selector), (node) =>
           node.textContent!.replace(/\s+/g, ' ').trim()),
-      [markdown.render(source), blocks],
+      // The HTML parser drops rows outside a real table, so the Naive UI table tag is read as one.
+      [markdown.render(source).replace(/<(\/?)n-table\b/g, '<$1table'), blocks],
     );
     expect(expected.length).toBeGreaterThan(5);
 
