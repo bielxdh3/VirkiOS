@@ -174,6 +174,7 @@ test.describe('Transformer - json-string-converter', () => {
     ['a string', '"say \\"hi\\"\\nbye"', 'say "hi"\nbye'],
     ['an object', '{"a":[1,null]}', '{\n  "a": [\n    1,\n    null\n  ]\n}'],
     ['zero', '0', '0'],
+    ['a big number without rounding', '{"id":12345678901234567890}', '{\n  "id": 12345678901234567890\n}'],
   ]) {
     test(`parses ${name}`, async ({ page }) => {
       await page.goto('/json-string-converter');
