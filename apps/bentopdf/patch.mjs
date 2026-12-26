@@ -573,6 +573,86 @@ repairSource = replaceExactlyOnce(
 );
 write(repairFile, repairSource);
 
+// Halves are chosen by what the reader sees, so a rotated page is not cut the wrong way.
+const divideFile = 'src/js/logic/divide-pages-page.ts';
+let divideSource = read(divideFile);
+const divideStart = divideSource.indexOf('        switch (splitType) {');
+const divideEnd = divideSource.indexOf('        newPdfDoc.addPage(page1);', divideStart);
+if (divideStart < 0 || divideEnd < 0) throw new Error(`${divideFile}: split block not found`);
+write(divideFile, `${divideSource.slice(0, divideStart)}        const box = originalPage.getCropBox();
+        const turns = (((originalPage.getRotation().angle / 90) % 4) + 4) % 4;
+        const sides = ['left', 'top', 'right', 'bottom'];
+        const halves = (splitType === 'vertical' ? ['left', 'right'] : ['top', 'bottom'])
+          .map((side) => sides[(sides.indexOf(side) - turns + 4) % 4]);
+        [page1, page2].forEach((half, index) => {
+          const side = halves[index];
+          const halfWidth = side === 'left' || side === 'right' ? box.width / 2 : box.width;
+          const halfHeight = side === 'top' || side === 'bottom' ? box.height / 2 : box.height;
+          half.setCropBox(
+            side === 'right' ? box.x + box.width / 2 : box.x,
+            side === 'top' ? box.y + box.height / 2 : box.y,
+            halfWidth,
+            halfHeight,
+          );
+        });
+
+${divideSource.slice(divideEnd)}`);
+
+// embedPage ignores /Rotate, so Fix Page Size has to turn the drawing itself.
+const pageSizeFile = 'src/js/utils/pdf-operations.ts';
+let pageSizeSource = replaceExactlyOnce(
+  pageSizeFile,
+  read(pageSizeFile),
+  '    const { width: sourceWidth, height: sourceHeight } = sourcePage.getSize();\n    const embeddedPage = await outputDoc.embedPage(sourcePage);',
+  `    const rotation = ((sourcePage.getRotation().angle % 360) + 360) % 360;
+    const sideways = rotation === 90 || rotation === 270;
+    const size = sourcePage.getSize();
+    const sourceWidth = sideways ? size.height : size.width;
+    const sourceHeight = sideways ? size.width : size.height;
+    const embeddedPage = await outputDoc.embedPage(sourcePage);`,
+);
+pageSizeSource = replaceExactlyOnce(
+  pageSizeFile,
+  pageSizeSource,
+  `    outputPage.drawPage(embeddedPage, {
+      x,
+      y,
+      width: scaledWidth,
+      height: scaledHeight,
+    });`,
+  `    outputPage.drawPage(embeddedPage, {
+      x: x + (rotation === 180 || rotation === 270 ? scaledWidth : 0),
+      y: y + (rotation === 90 || rotation === 180 ? scaledHeight : 0),
+      width: size.width * scale,
+      height: size.height * scale,
+      rotate: degrees(-rotation),
+    });`,
+);
+write(pageSizeFile, pageSizeSource);
+
+// Tiles are cut from a picture drawn at twice the point size, so the overlap doubles too.
+const posterizeFile = 'src/js/logic/posterize-page.ts';
+write(posterizeFile, replaceExactlyOnce(
+  posterizeFile,
+  read(posterizeFile),
+  "else if (overlapUnits === 'mm') overlapInPoints = overlap * (72 / 25.4);",
+  "else if (overlapUnits === 'mm') overlapInPoints = overlap * (72 / 25.4);\n    overlapInPoints *= 2;",
+));
+
+for (const file of [posterizeFile, 'src/js/logic/fix-page-size-page.ts']) {
+  write(file, replaceExactlyOnce(
+    file,
+    read(file),
+    `const result = await loadPdfWithPasswordPrompt(file);
+      if (!result) return;`,
+    `const result = await loadPdfWithPasswordPrompt(file).catch((): null => {
+        showAlert('Error', 'Failed to load PDF file.');
+        return null;
+      });
+      if (!result) return;`,
+  ));
+}
+
 const splitHelpersFile = 'src/js/utils/split-pdf-helpers.ts';
 // Page 1 always starts the first file; without it the first bookmark split point was swallowed.
 write(splitHelpersFile, replaceExactlyOnce(
