@@ -22,6 +22,8 @@ async function withTool(route, work) {
     const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true });
     await context.addInitScript(() => window.localStorage.setItem('locale', 'en'));
     const page = await context.newPage();
+    page.consoleLog = [];
+    page.on('console', (message) => { if (message.type() !== 'log') page.consoleLog.push(message.text()); });
     const response = await page.goto(`${baseUrl}/pdf/${route}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     assert.equal(response?.status(), 200, `${route} should load`);
     await page.locator('#tool-uploader h1').waitFor({ state: 'visible', timeout: 30_000 });
@@ -43,7 +45,7 @@ async function download(page, button = '#process-btn') {
     page.locator(button).click(),
   ]).catch(async (error) => {
     const alert = await page.evaluate(() => `${document.querySelector('#alert-title')?.textContent?.trim()}: ${document.querySelector('#alert-message')?.textContent?.trim()}`);
-    throw new Error(`${error.message}\nOn screen: ${alert}`);
+    throw new Error(`${error.message}\nOn screen: ${alert}\nConsole: ${page.consoleLog.join(' | ').slice(0, 2000)}`);
   });
   return { name: file.suggestedFilename(), bytes: await readFile(file) };
 }
@@ -296,6 +298,10 @@ test('/pdf/rasterize-pdf zips several files', options, async () => {
 test('/pdf/repair-pdf rebuilds a damaged cross-reference table, for one file or several', options, async () => {
   const damage = (buffer) => Buffer.from(buffer.toString('latin1').replace(/startxref\s+\d+/, 'startxref\n7'), 'latin1');
   await withTool('repair-pdf', async (page) => {
+    await upload(page, await textPdf('REPAIR_INTACT'));
+    assert.equal(pdfText((await download(page)).bytes), 'REPAIR_INTACT');
+  });
+  await withTool('repair-pdf', async (page) => {
     await upload(page, damage(await textPdf('REPAIR_ONE')));
     const { bytes } = await download(page);
     assert.equal(pdfText(bytes), 'REPAIR_ONE');
@@ -367,10 +373,10 @@ test('/pdf/pdf-to-pdfa keeps the XMP metadata equal to the document information'
     await upload(page, buffer);
     await page.locator('#pdfa-level').selectOption('PDF/A-1b');
     const { bytes } = await download(page);
-    assert.match(packet, /pdfaid:part(?:>|=['"])1/, 'the XMP should declare PDF/A-1');
     const info = await PDFDocument.load(bytes, { updateMetadata: false });
     // The packet the catalog points at; an orphaned older packet can still sit in the file.
     const packet = Buffer.from(info.context.lookup(info.catalog.get(PDFName.of('Metadata'))).getContents()).toString('latin1');
+    assert.match(packet, /pdfaid:part(?:>|=['"])1/, 'the XMP should declare PDF/A-1');
     const xmp = (name) => new RegExp(`${name}(?:>|=['"])([^<'"]+)`).exec(packet)?.[1];
     assert.equal(xmp('pdf:Producer'), info.getProducer(), 'XMP producer should match the Info dictionary');
     assert.equal(new Date(xmp('xmp:CreateDate')).getTime(), info.getCreationDate().getTime(), 'XMP creation date should match the Info dictionary');
