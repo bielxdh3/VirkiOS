@@ -460,13 +460,25 @@ test('/pdf/pdf-to-pdfa flattens form fields first when asked', { timeout: 600_00
   const form = document.getForm();
   const field = form.createTextField('name');
   field.setText('FLAT_VALUE_27C4');
-  field.addToPage(document.addPage([240, 120]), { x: 12, y: 50, width: 200, height: 24 });
+  field.addToPage(document.addPage([240, 120]), { x: 12, y: 50, width: 200, height: 24, borderWidth: 0 });
   const buffer = Buffer.from(await document.save());
   await withTool('/pdf/pdf-to-pdfa', async (page) => {
     await page.locator('#file-input').setInputFiles({ name: 'form.pdf', mimeType: 'application/pdf', buffer });
     await page.locator('#pre-flatten').check();
     const { bytes } = await download(page);
-    assert.ok((await pdfText(bytes)).includes('FLAT_VALUE_27C4'), 'the field value should become page text');
+    // Flattening first rasterizes the page, so the value must show up as dark pixels of the page picture.
+    const [dark] = await pdfPages(bytes, async (pdfPage) => {
+      const operators = await pdfPage.getOperatorList();
+      const at = operators.fnArray.indexOf(pdfjs.OPS.paintImageXObject);
+      assert.notEqual(at, -1, 'the flattened page should be a picture');
+      const id = operators.argsArray[at][0];
+      const image = await new Promise((resolve) => (id.startsWith('g_') ? pdfPage.commonObjs : pdfPage.objs).get(id, resolve));
+      const step = image.kind === pdfjs.ImageKind.RGBA_32BPP ? 4 : 3;
+      let count = 0;
+      for (let offset = 0; offset < image.data.length; offset += step) if (image.data[offset] < 100) count += 1;
+      return count;
+    });
+    assert.ok(dark > 200, `the field value should be drawn, found ${dark} dark pixels`);
     assert.equal((await PDFDocument.load(bytes)).getForm().getFields().length, 0, 'no form field should remain');
   });
 });
