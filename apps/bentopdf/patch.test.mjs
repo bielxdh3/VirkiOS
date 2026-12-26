@@ -44,7 +44,7 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
 
   const alternateMerge = readFileSync(path.join(sourceRoot, 'src/js/logic/alternate-merge-page.ts'), 'utf8');
   assert.ok(
-    alternateMerge.includes('PDFString.of(label)'),
+    alternateMerge.includes('PDFHexString.fromText(label)'),
     'retained page labels must use PDF strings in the PageLabels number tree',
   );
 

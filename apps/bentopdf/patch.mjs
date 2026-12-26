@@ -184,6 +184,7 @@ for (const [phrase, replacement] of [
 ]) {
   replaceUiPhrase(ptUi, phrase, replacement, ptUiFile);
 }
+ptUi['Only PDF files can be added to the ZIP archive.'] = 'Somente arquivos PDF podem ser adicionados ao arquivo ZIP.';
 write(ptUiFile, `${JSON.stringify(ptUi, null, 2)}\n`);
 
 const metadataFile = 'src/js/logic/edit-metadata-page.ts';
@@ -238,8 +239,16 @@ pdfaSource = replaceExactlyOnce(
     const keywords = sourceDoc.getKeywords();
     const creator = sourceDoc.getCreator();
     const producer = sourceDoc.getProducer();
-    const created = sourceDoc.getCreationDate()?.toISOString();
-    const modified = sourceDoc.getModificationDate()?.toISOString();
+    // pdf-lib throws on a date string it cannot parse; such a date is just left out of the XMP.
+    const isoDate = (readDate: () => Date | undefined) => {
+      try {
+        return readDate()?.toISOString();
+      } catch {
+        return undefined;
+      }
+    };
+    const created = isoDate(() => sourceDoc.getCreationDate());
+    const modified = isoDate(() => sourceDoc.getModificationDate());
     const now = new Date().toISOString();
     const xmpAttributes = [
       'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"',
@@ -391,7 +400,7 @@ alternateMergePage = replaceExactlyOnce(
   alternateMergePage,
   `import { interleavePdfs } from '../utils/alternate-merge.js';`,
   `import { interleavePdfs } from '../utils/alternate-merge.js';
-import { PDFDocument, PDFName, PDFString } from 'pdf-lib';`,
+import { PDFDocument, PDFHexString, PDFName } from 'pdf-lib';`,
 );
 alternateMergePage = replaceExactlyOnce(
   alternateMergePageFile,
@@ -457,9 +466,9 @@ alternateMergePage = replaceExactlyOnce(
       const mergedDocument = await PDFDocument.load(mergedBytes, {
         updateMetadata: false,
       });
-      const pageLabelNums: (number | Record<string, PDFString>)[] = [];
+      const pageLabelNums: (number | Record<string, PDFHexString>)[] = [];
       outputLabels.forEach((label, pageIndex) => {
-        pageLabelNums.push(pageIndex, { P: PDFString.of(label) });
+        pageLabelNums.push(pageIndex, { P: PDFHexString.fromText(label) });
       });
       mergedDocument.catalog.set(
         PDFName.of('PageLabels'),
@@ -485,18 +494,31 @@ onPageReady(() => {`,
   `import { trText, onPageReady } from '../i18n/i18n.js';
 import * as XLSX from 'xlsx';
 
+// Excel exports CSV as UTF-16 or, in pt-BR, Windows-1252; null means the file is not text.
+function decodeCsv(input: Uint8Array): string | null {
+  if (input[0] === 0xff && input[1] === 0xfe) return new TextDecoder('utf-16le').decode(input);
+  if (input[0] === 0xfe && input[1] === 0xff) return new TextDecoder('utf-16be').decode(input);
+  if (input.includes(0)) return null;
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(input);
+  } catch {
+    return new TextDecoder('windows-1252').decode(input);
+  }
+}
+
 async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
   const isCsv = file.name.toLowerCase().endsWith('.csv');
   if (!isCsv && !file.name.toLowerCase().endsWith('.xlsx')) return file;
 
   const input = new Uint8Array(await file.arrayBuffer());
   // Leave broken files untouched: SheetJS would read them as text and hide the problem.
-  if (isCsv ? input.includes(0) : input[0] !== 0x50 || input[1] !== 0x4b) return file;
+  const csvText = isCsv ? decodeCsv(input) : null;
+  if (isCsv ? csvText === null : input[0] !== 0x50 || input[1] !== 0x4b) return file;
 
   // cellStyles keeps the column widths; without them LibreOffice clips long cell text.
   // LibreOffice never finishes importing a raw CSV here, so it goes through a workbook too.
   const workbook = isCsv
-    ? XLSX.read(new TextDecoder().decode(input), { type: 'string', raw: true })
+    ? XLSX.read(csvText as string, { type: 'string', raw: true })
     : XLSX.read(input, { type: 'array', cellStyles: true });
   if (isCsv) {
     for (const sheet of Object.values(workbook.Sheets)) {
@@ -568,6 +590,15 @@ attachmentWorker = replaceExactlyOnce(
     if (allAttachments.length === 0) {`,
 );
 write(attachmentWorkerFile, attachmentWorker);
+
+const attachmentPageFile = 'src/js/logic/extract-attachments-page.ts';
+// The worker reports errors in English.
+write(attachmentPageFile, replaceExactlyOnce(
+  attachmentPageFile,
+  read(attachmentPageFile),
+  'showStatus(`Error: ${errorMessage}`, \'error\');',
+  "showStatus(trText('Error: {{error}}', { error: trText(errorMessage) }), 'error');",
+));
 
 const splitHelpersFile = 'src/js/utils/split-pdf-helpers.ts';
 // Page 1 always starts the first file; without it the first bookmark split point was swallowed.
