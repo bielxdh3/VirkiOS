@@ -8,7 +8,7 @@ import test from 'node:test';
 const patch = fileURLToPath(new URL('./patch.mjs', import.meta.url));
 const sourceRoot = process.env.BENTO_PDF_SOURCE_ROOT;
 
-test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () => {
+test('BentoPDF patch applies cleanly to the upstream source', () => {
   assert.ok(sourceRoot, 'BENTO_PDF_SOURCE_ROOT must point to the extracted BentoPDF source');
 
   const result = spawnSync(process.execPath, [patch, sourceRoot, path.dirname(patch)], { encoding: 'utf8' });
@@ -16,24 +16,8 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
 
   const ghostscript = readFileSync(path.join(sourceRoot, 'src/js/utils/ghostscript-loader.ts'), 'utf8');
   assert.ok(
-    ghostscript.includes("let xmpPacket = '';"),
-    'the PDF/A XMP packet must remain in scope through Ghostscript post-processing',
-  );
-  assert.ok(
-    ghostscript.includes('xmpDocument.context.stream(new TextEncoder().encode(xmpPacket)'),
-    'the PDF/A output must attach the UTF-8 encoded XMP packet as a metadata stream',
-  );
-  assert.ok(
-    ghostscript.includes("xmpDocument.catalog.set(PDFName.of('Metadata'), metadataRef)"),
-    'the PDF/A catalog must reference the generated metadata stream',
-  );
-  assert.ok(
-    ghostscript.includes("'<pdfaid:part>' + pdfaMap[level] + '</pdfaid:part>'"),
-    'the PDF/A part must be written as an XMP element',
-  );
-  assert.ok(
-    ghostscript.includes("'<pdfaid:conformance>B</pdfaid:conformance>'"),
-    'the PDF/A conformance must be written as an XMP element',
+    ghostscript.includes("'-sColorConversionStrategy=RGB',") && !ghostscript.includes('xmpPacket'),
+    'PDF/A must convert to RGB and keep the XMP packet Ghostscript writes',
   );
 
   const pdfToZip = readFileSync(path.join(sourceRoot, 'src/js/logic/pdf-to-zip-page.ts'), 'utf8');
@@ -50,11 +34,10 @@ test('BentoPDF patch applies PDF/A XMP generation to the upstream source', () =>
 
   const excelToPdf = readFileSync(path.join(sourceRoot, 'src/js/logic/excel-to-pdf-page.ts'), 'utf8');
   assert.ok(
-    excelToPdf.includes('cellStyles: true')
-      && excelToPdf.includes("fitsXls ? 'biff8' : 'ods'")
-      && excelToPdf.includes('normalizeXlsxForLibreOffice(originalFile)')
-      && excelToPdf.includes('normalizeXlsxForLibreOffice(file)'),
-    'Excel to PDF must normalize XLSX inputs for the browser LibreOffice converter',
+    excelToPdf.includes("fitsXls ? 'biff8' : 'ods'")
+      && excelToPdf.includes('normalizeCsvForLibreOffice(originalFile)')
+      && excelToPdf.includes('normalizeCsvForLibreOffice(file)'),
+    'Excel to PDF must send CSV files through a workbook',
   );
 
   const attachmentWorker = readFileSync(path.join(sourceRoot, 'public/workers/extract-attachments.worker.js'), 'utf8');

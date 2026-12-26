@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import JSZip from 'jszip';
 import { chromium } from '@playwright/test';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import * as XLSX from 'xlsx';
 
@@ -839,7 +839,8 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
             assert.match(download.filename, /\.pdf$/i);
             const parsed = await assertPdfText(download.bytes, pdfSentinel);
             // Ghostscript writes pdfaid as attributes, which pdf.js metadata parsing skips, so read the raw packet.
-            const raw = download.bytes.toString('latin1');
+            const saved = await PDFDocument.load(download.bytes, { updateMetadata: false });
+            const raw = Buffer.from(saved.context.lookup(saved.catalog.get(PDFName.of('Metadata'))).getContents()).toString('latin1');
             assert.match(raw, new RegExp(`pdfaid:part(?:>|=['"])${part}`), `PDF/A metadata should match ${level}; parsed XMP=${JSON.stringify(parsed.xmp)}`);
             assert.match(raw, /pdfaid:conformance(?:>|=['"])B/, 'PDF/A output should declare conformance level B');
           });

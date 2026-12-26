@@ -41,7 +41,10 @@ async function download(page, button = '#process-btn') {
   const [file] = await Promise.all([
     page.waitForEvent('download', { timeout: 180_000 }),
     page.locator(button).click(),
-  ]);
+  ]).catch(async (error) => {
+    const alert = await page.evaluate(() => `${document.querySelector('#alert-title')?.textContent?.trim()}: ${document.querySelector('#alert-message')?.textContent?.trim()}`);
+    throw new Error(`${error.message}\nOn screen: ${alert}`);
+  });
   return { name: file.suggestedFilename(), bytes: await readFile(file) };
 }
 
@@ -364,10 +367,11 @@ test('/pdf/pdf-to-pdfa keeps the XMP metadata equal to the document information'
     await upload(page, buffer);
     await page.locator('#pdfa-level').selectOption('PDF/A-1b');
     const { bytes } = await download(page);
-    const raw = bytes.toString('latin1');
-    assert.match(raw, /pdfaid:part(?:>|=['"])1/, 'the XMP should declare PDF/A-1');
+    assert.match(packet, /pdfaid:part(?:>|=['"])1/, 'the XMP should declare PDF/A-1');
     const info = await PDFDocument.load(bytes, { updateMetadata: false });
-    const xmp = (name) => new RegExp(`${name}(?:>|=['"])([^<'"]+)`).exec(raw)?.[1];
+    // The packet the catalog points at; an orphaned older packet can still sit in the file.
+    const packet = Buffer.from(info.context.lookup(info.catalog.get(PDFName.of('Metadata'))).getContents()).toString('latin1');
+    const xmp = (name) => new RegExp(`${name}(?:>|=['"])([^<'"]+)`).exec(packet)?.[1];
     assert.equal(xmp('pdf:Producer'), info.getProducer(), 'XMP producer should match the Info dictionary');
     assert.equal(new Date(xmp('xmp:CreateDate')).getTime(), info.getCreationDate().getTime(), 'XMP creation date should match the Info dictionary');
   });

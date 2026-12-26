@@ -205,109 +205,6 @@ pdfaSource = replaceExactlyOnce(
   "'-sColorConversionStrategy=UseDeviceIndependentColor',",
   "'-sColorConversionStrategy=RGB',",
 );
-pdfaSource = replaceExactlyOnce(
-  pdfaFile,
-  pdfaSource,
-  "import { PDFDict, PDFName, PDFArray } from 'pdf-lib';",
-  "import { PDFDict, PDFName, PDFArray, PDFDocument } from 'pdf-lib';",
-);
-pdfaSource = replaceExactlyOnce(
-  pdfaFile,
-  pdfaSource,
-  "  try {\n    const iccFileName = 'sRGB_IEC61966-2-1_no_black_scaling.icc';",
-  "  let xmpPacket = '';\n  try {\n    const iccFileName = 'sRGB_IEC61966-2-1_no_black_scaling.icc';",
-);
-pdfaSource = replaceExactlyOnce(
-  pdfaFile,
-  pdfaSource,
-  "    const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';",
-  `    const sourceDoc = await PDFDocument.load(pdfData, {
-      ignoreEncryption: true,
-      throwOnInvalidObject: false,
-      updateMetadata: false,
-    });
-    const xmlEscape = (value: string) => value
-      .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/\"/g, '&quot;')
-      .replace(/'/g, '&apos;');
-    const title = xmlEscape(sourceDoc.getTitle() || 'Untitled');
-    const author = sourceDoc.getAuthor();
-    const subject = sourceDoc.getSubject();
-    const keywords = sourceDoc.getKeywords();
-    const creator = sourceDoc.getCreator();
-    const producer = sourceDoc.getProducer();
-    // pdf-lib throws on a date string it cannot parse; such a date is just left out of the XMP.
-    const isoDate = (readDate: () => Date | undefined) => {
-      try {
-        return readDate()?.toISOString();
-      } catch {
-        return undefined;
-      }
-    };
-    const created = isoDate(() => sourceDoc.getCreationDate());
-    const modified = isoDate(() => sourceDoc.getModificationDate());
-    const now = new Date().toISOString();
-    const xmpAttributes = [
-      'xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"',
-      'xmlns:xmp="http://ns.adobe.com/xap/1.0/"',
-      'xmlns:dc="http://purl.org/dc/elements/1.1/"',
-      'xmp:MetadataDate="' + xmlEscape(now) + '"',
-      ...(created ? ['xmp:CreateDate="' + xmlEscape(created) + '"'] : []),
-      ...(modified ? ['xmp:ModifyDate="' + xmlEscape(modified) + '"'] : []),
-      ...(creator ? ['xmp:CreatorTool="' + xmlEscape(creator) + '"'] : []),
-      ...(producer || keywords ? ['xmlns:pdf="http://ns.adobe.com/pdf/1.3/"'] : []),
-      ...(producer ? ['pdf:Producer="' + xmlEscape(producer) + '"'] : []),
-      ...(keywords ? ['pdf:Keywords="' + xmlEscape(keywords) + '"'] : []),
-    ].join(' ');
-    const xmpProperties = [
-      '<pdfaid:part>' + pdfaMap[level] + '</pdfaid:part>',
-      '<pdfaid:conformance>B</pdfaid:conformance>',
-      '<dc:title><rdf:Alt><rdf:li xml:lang="x-default">' + title + '</rdf:li></rdf:Alt></dc:title>',
-      ...(author ? ['<dc:creator><rdf:Seq><rdf:li>' + xmlEscape(author) + '</rdf:li></rdf:Seq></dc:creator>'] : []),
-      ...(subject ? ['<dc:description><rdf:Alt><rdf:li xml:lang="x-default">' + xmlEscape(subject) + '</rdf:li></rdf:Alt></dc:description>'] : []),
-    ].join('');
-    xmpPacket = '<?xpacket begin="\\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\\n' +
-      '<x:xmpmeta xmlns:x="adobe:ns:meta/">\\n' +
-      '  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\\n' +
-      '    <rdf:Description rdf:about="" ' + xmpAttributes + '>' + xmpProperties + '</rdf:Description>\\n' +
-      '  </rdf:RDF>\\n' +
-      '</x:xmpmeta>\\n' +
-      '<?xpacket end="w"?>';
-    const pdfaSubtype = level === 'PDF/A-1b' ? '/GTS_PDFA1' : '/GTS_PDFA';`,
-);
-const pdfaReturn = `  return output;
-}
-
-async function addPageGroupDictionaries(`;
-pdfaSource = replaceExactlyOnce(
-  pdfaFile,
-  pdfaSource,
-  pdfaReturn,
-  `  const xmpDocument = await PDFDocument.load(output, {
-    ignoreEncryption: true,
-    throwOnInvalidObject: false,
-    updateMetadata: false,
-  });
-  const metadataRef = xmpDocument.context.register(
-    xmpDocument.context.stream(new TextEncoder().encode(xmpPacket), {
-      Type: PDFName.of('Metadata'),
-      Subtype: PDFName.of('XML'),
-    }),
-  );
-  xmpDocument.catalog.set(PDFName.of('Metadata'), metadataRef);
-  output = await xmpDocument.save({
-    useObjectStreams: false,
-    addDefaultPage: false,
-    updateFieldAppearances: false,
-  });
-  return output;
-}
-
-async function addPageGroupDictionaries(`,
-);
 write(pdfaFile, pdfaSource);
 
 const pdfToZipFile = 'src/js/logic/pdf-to-zip-page.ts';
@@ -506,31 +403,25 @@ function decodeCsv(input: Uint8Array): string | null {
   }
 }
 
-async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
-  const isCsv = file.name.toLowerCase().endsWith('.csv');
-  if (!isCsv && !file.name.toLowerCase().endsWith('.xlsx')) return file;
+// LibreOffice never finishes importing a raw CSV here, so a CSV goes through a workbook.
+// An .xlsx goes to LibreOffice untouched: rewriting it would drop its styles and images.
+async function normalizeCsvForLibreOffice(file: File): Promise<File> {
+  if (!file.name.toLowerCase().endsWith('.csv')) return file;
 
-  const input = new Uint8Array(await file.arrayBuffer());
+  const csvText = decodeCsv(new Uint8Array(await file.arrayBuffer()));
   // Leave broken files untouched: SheetJS would read them as text and hide the problem.
-  const csvText = isCsv ? decodeCsv(input) : null;
-  if (isCsv ? csvText === null : input[0] !== 0x50 || input[1] !== 0x4b) return file;
+  if (csvText === null) return file;
 
-  // cellStyles keeps the column widths; without them LibreOffice clips long cell text.
-  // LibreOffice never finishes importing a raw CSV here, so it goes through a workbook too.
-  const workbook = isCsv
-    ? XLSX.read(csvText as string, { type: 'string', raw: true })
-    : XLSX.read(input, { type: 'array', cellStyles: true });
-  if (isCsv) {
-    for (const sheet of Object.values(workbook.Sheets)) {
-      const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false });
-      const widths: number[] = [];
-      for (const row of rows) {
-        row.forEach((cell, column) => {
-          widths[column] = Math.min(80, Math.max(widths[column] || 10, String(cell).length + 4));
-        });
-      }
-      sheet['!cols'] = Array.from(widths, (wch) => ({ wch: wch || 10 }));
+  const workbook = XLSX.read(csvText, { type: 'string', raw: true });
+  for (const sheet of Object.values(workbook.Sheets)) {
+    const rows = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false });
+    const widths: number[] = [];
+    for (const row of rows) {
+      row.forEach((cell, column) => {
+        widths[column] = Math.min(80, Math.max(widths[column] || 10, String(cell).length + 4));
+      });
     }
+    sheet['!cols'] = Array.from(widths, (wch) => ({ wch: wch || 10 }));
   }
   // shortcut: BIFF8 stops at 256 columns / 65536 rows; bigger sheets go through ODS and lose widths.
   const fitsXls = Object.values(workbook.Sheets).every((sheet) => {
@@ -540,7 +431,7 @@ async function normalizeXlsxForLibreOffice(file: File): Promise<File> {
   const bookType = fitsXls ? 'biff8' : 'ods';
   const bytes = XLSX.write(workbook, { bookType, type: 'array', bookSST: true });
   const extension = fitsXls ? '.xls' : '.ods';
-  return new File([bytes], file.name.replace(/\\.(xlsx|csv)$/i, extension), {
+  return new File([bytes], file.name.replace(/\\.csv$/i, extension), {
     type: fitsXls ? 'application/vnd.ms-excel' : 'application/vnd.oasis.opendocument.spreadsheet',
   });
 }
@@ -551,14 +442,14 @@ excelPage = replaceExactlyOnce(
   excelPageFile,
   excelPage,
   `        const pdfBlob = await converter.convertToPdf(originalFile);`,
-  `        const conversionFile = await normalizeXlsxForLibreOffice(originalFile);
+  `        const conversionFile = await normalizeCsvForLibreOffice(originalFile);
         const pdfBlob = await converter.convertToPdf(conversionFile);`,
 );
 excelPage = replaceExactlyOnce(
   excelPageFile,
   excelPage,
   `          const pdfBlob = await converter.convertToPdf(file);`,
-  `          const conversionFile = await normalizeXlsxForLibreOffice(file);
+  `          const conversionFile = await normalizeCsvForLibreOffice(file);
           const pdfBlob = await converter.convertToPdf(conversionFile);`,
 );
 write(excelPageFile, excelPage);
@@ -599,6 +490,61 @@ write(attachmentPageFile, replaceExactlyOnce(
   'showStatus(`Error: ${errorMessage}`, \'error\');',
   "showStatus(trText('Error: {{error}}', { error: trText(errorMessage) }), 'error');",
 ));
+
+// These two tools render each page to a picture and must keep the original page size.
+const invertFile = 'src/js/logic/invert-colors-page.ts';
+let invertSource = replaceExactlyOnce(
+  invertFile,
+  read(invertFile),
+  'const newPage = newPdfDoc.addPage([image.width, image.height]);',
+  'const size = image.scale(1 / 1.5);\n      const newPage = newPdfDoc.addPage([size.width, size.height]);',
+);
+invertSource = replaceExactlyOnce(
+  invertFile,
+  invertSource,
+  'width: image.width,\n        height: image.height,',
+  '...size,',
+);
+write(invertFile, invertSource);
+
+const textColorFile = 'src/js/logic/text-color-page.ts';
+let textColorSource = replaceExactlyOnce(
+  textColorFile,
+  read(textColorFile),
+  'addPage([viewport.width, viewport.height]);',
+  'addPage([viewport.width / 2, viewport.height / 2]);',
+);
+textColorSource = replaceExactlyOnce(
+  textColorFile,
+  textColorSource,
+  'width: viewport.width,\n        height: viewport.height,',
+  'width: viewport.width / 2,\n        height: viewport.height / 2,',
+);
+write(textColorFile, textColorSource);
+
+// The preview turns counter-clockwise for a positive angle; setRotation turns clockwise.
+const rotateCustomFile = 'src/js/logic/rotate-custom-page.ts';
+write(rotateCustomFile, replaceExactlyOnce(
+  rotateCustomFile,
+  read(rotateCustomFile),
+  'copiedPage.setRotation(degrees(totalRotation));',
+  'copiedPage.setRotation(degrees(currentRotation - rotation));',
+));
+
+const greyscaleFile = 'src/js/logic/pdf-to-greyscale-page.ts';
+let greyscaleSource = replaceExactlyOnce(
+  greyscaleFile,
+  read(greyscaleFile),
+  'addPage([viewport.width, viewport.height]);',
+  'addPage([viewport.width / 2, viewport.height / 2]);',
+);
+greyscaleSource = replaceExactlyOnce(
+  greyscaleFile,
+  greyscaleSource,
+  'width: viewport.width,\n          height: viewport.height,',
+  'width: viewport.width / 2,\n          height: viewport.height / 2,',
+);
+write(greyscaleFile, greyscaleSource);
 
 const splitHelpersFile = 'src/js/utils/split-pdf-helpers.ts';
 // Page 1 always starts the first file; without it the first bookmark split point was swallowed.
@@ -641,7 +587,7 @@ for (const [file, anchor, check] of [
   [
     'src/js/utils/xml-to-pdf.ts',
     "  onProgress?.(30, trText('Parsing XML structure...'));",
-    `  const wellFormed = XMLValidator.validate(xmlText, { allowBooleanAttributes: true });
+    `  const wellFormed = XMLValidator.validate(rawXmlText, { allowBooleanAttributes: true });
   if (wellFormed !== true) throw new Error('Invalid XML: ' + toSafeText(wellFormed.err.msg));`,
   ],
 ]) {
