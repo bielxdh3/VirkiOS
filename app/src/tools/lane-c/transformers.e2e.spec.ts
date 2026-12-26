@@ -34,6 +34,8 @@ interface Simple {
   input: string;
   output: string;
   invalid?: [input: string, message: string];
+  // Valid input that the target format cannot hold.
+  unsupported?: string;
   download?: boolean;
 }
 
@@ -49,6 +51,7 @@ const simple: Simple[] = [
     tool: 'json-to-csv',
     input: '[{"a":1,"b":"x,y"},{"a":null,"c":{"d":true}}]',
     output: 'a,b,c.d\n1,"x,y",\nnull,,true',
+    unsupported: '1',
     invalid: ['{', 'message-provided-json-is-not-valid'],
     download: true,
   },
@@ -76,6 +79,7 @@ const simple: Simple[] = [
     tool: 'json-to-toml',
     input: '{"a":"x","t":{"n":1}}',
     output: 'a = "x"\n\n[t]\nn = 1',
+    unsupported: '[1]',
     invalid: ['{', 'message-provided-json-is-not-valid'],
     download: true,
   },
@@ -97,6 +101,7 @@ const simple: Simple[] = [
     tool: 'json-to-ts',
     input: '{"a":1,"b":"x"}',
     output: 'interface DataProps {\n  a: number;\n  b: string;\n}',
+    unsupported: '1',
     invalid: ['{', 'message-provided-json-is-not-valid'],
   },
   {
@@ -113,7 +118,7 @@ const simple: Simple[] = [
   },
 ];
 
-for (const { tool, input, output, invalid, download } of simple) {
+for (const { tool, input, output, invalid, unsupported, download } of simple) {
   test.describe(`Transformer - ${tool}`, () => {
     test('shows and downloads the exact output', async ({ page }) => {
       await page.goto(`/${tool}`);
@@ -128,6 +133,13 @@ for (const { tool, input, output, invalid, download } of simple) {
       test('rejects invalid input', async ({ page }) => {
         await page.goto(`/${tool}`);
         await rejected(page, texts(tool)[invalid[1]], invalid[0]);
+      });
+    }
+
+    if (unsupported) {
+      test('rejects valid input it cannot convert', async ({ page }) => {
+        await page.goto(`/${tool}`);
+        await rejected(page, texts(tool)['message-provided-json-is-not-valid'], unsupported);
       });
     }
   });
@@ -195,6 +207,14 @@ test.describe('Transformer - json-string-converter', () => {
 });
 
 test.describe('Transformer - csv-to-json', () => {
+  for (const [name, delimiter] of [['semicolon', ';'], ['tab', '\t'], ['pipe', '|']]) {
+    test(`reads ${name} separated values`, async ({ page }) => {
+      await page.goto('/csv-to-json');
+      await fill(page, `id${delimiter}name\n1${delimiter}a`);
+      await shown(page, '[\n  {\n    "id": "1",\n    "name": "a"\n  }\n]');
+    });
+  }
+
   test('keeps text, types values on request and rejects a single line', async ({ page }) => {
     await page.goto('/csv-to-json');
     await fill(page, 'id,name,x\n1,"a,b",null');
@@ -278,8 +298,15 @@ test.describe('Transformer - sip-auth', () => {
     + `Authorization: Digest username="alice", realm="example.org", nonce="abc", uri="sip:example.org", ${tail}`;
   const withQop = request(`cnonce="def", nc=00000001, qop=auth, response="${md5(`${ha1}:abc:00000001:def:auth:${ha2}`)}"`);
 
+  const withoutQop = request(`response="${md5(`${ha1}:abc:${ha2}`)}"`);
+  // The body is empty, so auth-int hashes the empty string into HA2.
+  const ha2Int = md5(`REGISTER:sip:example.org:${md5('')}`);
+  const withAuthInt = request(`cnonce="def", nc=00000001, qop=auth-int, response="${md5(`${ha1}:abc:00000001:def:auth-int:${ha2Int}`)}"`);
+
   for (const [name, password, message, result] of [
     ['accepts the right password with qop=auth', 'secret', withQop, 'sucess'],
+    ['accepts the right password without qop', 'secret', withoutQop, 'sucess'],
+    ['accepts the right password with qop=auth-int', 'secret', withAuthInt, 'sucess'],
     ['rejects a wrong password', 'wrong', withQop, 'failure'],
   ]) {
     test(name, async ({ page }) => {

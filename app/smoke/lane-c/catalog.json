@@ -1056,10 +1056,8 @@
                       "name":  "csv-to-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["comma, semicolon, tab and pipe; typed values off and on; invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2738,10 +2736,8 @@
                       "name":  "javascript-to-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["indent sizes, template literals and invalid object"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2828,10 +2824,8 @@
                       "name":  "json-flatten-nestify",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["both modes, download and invalid JSON"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2859,10 +2853,8 @@
                       "name":  "json-minify",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2931,10 +2923,8 @@
                       "name":  "json-string-converter",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["stringify; parse a string, object, zero and big number; invalid text"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2952,10 +2942,8 @@
                       "name":  "json-to-csv",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input and for a bare value"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2963,10 +2951,8 @@
                       "name":  "json-to-env",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2994,10 +2980,8 @@
                       "name":  "json-to-javascript",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["indent sizes and invalid JSON"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3015,10 +2999,8 @@
                       "name":  "json-to-object",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3096,10 +3078,8 @@
                       "name":  "json-to-toml",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input and for a top-level list"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3107,10 +3087,8 @@
                       "name":  "json-to-toon",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3118,10 +3096,8 @@
                       "name":  "json-to-ts",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input and for a bare value"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3151,10 +3127,8 @@
                       "name":  "json-to-yaml-converter",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4109,10 +4083,8 @@
                       "name":  "php-array-to-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4204,10 +4176,8 @@
                       "name":  "properties-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["both directions and invalid YAML"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4244,10 +4214,8 @@
                       "name":  "quote-converter",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["both directions"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4728,10 +4696,8 @@
                       "name":  "shell-formatter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact formatted command with a comment line"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4739,10 +4705,8 @@
                       "name":  "shell-linearizer",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact linearized command"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4770,10 +4734,8 @@
                       "name":  "sip-auth",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["right and wrong password; response without qop, with auth and with auth-int"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -5006,7 +4968,7 @@
                       "name":  "string-obfuscator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":4,"keepLast":4,"keepSpace":true},"expected":{"text":"AB C**FGHI"}},
                                                   {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":2,"keepLast":2,"keepSpace":true},"expected":{"text":"AB *****HI"}},
@@ -5376,10 +5338,8 @@
                       "name":  "toon-to-json",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -5926,10 +5886,8 @@
                       "name":  "yaml-flatten-nestify",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "status":  "tested",
+                      "expectedOutputCases":  ["both modes, download and invalid YAML"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
