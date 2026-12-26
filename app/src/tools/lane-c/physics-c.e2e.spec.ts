@@ -10,7 +10,7 @@ test.describe('Tool - energy computer', () => {
     await fields.nth(1).fill('3');
     await fields.nth(2).fill('0.25');
 
-    await expect(page.locator('.n-input input').last()).toHaveValue('1.500');
+    await expect(page.locator('.c-input-text input')).toHaveValue('1.500');
   });
 });
 

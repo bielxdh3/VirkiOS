@@ -309,7 +309,7 @@ for (const converter of converters) {
 }
 
 const exactConversions = [
-  { route: '/energy-converter', input: 'J', value: '3600', outputs: { kJ: '3', Wh: '1' } },
+  { route: '/energy-converter', input: 'J', value: '3600', outputs: { kJ: '3.6', Wh: '1' } },
   { route: '/force-converter', input: 'N', value: '9.80665', outputs: { kgf: '1' } },
   { route: '/power-converter', input: 'W', value: '1000', outputs: { kW: '1' } },
 ];
