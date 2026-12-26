@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from '@playwright/test';
-import { PDFDocument, rgb } from 'pdf-lib';
+import JSZip from 'jszip';
+import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import * as XLSX from 'xlsx';
 
@@ -38,11 +40,11 @@ const invalidCases = [
   ['/pdf/pdf-to-markdown', 'bad.pdf', 'application/pdf'],
 ];
 
-async function withTool(route, work) {
+async function withTool(route, work, locale = 'en') {
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true });
-    await context.addInitScript(() => window.localStorage.setItem('locale', 'en'));
+    await context.addInitScript((value) => window.localStorage.setItem('locale', value), locale);
     const page = await context.newPage();
     const response = await page.goto(`${baseUrl}${route}`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     assert.equal(response?.status(), 200, `${route} should load`);
@@ -128,6 +130,7 @@ async function firstImagePixel(bytes) {
     assert.notEqual(at, -1, 'the PDF should draw an image');
     const id = operators.argsArray[at][0];
     const image = await new Promise((resolve) => (id.startsWith('g_') ? page.commonObjs : page.objs).get(id, resolve));
+    if (image.kind === pdfjs.ImageKind.GRAYSCALE_1BPP) return Array(3).fill(image.data[0] & 0x80 ? 255 : 0);
     return [...image.data.slice(0, 3)];
   });
   assert.equal(pixels.length, 1, 'one input image makes one page');
@@ -271,3 +274,155 @@ for (const [extension, mimeType, bookType] of [['xls', 'application/vnd.ms-excel
     });
   });
 }
+
+// ImageMagick (preinstalled on the runner) decodes every raster format, including each TIFF compression.
+function decodeRaster(bytes) {
+  const ppm = execFileSync('convert', ['-[0]', '-depth', '8', 'ppm:-'], { input: bytes, maxBuffer: 64 * 1024 * 1024 });
+  const header = /^P6\s+(\d+)\s+(\d+)\s+255\s/.exec(ppm.subarray(0, 64).toString('latin1'));
+  assert.ok(header, 'ImageMagick should decode the output');
+  const [width, height] = [Number(header[1]), Number(header[2])];
+  const at = (x, y) => [...ppm.subarray(header[0].length + (y * width + x) * 3, header[0].length + (y * width + x) * 3 + 3)];
+  return { left: at(Math.floor(width / 4), Math.floor(height / 2)), right: at(Math.floor((width * 3) / 4), Math.floor(height / 2)) };
+}
+
+function assertHalfRed(bytes, mode, label) {
+  const { left, right } = decodeRaster(bytes);
+  assertColor(right, [255, 255, 255], `${label} right half`);
+  if (mode === 'rgb') assertColor(left, [255, 0, 0], `${label} left half`);
+  else assert.ok(left[0] < 160 && left[0] === left[1] && left[1] === left[2], `${label} left half should be a dark gray, got ${left}`);
+}
+
+async function uploadHalfRed(page) {
+  await page.locator('#file-input').setInputFiles({ name: 'half.pdf', mimeType: 'application/pdf', buffer: await halfRedPdf() });
+}
+
+for (const format of ['jpg', 'png', 'webp']) {
+  test(`/pdf/pdf-to-${format} renders the page pixels`, { timeout: 300_000 }, async () => {
+    await withTool(`/pdf/pdf-to-${format}`, async (page) => {
+      await uploadHalfRed(page);
+      assertHalfRed((await download(page)).bytes, 'rgb', format);
+    });
+  });
+}
+
+test('/pdf/pdf-to-tiff keeps the page pixels in every compression and color mode', { timeout: 900_000 }, async () => {
+  for (const [compression, mode] of [['lzw', 'rgb'], ['deflate', 'greyscale'], ['ccittfax4', 'bw'], ['jpeg', 'rgb'], ['packbits', 'greyscale'], ['none', 'bw']]) {
+    await withTool('/pdf/pdf-to-tiff', async (page) => {
+      await uploadHalfRed(page);
+      await page.locator('#tiff-compression').selectOption(compression);
+      await page.locator('#tiff-color-mode').selectOption(mode);
+      assertHalfRed((await download(page)).bytes, mode, `${compression}/${mode}`);
+    });
+  }
+});
+
+test('/pdf/pdf-to-cbz keeps the page pixels in every image format', { timeout: 600_000 }, async () => {
+  for (const format of ['jpeg', 'png', 'webp']) {
+    await withTool('/pdf/pdf-to-cbz', async (page) => {
+      await uploadHalfRed(page);
+      await page.locator('#cbz-format').selectOption(format);
+      const archive = await JSZip.loadAsync((await download(page)).bytes);
+      const image = archive.file(`1.${format === 'jpeg' ? 'jpg' : format}`);
+      assert.ok(image, `CBZ should hold a ${format} page`);
+      assertHalfRed(await image.async('nodebuffer'), 'rgb', `CBZ ${format}`);
+    });
+  }
+});
+
+test('/pdf/jpg-to-pdf and /pdf/image-to-pdf keep the picture pixels in every format', { timeout: 900_000 }, async () => {
+  const red = [0xe4, 0x26, 0x15];
+  const redGif = Buffer.from('47494638396101000100800000' + 'e42615000000' + '2c000000000100010000' + '0202440100' + '3b', 'hex');
+  const cases = [
+    ['/pdf/jpg-to-pdf', 'jpg', 'image/jpeg', (page) => canvasImage(page, 'image/jpeg'), red],
+    ['/pdf/image-to-pdf', 'jpg', 'image/jpeg', (page) => canvasImage(page, 'image/jpeg'), red],
+    ['/pdf/image-to-pdf', 'jpeg', 'image/jpeg', (page) => canvasImage(page, 'image/jpeg'), red],
+    ['/pdf/image-to-pdf', 'webp', 'image/webp', (page) => canvasImage(page, 'image/webp'), red],
+    ['/pdf/image-to-pdf', 'svg', 'image/svg+xml', () => svgSquare, red],
+    ['/pdf/image-to-pdf', 'tiff', 'image/tiff', () => tiffPixel(), red],
+    ['/pdf/image-to-pdf', 'tif', 'image/tiff', () => tiffPixel(), red],
+    ['/pdf/image-to-pdf', 'gif', 'image/gif', () => redGif, red],
+    ['/pdf/image-to-pdf', 'bmp', 'image/bmp', () => execFileSync('convert', ['-size', '16x16', 'xc:#e42615', 'bmp3:-']), red],
+    ['/pdf/image-to-pdf', 'pnm', 'image/x-portable-anymap', () => Buffer.from('P3\n2 2\n255\n228 38 21 0 0 0\n0 0 0 0 0 0\n'), [228, 38, 21]],
+    ['/pdf/image-to-pdf', 'ppm', 'image/x-portable-pixmap', () => Buffer.from('P3\n2 2\n255\n255 0 0 0 0 0\n0 0 0 0 0 0\n'), [255, 0, 0]],
+    ['/pdf/image-to-pdf', 'pgm', 'image/x-portable-graymap', () => Buffer.from('P2\n2 2\n255\n100 0\n0 0\n'), [100, 100, 100]],
+    ['/pdf/image-to-pdf', 'pbm', 'image/x-portable-bitmap', () => Buffer.from('P1\n2 2\n1 0\n0 0\n'), [0, 0, 0]],
+    ['/pdf/image-to-pdf', 'pam', 'image/x-portable-arbitrarymap', () => Buffer.concat([Buffer.from('P7\nWIDTH 1\nHEIGHT 1\nDEPTH 3\nMAXVAL 255\nTUPLTYPE RGB\nENDHDR\n'), Buffer.from([255, 0, 0])]), [255, 0, 0]],
+  ];
+  const failures = [];
+  for (const [route, extension, mimeType, make, color] of cases) {
+    try {
+      await withTool(route, async (page) => {
+        await page.locator('#file-input').setInputFiles({ name: `red.${extension}`, mimeType, buffer: await make(page) });
+        assertColor(await firstImagePixel((await download(page)).bytes), color, `${route} .${extension}`);
+      });
+    } catch (error) {
+      failures.push(`${route} .${extension}: ${error.message}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+async function pdfText(bytes) {
+  return (await pdfPages(bytes, async (page) => (await page.getTextContent()).items.map((item) => item.str).join(''))).join('');
+}
+
+const accented = 'Ação 27C4';
+for (const [label, buffer] of [
+  ['Windows-1252', Buffer.from(`Marker\n${accented}\n`, 'latin1')],
+  ['UTF-16', Buffer.from(`\ufeffMarker\n${accented}\n`, 'utf16le')],
+]) {
+  test(`/pdf/excel-to-pdf keeps accented text of a ${label} CSV`, { timeout: 600_000 }, async () => {
+    await withTool('/pdf/excel-to-pdf', async (page) => {
+      await page.locator('#file-input').setInputFiles({ name: 'accent.csv', mimeType: 'text/csv', buffer });
+      const text = await pdfText((await download(page)).bytes);
+      assert.ok(text.includes(accented), `expected ${accented} in ${JSON.stringify(text)}`);
+    });
+  });
+}
+
+test('/pdf/excel-to-pdf converts several files into one ZIP', { timeout: 600_000 }, async () => {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['XLSX_SENTINEL_27C4']]), 'Fixture');
+  await withTool('/pdf/excel-to-pdf', async (page) => {
+    await page.locator('#file-input').setInputFiles([
+      { name: 'first.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }) },
+      { name: 'second.csv', mimeType: 'text/csv', buffer: Buffer.from('CSV_SENTINEL_27C4\n') },
+    ]);
+    const { name, bytes } = await download(page);
+    assert.equal(name, 'excel-converted.zip');
+    const archive = await JSZip.loadAsync(bytes);
+    assert.deepEqual(Object.keys(archive.files).sort(), ['first.pdf', 'second.pdf']);
+    assert.ok((await pdfText(await archive.file('first.pdf').async('nodebuffer'))).includes('XLSX_SENTINEL_27C4'));
+    assert.ok((await pdfText(await archive.file('second.pdf').async('nodebuffer'))).includes('CSV_SENTINEL_27C4'));
+  });
+});
+
+test('/pdf/pdf-to-pdfa converts a PDF whose dates are not in the PDF format', { timeout: 600_000 }, async () => {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  document.addPage([240, 120]).drawText(marker, { x: 12, y: 60, size: 10, font });
+  const info = document.context.lookup(document.context.trailerInfo.Info);
+  info.set(PDFName.of('CreationDate'), PDFString.of('2020-01-01'));
+  info.set(PDFName.of('ModDate'), PDFString.of('yesterday'));
+  const buffer = Buffer.from(await document.save());
+  await withTool('/pdf/pdf-to-pdfa', async (page) => {
+    await page.locator('#file-input').setInputFiles({ name: 'dates.pdf', mimeType: 'application/pdf', buffer });
+    assert.ok((await pdfText((await download(page)).bytes)).includes(marker));
+  });
+});
+
+test('/pdf/pdf-to-zip rejects a non-PDF in Portuguese', { timeout: 300_000 }, async () => {
+  await withTool('/pdf/pdf-to-zip', async (page) => {
+    await page.locator('#file-input').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('not a PDF') });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-message').innerText(), 'Somente arquivos PDF podem ser adicionados ao arquivo ZIP.');
+  }, 'pt');
+});
+
+test('/pdf/extract-attachments explains a corrupted PDF in Portuguese', { timeout: 300_000 }, async () => {
+  await withTool('/pdf/extract-attachments', async (page) => {
+    await page.locator('#file-input').setInputFiles({ name: 'bad.pdf', mimeType: 'application/pdf', buffer: garbage });
+    await page.locator('#process-btn').click();
+    await page.getByText('Erro: Falha ao carregar o arquivo PDF.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+  }, 'pt');
+});

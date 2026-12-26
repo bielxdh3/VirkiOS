@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from '@playwright/test';
 import { unzipSync } from 'fflate';
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
@@ -99,7 +99,7 @@ async function createPageLabeledPdf(markers, prefix) {
   const bytes = await createPdf({ markers });
   const document = await PDFDocument.load(bytes);
   document.catalog.set(PDFName.of('PageLabels'), document.context.obj({
-    Nums: [0, { P: PDFString.of(prefix), S: PDFName.of('D'), St: 1 }],
+    Nums: [0, { P: PDFHexString.fromText(prefix), S: PDFName.of('D'), St: 1 }],
   }));
   return Buffer.from(await document.save());
 }
@@ -1271,6 +1271,17 @@ test('BentoPDF Alternate Merge interleaves known pages and preserves labels only
     await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
     assert.equal(await page.locator('#alert-title').innerText(), 'Error');
     assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load one or more PDF files.');
+  });
+});
+
+test('BentoPDF Alternate Merge retains labels holding PDF delimiters and non-Latin text', { timeout: 600_000 }, async () => {
+  const first = await createPageLabeledPdf(['ALPHA PAGE ONE'], 'A)\\');
+  const second = await createPageLabeledPdf(['BRAVO PAGE ONE'], 'Ω(');
+  await withPage('/pdf/alternate-merge', async (page) => {
+    await uploadMany(page, [{ name: 'alpha.pdf', bytes: first }, { name: 'bravo.pdf', bytes: second }]);
+    await waitForProcess(page);
+    await page.locator('#retain-page-labels').check();
+    assert.deepEqual(await pdfPageLabels(await clickAndReadDownload(page)), ['A)\\1', 'Ω(1']);
   });
 });
 
