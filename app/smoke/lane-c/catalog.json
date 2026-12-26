@@ -326,10 +326,9 @@
                       "name":  "area-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/argon2-hash",
@@ -386,10 +385,9 @@
                       "name":  "aspect-ratio-calculator",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["both modes, clear buttons and missing values"]
                   },
                   {
                       "path":  "/background",
@@ -734,10 +732,9 @@
                       "name":  "chmod-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["checkboxes, flags, both inputs, command, umask and invalid strings"]
                   },
                   {
                       "path":  "/chmod-memo",
@@ -1961,10 +1958,9 @@
                       "name":  "find-incomplete-csv-records",
                       "category":  "Data",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts",
+                      "expectedOutputCases":  ["every option and the message-number error"]
                   },
                   {
                       "path":  "/firewalld-generator",
@@ -2814,10 +2810,9 @@
                       "name":  "json-escaper",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["escape with and without quotes; unescape"]
                   },
                   {
                       "path":  "/json-flatten-nestify",
@@ -2843,10 +2838,9 @@
                       "name":  "json-merger",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["deep merge; invalid JSON"]
                   },
                   {
                       "path":  "/json-minify",
@@ -2893,10 +2887,9 @@
                       "name":  "json-query",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["query result; invalid JSON"]
                   },
                   {
                       "path":  "/json-size-analyzer",
@@ -3205,7 +3198,7 @@
                       "name":  "keyboard-tester",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {
                                                       "input":  {
@@ -3261,10 +3254,9 @@
                       "name":  "length-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/levenshtein-calculator",
@@ -3600,10 +3592,9 @@
                       "name":  "mass-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/math-evaluator",
@@ -3707,10 +3698,9 @@
                       "name":  "mongo-objectid-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["both directions; invalid ObjectId and cleared date"]
                   },
                   {
                       "path":  "/morse-converter",
@@ -4132,10 +4122,9 @@
                       "name":  "port-numbers",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["TCP, UDP and unknown port"]
                   },
                   {
                       "path":  "/power-converter",
@@ -4166,10 +4155,9 @@
                       "name":  "pressure-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/properties-converter",
@@ -4185,10 +4173,9 @@
                       "name":  "ptr-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["IPv4, IPv6 and invalid address"]
                   },
                   {
                       "path":  "/punycode-converter",
@@ -4832,10 +4819,9 @@
                       "name":  "speed-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/speed-test",
@@ -4908,10 +4894,9 @@
                       "name":  "sql-minifier",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["quoted text kept; downloaded file"]
                   },
                   {
                       "path":  "/sql-parameters",
@@ -5061,10 +5046,9 @@
                       "name":  "temperature-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["every scale; below absolute zero; empty value shows an error"]
                   },
                   {
                       "path":  "/text-diff",
@@ -5452,10 +5436,9 @@
                       "name":  "ttl-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["time to TTL and TTL to time"]
                   },
                   {
                       "path":  "/ufw-generator",
@@ -5533,10 +5516,9 @@
                       "name":  "url-cleaner",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["tracking removed; clean address; invalid text shows an error"]
                   },
                   {
                       "path":  "/url-encoder",
@@ -5552,10 +5534,9 @@
                       "name":  "url-fanger",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["refang, defang a URL and an IP address"]
                   },
                   {
                       "path":  "/url-parser",
@@ -5670,20 +5651,18 @@
                       "name":  "volume-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/volume-flow-rate-converter",
                       "name":  "volume-flow-rate-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/webrtc-leak-test",
@@ -5876,10 +5855,9 @@
                       "name":  "x-vr-spamcause-decoder",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["decoded header value"]
                   },
                   {
                       "path":  "/yaml-flatten-nestify",
@@ -5895,10 +5873,9 @@
                       "name":  "yaml-merger",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["deep merge; invalid YAML"]
                   },
                   {
                       "path":  "/yaml-prettify",

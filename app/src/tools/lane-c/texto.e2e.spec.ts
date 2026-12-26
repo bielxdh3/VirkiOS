@@ -265,3 +265,7 @@ outputs('truncate-clock-time', [
 errors('truncate-clock-time', [
   ['rejects a line that is not a time', '12:ab', {}, 'invalid-time'],
 ]);
+
+errors('find-incomplete-csv-records', [
+  ['rejects a message limit without a number', 'a,b', { messageLimit: true, messageNumber: '' }, 'message-number'],
+]);

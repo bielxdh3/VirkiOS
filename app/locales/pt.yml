@@ -4450,6 +4450,7 @@ tools:
     description: Rastreador de anúncios limpos, UTM, Facebook e outros parâmetros de
       provedores de anúncios de uma URL
     texts:
+      message-invalid-url: Isto não é um endereço web. Inclua o começo, como https://.
       title-clean-url: URL limpa
       placeholder-put-your-url-here: Coloque sua URL aqui...
       label-url-to-clean: URL para limpar

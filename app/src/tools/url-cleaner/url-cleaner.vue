@@ -8,6 +8,8 @@ import { withDefaultOnError } from '@/utils/defaults';
 const { t } = useI18n();
 
 const inputUrl = ref('');
+// The cleaner hands back any text unchanged, which would read as an already clean address.
+const isUrl = computed(() => URL.canParse(inputUrl.value));
 const cleanedUrl = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value), undefined));
 const isClean = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value)?.url === inputUrl.value, false));
 </script>
@@ -22,7 +24,11 @@ const isClean = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.v
 
     <n-divider />
 
-    <div v-if="inputUrl">
+    <n-alert v-if="inputUrl && !isUrl" type="error" role="alert">
+      {{ t('tools.url-cleaner.texts.message-invalid-url') }}
+    </n-alert>
+
+    <div v-if="inputUrl && isUrl">
       <n-p v-if="isClean" text-center>
         <n-icon color="green"> <CheckIcon /> </n-icon>{{ t('tools.url-cleaner.texts.tag-is-clean') }}
       </n-p>

@@ -4433,6 +4433,7 @@ tools:
     description: Clean Ads tracker, UTM, Facebook and other ads provider parameters
       from an URL
     texts:
+      message-invalid-url: This is not a web address. Include the start, such as https://.
       title-clean-url: Clean url
       placeholder-put-your-url-here: Put your url here...
       label-url-to-clean: Url to clean
