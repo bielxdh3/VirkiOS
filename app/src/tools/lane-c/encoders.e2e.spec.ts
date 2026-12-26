@@ -196,6 +196,13 @@ test.describe('Encoders - punycode-converter', () => {
     await area(page, 'münchen.de', 0);
     await page.getByPlaceholder(tool['placeholder-put-your-international-domain-or-email-name-here']).fill('info@münchen.de');
     await area(page, 'info@xn--mnchen-3ya.de', 1);
+    // The other three dots a domain can use, as Chinese and Japanese keyboards type them.
+    for (const [domain, decoded] of [['xn--mnchen-3ya。de', 'münchen.de'], ['xn--fiqs8s．cn', '中国.cn'], ['www｡xn--mnchen-3ya', 'www.münchen']]) {
+      await encoded.fill(domain);
+      await area(page, decoded, 0);
+    }
+    await encoded.fill('www。xn--zz!');
+    await area(page, 'RangeError: Invalid input', 0);
     await encoded.fill('xn--zz!');
     await area(page, 'RangeError: Invalid input', 0);
   });
