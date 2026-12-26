@@ -10,8 +10,8 @@ const { t } = useI18n();
 const defaultValue =
   '[\n   {\n      "Age": 18,\n      "Country": "Germany",\n      "Gender": "Male",\n      "Purchased": "N",\n      "Salary": 20000\n   },\n   {\n      "Age": 19,\n      "Country": "France",\n      "Gender": "Female",\n      "Purchased": "N",\n      "Salary": 22000\n   },\n   {\n      "Age": 20,\n      "Country": "England",\n      "Gender": "Female",\n      "Purchased": "N",\n      "Salary": 24000\n   }\n]';
 
-// Rows come from an object or a list; a bare value would give a CSV with no columns.
-const isTable = (value: string) => typeof JSON5.parse(value) === 'object' && JSON5.parse(value) !== null;
+// Every row has to be an object or a list; a bare value has no columns.
+const isTable = (value: string) => [JSON5.parse(value)].flat().every(row => typeof row === 'object' && row !== null);
 
 function transformer(value: string) {
   return withDefaultOnError(() => {

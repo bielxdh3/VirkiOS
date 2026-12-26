@@ -35,7 +35,7 @@ interface Simple {
   output: string;
   invalid?: [input: string, message: string];
   // Valid input that the target format cannot hold.
-  unsupported?: string;
+  unsupported?: string[];
   download?: boolean;
 }
 
@@ -51,7 +51,7 @@ const simple: Simple[] = [
     tool: 'json-to-csv',
     input: '[{"a":1,"b":"x,y"},{"a":null,"c":{"d":true}}]',
     output: 'a,b,c.d\n1,"x,y",\nnull,,true',
-    unsupported: '1',
+    unsupported: ['1', '[1,2]', '[{"a":1},null]'],
     invalid: ['{', 'message-provided-json-is-not-valid'],
     download: true,
   },
@@ -79,7 +79,7 @@ const simple: Simple[] = [
     tool: 'json-to-toml',
     input: '{"a":"x","t":{"n":1}}',
     output: 'a = "x"\n\n[t]\nn = 1',
-    unsupported: '[1]',
+    unsupported: ['[1]'],
     invalid: ['{', 'message-provided-json-is-not-valid'],
     download: true,
   },
@@ -101,7 +101,7 @@ const simple: Simple[] = [
     tool: 'json-to-ts',
     input: '{"a":1,"b":"x"}',
     output: 'interface DataProps {\n  a: number;\n  b: string;\n}',
-    unsupported: '1',
+    unsupported: ['1'],
     invalid: ['{', 'message-provided-json-is-not-valid'],
   },
   {
@@ -139,7 +139,12 @@ for (const { tool, input, output, invalid, unsupported, download } of simple) {
     if (unsupported) {
       test('rejects valid input it cannot convert', async ({ page }) => {
         await page.goto(`/${tool}`);
-        await rejected(page, texts(tool)['message-provided-json-is-not-valid'], unsupported);
+        for (const value of unsupported) {
+          // Start from a good input, so that each message is this value's own.
+          await fill(page, input);
+          await shown(page, output);
+          await rejected(page, texts(tool)['message-provided-json-is-not-valid'], value);
+        }
       });
     }
   });

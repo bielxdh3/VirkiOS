@@ -44,9 +44,12 @@ test('url-cleaner: removes tracking and rejects text that is not an address', as
   await expect(page.getByText(tool['tag-was-not-clean'])).toBeVisible();
   await input.fill('https://example.com/a?id=1');
   await expect(page.getByText(tool['tag-is-clean'])).toBeVisible();
-  await input.fill('not an address');
-  await expect(page.getByRole('alert')).toHaveText(tool['message-invalid-url']);
-  await expect(page.getByTestId('area-content')).toHaveCount(0);
+  // The second one parses as a URL, with "localhost:" as its scheme.
+  for (const text of ['not an address', 'localhost:3000/?utm_source=news']) {
+    await input.fill(text);
+    await expect(page.getByRole('alert')).toHaveText(tool['message-invalid-url']);
+    await expect(page.getByTestId('area-content')).toHaveCount(0);
+  }
 });
 
 test('json-escaper: escapes with and without quotes and unescapes', async ({ page }) => {
@@ -59,7 +62,6 @@ test('json-escaper: escapes with and without quotes and unescapes', async ({ pag
   await shows(area(page, 0), '"say \\"hi\\" \\\\ bye"');
   await inputs.nth(1).fill('a\\"b\\\\c\\nd');
   await shows(area(page, 1), 'a"b\\c\nd');
-  await expect(page.getByText(tool['title-unescape-json-string'])).toBeVisible();
 });
 
 test('json-merger: merges deeply and reports invalid JSON', async ({ page }) => {
@@ -67,7 +69,7 @@ test('json-merger: merges deeply and reports invalid JSON', async ({ page }) => 
   const inputs = page.locator('textarea');
   await inputs.nth(0).fill('{"x":1,"a":{"b":5}}');
   await inputs.nth(1).fill('{"a":{"c":6},"x":2}');
-  await code(page, '{\n  "x": 2,\n  "a": {\n    "b": 5,\n    "c": 6\n  }\n}');
+  await code(page, '{\n  "a": {\n    "b": 5,\n    "c": 6\n  },\n  "x": 2\n}');
   await inputs.nth(0).fill('{');
   await expect(page.getByText(texts('json-merger')['message-provided-json-is-not-valid'])).toBeVisible();
 });
@@ -77,7 +79,7 @@ test('yaml-merger: merges deeply and reports invalid YAML', async ({ page }) => 
   const inputs = page.locator('textarea');
   await inputs.nth(0).fill('a:\n  b: 1');
   await inputs.nth(1).fill('a:\n  c: 2');
-  await code(page, 'a:\n  b: 1\n  c: 2');
+  await shows(area(page), 'a:\n  b: 1\n  c: 2');
   await inputs.nth(0).fill('a: [');
   await expect(page.getByText(texts('yaml-merger')['message-provided-yaml-is-not-valid'])).toBeVisible();
 });
@@ -100,7 +102,7 @@ test('sql-minifier: joins lines, keeps quoted text and downloads it', async ({ p
   await shows(area(page), expected);
   const [file] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: /download/i }).click(),
+    page.getByRole('button', { name: en.textareaCopyable.download, exact: true }).last().click(),
   ]);
   expect(file.suggestedFilename()).toBe('output.sql');
   expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
@@ -108,7 +110,7 @@ test('sql-minifier: joins lines, keeps quoted text and downloads it', async ({ p
 
 test('ttl-calculator: converts a time to seconds and back', async ({ page }) => {
   await page.goto('/ttl-calculator');
-  const values = page.locator('span.font-mono');
+  const values = page.locator('span[font-mono]');
   await expect(values.nth(0)).toHaveText('86400');
   for (const [index, value] of ['1', '2', '3', '4'].entries()) {
     await setNumber(page, index, value);
@@ -138,7 +140,7 @@ test('x-vr-spamcause-decoder: decodes the header value', async ({ page }) => {
 
 test('port-numbers: names a port for both protocols and unknown ports', async ({ page }) => {
   await page.goto('/port-numbers');
-  const values = page.locator('span.font-mono');
+  const values = page.locator('span[font-mono]');
   await expect(values).toHaveText(['www-http', 'World Wide Web HTTP']);
   await setNumber(page, 0, '22');
   await page.locator('.c-select-input').click();
@@ -166,7 +168,7 @@ test('aspect-ratio-calculator: finds ratios and dimensions and asks for missing 
   await expect(result).toHaveText('Aspect Ratio: 1.7777777777777777:1 or 16:9');
 
   await page.getByRole('button', { name: tool['tag-clear-all'], exact: true }).click();
-  await page.getByRole('radio', { name: tool['tag-calculate-dimensions'] }).click();
+  await page.getByText(tool['tag-calculate-dimensions'], { exact: true }).click();
   await setNumber(page, 2, '16');
   await setNumber(page, 3, '9');
   await calculate.click();

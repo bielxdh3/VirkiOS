@@ -8,9 +8,9 @@ import { withDefaultOnError } from '@/utils/defaults';
 const { t } = useI18n();
 
 const inputUrl = ref('');
-// The cleaner hands back any text unchanged, which would read as an already clean address.
-const isUrl = computed(() => URL.canParse(inputUrl.value));
 const cleanedUrl = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value), undefined));
+// The cleaner only takes http and https: `localhost:3000` throws, though it parses as a URL.
+const isUrl = computed(() => cleanedUrl.value !== undefined);
 const isClean = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value)?.url === inputUrl.value, false));
 </script>
 
