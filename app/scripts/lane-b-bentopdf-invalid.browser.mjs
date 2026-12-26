@@ -38,6 +38,16 @@ const invalidCases = [
   ['/pdf/pdf-to-svg', 'bad.pdf', 'application/pdf'],
   ['/pdf/pdf-to-bmp', 'bad.pdf', 'application/pdf'],
   ['/pdf/pdf-to-markdown', 'bad.pdf', 'application/pdf'],
+  ['/pdf/pdf-to-jpg', 'bad.pdf', 'application/pdf'],
+  ['/pdf/pdf-to-png', 'bad.pdf', 'application/pdf'],
+  ['/pdf/pdf-to-webp', 'bad.pdf', 'application/pdf'],
+  ['/pdf/pdf-to-tiff', 'bad.pdf', 'application/pdf'],
+  ['/pdf/pdf-to-cbz', 'bad.pdf', 'application/pdf'],
+  ['/pdf/pdf-to-pdfa', 'bad.pdf', 'application/pdf'],
+  ['/pdf/jpg-to-pdf', 'bad.jpg', 'image/jpeg'],
+  ['/pdf/cbz-to-pdf', 'bad.cbz', 'application/vnd.comicbook+zip'],
+  ['/pdf/word-to-pdf', 'bad.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['/pdf/powerpoint-to-pdf', 'bad.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
 ];
 
 async function withTool(route, work, locale = 'en') {
@@ -177,6 +187,7 @@ function tiffPixel() {
 }
 
 const qualityCases = [
+  ['/pdf/jpg-to-pdf', '#jpg-pdf-quality', 'red.jpg', 'image/jpeg', (page) => canvasImage(page, 'image/jpeg')],
   ['/pdf/png-to-pdf', '#jpg-pdf-quality', 'red.png', 'image/png', (page) => canvasImage(page, 'image/png')],
   ['/pdf/webp-to-pdf', '#jpg-pdf-quality', 'red.webp', 'image/webp', (page) => canvasImage(page, 'image/webp')],
   ['/pdf/svg-to-pdf', '#jpg-pdf-quality', 'red.svg', 'image/svg+xml', () => svgSquare],
@@ -425,4 +436,37 @@ test('/pdf/extract-attachments explains a corrupted PDF in Portuguese', { timeou
     await page.locator('#process-btn').click();
     await page.getByText('Erro: Falha ao carregar o arquivo PDF.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
   }, 'pt');
+});
+
+for (const format of ['jpg', 'png', 'webp', 'tiff']) {
+  test(`/pdf/pdf-to-${format} zips one picture per page`, { timeout: 300_000 }, async () => {
+    const document = await PDFDocument.create();
+    for (const color of [rgb(1, 0, 0), rgb(0, 0, 1)]) document.addPage([240, 120]).drawRectangle({ x: 0, y: 0, width: 240, height: 120, color });
+    const buffer = Buffer.from(await document.save());
+    await withTool(`/pdf/pdf-to-${format}`, async (page) => {
+      await page.locator('#file-input').setInputFiles({ name: 'two.pdf', mimeType: 'application/pdf', buffer });
+      const archive = await JSZip.loadAsync((await download(page)).bytes);
+      const names = Object.keys(archive.files).sort();
+      assert.equal(names.length, 2, `expected two pictures, got ${names}`);
+      for (const [index, color] of [[255, 0, 0], [0, 0, 255]].entries()) {
+        assertColor(decodeRaster(await archive.file(names[index]).async('nodebuffer')).left, color, names[index]);
+      }
+    });
+  });
+}
+
+test('/pdf/pdf-to-pdfa flattens form fields first when asked', { timeout: 600_000 }, async () => {
+  const document = await PDFDocument.create();
+  const form = document.getForm();
+  const field = form.createTextField('name');
+  field.setText('FLAT_VALUE_27C4');
+  field.addToPage(document.addPage([240, 120]), { x: 12, y: 50, width: 200, height: 24 });
+  const buffer = Buffer.from(await document.save());
+  await withTool('/pdf/pdf-to-pdfa', async (page) => {
+    await page.locator('#file-input').setInputFiles({ name: 'form.pdf', mimeType: 'application/pdf', buffer });
+    await page.locator('#pre-flatten').check();
+    const { bytes } = await download(page);
+    assert.ok((await pdfText(bytes)).includes('FLAT_VALUE_27C4'), 'the field value should become page text');
+    assert.equal((await PDFDocument.load(bytes)).getForm().getFields().length, 0, 'no form field should remain');
+  });
 });
