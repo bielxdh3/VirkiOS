@@ -324,3 +324,59 @@ test('/pdf/font-to-outline draws the text as shapes, for one file or several', o
     for (const file of files) assertOutlined(await file.async('nodebuffer'));
   });
 });
+
+// SheetJS cannot write cell styles, so the workbook is built by hand: one cell with a red fill.
+async function styledXlsx() {
+  const zip = new JSZip();
+  const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+  zip.file('[Content_Types].xml', `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}.styles+xml"/></Types>`);
+  zip.file('_rels/.rels', `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  zip.file('xl/workbook.xml', `<?xml version="1.0"?><workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="Fixture" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+  zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`);
+  zip.file('xl/styles.xml', `<?xml version="1.0"?><styleSheet xmlns="${main}"><fonts count="1"><font><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFF0000"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fillId="2" applyFill="1"/></cellXfs></styleSheet>`);
+  zip.file('xl/worksheets/sheet1.xml', `<?xml version="1.0"?><worksheet xmlns="${main}"><cols><col min="1" max="1" width="30" customWidth="1"/></cols><sheetData><row r="1"><c r="A1" s="1" t="inlineStr"><is><t>FILLED_27C4</t></is></c></row></sheetData></worksheet>`);
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+
+test('/pdf/excel-to-pdf keeps the cell colors of an .xlsx', options, async () => {
+  const buffer = await styledXlsx();
+  await withTool('excel-to-pdf', async (page) => {
+    await page.locator('#file-input').setInputFiles({ name: 'styled.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer });
+    const { bytes } = await download(page);
+    assert.ok(pdfText(bytes).includes('FILLED_27C4'));
+    const picture = render(bytes);
+    let red = 0;
+    for (let y = 0; y < picture.size[1]; y += 1) {
+      for (let x = 0; x < picture.size[0]; x += 1) {
+        const [r, g, b] = picture.at(x, y);
+        if (r > 200 && g < 60 && b < 60) red += 1;
+      }
+    }
+    assert.ok(red > 500, `the red fill should be drawn, found ${red} red pixels`);
+  });
+});
+
+test('/pdf/pdf-to-pdfa keeps the XMP metadata equal to the document information', options, async () => {
+  const buffer = await textPdf('PDFA_INFO');
+  await withTool('pdf-to-pdfa', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#pdfa-level').selectOption('PDF/A-1b');
+    const { bytes } = await download(page);
+    const raw = bytes.toString('latin1');
+    assert.match(raw, /pdfaid:part(?:>|=['"])1/, 'the XMP should declare PDF/A-1');
+    const info = await PDFDocument.load(bytes, { updateMetadata: false });
+    const xmp = (name) => new RegExp(`${name}(?:>|=['"])([^<'"]+)`).exec(raw)?.[1];
+    assert.equal(xmp('pdf:Producer'), info.getProducer(), 'XMP producer should match the Info dictionary');
+    assert.equal(new Date(xmp('xmp:CreateDate')).getTime(), info.getCreationDate().getTime(), 'XMP creation date should match the Info dictionary');
+  });
+});
+
+test('/pdf/xml-to-pdf accepts a document with an internal DTD', options, async () => {
+  const buffer = Buffer.from('<?xml version="1.0"?>\n<!DOCTYPE note [<!ENTITY a "b">]>\n<note><item><name>DTD_SENTINEL_27C4</name></item></note>');
+  await withTool('xml-to-pdf', async (page) => {
+    await page.locator('#file-input').setInputFiles({ name: 'note.xml', mimeType: 'application/xml', buffer });
+    assert.ok(pdfText((await download(page)).bytes).includes('DTD_SENTINEL_27C4'));
+  });
+});
