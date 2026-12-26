@@ -6,7 +6,7 @@ test.describe('Tool - 4-20 mA converter', () => {
   });
 
   test('Has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('4-20 mA converter - IT Tools');
+    await expect(page).toHaveTitle('4-20 mA converter - Virki OS');
   });
 
   test('Converts a current into an engineering value', async ({ page }) => {
