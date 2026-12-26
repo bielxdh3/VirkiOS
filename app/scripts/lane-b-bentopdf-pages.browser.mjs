@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { chromium } from '@playwright/test';
 import JSZip from 'jszip';
-import { PDFDocument, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, StandardFonts, degrees, rgb } from 'pdf-lib';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 
@@ -60,7 +60,7 @@ function render(bytes, pageNumber = 1) {
   try {
     const input = path.join(directory, 'in.pdf');
     writeFileSync(input, bytes);
-    execFileSync('pdftoppm', ['-r', '72', '-f', String(pageNumber), '-l', String(pageNumber), '-singlefile', input, path.join(directory, 'out')]);
+    execFileSync('pdftoppm', ['-cropbox', '-r', '72', '-f', String(pageNumber), '-l', String(pageNumber), '-singlefile', input, path.join(directory, 'out')]);
     const ppm = readFileSync(path.join(directory, 'out.ppm'));
     const header = /^P6\s+(\d+)\s+(\d+)\s+255\s/.exec(ppm.subarray(0, 64).toString('latin1'));
     assert.ok(header, 'pdftoppm should write a PPM picture');
@@ -123,6 +123,7 @@ const garbage = Buffer.from(Array.from({ length: 512 }, (_, index) => (index * 3
 for (const route of [
   'invert-colors', 'background-color', 'text-color', 'pdf-to-greyscale', 'remove-annotations',
   'combine-single-page', 'rotate-custom', 'rasterize-pdf', 'repair-pdf', 'font-to-outline',
+  'divide-pages', 'extract-pages', 'fix-page-size', 'posterize-pdf',
 ]) {
   test(`/pdf/${route} shows a clear error for an invalid file`, options, async () => {
     await withTool(route, async (page) => {
@@ -389,4 +390,204 @@ test('/pdf/xml-to-pdf accepts a document with an internal DTD', options, async (
     await page.locator('#file-input').setInputFiles({ name: 'note.xml', mimeType: 'application/xml', buffer });
     assert.ok(pdfText((await download(page)).bytes).includes('DTD_SENTINEL_27C4'));
   });
+});
+
+// colorPdf shown turned a quarter clockwise: 120 x 240 with the red half on top.
+async function turnedPdf() {
+  const document = await PDFDocument.load(await colorPdf());
+  document.getPage(0).setRotation(degrees(90));
+  return Buffer.from(await document.save());
+}
+
+const pageCount = async (bytes) => (await PDFDocument.load(bytes)).getPageCount();
+
+async function alertText(page) {
+  await page.locator('#alert-modal').waitFor({ state: 'visible', timeout: 60_000 });
+  return (await page.locator('#alert-message').textContent()).trim();
+}
+
+async function numberedPdf(count) {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.HelveticaBold);
+  for (let number = 1; number <= count; number += 1) {
+    document.addPage([240, 120]).drawText(`SHEET_${number}`, { x: 10, y: 55, size: 18, font });
+  }
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
+test('/pdf/divide-pages splits vertically, horizontally and only the chosen pages', options, async () => {
+  const run = (buffer, configure) => withTool('divide-pages', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#split-type').waitFor({ state: 'visible' });
+    await configure(page);
+    return (await download(page)).bytes;
+  });
+
+  const vertical = await run(await colorPdf(), async () => {});
+  assert.equal(await pageCount(vertical), 2);
+  assert.deepEqual(render(vertical, 1).size, [120, 120]);
+  assertPixels(render(vertical, 1), [[60, 60, RED]]);
+  assertPixels(render(vertical, 2), [[20, 60, WHITE], [60, 60, BLACK]]);
+
+  const horizontal = await run(await colorPdf(), (page) => page.locator('#split-type').selectOption('horizontal'));
+  assert.deepEqual(render(horizontal, 1).size, [240, 60]);
+  assertPixels(render(horizontal, 1), [[60, 30, RED], [180, 50, BLACK]]);
+  assertPixels(render(horizontal, 2), [[60, 30, RED], [180, 10, BLACK]]);
+
+  const chosen = await run(await numberedPdf(3), (page) => page.locator('#page-range').fill('2'));
+  assert.equal(await pageCount(chosen), 4);
+  assert.deepEqual(render(chosen, 1).size, [240, 120]);
+  assert.deepEqual(render(chosen, 2).size, [120, 120]);
+});
+
+test('/pdf/divide-pages splits a rotated page the way it is shown', options, async () => {
+  await withTool('divide-pages', async (page) => {
+    await upload(page, await turnedPdf());
+    await page.locator('#split-type').waitFor({ state: 'visible' });
+    const { bytes } = await download(page);
+    // Left and right halves of the 120 x 240 page as displayed.
+    assert.deepEqual(render(bytes, 1).size, [60, 240]);
+    assertPixels(render(bytes, 1), [[30, 60, RED]]);
+    assertPixels(render(bytes, 2), [[30, 60, RED]]);
+  });
+});
+
+test('/pdf/divide-pages rejects a page range outside the document', options, async () => {
+  await withTool('divide-pages', async (page) => {
+    await upload(page, await colorPdf());
+    await page.locator('#page-range').fill('9');
+    await page.locator('#process-btn').click();
+    assert.match(await alertText(page), /valid page range/i);
+  });
+});
+
+test('/pdf/extract-pages zips exactly the chosen pages and rejects a bad choice', options, async () => {
+  const buffer = await numberedPdf(3);
+  await withTool('extract-pages', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#pages-to-extract').waitFor({ state: 'visible' });
+    await page.locator('#process-btn').click();
+    assert.match(await alertText(page), /enter page numbers/i);
+    await page.locator('#alert-ok').click();
+    await page.locator('#pages-to-extract').fill('9');
+    await page.locator('#process-btn').click();
+    assert.match(await alertText(page), /no valid page/i);
+    await page.locator('#alert-ok').click();
+    await page.locator('#pages-to-extract').fill('1,3');
+    const { name, bytes } = await download(page);
+    assert.equal(name, 'file1_extracted_pages.zip');
+    const archive = await JSZip.loadAsync(bytes);
+    assert.deepEqual(Object.keys(archive.files).sort(), ['file1_page_1.pdf', 'file1_page_3.pdf']);
+    for (const number of [1, 3]) {
+      assert.equal(pdfText(await archive.file(`file1_page_${number}.pdf`).async('nodebuffer')), `SHEET_${number}`);
+    }
+  });
+});
+
+test('/pdf/fix-page-size honors every size, unit, orientation, scaling and color', options, async () => {
+  const run = (buffer, configure) => withTool('fix-page-size', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#target-size').waitFor({ state: 'visible' });
+    await configure(page);
+    return (await download(page)).bytes;
+  });
+  const size = async (bytes) => {
+    const { width, height } = (await PDFDocument.load(bytes)).getPage(0).getSize();
+    return [Math.round(width), Math.round(height)];
+  };
+  const buffer = await colorPdf();
+
+  // The source is wider than tall, so the automatic orientation is landscape.
+  for (const [target, expected] of [['A4', [842, 595]], ['Letter', [792, 612]], ['Legal', [1008, 612]], ['A3', [1191, 842]], ['A5', [595, 420]], ['Tabloid', [1224, 792]]]) {
+    assert.deepEqual(await size(await run(buffer, (page) => page.locator('#target-size').selectOption(target))), expected, target);
+  }
+  const custom = (unit, width, height) => async (page) => {
+    await page.locator('#target-size').selectOption('Custom');
+    await page.locator('#custom-units').selectOption(unit);
+    await page.locator('#custom-width').fill(width);
+    await page.locator('#custom-height').fill(height);
+    await page.locator('#orientation').selectOption('portrait');
+  };
+  assert.deepEqual(await size(await run(buffer, custom('in', '5', '7'))), [360, 504]);
+  assert.deepEqual(await size(await run(buffer, custom('mm', '100', '200'))), [283, 567]);
+  assert.deepEqual(await size(await run(buffer, (page) => page.locator('#orientation').selectOption('portrait'))), [595, 842]);
+  assert.deepEqual(await size(await run(buffer, (page) => page.locator('#orientation').selectOption('landscape'))), [842, 595]);
+
+  const fit = render(await run(buffer, (page) => page.locator('#background-color').fill('#00ff00')));
+  assertPixels(fit, [[100, 20, GREEN], [100, 297, RED]]);
+  const fill = render(await run(buffer, async (page) => {
+    await page.locator('#background-color').fill('#00ff00');
+    await page.locator('input[name="scaling-mode"][value="fill"]').check();
+  }));
+  assertPixels(fill, [[100, 20, RED], [100, 297, RED]]);
+});
+
+test('/pdf/fix-page-size keeps a rotated page upright', options, async () => {
+  await withTool('fix-page-size', async (page) => {
+    await upload(page, await turnedPdf());
+    await page.locator('#target-size').waitFor({ state: 'visible' });
+    const picture = render((await download(page)).bytes);
+    assert.ok(picture.size[1] > picture.size[0], `a tall page should stay tall, got ${picture.size}`);
+    assertPixels(picture, [[297, 100, RED]]);
+  });
+});
+
+test('/pdf/posterize-pdf honors rows, columns, paper, orientation, scaling and page range', options, async () => {
+  const run = (buffer, configure) => withTool('posterize-pdf', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#posterize-rows').waitFor({ state: 'visible' });
+    await configure(page);
+    return (await download(page)).bytes;
+  });
+  const size = async (bytes) => {
+    const { width, height } = (await PDFDocument.load(bytes)).getPage(0).getSize();
+    return [Math.round(width), Math.round(height)];
+  };
+  const buffer = await colorPdf();
+
+  const two = await run(buffer, async () => {});
+  assert.equal(await pageCount(two), 2);
+  assert.deepEqual(await size(two), [842, 595]);
+  assertPixels(render(two, 1), [[421, 297, RED], [20, 297, WHITE]]);
+  assertPixels(render(two, 2), [[20, 297, WHITE]]);
+
+  const filled = await run(buffer, (page) => page.locator('input[name="scaling-mode"][value="fill"]').check());
+  assertPixels(render(filled, 1), [[20, 297, RED]]);
+
+  const grid = await run(buffer, async (page) => {
+    await page.locator('#posterize-rows').fill('2');
+    await page.locator('#posterize-cols').fill('3');
+  });
+  assert.equal(await pageCount(grid), 6);
+
+  for (const [paper, expected] of [['Letter', [612, 792]], ['Legal', [612, 1008]], ['A3', [842, 1191]], ['A5', [420, 595]]]) {
+    const bytes = await run(buffer, async (page) => {
+      await page.locator('#output-page-size').selectOption(paper);
+      await page.locator('#output-orientation').selectOption('portrait');
+    });
+    assert.deepEqual(await size(bytes), expected, paper);
+  }
+  assert.deepEqual(await size(await run(buffer, (page) => page.locator('#output-orientation').selectOption('landscape'))), [842, 595]);
+
+  const chosen = await run(await numberedPdf(3), (page) => page.locator('#page-range').fill('2'));
+  assert.equal(await pageCount(chosen), 2);
+});
+
+test('/pdf/posterize-pdf overlaps the tiles by the requested length in every unit', options, async () => {
+  const buffer = await colorPdf();
+  // Tiles are rendered at twice the point size: 240 pixels plus the overlap on the shared edge.
+  for (const [unit, value, points] of [['pt', '20', 20], ['in', '0.25', 18], ['mm', '10', 28.35]]) {
+    await withTool('posterize-pdf', async (page) => {
+      await upload(page, buffer);
+      await page.locator('#posterize-rows').waitFor({ state: 'visible' });
+      await page.locator('#overlap').fill(value);
+      await page.locator('#overlap-units').selectOption(unit);
+      const document = await PDFDocument.load((await download(page)).bytes);
+      const widths = document.context.enumerateIndirectObjects()
+        .filter(([, object]) => object.dict?.get(PDFName.of('Subtype')) === PDFName.of('Image'))
+        .map(([, object]) => object.dict.get(PDFName.of('Width')).asNumber());
+      const widest = Math.max(...widths);
+      assert.ok(Math.abs(widest - (240 + 2 * points)) <= 1, `${value} ${unit} of overlap gave a ${widest} pixel tile`);
+    });
+  }
 });
