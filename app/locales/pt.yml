@@ -4451,6 +4451,7 @@ tools:
       provedores de anúncios de uma URL
     texts:
       message-invalid-url: Isto não é um endereço web. Inclua o começo, como https://.
+      message-cannot-clean: Não foi possível limpar este endereço. Use-o como está ou remova os trechos de rastreamento à mão.
       title-clean-url: URL limpa
       placeholder-put-your-url-here: Coloque sua URL aqui...
       label-url-to-clean: URL para limpar

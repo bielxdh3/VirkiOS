@@ -50,6 +50,10 @@ test('url-cleaner: removes tracking and rejects text that is not an address', as
     await expect(page.getByRole('alert')).toHaveText(tool['message-invalid-url']);
     await expect(page.getByTestId('area-content')).toHaveCount(0);
   }
+  // A good address the library fails on.
+  await input.fill('https://www.rekrute.com/offres.html?keyword=developer&utm_source=news');
+  await expect(page.getByRole('alert')).toHaveText(tool['message-cannot-clean']);
+  await expect(page.getByTestId('area-content')).toHaveCount(0);
 });
 
 test('json-escaper: escapes with and without quotes and unescapes', async ({ page }) => {
