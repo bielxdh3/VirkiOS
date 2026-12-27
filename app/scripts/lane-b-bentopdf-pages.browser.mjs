@@ -1309,3 +1309,46 @@ test('/pdf/txt-to-pdf joins text files in order and explains bad input', options
     assert.match(await alertMessage(page), /enter some text/i);
   });
 });
+
+test('/pdf/txt-to-pdf file list can be sorted, dragged, trimmed and cleared', options, async () => {
+  await withTool('txt-to-pdf', async (page) => {
+    const names = () => page.locator('#file-display-area span.truncate').allTextContents();
+    // Set the files from the page so that each one gets its own modification date.
+    const add = (files) => page.locator('#file-input').evaluate((input, list) => {
+      const transfer = new DataTransfer();
+      for (const [name, text, lastModified] of list) transfer.items.add(new File([text], name, { type: 'text/plain', lastModified }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, files);
+    await add([['c.txt', 'CC', 3000], ['a.txt', 'AAAAAAAAAA', 2000], ['b.txt', 'BBBBB', 1000]]);
+    const sort = async (label) => {
+      await page.getByRole('button', { name: 'Sort by' }).click();
+      await page.getByRole('menuitemradio', { name: label, exact: true }).click();
+    };
+    for (const [field, order] of [['Name', 'abc'], ['Size', 'cba'], ['Modified date', 'bac'], ['None', 'cab']]) {
+      await sort(field);
+      await sort('Ascending');
+      assert.deepEqual(await names(), [...order].map((letter) => `${letter}.txt`), `${field} ascending`);
+      await sort('Descending');
+      assert.deepEqual(await names(), [...order].reverse().map((letter) => `${letter}.txt`), `${field} descending`);
+    }
+    await sort('Ascending');
+    const handles = page.locator('#file-display-area .drag-handle');
+    await handles.nth(2).dragTo(page.locator('#file-display-area > div').nth(0));
+    assert.deepEqual(await names(), ['b.txt', 'c.txt', 'a.txt']);
+    await page.locator('#file-display-area > div').nth(1).locator('button').click();
+    assert.deepEqual(await names(), ['b.txt', 'a.txt']);
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('#add-more-btn').click();
+    await (await chooser).setFiles(textFile('d.txt', 'DDD'));
+    assert.deepEqual(await names(), ['b.txt', 'a.txt', 'd.txt']);
+    assert.equal(pdfText((await download(page)).bytes).replace(/\s+/g, ' ').trim(), 'BBBBB AAAAAAAAAA DDD');
+    await alertMessage(page);
+    await dismissAlert(page);
+    await add([['c.txt', 'CC', 3000]]);
+    await page.locator('#clear-files-btn').click();
+    assert.deepEqual(await names(), []);
+    await page.locator('#process-btn').click();
+    assert.match(await alertMessage(page), /select at least one text file/i);
+  });
+});
