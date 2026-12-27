@@ -5661,10 +5661,9 @@
                       "name":  "week-number-converter",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["week numbers of the picked day and first Mondays"]
                   },
                   {
                       "path":  "/which-day",
