@@ -237,22 +237,52 @@ test('/pdf/combine-single-page honors orientation, spacing, background and separ
   assertPixels(separated, [[120, 121, WHITE], [120, 125, GREEN], [120, 129, WHITE]]);
 });
 
-test('/pdf/rotate-custom turns the page the way the preview shows it', options, async () => {
-  const run = (angle) => withTool('rotate-custom', async (page) => {
-    await upload(page, await colorPdf());
+test('/pdf/rotate-custom turns clockwise for a positive angle, as its help says', options, async () => {
+  const run = (buffer, angle) => withTool('rotate-custom', async (page) => {
+    await upload(page, buffer);
     await page.locator('#batch-custom-angle').fill(angle);
     await page.locator('#batch-apply').click();
+    // The preview must turn the same way as the download.
+    assert.equal(await page.locator('.thumbnail-wrapper').first().evaluate((node) => node.style.transform), `rotate(${angle}deg)`);
     return render((await download(page)).bytes);
   });
+  const square = (picture) => assert.ok(picture.size.every((side) => Math.abs(side - 255) <= 2), `expected a square, got ${picture.size}`);
 
-  // A positive angle turns the preview counter-clockwise: the red left half goes to the bottom.
-  const quarter = await run('90');
+  // Turned clockwise, the red left half goes to the top.
+  const quarter = await run(await colorPdf(), '90');
   assert.deepEqual(quarter.size, [120, 240]);
-  assertPixels(quarter, [[60, 180, RED], [60, 20, WHITE]]);
+  assertPixels(quarter, [[60, 60, RED], [60, 180, BLACK]]);
 
-  const eighth = await run('45');
-  assert.ok(eighth.size.every((side) => Math.abs(side - 255) <= 2), `45 degrees should give a square, got ${eighth.size}`);
-  assertPixels(eighth, [[85, 170, RED], [170, 40, WHITE]]);
+  const eighth = await run(await colorPdf(), '45');
+  square(eighth);
+  assertPixels(eighth, [[85, 85, RED], [170, 170, BLACK]]);
+
+  // A page already turned a quarter keeps that turn and adds the new angle.
+  const added = await run(await turnedPdf(), '45');
+  square(added);
+  assertPixels(added, [[170, 85, RED], [85, 170, BLACK]]);
+});
+
+test('/pdf/rotate-custom turns a single page with its own controls', options, async () => {
+  const two = await PDFDocument.load(await colorPdf());
+  const [copy] = await two.copyPages(two, [0]);
+  two.addPage(copy);
+  const buffer = Buffer.from(await two.save());
+  await withTool('rotate-custom', async (page) => {
+    await upload(page, buffer);
+    const second = page.locator('#page-angle-1');
+    await second.waitFor({ state: 'visible' });
+    const controls = second.locator('..').locator('button');
+    await controls.nth(1).click();
+    assert.equal(await second.inputValue(), '1');
+    await controls.nth(0).click();
+    assert.equal(await second.inputValue(), '0');
+    await second.fill('90');
+    const { bytes } = await download(page);
+    assert.deepEqual(render(bytes, 1).size, [240, 120]);
+    assert.deepEqual(render(bytes, 2).size, [120, 240]);
+    assertPixels(render(bytes, 2), [[60, 60, RED]]);
+  });
 });
 
 test('/pdf/rasterize-pdf honors every resolution, format and grayscale', options, async () => {
