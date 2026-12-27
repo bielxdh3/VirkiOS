@@ -10,3 +10,4 @@ tools:
     input:
       label: Sua entrada
       placeholder: UUID com ou sem hífens
+      invalid: Este não é um UUID válido.

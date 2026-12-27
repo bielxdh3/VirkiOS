@@ -1099,10 +1099,9 @@
                       "name":  "current-loop-4-20ma-converter",
                       "category":  "Automation",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["value, swapped direction and loop failure"]
                   },
                   {
                       "path":  "/database-builder",
@@ -2464,10 +2463,9 @@
                       "name":  "iban-validator-and-parser",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["valid and invalid IBAN"]
                   },
                   {
                       "path":  "/ical-generator",
@@ -4023,10 +4021,9 @@
                       "name":  "percentage-calculator",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["the three calculations"]
                   },
                   {
                       "path":  "/pgp-encryption",
@@ -5579,10 +5576,9 @@
                       "name":  "uuid-converter",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["every form and an invalid UUID"]
                   },
                   {
                       "path":  "/uuid-generator",
