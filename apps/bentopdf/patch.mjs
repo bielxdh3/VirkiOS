@@ -671,14 +671,27 @@ pageSizeSource = replaceExactlyOnce(
 );
 write(pageSizeFile, pageSizeSource);
 
-// Tiles are cut from a picture drawn at twice the point size, so the overlap doubles too.
+// Upstream already repeats the typed length in total between two sheets; only say so next to the field.
 const posterizeFile = 'src/js/logic/posterize-page.ts';
-write(posterizeFile, replaceExactlyOnce(
-  posterizeFile,
-  read(posterizeFile),
-  "else if (overlapUnits === 'mm') overlapInPoints = overlap * (72 / 25.4);",
-  "else if (overlapUnits === 'mm') overlapInPoints = overlap * (72 / 25.4);\n    overlapInPoints *= 2;",
-));
+const posterizePageFile = 'src/pages/posterize-pdf.html';
+let posterizePage = read(posterizePageFile);
+posterizePage = replaceExactlyOnce(posterizePageFile, posterizePage, 'id="overlap"', 'id="overlap" aria-describedby="overlap-help"');
+posterizePage = replaceExactlyOnce(
+  posterizePageFile,
+  posterizePage,
+  '<option value="mm">mm</option>\n                  </select>\n                </div>',
+  '<option value="mm">mm</option>\n                  </select>\n                </div>\n                <p id="overlap-help" class="text-xs text-gray-400 mt-1" data-i18n="tools:posterizePdf.overlapHelp">The total strip repeated on two neighboring sheets.</p>',
+);
+write(posterizePageFile, posterizePage);
+for (const [locale, help] of [
+  ['en', 'The total strip repeated on two neighboring sheets.'],
+  ['pt', 'A faixa total repetida em duas folhas vizinhas.'],
+]) {
+  const file = `public/locales/${locale}/tools.json`;
+  const tools = JSON.parse(read(file));
+  tools.posterizePdf.overlapHelp = help;
+  write(file, `${JSON.stringify(tools, null, 2)}\n`);
+}
 
 for (const file of [posterizeFile, 'src/js/logic/fix-page-size-page.ts']) {
   write(file, replaceExactlyOnce(
