@@ -1,7 +1,3 @@
-const equivalence: { [key: string]: string } = {
-  number: 'Long',
-};
-
 export function convert(className: string, data: string | null) {
   if (data === null) {
     return '';
@@ -21,26 +17,22 @@ export function convert(className: string, data: string | null) {
   for (const i in keys) {
     const key = keys[i];
     const value = obj[key];
-    let type = typeof value as string;
+    let type: string;
     if (Array.isArray(value)) {
-      const item = value[0];
-      if (typeof item === 'object' && item !== null) {
+      const items = value.filter(item => item !== null);
+      if (items.length > 0 && items.every(item => typeof item === 'object' && !Array.isArray(item))) {
         const typeName = capitalizeFirstLetter(fixListClass(key));
         type = `List<${typeName}>`;
-        objects[typeName] = item;
+        objects[typeName] = items[0];
       } else {
         // A list of plain values needs no class of its own.
-        type = `List<${javaType(item)}>`;
+        type = `List<${listType(items)}>`;
       }
-    } else if (value === null) {
-      type = 'Object';
-    } else if (type === 'object') {
+    } else if (value !== null && typeof value === 'object') {
       type = capitalizeFirstLetter(key);
       objects[type] = value;
-    } else if (equivalence[type] !== undefined) {
-      type = equivalence[type];
     } else {
-      type = capitalizeFirstLetter(type);
+      type = javaType(value);
     }
     result += `\tpublic ${type} ${key};\n`;
   }
@@ -52,11 +44,19 @@ export function convert(className: string, data: string | null) {
 }
 
 function javaType(value: unknown) {
-  if (value === null || value === undefined) {
-    return 'Object';
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? 'Long' : 'Double';
   }
-  const type = typeof value;
-  return equivalence[type] ?? capitalizeFirstLetter(type);
+  return value === null || typeof value === 'object' ? 'Object' : capitalizeFirstLetter(typeof value);
+}
+
+// One type that holds every item of a list.
+function listType(items: unknown[]) {
+  const types = [...new Set(items.map(javaType))];
+  if (types.length === 1) {
+    return types[0];
+  }
+  return types.length > 0 && types.every(type => type === 'Long' || type === 'Double') ? 'Double' : 'Object';
 }
 
 function fixListClass(string: string) {
