@@ -1278,6 +1278,17 @@ test('/pdf/txt-to-pdf honors the typed text, font, size and color', options, asy
   });
 });
 
+test('/pdf/txt-to-pdf explains text that cannot fit on the page', options, async () => {
+  await withTool('txt-to-pdf', async (page) => {
+    await page.locator('#txt-mode-text-btn').click();
+    await page.locator('#text-input').fill('BIG');
+    await page.locator('#font-size').fill('200');
+    await page.locator('#page-size').selectOption('A10');
+    await page.locator('#process-btn').click();
+    assert.match(await alertMessage(page), /does not fit on this page size/i);
+  });
+});
+
 const textFile = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
 
 test('/pdf/txt-to-pdf joins text files in order and explains bad input', options, async () => {

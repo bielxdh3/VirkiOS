@@ -693,6 +693,23 @@ for (const [locale, help] of [
   write(file, `${JSON.stringify(tools, null, 2)}\n`);
 }
 
+// The layout engine reports text that cannot fit on the chosen page with a marker; show a readable message.
+const textFile = 'src/js/logic/txt-to-pdf-page.ts';
+write(textFile, replaceExactlyOnce(
+  textFile,
+  read(textFile),
+  `trText('Failed to convert text to PDF. {{error}}', {
+        error: e instanceof Error ? e.message : '',
+      })`,
+  `e instanceof Error && e.message.includes('VIRKI_TEXT_DOES_NOT_FIT')
+        ? document.documentElement.lang.startsWith('pt')
+          ? 'O texto não cabe neste tamanho de página. Escolha uma página maior ou uma fonte menor.'
+          : 'The text does not fit on this page size. Choose a larger page or a smaller font.'
+        : trText('Failed to convert text to PDF. {{error}}', {
+            error: e instanceof Error ? e.message : '',
+          })`
+));
+
 // cpdf only knows numbering styles 0 to 4, so upstream's "no label, prefix only" rule always failed.
 // Write those rules as numbered labels with a marker, then drop the number style from the marked entries.
 const labelsFile = 'src/js/logic/add-page-labels-page.ts';

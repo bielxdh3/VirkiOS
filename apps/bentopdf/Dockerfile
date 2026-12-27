@@ -19,6 +19,7 @@ RUN git init -q . \
 FROM ${NODE_IMAGE} AS wasm-assets
 ARG OCR_LANGS="eng por"
 COPY --from=source /src/src/js/const/cdn-version.ts /src/package-lock.json /src/src/js/config/font-mappings.ts /in/
+COPY patch-pymupdf.mjs /in/
 WORKDIR /work
 RUN set -eu; cd /in; \
     PYMUPDF=$(grep "pymupdf:" cdn-version.ts | grep -o "'[^']*'" | tr -d "'"); \
@@ -32,6 +33,7 @@ RUN set -eu; cd /in; \
         "tesseract.js@$TESS" "tesseract.js-core@$TESSCORE" --quiet; \
     mkdir -p /out/pymupdf /out/gs /out/cpdf /out/ocr/core /out/ocr/lang-data /out/ocr/fonts; \
     tar xzf bentopdf-pymupdf-wasm-*.tgz -C /out/pymupdf --strip-components=1; \
+    node /in/patch-pymupdf.mjs /out/pymupdf/dist/index.js; \
     tar xzf bentopdf-gs-wasm-*.tgz -C /out/gs --strip-components=1; \
     tar xzf coherentpdf-*.tgz -C /out/cpdf --strip-components=1; \
     tar xzf tesseract.js-core-*.tgz -C /out/ocr/core --strip-components=1; \
