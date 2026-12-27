@@ -748,10 +748,9 @@
                       "name":  "chronometer",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["run, hold and reset"]
                   },
                   {
                       "path":  "/cidr-in-cidr",
@@ -2384,10 +2383,9 @@
                       "name":  "html-to-xhtml",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["void elements, escaping, indentation and namespace"]
                   },
                   {
                       "path":  "/html-wysiwyg-editor",
@@ -4729,10 +4727,9 @@
                       "name":  "smart-raw-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["decimal, hexadecimal and rejected text"]
                   },
                   {
                       "path":  "/smart-text-replacer",
@@ -5700,10 +5697,9 @@
                       "name":  "wpa-psk-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["IEEE vector and rejected inputs"]
                   },
                   {
                       "path":  "/x509-certificate-generator",

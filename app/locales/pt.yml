@@ -4621,6 +4621,7 @@ tools:
     description: Gerador de chaves pré-compartilhadas WPA para converter uma senha
       WPA e SSID para a chave pré-compartilhada (&quot;bruta&quot;) de 256 bits
     texts:
+      message-passphrase-must-be-8-to-63-characters-long: A frase-senha precisa ter de 8 a 63 caracteres.
       message-ssid-must-not-be-empty: O SSID não deve estar vazio.
       title-wifi-infos: Informações sobre Wi-Fi
       label-ssid: SSID

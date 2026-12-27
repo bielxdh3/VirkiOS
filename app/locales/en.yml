@@ -4604,6 +4604,7 @@ tools:
     description: WPA Pre-shared Key Generator to convert a WPA passphrase and SSID
       to the 256-bit pre-shared ("raw") key
     texts:
+      message-passphrase-must-be-8-to-63-characters-long: Passphrase must be 8 to 63 characters long.
       message-ssid-must-not-be-empty: SSID must not be empty.
       title-wifi-infos: Wifi Infos
       label-ssid: SSID
