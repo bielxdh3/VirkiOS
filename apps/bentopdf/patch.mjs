@@ -715,7 +715,7 @@ labels = `import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFStr
 ${labels}
 const PREFIX_ONLY_MARKER = 'virki-prefix-only:';
 
-async function unnumberPrefixOnlyLabels(bytes: Uint8Array) {
+async function unnumberPrefixOnlyLabels(bytes: Uint8Array<ArrayBuffer>) {
   const document = await PDFDocument.load(bytes, { updateMetadata: false });
   const nums = document.catalog.lookupMaybe(PDFName.of('PageLabels'), PDFDict)?.lookupMaybe(PDFName.of('Nums'), PDFArray);
   let changed = false;
