@@ -920,13 +920,6 @@ test('/pdf/sanitize-pdf removes exactly what each option names', { timeout: 900_
   assert.ok(Object.values(all).every(Boolean), JSON.stringify(all));
 });
 
-async function numberedPdf(count, size = [240, 120]) {
-  const document = await PDFDocument.create();
-  const font = await document.embedFont(StandardFonts.Helvetica);
-  for (let index = 1; index <= count; index += 1) document.addPage(size).drawText(`PAGE${index}`, { x: 10, y: size[1] / 2, size: 12, font });
-  return Buffer.from(await document.save());
-}
-
 async function alertMessage(page) {
   await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 90_000 });
   return page.locator('#alert-message').innerText();
