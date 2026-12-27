@@ -7,6 +7,7 @@ import test from 'node:test';
 import { chromium } from '@playwright/test';
 import JSZip from 'jszip';
 import { PDFDocument, PDFName, PDFString, PageSizes, StandardFonts, degrees, rgb } from 'pdf-lib';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 
@@ -917,4 +918,315 @@ test('/pdf/sanitize-pdf removes exactly what each option names', { timeout: 900_
   }
   const all = await inspect(await run(boxes));
   assert.ok(Object.values(all).every(Boolean), JSON.stringify(all));
+});
+
+async function numberedPdf(count, size = [240, 120]) {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  for (let index = 1; index <= count; index += 1) document.addPage(size).drawText(`PAGE${index}`, { x: 10, y: size[1] / 2, size: 12, font });
+  return Buffer.from(await document.save());
+}
+
+async function alertMessage(page) {
+  await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 90_000 });
+  return page.locator('#alert-message').innerText();
+}
+
+const dismissAlert = (page) => page.locator('#alert-ok').click();
+
+async function pageLabels(bytes) {
+  const document = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
+  try {
+    return await document.getPageLabels();
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function addRule(page, index, { range = '', style = 'DecimalArabic', prefix = '', start = 1, progress = false }) {
+  if (index) await page.locator('#add-rule-btn').click();
+  const card = page.locator('#label-rules > div').nth(index);
+  await card.locator('input[type="text"]').nth(0).fill(range);
+  await card.locator('select').selectOption(style);
+  await card.locator('input[type="text"]').nth(1).fill(prefix);
+  await card.locator('input[type="number"]').fill(String(start));
+  await card.locator('input[type="checkbox"]').setChecked(progress);
+}
+
+test('/pdf/add-page-labels writes every label style, prefix, start value and range', options, async () => {
+  const buffer = await numberedPdf(6);
+  for (const [rules, expected] of [
+    [[{ range: '1-2', style: 'LowercaseRoman' }, { range: '3-4', prefix: 'A-', start: 5 }, { range: '5-6', style: 'UppercaseLetters' }], ['i', 'ii', 'A-5', 'A-6', 'A', 'B']],
+    [[{ range: '1-2', style: 'UppercaseRoman' }, { range: '3-4', style: 'LowercaseLetters' }, { range: '5-6', style: 'NoLabelPrefixOnly', prefix: 'Z' }], ['I', 'II', 'a', 'b', 'Z', 'Z']],
+  ]) {
+    await withTool('add-page-labels', async (page) => {
+      await upload(page, buffer);
+      await page.locator('#options-panel').waitFor({ state: 'visible' });
+      for (const [index, rule] of rules.entries()) await addRule(page, index, rule);
+      assert.deepEqual(await pageLabels((await download(page)).bytes), expected);
+    });
+  }
+});
+
+test('/pdf/add-page-labels continues numbering across disjoint ranges only when asked', options, async () => {
+  const buffer = await numberedPdf(6);
+  for (const [progress, expected] of [[true, ['1', '2', 'M1', 'M2', '3', '4']], [false, ['1', '2', 'M1', 'M2', '1', '2']]]) {
+    await withTool('add-page-labels', async (page) => {
+      await upload(page, buffer);
+      await page.locator('#options-panel').waitFor({ state: 'visible' });
+      await addRule(page, 0, { range: '1-2,5-6', progress });
+      await addRule(page, 1, { range: '3-4', prefix: 'M' });
+      assert.deepEqual(await pageLabels((await download(page)).bytes), expected);
+    });
+  }
+});
+
+test('/pdf/add-page-labels removes or keeps the existing labels and explains bad input', options, async () => {
+  const document = await PDFDocument.load(await numberedPdf(4));
+  document.catalog.set(PDFName.of('PageLabels'), document.context.obj({ Nums: [0, { S: 'D', P: PDFString.of('OLD-') }] }));
+  const buffer = Buffer.from(await document.save());
+  for (const remove of [true, false]) {
+    await withTool('add-page-labels', async (page) => {
+      await upload(page, buffer);
+      await page.locator('#options-panel').waitFor({ state: 'visible' });
+      await page.locator('#remove-existing-labels').setChecked(remove);
+      await addRule(page, 0, { range: '3-4', prefix: 'N-' });
+      const labels = await pageLabels((await download(page)).bytes);
+      assert.deepEqual(labels.slice(2), ['N-1', 'N-2']);
+      if (remove) assert.ok(labels.every((label) => !label.startsWith('OLD-')), `old labels should be gone: ${labels}`);
+      else assert.deepEqual(labels.slice(0, 2), ['OLD-1', 'OLD-2']);
+    });
+  }
+  await withTool('add-page-labels', async (page) => {
+    await upload(page, buffer);
+    await page.locator('#options-panel').waitFor({ state: 'visible' });
+    await addRule(page, 0, { range: '9-12' });
+    await page.locator('#process-btn').click();
+    assert.match(await alertMessage(page), /invalid page range/i);
+  });
+  await withTool('add-page-labels', async (page) => {
+    await upload(page, garbage);
+    assert.match(await alertMessage(page), /failed to load/i);
+  });
+});
+
+// Box of the first word of the text, in points from the top left corner of page 1.
+function wordBoxes(bytes) {
+  const xml = execFileSync('pdftotext', ['-bbox', '-', '-'], { input: bytes }).toString();
+  return [...xml.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g)]
+    .map(([, xMin, yMin, xMax, yMax, text]) => ({ xMin: Number(xMin), yMin: Number(yMin), xMax: Number(xMax), yMax: Number(yMax), text }));
+}
+
+const flatText = (bytes) => pdfText(bytes).replace(/\s+/g, ' ');
+
+async function blankPdf(count = 1) {
+  const document = await PDFDocument.create();
+  for (let index = 0; index < count; index += 1) document.addPage([600, 400]);
+  return Buffer.from(await document.save());
+}
+
+async function batesReady(page, ...buffers) {
+  await upload(page, ...buffers);
+  await page.locator('#options-panel').waitFor({ state: 'visible' });
+  await page.locator('#bates-start').fill('7');
+  await page.locator('#file-start').fill('2');
+}
+
+test('/pdf/bates-numbering writes every preset template and padding', options, async () => {
+  const buffer = await blankPdf();
+  const templates = { full: 'Exhibit 2 Case XYZ # Page 1', 'no-page': 'Exhibit 2 Case XYZ #', case: 'Case XYZ #', bates: '#' };
+  await withTool('bates-numbering', async (page) => {
+    for (const [family, template] of Object.entries(templates)) {
+      for (const padding of [6, 5, 4, 3, 0]) {
+        await batesReady(page, buffer);
+        await page.locator('#style-preset').selectOption(`${family}-${padding}`);
+        const { bytes } = await download(page);
+        assert.equal(flatText(bytes), template.replace('#', '7'.padStart(padding, '0')), `${family}-${padding}`);
+        assert.match(await alertMessage(page), /7 through 7/);
+        await dismissAlert(page);
+      }
+    }
+  });
+});
+
+test('/pdf/bates-numbering honors the custom template, padding and several files', options, async () => {
+  const [two, one] = [await blankPdf(2), await blankPdf(1)];
+  await withTool('bates-numbering', async (page) => {
+    for (const padding of ['6', '5', '4', '3', '0']) {
+      await batesReady(page, two);
+      await page.locator('#style-preset').selectOption('custom');
+      await page.locator('#bates-template').fill('[FILENAME] [FILE]-[BATES]-[PAGE]');
+      await page.locator('#bates-padding').selectOption(padding);
+      const { name, bytes } = await download(page);
+      const width = Number(padding);
+      assert.equal(name, 'file1.pdf');
+      assert.equal(flatText(bytes).replace(/\f/g, ''), `file1 2-${'7'.padStart(width, '0')}-1 file1 2-${'8'.padStart(width, '0')}-2`);
+      await alertMessage(page);
+      await dismissAlert(page);
+    }
+    await batesReady(page, two, one);
+    await page.locator('#style-preset').selectOption('bates-0');
+    const { name, bytes } = await download(page);
+    assert.equal(name, 'bates_numbered.zip');
+    const archive = await JSZip.loadAsync(bytes);
+    assert.deepEqual(Object.keys(archive.files).sort(), ['file1.pdf', 'file2.pdf']);
+    assert.equal(flatText(await archive.file('file1.pdf').async('nodebuffer')), '7 8');
+    assert.equal(flatText(await archive.file('file2.pdf').async('nodebuffer')), '9');
+  });
+});
+
+test('/pdf/bates-numbering honors position, font, size and color', options, async () => {
+  const buffer = await blankPdf();
+  const run = async (page, { position = 'bottom-center', font = 'Helvetica', size = '10', color = '#000000' }) => {
+    await batesReady(page, buffer);
+    await page.locator('#style-preset').selectOption('bates-6');
+    await page.locator('#position').selectOption(position);
+    await page.locator('#font-family').selectOption(font);
+    await page.locator('#font-size').fill(size);
+    await page.locator('#text-color').fill(color);
+    const { bytes } = await download(page);
+    await alertMessage(page);
+    await dismissAlert(page);
+    return bytes;
+  };
+  await withTool('bates-numbering', async (page) => {
+    for (const position of ['top-center', 'top-left', 'top-right', 'bottom-center', 'bottom-left', 'bottom-right']) {
+      const [box] = wordBoxes(await run(page, { position }));
+      const [vertical, horizontal] = position.split('-');
+      assert.ok(vertical === 'top' ? box.yMin < 40 : box.yMax > 360, `${position}: ${JSON.stringify(box)}`);
+      const where = horizontal === 'left' ? box.xMin < 40 : horizontal === 'right' ? box.xMax > 560 : Math.abs((box.xMin + box.xMax) / 2 - 300) < 3;
+      assert.ok(where, `${position}: ${JSON.stringify(box)}`);
+    }
+    for (const [font, expected] of [['Helvetica', /Helvetica/], ['TimesRoman', /Times-Roman/], ['Courier', /Courier/]]) {
+      assert.match(execFileSync('pdffonts', ['-'], { input: await run(page, { font }) }).toString(), expected);
+    }
+    const [small] = wordBoxes(await run(page, { size: '10' }));
+    const [large] = wordBoxes(await run(page, { size: '30' }));
+    assert.ok(Math.abs((large.xMax - large.xMin) / (small.xMax - small.xMin) - 3) < 0.1, 'text should be three times as wide');
+    const picture = render(await run(page, { size: '30', color: '#ff0000' }));
+    let red = 0;
+    for (let y = 340; y < 400; y += 1) {
+      for (let x = 200; x < 400; x += 1) {
+        const [r, g, b] = picture.at(x, y);
+        if (r > 200 && g < 80 && b < 80) red += 1;
+      }
+    }
+    assert.ok(red > 100, `the number should be red, found ${red} red pixels`);
+  });
+});
+
+test('/pdf/bates-numbering explains an invalid file', options, async () => {
+  await withTool('bates-numbering', async (page) => {
+    await upload(page, garbage);
+    assert.match(await alertMessage(page), /failed to load|valid PDF/i);
+  });
+});
+
+async function blockPdf(x, color, texts) {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  for (const text of texts) {
+    const page = document.addPage([240, 120]);
+    page.drawRectangle({ x, y: 20, width: 120, height: 60, color: rgb(...color) });
+    page.drawText(text, { x: 10, y: 100, size: 12, font });
+  }
+  return Buffer.from(await document.save());
+}
+
+async function overlay(page, base, stamp, { mode = 'overlay', range = '', repeat = true }) {
+  await page.locator('#base-file-input').setInputFiles({ name: 'base.pdf', mimeType: 'application/pdf', buffer: base });
+  await page.locator('#overlay-file-input').setInputFiles({ name: 'stamp.pdf', mimeType: 'application/pdf', buffer: stamp });
+  await page.locator('#mode-select').selectOption(mode);
+  await page.locator('#page-range').fill(range);
+  await page.locator('#repeat-toggle').setChecked(repeat);
+}
+
+const stampsByPage = (bytes) => pdfText(bytes).split('\f').map((text) => text.match(/STAMP\d/)?.[0] ?? '-');
+
+test('/pdf/overlay-pdf honors overlay or underlay, page range and repeat', options, async () => {
+  const base = await blockPdf(0, [1, 0, 0], ['BASE1', 'BASE2', 'BASE3']);
+  // The stamp text sits to the right of the base text so both stay readable.
+  const stamps = await PDFDocument.create();
+  const font = await stamps.embedFont(StandardFonts.Helvetica);
+  for (const text of ['STAMP1', 'STAMP2']) {
+    const page = stamps.addPage([240, 120]);
+    page.drawRectangle({ x: 60, y: 20, width: 120, height: 60, color: rgb(0, 0, 1) });
+    page.drawText(text, { x: 160, y: 100, size: 12, font });
+  }
+  const stamp = Buffer.from(await stamps.save());
+  for (const [settings, expected, top] of [
+    [{}, ['STAMP1', 'STAMP2', 'STAMP1'], BLUE],
+    [{ mode: 'underlay' }, ['STAMP1', 'STAMP2', 'STAMP1'], RED],
+    [{ repeat: false }, ['STAMP1', 'STAMP2', '-'], BLUE],
+    [{ repeat: false, range: '2-3' }, ['-', 'STAMP1', 'STAMP2'], null],
+    [{ range: '3' }, ['-', '-', 'STAMP1'], null],
+  ]) {
+    await withTool('overlay-pdf', async (page) => {
+      await overlay(page, base, stamp, settings);
+      const { bytes } = await download(page);
+      assert.deepEqual(stampsByPage(bytes).slice(0, 3), expected, JSON.stringify(settings));
+      assert.deepEqual(pdfText(bytes).match(/BASE\d/g), ['BASE1', 'BASE2', 'BASE3']);
+      // x 90 is where the red base block and the blue stamp block cross.
+      if (top) assertPixels(render(bytes), [[90, 70, top]]);
+    });
+  }
+  await withTool('overlay-pdf', async (page) => {
+    await overlay(page, garbage, stamp, {});
+    await page.locator('#process-btn').click();
+    assert.match(await alertMessage(page), /error occurred/i);
+  });
+});
+
+async function comic(page, settings) {
+  await upload(page, await colorPdf());
+  await page.locator('#options-panel').waitFor({ state: 'visible' });
+  await page.locator('#cbz-format').selectOption('png');
+  for (const id of ['grayscale', 'manga', 'metadata']) await page.locator(`#cbz-${id}`).setChecked(Boolean(settings[id]));
+  return JSZip.loadAsync((await download(page)).bytes);
+}
+
+test('/pdf/pdf-to-cbz writes every metadata field, manga and grayscale', options, async () => {
+  await withTool('pdf-to-cbz', async (page) => {
+    await upload(page, await colorPdf());
+    await page.locator('#options-panel').waitFor({ state: 'visible' });
+    const fields = { title: 'T & U', series: 'Series27', number: '3', volume: '2', author: 'Writer27', publisher: 'House27', tags: 'action, drama', year: '2024', rating: '4.5' };
+    for (const [id, value] of Object.entries(fields)) await page.locator(`#cbz-${id}`).fill(value);
+    const archive = await comic(page, { grayscale: true, manga: true, metadata: true });
+    const info = await archive.file('ComicInfo.xml').async('string');
+    for (const line of [
+      '<Title>T &amp; U</Title>', '<Series>Series27</Series>', '<Number>3</Number>', '<Volume>2</Volume>', '<Writer>Writer27</Writer>',
+      '<Publisher>House27</Publisher>', '<Genre>action, drama</Genre>', '<Year>2024</Year>', '<CommunityRating>4.5</CommunityRating>',
+      '<PageCount>1</PageCount>', '<BlackAndWhite>Yes</BlackAndWhite>', '<Manga>YesAndRightToLeft</Manga>',
+    ]) assert.ok(info.includes(line), `ComicInfo.xml should hold ${line}: ${info}`);
+    const opf = await archive.file('metadata.opf').async('string');
+    assert.match(opf, /<dc:creator opf:role="aut">Writer27<\/dc:creator>/);
+    assert.match(opf, /calibre:series_index" content="3"/);
+    const picture = execFileSync('convert', ['png:-', '-depth', '8', 'rgb:-'], { input: await archive.file('1.png').async('nodebuffer') });
+    assert.ok(Math.abs(picture[0] - picture[1]) <= 2 && Math.abs(picture[1] - picture[2]) <= 2 && picture[0] < 160, 'the red corner should be gray');
+  });
+});
+
+test('/pdf/pdf-to-cbz keeps color and leaves metadata out when unchecked', options, async () => {
+  await withTool('pdf-to-cbz', async (page) => {
+    const archive = await comic(page, {});
+    assert.deepEqual(Object.keys(archive.files), ['1.png']);
+    const picture = execFileSync('convert', ['png:-', '-depth', '8', 'rgb:-'], { input: await archive.file('1.png').async('nodebuffer') });
+    assertColor([...picture.subarray(0, 3)], RED, 'first pixel');
+  });
+});
+
+test('/pdf/pdf-to-cbz explains impossible year, rating, number and volume', options, async () => {
+  await withTool('pdf-to-cbz', async (page) => {
+    await upload(page, await colorPdf());
+    await page.locator('#options-panel').waitFor({ state: 'visible' });
+    for (const [id, value, message] of [
+      ['year', '1800', 'Year must be between 1900 and 2100'],
+      ['rating', '9', 'Rating must be between 0 and 5'],
+      ['number', '-1', 'Must be a positive number'],
+      ['volume', '0', 'Must be a positive integer'],
+    ]) {
+      await page.locator(`#cbz-${id}`).fill(value);
+      assert.equal(await page.locator(`#cbz-${id}-error`).innerText(), message);
+    }
+  });
 });
