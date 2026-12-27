@@ -1258,7 +1258,8 @@ test('/pdf/txt-to-pdf gives every page size the measurements in its label', opti
 
 test('/pdf/txt-to-pdf honors the typed text, font, size and color', options, async () => {
   await withTool('txt-to-pdf', async (page) => {
-    for (const [font, expected] of [['helv', /Helvetica/], ['tiro', /Times/], ['cour', /Courier/], ['times', /Times/]]) {
+    // MuPDF embeds its Nimbus clones of Helvetica, Times and Courier.
+    for (const [font, expected] of [['helv', /Nimbus ?Sans/], ['tiro', /Nimbus ?Roman/], ['cour', /Nimbus ?Mono/], ['times', /Nimbus ?Roman/]]) {
       const bytes = await textToPdf(page, { text: 'First line 27\nSecond line 27', font });
       assert.equal(pdfText(bytes).trim(), 'First line 27\nSecond line 27', font);
       assert.match(execFileSync('pdffonts', ['-'], { input: bytes }).toString(), expected, font);

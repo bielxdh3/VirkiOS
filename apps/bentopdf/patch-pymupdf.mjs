@@ -1,5 +1,6 @@
 // Fixes textToPdf in @bentopdf/pymupdf-wasm, which the browser loads at run time:
-// the text color was ignored, small page sizes looped forever and Tabloid and 11x17 were unknown.
+// the text color was ignored, small page sizes looped forever,
+// Tabloid and 11x17 were unknown and Ledger came out portrait.
 import fs from 'node:fs';
 
 const file = process.argv[2];
@@ -24,7 +25,7 @@ replaceOnce(
 );
 replaceOnce(
   'mediabox = pymupdf.paper_rect("${pageSize}")\nmargin = ${margins}',
-  'mediabox = pymupdf.Rect(0, 0, 792, 1224) if "${pageSize}".lower() in ("tabloid", "11x17") else pymupdf.paper_rect("${pageSize}")\nmargin = min(${margins}, min(mediabox.width, mediabox.height) / 6)',
+  'sizes = {"tabloid": (792, 1224), "11x17": (792, 1224), "ledger": (1224, 792)}\nmediabox = pymupdf.Rect(0, 0, *sizes["${pageSize}".lower()]) if "${pageSize}".lower() in sizes else pymupdf.paper_rect("${pageSize}")\nmargin = min(${margins}, min(mediabox.width, mediabox.height) / 6)',
 );
 replaceOnce(
   'def rectfn(rect_num, filled):\n',
