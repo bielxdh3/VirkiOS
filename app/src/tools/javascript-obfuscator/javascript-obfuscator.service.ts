@@ -36,7 +36,8 @@ function obfuscateJavascript(code: string, method: 'base64' | 'rot13' | 'obfusca
 
     if (method === 'base64') {
       const b = base64Encode(code);
-      return `(function(){eval(atob('${b}'));})();`;
+      // `atob` gives the UTF-8 bytes back one per character: they are read as UTF-8 before running.
+      return `(function(){eval(decodeURIComponent(escape(atob('${b}'))));})();`;
     }
 
     const r = rot13Encode(code);

@@ -786,10 +786,9 @@
                       "name":  "cli-command-editor",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["edited option written into the command"]
                   },
                   {
                       "path":  "/code-highlighter",
@@ -2400,10 +2399,9 @@
                       "name":  "htpasswd-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["a verifiable entry per method and the MD5 refusal"]
                   },
                   {
                       "path":  "/http-status-codes",
@@ -2691,10 +2689,9 @@
                       "name":  "javascript-obfuscator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["every method runs to the same output"]
                   },
                   {
                       "path":  "/javascript-prettifier",
@@ -4610,10 +4607,9 @@
                       "name":  "sensitive-data-masker",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["sample secrets and custom patterns"]
                   },
                   {
                       "path":  "/serial-console",
