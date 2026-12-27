@@ -774,7 +774,8 @@ test('/pdf/pdf-booklet imposes pages for every grid, orientation and paper size'
       await upload(page, buffer);
       await page.locator('#paper-size').selectOption(paper);
       await page.locator('#preview-btn').click();
-      const [width, height] = PageSizes[paper];
+      // pdf-lib has no Ledger entry; it is the 11 x 17 inch sheet.
+      const [width, height] = paper === 'Ledger' ? [792, 1224] : PageSizes[paper];
       assert.deepEqual(await firstSize((await download(page, '#download-btn')).bytes), [Math.round(height), Math.round(width)], paper);
       await page.locator('#alert-ok').click();
     }
