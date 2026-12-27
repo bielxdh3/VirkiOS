@@ -1974,10 +1974,9 @@
                       "name":  "floating-point-number-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/numbers.e2e.spec.ts",
+                      "expectedOutputCases":  ["both widths, both directions and refused input"]
                   },
                   {
                       "path":  "/folder-structure-diagram",

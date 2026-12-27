@@ -7787,6 +7787,7 @@ tools:
         unsupported-unsized-array-typename: "Unsupported unsized array: {0}"
   floating-point-number-converter:
     texts:
+      message-enter-a-number-inf-inf-or-nan: "Enter a number, inf, -inf or nan"
       label-32-bit-single-precision: 32-Bit (Single precision)
       label-64-bit-double-precision: 64-Bit (Double precision)
       title-decimal-to-binary: Decimal to Binary

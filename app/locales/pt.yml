@@ -7741,6 +7741,7 @@ tools:
         unsupported-unsized-array-typename: "Matriz não dimensionada e não suportada: {0}"
   floating-point-number-converter:
     texts:
+      message-enter-a-number-inf-inf-or-nan: "Digite um número, inf, -inf ou nan"
       label-32-bit-single-precision: 32 bits (precisão simples)
       label-64-bit-double-precision: 64 bits (precisão dupla)
       title-decimal-to-binary: Decimal para Binário
