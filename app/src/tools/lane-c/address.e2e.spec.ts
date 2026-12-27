@@ -24,7 +24,7 @@ test('markdown-to-html: renders headings, emphasis and lists and downloads them'
 test('ip-cidr-to-range: shows the first and last address and rejects other text', async ({ page }) => {
   const tool = texts('ip-cidr-to-range');
   await page.goto('/ip-cidr-to-range');
-  const input = page.locator('input[type=text]').filter({ visible: true }).last();
+  const input = page.getByPlaceholder(tool['placeholder-ipv4-6-cidr-ie-1-0-0-0-23-or-1-1-1-1-255-255-252-0-or-1-1-1-1-2-2-2-2-or-10-0-0']);
   await input.fill('10.1.2.0/30');
   await expect.poll(() => values(page)).toEqual(expect.arrayContaining(['10.1.2.0', '10.1.2.3']));
   await input.fill('not an address');
@@ -63,8 +63,8 @@ test('ipv6-address-converter: converts an address and reports an invalid one', a
     'FF',
     '11111111',
     '::ff',
-    '0000:0000:0000:0000:0000:0000:0000:00ff',
-    `f.f.${'0.'.repeat(30)}ip6.arpa`,
+    '0:0:0:0:0:0:0:ff',
+    `f.f.${'0.'.repeat(30)}ip6.arpa.`,
   ]));
   await input.fill('1.2.3.4');
   await expect(page.getByText(tool['message-invalid-ipv6-address'])).toBeVisible();

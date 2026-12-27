@@ -2552,10 +2552,9 @@
                       "name":  "ip-cidr-to-range",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["range ends and invalid input"]
                   },
                   {
                       "path":  "/ip-geo-location",
@@ -2572,10 +2571,9 @@
                       "name":  "ip-include-exclude",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["one address removed from a range"]
                   },
                   {
                       "path":  "/ip-range-to-cidr",
@@ -2640,10 +2638,9 @@
                       "name":  "ipv6-address-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["every base and form, and an invalid address"]
                   },
                   {
                       "path":  "/ipv6-subnet-calculator",
@@ -3566,10 +3563,9 @@
                       "name":  "markdown-to-html",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["headings, emphasis, list and download"]
                   },
                   {
                       "path":  "/markdown-to-text",
