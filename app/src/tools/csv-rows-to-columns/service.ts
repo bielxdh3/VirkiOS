@@ -1,6 +1,8 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/csv/csv-rows-to-columns/service.ts
 
+import { escapeCsvField, splitCsvLine } from '../_omni-utils/csv';
+
 function compute(rows: string[][], columnCount: number): string[][] {
   const result: string[][] = [];
   for (let i = 0; i < rows.length; i++) {
@@ -24,14 +26,12 @@ export function csvRowsToColumns(
     return '';
   }
 
+  // Virki: an empty comment prefix removes nothing, and a quoted cell may hold a comma.
   const rows = input
     .split('\n')
-    .map((row) => row.split(','))
-    .filter(
-      (row) =>
-        !(row.length === 1 && row[0].trim() === '') &&
-        !row[0].trim().startsWith(commentCharacter)
-    );
+    .filter((line) => line.trim() !== '' && !(commentCharacter && line.trim().startsWith(commentCharacter)))
+    // An odd count of quotes is not a quoted cell: the line keeps the plain split.
+    .map((line) => (line.split('"').length % 2 === 0 ? line.split(',') : splitCsvLine(line, ',', '"', false)));
   const columnCount = Math.max(...rows.map((row) => row.length));
   for (let i = 0; i < rows.length; i++) {
     for (let j = 0; j < columnCount; j++) {
@@ -41,5 +41,7 @@ export function csvRowsToColumns(
     }
   }
   const result = compute(rows, columnCount);
-  return result.join('\n');
+  return result
+    .map((row) => row.map((cell) => (/[",]/.test(cell ?? '') ? escapeCsvField(cell, ',') : cell)).join(','))
+    .join('\n');
 }

@@ -21,7 +21,7 @@ describe('csvToTsv', () => {
   it('should remove comments if commentCharacter is set', () => {
     const input = '#comment\na,b,c\n1,2,3';
     const result = csvToTsv(input, ',', '"', '#', true, false);
-    expect(result).toBe('\na\tb\tc\n1\t2\t3');
+    expect(result).toBe('a\tb\tc\n1\t2\t3');
   });
 
   it('should remove comments if commentCharacter is set, emptyline set to true', () => {

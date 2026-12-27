@@ -48,7 +48,8 @@ const parseValue = (value: string, dynamicTypes: boolean): any => {
   if (value === 'null') {
     return null;
   }
-  if (!isNaN(Number(value))) {
+  // Virki: an empty cell stays empty, not 0.
+  if (value !== '' && !isNaN(Number(value))) {
     return Number(value);
   }
 

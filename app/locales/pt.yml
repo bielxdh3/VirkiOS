@@ -11946,6 +11946,10 @@ tools:
       useAnd:
         label: "Usar \"and\" entre as partes"
         hint: "Só muda o resultado em inglês."
+    errors:
+      not-a-number:
+        what: "Uma das linhas não é um número."
+        todo: "Digite um número por linha, só com algarismos e ponto para os decimais."
   sum-numbers:
     title: "Somar números"
     description: "Soma os números de um texto ou de uma lista, com o total ou a soma passo a passo."

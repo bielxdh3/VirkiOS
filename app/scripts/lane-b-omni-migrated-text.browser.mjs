@@ -21,7 +21,8 @@ async function withTool(route, nativePath, action, pageInit, contextOptions = {}
     });
     assert.equal(response?.status(), 200, `${route} should load successfully`);
     await page.waitForFunction((path) => location.pathname === path, nativePath, { timeout });
-    await page.locator('[data-test="input"] textarea').waitFor({ state: 'visible', timeout });
+    // Generator tools have no input box: their options form is what shows they are ready.
+    await page.locator('[data-test="input"] textarea, .vk-form').first().waitFor({ state: 'visible', timeout });
     await action(page);
     assert.deepEqual(pageErrors, [], `${nativePath} should finish without uncaught browser errors`);
   } finally {
@@ -890,31 +891,40 @@ test('OmniTools TSV-to-JSON alias honors delimiter, quote, comment, headers, typ
   });
 });
 
+// A generator has no input box: it computes from its options when the button is clicked.
+async function generate(page, expected) {
+  await page.locator('[data-test="run"]').click();
+  await page.waitForFunction((wanted) => {
+    const box = document.querySelector('[data-test="output"]');
+    return box && !box.classList.contains('vk-text-old') && box.querySelector('textarea')?.value === wanted;
+  }, expected, { timeout });
+}
+
 test('OmniTools arithmetic-sequence alias honors first term, difference, count and separator', { timeout: 120_000 }, async () => {
   await withTool('/omni/number/arithmetic-sequence', '/arithmetic-sequence', async (page) => {
-    await runText(page, ' ', '1, 3, 5, 7, 9, 11, 13, 15, 17, 19');
+    await generate(page, '1, 3, 5, 7, 9, 11, 13, 15, 17, 19');
     await setOption(page, 0, '5');
     await setOption(page, 1, '-2');
     await setOption(page, 2, '3');
     await setOption(page, 3, ' | ');
-    await runText(page, 'x', '5 | 3 | 1');
+    await generate(page, '5 | 3 | 1');
     await setOption(page, 3, '\\n');
-    await runText(page, 'y', '5\n3\n1');
+    await generate(page, '5\n3\n1');
     await setOption(page, 2, '0');
-    await runText(page, 'z', '5');
+    await generate(page, '5');
   });
 });
 
 test('OmniTools number-generator alias honors start, step, count and separator', { timeout: 120_000 }, async () => {
   await withTool('/omni/number/generate', '/number-generator', async (page) => {
-    await runText(page, ' ', '1\n2\n3\n4\n5\n6\n7\n8\n9\n10');
+    await generate(page, '1\n2\n3\n4\n5\n6\n7\n8\n9\n10');
     await setOption(page, 0, '10');
     await setOption(page, 1, '-3');
     await setOption(page, 2, '4');
     await setOption(page, 3, ',');
-    await runText(page, 'x', '10,7,4,1');
+    await generate(page, '10,7,4,1');
     await setOption(page, 2, '0');
-    await runText(page, 'y', '');
+    await generate(page, '');
   });
 });
 

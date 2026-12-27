@@ -11793,6 +11793,10 @@ tools:
       useAnd:
         label: "Use \"and\" between the parts"
         hint: "Only changes the result in English."
+    errors:
+      not-a-number:
+        what: "One of the lines is not a number."
+        todo: "Type one number per line, using digits and a dot for decimals."
   sum-numbers:
     title: "Sum numbers"
     description: "Adds up the numbers in a text or list, as a total or as a running sum."

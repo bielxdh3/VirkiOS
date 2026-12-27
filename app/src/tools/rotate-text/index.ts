@@ -20,7 +20,8 @@ export const tool = defineVkTool({
   ],
   run: textRun((value, opts) => rotateString(
     value,
-    Number.parseInt(String(opts.step), 10) || 1,
+    // A typed 0 means no rotation; only an empty field falls back to 1.
+    Number.isNaN(Number.parseInt(String(opts.step), 10)) ? 1 : Number.parseInt(String(opts.step), 10),
     opts.direction === 'right',
     Boolean(opts.multiLine),
   )),
