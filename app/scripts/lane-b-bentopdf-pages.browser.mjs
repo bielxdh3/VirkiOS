@@ -689,6 +689,7 @@ test('/pdf/organize-pdf reorders, duplicates and deletes pages', options, async 
   assert.deepEqual(await run(async (page) => {
     await page.locator('#page-order-input').fill('3,1,2');
     await page.locator('#apply-order-btn').click();
+    await page.locator('#alert-ok').click();
   }), [3, 1, 2]);
   assert.deepEqual(await run((page) => page.locator('.page-thumbnail .duplicate-btn').first().click()), [1, 1, 2, 3]);
   assert.deepEqual(await run((page) => page.locator('.page-thumbnail .delete-btn').nth(1).click()), [1, 3]);
@@ -710,6 +711,7 @@ test('/pdf/organize-pdf rejects an incomplete, repeated or non-numeric order', o
 test('/pdf/remove-blank-pages honors the sensitivity and a deselected page', options, async () => {
   // Text page, empty page, and a page with a mark covering 2% of it.
   const document = await PDFDocument.load(await numberedPdf(1));
+  document.getPage(0).drawRectangle({ x: 120, y: 20, width: 100, height: 60, color: rgb(0, 0, 0) });
   document.addPage([240, 120]);
   document.addPage([240, 120]).drawRectangle({ x: 10, y: 10, width: 24, height: 24, color: rgb(0, 0, 0) });
   const buffer = Buffer.from(await document.save());
@@ -723,8 +725,8 @@ test('/pdf/remove-blank-pages honors the sensitivity and a deselected page', opt
     return pageCount((await download(page)).bytes);
   });
 
-  // At the lowest sensitivity up to 5% of ink still counts as blank, the numbered page included.
-  assert.ok((await run('0')) < 2);
+  // At the lowest sensitivity up to 5% of ink still counts as blank; at the highest only 0.1% does.
+  assert.equal(await run('0'), 1);
   assert.equal(await run('100'), 2);
   assert.equal(await run('0', (page) => page.locator('#blank-pages-preview [data-page-index="2"]').click()), 2);
 });
@@ -734,6 +736,7 @@ async function booklet(buffer, configure = async () => {}) {
     await upload(page, buffer);
     await page.locator('#download-btn').waitFor({ state: 'visible' });
     await configure(page);
+    await page.locator('#preview-btn').click();
     return (await download(page, '#download-btn')).bytes;
   });
 }
@@ -770,6 +773,7 @@ test('/pdf/pdf-booklet imposes pages for every grid, orientation and paper size'
     for (const paper of papers) {
       await upload(page, buffer);
       await page.locator('#paper-size').selectOption(paper);
+      await page.locator('#preview-btn').click();
       const [width, height] = PageSizes[paper];
       assert.deepEqual(await firstSize((await download(page, '#download-btn')).bytes), [Math.round(height), Math.round(width)], paper);
       await page.locator('#alert-ok').click();
@@ -843,7 +847,7 @@ test('/pdf/sanitize-pdf removes exactly what each option names', { timeout: 900_
   const boxes = ['flatten-forms', 'remove-metadata', 'remove-annotations', 'remove-javascript', 'remove-embedded-files', 'remove-layers', 'remove-links', 'remove-structure-tree', 'remove-markinfo', 'remove-fonts'];
   const inspect = async (bytes) => {
     const document = await PDFDocument.load(bytes, { updateMetadata: false });
-    const subtypes = (document.getPage(0).node.Annots()?.asArray() ?? []).map((ref) => String(document.context.lookup(ref).get(PDFName.of('Subtype'))));
+    const subtypes = (document.getPage(0).node.Annots()?.asArray() ?? []).map((ref) => String(document.context.lookup(ref)?.get?.(PDFName.of('Subtype'))));
     const names = document.catalog.lookup(PDFName.of('Names'));
     return {
       'flatten-forms': document.getForm().getFields().length === 0,
