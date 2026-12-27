@@ -46,7 +46,7 @@ export function convert(className: string, data: string | null) {
   }
   result += '}\n';
   for (const clazzname in objects) {
-    result += convert(clazzname, objects[clazzname]);
+    result += convert(clazzname, JSON.stringify(objects[clazzname]));
   }
   return result;
 }

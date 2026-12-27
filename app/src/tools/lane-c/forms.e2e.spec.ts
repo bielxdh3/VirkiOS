@@ -15,7 +15,7 @@ test('mailto-generator: writes spaces as %20 and every field', async ({ page }) 
   const tool = texts('mailto-generator');
   await page.goto('/mailto-generator');
   // The locale file writes "@" as the literal {'@'}.
-  const field = (key: string) => page.getByPlaceholder(tool[key].replace("{'@'}", '@'));
+  const field = (key: string) => page.getByPlaceholder(tool[key].replace("{'@'}", '@'), { exact: true });
   await field('placeholder-recipient-example-com').fill('a@example.com');
   await shows(page, 'mailto:a@example.com');
   await field('placeholder-email-subject').fill('Hello world');
