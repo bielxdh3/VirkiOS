@@ -62,6 +62,11 @@ test('javascript-obfuscator: every method writes code that still prints the same
     await expect.poll(() => shown(page)).not.toBe(before);
     expect(printed(await shown(page))).toEqual(['é']);
   }
+  await choose(page, tool['label-rot-13']);
+  await input.fill('console.log(\'</script>\');');
+  await expect.poll(() => shown(page)).toContain('fpevcg');
+  expect(await shown(page)).not.toContain('</');
+  expect(printed(await shown(page))).toEqual(['</script>']);
   await input.fill('function (');
   await expect.poll(() => shown(page)).toContain('ERROR');
 });
