@@ -563,6 +563,13 @@ bookletSource = replaceExactlyOnce(
               rotate: degrees(-rotation),
             });`,
 );
+// pdf-lib has no Ledger entry, so that choice silently came out as Letter.
+bookletSource = replaceExactlyOnce(
+  bookletFile,
+  bookletSource,
+  'const pageDims = PageSizes[paperSizeKey] || PageSizes.Letter;',
+  "const pageDims = String(paperSizeKey) === 'Ledger' ? [792, 1224] : PageSizes[paperSizeKey] || PageSizes.Letter;",
+);
 write(bookletFile, bookletSource);
 
 const greyscaleFile = 'src/js/logic/pdf-to-greyscale-page.ts';
