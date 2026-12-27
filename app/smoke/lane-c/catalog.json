@@ -623,10 +623,9 @@
                       "name":  "case-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["every deterministic case and a bad pattern"]
                   },
                   {
                       "path":  "/censorship-check",
@@ -4235,10 +4234,9 @@
                       "name":  "random-port-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["range and refresh"]
                   },
                   {
                       "path":  "/rdap-whois",
@@ -4423,10 +4421,9 @@
                       "name":  "rmb-numbers",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["whole, cents, zeros and nothing"]
                   },
                   {
                       "path":  "/roman-numeral-converter",
@@ -4722,10 +4719,9 @@
                       "name":  "sla-calculator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["downtime, availability and bad duration"]
                   },
                   {
                       "path":  "/slugify-string",
