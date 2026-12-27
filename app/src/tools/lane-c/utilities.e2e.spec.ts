@@ -27,7 +27,8 @@ test('case-converter: writes every case and reports a bad cleaning pattern', asy
     'HELLO wORLDEXAMPLE LINE',
   ]));
   await page.getByPlaceholder(tool['placeholder-your-cleaning-regex']).fill('(');
-  await expect(page.getByText(new RegExp(tool['message-invalid-cleaning-regex-0'].split('{0}')[0].trim()))).toBeVisible();
+  // The message carries the reason the browser gives.
+  await expect(page.getByText(/Invalid cleaning regex: .*(Unterminated|Invalid regular expression)/)).toBeVisible();
 });
 
 test('rmb-numbers: writes amounts in financial characters', async ({ page }) => {
