@@ -537,6 +537,34 @@ for (const [before, after] of [
 }
 write(rotateCustomFile, rotateCustomSource);
 
+// embedPdf ignores /Rotate, so the booklet's rotation choice (and a rotated source) had no effect.
+const bookletFile = 'src/js/logic/pdf-booklet-page.ts';
+let bookletSource = replaceExactlyOnce(
+  bookletFile,
+  read(bookletFile),
+  'const { width: srcW, height: srcH } = embeddedPage;',
+  `const rotation = ((sourceDoc.getPage(pageNumber - 1).getRotation().angle % 360) + 360) % 360;
+            const sideways = rotation === 90 || rotation === 270;
+            const srcW = sideways ? embeddedPage.height : embeddedPage.width;
+            const srcH = sideways ? embeddedPage.width : embeddedPage.height;`,
+);
+bookletSource = replaceExactlyOnce(
+  bookletFile,
+  bookletSource,
+  `              x,
+              y,
+              width: scaledWidth,
+              height: scaledHeight,
+            });`,
+  `              x: x + (rotation === 180 || rotation === 270 ? scaledWidth : 0),
+              y: y + (rotation === 90 || rotation === 180 ? scaledHeight : 0),
+              width: embeddedPage.width * scale,
+              height: embeddedPage.height * scale,
+              rotate: degrees(-rotation),
+            });`,
+);
+write(bookletFile, bookletSource);
+
 const greyscaleFile = 'src/js/logic/pdf-to-greyscale-page.ts';
 let greyscaleSource = replaceExactlyOnce(
   greyscaleFile,
