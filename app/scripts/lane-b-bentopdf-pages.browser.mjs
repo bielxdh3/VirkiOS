@@ -1223,3 +1223,77 @@ test('/pdf/pdf-to-cbz explains impossible year, rating, number and volume', opti
     }
   });
 });
+
+async function textToPdf(page, { text, font = 'helv', size = '12', color = '#000000', pageSize = 'A4' }) {
+  await page.locator('#txt-mode-text-btn').click();
+  await page.locator('#text-input').fill(text);
+  await page.locator('#font-family').selectOption(font);
+  await page.locator('#font-size').fill(size);
+  await page.locator('#text-color').fill(color);
+  await page.locator('#page-size').selectOption(pageSize);
+  const { name, bytes } = await download(page);
+  assert.equal(name, 'text_to_pdf.pdf');
+  await alertMessage(page);
+  await dismissAlert(page);
+  return bytes;
+}
+
+test('/pdf/txt-to-pdf gives every page size the measurements in its label', options, async () => {
+  await withTool('txt-to-pdf', async (page) => {
+    await page.locator('#txt-mode-text-btn').click();
+    const sizes = await page.locator('#page-size option').evaluateAll((list) => list.map((option) => [option.value, option.textContent]));
+    assert.ok(sizes.length > 5);
+    const wrong = [];
+    for (const [value, label] of sizes) {
+      const measure = label.match(/([\d.]+)\s*[×x]\s*([\d.]+)\s*(mm|in)/);
+      assert.ok(measure, `no measurements in the label ${label}`);
+      const unit = measure[3] === 'mm' ? 72 / 25.4 : 72;
+      const document = await PDFDocument.load(await textToPdf(page, { text: 'SIZE27', pageSize: value, size: '6' }));
+      const { width, height } = document.getPage(0).getSize();
+      if (Math.abs(width - measure[1] * unit) > 3 || Math.abs(height - measure[2] * unit) > 3) wrong.push(`${label}: got ${width} x ${height} pt`);
+    }
+    assert.deepEqual(wrong, []);
+  });
+});
+
+test('/pdf/txt-to-pdf honors the typed text, font, size and color', options, async () => {
+  await withTool('txt-to-pdf', async (page) => {
+    for (const [font, expected] of [['helv', /Helvetica/], ['tiro', /Times/], ['cour', /Courier/], ['times', /Times/]]) {
+      const bytes = await textToPdf(page, { text: 'First line 27\nSecond line 27', font });
+      assert.equal(pdfText(bytes).trim(), 'First line 27\nSecond line 27', font);
+      assert.match(execFileSync('pdffonts', ['-'], { input: bytes }).toString(), expected, font);
+    }
+    const [small] = wordBoxes(await textToPdf(page, { text: 'WIDTH', size: '12' }));
+    const [large] = wordBoxes(await textToPdf(page, { text: 'WIDTH', size: '36' }));
+    assert.ok(Math.abs((large.xMax - large.xMin) / (small.xMax - small.xMin) - 3) < 0.1, 'text should be three times as wide');
+    const picture = render(await textToPdf(page, { text: 'RED RED RED', size: '36', color: '#ff0000' }));
+    let red = 0;
+    for (let y = 40; y < 160; y += 1) {
+      for (let x = 40; x < 300; x += 1) {
+        const [r, g, b] = picture.at(x, y);
+        if (r > 200 && g < 80 && b < 80) red += 1;
+      }
+    }
+    assert.ok(red > 100, `the text should be red, found ${red} red pixels`);
+  });
+});
+
+const textFile = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+
+test('/pdf/txt-to-pdf joins text files in order and explains bad input', options, async () => {
+  await withTool('txt-to-pdf', async (page) => {
+    await page.locator('#process-btn').click();
+    assert.match(await alertMessage(page), /select at least one text file/i);
+    await dismissAlert(page);
+    await page.locator('#file-input').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: garbage });
+    assert.match(await alertMessage(page), /only text files are allowed/i);
+    await dismissAlert(page);
+    await page.locator('#file-input').setInputFiles([textFile('one.txt', 'ALPHA27'), textFile('two.txt', 'Ação BRAVO27')]);
+    assert.equal(pdfText((await download(page)).bytes).replace(/\s+/g, ' ').trim(), 'ALPHA27 Ação BRAVO27');
+    await alertMessage(page);
+    await dismissAlert(page);
+    await page.locator('#txt-mode-text-btn').click();
+    await page.locator('#process-btn').click();
+    assert.match(await alertMessage(page), /enter some text/i);
+  });
+});
