@@ -5933,12 +5933,12 @@ tools:
           O RAID 5 utiliza striping em nível de bloco com paridade. Isso permite
           tolerância a falhas com uma redução de armazenamento equivalente a uma
           unidade para as informações de paridade.
-        raid-1-requires-at-least-1-disk: RAID 1 requer pelo menos 1 disco
+        raid-1-requires-at-least-1-disk: RAID 1 requer pelo menos 2 discos
         raid-1-consists-of-an-exact-copy-of-the-data-mirror-across-two-or-more-disks-the-array-will-operate-as-long-as-at-least-one-drive-is-operational:
           O RAID 1 consiste em uma cópia exata dos dados (espelho) em dois ou
           mais discos. O array funcionará enquanto pelo menos um disco estiver
           operacional.
-        raid-0-requires-at-least-1-disk: RAID 0 requer pelo menos 1 disco
+        raid-0-requires-at-least-1-disk: RAID 0 requer pelo menos 2 discos
         raid-0-splits-data-evenly-across-2-or-more-disks-without-redunancy-or-fault-tolerance-creating-one-large-storage-space:
           O RAID 0 divide os dados uniformemente em 2 ou mais discos, sem
           redundância ou tolerância a falhas, criando um grande espaço de

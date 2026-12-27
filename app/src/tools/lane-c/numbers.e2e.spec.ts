@@ -13,7 +13,7 @@ async function choose(page: Page, nth: number, option: string) {
 test('floating-point-number-converter: both directions, both widths, and refuses text that is not a number', async ({ page }) => {
   const tool = texts('floating-point-number-converter');
   const field = (key: string) => page.getByPlaceholder(tool[key], { exact: true });
-  await page.goto('/floating-point-number-converter');
+  await page.goto('/floating-point-converter');
   const decimal = field('placeholder-put-your-decimal-number-here-ex-42-42');
   await expect(field('placeholder-binary-number')).toHaveValue('01000010001010011010111000010100');
   await expect(field('placeholder-hexadecimal-representation')).toHaveValue(/^4229ae14$/i);

@@ -4176,10 +4176,9 @@
                       "name":  "raid-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/numbers.e2e.spec.ts",
+                      "expectedOutputCases":  ["every level, units and the disk minimum message"]
                   },
                   {
                       "path":  "/randomize-case",

@@ -5928,12 +5928,12 @@ tools:
           RAID 5 uses block level striping with parity. This allows for fault
           tolerance with a storage reduction equal to one drive for the parity
           information.
-        raid-1-requires-at-least-1-disk: RAID 1 requires at least 1 disk
+        raid-1-requires-at-least-1-disk: RAID 1 requires at least 2 disks
         raid-1-consists-of-an-exact-copy-of-the-data-mirror-across-two-or-more-disks-the-array-will-operate-as-long-as-at-least-one-drive-is-operational:
           RAID 1 consists of an exact copy of the data (mirror) across two or
           more disks. The array will operate as long as at least one drive is
           operational.
-        raid-0-requires-at-least-1-disk: RAID 0 requires at least 1 disk
+        raid-0-requires-at-least-1-disk: RAID 0 requires at least 2 disks
         raid-0-splits-data-evenly-across-2-or-more-disks-without-redunancy-or-fault-tolerance-creating-one-large-storage-space:
           RAID 0 splits data evenly across 2 or more disks without redunancy or
           fault tolerance creating one large storage space.

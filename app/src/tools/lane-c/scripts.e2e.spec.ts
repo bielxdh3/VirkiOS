@@ -67,6 +67,8 @@ test('javascript-obfuscator: every method writes code that still prints the same
   await expect.poll(() => shown(page)).toContain('fpevcg');
   expect(await shown(page)).not.toContain('</');
   expect(printed(await shown(page))).toEqual(['</script>']);
+  // Only the obfuscator parses the code, so only it can refuse it.
+  await choose(page, tool['label-obfuscator-io']);
   await input.fill('function (');
   await expect.poll(() => shown(page)).toContain('ERROR');
 });
