@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { type Page, expect, test } from '@playwright/test';
 import md5 from 'apache-md5';
 import { compareSync } from 'bcryptjs';
@@ -17,8 +18,7 @@ async function choose(page: Page, option: string) {
 // Runs what the obfuscator wrote and returns what it printed.
 function printed(code: string) {
   const lines: string[] = [];
-  // eslint-disable-next-line no-new-func
-  new Function('console', code)({ log: (line: string) => lines.push(line) });
+  runInNewContext(code, { atob, console: { log: (line: string) => lines.push(line) } });
   return lines;
 }
 
