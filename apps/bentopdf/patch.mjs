@@ -522,14 +522,20 @@ textColorSource = replaceExactlyOnce(
 );
 write(textColorFile, textColorSource);
 
-// The preview turns counter-clockwise for a positive angle; setRotation turns clockwise.
+// The help on the page says a positive angle turns clockwise. Upstream did so only for right angles:
+// the preview and the other angles turned the opposite way, and /Rotate pages came out upside down.
 const rotateCustomFile = 'src/js/logic/rotate-custom-page.ts';
-write(rotateCustomFile, replaceExactlyOnce(
-  rotateCustomFile,
-  read(rotateCustomFile),
-  'copiedPage.setRotation(degrees(totalRotation));',
-  'copiedPage.setRotation(degrees(currentRotation - rotation));',
-));
+let rotateCustomSource = read(rotateCustomFile);
+for (const [before, after] of [
+  ['rotate(${-pageState.rotations[i]}deg)', 'rotate(${pageState.rotations[i]}deg)'],
+  ['rotate(${-initialRotation}deg)', 'rotate(${initialRotation}deg)'],
+  ['rotate(${-angle}deg)', 'rotate(${angle}deg)'],
+  ['const angleRad = (totalRotation * Math.PI) / 180;', 'const angleRad = (-totalRotation * Math.PI) / 180;'],
+  ['rotate: degrees(totalRotation),', 'rotate: degrees(-totalRotation),'],
+]) {
+  rotateCustomSource = replaceExactlyOnce(rotateCustomFile, rotateCustomSource, before, after);
+}
+write(rotateCustomFile, rotateCustomSource);
 
 const greyscaleFile = 'src/js/logic/pdf-to-greyscale-page.ts';
 let greyscaleSource = replaceExactlyOnce(
