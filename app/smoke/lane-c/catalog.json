@@ -807,10 +807,9 @@
                       "name":  "coin-flipper",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["both sides"]
                   },
                   {
                       "path":  "/color-contrast-checker",
@@ -1259,10 +1258,9 @@
                       "name":  "django-secret-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["alphabet, length and regenerate"]
                   },
                   {
                       "path":  "/dkim-dns-generator",
@@ -1542,10 +1540,9 @@
                       "name":  "docker-compose-to-env-file",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["whole values and bad YAML"]
                   },
                   {
                       "path":  "/docker-compose-to-kubernetes",
@@ -3563,10 +3560,9 @@
                       "name":  "markdown-to-text",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["markup removed"]
                   },
                   {
                       "path":  "/mass-converter",
@@ -4650,10 +4646,9 @@
                       "name":  "sharepoint-decoder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["document address and rejected links"]
                   },
                   {
                       "path":  "/shell-formatter",
@@ -5429,10 +5424,9 @@
                       "name":  "ulid-generator",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["amount as lines and JSON"]
                   },
                   {
                       "path":  "/unicode-formatter",
