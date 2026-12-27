@@ -14,7 +14,8 @@ async function shows(page: Page, expected: string) {
 test('mailto-generator: writes spaces as %20 and every field', async ({ page }) => {
   const tool = texts('mailto-generator');
   await page.goto('/mailto-generator');
-  const field = (key: string) => page.getByPlaceholder(tool[key]);
+  // The locale file writes "@" as the literal {'@'}.
+  const field = (key: string) => page.getByPlaceholder(tool[key].replace("{'@'}", '@'));
   await field('placeholder-recipient-example-com').fill('a@example.com');
   await shows(page, 'mailto:a@example.com');
   await field('placeholder-email-subject').fill('Hello world');
@@ -87,7 +88,7 @@ test('sql-parameters: fills named values, downloads them and reports a missing o
   const values = page.getByPlaceholder(tool['placeholder-value-e-g-alice-or-42-or-1-3']);
   await keys.first().fill('name');
   await values.first().fill('O\'Hara');
-  await page.locator('.n-dynamic-input-item__action button').last().click();
+  await page.locator('.n-dynamic-input-item__action button').nth(1).click();
   await keys.nth(1).fill('id');
   await values.nth(1).fill('12345678901234567890');
   const generate = page.getByRole('button', { name: tool['tag-generate-sql'], exact: true });
@@ -116,17 +117,19 @@ test('cookies-parser: lists each cookie and says when there is none', async ({ p
 });
 
 test('json-to-java: declares the classes, downloads them and reports invalid JSON', async ({ page }) => {
+  const tool = texts('json-to-java');
   await page.goto('/json-to-java');
-  await page.locator('input[type=text]').first().fill('user');
-  const json = page.locator('textarea').first();
+  await page.getByPlaceholder(tool['placeholder-custom-class-name']).fill('user');
+  const json = page.getByPlaceholder(tool['placeholder-put-your-josn-string-here']);
   await json.fill('{"name":"x","age":1,"ok":true,"none":null,"tags":["a"],"pets":[{"id":2}]}');
   const expected = 'public class User {\n\tpublic String name;\n\tpublic Long age;\n\tpublic Boolean ok;\n\tpublic Object none;\n'
     + '\tpublic List<String> tags;\n\tpublic List<Pet> pets;\n}\npublic class Pet {\n\tpublic Long id;\n}';
+  await expect.poll(async () => (await area(page).innerText()).replace(/\r/g, '').trim()).toBe(expected);
   const [file] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: en.textareaCopyable.download, exact: true }).last().click(),
   ]);
   expect(readFileSync(await file.path(), 'utf8').trim()).toBe(expected);
   await json.fill('{');
-  await expect(page.getByText(texts('json-to-java')['message-provided-json-is-not-valid'])).toBeVisible();
+  await expect(page.getByText(tool['message-provided-json-is-not-valid'])).toBeVisible();
 });
