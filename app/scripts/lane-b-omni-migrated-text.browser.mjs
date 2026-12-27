@@ -951,3 +951,100 @@ test('OmniTools number-to-words alias honors both switches and explains a line t
     await runError(page, '12\nabc', /not a number/i);
   });
 });
+
+async function withCsvConverter(alias, action) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true });
+    await context.addInitScript(() => localStorage.setItem('locale', 'en'));
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}${alias}`, { waitUntil: 'domcontentloaded', timeout });
+    await page.waitForFunction(() => location.pathname === '/csv-to-data', undefined, { timeout });
+    await page.locator('input[type="file"]').first().waitFor({ state: 'attached', timeout });
+    await action(page);
+  } finally {
+    await browser.close();
+  }
+}
+
+const convertButton = (page) => page.getByRole('button', { name: 'Convert', exact: true });
+
+async function chooseFormat(page, label) {
+  await page.locator('.n-base-selection').click();
+  await page.locator('.n-base-select-option').filter({ hasText: new RegExp(`^${label.replace(/[()]/g, '\\$&')}$`) }).click();
+}
+
+async function convertCsv(page, csv, expected) {
+  if (csv !== null) await page.locator('textarea').first().fill(csv);
+  await convertButton(page).click();
+  const output = page.locator('[data-test-id="area-content"]');
+  try {
+    await page.waitForFunction((wanted) => document.querySelector('[data-test-id="area-content"]')?.textContent === wanted, expected, { timeout: 15_000 });
+  } catch {
+    assert.equal(await output.count() ? await output.textContent() : '(no output)', expected);
+  }
+}
+
+const people = 'name,age\nAna,31\n"Bo, Jr",7';
+const json = (value) => JSON.stringify(value, null, 2);
+
+test('OmniTools CSV-to-XML and CSV-to-YAML addresses convert pasted CSV to every format', { timeout: 300_000 }, async () => {
+  await withCsvConverter('/omni/csv/csv-to-yaml', async (page) => {
+    await page.getByText('Content', { exact: true }).click();
+    await convertCsv(page, people, json([{ name: 'Ana', age: '31' }, { name: 'Bo, Jr', age: '7' }]));
+    await chooseFormat(page, 'YAML');
+    await convertCsv(page, null, '- name: Ana\n  age: "31"\n- name: Bo, Jr\n  age: "7"\n');
+    await page.getByRole('checkbox').nth(0).click();
+    await convertCsv(page, null, '- name: Ana\n  age: 31\n- name: Bo, Jr\n  age: 7\n');
+    await chooseFormat(page, 'SQL INSERT');
+    await convertCsv(page, null, "INSERT INTO TableName (name, age) VALUES ('Ana', 31);\nINSERT INTO TableName (name, age) VALUES ('Bo, Jr', 7);");
+    await page.getByRole('checkbox').nth(0).click();
+    await page.locator('input[type="text"]').last().fill('people');
+    await convertCsv(page, "who\nO'Hara", "INSERT INTO people (who) VALUES ('O''Hara');");
+    await chooseFormat(page, 'CSV (comma)');
+    await convertCsv(page, people, '"name","age"\n"Ana","31"\n"Bo, Jr","7"');
+    await chooseFormat(page, 'CSV (semicolon)');
+    await convertCsv(page, null, '"name";"age"\n"Ana";"31"\n"Bo, Jr";"7"');
+    await chooseFormat(page, 'CSV (tab)');
+    await convertCsv(page, null, '"name"\t"age"\n"Ana"\t"31"\n"Bo, Jr"\t"7"');
+    await chooseFormat(page, 'Markdown');
+    await convertCsv(page, null, '| name | age |\n| --- | --- |\n| Ana | 31 |\n| Bo, Jr | 7 |');
+
+    await chooseFormat(page, 'XLSX');
+    const downloaded = page.waitForEvent('download', { timeout });
+    await convertButton(page).click();
+    const download = await downloaded;
+    assert.equal(download.suggestedFilename(), 'people.xlsx');
+    const { readFile } = await import('node:fs/promises');
+    const module = await import('xlsx');
+    const XLSX = module.default ?? module;
+    const book = XLSX.read(await readFile(await download.path()));
+    assert.deepEqual(book.SheetNames, ['people']);
+    assert.deepEqual(XLSX.utils.sheet_to_json(book.Sheets.people), [{ name: 'Ana', age: '31' }, { name: 'Bo, Jr', age: '7' }]);
+  });
+});
+
+test('OmniTools CSV converter address writes well-formed XML with one root', { timeout: 120_000 }, async () => {
+  await withCsvConverter('/omni/csv/csv-to-xml', async (page) => {
+    await page.getByText('Content', { exact: true }).click();
+    await chooseFormat(page, 'XML');
+    await convertCsv(page, people, '<root><row><name>Ana</name><age>31</age></row><row><name>Bo, Jr</name><age>7</age></row></root>');
+    await convertCsv(page, 'first name,2nd\n<a>,&', '<root><row><first_name>&lt;a&gt;</first_name><_2nd>&amp;</_2nd></row></root>');
+  });
+});
+
+test('OmniTools CSV converter address reads a file, nests keys and copes with common CSV shapes', { timeout: 180_000 }, async () => {
+  await withCsvConverter('/omni/csv/csv-to-xml', async (page) => {
+    await page.locator('input[type="file"]').first().setInputFiles({ name: 'in.csv', mimeType: 'text/csv', buffer: Buffer.from('a.b,c\r\n1,2') });
+    await convertCsv(page, null, json([{ 'a.b': '1', c: '2' }]));
+    await page.getByRole('checkbox').nth(1).click();
+    await convertCsv(page, null, json([{ a: { b: '1' }, c: '2' }]));
+    await page.getByText('Content', { exact: true }).click();
+    await convertCsv(page, 'a,b\n1,2\n', json([{ a: '1', b: '2' }]));
+    await convertCsv(page, '"a","b"\n"say ""hi""","2"', json([{ a: 'say "hi"', b: '2' }]));
+    await chooseFormat(page, 'Markdown');
+    await page.locator('textarea').first().fill('a,b');
+    await convertButton(page).click();
+    await page.getByText(/no data rows/i).waitFor({ timeout: 15_000 });
+  });
+});
