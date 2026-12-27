@@ -53,7 +53,6 @@ test('url-cleaner: removes tracking and rejects text that is not an address', as
 });
 
 test('json-escaper: escapes with and without quotes and unescapes', async ({ page }) => {
-  const tool = texts('json-escaper');
   await page.goto('/json-escaper');
   const inputs = page.locator('textarea');
   await inputs.nth(0).fill('say "hi" \\ bye');
