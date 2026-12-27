@@ -40,8 +40,9 @@ function obfuscateJavascript(code: string, method: 'base64' | 'rot13' | 'obfusca
       return `(function(){eval(decodeURIComponent(escape(atob('${b}'))));})();`;
     }
 
+    // A JSON string is a JavaScript one, so quotes and line breaks in the code survive.
     const r = rot13Encode(code);
-    return `(function(s){function r(u){return u.replace(/[A-Za-z]/g,c=>String.fromCharCode((c<='Z'?65:97)+((c.charCodeAt(0)-(c<='Z'?65:97)+13)%26)))};eval(r(s))})('${r}');`;
+    return `(function(s){function r(u){return u.replace(/[A-Za-z]/g,c=>String.fromCharCode((c<='Z'?65:97)+((c.charCodeAt(0)-(c<='Z'?65:97)+13)%26)))};eval(r(s))})(${JSON.stringify(r)});`;
   } catch (e: any) {
     return `/* ERROR: ${e.toString()} */`;
   }
