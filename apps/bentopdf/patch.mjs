@@ -693,31 +693,19 @@ for (const [locale, help] of [
   write(file, `${JSON.stringify(tools, null, 2)}\n`);
 }
 
-// Pages listen for files only after the translations load, but the upload box is already on screen:
-// remember what was picked before that and hand it to the page once it listens.
+// Pages listen for files only once their script has run and the translations have loaded, but the
+// upload box is already on screen: hand the page whatever was picked before it started listening.
 const readyFile = 'src/js/i18n/i18n.ts';
-let readySource = read(readyFile);
-readySource = replaceExactlyOnce(
+write(readyFile, replaceExactlyOnce(
   readyFile,
-  readySource,
-  `  void Promise.all([domReady(), i18nReady]).then(() => {`,
-  `  const earlyPicks = new Set<HTMLInputElement>();
-  const holdPick = (event: Event) => {
-    const input = event.target;
-    if (input instanceof HTMLInputElement && input.type === 'file') earlyPicks.add(input);
-  };
-  document.addEventListener('change', holdPick, true);
-  void Promise.all([domReady(), i18nReady]).then(async () => {`
-);
-readySource = replaceExactlyOnce(
-  readyFile,
-  readySource,
+  read(readyFile),
   `    return callback();`,
-  `    document.removeEventListener('change', holdPick, true);
-    await callback();
-    for (const input of earlyPicks) input.dispatchEvent(new Event('change', { bubbles: true }));`
-);
-write(readyFile, readySource);
+  `    return Promise.resolve(callback()).then(() => {
+      for (const input of document.querySelectorAll<HTMLInputElement>('input[type="file"]')) {
+        if (input.files?.length) input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });`
+));
 
 // The layout engine reports text that cannot fit on the chosen page with a marker; show a readable message.
 const textFile = 'src/js/logic/txt-to-pdf-page.ts';
