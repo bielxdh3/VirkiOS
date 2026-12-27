@@ -5,6 +5,13 @@ import { parse } from 'yaml';
 const en = parse(readFileSync('locales/en.yml', 'utf8'));
 const texts = (tool: string) => en.tools[tool].texts;
 const field = (page: Page, id: string) => page.getByTestId(id).locator('input');
+const output = (page: Page) => page.getByTestId('converter-output');
+
+async function preset(page: Page, label: string) {
+  await page.getByTestId('signal-preset').click();
+  await page.locator('.n-base-select-option').filter({ hasText: new RegExp(`^${label.replace(/[()+]/g, '\\$&')}$`) }).click();
+}
+
 const values = (page: Page) => page.locator('input').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
 
 async function enter(page: Page, id: string, value: string) {
@@ -24,13 +31,43 @@ test('analog-scaling-calculator: scales both ways and rejects a reversed range',
   await expect(page.getByTestId('converter-output')).toHaveText('—');
 });
 
+test('analog-scaling-calculator: every preset scales its full scale', async ({ page }) => {
+  const tool = texts('analog-scaling-calculator');
+  await page.goto('/analog-scaling-calculator');
+  const cases: [string, string, string][] = [
+    ['preset-siemens-unipolar', '27648', '100 %'],
+    ['preset-siemens-bipolar', '0', '50 %'],
+    ['preset-schneider', '2500', '25 %'],
+    ['preset-12-bits', '4095', '100 %'],
+    ['preset-15-bits', '32767', '100 %'],
+    ['preset-16-bits', '65535', '100 %'],
+  ];
+  for (const [key, signal, expected] of cases) {
+    await preset(page, tool[key]);
+    await enter(page, 'converter-input', signal);
+    await expect(output(page)).toHaveText(expected);
+  }
+});
+
 test('voltage-0-10v-converter: scales a voltage and warns below the live zero', async ({ page }) => {
   await page.goto('/voltage-0-10v-converter');
   await enter(page, 'converter-input', '2.5');
   await expect(page.getByTestId('converter-output')).toHaveText('25 %');
-  await enter(page, 'signal-min', '2');
+  for (const [label, expected] of [['0-10 V', '50 %'], ['2-10 V', '37.5 %'], ['0-5 V', '100 %'], ['1-5 V', '100 %'], ['±10 V', '75 %']]) {
+    await preset(page, label);
+    await enter(page, 'converter-input', '5');
+    await expect(output(page)).toHaveText(expected);
+  }
+  await preset(page, '2-10 V');
   await enter(page, 'converter-input', '1');
   await expect(page.getByTestId('input-status')).toContainText('live zero');
+  await preset(page, '0-10 V');
+  await enter(page, 'converter-input', '2.5');
+  await page.getByTestId('swap-direction').click();
+  await expect(field(page, 'converter-input')).toHaveValue('25');
+  await expect(output(page)).toHaveText('2.5 V');
+  await enter(page, 'converter-input', '80');
+  await expect(output(page)).toHaveText('8 V');
 });
 
 test('amortization-calculator: computes the payment and reports bad values', async ({ page }) => {
@@ -114,8 +151,11 @@ test('list-converter: applies every text option', async ({ page }) => {
   const input = page.getByTestId('input');
   const output = page.getByTestId('area-content');
   await input.fill('1\n2\n2\n4\n3');
+  // Duplicates are removed unless the switch is turned off.
+  await expect(output).toHaveText('1, 2, 4, 3');
+  await page.getByTestId('removeDuplicates').click();
   await expect(output).toHaveText('1, 2, 2, 4, 3');
-  await page.getByTestId('removeDuplicates').check();
+  await page.getByTestId('removeDuplicates').click();
   await page.getByTestId('itemPrefix').fill('\'');
   await page.getByTestId('itemSuffix').fill('\'');
   await expect(output).toHaveText('\'1\', \'2\', \'4\', \'3\'');
@@ -179,4 +219,37 @@ test('integer-base-converter: converts a number and reports a bad digit', async 
   await expect.poll(() => values(page)).toEqual(expect.arrayContaining(['11111111', '377', 'ff']));
   await input.fill('abc');
   await expect(page.getByText(/Invalid digit ".+" for base 10\./)).toBeVisible();
+});
+
+test('list-converter: trims, lowers, sorts, filters and unwraps items', async ({ page }) => {
+  const tool = texts('list-converter');
+  await page.goto('/list-converter');
+  const input = page.getByTestId('input');
+  const shows = (expected: string) => expect.poll(async () => (await page.getByTestId('area-content').innerText()).replace(/\r/g, '')).toBe(expected);
+  const toggle = (key: string) => page.locator('.n-form-item').filter({ hasText: tool[key] }).last().getByRole('switch').click();
+  await input.fill('B\n a \nc\na');
+  await shows('B, a, c');
+  await toggle('label-trim-list-items');
+  await shows('B,  a , c, a');
+  await toggle('label-trim-list-items');
+  await toggle('label-convert-to-lowercase');
+  await shows('b, a, c');
+  await toggle('label-keep-line-breaks');
+  await shows('b, \na, \nc');
+  await toggle('label-keep-line-breaks');
+  await page.getByTestId('itemsSeparator').fill(' | ');
+  await shows('b | a | c');
+  await page.getByTestId('sortList').click();
+  await page.locator('.c-select-dropdown-option').filter({ hasText: tool['label-sort-ascending'] }).click();
+  await shows('a | b | c');
+  await page.getByTestId('filterRegex').fill('[ab]');
+  await shows('a | b');
+  await page.getByTestId('notFilterRegex').fill('b');
+  await shows('a');
+  await page.getByTestId('notFilterRegex').fill('');
+  await input.fill('xay\nxby');
+  await page.getByTestId('filterRegex').fill('');
+  await page.getByTestId('removeItemPrefix').fill('x');
+  await page.getByTestId('removeItemSuffix').fill('y');
+  await shows('a | b');
 });
