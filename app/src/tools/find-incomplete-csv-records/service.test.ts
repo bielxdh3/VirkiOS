@@ -33,7 +33,7 @@ describe('findIncompleteCsvRecords', () => {
   it('lists empty and missing values', () => {
     const input = 'Abbreviation;Constellation;Main stars\n\nCas;Cassiopeia;5\nCep;Cepheus;7\n;Andromeda;16\n\nCyg;;\nDel;Delphinus';
     expect(findIncompleteCsvRecords(input, { ...defaults, csvSeparator: ';', messageLimit: true })).toBe(
-      'Title: Found missing values on line 4\nMessage: Empty values on line 4: column 1.\n\nTitle: Found missing values on line 5\nMessage: Empty values on line 5: column 2, column 3.\n\nTitle: Found missing column(s) on line 6\nMessage: Line 6 has 1 missing column(s).',
+      'Title: Found missing values on line 5\nMessage: Empty values on line 5: column 1.\n\nTitle: Found missing values on line 7\nMessage: Empty values on line 7: column 2, column 3.\n\nTitle: Found missing column(s) on line 8\nMessage: Line 8 has 1 missing column(s).',
     );
   });
 
