@@ -15,6 +15,9 @@ function replaceOnce(from, to) {
   body = body.replace(from, () => to);
 }
 
+// The generic serif family is Charis SIL; Tiro (Times Roman) and Times need the Times name.
+replaceOnce('"tiro": "serif",', '"tiro": "Times",');
+replaceOnce('"times": "serif"', '"times": "Times"');
 replaceOnce(
   'const fontFamily = fontMap[fontName] || "sans-serif";',
   'const fontFamily = fontMap[fontName] || "sans-serif";\n    const textColor = /^#[0-9a-fA-F]{6}$/.test(options?.textColor) ? options.textColor : "#000000";',
