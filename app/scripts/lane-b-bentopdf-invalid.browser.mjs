@@ -395,16 +395,30 @@ test('/pdf/excel-to-pdf converts several files into one ZIP', { timeout: 600_000
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([['XLSX_SENTINEL_27C4']]), 'Fixture');
   await withTool('/pdf/excel-to-pdf', async (page) => {
-    await page.locator('#file-input').setInputFiles([
+    // This conversion has hung now and then: keep what the converter logged to say where.
+    const log = [];
+    page.on('console', (message) => log.push(message.text()));
+    page.on('pageerror', (error) => log.push(`pageerror: ${error.message}`));
+    const files = [
       { name: 'first.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }) },
       { name: 'second.csv', mimeType: 'text/csv', buffer: Buffer.from('CSV_SENTINEL_27C4\n') },
-    ]);
-    const { name, bytes } = await download(page);
-    assert.equal(name, 'excel-converted.zip');
-    const archive = await JSZip.loadAsync(bytes);
-    assert.deepEqual(Object.keys(archive.files).sort(), ['first.pdf', 'second.pdf']);
-    assert.ok((await pdfText(await archive.file('first.pdf').async('nodebuffer'))).includes('XLSX_SENTINEL_27C4'));
-    assert.ok((await pdfText(await archive.file('second.pdf').async('nodebuffer'))).includes('CSV_SENTINEL_27C4'));
+    ];
+    await page.locator('#file-input').setInputFiles(files);
+    // Three rounds in one page, to make the intermittent hang show itself.
+    for (let round = 1; round <= 3; round += 1) {
+      if (round > 1) await page.locator('#alert-ok').click();
+      if (round > 1) await page.locator('#file-input').setInputFiles(files);
+      const { name, bytes } = await download(page).catch(async (error) => {
+        const screen = await page.locator('body').innerText({ timeout: 10_000 }).catch(() => 'page not responding');
+        throw new Error(`round ${round}: ${error.message}\nOn screen: ${screen.slice(-600)}\nConsole: ${log.slice(-30).join(' | ')}`);
+      });
+      assert.equal(name, 'excel-converted.zip');
+      const archive = await JSZip.loadAsync(bytes);
+      assert.deepEqual(Object.keys(archive.files).sort(), ['first.pdf', 'second.pdf']);
+      assert.ok((await pdfText(await archive.file('first.pdf').async('nodebuffer'))).includes('XLSX_SENTINEL_27C4'));
+      assert.ok((await pdfText(await archive.file('second.pdf').async('nodebuffer'))).includes('CSV_SENTINEL_27C4'));
+      await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    }
   });
 });
 
