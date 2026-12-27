@@ -133,3 +133,19 @@ test('json-to-java: declares the classes, downloads them and reports invalid JSO
   await json.fill('{');
   await expect(page.getByText(tool['message-provided-json-is-not-valid'])).toBeVisible();
 });
+
+test('json-to-sql-insert: writes null as NULL and keeps quotes safe', async ({ page }) => {
+  await page.goto('/json-to-sql-insert');
+  await page.locator('textarea').first().fill('{"a":null,"b":"O\'Hara","c":1,"d":true}');
+  await shows(page, 'INSERT INTO TableName (a, b, c, d) VALUES (NULL, \'O\'\'Hara\', 1, true);');
+});
+
+test('json-size-analyzer: drops the old analysis when the JSON turns invalid', async ({ page }) => {
+  const tool = texts('json-size-analyzer');
+  await page.goto('/json-size-analyzer');
+  const analysis = page.getByText(tool['title-analysis'], { exact: true });
+  await expect(analysis).toBeVisible();
+  await page.locator('textarea').first().fill('{');
+  await expect(page.getByText(tool['message-provided-json-is-not-valid'])).toBeVisible();
+  await expect(analysis).toHaveCount(0);
+});
