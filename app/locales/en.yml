@@ -2466,6 +2466,7 @@ tools:
     title: Data Storage Unit converter
     description: Convert data storage or transfer units (bytes, bibytes, bits, kilobytes...)
     texts:
+      message-invalid-number: Invalid number
       label-bytes-b: Bytes (B)
       label-bits-bit: Bits (bit)
       label-bibytes-ib: Bibytes (iB)
@@ -2509,6 +2510,7 @@ tools:
     title: Data Transfer Rate Calculator
     description: Compute Data Transfer times, rates and amount of data
     texts:
+      message-invalid-number: Invalid number
       label-bytes-b: Bytes (B)
       label-bibytes-ib: Bibytes (iB)
       label-kilobytes-kb: Kilobytes (KB)

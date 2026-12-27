@@ -61,7 +61,13 @@ const transferTimeInput = ref<{
   bitRate: '1',
   bitRateUnit: 'Mb',
 });
+// `Number` turns any other text into NaN, which is not an answer to show.
+const isNotNumber = (text: string) => Number.isNaN(Number(text));
+
 const transferTimeOutput = computed(() => {
+  if (isNotNumber(transferTimeInput.value.dataSize) || isNotNumber(transferTimeInput.value.bitRate)) {
+    return '';
+  }
   try {
     return convertToTimeDisplay(
       transferTimeSeconds({
@@ -92,6 +98,9 @@ const transferSpeedRateInput = ref<{
   bitRateUnit: 'Mb',
 });
 const transferSpeedRateOutput = computed(() => {
+  if (isNotNumber(transferSpeedRateInput.value.dataSize)) {
+    return '';
+  }
   try {
     return displayStorageAndRateUnits({
       unit: transferSpeedRateInput.value.bitRateUnit as AllSupportedUnits,
@@ -126,6 +135,9 @@ const amountTransferableInput = ref<{
   dataSizeUnit: 'MB',
 });
 const amountTransferableOutput = computed(() => {
+  if (isNotNumber(amountTransferableInput.value.bitRate)) {
+    return '';
+  }
   try {
     return displayStorageAndRateUnits({
       unit: amountTransferableInput.value.dataSizeUnit as AllSupportedUnits,
@@ -143,6 +155,14 @@ const amountTransferableOutput = computed(() => {
     return e.toString();
   }
 });
+const hasInvalidNumber = computed(() =>
+  [
+    transferTimeInput.value.dataSize,
+    transferTimeInput.value.bitRate,
+    transferSpeedRateInput.value.dataSize,
+    amountTransferableInput.value.bitRate,
+  ].some(isNotNumber),
+);
 </script>
 
 <template>
@@ -153,6 +173,10 @@ const amountTransferableOutput = computed(() => {
         {{ t('tools.data-transfer-rate-converter.texts.tag-see-here-for-details') }}
       </n-a>
     </n-p>
+
+    <c-alert v-if="hasInvalidNumber" type="error" mb-2>
+      {{ t('tools.data-transfer-rate-converter.texts.message-invalid-number') }}
+    </c-alert>
 
     <c-card :title="t('tools.data-transfer-rate-converter.texts.title-transfer-time')" mb-2>
       <n-form-item :label="t('tools.data-transfer-rate-converter.texts.label-data-size')" label-placement="left">

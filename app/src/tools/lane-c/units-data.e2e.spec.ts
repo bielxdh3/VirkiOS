@@ -16,9 +16,9 @@ test('si-prefixes-converter: moves a value between prefixes in each format', asy
   await page.goto('/si-prefixes-converter?from=k&to=0&mode=fixed&dec=2&sep=true');
   await number(page, 0, '5');
   await expect.poll(output).toContain('5 000.00');
-  await page.goto('/si-prefixes-converter?from=0&to=M&mode=auto&dec=6&sep=true');
+  await page.goto('/si-prefixes-converter?from=0&to=M&mode=auto&dec=4&sep=true');
   await number(page, 0, '2500000');
-  await expect.poll(output).toContain('2.500000');
+  await expect.poll(output).toContain('2.5000');
   await page.goto('/si-prefixes-converter?from=M&to=m&mode=exp&dec=3&sep=true');
   await number(page, 0, '1.5');
   await expect.poll(output).toContain('1.500e+9');

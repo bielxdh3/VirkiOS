@@ -2463,6 +2463,7 @@ tools:
     description: Converter unidades de armazenamento ou transferência de dados
       (bytes, bibytes, bits, kilobytes...)
     texts:
+      message-invalid-number: Número inválido
       label-bytes-b: Bytes (B)
       label-bits-bit: Bits (bit)
       label-bibytes-ib: Bibytes (iB)
@@ -2506,6 +2507,7 @@ tools:
     title: Calculadora de taxa de transferência de dados
     description: Calcular tempos de transferência de dados, taxas e quantidade de dados
     texts:
+      message-invalid-number: Número inválido
       label-bytes-b: Bytes (B)
       label-bibytes-ib: Bibytes (iB)
       label-kilobytes-kb: Quilobytes (KB)

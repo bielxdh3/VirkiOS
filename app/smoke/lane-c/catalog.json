@@ -1145,20 +1145,18 @@
                       "name":  "data-storage-unit-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
+                      "expectedOutputCases":  ["decimal units and text rejected"]
                   },
                   {
                       "path":  "/data-transfer-rate-converter",
                       "name":  "data-transfer-rate-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
+                      "expectedOutputCases":  ["time, rate, amount and text rejected"]
                   },
                   {
                       "path":  "/date-converter",
@@ -4709,10 +4707,9 @@
                       "name":  "si-prefixes-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
+                      "expectedOutputCases":  ["fixed, auto and exponent formats"]
                   },
                   {
                       "path":  "/sla-calculator",
