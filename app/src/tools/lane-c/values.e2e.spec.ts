@@ -36,7 +36,7 @@ test('current-loop-4-20ma-converter: converts, swaps and reports a loop failure'
   await input.press('Enter');
   await expect(page.getByTestId('input-status')).toContainText('Low failure');
   await page.getByTestId('signal-preset').click();
-  await page.locator('.n-base-select-option').filter({ hasText: '0-20 mA' }).click();
+  await page.locator('.c-select-dropdown-option').filter({ hasText: '0-20 mA' }).click();
   await input.fill('10');
   await input.press('Enter');
   await expect(page.getByTestId('converter-output')).toHaveText('5 bar');

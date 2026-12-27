@@ -9,7 +9,7 @@ const output = (page: Page) => page.getByTestId('converter-output');
 
 async function preset(page: Page, label: string) {
   await page.getByTestId('signal-preset').click();
-  await page.locator('.n-base-select-option').filter({ has: page.getByText(label, { exact: true }) }).click();
+  await page.locator('.c-select-dropdown-option').filter({ has: page.getByText(label, { exact: true }) }).click();
 }
 
 const values = (page: Page) => page.locator('input').evaluateAll(inputs => inputs.map(input => (input as HTMLInputElement).value));
