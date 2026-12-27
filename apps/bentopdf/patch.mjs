@@ -693,6 +693,48 @@ for (const [locale, help] of [
   write(file, `${JSON.stringify(tools, null, 2)}\n`);
 }
 
+// cpdf only knows numbering styles 0 to 4, so upstream's "no label, prefix only" rule always failed.
+// Write those rules as numbered labels with a marker, then drop the number style from the marked entries.
+const labelsFile = 'src/js/logic/add-page-labels-page.ts';
+let labels = read(labelsFile);
+labels = replaceExactlyOnce(
+  labelsFile,
+  labels,
+  `resolvePageLabelStyle(cpdf, rule.style),
+        rule.prefix.trim(),`,
+  `resolvePageLabelStyle(cpdf, rule.style === 'NoLabelPrefixOnly' ? 'DecimalArabic' : rule.style),
+        (rule.style === 'NoLabelPrefixOnly' ? PREFIX_ONLY_MARKER : '') + rule.prefix.trim(),`
+);
+labels = replaceExactlyOnce(
+  labelsFile,
+  labels,
+  'const outputBytes = new Uint8Array(cpdf.toMemory(pdf, false, false));',
+  'const outputBytes = await unnumberPrefixOnlyLabels(new Uint8Array(cpdf.toMemory(pdf, false, false)));'
+);
+labels = `import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFString } from 'pdf-lib';
+${labels}
+const PREFIX_ONLY_MARKER = 'virki-prefix-only:';
+
+async function unnumberPrefixOnlyLabels(bytes: Uint8Array) {
+  const document = await PDFDocument.load(bytes, { updateMetadata: false });
+  const nums = document.catalog.lookupMaybe(PDFName.of('PageLabels'), PDFDict)?.lookupMaybe(PDFName.of('Nums'), PDFArray);
+  let changed = false;
+  for (let index = 1; nums && index < nums.size(); index += 2) {
+    const label = nums.lookup(index, PDFDict);
+    const prefix = label.lookup(PDFName.of('P'));
+    if (!(prefix instanceof PDFString || prefix instanceof PDFHexString)) continue;
+    const text = prefix.decodeText();
+    if (!text.startsWith(PREFIX_ONLY_MARKER)) continue;
+    label.set(PDFName.of('P'), PDFHexString.fromText(text.slice(PREFIX_ONLY_MARKER.length)));
+    label.delete(PDFName.of('S'));
+    label.delete(PDFName.of('St'));
+    changed = true;
+  }
+  return changed ? new Uint8Array(await document.save()) : bytes;
+}
+`;
+write(labelsFile, labels);
+
 for (const file of [posterizeFile, 'src/js/logic/fix-page-size-page.ts']) {
   write(file, replaceExactlyOnce(
     file,
