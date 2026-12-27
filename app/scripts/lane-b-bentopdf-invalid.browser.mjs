@@ -496,3 +496,22 @@ test('/pdf/pdf-to-pdfa flattens form fields first when asked', { timeout: 600_00
     assert.equal((await PDFDocument.load(bytes)).getForm().getFields().length, 0, 'no form field should remain');
   });
 });
+
+// The upload box is on screen before the translations arrive, and only then does the page listen to it.
+test('/pdf/pdf-to-zip keeps a file picked while the page is still loading', { timeout: 300_000 }, async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block' });
+    await context.route('**/locales/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      await route.continue();
+    });
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/pdf/pdf-to-zip`, { waitUntil: 'commit', timeout: 120_000 });
+    await page.locator('#file-input').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('not a PDF') });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-message').innerText(), 'Only PDF files can be added to the ZIP archive.');
+  } finally {
+    await browser.close();
+  }
+});
