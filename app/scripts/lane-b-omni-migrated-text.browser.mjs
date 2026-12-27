@@ -750,3 +750,194 @@ test('OmniTools swap-columns alias honors positions, names, filling, comments an
     await expectAlert(page, 'a,b\n8,9', /past the number of columns/);
   });
 });
+
+test('OmniTools rotate alias leaves the text as it is for a step of zero', { timeout: 120_000 }, async () => {
+  await withTool('/omni/string/rotate', '/rotate-text', async (page) => {
+    await setOption(page, 0, '0');
+    await runText(page, 'abcdef', 'abcdef');
+    await setOption(page, 0, '-1');
+    await runText(page, 'abcdef', 'bcdefa');
+  });
+});
+
+test('OmniTools substring alias keeps the start position at 1 or more', { timeout: 120_000 }, async () => {
+  await withTool('/omni/string/extract-substring', '/extract-substring', async (page) => {
+    await setOption(page, 0, '0');
+    await runText(page, 'abcdefg', 'abcde');
+    assert.equal(await page.locator('.vk-form .vk-field').nth(0).locator('input').first().inputValue(), '1');
+  });
+});
+
+test('OmniTools ROT13 alias leaves digits, punctuation and accented letters alone', { timeout: 120_000 }, async () => {
+  await withTool('/omni/string/rot13', '/rot13', async (page) => {
+    await runText(page, 'AbZ, 123! é\nnm', 'NoM, 123! é\naz');
+  });
+});
+
+test('OmniTools CSV-separator alias honors both separators, both quote characters, comments, empty lines and quoting', { timeout: 180_000 }, async () => {
+  await withTool('/omni/csv/change-csv-separator', '/change-csv-separator', async (page) => {
+    const input = 'name,note\n"a;b",2\n#c\n\n3,4';
+    await runText(page, input, 'name;note\n"a;b";2\n\n3;4');
+    await toggleOption(page, 3);
+    await runText(page, input, 'name;note\n"a;b";2\n3;4');
+    await toggleOption(page, 5);
+    await setOption(page, 6, "'");
+    await runText(page, input, "'name';'note'\n'a;b';'2'\n'3';'4'");
+    await toggleOption(page, 5);
+    await setOption(page, 0, ';');
+    await setOption(page, 4, ',');
+    await runText(page, 'a;b', 'a,b');
+    await setOption(page, 1, "'");
+    await setOption(page, 2, '//');
+    await runText(page, "//n\n'a;b';c", 'a;b,c');
+  });
+});
+
+test('OmniTools CSV-to-TSV alias honors separator, quote, comment, header and empty-line options', { timeout: 180_000 }, async () => {
+  await withTool('/omni/csv/csv-to-tsv', '/csv-to-tsv', async (page) => {
+    const input = 'name,note\n"x,y",2\n#c\n\n3,4';
+    await runText(page, input, 'name\tnote\nx,y\t2\n3\t4');
+    await toggleOption(page, 3);
+    await runText(page, input, 'x,y\t2\n3\t4');
+    await toggleOption(page, 3);
+    await toggleOption(page, 4);
+    await runText(page, input, 'name\tnote\nx,y\t2\n\n3\t4');
+    await setOption(page, 0, ';');
+    await setOption(page, 1, "'");
+    await setOption(page, 2, '//');
+    await runText(page, "//n\n'a;b';c", 'a;b\tc');
+  });
+});
+
+test('OmniTools CSV rows-to-columns alias fills, removes comments and keeps quoted commas', { timeout: 180_000 }, async () => {
+  await withTool('/omni/csv/csv-rows-to-columns', '/csv-rows-to-columns', async (page) => {
+    const input = 'a,b,c\n1,2\n//x';
+    await runText(page, input, 'a,1\nb,2\nc,x');
+    await setOption(page, 1, '?');
+    await runText(page, input, 'a,1\nb,2\nc,?');
+    await toggleOption(page, 0);
+    await runText(page, input, 'a,1\nb,2\nc,');
+    await setOption(page, 2, '#');
+    await runText(page, '#n\na,b', 'a\nb');
+    await setOption(page, 2, '');
+    await runText(page, 'a,b\n1,2', 'a,1\nb,2');
+    await runText(page, '"x,y",b', '"x,y"\nb');
+  });
+});
+
+test('OmniTools transpose alias honors separator, quote, comment and fill options', { timeout: 180_000 }, async () => {
+  await withTool('/omni/csv/transpose-csv', '/transpose-csv', async (page) => {
+    await runText(page, '1,2\n#c\n\n3', '1,3\n2,');
+    await toggleOption(page, 3);
+    await runText(page, '1,2\n3', '1,3\n2,x');
+    await setOption(page, 4, '?');
+    await runText(page, '1,2\n3', '1,3\n2,?');
+    await setOption(page, 2, '//');
+    await runText(page, '//c\n1,2', '1\n2');
+    await setOption(page, 0, ';');
+    await runText(page, 'a;b\nc;d', 'a;c\nb;d');
+    await setOption(page, 1, "'");
+    await runText(page, "'x;y';b", "'x;y'\nb");
+  });
+});
+
+test('OmniTools incomplete-CSV alias reports missing columns, values and lines with their real line numbers', { timeout: 180_000 }, async () => {
+  const columns = (line) => `Title: Found missing column(s) on line ${line}\nMessage: Line ${line} has 1 missing column(s).`;
+  const values = (line) => `Title: Found missing values on line ${line}\nMessage: Empty values on line ${line}: column 2.`;
+  await withTool('/omni/csv/find-incomplete-csv-records', '/find-incomplete-csv-records', async (page) => {
+    const input = 'a,b,c\n1,2\n1,,3';
+    await runText(page, input, `${columns(2)}\n\n${values(3)}`);
+    await runText(page, 'a,b\n1,2', 'The Csv input is complete.');
+    await toggleOption(page, 4);
+    await runText(page, input, columns(2));
+    await toggleOption(page, 4);
+    await toggleOption(page, 5);
+    await setOption(page, 6, '1');
+    await runText(page, input, columns(2));
+    await toggleOption(page, 5);
+    await toggleOption(page, 3);
+    await runText(page, 'a,b\n\n1,2', 'Title: Missing Line\nMessage: Line 2 is empty.');
+    await toggleOption(page, 3);
+    await setOption(page, 0, ';');
+    await setOption(page, 1, "'");
+    await setOption(page, 2, '//');
+    await runText(page, "//c\n'a;a';b\n1", columns(3));
+  });
+});
+
+test('OmniTools TSV-to-JSON alias honors delimiter, quote, comment, headers, types, empty lines and indentation', { timeout: 180_000 }, async () => {
+  const json = (value, space) => JSON.stringify(value, null, space);
+  await withTool('/omni/csv/tsv-to-json', '/tsv-to-json', async (page) => {
+    const input = 'name\tqty\tok\n#c\nbolt\t4\ttrue';
+    await runText(page, input, json([{ name: 'bolt', qty: 4, ok: true }], 2));
+    await runText(page, 'a\tb\tc\n1\t\t3', json([{ a: 1, b: '', c: 3 }], 2));
+    await toggleOption(page, 5);
+    await runText(page, input, json([{ name: 'bolt', qty: '4', ok: 'true' }], 2));
+    await toggleOption(page, 3);
+    await runText(page, input, json([['name', 'qty', 'ok'], ['bolt', '4', 'true']], 2));
+    await setOption(page, 7, '4');
+    await runText(page, 'a', json([['a']], 4));
+    await selectSegment(page, 6, 1);
+    await runText(page, 'a', json([['a']], '\t'));
+    await selectSegment(page, 6, 2);
+    await setOption(page, 0, ',');
+    await setOption(page, 1, "'");
+    await setOption(page, 2, '//');
+    await runText(page, "//c\n'a,b',c", '[["a,b","c"]]');
+    await runText(page, ',,\nx', '[["x"]]');
+    await toggleOption(page, 4);
+    await runText(page, ',,\nx', '[["","",""],["x"]]');
+  });
+});
+
+test('OmniTools arithmetic-sequence alias honors first term, difference, count and separator', { timeout: 120_000 }, async () => {
+  await withTool('/omni/number/arithmetic-sequence', '/arithmetic-sequence', async (page) => {
+    await runText(page, ' ', '1, 3, 5, 7, 9, 11, 13, 15, 17, 19');
+    await setOption(page, 0, '5');
+    await setOption(page, 1, '-2');
+    await setOption(page, 2, '3');
+    await setOption(page, 3, ' | ');
+    await runText(page, 'x', '5 | 3 | 1');
+    await setOption(page, 3, '\\n');
+    await runText(page, 'y', '5\n3\n1');
+    await setOption(page, 2, '0');
+    await runText(page, 'z', '5');
+  });
+});
+
+test('OmniTools number-generator alias honors start, step, count and separator', { timeout: 120_000 }, async () => {
+  await withTool('/omni/number/generate', '/number-generator', async (page) => {
+    await runText(page, ' ', '1\n2\n3\n4\n5\n6\n7\n8\n9\n10');
+    await setOption(page, 0, '10');
+    await setOption(page, 1, '-3');
+    await setOption(page, 2, '4');
+    await setOption(page, 3, ',');
+    await runText(page, 'x', '10,7,4,1');
+    await setOption(page, 2, '0');
+    await runText(page, 'y', '');
+  });
+});
+
+test('OmniTools sum alias honors both ways of finding numbers, the separator and the running sum', { timeout: 120_000 }, async () => {
+  await withTool('/omni/number/sum', '/sum-numbers', async (page) => {
+    await runText(page, 'a 10.5, b -2 and 3', '11.5');
+    await toggleOption(page, 2);
+    await runText(page, '10.5\n-2\n3', '10.5\n8.5\n11.5\n');
+    await toggleOption(page, 2);
+    await selectSegment(page, 0, 1);
+    await runText(page, '1\nx\n2,5\n3', '4');
+    await setOption(page, 1, ';');
+    await runText(page, '1; 2;abc;4', '7');
+  });
+});
+
+test('OmniTools number-to-words alias honors both switches and explains a line that is not a number', { timeout: 120_000 }, async () => {
+  await withTool('/omni/number/number-to-words', '/number-to-words', async (page) => {
+    await runText(page, '105\n\n2.50', 'One Hundred And Five\n\nTwo Point Five');
+    await toggleOption(page, 1);
+    await runText(page, '105', 'One Hundred Five');
+    await toggleOption(page, 0);
+    await runText(page, '105', 'ONE HUNDRED FIVE');
+    await runError(page, '12\nabc', /not a number/i);
+  });
+});
