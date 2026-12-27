@@ -18,7 +18,7 @@ function declare(className: string, samples: Sample[]): string {
   let result = `public class ${className} {\n`;
   for (const key of new Set(samples.flatMap(sample => Object.keys(sample)))) {
     const values = samples.filter(sample => Object.hasOwn(sample, key)).map(sample => sample[key]);
-    result += `\tpublic ${typeOf(values, capitalizeFirstLetter(key), capitalizeFirstLetter(fixListClass(key)), classes)} ${key};\n`;
+    result += `\tpublic ${typeOf(values, key, classes)} ${key};\n`;
   }
   result += '}\n';
   for (const [name, nested] of Object.entries(classes)) {
@@ -28,15 +28,17 @@ function declare(className: string, samples: Sample[]): string {
 }
 
 // One type that holds every value: nulls say nothing, and unlike kinds only share Object.
-function typeOf(values: unknown[], name: string, itemName: string, classes: Record<string, Sample[]>): string {
+function typeOf(values: unknown[], key: string, classes: Record<string, Sample[]>, inList = false): string {
   const present = values.filter(value => value !== null);
   if (present.length === 0) {
     return 'Object';
   }
   if (present.every(value => Array.isArray(value))) {
-    return `List<${typeOf(present.flat(1), itemName, itemName, classes)}>`;
+    return `List<${typeOf(present.flat(1), key, classes, true)}>`;
   }
   if (present.every(value => typeof value === 'object' && !Array.isArray(value))) {
+    // The class of a list is named for one of its items.
+    const name = capitalizeFirstLetter(inList ? fixListClass(key) : key);
     classes[name] = [...(classes[name] ?? []), ...(present as Sample[])];
     return name;
   }
