@@ -16,11 +16,11 @@ const BLUE = [0, 0, 255];
 const BLACK = [0, 0, 0];
 const WHITE = [255, 255, 255];
 
-async function withTool(route, work) {
+async function withTool(route, work, locale = 'en') {
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true });
-    await context.addInitScript(() => window.localStorage.setItem('locale', 'en'));
+    await context.addInitScript((value) => window.localStorage.setItem('locale', value), locale);
     const page = await context.newPage();
     page.consoleLog = [];
     page.on('console', (message) => { if (message.type() !== 'log') page.consoleLog.push(message.text()); });
@@ -621,9 +621,10 @@ test('/pdf/posterize-pdf honors rows, columns, paper, orientation, scaling and p
   assert.equal(await pageCount(chosen), 2);
 });
 
-test('/pdf/posterize-pdf overlaps the tiles by the requested length in every unit', options, async () => {
+test('/pdf/posterize-pdf repeats the requested strip on neighboring sheets in every unit', options, async () => {
   const buffer = await colorPdf();
-  // Tiles are rendered at twice the point size: 240 pixels plus the overlap on the shared edge.
+  // The source is 240 points wide and is rendered at two pixels per point. Whatever the two tiles
+  // hold beyond 480 pixels is printed on both sheets, so it must equal the length that was typed.
   for (const [unit, value, points] of [['pt', '20', 20], ['in', '0.25', 18], ['mm', '10', 28.35]]) {
     await withTool('posterize-pdf', async (page) => {
       await upload(page, buffer);
@@ -634,9 +635,20 @@ test('/pdf/posterize-pdf overlaps the tiles by the requested length in every uni
       const widths = document.context.enumerateIndirectObjects()
         .filter(([, object]) => object.dict?.get(PDFName.of('Subtype')) === PDFName.of('Image'))
         .map(([, object]) => object.dict.get(PDFName.of('Width')).asNumber());
-      const widest = Math.max(...widths);
-      assert.ok(Math.abs(widest - (240 + 2 * points)) <= 1, `${value} ${unit} of overlap gave a ${widest} pixel tile`);
+      const repeated = (2 * Math.max(...widths) - 480) / 2;
+      assert.ok(Math.abs(repeated - points) <= 1, `${value} ${unit} was typed, ${repeated} points are repeated`);
     });
+  }
+});
+
+test('/pdf/posterize-pdf explains the overlap as the total repeated strip, in English and Portuguese', options, async () => {
+  for (const [locale, expected] of [['en', /total strip repeated on two neighboring sheets/i], ['pt', /faixa total repetida em duas folhas vizinhas/i]]) {
+    await withTool('posterize-pdf', async (page) => {
+      await upload(page, await colorPdf());
+      const help = page.locator('p[data-i18n="tools:posterizePdf.overlapHelp"]').first();
+      await help.waitFor({ state: 'visible' });
+      await page.waitForFunction((pattern) => new RegExp(pattern, 'i').test(document.querySelector('p[data-i18n="tools:posterizePdf.overlapHelp"]').textContent), expected.source, { timeout: 10_000 });
+    }, locale);
   }
 });
 
