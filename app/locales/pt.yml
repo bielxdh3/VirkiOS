@@ -1238,6 +1238,7 @@ tools:
     description: Calcula um código de autenticação de mensagem baseado em hash
       (HMAC) usando uma chave secreta e sua função de hash favorita.
     texts:
+      message-the-secret-key-must-be-hexadecimal: A chave secreta precisa ser hexadecimal.
       label-plain-text: Texto simples
       label-hexadecimal-text: Texto hexadecimal
       label-binary-base-2: Binário (base 2)
@@ -4326,6 +4327,7 @@ tools:
     description: Extrair registro de data e hora, ID da máquina e número de
       sequência de um ID do Snowflake
     texts:
+      message-the-snowflake-id-and-the-epoch-must-be-whole-numbers: O ID Snowflake e a época precisam ser números inteiros.
       label-snowflake-id: ID do floco de neve
       placeholder-put-snowflake-id-here-eg-1263785187301658678: "Coloque o ID do Snowflake aqui (ex.: 1263785187301658678)"
       label-epoch: Época

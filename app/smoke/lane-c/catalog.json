@@ -2260,10 +2260,9 @@
                       "name":  "hdd-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["claimed and binary sizes"]
                   },
                   {
                       "path":  "/hex-converter",
@@ -2294,10 +2293,9 @@
                       "name":  "hmac-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["every function and encoding, rejected key"]
                   },
                   {
                       "path":  "/htaccess-generator",
@@ -2644,10 +2642,9 @@
                       "name":  "ipv6-ula-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["prefix at a fixed time"]
                   },
                   {
                       "path":  "/isbn-validator-and-parser",
@@ -4065,10 +4062,9 @@
                       "name":  "pin-code-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["count, length, distinct digits and refresh"]
                   },
                   {
                       "path":  "/ping",
@@ -4746,10 +4742,9 @@
                       "name":  "snowflake-id-extractor",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["parts of an ID and rejected text"]
                   },
                   {
                       "path":  "/social-link-sharer",

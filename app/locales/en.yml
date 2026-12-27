@@ -1217,6 +1217,7 @@ tools:
     description: Computes a hash-based message authentication code (HMAC) using a
       secret key and your favorite hashing function.
     texts:
+      message-the-secret-key-must-be-hexadecimal: The secret key must be hexadecimal.
       label-plain-text: Plain Text
       label-hexadecimal-text: Hexadecimal Text
       label-binary-base-2: Binary (base 2)
@@ -4316,6 +4317,7 @@ tools:
     title: Snowflake ID extractor
     description: Extract timestamp, machine ID, and sequence number from a Snowflake ID
     texts:
+      message-the-snowflake-id-and-the-epoch-must-be-whole-numbers: The Snowflake ID and the epoch must be whole numbers.
       label-snowflake-id: Snowflake ID
       placeholder-put-snowflake-id-here-eg-1263785187301658678: Put Snowflake ID here (eg. 1263785187301658678)
       label-epoch: Epoch

@@ -70,9 +70,10 @@ test('coin-flipper: lands on both sides', async ({ page }) => {
   const flip = page.getByRole('button', { name: tool['tag-re-flip'], exact: true });
   const seen = new Set<string>();
   // Forty fair flips all landing alike happens once in half a trillion runs.
-  for (let draw = 0; draw < 40 && seen.size < 2; draw++) {
-    seen.add((await page.locator('.rounded-full, [rounded-full]').last().innerText()).trim());
+  // The coin changes through a transition, so each flip is given time to show.
+  await expect.poll(async () => {
     await flip.click();
-  }
-  expect([...seen].sort()).toEqual(['Heads', 'Tails']);
+    seen.add((await page.locator('.rounded-full, [rounded-full]').last().innerText()).trim());
+    return [...seen].sort();
+  }, { intervals: [700] }).toEqual(['Heads', 'Tails']);
 });

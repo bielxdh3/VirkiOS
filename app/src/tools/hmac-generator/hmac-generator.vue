@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useValidation } from '@/composable/validation';
 import { useI18n } from 'vue-i18n';
 
 import type { Encoding } from '../hash-text/hash-text.service';
 import type { AlgoNames, KeyEncoding } from './hmac-generator.service';
 import { algos, computeHmac } from './hmac-generator.service';
 import { useCopy } from '@/composable/copy';
+import { useValidation } from '@/composable/validation';
 
 const { t } = useI18n();
 
