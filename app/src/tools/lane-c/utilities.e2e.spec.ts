@@ -71,3 +71,19 @@ test('random-port-generator: draws a port in range and draws again', async ({ pa
   }
   expect(seen.size).toBeGreaterThan(1);
 });
+
+test('week-number-converter: numbers the day that was picked and finds first Mondays', async ({ page }) => {
+  await page.goto('/week-number-converter');
+  const date = page.locator('.n-date-picker input');
+  await date.fill('2023-01-02');
+  await date.press('Enter');
+  await expect(date).toHaveValue('2023-01-02');
+  // Local week, ISO week and week in month of Monday 2 January 2023.
+  await expect.poll(async () => (await values(page)).slice(1, 4)).toEqual(['1', '1', '1']);
+  const numbers = page.locator('.n-input-number input');
+  for (const [index, value] of ['11', '2022', '3', '3', '2022'].entries()) {
+    await numbers.nth(index).fill(value);
+    await numbers.nth(index).press('Enter');
+  }
+  await expect.poll(async () => (await values(page)).filter(value => value.startsWith('Mon Mar 14 2022'))).toHaveLength(2);
+});
