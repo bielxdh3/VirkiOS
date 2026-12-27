@@ -263,6 +263,23 @@ test('/pdf/rotate-custom turns clockwise for a positive angle, as its help says'
   assertPixels(added, [[170, 85, RED], [85, 170, BLACK]]);
 });
 
+test('/pdf/rotate-custom steps the angle for all pages with the batch buttons', options, async () => {
+  await withTool('rotate-custom', async (page) => {
+    await upload(page, await colorPdf());
+    const batch = page.locator('#batch-custom-angle');
+    await batch.fill('88');
+    await page.locator('#batch-increment').click();
+    await page.locator('#batch-increment').click();
+    await page.locator('#batch-increment').click();
+    await page.locator('#batch-decrement').click();
+    assert.equal(await batch.inputValue(), '90');
+    await page.locator('#batch-apply').click();
+    const picture = render((await download(page)).bytes);
+    assert.deepEqual(picture.size, [120, 240]);
+    assertPixels(picture, [[60, 60, RED]]);
+  });
+});
+
 test('/pdf/rotate-custom turns a single page with its own controls', options, async () => {
   const two = await PDFDocument.load(await colorPdf());
   const [copy] = await two.copyPages(two, [0]);
@@ -645,6 +662,12 @@ test('/pdf/duplex-collate honors split point, back order and grouping', options,
   const uneven = await withTool('duplex-collate', async (page) => {
     await upload(page, buffer);
     await page.locator('#split-page').fill('2');
+    const downloads = [];
+    page.on('download', (file) => downloads.push(file.suggestedFilename()));
+    await page.locator('#process-btn').click();
+    await page.locator('#confirm-cancel').click();
+    await page.locator('#confirm-cancel').waitFor({ state: 'hidden' });
+    assert.deepEqual(downloads, [], 'cancelling should not produce a file');
     await page.locator('#process-btn').click();
     await page.locator('#confirm-proceed').waitFor({ state: 'visible' });
     return download(page, '#confirm-proceed');
