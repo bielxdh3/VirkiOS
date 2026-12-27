@@ -2894,10 +2894,9 @@
                       "name":  "json-size-analyzer",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["analysis, then invalid JSON"]
                   },
                   {
                       "path":  "/json-sort-master",
@@ -3058,10 +3057,9 @@
                       "name":  "json-to-sql-insert",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["null, quotes, numbers and booleans"]
                   },
                   {
                       "path":  "/json-to-toml",

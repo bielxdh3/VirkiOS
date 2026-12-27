@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withDefaultOnError } from '@/utils/defaults';
 import { useI18n } from 'vue-i18n';
 import JSON5 from 'json5';
 import { getJsonUsageTreeNodes } from './json-size-analyzer.service';
@@ -11,7 +12,7 @@ const maxDepth = ref(100);
 const target = ref('');
 
 const jsonSizes = computed(() => {
-  const jsonObj = JSON5.parse(json.value);
+  const jsonObj = withDefaultOnError(() => JSON5.parse(json.value), null);
   if (!jsonObj) {
     return null;
   }
