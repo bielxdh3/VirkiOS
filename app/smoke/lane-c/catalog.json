@@ -493,10 +493,9 @@
                       "name":  "bimi-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["record with and without a certificate"]
                   },
                   {
                       "path":  "/binary-calculator",
@@ -900,10 +899,9 @@
                       "name":  "cookies-parser",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["cookies, bare percent sign and empty input"]
                   },
                   {
                       "path":  "/countdown",
@@ -2963,10 +2961,9 @@
                       "name":  "json-to-java",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["classes, lists, null, download and invalid JSON"]
                   },
                   {
                       "path":  "/json-to-javascript",
@@ -3443,10 +3440,9 @@
                       "name":  "mailto-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field, spaces and line breaks encoded"]
                   },
                   {
                       "path":  "/many-units-converter",
@@ -4903,10 +4899,9 @@
                       "name":  "sql-parameters",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["named values, long number, download and missing value"]
                   },
                   {
                       "path":  "/sql-prettify",
@@ -5562,10 +5557,9 @@
                       "name":  "url-text-fragment-maker",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field and both address errors"]
                   },
                   {
                       "path":  "/user-agent-parser",
@@ -5582,10 +5576,9 @@
                       "name":  "utm-url-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["every parameter and an invalid address"]
                   },
                   {
                       "path":  "/uuid-converter",

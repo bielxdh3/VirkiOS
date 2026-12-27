@@ -7,6 +7,10 @@ export function convert(className: string, data: string | null) {
     return '';
   }
   const obj = JSON.parse(data);
+  // Only an object has fields to declare.
+  if (typeof obj !== 'object' || obj === null) {
+    return '';
+  }
   if (className === '') {
     className = 'Result';
   }
@@ -19,9 +23,17 @@ export function convert(className: string, data: string | null) {
     const value = obj[key];
     let type = typeof value as string;
     if (Array.isArray(value)) {
-      const typeName = capitalizeFirstLetter(fixListClass(key));
-      type = `List<${typeName}>`;
-      objects[typeName] = value[0];
+      const item = value[0];
+      if (typeof item === 'object' && item !== null) {
+        const typeName = capitalizeFirstLetter(fixListClass(key));
+        type = `List<${typeName}>`;
+        objects[typeName] = item;
+      } else {
+        // A list of plain values needs no class of its own.
+        type = `List<${javaType(item)}>`;
+      }
+    } else if (value === null) {
+      type = 'Object';
     } else if (type === 'object') {
       type = capitalizeFirstLetter(key);
       objects[type] = value;
@@ -37,6 +49,14 @@ export function convert(className: string, data: string | null) {
     result += convert(clazzname, objects[clazzname]);
   }
   return result;
+}
+
+function javaType(value: unknown) {
+  if (value === null || value === undefined) {
+    return 'Object';
+  }
+  const type = typeof value;
+  return equivalence[type] ?? capitalizeFirstLetter(type);
 }
 
 function fixListClass(string: string) {

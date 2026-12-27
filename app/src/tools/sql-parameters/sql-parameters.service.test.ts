@@ -11,6 +11,8 @@ describe('detectTypeAndEscape', () => {
   it('should detect and return numbers', () => {
     expect(detectTypeAndEscape('42')).toBe(42);
     expect(detectTypeAndEscape('3.14')).toBe(3.14);
+    expect(detectTypeAndEscape('12345678901234567890')).toBe('12345678901234567890');
+    expect(detectTypeAndEscape('1e3')).toBe('1e3');
   });
 
   it('should escape and wrap strings in quotes', () => {

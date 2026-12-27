@@ -1,0 +1,132 @@
+import { readFileSync } from 'node:fs';
+import { type Page, expect, test } from '@playwright/test';
+import { parse } from 'yaml';
+
+const en = parse(readFileSync('locales/en.yml', 'utf8'));
+const texts = (tool: string) => en.tools[tool].texts;
+
+const area = (page: Page) => page.getByTestId('area-content').first();
+
+async function shows(page: Page, expected: string) {
+  await expect.poll(async () => (await area(page).innerText()).replace(/\r/g, '').trim()).toBe(expected);
+}
+
+test('mailto-generator: writes spaces as %20 and every field', async ({ page }) => {
+  const tool = texts('mailto-generator');
+  await page.goto('/mailto-generator');
+  const field = (key: string) => page.getByPlaceholder(tool[key]);
+  await field('placeholder-recipient-example-com').fill('a@example.com');
+  await shows(page, 'mailto:a@example.com');
+  await field('placeholder-email-subject').fill('Hello world');
+  await field('placeholder-email-body').fill('1 + 1 & more\nbye');
+  await field('placeholder-cc-example-com').fill('c@example.com');
+  await field('placeholder-bcc-example-com').fill('b@example.com');
+  await shows(page, 'mailto:a@example.com?subject=Hello%20world&body=1%20%2B%201%20%26%20more%0Abye&cc=c%40example.com&bcc=b%40example.com');
+});
+
+test('bimi-dns-generator: writes the record with and without a certificate', async ({ page }) => {
+  const tool = texts('bimi-dns-generator');
+  await page.goto('/bimi-dns-generator');
+  const inputs = page.locator('.n-form input');
+  await inputs.nth(0).fill('example.com');
+  await inputs.nth(1).fill('https://example.com/logo.svg');
+  await shows(page, 'default._bimi.example.com IN TXT "v=BIMI1; l=https://example.com/logo.svg"');
+  await inputs.nth(2).fill('https://example.com/vmc.pem');
+  await shows(page, 'default._bimi.example.com IN TXT "v=BIMI1; l=https://example.com/logo.svg; a=https://example.com/vmc.pem"');
+  await expect(page.getByText(tool['title-generated-bimi-record'])).toBeVisible();
+});
+
+test('utm-url-generator: adds every parameter and reports an invalid address', async ({ page }) => {
+  const tool = texts('utm-url-generator');
+  await page.goto('/utm-url-generator');
+  const field = (key: string) => page.getByPlaceholder(tool[`placeholder-put-your-${key}-here`]);
+  const result = page.locator('.c-card').last();
+  await field('website-url').fill('https://example.com/p');
+  await field('utm-source').fill('news');
+  await field('utm-medium').fill('email');
+  await field('utm-campaign').fill('spring sale');
+  const base = 'https://example.com/p?utm_source=news&utm_medium=email&utm_campaign=spring+sale';
+  await expect(result).toHaveText(base);
+  // The term does not depend on the content.
+  await field('utm-term').fill('shoes');
+  await expect(result).toHaveText(`${base}&utm_term=shoes`);
+  await field('utm-content').fill('top');
+  await expect(result).toHaveText(`${base}&utm_content=top&utm_term=shoes`);
+  await field('website-url').fill('example');
+  await expect(result).toHaveText('# invalid inputs');
+  await expect(page.getByText(tool['message-invalid-url-string'])).toBeVisible();
+});
+
+test('url-text-fragment-maker: builds the fragment and rejects other addresses', async ({ page }) => {
+  const tool = texts('url-text-fragment-maker');
+  const parser = texts('url-parser');
+  await page.goto('/url-text-fragment-maker');
+  const field = (key: string) => page.getByPlaceholder(tool[key], { exact: true });
+  const url = field('placeholder-base-url');
+  await url.fill('https://example.com/p');
+  await field('placeholder-start-search-es-comma-separated').fill('hello world');
+  await shows(page, 'https://example.com/p#:~:text=hello%20world');
+  await field('placeholder-stop-search-text').fill('end');
+  await field('placeholder-prefix-search').fill('pre');
+  await field('placeholder-suffix-search').fill('post');
+  await shows(page, 'https://example.com/p#:~:text=pre-,hello%20world,end,-post');
+  await field('placeholder-start-search-es-comma-separated').fill('a, b');
+  await shows(page, 'https://example.com/p#:~:text=pre-,a,end,-post&text=b');
+  await url.fill('example');
+  await shows(page, `Error: ${parser['message-invalid-url']}`);
+  await url.fill('ftp://example.com');
+  await shows(page, `Error: ${parser['url-must-have-http-or-https-prefix']}`);
+});
+
+test('sql-parameters: fills named values, downloads them and reports a missing one', async ({ page }) => {
+  const tool = texts('sql-parameters');
+  await page.goto('/sql-parameters');
+  const sql = page.locator('textarea').first();
+  await sql.fill('SELECT * FROM t WHERE name = :name AND id = @id');
+  const keys = page.getByPlaceholder(tool['placeholder-name-e-g-name-or-type']);
+  const values = page.getByPlaceholder(tool['placeholder-value-e-g-alice-or-42-or-1-3']);
+  await keys.first().fill('name');
+  await values.first().fill('O\'Hara');
+  await page.locator('.n-dynamic-input-item__action button').last().click();
+  await keys.nth(1).fill('id');
+  await values.nth(1).fill('12345678901234567890');
+  const generate = page.getByRole('button', { name: tool['tag-generate-sql'], exact: true });
+  await generate.click();
+  const expected = 'SELECT * FROM t WHERE name = \'O\'\'Hara\' AND id = 12345678901234567890';
+  await shows(page, expected);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: en.textareaCopyable.download, exact: true }).last().click(),
+  ]);
+  expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
+  await sql.fill('SELECT :other');
+  await generate.click();
+  await expect(page.locator('.n-alert')).toContainText('Missing value for named parameter ":other"');
+});
+
+test('cookies-parser: lists each cookie and says when there is none', async ({ page }) => {
+  const tool = texts('cookies-parser');
+  await page.goto('/cookies-parser');
+  const input = page.getByPlaceholder(tool['placeholder-enter-cookie-header']);
+  const rows = page.locator('tbody tr');
+  await expect(page.getByText(tool['tag-no-cookies-found'])).toBeVisible();
+  await input.fill('Cookie: a=1; token=x%20y=z;rate=50%');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.locator('td')).toHaveText(['a', '1', 'token', 'x y=z', 'rate', '50%']);
+});
+
+test('json-to-java: declares the classes, downloads them and reports invalid JSON', async ({ page }) => {
+  await page.goto('/json-to-java');
+  await page.locator('input[type=text]').first().fill('user');
+  const json = page.locator('textarea').first();
+  await json.fill('{"name":"x","age":1,"ok":true,"none":null,"tags":["a"],"pets":[{"id":2}]}');
+  const expected = 'public class User {\n\tpublic String name;\n\tpublic Long age;\n\tpublic Boolean ok;\n\tpublic Object none;\n'
+    + '\tpublic List<String> tags;\n\tpublic List<Pet> pets;\n}\npublic class Pet {\n\tpublic Long id;\n}';
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: en.textareaCopyable.download, exact: true }).last().click(),
+  ]);
+  expect(readFileSync(await file.path(), 'utf8').trim()).toBe(expected);
+  await json.fill('{');
+  await expect(page.getByText(texts('json-to-java')['message-provided-json-is-not-valid'])).toBeVisible();
+});

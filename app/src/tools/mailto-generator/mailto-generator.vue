@@ -18,21 +18,11 @@ const mailtoLink = computed(() => {
   if (!to) {
     return '';
   }
-  const params = new URLSearchParams();
-  if (form.value.subject) {
-    params.append('subject', form.value.subject);
-  }
-  if (form.value.body) {
-    params.append('body', form.value.body);
-  }
-  if (form.value.cc) {
-    params.append('cc', form.value.cc);
-  }
-  if (form.value.bcc) {
-    params.append('bcc', form.value.bcc);
-  }
-
-  return `mailto:${to}?${params.toString()}`;
+  // A mailto link is not a web form: a space is %20, since "+" stays a plus sign in the message.
+  const params = (['subject', 'body', 'cc', 'bcc'] as const)
+    .filter(key => form.value[key])
+    .map(key => `${key}=${encodeURIComponent(form.value[key])}`);
+  return `mailto:${to}${params.length ? `?${params.join('&')}` : ''}`;
 });
 
 function openMailto() {

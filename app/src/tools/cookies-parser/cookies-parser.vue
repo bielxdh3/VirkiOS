@@ -7,13 +7,24 @@ const { t } = useI18n();
 
 const cookieHeader = useQueryParam({ tool: 'cookies-parser', name: 'cookies', defaultValue: '' });
 
+// A value may hold a bare "%" that is not an escape: show it as written.
+function decode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  }
+  catch {
+    return value;
+  }
+}
+
 const parsedCookies = computed(() => {
   return (cookieHeader.value || '')
     .replace(/^Cookie:\s*/, '')
-    .split('; ')
+    .split(/;\s*/)
+      .filter(cookie => cookie.trim() !== '')
     .map((cookie) => {
       const [name, ...values] = cookie.split('=');
-      return { name, value: decodeURIComponent(values?.join('=') || '') };
+      return { name, value: decode(values.join('=')) };
     });
 });
 </script>
