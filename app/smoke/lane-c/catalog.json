@@ -241,20 +241,18 @@
                       "name":  "amortization-calculator",
                       "category":  "Finance",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["payments and each bad value"]
                   },
                   {
                       "path":  "/analog-scaling-calculator",
                       "name":  "analog-scaling-calculator",
                       "category":  "Automation",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["both directions and reversed range"]
                   },
                   {
                       "path":  "/angle-converter",
@@ -433,10 +431,9 @@
                       "name":  "integer-base-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["bases and a bad digit"]
                   },
                   {
                       "path":  "/bash-memo",
@@ -830,10 +827,9 @@
                       "name":  "color-converter",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["every format and an invalid one"]
                   },
                   {
                       "path":  "/color-wheel",
@@ -1168,10 +1164,9 @@
                       "name":  "date-time-converter",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["every format and an invalid date"]
                   },
                   {
                       "path":  "/date-duration-calculator",
@@ -2259,10 +2254,9 @@
                       "name":  "hash-text",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["known digests"]
                   },
                   {
                       "path":  "/hdd-calculator",
@@ -2606,10 +2600,9 @@
                       "name":  "ipv4-range-expander",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["block rounding and bad addresses"]
                   },
                   {
                       "path":  "/ipv4-subnet-calculator",
@@ -3292,10 +3285,9 @@
                       "name":  "list-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["text options"]
                   },
                   {
                       "path":  "/list-duplicates",
@@ -3501,10 +3493,9 @@
                       "name":  "markdown-preview",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["headings and emphasis"]
                   },
                   {
                       "path":  "/markdown-table-generator",
@@ -3939,10 +3930,9 @@
                       "name":  "otp-code-generator-and-validator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["codes and both secret errors"]
                   },
                   {
                       "path":  "/palindrome-checker",
@@ -3991,10 +3981,9 @@
                       "name":  "password-strength-analyser",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["time to crack"]
                   },
                   {
                       "path":  "/paste-as-markdown",
@@ -5624,10 +5613,9 @@
                       "name":  "voltage-0-10v-converter",
                       "category":  "Automation",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["voltage and live zero warning"]
                   },
                   {
                       "path":  "/volume-converter",
