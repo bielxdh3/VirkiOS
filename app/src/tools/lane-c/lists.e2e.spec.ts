@@ -23,7 +23,7 @@ test('vat-validator: names the country of a valid number and rejects a bad one',
     [tool['label-country-name']]: 'Belgium',
     [tool['label-country-iso2']]: 'BE',
     [tool['label-country-iso3']]: 'BEL',
-    [tool['label-country-iso-num']]: '56',
+    [tool['label-country-iso-num']]: '056',
   });
   await input.fill('BE0411905848');
   await expect(page.getByText(tool['tag-invalid-vat-number'])).toBeVisible();

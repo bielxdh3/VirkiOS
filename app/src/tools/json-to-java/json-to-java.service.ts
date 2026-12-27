@@ -1,3 +1,5 @@
+type Sample = Record<string, unknown>;
+
 export function convert(className: string, data: string | null) {
   if (data === null) {
     return '';
@@ -7,56 +9,49 @@ export function convert(className: string, data: string | null) {
   if (typeof obj !== 'object' || obj === null) {
     return '';
   }
-  if (className === '') {
-    className = 'Result';
-  }
-  const keys = Object.keys(obj);
-  const objects: { [key: string]: any } = {};
-  className = capitalizeFirstLetter(className);
+  return declare(capitalizeFirstLetter(className || 'Result'), [obj]);
+}
+
+// A class holds every field that any of its samples has.
+function declare(className: string, samples: Sample[]): string {
+  const classes: Record<string, Sample[]> = {};
   let result = `public class ${className} {\n`;
-  for (const i in keys) {
-    const key = keys[i];
-    const value = obj[key];
-    let type: string;
-    if (Array.isArray(value)) {
-      const items = value.filter(item => item !== null);
-      if (items.length > 0 && items.every(item => typeof item === 'object' && !Array.isArray(item))) {
-        const typeName = capitalizeFirstLetter(fixListClass(key));
-        type = `List<${typeName}>`;
-        objects[typeName] = items[0];
-      } else {
-        // A list of plain values needs no class of its own.
-        type = `List<${listType(items)}>`;
-      }
-    } else if (value !== null && typeof value === 'object') {
-      type = capitalizeFirstLetter(key);
-      objects[type] = value;
-    } else {
-      type = javaType(value);
-    }
-    result += `\tpublic ${type} ${key};\n`;
+  for (const key of new Set(samples.flatMap(sample => Object.keys(sample)))) {
+    const values = samples.filter(sample => Object.hasOwn(sample, key)).map(sample => sample[key]);
+    result += `\tpublic ${typeOf(values, capitalizeFirstLetter(key), capitalizeFirstLetter(fixListClass(key)), classes)} ${key};\n`;
   }
   result += '}\n';
-  for (const clazzname in objects) {
-    result += convert(clazzname, JSON.stringify(objects[clazzname]));
+  for (const [name, nested] of Object.entries(classes)) {
+    result += declare(name, nested);
   }
   return result;
+}
+
+// One type that holds every value: nulls say nothing, and unlike kinds only share Object.
+function typeOf(values: unknown[], name: string, itemName: string, classes: Record<string, Sample[]>): string {
+  const present = values.filter(value => value !== null);
+  if (present.length === 0) {
+    return 'Object';
+  }
+  if (present.every(value => Array.isArray(value))) {
+    return `List<${typeOf(present.flat(1), itemName, itemName, classes)}>`;
+  }
+  if (present.every(value => typeof value === 'object' && !Array.isArray(value))) {
+    classes[name] = [...(classes[name] ?? []), ...(present as Sample[])];
+    return name;
+  }
+  const types = [...new Set(present.map(javaType))];
+  if (types.length === 1) {
+    return types[0];
+  }
+  return types.every(type => type === 'Long' || type === 'Double') ? 'Double' : 'Object';
 }
 
 function javaType(value: unknown) {
   if (typeof value === 'number') {
     return Number.isInteger(value) ? 'Long' : 'Double';
   }
-  return value === null || typeof value === 'object' ? 'Object' : capitalizeFirstLetter(typeof value);
-}
-
-// One type that holds every item of a list.
-function listType(items: unknown[]) {
-  const types = [...new Set(items.map(javaType))];
-  if (types.length === 1) {
-    return types[0];
-  }
-  return types.length > 0 && types.every(type => type === 'Long' || type === 'Double') ? 'Double' : 'Object';
+  return typeof value === 'object' ? 'Object' : capitalizeFirstLetter(typeof value);
 }
 
 function fixListClass(string: string) {

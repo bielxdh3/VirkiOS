@@ -5590,10 +5590,9 @@
                       "name":  "vat-validator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/lists.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field of a valid number and an invalid one"]
                   },
                   {
                       "path":  "/vim-memo",
