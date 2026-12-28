@@ -1708,8 +1708,11 @@ test('BentoPDF Remove Blank Pages sensitivity changes what counts as blank', { t
   });
 });
 
-async function createBookmarkedPdf({ topTitle = 'Chapter', childTitle = 'Section' } = {}) {
-  const document = await PDFDocument.load(await createPdf({ markers: ['P1', 'P2', 'P3', 'P4', 'P5'] }));
+async function createBookmarkedPdf({ topTitle = 'Chapter', childTitle = 'Section', pageSize = [300, 400] } = {}) {
+  const document = await PDFDocument.load(await createPdf({
+    markers: ['P1', 'P2', 'P3', 'P4', 'P5'],
+    pageSizes: Array.from({ length: 5 }, () => pageSize),
+  }));
   const { context } = document;
   const pages = document.getPages();
   const [root, top, child] = [context.nextRef(), context.nextRef(), context.nextRef()];
@@ -1747,7 +1750,7 @@ async function createTablePdf() {
 }
 
 test('BentoPDF Table of Contents honors every font choice, size, and bookmark setting', { timeout: 1_200_000 }, async () => {
-  const fixture = await createBookmarkedPdf({ topTitle: 'A', childTitle: 'I' });
+  const fixture = await createBookmarkedPdf({ topTitle: 'A', childTitle: 'I', pageSize: [612, 792] });
   await withPage('/pdf/table-of-contents', async (page) => {
     const sizeValues = await page.locator('#font-size option').evaluateAll((options) => options.map((option) => option.value));
     const fontValues = await page.locator('#font-family option').evaluateAll((options) => options.map((option) => option.value));
@@ -1863,21 +1866,27 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
     const cropBox = page.locator('#cropper-container .cropper-crop-box');
     const image = page.locator('#cropper-container .cropper-canvas');
     const handle = page.locator('#cropper-container .cropper-point.point-se');
+    await handle.scrollIntoViewIfNeeded();
     const current = await cropBox.boundingBox();
-    const imageBounds = await image.boundingBox();
+    let imageBounds = await image.boundingBox();
     const corner = await handle.boundingBox();
     assert.ok(current && imageBounds && corner, 'the cropper should expose the current box and resize handle');
     await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
     await page.mouse.down();
     await page.mouse.move(current.x + imageBounds.width * 5 / 6, current.y + current.height, { steps: 5 });
     await page.mouse.up();
-    const widthAdjusted = await cropBox.boundingBox();
     const heightHandle = page.locator('#cropper-container .cropper-point.point-s');
+    await heightHandle.scrollIntoViewIfNeeded();
+    const widthAdjusted = await cropBox.boundingBox();
+    imageBounds = await image.boundingBox();
     const south = await heightHandle.boundingBox();
-    assert.ok(widthAdjusted && south, 'the cropper should expose the bottom-center resize handle');
-    await page.mouse.move(south.x + south.width / 2, south.y + south.height / 2);
+    assert.ok(widthAdjusted && imageBounds && south, 'the cropper should expose the bottom-center resize handle');
+    const southX = south.x + south.width / 2;
+    const southY = south.y + south.height / 2;
+    await page.mouse.move(southX, southY);
     await page.mouse.down();
-    await page.mouse.move(widthAdjusted.x + widthAdjusted.width / 2, widthAdjusted.y + imageBounds.height * 7 / 8, { steps: 5 });
+    const targetHeight = imageBounds.height * 7 / 8;
+    await page.mouse.move(southX, southY + targetHeight - widthAdjusted.height, { steps: 5 });
     await page.mouse.up();
     const selected = await cropBox.boundingBox();
     assert.ok(selected, 'the requested crop box should remain visible');
@@ -2175,8 +2184,8 @@ test('BentoPDF PDF Workflow Builder runs a loaded reverse-pages pipeline and rej
     await page.waitForFunction(() => document.getElementById('node-count')?.textContent === '3 nodes');
   };
   const selectPdfInput = async (page) => {
-    const nodes = page.locator('#rete-container .wf-node');
-    await page.waitForFunction(() => document.querySelectorAll('#rete-container .wf-node').length === 3);
+    const nodes = page.locator('#rete-container wf-node');
+    await page.waitForFunction(() => document.querySelectorAll('#rete-container wf-node').length === 3);
     assert.equal(await nodes.count(), 3, 'the imported workflow should render its three nodes');
     let input;
     for (let index = 0; index < await nodes.count(); index += 1) {
