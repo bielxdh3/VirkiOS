@@ -211,7 +211,7 @@
                       "name":  "adblock-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "tested",
+                      "status":  "failing",
                       "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts",
                       "expectedOutputCases":  ["cosmetic-only scope shows no input and the exact page-ad output"]
                   },

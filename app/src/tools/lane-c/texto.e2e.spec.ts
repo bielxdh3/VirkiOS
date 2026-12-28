@@ -88,6 +88,9 @@ test('adblock-test: reports the cosmetic-only scope without an input', async ({ 
 
   // This scope probes page elements only and does not contact third-party sites.
   await setOption(page, 'adblock-test', 'scope', 'cosmetic');
+  const scope = page.getByRole('combobox', { name: tool.options.scope.label, exact: true });
+  await expect(scope).toContainText(tool.options.scope.values.cosmetic);
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(false);
   await page.locator('[data-test=run]').click();
 
   const vendor = tool.result.vendor.replace('{blocked}', '0').replace('{total}', '1');
@@ -99,7 +102,13 @@ test('adblock-test: reports the cosmetic-only scope without an input', async ({ 
     `ad-container: ${vendor}`,
     `adsense-slot: ${vendor}`,
   ].join('\n');
-  await expect(page.locator('[data-test=output] textarea').first()).toHaveValue(expected);
+  const output = page.locator('[data-test=output] textarea').first();
+  const why = page.locator('.vk-why');
+  await expect.poll(async () => (await output.count()) + (await why.count()), { timeout: 5_000 }).toBeGreaterThan(0);
+  if (await why.count()) {
+    throw new Error(`adblock-test returned an error instead of results: ${await why.innerText()}`);
+  }
+  await expect(output).toHaveValue(expected);
 });
 
 outputs('csv-rows-to-columns', [
