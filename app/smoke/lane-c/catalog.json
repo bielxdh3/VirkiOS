@@ -211,7 +211,7 @@
                       "name":  "adblock-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "failing",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts",
                       "expectedOutputCases":  ["cosmetic-only scope shows no input and the exact page-ad output"]
                   },
@@ -220,10 +220,9 @@
                       "name":  "ad-ldap-searcher",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics-c.e2e.spec.ts",
+                      "expectedOutputCases":  ["unique LDAP attribute shows exact mapping row", "absent search term shows no results"]
                   },
                   {
                       "path":  "/ai-prompt-splitter",
@@ -765,7 +764,7 @@
                       "name":  "citation-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "failing",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
                       "expectedOutputCases":  ["APA and Vancouver format personal authors", "MLA formats one, two and three or more authors", "APA and MLA keep organization authors without initials", "missing required fields shows an error"]
                   },
@@ -1140,7 +1139,7 @@
                       "name":  "data-storage-unit-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "failing",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
                       "expectedOutputCases":  ["selects input and output units, precision and unit suffix", "rejects text"]
                   },
@@ -1149,7 +1148,7 @@
                       "name":  "data-transfer-rate-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "failing",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
                       "expectedOutputCases":  ["changes storage and rate units in all three calculations", "rejects text"]
                   },
@@ -1971,7 +1970,7 @@
                       "name":  "floating-point-number-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "failing",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/numbers.e2e.spec.ts",
                       "expectedOutputCases":  ["both widths and directions", "refuses hexadecimal decimal input", "accepts exponent notation, infinity and NaN"]
                   },

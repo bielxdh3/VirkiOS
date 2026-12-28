@@ -24,7 +24,7 @@ const showTrailingZeros = ref(false);
 // `parseFloat` stops at the first character it cannot read, so `12abc` would silently become 12.
 function isNumberText(value: string) {
   const text = value.replace(/\s/g, '');
-  return /^(?:nan|-?inf(?:inity)?)$/i.test(text) || !Number.isNaN(Number(text || Number.NaN));
+  return /^(?:nan|[+-]?inf(?:inity)?)$/i.test(text) || /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text);
 }
 const decimalValidation = useValidation({
   source: decimalInput,

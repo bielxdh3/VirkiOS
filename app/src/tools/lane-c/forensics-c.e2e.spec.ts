@@ -49,3 +49,17 @@ test.describe('Tool - EMV TLV decoder', () => {
     await expect(page.getByRole('row')).toHaveCount(1);
   });
 });
+
+test('ad-ldap-searcher: finds a unique LDAP attribute and reports no results for an absent term', async ({ page }) => {
+  await page.goto('/ad-ldap-searcher');
+  const search = page.getByPlaceholder('Search Active Directory LDAP mapping', { exact: true });
+  const table = page.getByRole('table');
+  await search.fill('givenName');
+  const rows = table.getByRole('row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1).getByRole('cell')).toHaveText(['General', 'First Name', 'givenName']);
+
+  await search.fill('no-existing-ldap-attribute');
+  await expect(page.getByText('No results', { exact: true })).toBeVisible();
+  await expect(table).toHaveCount(0);
+});

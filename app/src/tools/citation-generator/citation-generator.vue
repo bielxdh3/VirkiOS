@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
-import { APA, MLA } from 'citation-formatter';
-import { formatVancouverCitation } from './citation-generator.service';
+import { formatApaCitation, formatMlaCitation, formatVancouverCitation } from './citation-generator.service';
 
 const { t } = useI18n();
 
@@ -21,7 +20,7 @@ const formattedCitation = computed(() => {
       .filter((a) => a.trim() !== '')
       .map((a) => {
         const [last, first] = a.split(/,\s*/, 2);
-        return { first, last };
+        return { first: first?.trim() ?? '', last: last.trim() };
       });
     if (!citationData.value.title || !citationData.value.publisher || !citationData.value.year || !authors.length) {
       return '### Please fill Title, Publisher, Year and authors';
@@ -38,7 +37,7 @@ const formattedCitation = computed(() => {
     if (style.value === 'vancouver') {
       return formatVancouverCitation(citationInData);
     }
-    return (style.value === 'apa' ? APA : MLA)([citationInData]);
+    return style.value === 'apa' ? formatApaCitation(citationInData) : formatMlaCitation(citationInData);
   } catch (e: any) {
     return e.toString();
   }
