@@ -39,9 +39,7 @@ const displayedPrompts = (page: Page) => page.getByTestId('area-content');
 
 test('ai-prompt-splitter: shows the exact intro and prompt with the default chunk size', async ({ page }) => {
   await page.goto('/ai-prompt-splitter');
-  await expect(
-    page.getByRole('spinbutton', { name: 'Character length for each chunk', exact: true }),
-  ).toHaveValue('1024');
+  await expect(page.locator('.n-input-number input')).toHaveValue('1024');
   await page.getByRole('textbox', { name: 'Full Prompt', exact: true }).fill('Good morning.');
 
   const outputs = displayedPrompts(page);
@@ -54,7 +52,7 @@ test('ai-prompt-splitter: shows the exact intro and prompt with the default chun
 test('ai-prompt-splitter: splits a prompt into exact chunks at the selected length', async ({ page }) => {
   await page.goto('/ai-prompt-splitter');
   await page.getByRole('textbox', { name: 'Full Prompt', exact: true }).fill('alpha beta');
-  const splitLength = page.getByRole('spinbutton', { name: 'Character length for each chunk', exact: true });
+  const splitLength = page.locator('.n-input-number input');
   await splitLength.fill('5');
   await splitLength.blur();
 

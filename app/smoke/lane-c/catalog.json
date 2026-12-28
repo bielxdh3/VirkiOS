@@ -295,10 +295,13 @@
                       "name":  "ansible-vault-crypt-decrypt",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/crypto-c.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "encrypted output uses the exact ID-bearing AES256 vault header and decrypts to the known secret",
+                          "empty encryption ID uses the 1.1 AES256 vault header and decrypts to the known secret",
+                          "wrong decryption password displays Integrity check failed"
+                      ]
                   },
                   {
                       "path":  "/ansi-escape-tester",
