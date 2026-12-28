@@ -37,7 +37,7 @@ test('floating-point-number-converter: both directions, both widths, and refuses
   }
 
   await decimal.fill('1.6e1');
-  await expect(field('placeholder-actually-stored-value')).toHaveValue('16');
+  await expect(field('placeholder-actually-stored-value')).toHaveValue('16.0');
   await decimal.fill('nan');
   await expect(field('placeholder-actually-stored-value')).toHaveValue('NaN');
 

@@ -47,7 +47,7 @@ export function formatMlaCitation(entry: CitationInput): string {
     formattedAuthors = `${firstAuthor(authors[0])}, and ${followingAuthor(authors[1])}`;
   }
   else if (authors.length > 2) {
-    formattedAuthors = `${firstAuthor(authors[0])}, et al.`;
+    formattedAuthors = `${firstAuthor(authors[0])}, et al`;
   }
   const url = entry.url?.trim();
   const citation = `${formattedAuthors}. (${entry.year?.trim() ?? ''}). "${entry.title?.trim() ?? ''}." ${entry.publisher?.trim() ?? ''}.`;

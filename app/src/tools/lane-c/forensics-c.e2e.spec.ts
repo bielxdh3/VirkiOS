@@ -55,9 +55,9 @@ test('ad-ldap-searcher: finds a unique LDAP attribute and reports no results for
   const search = page.getByPlaceholder('Search Active Directory LDAP mapping', { exact: true });
   const table = page.getByRole('table');
   await search.fill('givenName');
-  const rows = table.getByRole('row');
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1).getByRole('cell')).toHaveText(['General', 'First Name', 'givenName']);
+  const resultRows = table.locator('tbody > tr');
+  await expect(resultRows).toHaveCount(1);
+  await expect(resultRows.locator('td')).toHaveText(['General', 'First Name', 'givenName']);
 
   await search.fill('no-existing-ldap-attribute');
   await expect(page.getByText('No results', { exact: true })).toBeVisible();
