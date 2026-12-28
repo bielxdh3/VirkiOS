@@ -31,14 +31,14 @@ test('ansi-escape-tester: every color mode, style, custom sequence, and clear ac
   await setColor(page, 0, '#ff0000');
   await setColor(page, 1, '#00ff00');
 
-  await page.getByRole('radio', { name: texts['tag-basic'], exact: true }).check();
+  await page.locator('.tool-content .n-radio').filter({ hasText: texts['tag-basic'] }).click();
   await expect(output).toHaveValue(`${escape}[91m${escape}[102mLane C${escape}[49m${escape}[39m`);
 
-  await page.getByRole('radio', { name: texts['tag-256-color'], exact: true }).check();
+  await page.locator('.tool-content .n-radio').filter({ hasText: texts['tag-256-color'] }).click();
   const color256 = `${escape}[38;5;196m${escape}[48;5;46mLane C${escape}[49m${escape}[39m`;
   await expect(output).toHaveValue(color256);
 
-  await page.getByRole('radio', { name: texts['tag-truecolor'], exact: true }).check();
+  await page.locator('.tool-content .n-radio').filter({ hasText: texts['tag-truecolor'] }).click();
   const truecolor = `${escape}[38;2;255;0;0m${escape}[48;2;0;255;0mLane C`;
   const truecolorOutput = `${truecolor}${escape}[49m${escape}[39m`;
   await expect(output).toHaveValue(truecolorOutput);
@@ -53,10 +53,10 @@ test('ansi-escape-tester: every color mode, style, custom sequence, and clear ac
     ['tag-strikethrough', '9', '29'],
   ] as const;
   for (const [key, open, close] of styles) {
-    const checkbox = page.getByRole('checkbox', { name: texts[key], exact: true });
-    await checkbox.check();
+    const checkbox = page.locator('.tool-content .n-checkbox').filter({ hasText: texts[key] });
+    await checkbox.click();
     await expect(output).toHaveValue(`${truecolor}${escape}[${open}mLane C${escape}[${close}m${escape}[49m${escape}[39m`);
-    await checkbox.uncheck();
+    await checkbox.click();
     await expect(output).toHaveValue(truecolorOutput);
   }
 
