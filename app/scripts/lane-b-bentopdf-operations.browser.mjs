@@ -2211,3 +2211,100 @@ test('BentoPDF PDF Multi Tool explains a corrupted PDF and leaves export unavail
     assert.equal(downloaded, false, 'a damaged source must not produce a result');
   });
 });
+
+test('BentoPDF Markdown to PDF exercises presets, render options, upload, theme, and print output', { timeout: 300_000 }, async () => {
+  const marker = 'BENTO_MARKDOWN_FIXTURE_27C4';
+  const markdown = [
+    `# ${marker}`,
+    '',
+    'First line',
+    'Second line',
+    '',
+    'Visit https://example.test',
+    '',
+    '"Quoted words" and more...',
+    '',
+    '<strong>HTML_MARKER_27C4</strong>',
+  ].join('\n');
+
+  await withPage('/pdf/markdown-to-pdf', async (page) => {
+    const editor = page.locator('#mdTextarea');
+    const preview = page.locator('#mdPreview');
+    await editor.waitFor({ state: 'visible', timeout: 30_000 });
+    await editor.fill(markdown);
+    await page.waitForFunction((text) => document.getElementById('mdPreview')?.textContent?.includes(text), marker);
+
+    const syncButton = page.locator('#mdSyncScroll');
+    const syncBefore = await syncButton.getAttribute('class');
+    await syncButton.click();
+    assert.notEqual(await syncButton.getAttribute('class'), syncBefore, 'sync-scroll should toggle its visible state');
+
+    const themeButton = page.locator('#themeToggle');
+    const themeBefore = await themeButton.evaluate((element) => element.classList.contains('active'));
+    await themeButton.click();
+    assert.notEqual(await themeButton.evaluate((element) => element.classList.contains('active')), themeBefore);
+
+    await page.locator('#mdSettings').click();
+    const settings = page.locator('#mdSettingsModal');
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('mdSettingsModal')).display === 'flex');
+    const option = (id) => page.locator(`#${id}`);
+    const assertOptions = async (expected) => {
+      for (const [id, checked] of Object.entries(expected)) {
+        assert.equal(await option(id).isChecked(), checked, `${id} should be ${checked ? 'enabled' : 'disabled'}`);
+      }
+    };
+
+    const initial = { mdOptHtml: true, mdOptBreaks: false, mdOptLinkify: true, mdOptTypographer: true };
+    await assertOptions(initial);
+    await page.locator('#mdPreset').selectOption('commonmark');
+    await assertOptions({ mdOptHtml: false, mdOptBreaks: false, mdOptLinkify: false, mdOptTypographer: false });
+    await page.locator('#mdPreset').selectOption('zero');
+    await assertOptions({ mdOptHtml: false, mdOptBreaks: false, mdOptLinkify: false, mdOptTypographer: false });
+    await page.locator('#mdPreset').selectOption('default');
+    await assertOptions(initial);
+
+    await option('mdOptBreaks').check();
+    assert.equal(await preview.locator('br').count(), 1, 'line-breaks should preserve the source newline');
+    await option('mdOptBreaks').uncheck();
+    assert.equal(await preview.locator('br').count(), 0, 'line-breaks off should use normal Markdown paragraphs');
+
+    await option('mdOptHtml').uncheck();
+    assert.equal(await preview.locator('strong').count(), 0, 'raw HTML should be disabled when its option is off');
+    assert.match(await preview.textContent(), /<strong>HTML_MARKER_27C4<\/strong>/);
+    await option('mdOptHtml').check();
+    assert.equal(await preview.locator('strong').innerText(), 'HTML_MARKER_27C4');
+
+    await option('mdOptLinkify').uncheck();
+    assert.equal(await preview.locator('a[href="https://example.test"]').count(), 0, 'bare URLs should remain text when linkify is off');
+    await option('mdOptLinkify').check();
+    assert.equal(await preview.locator('a[href="https://example.test"]').count(), 1, 'linkify should make the bare URL clickable');
+
+    await option('mdOptTypographer').uncheck();
+    assert.match(await preview.textContent(), /more\.\.\./);
+    await option('mdOptTypographer').check();
+    assert.match(await preview.textContent(), /more…/);
+    await settings.locator('#mdCloseSettings').click();
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('mdSettingsModal')).display === 'none');
+
+    const fileChooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#mdUpload').click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles({
+      name: 'fixture.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from(markdown),
+    });
+    await page.waitForFunction((text) => document.getElementById('mdTextarea')?.value === text, markdown);
+
+    await page.evaluate(() => {
+      window.__laneBPrintCalled = false;
+      window.print = () => { window.__laneBPrintCalled = true; };
+    });
+    await page.locator('#mdExport').click();
+    assert.equal(await page.evaluate(() => window.__laneBPrintCalled), true, 'Export PDF should invoke the browser print output');
+    await page.emulateMedia({ media: 'print' });
+    const output = await page.pdf({ printBackground: true });
+    const outputText = (await pdfTextItems(output)).flat().map((item) => item.text).join(' ');
+    assert.ok(outputText.includes(marker), 'the printed PDF should preserve the exact Markdown marker');
+  });
+});
