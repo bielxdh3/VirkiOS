@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { NButton, NCheckbox, NCheckboxGroup, NInput } from 'naive-ui';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
@@ -71,7 +71,16 @@ onMounted(() => {
 
 watch(outputEscapeSequence, (seq) => writeTermAndScrollBottom(seq), { immediate: true });
 
-const escapeSequenceToTest = useQueryParam({ tool: 'ansi', name: 'seq', defaultValue: '' });
+const escapeSequenceQuery = useQueryParam({ tool: 'ansi', name: 'seq', defaultValue: '' });
+const escapeSequenceToTest = ref(escapeSequenceQuery.value);
+watch(escapeSequenceToTest, (value) => {
+  escapeSequenceQuery.value = value;
+});
+watch(escapeSequenceQuery, (value) => {
+  if (value !== escapeSequenceToTest.value) {
+    escapeSequenceToTest.value = value;
+  }
+});
 </script>
 
 <template>
