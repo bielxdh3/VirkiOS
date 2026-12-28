@@ -39,8 +39,8 @@ test('ansi-escape-tester: every color mode, style, custom sequence, and clear ac
   await expect(output).toHaveValue(color256);
 
   await page.locator('.tool-content .n-radio').filter({ hasText: texts['tag-truecolor'] }).click();
-  const truecolor = `${escape}[38;2;255;0;0m${escape}[48;2;0;255;0mLane C`;
-  const truecolorOutput = `${truecolor}${escape}[49m${escape}[39m`;
+  const truecolor = `${escape}[38;2;255;0;0m${escape}[48;2;0;255;0m`;
+  const truecolorOutput = `${truecolor}Lane C${escape}[49m${escape}[39m`;
   await expect(output).toHaveValue(truecolorOutput);
 
   const styles = [
