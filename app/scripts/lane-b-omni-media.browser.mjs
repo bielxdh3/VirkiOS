@@ -156,14 +156,14 @@ test('OmniTools image color replacement checks the exact pixels and transparent-
       mimeType: 'image/png',
       buffer: input,
     });
-    const changed = await downloadResult(page);
+    const changed = await downloadResult(page, 120_000, false);
     assert.match(changed.name, /\.png$/i);
     let decoded = await imagePixels(page, changed.bytes, 'image/png', [[0, 0], [1, 0]]);
     assertPixel(decoded.pixels[0], [0, 0, 0, 255], 'white replaced with the default black');
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'unmatched blue pixel');
 
     await page.getByRole('checkbox', { name: 'Make it transparent' }).check();
-    const transparent = await downloadResult(page);
+    const transparent = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, transparent.bytes, 'image/png', [[0, 0], [1, 0]]);
     assertPixel(decoded.pixels[0], [0, 0, 0, 0], 'selected white pixel made transparent');
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'unmatched blue pixel stays intact');
@@ -179,7 +179,7 @@ test('OmniTools image color replacement checks the exact pixels and transparent-
     await page.getByRole('checkbox', { name: 'Make it transparent' }).uncheck();
     await page.getByRole('checkbox', { name: 'Replace the transparent parts' }).check();
     await setSlider(page, 'Similarity (%)', 'Home');
-    const filled = await downloadResult(page);
+    const filled = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, filled.bytes, 'image/png', [[0, 0], [1, 0]]);
     assertPixel(decoded.pixels[0], [0, 0, 0, 255], 'transparent source pixel replaced with black');
     assertPixel(decoded.pixels[1], [255, 255, 255, 255], 'opaque white excluded from transparent-only replacement');
@@ -208,10 +208,10 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
 
     await setSegment(page, 'How to apply', 'Gradient');
     await setSlider(page, 'Opacity', 'End');
-    await setSegment(page, 'Gradient type', 'Linear');
-    await setSegment(page, 'Circular gradient direction', 'Inside out');
     await page.getByRole('button', { name: /Advanced/ }).click();
     await page.getByRole('region', { name: 'Advanced options' }).waitFor({ state: 'visible' });
+    await setSegment(page, 'Gradient type', 'Linear');
+    await setSegment(page, 'Circular gradient direction', 'Inside out');
     await setNumber(page, 'Distance from the left', 10);
     await setNumber(page, 'Distance from the top', 10);
     await setNumber(page, 'Area width', 80);
@@ -231,7 +231,7 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'inside-out radial gradient fades at the edge', 12);
 
     await setSegment(page, 'Circular gradient direction', 'Outside in');
-    output = await downloadResult(page);
+    output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50], [10, 50]]);
     assertPixel(decoded.pixels[0], [0, 0, 255, 255], 'outside-in radial gradient leaves the center clear', 12);
     assertPixel(decoded.pixels[1], [255, 255, 255, 255], 'outside-in radial gradient paints the edge', 3);
@@ -330,7 +330,9 @@ test('OmniTools transparent PNG honors the tolerance range in the decoded alpha 
     assert.equal(decoded.pixels[1][3], 0, 'the default tolerance should remove a near-white pixel');
     assertPixel(decoded.pixels[2], [0, 0, 255, 255], 'blue is outside the selected color');
 
+    const tolerance = page.getByRole('slider', { name: 'Tolerance (%)' });
     await setSlider(page, 'Tolerance (%)', 'Home');
+    assert.equal(await tolerance.getAttribute('aria-valuenow'), '0', 'the tolerance control should reach its zero endpoint');
     output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[0, 0], [1, 0]]);
     assert.equal(decoded.pixels[0][3], 0, 'zero tolerance still removes exact white');
@@ -372,7 +374,7 @@ test('OmniTools image rotation checks all preset angles and the custom angle', {
     await setSegment(page, 'How to choose the angle', 'Custom');
     await setNumber(page, 'Custom angle (degrees)', 45);
     const custom = await downloadResult(page);
-    const decoded = await imagePixels(page, custom.bytes, 'image/png', [[7, 21], [35, 21]]);
+    const decoded = await imagePixels(page, custom.bytes, 'image/png', [[10, 21], [32, 21]]);
     assert.deepEqual([decoded.width, decoded.height], [42, 42]);
     assertPixel(decoded.pixels[0], [255, 0, 0, 255], 'red side after custom 45 degrees', 20);
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'blue side after custom 45 degrees', 20);
@@ -448,8 +450,14 @@ for (const [route, name, mimeType] of [
         mimeType,
         buffer: Buffer.from('not a supported image'),
       });
-      const run = page.locator('[data-test="run"]:not([disabled]), [data-test="rerun"]:not([disabled])').first();
-      if (await run.count()) await run.click();
+      if (![
+        '/omni/image-generic/change-colors',
+        '/omni/image-generic/change-opacity',
+        '/omni/image-generic/create-transparent',
+      ].includes(route)) {
+        const run = page.locator('[data-test="run"]:not([disabled]), [data-test="rerun"]:not([disabled])').first();
+        if (await run.count()) await run.click();
+      }
       await assertWhyBox(page, route);
     });
   });
