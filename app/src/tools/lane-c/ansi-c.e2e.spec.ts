@@ -12,11 +12,15 @@ async function setColor(page: Page, index: number, value: string) {
   await expect(input).toBeVisible();
   await input.fill(value);
   await input.press('Enter');
+  await page.keyboard.press('Escape');
 }
 
 async function clearColor(page: Page, index: number) {
+  await page.keyboard.press('Escape');
   await page.locator('.tool-content .n-color-picker').nth(index).click();
-  await page.locator('.n-color-picker-panel').getByRole('button', { name: 'Clear', exact: true }).click();
+  const panel = page.locator('.n-color-picker-panel:visible');
+  await expect(panel).toHaveCount(1);
+  await panel.getByRole('button', { name: 'Clear', exact: true }).click();
 }
 
 test('ansi-escape-tester: every color mode, style, custom sequence, and clear action returns exact output', async ({ page }) => {
@@ -65,10 +69,14 @@ test('ansi-escape-tester: every color mode, style, custom sequence, and clear ac
   await clearColor(page, 1);
   await expect(output).toHaveValue('Lane C');
 
+  const terminal = page.locator('.terminal.xterm .xterm-rows');
+  await page.getByRole('button', { name: texts['tag-clear'], exact: true }).click();
+  await expect(terminal).toHaveText('');
+
   const customSequence = page.getByPlaceholder(texts['placeholder-enter-ansi-escape-sequence'], { exact: true });
   await customSequence.fill(`${escape}[31mTerminal preview${escape}[0m`);
   await page.getByRole('button', { name: texts['tag-test'], exact: true }).click();
-  await expect(page.locator('.terminal')).toContainText('Terminal preview');
+  await expect(terminal).toHaveText('Terminal preview');
   await page.getByRole('button', { name: texts['tag-clear'], exact: true }).click();
-  await expect(page.locator('.terminal')).not.toContainText('Terminal preview');
+  await expect(terminal).toHaveText('');
 });
