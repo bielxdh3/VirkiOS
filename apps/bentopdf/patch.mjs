@@ -515,16 +515,6 @@ excelPage = replaceExactlyOnce(
 );
 write(excelPageFile, excelPage);
 
-const libreOfficeLoaderFile = 'src/js/utils/libreoffice-loader.ts';
-let libreOfficeLoader = read(libreOfficeLoaderFile);
-libreOfficeLoader = replaceExactlyOnce(
-  libreOfficeLoaderFile,
-  libreOfficeLoader,
-  '        sofficeWorkerJs: `${this.basePath}soffice.worker.js`,',
-  '        sofficeWorkerJs: `${this.basePath}soffice.worker.js`,\n        browserWorkerJs: `${this.basePath}browser.worker.global.js`,',
-);
-write(libreOfficeLoaderFile, libreOfficeLoader);
-
 const libreOfficeWorkerFile = 'public/libreoffice-wasm/browser.worker.global.js';
 let libreOfficeWorker = read(libreOfficeWorkerFile);
 // Use Calc's known XLSX filter instead of leaving workbook detection to LOK.
