@@ -150,11 +150,17 @@ test('json-size-analyzer: drops the old analysis when the JSON turns invalid', a
   await expect(analysis).toHaveCount(0);
 });
 
-test('json-to-java: types lists from every item and keeps fractions', async ({ page }) => {
+test('json-to-java: types lists from every item, keeps fractions and downloads the exact output', async ({ page }) => {
   const tool = texts('json-to-java');
   await page.goto('/json-to-java');
   await page.getByPlaceholder(tool['placeholder-put-your-josn-string-here']).fill('{"prices":[1,2.5],"values":["a",2],"ratio":1.5,"ids":[1,null,2]}');
-  await shows(page, 'public class Result {\n\tpublic List<Double> prices;\n\tpublic List<Object> values;\n\tpublic Double ratio;\n\tpublic List<Long> ids;\n}');
+  const expected = 'public class Result {\n\tpublic List<Double> prices;\n\tpublic List<Object> values;\n\tpublic Double ratio;\n\tpublic List<Long> ids;\n}';
+  await shows(page, expected);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: en.textareaCopyable.download, exact: true }).last().click(),
+  ]);
+  expect(readFileSync(await file.path(), 'utf8').trim()).toBe(expected);
 });
 
 test('json-to-java: builds one class from every object of a list and downloads it', async ({ page }) => {

@@ -68,6 +68,23 @@ test('voltage-0-10v-converter: scales a voltage and warns below the live zero', 
   await expect(output(page)).toHaveText('2.5 V');
   await enter(page, 'converter-input', '80');
   await expect(output(page)).toHaveText('8 V');
+
+  await page.getByTestId('swap-direction').click();
+  await expect(field(page, 'converter-input')).toHaveValue('8');
+  await expect(output(page)).toHaveText('80 %');
+  await preset(page, en.analogSignalConverter.texts['preset-custom']);
+  await enter(page, 'signal-min', '1');
+  await enter(page, 'signal-max', '5');
+  await enter(page, 'converter-input', '3');
+  await expect(output(page)).toHaveText('50 %');
+  await page.getByTestId('swap-direction').click();
+  await expect(field(page, 'converter-input')).toHaveValue('50');
+  await expect(output(page)).toHaveText('3 V');
+  await enter(page, 'converter-input', '25');
+  await expect(output(page)).toHaveText('2 V');
+  await enter(page, 'signal-min', '5');
+  await expect(page.getByText(en.analogSignalConverter.texts['error-signal-range'])).toBeVisible();
+  await expect(output(page)).toHaveText('—');
 });
 
 test('amortization-calculator: computes the payment and reports bad values', async ({ page }) => {

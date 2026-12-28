@@ -2937,7 +2937,7 @@
                       "template":  null,
                       "status":  "tested",
                       "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
-                      "expectedOutputCases":  ["classes, lists, null, download and invalid JSON"]
+                      "expectedOutputCases":  ["classes, null, invalid JSON, list element types and fractions; visible and downloaded output"]
                   },
                   {
                       "path":  "/json-to-javascript",
@@ -5586,7 +5586,7 @@
                       "template":  null,
                       "status":  "tested",
                       "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
-                      "expectedOutputCases":  ["voltage and live zero warning"]
+                      "expectedOutputCases":  ["all presets, custom range, both directions, live zero warning and invalid range"]
                   },
                   {
                       "path":  "/volume-converter",
