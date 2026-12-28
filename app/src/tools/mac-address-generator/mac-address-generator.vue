@@ -26,15 +26,15 @@ const caseTransformer = ref(casesTransformers[0].value);
 
 const separators = [
   {
-    label: t('tools.mac-address-generator.texts.label-'),
+    label: ':',
     value: ':',
   },
   {
-    label: t('tools.mac-address-generator.texts.label-'),
+    label: '-',
     value: '-',
   },
   {
-    label: t('tools.mac-address-generator.texts.label-'),
+    label: '.',
     value: '.',
   },
   {

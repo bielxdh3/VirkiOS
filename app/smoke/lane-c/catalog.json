@@ -3392,10 +3392,9 @@
                       "name":  "mac-address-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/keys-formats.e2e.spec.ts",
+                      "expectedOutputCases":  ["quantity, prefix, case, four separators, bad prefix"]
                   },
                   {
                       "path":  "/mac-address-lookup",
@@ -3460,10 +3459,9 @@
                       "name":  "markdown-format-converter",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/keys-formats.e2e.spec.ts",
+                      "expectedOutputCases":  ["each target dialect, Slack and Jira sources"]
                   },
                   {
                       "path":  "/markdown-lorem-ipsum",
@@ -4874,10 +4872,9 @@
                       "name":  "ssh-key-converter",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/keys-formats.e2e.spec.ts",
+                      "expectedOutputCases":  ["every target format, every source format for OpenSSH, refused text"]
                   },
                   {
                       "path":  "/stacktrace-prettier",

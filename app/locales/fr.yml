@@ -2508,7 +2508,7 @@ tools:
       label-mib: Mib
       label-pb: PB
       label-pib: Pibe
-      label-tb: tuberculose
+      label-tb: TB
       label-tib: Tib
       tag-1mib-1024kib-1mb-1000kb-1gib-1024mib-1gb-1000mb: |-
         1MIB = 1024KIB;
@@ -4423,7 +4423,6 @@ tools:
       Les adresses MAC seront générées dans le cas choisi (majuscules ou
       minuscules)
     texts:
-      label-: .
       label-case: "Cas :"
       label-lowercase: Minuscule
       label-mac-address-prefix: "Préfixe d'adresse MAC :"
@@ -6052,7 +6051,7 @@ tools:
       label-raid-7-triple-parity: RAID 7 (triple parité)
       label-raid-70-triple-parity-stripe: RAID 70 (triple bande de parité)
       label-raid-type: Type de raid
-      label-tb: tuberculose
+      label-tb: TB
       placeholder-disk-size-ex-100: "Taille du disque (Ex : 100)"
       placeholder-number-of-disks-ex-2: "Nombre de disques (Ex : 2)"
       placeholder-number-of-disks-per-stripe-ex-3: "Nombre de disques par bande (Ex : 3)"

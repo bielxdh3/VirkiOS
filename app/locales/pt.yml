@@ -3027,7 +3027,7 @@ tools:
       label-kb: kB
       label-mb: MB
       label-gb: GB
-      label-tb: tuberculose
+      label-tb: TB
       label-pb: PB
       label-kib: KiB
       label-mib: MiB
@@ -5840,7 +5840,6 @@ tools:
     texts:
       label-uppercase: Maiúsculas
       label-lowercase: Minúsculas
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Endereços MAC copiados para a área de transferência
       label-mac-address-prefix: "Prefixo do endereço MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: Defina um prefixo, por exemplo 64:16:7F
@@ -5858,7 +5857,7 @@ tools:
     texts:
       label-mb: Megabytes (MB)
       label-gb: Gigabytes (GB)
-      label-tb: tuberculose
+      label-tb: TB
       label-pb: Petabytes (PB)
       label-raid-0-stripe: RAID 0 (faixa)
       label-raid-1-mirror: RAID 1 (espelho)

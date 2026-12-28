@@ -1352,7 +1352,6 @@ tools:
     texts:
       label-uppercase: Cás Uachtarach
       label-lowercase: Cás beag
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Seoltaí MAC cóipeáilte chuig an ghearrthaisce
       label-mac-address-prefix: "Réimír seoladh MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: Socraigh réimír, m.sh. 64:16:7F

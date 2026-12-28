@@ -110,9 +110,13 @@ test('markdown-format-converter: writes each target dialect and reads Slack and 
 
 test('disk calculators name the terabyte in Portuguese', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('locale', 'pt'));
-  await page.goto('/hdd-calculator');
-  await expect(page.locator('.hdd-calculator .n-form-item-label').getByText('TB', { exact: true })).toBeVisible();
   await page.goto('/raid-calculator');
   await page.locator('.c-select-input').first().click();
   await expect(page.locator('.c-select-dropdown-option:visible').getByText('TB', { exact: true })).toBeVisible();
+  // The HDD labels are read once, so open it in the app, after Portuguese has loaded.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/hdd-calculator');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.locator('.hdd-calculator .n-form-item-label').getByText('TB', { exact: true })).toBeVisible();
 });

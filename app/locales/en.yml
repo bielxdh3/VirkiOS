@@ -5837,7 +5837,6 @@ tools:
     texts:
       label-uppercase: Uppercase
       label-lowercase: Lowercase
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC addresses copied to the clipboard
       label-mac-address-prefix: "MAC address prefix:"
       placeholder-set-a-prefix-e-g-64-16-7f: Set a prefix, e.g. 64:16:7F

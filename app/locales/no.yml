@@ -1247,7 +1247,6 @@ tools:
     texts:
       label-uppercase: Store bokstaver
       label-lowercase: Små bokstaver
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC-adresser kopiert til utklippstavlen
       label-mac-address-prefix: "MAC-adresseprefiks:"
       placeholder-set-a-prefix-e-g-64-16-7f: Angi et prefiks, f.eks. 64:16:7F
