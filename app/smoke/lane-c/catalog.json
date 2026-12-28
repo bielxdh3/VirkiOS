@@ -317,10 +317,13 @@
                       "name":  "api-tester",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "all five HTTP methods send the known query, header, and content type; GET omits the body, other methods send it exactly, and JSON and plain-text responses render exactly",
+                          "No CORS GET explains that the response body is hidden",
+                          "HTTP 422 preserves its exact JSON response; a malformed URL shows its exact error"
+                      ],
+                      "spec":  "app/src/tools/lane-c/api-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/area-converter",
