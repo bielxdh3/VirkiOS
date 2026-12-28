@@ -78,7 +78,7 @@ RUN BENTO_PDF_SOURCE_ROOT=/app node --test ./virki-patch/patch.test.mjs \
 RUN export VITE_TESSERACT_AVAILABLE_LANGUAGES="$(echo $OCR_LANGS | tr ' ' ',')" && npm run build
 
 # production
-FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:41186d0f4620ce732fbd36d2119ddc33df5b8e608cebbda849bf46ffbbfa2eaa
+FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:cc3bcf44f7965b903393e26c316d84b253471d26e62a85cb9c99d27e6f5a547c
 LABEL org.opencontainers.image.source="https://github.com/alam00000/bentopdf"
 ARG BASE_URL=/pdf/
 ENV DISABLE_IPV6=false PORT=8080
