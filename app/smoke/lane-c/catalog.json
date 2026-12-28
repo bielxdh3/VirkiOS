@@ -1140,7 +1140,7 @@
                       "name":  "data-storage-unit-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "failing",
                       "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
                       "expectedOutputCases":  ["selects input and output units, precision and unit suffix", "rejects text"]
                   },
@@ -1149,7 +1149,7 @@
                       "name":  "data-transfer-rate-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "failing",
                       "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
                       "expectedOutputCases":  ["changes storage and rate units in all three calculations", "rejects text"]
                   },

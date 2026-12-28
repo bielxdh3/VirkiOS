@@ -12,8 +12,9 @@ async function number(page: Page, nth: number, value: string) {
 }
 
 async function chooseUnit(page: Page, nth: number, label: string) {
-  await page.locator('.c-select-input').nth(nth).click();
-  await page.locator('.c-select-dropdown-option:visible').getByText(label, { exact: true }).click();
+  const select = page.locator('.c-select').nth(nth);
+  await select.locator('.c-select-input').click();
+  await select.locator('.c-select-dropdown-option:visible').getByText(label, { exact: true }).click();
 }
 
 test('si-prefixes-converter: moves a value between prefixes in each format', async ({ page }) => {
