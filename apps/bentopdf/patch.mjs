@@ -864,6 +864,22 @@ write(editAttachmentsFile, replaceExactlyOnce(
       if (!result) return;`,
 ));
 
+const cropPageFile = 'src/js/logic/crop-pdf-page.ts';
+let cropPageSource = read(cropPageFile);
+cropPageSource = replaceExactlyOnce(
+  cropPageFile,
+  cropPageSource,
+  'const pngBytes = await new Promise<ArrayBuffer>((res) =>',
+  'const jpegBytes = await new Promise<ArrayBuffer>((res) =>',
+);
+cropPageSource = replaceExactlyOnce(
+  cropPageFile,
+  cropPageSource,
+  'await newPdfDoc.embedPng(pngBytes)',
+  'await newPdfDoc.embedJpg(jpegBytes)',
+);
+write(cropPageFile, cropPageSource);
+
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);
 
 write('src/js/utils/virki-input-check.ts', fs.readFileSync(path.join(patchRoot, 'virki-input-check.ts'), 'utf8'));
