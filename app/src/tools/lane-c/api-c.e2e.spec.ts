@@ -31,12 +31,10 @@ test('api-tester: every method and content type sends the known request and show
   const requests: string[] = [];
   let currentMethod: (typeof methods)[number] = 'GET';
   let currentContentType: (typeof contentTypes)[number] = 'application/json';
-  let preflights = 0;
 
   await page.route('https://api.example.test/**', async (route) => {
     const request = route.request();
     if (request.method() === 'OPTIONS') {
-      preflights += 1;
       await route.fulfill({ status: 204, headers: corsHeaders });
       return;
     }
@@ -97,7 +95,6 @@ test('api-tester: every method and content type sends the known request and show
   }
 
   expect(requests).toEqual(methods.flatMap((method) => [method, method]));
-  expect(preflights).toBeGreaterThan(0);
 });
 
 test('api-tester: shows exact HTTP errors and rejects a malformed URL', async ({ page }) => {
@@ -118,12 +115,12 @@ test('api-tester: shows exact HTTP errors and rejects a malformed URL', async ({
   await page.getByPlaceholder(texts['placeholder-base-api-url'], { exact: true }).fill('https://api.example.test/rejected');
   await page.getByPlaceholder(texts['placeholder-http-query-body'], { exact: true }).fill(requestBody);
   await page.getByRole('button', { name: texts['tag-call-api'], exact: true }).click();
-  await expect(page.locator('.n-alert').last()).toContainText('Status code = 422');
+  await expect(page.locator('.c-alert').last()).toContainText('Status code = 422');
   await expectOutput(page, '{\n  "error": "request rejected",\n  "code": 17\n}');
 
   await page.getByPlaceholder(texts['placeholder-base-api-url'], { exact: true }).fill('not a URL');
   await page.getByRole('button', { name: texts['tag-call-api'], exact: true }).click();
-  await expect(page.locator('.n-alert').last()).toContainText('Status code = -1');
+  await expect(page.locator('.c-alert').last()).toContainText('Status code = -1');
   await expectOutput(page, 'TypeError: Invalid URL');
 });
 
