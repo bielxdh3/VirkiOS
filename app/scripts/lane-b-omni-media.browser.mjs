@@ -22,7 +22,7 @@ async function withTool(route, work) {
     const page = await context.newPage();
     const response = await page.goto(baseUrl + route, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     assert.equal(response?.status(), 200, route + ' should load the real tool');
-    await page.locator('#tool-uploader h1').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('.vk-tool h1').waitFor({ state: 'visible', timeout: 30_000 });
     return await work(page);
   } finally {
     await browser.close();
