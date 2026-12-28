@@ -1883,10 +1883,9 @@
                       "name":  "eth-transaction-decoder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-eth.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field, raw call data, nonce zero and refused input"]
                   },
                   {
                       "path":  "/explainshell",
