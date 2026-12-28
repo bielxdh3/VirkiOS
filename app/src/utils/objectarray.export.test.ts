@@ -33,7 +33,7 @@ INSERT INTO users (id, name, age) VALUES (2, 'Bob', 30);`);
   it('should export XML format correctly', () => {
     const result = objectArrayToData(sampleData, 'xml', { tableName });
     expect(result).toBe(
-      '<root><id>1</id><name>Alice</name><age>25</age></root><root><id>2</id><name>Bob</name><age>30</age></root>',
+      '<root><row><id>1</id><name>Alice</name><age>25</age></row><row><id>2</id><name>Bob</name><age>30</age></row></root>',
     );
   });
 

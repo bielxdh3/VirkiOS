@@ -4880,6 +4880,7 @@ tools:
     title: Csv to Data
     description: Convert CSV file to JSON, YAML, CSV, SQL INSERT, XML, Markdown or XLSX
     texts:
+      error-no-rows: The CSV has no data rows below the header.
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: SQL INSERT

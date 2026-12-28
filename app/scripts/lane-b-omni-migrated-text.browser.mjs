@@ -971,7 +971,7 @@ const convertButton = (page) => page.getByRole('button', { name: 'Convert', exac
 
 async function chooseFormat(page, label) {
   await page.locator('.n-base-selection').click();
-  await page.locator('.n-base-select-option').filter({ hasText: new RegExp(`^${label.replace(/[()]/g, '\\$&')}$`) }).click();
+  await page.locator('.n-base-select-option').getByText(label, { exact: true }).click();
 }
 
 async function convertCsv(page, csv, expected) {

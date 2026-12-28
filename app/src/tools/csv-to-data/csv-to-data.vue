@@ -60,7 +60,10 @@ async function convertFile() {
 
     const data = convertCsvToArray(csvContentValue, typedValues.value);
     const outFormat = selectedFormat.value;
-    if (outFormat === 'xlsx') {
+    if (!data.length) {
+      convertedData.value = '';
+      error.value = t('tools.csv-to-data.texts.error-no-rows');
+    } else if (outFormat === 'xlsx') {
       convertedData.value = '';
       downloadXLSX(data, tableName.value);
     } else {

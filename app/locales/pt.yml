@@ -4894,6 +4894,7 @@ tools:
     description: Converta arquivo CSV para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX
     texts:
+      error-no-rows: O CSV não tem linhas de dados abaixo do cabeçalho.
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: INSERÇÃO SQL
