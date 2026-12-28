@@ -707,6 +707,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
     await suite.test('audio speed exercises each output format and slow, default and fast settings', { timeout: 600_000 }, async () => {
       const input = waveFixture(440, 1);
       const cases = [
+        { format: 'wav', speed: 0.1, duration: 10 },
         { format: 'mp3', speed: 0.5, duration: 2 },
         { format: 'aac', speed: 2, duration: 0.5 },
         { format: 'wav', speed: 4, duration: 0.25 },
@@ -754,7 +755,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
 
     await suite.test('audio loop plays the known tone exactly two and three times', { timeout: 500_000 }, async () => {
       const input = waveFixture(440, 1);
-      for (const loops of [2, 3]) {
+      for (const loops of [1, 2, 3]) {
         await withMediaPage(context, '/omni/audio/loop', async (page) => {
           await page.locator('[data-test="file-input"]').setInputFiles({
             name: 'lane-b-loop-tone.wav',
@@ -845,7 +846,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
 
     await suite.test('GIF speed changes each known frame duration without losing its pixels', { timeout: 600_000 }, async () => {
       assert.ok(sampleGif, 'the input GIF should come from the known two-frame browser conversion');
-      for (const speed of [0.5, 2, 4]) {
+      for (const speed of [0.25, 0.5, 2, 4]) {
         await withMediaPage(context, '/omni/gif/change-speed', async (page) => {
           await page.locator('[data-test="file-input"]').setInputFiles({
             name: 'lane-b-two-colors.gif',
@@ -898,7 +899,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
     });
 
     await suite.test('video speed preserves the frame markers at each offered boundary', { timeout: 900_000 }, async () => {
-      for (const speed of [0.5, 2, 4]) {
+      for (const speed of [0.25, 0.5, 2, 4]) {
         await withMediaPage(context, '/omni/video/change-speed', async (page) => {
           const input = await videoFixture(page, { durationMs: 1_600 });
           const original = await mediaVideo(page, input, 'video/webm', 0.2);
@@ -1147,6 +1148,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
         return output.bytes;
       });
       const cases = [
+        { timing: 'Through the whole video', mode: 'Replace', loop: true, volume: 0, start: '00:00:00', end: '00:00:00', noToneAt: [0.2, 1.2] },
         { timing: 'Through the whole video', mode: 'Replace', loop: true, volume: 100, minTone: 0.15, maxTone: 0.35, start: '00:00:00', end: '00:00:00', hasToneAt: [0.2, 1.2] },
         { timing: 'From a moment on', mode: 'Replace', loop: false, volume: 50, minTone: 0.06, maxTone: 0.2, start: '00:00:00.50', end: '00:00:00', hasToneAt: [0.7, 1.2], noToneAt: [0.2] },
         { timing: 'Until a moment', mode: 'Replace', loop: true, volume: 100, minTone: 0.15, maxTone: 0.35, start: '00:00:00', end: '00:00:00.80', hasToneAt: [0.2], noToneAt: [1.2] },
