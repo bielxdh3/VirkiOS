@@ -4,6 +4,7 @@ import test from 'node:test';
 import { chromium } from '@playwright/test';
 import { PDFDocument, PageSizes } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { decompressFrames, parseGIF } from 'gifuct-js';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 const pageFormats = [
@@ -453,3 +454,801 @@ for (const [route, name, mimeType] of [
     });
   });
 }
+
+function waveFixture(frequency, seconds = 1, sampleRate = 16_000) {
+  const sampleCount = Math.round(seconds * sampleRate);
+  const dataBytes = sampleCount * 2;
+  const bytes = Buffer.alloc(44 + dataBytes);
+  bytes.write('RIFF', 0);
+  bytes.writeUInt32LE(36 + dataBytes, 4);
+  bytes.write('WAVEfmt ', 8);
+  bytes.writeUInt32LE(16, 16);
+  bytes.writeUInt16LE(1, 20);
+  bytes.writeUInt16LE(1, 22);
+  bytes.writeUInt32LE(sampleRate, 24);
+  bytes.writeUInt32LE(sampleRate * 2, 28);
+  bytes.writeUInt16LE(2, 32);
+  bytes.writeUInt16LE(16, 34);
+  bytes.write('data', 36);
+  bytes.writeUInt32LE(dataBytes, 40);
+  for (let sample = 0; sample < sampleCount; sample += 1) {
+    const value = Math.round(Math.sin(2 * Math.PI * frequency * sample / sampleRate) * 8_000);
+    bytes.writeInt16LE(value, 44 + sample * 2);
+  }
+  return bytes;
+}
+
+async function withMediaContext(work) {
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--autoplay-policy=no-user-gesture-required'],
+  });
+  try {
+    const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true });
+    await context.addInitScript(() => window.localStorage.setItem('locale', 'en'));
+    return await work(context);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function withMediaPage(context, route, work) {
+  const page = await context.newPage();
+  try {
+    const response = await page.goto(baseUrl + route, { waitUntil: 'domcontentloaded', timeout: 120_000 });
+    assert.equal(response?.status(), 200, route + ' should load the actual media tool');
+    await page.locator('.vk-tool h1').waitFor({ state: 'visible', timeout: 30_000 });
+    return await work(page);
+  } finally {
+    await page.close();
+  }
+}
+
+async function videoFixture(page, { withAudio = false, variant = 'red-blue', durationMs = 1_500 } = {}) {
+  const base64 = await page.evaluate(async ({ withAudio, variant, durationMs }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 32;
+    const drawing = canvas.getContext('2d');
+    if (!drawing) throw new Error('Canvas is unavailable while creating the synthetic video.');
+    const colors = variant === 'green-yellow'
+      ? ['#00ff00', '#ffff00', '#00ffff', '#ffffff']
+      : ['#ff0000', '#00ff00', '#0000ff', '#ffff00'];
+    const paint = () => {
+      drawing.fillStyle = colors[0];
+      drawing.fillRect(0, 0, 32, 16);
+      drawing.fillStyle = colors[1];
+      drawing.fillRect(32, 0, 32, 16);
+      drawing.fillStyle = colors[2];
+      drawing.fillRect(0, 16, 32, 16);
+      drawing.fillStyle = colors[3];
+      drawing.fillRect(32, 16, 32, 16);
+    };
+    paint();
+    const stream = canvas.captureStream(10);
+    let audioContext;
+    if (withAudio) {
+      audioContext = new AudioContext();
+      await audioContext.resume();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const destination = audioContext.createMediaStreamDestination();
+      oscillator.frequency.value = 220;
+      gain.gain.value = 0.12;
+      oscillator.connect(gain).connect(destination);
+      oscillator.start();
+      stream.addTrack(destination.stream.getAudioTracks()[0]);
+    }
+    const requested = withAudio ? 'video/webm;codecs=vp8,opus' : 'video/webm;codecs=vp8';
+    const mimeType = MediaRecorder.isTypeSupported(requested) ? requested : 'video/webm';
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks = [];
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) chunks.push(event.data);
+    };
+    const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+    recorder.start(100);
+    const timer = setInterval(paint, 100);
+    await new Promise((resolve) => setTimeout(resolve, durationMs));
+    clearInterval(timer);
+    recorder.stop();
+    await stopped;
+    stream.getTracks().forEach((track) => track.stop());
+    if (audioContext) await audioContext.close();
+    const blob = new Blob(chunks, { type: mimeType });
+    return btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())));
+  }, { withAudio, variant, durationMs });
+  return Buffer.from(base64, 'base64');
+}
+
+async function mediaAudio(page, bytes, sampleTimes = [0.2]) {
+  return page.evaluate(async ({ base64, sampleTimes }) => {
+    const binary = atob(base64);
+    const input = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) input[index] = binary.charCodeAt(index);
+    const context = new AudioContext();
+    try {
+      const decoded = await context.decodeAudioData(input.buffer.slice(0));
+      const samples = decoded.getChannelData(0);
+      const frequencyAt = (seconds) => {
+        const start = Math.min(samples.length - 1, Math.max(0, Math.floor(seconds * decoded.sampleRate)));
+        const count = Math.min(Math.floor(decoded.sampleRate * 0.2), samples.length - start);
+        let crossings = 0;
+        for (let index = start + 1; index < start + count; index += 1) {
+          if (samples[index - 1] <= 0 && samples[index] > 0) crossings += 1;
+        }
+        return count ? crossings * decoded.sampleRate / count : 0;
+      };
+      const rmsAt = (seconds) => {
+        const start = Math.min(samples.length - 1, Math.max(0, Math.floor(seconds * decoded.sampleRate)));
+        const count = Math.min(Math.floor(decoded.sampleRate * 0.2), samples.length - start);
+        let sum = 0;
+        for (let index = start; index < start + count; index += 1) sum += samples[index] * samples[index];
+        return count ? Math.sqrt(sum / count) : 0;
+      };
+      const toneAt = (seconds, frequency) => {
+        const start = Math.min(samples.length - 1, Math.max(0, Math.floor(seconds * decoded.sampleRate)));
+        const count = Math.min(Math.floor(decoded.sampleRate * 0.2), samples.length - start);
+        let real = 0;
+        let imaginary = 0;
+        for (let offset = 0; offset < count; offset += 1) {
+          const angle = 2 * Math.PI * frequency * offset / decoded.sampleRate;
+          real += samples[start + offset] * Math.cos(angle);
+          imaginary -= samples[start + offset] * Math.sin(angle);
+        }
+        return count ? 2 * Math.hypot(real, imaginary) / count : 0;
+      };
+      return {
+        duration: decoded.duration,
+        frequencies: sampleTimes.map(frequencyAt),
+        levels: sampleTimes.map(rmsAt),
+        tones: sampleTimes.map((seconds) => [220, 440].map((frequency) => toneAt(seconds, frequency))),
+      };
+    } finally {
+      await context.close();
+    }
+  }, { base64: bytes.toString('base64'), sampleTimes });
+}
+
+async function mediaVideo(page, bytes, mimeType = 'video/mp4', seconds = 0.2, points = [[8, 8], [56, 8], [8, 24], [56, 24]]) {
+  return page.evaluate(async ({ base64, mimeType, seconds, points }) => {
+    const binary = atob(base64);
+    const input = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) input[index] = binary.charCodeAt(index);
+    const url = URL.createObjectURL(new Blob([input], { type: mimeType }));
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    video.src = url;
+    try {
+      await new Promise((resolve, reject) => {
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error('Chromium could not read the video output.'));
+      });
+      const currentTime = Math.min(seconds, Math.max(0, video.duration - 0.05));
+      if (currentTime > 0) {
+        video.currentTime = currentTime;
+        await new Promise((resolve, reject) => {
+          video.onseeked = resolve;
+          video.onerror = () => reject(new Error('Chromium could not seek the video output.'));
+        });
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('Canvas is unavailable while reading the video output.');
+      context.drawImage(video, 0, 0);
+      return {
+        duration: video.duration,
+        width: canvas.width,
+        height: canvas.height,
+        pixels: points.map(([x, y]) => [...context.getImageData(
+          Math.min(canvas.width - 1, x),
+          Math.min(canvas.height - 1, y),
+          1,
+          1,
+        ).data]),
+      };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }, { base64: bytes.toString('base64'), mimeType, seconds, points });
+}
+
+function gifInfo(bytes) {
+  const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const gif = parseGIF(data);
+  const frames = decompressFrames(gif, true);
+  return { width: gif.lsd.width, height: gif.lsd.height, frames };
+}
+
+function gifHasColor(frame, expected, tolerance = 48) {
+  const patch = frame.patch;
+  for (let offset = 0; offset < patch.length; offset += 4) {
+    if (expected.every((channel, index) => Math.abs(patch[offset + index] - channel) <= tolerance)
+      && patch[offset + 3] > 200) return true;
+  }
+  return false;
+}
+
+function assertNearRgb(actual, expected, label, tolerance = 36) {
+  assert.ok(actual, label + ' pixel should be present');
+  for (let channel = 0; channel < 3; channel += 1) {
+    assert.ok(Math.abs(actual[channel] - expected[channel]) <= tolerance,
+      label + ': expected about ' + expected.join(',') + ', got ' + actual.join(','));
+  }
+}
+
+test('OmniTools audio, GIF and video routes parse the content produced from known media', { timeout: 2_700_000 }, async (suite) => {
+  let sampleGif;
+  await withMediaContext(async (context) => {
+    await suite.test('audio converter outputs every offered format with the known tone', { timeout: 600_000 }, async () => {
+      const input = waveFixture(440, 1);
+      for (const format of ['mp3', 'aac', 'ogg', 'wav', 'flac']) {
+        await withMediaPage(context, '/omni/converters/audio-converter', async (page) => {
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-440hz.wav',
+            mimeType: 'audio/wav',
+            buffer: input,
+          });
+          await selectOption(page, 'Output format', format, format.toUpperCase());
+          const output = await downloadResult(page, 300_000);
+          assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
+          const decoded = await mediaAudio(page, output.bytes, [0.2, 0.6]);
+          assert.ok(Math.abs(decoded.duration - 1) < 0.25, format + ' should preserve the one-second tone');
+          for (const frequency of decoded.frequencies) {
+            assert.ok(Math.abs(frequency - 440) < 35, format + ' should preserve the 440 Hz tone, got ' + frequency);
+          }
+        });
+      }
+    });
+
+    await suite.test('audio speed exercises each output format and slow, default and fast settings', { timeout: 600_000 }, async () => {
+      const input = waveFixture(440, 1);
+      const cases = [
+        { format: 'mp3', speed: 0.5, duration: 2 },
+        { format: 'aac', speed: 2, duration: 0.5 },
+        { format: 'wav', speed: 4, duration: 0.25 },
+      ];
+      for (const item of cases) {
+        await withMediaPage(context, '/omni/audio/change-speed', async (page) => {
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-speed-tone.wav',
+            mimeType: 'audio/wav',
+            buffer: input,
+          });
+          await setNumber(page, 'New speed', item.speed);
+          await setSegment(page, 'Output format', item.format.toUpperCase());
+          const output = await downloadResult(page, 300_000);
+          assert.match(output.name, new RegExp('\\.' + item.format + '$', 'i'));
+          const decoded = await mediaAudio(page, output.bytes, [0.1]);
+          assert.ok(Math.abs(decoded.duration - item.duration) < 0.25,
+            item.speed + 'x should produce about ' + item.duration + ' seconds, got ' + decoded.duration);
+          assert.ok(Math.abs(decoded.frequencies[0] - 440) < 35, 'changing speed should keep the known pitch');
+        });
+      }
+    });
+
+    await suite.test('audio extraction writes AAC, MP3 and WAV with the video tone', { timeout: 600_000 }, async () => {
+      for (const format of ['aac', 'mp3', 'wav']) {
+        await withMediaPage(context, '/omni/audio/extract-audio', async (page) => {
+          const input = await videoFixture(page, { withAudio: true, durationMs: 1_200 });
+          const source = await mediaVideo(page, input, 'video/webm', 0.2);
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-tone-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await setSegment(page, 'Output format', format.toUpperCase());
+          const output = await downloadResult(page, 300_000);
+          assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
+          const decoded = await mediaAudio(page, output.bytes, [0.25]);
+          assert.ok(Math.abs(decoded.duration - source.duration) < 0.3,
+            format + ' should keep the video sound duration');
+          assert.ok(Math.abs(decoded.frequencies[0] - 220) < 35,
+            format + ' should retain the known 220 Hz video sound');
+        });
+      }
+    });
+
+    await suite.test('audio loop plays the known tone exactly two and three times', { timeout: 500_000 }, async () => {
+      const input = waveFixture(440, 1);
+      for (const loops of [2, 3]) {
+        await withMediaPage(context, '/omni/audio/loop', async (page) => {
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-loop-tone.wav',
+            mimeType: 'audio/wav',
+            buffer: input,
+          });
+          await setNumber(page, 'How many times the audio plays', loops);
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaAudio(page, output.bytes, [0.2, loops - 0.2]);
+          assert.ok(Math.abs(decoded.duration - loops) < 0.25,
+            loops + ' loops should make ' + loops + ' seconds, got ' + decoded.duration);
+          assert.ok(decoded.frequencies.every((frequency) => Math.abs(frequency - 440) < 35),
+            'every repeated section should contain the known tone');
+        });
+      }
+    });
+
+    await suite.test('audio merge keeps both tones in order in each offered format', { timeout: 600_000 }, async () => {
+      for (const format of ['mp3', 'aac', 'wav']) {
+        await withMediaPage(context, '/omni/audio/merge-audio', async (page) => {
+          await page.locator('[data-test="file-input"]').setInputFiles([
+            { name: 'first-440hz.wav', mimeType: 'audio/wav', buffer: waveFixture(440, 1) },
+            { name: 'second-880hz.wav', mimeType: 'audio/wav', buffer: waveFixture(880, 1) },
+          ]);
+          await setSegment(page, 'Output format', format.toUpperCase());
+          const output = await downloadResult(page, 300_000);
+          assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
+          const decoded = await mediaAudio(page, output.bytes, [0.2, 1.2]);
+          assert.ok(Math.abs(decoded.duration - 2) < 0.3, 'two one-second files should make a two-second file');
+          assert.ok(Math.abs(decoded.frequencies[0] - 440) < 40,
+            'the first output section should contain the first file');
+          assert.ok(Math.abs(decoded.frequencies[1] - 880) < 45,
+            'the second output section should contain the second file');
+        });
+      }
+    });
+
+    await suite.test('audio trim keeps the selected interval in each offered format', { timeout: 600_000 }, async () => {
+      for (const format of ['mp3', 'aac', 'wav']) {
+        await withMediaPage(context, '/omni/audio/trim', async (page) => {
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-trim-tone.wav',
+            mimeType: 'audio/wav',
+            buffer: waveFixture(440, 2),
+          });
+          await page.getByRole('textbox', { name: 'Start of the part' }).fill('0:00:00.25');
+          await page.getByRole('textbox', { name: 'End of the part' }).fill('0:00:01.25');
+          await setSegment(page, 'Output format', format.toUpperCase());
+          const output = await downloadResult(page, 300_000);
+          assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
+          const decoded = await mediaAudio(page, output.bytes, [0.2]);
+          assert.ok(Math.abs(decoded.duration - 1) < 0.25,
+            format + ' should contain the selected one-second interval');
+          assert.ok(Math.abs(decoded.frequencies[0] - 440) < 35, 'the selected interval should retain the tone');
+        });
+      }
+    });
+
+    await suite.test('images to GIF honors both timing modes and keeps both picture frames', { timeout: 600_000 }, async () => {
+      await withMediaPage(context, '/omni/gif/images-to-gif', async (page) => {
+        const red = await pngFixture(page, 32, 16, Array.from({ length: 32 * 16 }, () => [255, 0, 0, 255]).flat());
+        const blue = await pngFixture(page, 32, 16, Array.from({ length: 32 * 16 }, () => [0, 0, 255, 255]).flat());
+        await page.locator('[data-test="file-input"]').setInputFiles([
+          { name: 'first-red.png', mimeType: 'image/png', buffer: red },
+          { name: 'second-blue.png', mimeType: 'image/png', buffer: blue },
+        ]);
+        await setSegment(page, 'Set the timing as', 'Per second');
+        await setNumber(page, 'Value', 10);
+        let output = await downloadResult(page, 300_000);
+        let info = gifInfo(output.bytes);
+        assert.deepEqual([info.width, info.height], [32, 16]);
+        assert.equal(info.frames.length, 2, 'the downloaded animation should contain one frame for each picture');
+        assert.ok(info.frames.every((frame) => Math.abs(frame.delay - 100) <= 30),
+          '10 pictures per second should give each frame about 100 ms');
+        assert.ok(gifHasColor(info.frames[0], [255, 0, 0]), 'the first frame should contain the red source image');
+        assert.ok(gifHasColor(info.frames[1], [0, 0, 255]), 'the second frame should contain the blue source image');
+
+        await setSegment(page, 'Set the timing as', 'Per picture');
+        await setNumber(page, 'Value', 500);
+        output = await downloadResult(page, 300_000);
+        info = gifInfo(output.bytes);
+        assert.equal(info.frames.length, 2);
+        assert.ok(info.frames.every((frame) => Math.abs(frame.delay - 500) <= 30),
+          '500 ms per picture should be visible in the downloaded GIF timing');
+        sampleGif = output.bytes;
+      });
+    });
+
+    await suite.test('GIF speed changes each known frame duration without losing its pixels', { timeout: 600_000 }, async () => {
+      assert.ok(sampleGif, 'the input GIF should come from the known two-frame browser conversion');
+      for (const speed of [0.5, 2, 4]) {
+        await withMediaPage(context, '/omni/gif/change-speed', async (page) => {
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-two-colors.gif',
+            mimeType: 'image/gif',
+            buffer: sampleGif,
+          });
+          await setNumber(page, 'Speed', speed);
+          const output = await downloadResult(page, 300_000);
+          const info = gifInfo(output.bytes);
+          assert.equal(info.frames.length, 2);
+          const expectedDelay = 500 / speed;
+          assert.ok(info.frames.every((frame) => Math.abs(frame.delay - expectedDelay) <= 30),
+            speed + 'x should make each frame about ' + expectedDelay + ' ms');
+          assert.ok(gifHasColor(info.frames[0], [255, 0, 0]), 'the first output frame should stay red');
+          assert.ok(gifHasColor(info.frames[1], [0, 0, 255]), 'the second output frame should stay blue');
+        });
+      }
+    });
+
+    await suite.test('video to GIF exercises every quality and the chosen time range', { timeout: 900_000 }, async () => {
+      const qualities = [
+        { key: 'low', label: 'Low', width: 240 },
+        { key: 'mid', label: 'Medium', width: 320 },
+        { key: 'high', label: 'High', width: 480 },
+        { key: 'ultra', label: 'Ultra', width: 640 },
+      ];
+      for (const quality of qualities) {
+        await withMediaPage(context, '/omni/converters/video-to-gif', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_600 });
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-color-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await selectOption(page, 'Quality', quality.key, quality.label);
+          await page.getByRole('textbox', { name: 'Part (start - end)' }).fill('0.2 - 1.2');
+          const output = await downloadResult(page, 300_000);
+          assert.match(output.name, /\.gif$/i);
+          const info = gifInfo(output.bytes);
+          assert.deepEqual([info.width, info.height], [quality.width, quality.width / 2],
+            quality.label + ' quality should use its advertised output size');
+          assert.ok(info.frames.length >= (quality.key === 'low' ? 3 : 7),
+            quality.label + ' should write frames from the selected one-second part');
+          assert.ok(info.frames.some((frame) => gifHasColor(frame, [255, 0, 0])),
+            quality.label + ' should keep the red marker from the video');
+          assert.ok(info.frames.some((frame) => gifHasColor(frame, [0, 0, 255])),
+            quality.label + ' should keep the blue marker from the video');
+        });
+      }
+    });
+
+    await suite.test('video speed preserves the frame markers at each offered boundary', { timeout: 900_000 }, async () => {
+      for (const speed of [0.5, 2, 4]) {
+        await withMediaPage(context, '/omni/video/change-speed', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_600 });
+          const original = await mediaVideo(page, input, 'video/webm', 0.2);
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-speed-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await setNumber(page, 'Speed', speed);
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+          assert.ok(Math.abs(decoded.duration - original.duration / speed) < 0.3,
+            speed + 'x should produce the expected video duration');
+          assert.deepEqual([decoded.width, decoded.height], [64, 32]);
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], 'speed output keeps the top-left red marker', 55);
+          assertNearRgb(decoded.pixels[3], [255, 255, 0], 'speed output keeps the bottom-right yellow marker', 55);
+        });
+      }
+    });
+
+    await suite.test('video compression honors all widths and the CRF range in parsed MP4 outputs', { timeout: 900_000 }, async () => {
+      const inputWidths = [240, 360, 480, 720, 1080];
+      for (const width of inputWidths) {
+        await withMediaPage(context, '/omni/video/compress', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_200 });
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-compress-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await selectOption(page, 'Video width', String(width), width + 'p');
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+          assert.deepEqual([decoded.width, decoded.height], [width, width / 2],
+            'the selected ' + width + 'p width should be written to the MP4');
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], 'compressed top-left red marker', 60);
+        });
+      }
+      for (const crf of [0, 23, 51]) {
+        await withMediaPage(context, '/omni/video/compress', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_200 });
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-crf-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await selectOption(page, 'Video width', '240', '240p');
+          await setNumber(page, 'Quality (CRF)', crf);
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+          assert.deepEqual([decoded.width, decoded.height], [240, 120]);
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], 'CRF ' + crf + ' output keeps its source marker', 65);
+        });
+      }
+    });
+
+    await suite.test('video crop and flip produce the expected pixel layout', { timeout: 900_000 }, async () => {
+      await withMediaPage(context, '/omni/video/crop-video', async (page) => {
+        const input = await videoFixture(page, { durationMs: 1_200 });
+        await page.locator('[data-test="file-input"]').setInputFiles({
+          name: 'lane-b-crop-video.webm',
+          mimeType: 'video/webm',
+          buffer: input,
+        });
+        const box = page.locator('[data-test="crop"]');
+        await box.waitFor({ state: 'visible', timeout: 30_000 });
+        await box.focus();
+        await box.press('ArrowRight');
+        await box.press('Shift+ArrowRight');
+        await box.press('Shift+ArrowDown');
+        const output = await downloadResult(page, 300_000);
+        const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2, [[5, 5], [47, 5], [5, 21], [47, 21]]);
+        assert.deepEqual([decoded.width, decoded.height], [52, 26],
+          'moving and resizing the default crop box should define the downloaded picture size');
+        assertNearRgb(decoded.pixels[0], [255, 0, 0], 'cropped top-left marker', 55);
+        assertNearRgb(decoded.pixels[1], [0, 255, 0], 'cropped top-right marker', 55);
+
+        for (const direction of ['Horizontal', 'Vertical']) {
+          await withMediaPage(context, '/omni/video/flip', async (flipPage) => {
+            const fixture = await videoFixture(flipPage, { durationMs: 1_200 });
+            await flipPage.locator('[data-test="file-input"]').setInputFiles({
+              name: 'lane-b-flip-video.webm',
+              mimeType: 'video/webm',
+              buffer: fixture,
+            });
+            await setSegment(flipPage, 'Direction', direction);
+            const flipped = await downloadResult(flipPage, 300_000);
+            const pixels = await mediaVideo(flipPage, flipped.bytes, 'video/mp4', 0.2);
+            assert.deepEqual([pixels.width, pixels.height], [64, 32]);
+            if (direction === 'Horizontal') {
+              assertNearRgb(pixels.pixels[0], [0, 255, 0], 'horizontal flip moves top-right green to the left', 55);
+              assertNearRgb(pixels.pixels[1], [255, 0, 0], 'horizontal flip moves top-left red to the right', 55);
+            } else {
+              assertNearRgb(pixels.pixels[0], [0, 0, 255], 'vertical flip moves bottom-left blue to the top', 55);
+              assertNearRgb(pixels.pixels[2], [255, 0, 0], 'vertical flip moves top-left red to the bottom', 55);
+            }
+          });
+        }
+      });
+    });
+
+    await suite.test('video loop and merge preserve duration, order and frame markers', { timeout: 900_000 }, async () => {
+      for (const loops of [1, 2, 3]) {
+        await withMediaPage(context, '/omni/video/loop', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_200 });
+          const source = await mediaVideo(page, input, 'video/webm', 0.2);
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-loop-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await setNumber(page, 'How many times it plays', loops);
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+          assert.ok(Math.abs(decoded.duration - source.duration * loops) < 0.35,
+            loops + ' plays should produce the expected duration');
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], 'loop output keeps the red marker', 55);
+        });
+      }
+
+      await withMediaPage(context, '/omni/video/merge-video', async (page) => {
+        const first = await videoFixture(page, { variant: 'red-blue', durationMs: 1_200 });
+        const second = await videoFixture(page, { variant: 'green-yellow', durationMs: 1_200 });
+        const firstInfo = await mediaVideo(page, first, 'video/webm', 0.2);
+        await page.locator('[data-test="file-input"]').setInputFiles([
+          { name: 'first-red-blue.webm', mimeType: 'video/webm', buffer: first },
+          { name: 'second-green-yellow.webm', mimeType: 'video/webm', buffer: second },
+        ]);
+        const output = await downloadResult(page, 300_000);
+        const firstPart = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+        const secondPart = await mediaVideo(page, output.bytes, 'video/mp4', firstInfo.duration + 0.2);
+        assert.ok(Math.abs(firstPart.duration - firstInfo.duration * 2) < 0.4,
+          'merging two clips should preserve their combined duration');
+        assertNearRgb(firstPart.pixels[0], [255, 0, 0], 'the first clip stays first', 55);
+        assertNearRgb(secondPart.pixels[0], [0, 255, 0], 'the second clip stays second', 55);
+      });
+    });
+
+    await suite.test('video resize and rotation exercise every offered size and angle', { timeout: 900_000 }, async () => {
+      for (const width of [240, 360, 480, 720, 1080]) {
+        await withMediaPage(context, '/omni/video/resize', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_200 });
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-resize-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await selectOption(page, 'Preset (width)', String(width), width + 'p');
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2, [
+            [Math.floor(width / 4), Math.floor(width / 8)],
+            [Math.floor(width * 3 / 4), Math.floor(width / 8)],
+          ]);
+          assert.deepEqual([decoded.width, decoded.height], [width, width / 2],
+            'preset ' + width + 'p should keep the source proportions');
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], width + 'p should keep the red top-left marker', 65);
+          assertNearRgb(decoded.pixels[1], [0, 255, 0], width + 'p should keep the green top-right marker', 65);
+        });
+      }
+      for (const keepRatio of [true, false]) {
+        await withMediaPage(context, '/omni/video/resize', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_200 });
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-custom-resize.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await setSegment(page, 'How to choose the size', 'Custom');
+          await setNumber(page, 'Width', 123);
+          await setNumber(page, 'Height', 77);
+          const ratio = page.getByRole('checkbox', { name: 'Keep the proportion' });
+          if (keepRatio) await ratio.check();
+          else await ratio.uncheck();
+          const output = await downloadResult(page, 300_000);
+          const expectedSize = keepRatio ? [124, 62] : [124, 78];
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2, [
+            [Math.floor(expectedSize[0] / 4), Math.floor(expectedSize[1] / 4)],
+            [Math.floor(expectedSize[0] * 3 / 4), Math.floor(expectedSize[1] / 4)],
+          ]);
+          assert.deepEqual([decoded.width, decoded.height], expectedSize,
+            'custom dimensions should honor even sizing and the proportion switch');
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], 'custom width should keep the red top-left marker', 65);
+          assertNearRgb(decoded.pixels[1], [0, 255, 0], 'custom width should keep the green top-right marker', 65);
+        });
+      }
+      for (const rotation of ['90', '180', '270']) {
+        await withMediaPage(context, '/omni/video/rotate', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_200 });
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-rotate-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await setSegment(page, 'Turn clockwise', rotation + '°');
+          const output = await downloadResult(page, 300_000);
+          const points = rotation === '180'
+            ? [[16, 8], [48, 8], [16, 24], [48, 24]]
+            : [[8, 16], [24, 16], [8, 48], [24, 48]];
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2, points);
+          assert.deepEqual([decoded.width, decoded.height],
+            rotation === '180' ? [64, 32] : [32, 64],
+            rotation + ' degrees should set the expected frame dimensions');
+          const expected = rotation === '90'
+            ? [[0, 0, 255], [255, 0, 0], [255, 255, 0], [0, 255, 0]]
+            : rotation === '180'
+              ? [[255, 255, 0], [0, 0, 255], [0, 255, 0], [255, 0, 0]]
+              : [[0, 255, 0], [255, 255, 0], [255, 0, 0], [0, 0, 255]];
+          expected.forEach((color, index) => assertNearRgb(decoded.pixels[index], color,
+            rotation + ' degrees should put quadrant ' + index + ' in the expected position', 65));
+        });
+      }
+    });
+
+    await suite.test('video trim keeps both a bounded section and the rest of the video', { timeout: 600_000 }, async () => {
+      for (const range of ['0.2 - 0.8', '0.2 -']) {
+        await withMediaPage(context, '/omni/video/trim', async (page) => {
+          const input = await videoFixture(page, { durationMs: 1_600 });
+          const source = await mediaVideo(page, input, 'video/webm', 0.2);
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-trim-video.webm',
+            mimeType: 'video/webm',
+            buffer: input,
+          });
+          await page.getByRole('textbox', { name: 'Part (start - end)' }).fill(range);
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+          const expected = range === '0.2 - 0.8' ? 0.6 : source.duration - 0.2;
+          assert.ok(Math.abs(decoded.duration - expected) < 0.3,
+            'the selected video range should determine the downloaded duration');
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], 'trimmed output keeps the first marker', 55);
+        });
+      }
+    });
+
+    await suite.test('video audio controls produce the expected tone and timing', { timeout: 900_000 }, async () => {
+      const videoInput = await withMediaPage(context, '/omni/video/compress', async (page) => {
+        const input = await videoFixture(page, { withAudio: true, durationMs: 1_500 });
+        await page.locator('[data-test="file-input"]').setInputFiles({
+          name: 'lane-b-add-audio-source.webm',
+          mimeType: 'video/webm',
+          buffer: input,
+        });
+        await selectOption(page, 'Video width', '240', '240p');
+        const output = await downloadResult(page, 300_000);
+        assert.match(output.name, /\.mp4$/i, 'the source clip should be converted to a format accepted by the audio tool');
+        return output.bytes;
+      });
+      const cases = [
+        { timing: 'Through the whole video', mode: 'Replace', loop: true, volume: 100, minTone: 0.15, maxTone: 0.35, start: '00:00:00', end: '00:00:00', hasToneAt: [0.2, 1.2] },
+        { timing: 'From a moment on', mode: 'Replace', loop: false, volume: 50, minTone: 0.06, maxTone: 0.2, start: '00:00:00.50', end: '00:00:00', hasToneAt: [0.7, 1.2], noToneAt: [0.2] },
+        { timing: 'Until a moment', mode: 'Replace', loop: true, volume: 100, minTone: 0.15, maxTone: 0.35, start: '00:00:00', end: '00:00:00.80', hasToneAt: [0.2], noToneAt: [1.2] },
+        { timing: 'Between two moments', mode: 'Mix', loop: false, volume: 200, minTone: 0.3, maxTone: 0.65, start: '00:00:00.30', end: '00:00:00.90', hasToneAt: [0.5], noToneAt: [0.2, 1.2], keepOriginalTone: true },
+      ];
+      for (const item of cases) {
+        await withMediaPage(context, '/omni/video/add-audio', async (page) => {
+          await page.locator('[data-test="file-input"]').setInputFiles({
+            name: 'lane-b-add-audio.mp4',
+            mimeType: 'video/mp4',
+            buffer: videoInput,
+          });
+          await page.locator('.vk-field').filter({ hasText: 'Audio file' }).locator('input[type="file"]').setInputFiles({
+            name: 'lane-b-added-tone.wav',
+            mimeType: 'audio/wav',
+            buffer: waveFixture(440, 1),
+          });
+          await setSegment(page, 'What to do with the sound', item.mode);
+          const loop = page.getByRole('checkbox', { name: 'Repeat the audio until the video ends' });
+          if (item.loop) await loop.check();
+          else await loop.uncheck();
+          await setNumber(page, 'Audio volume', item.volume);
+          await selectOption(page, 'When the audio plays',
+            item.timing === 'Through the whole video' ? 'default'
+              : item.timing === 'From a moment on' ? 'start'
+                : item.timing === 'Until a moment' ? 'end' : 'startEnd',
+            item.timing);
+          await page.getByRole('textbox', { name: 'Starts at' }).fill(item.start);
+          await page.getByRole('textbox', { name: 'Ends at' }).fill(item.end);
+          const output = await downloadResult(page, 300_000);
+          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+          assertNearRgb(decoded.pixels[0], [255, 0, 0], item.timing + ' should keep the video picture', 55);
+          const sound = await mediaAudio(page, output.bytes, item.hasToneAt);
+          assert.ok(sound.duration >= 0.8 && sound.duration <= 1.8,
+            item.timing + ' should keep the expected video duration');
+          for (const seconds of item.hasToneAt) {
+            const index = item.hasToneAt.indexOf(seconds);
+            assert.ok(sound.tones[index][1] >= item.minTone && sound.tones[index][1] <= item.maxTone,
+              item.timing + ' should include the added 440 Hz tone at the selected volume at ' + seconds + ' seconds, got ' + sound.tones[index][1]);
+          }
+          for (const seconds of item.noToneAt ?? []) {
+            const samples = await mediaAudio(page, output.bytes, [seconds]);
+            assert.ok(samples.tones[0][1] < 0.04,
+              item.timing + ' should not include the added 440 Hz tone at ' + seconds + ' seconds');
+          }
+          if (item.keepOriginalTone) {
+            const samples = await mediaAudio(page, output.bytes, [0.2, 0.5, 1.2]);
+            assert.ok(samples.tones.every((tones) => tones[0] > 0.04),
+              'mix mode should keep the original 220 Hz video sound for the whole clip');
+          }
+        });
+      }
+    });
+
+    await suite.test('invalid input is explained by each OmniTools media route', { timeout: 1_200_000 }, async () => {
+      const routes = [
+        ['/omni/converters/audio-converter', 'bad.wav', 'audio/wav'],
+        ['/omni/audio/change-speed', 'bad.wav', 'audio/wav'],
+        ['/omni/audio/extract-audio', 'bad.webm', 'video/webm'],
+        ['/omni/audio/loop', 'bad.wav', 'audio/wav'],
+        ['/omni/audio/merge-audio', 'bad.wav', 'audio/wav'],
+        ['/omni/audio/trim', 'bad.wav', 'audio/wav'],
+        ['/omni/video/add-audio', 'bad.webm', 'video/webm'],
+        ['/omni/video/change-speed', 'bad.webm', 'video/webm'],
+        ['/omni/video/compress', 'bad.webm', 'video/webm'],
+        ['/omni/video/crop-video', 'bad.webm', 'video/webm'],
+        ['/omni/video/flip', 'bad.webm', 'video/webm'],
+        ['/omni/gif/change-speed', 'bad.gif', 'image/gif'],
+        ['/omni/gif/images-to-gif', 'bad.png', 'image/png'],
+        ['/omni/video/loop', 'bad.webm', 'video/webm'],
+        ['/omni/video/merge-video', 'bad.webm', 'video/webm'],
+        ['/omni/video/resize', 'bad.webm', 'video/webm'],
+        ['/omni/video/rotate', 'bad.webm', 'video/webm'],
+        ['/omni/video/trim', 'bad.webm', 'video/webm'],
+        ['/omni/converters/video-to-gif', 'bad.webm', 'video/webm'],
+      ];
+      for (const [route, name, mimeType] of routes) {
+        await withMediaPage(context, route, async (page) => {
+          const invalid = (suffix = '') => ({
+            name: name.replace(/\.(\w+)$/, suffix + '.$1'),
+            mimeType,
+            buffer: Buffer.from('not a valid media file'),
+          });
+          const input = page.locator('[data-test="file-input"]');
+          if (route === '/omni/audio/merge-audio' || route === '/omni/video/merge-video' || route === '/omni/gif/images-to-gif') {
+            await input.setInputFiles([invalid(), invalid('-second')]);
+          }
+          else {
+            await input.setInputFiles(invalid());
+          }
+          if (route === '/omni/video/add-audio') {
+            await page.locator('.vk-field').filter({ hasText: 'Audio file' }).locator('input[type="file"]').setInputFiles({
+              name: 'valid-added-audio.wav',
+              mimeType: 'audio/wav',
+              buffer: waveFixture(440, 1),
+            });
+          }
+          const run = page.locator('[data-test="run"]:not([disabled])').first();
+          if (await run.count()) await run.click();
+          await assertWhyBox(page, route);
+        });
+      }
+    });
+  });
+});
