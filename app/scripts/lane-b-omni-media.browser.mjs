@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { PDFDocument, PageSizes } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { decompressFrames, parseGIF } from 'gifuct-js';
@@ -88,9 +88,16 @@ async function setNumber(page, label, value) {
 }
 
 async function setSlider(page, label, edge) {
-  const slider = page.getByRole('slider', { name: label });
-  await slider.focus();
-  await slider.press(edge);
+  const field = page.locator('.vk-field').filter({ hasText: label }).first();
+  const handle = field.getByRole('slider', { name: label });
+  const rail = field.locator('.n-slider-rail');
+  const bounds = await rail.boundingBox();
+  assert.ok(bounds && bounds.width > 2, label + ' should have a usable slider track');
+  const endpoint = edge === 'Home' ? 'aria-valuemin' : 'aria-valuemax';
+  const expected = await handle.getAttribute(endpoint);
+  assert.notEqual(expected, null, label + ' should expose its slider limits');
+  await rail.click({ position: { x: edge === 'Home' ? 1 : bounds.width - 1, y: bounds.height / 2 } });
+  await expect(handle).toHaveAttribute('aria-valuenow', expected);
 }
 
 async function downloadResult(page, timeoutMs = 120_000, run = true) {
@@ -100,7 +107,20 @@ async function downloadResult(page, timeoutMs = 120_000, run = true) {
     await action.click();
   }
   const button = page.locator('[data-test="download-one"]:not([disabled])');
-  await button.waitFor({ state: 'visible', timeout: timeoutMs });
+  const why = page.locator('.vk-why').first();
+  let ready;
+  try {
+    ready = await Promise.race([
+      button.waitFor({ state: 'visible', timeout: timeoutMs }).then(() => true),
+      why.waitFor({ state: 'visible', timeout: timeoutMs }).then(() => false),
+    ]);
+  }
+  catch (error) {
+    throw new Error('The tool produced no downloadable output at ' + page.url() + ': ' + error.message);
+  }
+  if (!ready) {
+    throw new Error('The tool reported an error at ' + page.url() + ': ' + (await why.innerText()));
+  }
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: timeoutMs }),
     button.click(),
@@ -701,7 +721,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
             buffer: input,
           });
           await selectOption(page, 'Output format', format, format.toUpperCase());
-          const output = await downloadResult(page, 300_000);
+          const output = await downloadResult(page, 90_000);
           assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
           const decoded = await mediaAudio(page, output.bytes, [0.2, 0.6]);
           assert.ok(Math.abs(decoded.duration - 1) < 0.25, format + ' should preserve the one-second tone');
@@ -750,7 +770,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
             buffer: input,
           });
           await setSegment(page, 'Output format', format.toUpperCase());
-          const output = await downloadResult(page, 300_000);
+          const output = await downloadResult(page, 90_000);
           assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
           const decoded = await mediaAudio(page, output.bytes, [0.25]);
           assert.ok(Math.abs(decoded.duration - source.duration) < 0.3,
@@ -835,19 +855,22 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
         let output = await downloadResult(page, 300_000);
         let info = gifInfo(output.bytes);
         assert.deepEqual([info.width, info.height], [32, 16]);
-        assert.equal(info.frames.length, 2, 'the downloaded animation should contain one frame for each picture');
-        assert.ok(info.frames.every((frame) => Math.abs(frame.delay - 100) <= 30),
-          '10 pictures per second should give each frame about 100 ms');
+        assert.equal(info.frames.length, 3, 'the final picture is repeated once so the GIF concat demuxer keeps its duration');
+        assert.ok(info.frames.slice(0, 2).every((frame) => Math.abs(frame.delay - 100) <= 30),
+          '10 pictures per second should give each source picture about 100 ms');
         assert.ok(gifHasColor(info.frames[0], [255, 0, 0]), 'the first frame should contain the red source image');
-        assert.ok(gifHasColor(info.frames[1], [0, 0, 255]), 'the second frame should contain the blue source image');
+        assert.ok(info.frames.slice(1).every((frame) => gifHasColor(frame, [0, 0, 255])),
+          'the second picture and its duration sentinel should contain the blue source image');
 
         await setSegment(page, 'Set the timing as', 'Per picture');
         await setNumber(page, 'Value', 500);
         output = await downloadResult(page, 300_000);
         info = gifInfo(output.bytes);
-        assert.equal(info.frames.length, 2);
-        assert.ok(info.frames.every((frame) => Math.abs(frame.delay - 500) <= 30),
-          '500 ms per picture should be visible in the downloaded GIF timing');
+        assert.equal(info.frames.length, 3);
+        assert.ok(info.frames.slice(0, 2).every((frame) => Math.abs(frame.delay - 500) <= 30),
+          '500 ms per source picture should be visible in the downloaded GIF timing');
+        assert.ok(gifHasColor(info.frames[0], [255, 0, 0]));
+        assert.ok(info.frames.slice(1).every((frame) => gifHasColor(frame, [0, 0, 255])));
         sampleGif = output.bytes;
       });
     });
@@ -864,12 +887,13 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           await setNumber(page, 'Speed', speed);
           const output = await downloadResult(page, 300_000);
           const info = gifInfo(output.bytes);
-          assert.equal(info.frames.length, 2);
+          assert.equal(info.frames.length, 3);
           const expectedDelay = 500 / speed;
-          assert.ok(info.frames.every((frame) => Math.abs(frame.delay - expectedDelay) <= 30),
-            speed + 'x should make each frame about ' + expectedDelay + ' ms');
+          assert.ok(info.frames.slice(0, 2).every((frame) => Math.abs(frame.delay - expectedDelay) <= 30),
+            speed + 'x should make each source picture about ' + expectedDelay + ' ms');
           assert.ok(gifHasColor(info.frames[0], [255, 0, 0]), 'the first output frame should stay red');
-          assert.ok(gifHasColor(info.frames[1], [0, 0, 255]), 'the second output frame should stay blue');
+          assert.ok(info.frames.slice(1).every((frame) => gifHasColor(frame, [0, 0, 255])),
+            'the second picture and its duration sentinel should stay blue');
         });
       }
     });
@@ -891,7 +915,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           });
           await selectOption(page, 'Quality', quality.key, quality.label);
           await page.getByRole('textbox', { name: 'Part (start - end)' }).fill('0.2 - 1.2');
-          const output = await downloadResult(page, 300_000);
+          const output = await downloadResult(page, 90_000);
           assert.match(output.name, /\.gif$/i);
           const info = gifInfo(output.bytes);
           assert.deepEqual([info.width, info.height], [quality.width, quality.width / 2],
@@ -919,8 +943,11 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           await setNumber(page, 'Speed', speed);
           const output = await downloadResult(page, 300_000);
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
-          assert.ok(Math.abs(decoded.duration - original.duration / speed) < 0.3,
-            speed + 'x should produce the expected video duration');
+          const expectedDuration = original.duration / speed;
+          // The last frame holds for one scaled source frame; allow that known 10 fps quantization.
+          const frameTolerance = 0.1 / speed + 0.05;
+          assert.ok(Math.abs(decoded.duration - expectedDuration) < frameTolerance,
+            speed + 'x should produce about ' + expectedDuration.toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));
           assert.deepEqual([decoded.width, decoded.height], [64, 32]);
           assertNearRgb(decoded.pixels[0], [255, 0, 0], 'speed output keeps the top-left red marker', 55);
           assertNearRgb(decoded.pixels[3], [255, 255, 0], 'speed output keeps the bottom-right yellow marker', 55);
@@ -1021,9 +1048,10 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           });
           await setNumber(page, 'How many times it plays', loops);
           const output = await downloadResult(page, 300_000);
-          const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
+          const outputType = loops === 1 ? 'video/webm' : 'video/mp4';
+          const decoded = await mediaVideo(page, output.bytes, outputType, 0.2);
           assert.ok(Math.abs(decoded.duration - source.duration * loops) < 0.35,
-            loops + ' plays should produce the expected duration');
+            loops + ' plays should produce about ' + (source.duration * loops).toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));
           assertNearRgb(decoded.pixels[0], [255, 0, 0], 'loop output keeps the red marker', 55);
         });
       }
@@ -1076,11 +1104,16 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
             buffer: input,
           });
           await setSegment(page, 'How to choose the size', 'Custom');
-          await setNumber(page, 'Width', 123);
-          await setNumber(page, 'Height', 77);
           const ratio = page.getByRole('checkbox', { name: 'Keep the proportion' });
-          if (keepRatio) await ratio.check();
-          else await ratio.uncheck();
+          if (keepRatio) {
+            await ratio.check();
+            await setNumber(page, 'Width', 123);
+          }
+          else {
+            await ratio.uncheck();
+            await setNumber(page, 'Width', 123);
+            await setNumber(page, 'Height', 77);
+          }
           const output = await downloadResult(page, 300_000);
           const expectedSize = keepRatio ? [124, 62] : [124, 78];
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2, [
@@ -1136,7 +1169,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
           const expected = range === '0.2 - 0.8' ? 0.6 : source.duration - 0.2;
           assert.ok(Math.abs(decoded.duration - expected) < 0.3,
-            'the selected video range should determine the downloaded duration');
+            'the selected video range should produce about ' + expected.toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));
           assertNearRgb(decoded.pixels[0], [255, 0, 0], 'trimmed output keeps the first marker', 55);
         });
       }
@@ -1189,11 +1222,12 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           const output = await downloadResult(page, 300_000);
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
           assertNearRgb(decoded.pixels[0], [255, 0, 0], item.timing + ' should keep the video picture', 55);
-          const sound = await mediaAudio(page, output.bytes, item.hasToneAt);
+          const toneSamples = item.hasToneAt ?? [];
+          const sound = await mediaAudio(page, output.bytes, toneSamples);
           assert.ok(sound.duration >= 0.8 && sound.duration <= 1.8,
             item.timing + ' should keep the expected video duration');
-          for (const seconds of item.hasToneAt) {
-            const index = item.hasToneAt.indexOf(seconds);
+          for (const seconds of toneSamples) {
+            const index = toneSamples.indexOf(seconds);
             assert.ok(sound.tones[index][1] >= item.minTone && sound.tones[index][1] <= item.maxTone,
               item.timing + ' should include the added 440 Hz tone at the selected volume at ' + seconds + ' seconds, got ' + sound.tones[index][1]);
           }
