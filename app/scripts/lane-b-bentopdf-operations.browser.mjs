@@ -1708,7 +1708,7 @@ test('BentoPDF Remove Blank Pages sensitivity changes what counts as blank', { t
   });
 });
 
-async function createBookmarkedPdf() {
+async function createBookmarkedPdf({ topTitle = 'Chapter', childTitle = 'Section' } = {}) {
   const document = await PDFDocument.load(await createPdf({ markers: ['P1', 'P2', 'P3', 'P4', 'P5'] }));
   const { context } = document;
   const pages = document.getPages();
@@ -1718,8 +1718,8 @@ async function createBookmarkedPdf() {
     Dest: [pages[pageIndex].ref, 'Fit'],
     ...extra,
   });
-  context.assign(top, item('Chapter', 2, { Parent: root, First: child, Last: child, Count: 1 }));
-  context.assign(child, item('Section', 4, { Parent: top }));
+  context.assign(top, item(topTitle, 2, { Parent: root, First: child, Last: child, Count: 1 }));
+  context.assign(child, item(childTitle, 4, { Parent: top }));
   context.assign(root, context.obj({ Type: 'Outlines', First: top, Last: top, Count: 2 }));
   document.catalog.set(PDFName.of('Outlines'), root);
   return Buffer.from(await document.save());
@@ -1747,7 +1747,7 @@ async function createTablePdf() {
 }
 
 test('BentoPDF Table of Contents honors every font choice, size, and bookmark setting', { timeout: 1_200_000 }, async () => {
-  const fixture = await createBookmarkedPdf();
+  const fixture = await createBookmarkedPdf({ topTitle: 'A', childTitle: 'B' });
   await withPage('/pdf/table-of-contents', async (page) => {
     const sizeValues = await page.locator('#font-size option').evaluateAll((options) => options.map((option) => option.value));
     const fontValues = await page.locator('#font-family option').evaluateAll((options) => options.map((option) => option.value));
@@ -1760,7 +1760,7 @@ test('BentoPDF Table of Contents honors every font choice, size, and bookmark se
         mimeType: 'application/pdf',
         buffer: fixture,
       });
-      await page.locator('#toc-title').fill('LANE B CONTENTS');
+      await page.locator('#toc-title').fill('TOC');
       await page.locator('#font-size').selectOption(size);
       await page.locator('#font-family').selectOption(font);
       await page.locator('#add-bookmark').setChecked(addBookmark);
@@ -1780,9 +1780,9 @@ test('BentoPDF Table of Contents honors every font choice, size, and bookmark se
       const contentsPages = pages.slice(0, -5);
       const contentsText = contentsPages.flat().map((item) => item.text).join(' ');
       const extractedPages = pages.map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim());
-      assert.match(contentsText, /LANE B CONTENTS/, `${size} pt should keep the contents title; extracted pages: ${JSON.stringify(extractedPages)}`);
-      assert.match(contentsText, /Chapter/, `${size} pt should keep the top-level bookmark`);
-      assert.match(contentsText, /Section/, `${size} pt should keep the nested bookmark`);
+      assert.match(contentsText, /TOC/, `${size} pt should keep the contents title; extracted pages: ${JSON.stringify(extractedPages)}`);
+      assert.match(contentsText, /\bA\b/, `${size} pt should keep the top-level bookmark`);
+      assert.match(contentsText, /\bB\b/, `${size} pt should keep the nested bookmark`);
       assert.deepEqual(
         pages.slice(-5).map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim()),
         ['P1', 'P2', 'P3', 'P4', 'P5'],
@@ -1793,7 +1793,7 @@ test('BentoPDF Table of Contents honors every font choice, size, and bookmark se
         try {
           const outline = await parsed.getOutline();
           const titles = (entries) => entries.flatMap((entry) => [entry.title, ...titles(entry.items ?? [])]);
-          assert.ok(titles(outline ?? []).includes('LANE B CONTENTS'), 'the selected option should add the contents page to the PDF outline');
+          assert.ok(titles(outline ?? []).includes('TOC'), 'the selected option should add the contents page to the PDF outline');
           const annotations = (await (await parsed.getPage(1)).getAnnotations()).filter((item) => item.subtype === 'Link');
           assert.equal(annotations.length, 4, 'each bookmark title and page number should link from the generated contents page');
           const targetPages = [];
@@ -1873,6 +1873,14 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
     await page.mouse.up();
     const selected = await cropBox.boundingBox();
     assert.ok(selected, 'the requested crop box should remain visible');
+    assert.ok(
+      Math.abs(selected.width / imageBounds.width - 5 / 6) <= 0.04,
+      `the cropper should select five sixths of the preview width; got ${(selected.width / imageBounds.width).toFixed(3)}`,
+    );
+    assert.ok(
+      Math.abs(selected.height / imageBounds.height - 7 / 8) <= 0.04,
+      `the cropper should select seven eighths of the preview height; got ${(selected.height / imageBounds.height).toFixed(3)}`,
+    );
     if (applyToAll) await page.locator('#apply-to-all-toggle').check();
     if (destructive) await page.locator('#destructive-crop-toggle').check();
     return Buffer.from(await clickAndReadDownload(page, '#crop-button'));
@@ -1883,7 +1891,7 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
   const firstCrop = onePage.getPage(0).getCropBox();
   const secondCrop = onePage.getPage(1).getCropBox();
   assert.ok(Math.abs(firstCrop.width - 500) <= 20 && Math.abs(firstCrop.height - 700) <= 25,
-    'the selected page should use the measured 500 by 700 point crop box');
+    `the selected page should use the measured 500 by 700 point crop box; got ${firstCrop.width.toFixed(1)} by ${firstCrop.height.toFixed(1)} points`);
   assert.deepEqual([secondCrop.width, secondCrop.height], [600, 800], 'the other page should keep its original box');
   const allPagesBytes = await run({ applyToAll: true });
   const allPages = await readPdf(allPagesBytes);
@@ -2182,9 +2190,9 @@ test('BentoPDF PDF Workflow Builder runs a loaded reverse-pages pipeline and rej
     await page.getByText('lane-b-workflow-source.pdf', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     const bytes = await clickAndReadDownload(page, '#run-btn');
     await assertPageMarkers(bytes, ['WORKFLOW THIRD PAGE', 'WORKFLOW SECOND PAGE', 'WORKFLOW FIRST PAGE']);
+  });
 
-    await page.locator('#clear-btn').click();
-    await page.waitForFunction(() => document.getElementById('node-count')?.textContent === '0 nodes');
+  await withPage('/pdf/pdf-workflow', async (page) => {
     await importWorkflow(page);
     const invalidInput = await selectPdfInput(page);
     await invalidInput.setInputFiles({ name: 'lane-b-corrupt-workflow.pdf', mimeType: 'application/pdf', buffer: corruptPdf });

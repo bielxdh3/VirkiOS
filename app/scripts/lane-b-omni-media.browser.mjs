@@ -980,9 +980,6 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
       for (const speed of [0.25, 0.5, 2, 4]) {
         await withMediaPage(context, '/omni/video/change-speed', async (page) => {
           const input = await videoFixture(page, { durationMs: 1_600 });
-          const source = await mediaVideo(page, input, 'video/webm', 0.2);
-          assert.ok(Math.abs(source.duration - 1.6) <= 0.2,
-            'the recorded source should be about 1.600 seconds, got ' + source.duration.toFixed(3));
           await page.locator('[data-test="file-input"]').setInputFiles({
             name: 'lane-b-speed-video.webm',
             mimeType: 'video/webm',
@@ -991,8 +988,8 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           await setNumber(page, 'Speed', speed);
           const output = await downloadResult(page, 300_000);
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
-          const expectedDuration = source.duration / speed;
-          // The last frame holds for one scaled source frame; allow that known 10 fps quantization.
+          const expectedDuration = 1.6 / speed;
+          // MediaRecorder writes no finite WebM duration; compare the MP4 with the known requested fixture time.
           const frameTolerance = 0.1 / speed + 0.05;
           assert.ok(Math.abs(decoded.duration - expectedDuration) < frameTolerance,
             speed + 'x should produce about ' + expectedDuration.toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));

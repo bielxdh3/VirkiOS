@@ -1,7 +1,8 @@
+import { MediaUnreadableError } from '@/virki/kit/ffmpeg';
 import { mediaFile } from '../_omni-utils/video-run';
 
 function malformedGif(): never {
-  throw new Error('The GIF data is malformed.');
+  throw new MediaUnreadableError('The GIF data is malformed.');
 }
 
 function skipSubBlocks(data: Uint8Array, offset: number): number {
