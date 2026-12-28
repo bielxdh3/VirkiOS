@@ -255,7 +255,8 @@ test('OmniTools PDF-to-EPUB address explains a PDF without text and a damaged fi
   for (const [name, buffer, message] of cases) {
     await withEpubTool(async (page) => {
       await chooseAndRun(page, name, buffer);
-      await page.getByText(message).waitFor({ timeout: 60_000 });
+      // The message is on screen and repeated for screen readers: read the announced one.
+      await page.locator('[data-test="run-alert"]').filter({ hasText: message }).waitFor({ state: 'attached', timeout: 60_000 });
       assert.equal(await page.locator('[data-test="download-one"]:enabled').count(), 0);
     });
   }
