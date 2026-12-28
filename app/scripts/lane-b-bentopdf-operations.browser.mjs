@@ -1924,7 +1924,23 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
 
   const destructive = await run({ destructive: true });
   assert.equal((await readPdf(destructive)).getPageCount(), 2);
-  assert.equal(await pdfText(destructive), '', 'flattening should replace selectable source text with page images');
+  assert.deepEqual(
+    await pdfPageTexts(destructive),
+    ['', 'CROP PAGE TWO'],
+    'flattening should replace text on the selected page and preserve the other page',
+  );
+  const flattened = await readPdfJs(destructive);
+  try {
+    const operators = await (await flattened.getPage(1)).getOperatorList();
+    assert.ok(
+      operators.fnArray.some((operator) => (
+        operator === pdfjs.OPS.paintImageXObject || operator === pdfjs.OPS.paintInlineImageXObject
+      )),
+      'the selected page should be a raster image after flattening',
+    );
+  } finally {
+    await flattened.destroy();
+  }
 });
 
 test('BentoPDF Create PDF Form writes the configured text field and checked checkbox', { timeout: 600_000 }, async () => {
