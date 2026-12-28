@@ -766,7 +766,7 @@
                       "name":  "citation-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "failing",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
                       "expectedOutputCases":  ["APA: Doe, J. (2021). Title. Publisher. https://example.com/link-to-article", "MLA: John Doe, et al. (2021). \"Title.\" Publisher. https://example.com/link-to-article", "Vancouver: Doe J. Title. Publisher; 2021. Available from: https://example.com/link-to-article", "missing required fields shows an error"]
                   },

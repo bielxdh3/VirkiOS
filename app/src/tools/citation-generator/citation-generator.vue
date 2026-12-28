@@ -20,7 +20,7 @@ const formattedCitation = computed(() => {
     const authors = citationData.value.authors
       .filter((a) => a.trim() !== '')
       .map((a) => {
-        const [first, last] = a.split(/,\s*/, 2);
+        const [last, first] = a.split(/,\s*/, 2);
         return { first, last };
       });
     if (!citationData.value.title || !citationData.value.publisher || !citationData.value.year || !authors.length) {
