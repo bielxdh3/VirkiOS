@@ -71,6 +71,7 @@ async function download(page, button = '#process-btn') {
     const modal = page.locator('#alert-modal:not(.hidden)');
     await modal.waitFor({ state: 'visible', timeout: 5_000 });
     await page.locator('#alert-ok').click();
+    await modal.waitFor({ state: 'hidden', timeout: 5_000 });
   }
   return result;
 }
@@ -257,11 +258,18 @@ test('/pdf/scanner-effect keeps the page sequence and rasterizes every selected 
     const baseline = render(baselineBytes);
     assert.equal((await PDFDocument.load(baselineBytes)).getPageCount(), 2);
     assert.equal(pdfText(baselineBytes), '', 'the scan output should be raster content instead of selectable source text');
+    const completedAlert = page.locator('#alert-modal:not(.hidden)');
+    if (await completedAlert.isVisible()) {
+      await page.locator('#alert-ok').click();
+      await completedAlert.waitFor({ state: 'hidden', timeout: 5_000 });
+    }
 
     for (const id of ['setting-grayscale', 'setting-border']) {
       const checkbox = page.locator(`#${id}`);
       if (!(await checkbox.isChecked())) {
-        await page.locator('label').filter({ has: checkbox }).click();
+        const toggle = page.locator('label').filter({ has: checkbox });
+        await toggle.scrollIntoViewIfNeeded();
+        await toggle.evaluate((element) => element.click());
       }
       assert.equal(await checkbox.isChecked(), true, `#${id} should enable the selected scan setting`);
     }

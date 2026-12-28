@@ -1779,7 +1779,8 @@ test('BentoPDF Table of Contents honors every font choice, size, and bookmark se
       assert.ok(pages.length > 5, `${size} pt should insert contents before the five input pages`);
       const contentsPages = pages.slice(0, -5);
       const contentsText = contentsPages.flat().map((item) => item.text).join(' ');
-      assert.match(contentsText, /LANE B CONTENTS/, `${size} pt should keep the contents title`);
+      const extractedPages = pages.map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim());
+      assert.match(contentsText, /LANE B CONTENTS/, `${size} pt should keep the contents title; extracted pages: ${JSON.stringify(extractedPages)}`);
       assert.match(contentsText, /Chapter/, `${size} pt should keep the top-level bookmark`);
       assert.match(contentsText, /Section/, `${size} pt should keep the nested bookmark`);
       assert.deepEqual(
@@ -1868,7 +1869,7 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
     assert.ok(current && imageBounds && corner, 'the cropper should expose the current box and resize handle');
     await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
     await page.mouse.down();
-    await page.mouse.move(imageBounds.x + imageBounds.width * 5 / 6, imageBounds.y + imageBounds.height * 7 / 8, { steps: 5 });
+    await page.mouse.move(current.x + imageBounds.width * 5 / 6, current.y + imageBounds.height * 7 / 8, { steps: 5 });
     await page.mouse.up();
     const selected = await cropBox.boundingBox();
     assert.ok(selected, 'the requested crop box should remain visible');
@@ -2161,8 +2162,17 @@ test('BentoPDF PDF Workflow Builder runs a loaded reverse-pages pipeline and rej
     const nodes = page.locator('#rete-container [data-testid="node"]');
     await page.waitForFunction(() => document.querySelectorAll('#rete-container [data-testid="node"]').length === 3);
     assert.equal(await nodes.count(), 3, 'the imported workflow should render its three nodes');
-    await nodes.first().click();
-    return page.locator('#settings-content input[type="file"]');
+    let input;
+    for (let index = 0; index < await nodes.count(); index += 1) {
+      await nodes.nth(index).click();
+      const candidate = page.locator('#settings-content input[type="file"]');
+      if (await candidate.count() > 0) {
+        input = candidate;
+        break;
+      }
+    }
+    assert.ok(input, 'the imported PDF Input node should expose its file picker');
+    return input;
   };
 
   await withPage('/pdf/pdf-workflow', async (page) => {
