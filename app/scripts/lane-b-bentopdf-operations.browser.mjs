@@ -12,6 +12,7 @@ const timeout = 120_000;
 async function createPdf({
   markers = ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE'],
   pageSizes = markers.map(() => [300, 400]),
+  markerX = 12,
   blankPages = [],
   nonBlankBorderPages = [],
   metadata = {
@@ -43,7 +44,7 @@ async function createPdf({
         });
       }
       page.drawText(marker, {
-        x: 12,
+        x: markerX,
         y: Math.max(16, height / 2),
         size: 10,
         font,
@@ -1859,7 +1860,11 @@ test('BentoPDF PDF Layers saves a new optional-content group with its exact name
 });
 
 test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the result', { timeout: 900_000 }, async () => {
-  const fixture = await createPdf({ markers: ['CROP PAGE ONE', 'CROP PAGE TWO'], pageSizes: [[600, 800], [600, 800]] });
+  const fixture = await createPdf({
+    markers: ['CROP PAGE ONE', 'CROP PAGE TWO'],
+    pageSizes: [[600, 800], [600, 800]],
+    markerX: 120,
+  });
   const run = async ({ applyToAll = false, destructive = false } = {}) => withPage('/pdf/crop-pdf', async (page) => {
     await upload(page, 'lane-b-crop.pdf', fixture);
     await page.locator('#cropper-editor:not(.hidden)').waitFor({ state: 'visible', timeout: 60_000 });
