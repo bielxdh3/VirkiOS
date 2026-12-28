@@ -3,6 +3,8 @@ import { type Page, expect, test } from '@playwright/test';
 const shown = (page: Page) => page.getByTestId('area-content').innerText();
 
 async function choose(page: Page, nth: number, option: string) {
+  // The previous menu is still on screen while it closes.
+  await expect(page.locator('.c-select-dropdown-option:visible')).toHaveCount(0);
   await page.locator('.c-select-input').nth(nth).click();
   await page.locator('.c-select-dropdown-option:visible').getByText(option, { exact: true }).click();
 }

@@ -3511,10 +3511,9 @@
                       "name":  "markdown-toc-generator",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown.e2e.spec.ts",
+                      "expectedOutputCases":  ["links, anchors, depth, bullets and escaped prefix"]
                   },
                   {
                       "path":  "/markdown-to-data",
