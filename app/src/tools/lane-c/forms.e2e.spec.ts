@@ -249,6 +249,30 @@ test('citation-generator: MLA keeps an organization author as one name', async (
   await shows(page, 'UNESCO. (2021). "Title." Publisher. https://example.com/link-to-article');
 });
 
+test('citation-generator: APA does not duplicate the period in an organization author', async ({ page }) => {
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['Acme Inc.']);
+  await shows(page, 'Acme Inc. (2021). Title. Publisher. https://example.com/link-to-article');
+});
+
+test('citation-generator: MLA preserves initials without a duplicate terminal period', async ({ page }) => {
+  const tool = texts('citation-generator');
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['Tolkien, J. R. R.']);
+  await page.locator('.n-select').last().click();
+  await page.locator('.n-base-select-option:visible').getByText(tool['label-mla'], { exact: true }).click();
+  await shows(page, 'Tolkien, J. R. R. (2021). "Title." Publisher. https://example.com/link-to-article');
+});
+
+test('citation-generator: MLA does not duplicate a period in an organization author', async ({ page }) => {
+  const tool = texts('citation-generator');
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['Acme Inc.']);
+  await page.locator('.n-select').last().click();
+  await page.locator('.n-base-select-option:visible').getByText(tool['label-mla'], { exact: true }).click();
+  await shows(page, 'Acme Inc. (2021). "Title." Publisher. https://example.com/link-to-article');
+});
+
 test('citation-generator: explains missing required citation fields', async ({ page }) => {
   await page.goto('/citation-generator');
   await shows(page, '### Please fill Title, Publisher, Year and authors');

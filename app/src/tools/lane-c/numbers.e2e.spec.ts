@@ -27,6 +27,8 @@ test('floating-point-number-converter: both directions, both widths, and refuses
 
   await decimal.fill('-inf');
   await expect(field('placeholder-actually-stored-value')).toHaveValue('-Infinity');
+  await decimal.fill('+inf');
+  await expect(field('placeholder-actually-stored-value')).toHaveValue('Infinity');
 
   for (const bad of ['abc', '12abc', '1,5', '0x10']) {
     await decimal.fill(bad);
