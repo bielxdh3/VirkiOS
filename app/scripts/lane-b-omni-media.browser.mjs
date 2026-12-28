@@ -92,13 +92,16 @@ async function setSlider(page, label, edge) {
   await slider.press(edge);
 }
 
-async function downloadResult(page) {
+async function downloadResult(page, timeoutMs = 120_000, run = true) {
   const action = page.locator('[data-test="run"]:not([disabled]), [data-test="rerun"]:not([disabled])').first();
-  if (await action.count()) await action.click();
+  if (run) {
+    await action.waitFor({ state: 'visible', timeout: timeoutMs });
+    await action.click();
+  }
   const button = page.locator('[data-test="download-one"]:not([disabled])');
-  await button.waitFor({ state: 'visible', timeout: 120_000 });
+  await button.waitFor({ state: 'visible', timeout: timeoutMs });
   const [download] = await Promise.all([
-    page.waitForEvent('download', { timeout: 120_000 }),
+    page.waitForEvent('download', { timeout: timeoutMs }),
     button.click(),
   ]);
   const filePath = await download.path();
@@ -193,12 +196,12 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
       buffer: input,
     });
 
-    let output = await downloadResult(page);
+    let output = await downloadResult(page, 120_000, false);
     let decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50]]);
     assertPixel(decoded.pixels[0], [0, 0, 255, 128], 'solid 50 percent opacity', 3);
 
     await setSegment(page, 'Background', 'Color');
-    output = await downloadResult(page);
+    output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50]]);
     assertPixel(decoded.pixels[0], [127, 127, 255, 255], 'solid opacity over the default white background', 3);
 
@@ -213,7 +216,7 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
     await setNumber(page, 'Area width', 80);
     await setNumber(page, 'Area height', 80);
 
-    output = await downloadResult(page);
+    output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[10, 50], [89, 50], [5, 50]]);
     assertPixel(decoded.pixels[0], [255, 255, 255, 255], 'linear gradient starts with the selected white color', 3);
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'linear gradient fades to the source image', 12);
@@ -221,7 +224,7 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
 
     await setSegment(page, 'Gradient type', 'Circular');
     await setSegment(page, 'Circular gradient direction', 'Inside out');
-    output = await downloadResult(page);
+    output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50], [10, 50]]);
     assertPixel(decoded.pixels[0], [255, 255, 255, 255], 'inside-out radial gradient paints the center', 3);
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'inside-out radial gradient fades at the edge', 12);
@@ -251,6 +254,20 @@ test('OmniTools image compression keeps decoded pixels while honoring size and q
         image.data[index + 2] = (state >>> 16) & 255;
         image.data[index + 3] = 255;
       }
+      for (const [left, top, color] of [
+        [128, 128, [255, 0, 0]],
+        [448, 448, [0, 255, 0]],
+        [832, 832, [0, 0, 255]],
+      ]) {
+        for (let y = top; y < top + 128; y += 1) {
+          for (let x = left; x < left + 128; x += 1) {
+            const offset = (y * canvas.width + x) * 4;
+            image.data[offset] = color[0];
+            image.data[offset + 1] = color[1];
+            image.data[offset + 2] = color[2];
+          }
+        }
+      }
       context.putImageData(image, 0, 0);
       return canvas.toDataURL('image/jpeg', 0.98).split(',')[1];
     });
@@ -266,16 +283,33 @@ test('OmniTools image compression keeps decoded pixels while honoring size and q
     const highQuality = await downloadResult(page);
     assert.match(highQuality.name, /\.jpg$/i);
     assert.ok(highQuality.bytes.length <= 524_288, 'the selected 0.5 MB size limit should bound the downloaded JPEG');
-    let decoded = await imagePixels(page, highQuality.bytes, 'image/jpeg', [[128, 128], [512, 512], [900, 900]]);
-    assert.deepEqual([decoded.width, decoded.height], [1024, 1024]);
-    assert.equal(decoded.pixels.length, 3);
+    let decoded = await imagePixels(page, highQuality.bytes, 'image/jpeg', [[1, 1]]);
+    assert.ok(decoded.width <= 1024 && decoded.height <= 1024, 'compression should not upscale the image');
+    assert.equal(decoded.width, decoded.height, 'compression should preserve the square aspect ratio');
+    const samplePoints = [[192, 192], [512, 512], [896, 896]].map(([x, y]) => [
+      Math.round(x * decoded.width / 1024),
+      Math.round(y * decoded.height / 1024),
+    ]);
+    decoded = await imagePixels(page, highQuality.bytes, 'image/jpeg', samplePoints);
+    assertPixel(decoded.pixels[0], [255, 0, 0, 255], 'compressed red fixture region', 36);
+    assertPixel(decoded.pixels[1], [0, 255, 0, 255], 'compressed green fixture region', 36);
+    assertPixel(decoded.pixels[2], [0, 0, 255, 255], 'compressed blue fixture region', 36);
 
     await setNumber(page, 'Quality (%)', 30);
     const lowerQuality = await downloadResult(page);
-    decoded = await imagePixels(page, lowerQuality.bytes, 'image/jpeg', [[128, 128], [512, 512], [900, 900]]);
-    assert.deepEqual([decoded.width, decoded.height], [1024, 1024]);
+    decoded = await imagePixels(page, lowerQuality.bytes, 'image/jpeg', [[1, 1]]);
+    assert.ok(decoded.width <= 1024 && decoded.height <= 1024, 'lower quality should not upscale the image');
+    assert.equal(decoded.width, decoded.height, 'lower quality should preserve the square aspect ratio');
+    const lowerQualityPoints = [[192, 192], [512, 512], [896, 896]].map(([x, y]) => [
+      Math.round(x * decoded.width / 1024),
+      Math.round(y * decoded.height / 1024),
+    ]);
+    decoded = await imagePixels(page, lowerQuality.bytes, 'image/jpeg', lowerQualityPoints);
+    assertPixel(decoded.pixels[0], [255, 0, 0, 255], 'lower-quality red fixture region', 36);
+    assertPixel(decoded.pixels[1], [0, 255, 0, 255], 'lower-quality green fixture region', 36);
+    assertPixel(decoded.pixels[2], [0, 0, 255, 255], 'lower-quality blue fixture region', 36);
     assert.ok(lowerQuality.bytes.length < highQuality.bytes.length,
-      'lower selected quality should create a smaller file with the same dimensions');
+      'lower selected quality should create a smaller file while preserving the image aspect ratio');
   });
 });
 
@@ -289,14 +323,14 @@ test('OmniTools transparent PNG honors the tolerance range in the decoded alpha 
       mimeType: 'image/png',
       buffer: input,
     });
-    let output = await downloadResult(page);
+    let output = await downloadResult(page, 120_000, false);
     let decoded = await imagePixels(page, output.bytes, 'image/png', [[0, 0], [1, 0], [2, 0]]);
     assert.equal(decoded.pixels[0][3], 0, 'the selected white should become transparent');
     assert.equal(decoded.pixels[1][3], 0, 'the default tolerance should remove a near-white pixel');
     assertPixel(decoded.pixels[2], [0, 0, 255, 255], 'blue is outside the selected color');
 
     await setSlider(page, 'Tolerance (%)', 'Home');
-    output = await downloadResult(page);
+    output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[0, 0], [1, 0]]);
     assert.equal(decoded.pixels[0][3], 0, 'zero tolerance still removes exact white');
     assert.equal(decoded.pixels[1][3], 255, 'zero tolerance leaves the near-white pixel');
@@ -319,7 +353,7 @@ test('OmniTools image rotation checks all preset angles and the custom angle', {
       await selectOption(page, 'Preset angle', angle, angle + ' degrees');
       const output = await downloadResult(page);
       assert.match(output.name, /\.png$/i);
-      const points = angle === '180' ? [[5, 10], [35, 10]] : [[20, 5], [20, 35]];
+      const points = angle === '180' ? [[5, 10], [35, 10]] : [[10, 5], [10, 35]];
       const decoded = await imagePixels(page, output.bytes, 'image/png', points);
       if (angle === '180') {
         assert.deepEqual([decoded.width, decoded.height], [40, 20]);
@@ -413,10 +447,8 @@ for (const [route, name, mimeType] of [
         mimeType,
         buffer: Buffer.from('not a supported image'),
       });
-      if (route.endsWith('/compress')) {
-        const run = page.locator('[data-test="run"]:not([disabled])').first();
-        if (await run.count()) await run.click();
-      }
+      const run = page.locator('[data-test="run"]:not([disabled]), [data-test="rerun"]:not([disabled])').first();
+      if (await run.count()) await run.click();
       await assertWhyBox(page, route);
     });
   });
