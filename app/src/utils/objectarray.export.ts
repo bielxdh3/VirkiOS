@@ -26,10 +26,18 @@ function toXmlNames(value: any): any {
   if (!value || typeof value !== 'object') {
     return value;
   }
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [
-    key.replace(/[^\p{L}\p{N}_.-]/gu, '_').replace(/^(?![\p{L}_])/u, '_'),
-    toXmlNames(item),
-  ]));
+  const usedNames = new Set<string>();
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+    const name = key.replace(/[^\p{L}\p{N}_.-]/gu, '_').replace(/^(?![\p{L}_])/u, '_');
+    let uniqueName = name;
+    let suffix = 2;
+    while (usedNames.has(uniqueName)) {
+      uniqueName = `${name}_${suffix}`;
+      suffix += 1;
+    }
+    usedNames.add(uniqueName);
+    return [uniqueName, toXmlNames(item)];
+  }));
 }
 
 export function objectArrayToData(
