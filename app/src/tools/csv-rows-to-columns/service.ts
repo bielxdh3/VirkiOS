@@ -34,7 +34,9 @@ function splitCsvLine(line: string): string[] {
   }
 
   // Keep malformed unmatched quotes as plain cell data, matching the old fallback.
-  if (inQuotes) return line.split(',');
+  if (inQuotes) {
+    return line.split(',');
+  }
   cells.push(cell);
   return cells;
 }
