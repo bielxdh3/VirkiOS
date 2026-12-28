@@ -308,10 +308,9 @@
                       "name":  "ansi-escape-tester",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/ansi-c.e2e.spec.ts",
+                      "expectedOutputCases":  ["basic, 256-color, and truecolor modes produce exact foreground/background escape codes; all seven font styles produce exact open/close codes; clearing both colors returns plain text; custom ANSI sequence displays its exact terminal preview text and Clear empties it"]
                   },
                   {
                       "path":  "/api-tester",
