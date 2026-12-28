@@ -2765,10 +2765,9 @@
                       "name":  "json-diff",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-eth.e2e.spec.ts",
+                      "expectedOutputCases":  ["results, big numbers, only differences and invalid text"]
                   },
                   {
                       "path":  "/json-editor",
