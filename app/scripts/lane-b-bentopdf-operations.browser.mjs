@@ -1747,7 +1747,7 @@ async function createTablePdf() {
 }
 
 test('BentoPDF Table of Contents honors every font choice, size, and bookmark setting', { timeout: 1_200_000 }, async () => {
-  const fixture = await createBookmarkedPdf({ topTitle: 'A', childTitle: 'B' });
+  const fixture = await createBookmarkedPdf({ topTitle: 'A', childTitle: 'I' });
   await withPage('/pdf/table-of-contents', async (page) => {
     const sizeValues = await page.locator('#font-size option').evaluateAll((options) => options.map((option) => option.value));
     const fontValues = await page.locator('#font-family option').evaluateAll((options) => options.map((option) => option.value));
@@ -1782,7 +1782,7 @@ test('BentoPDF Table of Contents honors every font choice, size, and bookmark se
       const extractedPages = pages.map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim());
       assert.match(contentsText, /TOC/, `${size} pt should keep the contents title; extracted pages: ${JSON.stringify(extractedPages)}`);
       assert.match(contentsText, /\bA\b/, `${size} pt should keep the top-level bookmark`);
-      assert.match(contentsText, /\bB\b/, `${size} pt should keep the nested bookmark`);
+      assert.match(contentsText, /\bI\b/, `${size} pt should keep the nested bookmark; extracted pages: ${JSON.stringify(extractedPages)}`);
       assert.deepEqual(
         pages.slice(-5).map((items) => items.map((item) => item.text).join(' ').replace(/\s+/g, ' ').trim()),
         ['P1', 'P2', 'P3', 'P4', 'P5'],
@@ -1869,7 +1869,15 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
     assert.ok(current && imageBounds && corner, 'the cropper should expose the current box and resize handle');
     await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
     await page.mouse.down();
-    await page.mouse.move(current.x + imageBounds.width * 5 / 6, current.y + imageBounds.height * 7 / 8, { steps: 5 });
+    await page.mouse.move(current.x + imageBounds.width * 5 / 6, current.y + current.height, { steps: 5 });
+    await page.mouse.up();
+    const widthAdjusted = await cropBox.boundingBox();
+    const heightHandle = page.locator('#cropper-container .cropper-point.point-s');
+    const south = await heightHandle.boundingBox();
+    assert.ok(widthAdjusted && south, 'the cropper should expose the bottom-center resize handle');
+    await page.mouse.move(south.x + south.width / 2, south.y + south.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(widthAdjusted.x + widthAdjusted.width / 2, widthAdjusted.y + imageBounds.height * 7 / 8, { steps: 5 });
     await page.mouse.up();
     const selected = await cropBox.boundingBox();
     assert.ok(selected, 'the requested crop box should remain visible');
@@ -2167,8 +2175,8 @@ test('BentoPDF PDF Workflow Builder runs a loaded reverse-pages pipeline and rej
     await page.waitForFunction(() => document.getElementById('node-count')?.textContent === '3 nodes');
   };
   const selectPdfInput = async (page) => {
-    const nodes = page.locator('#rete-container [data-testid="node"]');
-    await page.waitForFunction(() => document.querySelectorAll('#rete-container [data-testid="node"]').length === 3);
+    const nodes = page.locator('#rete-container .wf-node');
+    await page.waitForFunction(() => document.querySelectorAll('#rete-container .wf-node').length === 3);
     assert.equal(await nodes.count(), 3, 'the imported workflow should render its three nodes');
     let input;
     for (let index = 0; index < await nodes.count(); index += 1) {
