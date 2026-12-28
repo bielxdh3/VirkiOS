@@ -181,3 +181,96 @@ test('BentoPDF compressor alias explains malformed PDF input in the UI', { timeo
     try { await context.close(); } finally { await browser.close(); }
   }
 });
+
+// Two text lines, encrypted with the user password "virki-epub" (standard handler, 40-bit).
+const lockedPdf = Buffer.from('JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCAzMDAgMzAwXS9SZXNvdXJjZXM8PC9Gb250PDwvRjEgNSAwIFI+Pj4+L0NvbnRlbnRzIDQgMCBSPj4KZW5kb2JqCjQgMCBvYmoKPDwvTGVuZ3RoIDcyPj4Kc3RyZWFtCvN+yaX65PGxyTD3igzNK+aJSKDqG42ISL1FJ7nNQ0KyY7h9NNHwcS5HJTOiTgQHFCF0X+3PRQsXLnoTuGp/BFD6a79a+5HWXwplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKPDwvVHlwZS9Gb250L1N1YnR5cGUvVHlwZTEvQmFzZUZvbnQvSGVsdmV0aWNhPj4KZW5kb2JqCjYgMCBvYmoKPDwvRmlsdGVyL1N0YW5kYXJkL1YgMS9SIDIvTzw1NjI0MDE1YjUyZDE3YjU3ZGY5ZDJmZWEzOGE5ZTVlMmI4NjQ2ZWRkNTI5ZDgwYzMzMTdjZjVjMWQ0MjA3ZTg0Pi9VPGQyMzhhMTE4OGQxMTAxYzFkMTFjYTI1MzFiMWU2ODBlOGIyMTg1ZDBmMmViNmQxMWVhOTlhYjYzYzI3ZTJkZjM+L1AgLTQ+PgplbmRvYmoKeHJlZgowIDcKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTQgMDAwMDAgbiAKMDAwMDAwMDEwNSAwMDAwMCBuIAowMDAwMDAwMjE3IDAwMDAwIG4gCjAwMDAwMDAzMzcgMDAwMDAgbiAKMDAwMDAwMDQwMCAwMDAwMCBuIAp0cmFpbGVyCjw8L1NpemUgNy9Sb290IDEgMCBSL0VuY3J5cHQgNiAwIFIvSURbPGExYmVlM2FlYTkyMmRjMGU0ZGQ2MWMwZTU2ZjZjMzc3PjxhMWJlZTNhZWE5MjJkYzBlNGRkNjFjMGU1NmY2YzM3Nz5dPj4Kc3RhcnR4cmVmCjU4NQolJUVPRgo=', 'base64');
+
+async function epubFixture() {
+  const document = await PDFDocument.create();
+  const first = document.addPage([400, 300]);
+  first.drawText('Chapter One', { x: 32, y: 200, size: 24 });
+  first.drawText('Tom & Jerry <ran>', { x: 32, y: 150, size: 12 });
+  const second = document.addPage([400, 300]);
+  second.drawText('Second Heading', { x: 32, y: 200, size: 24 });
+  second.drawText('more words here', { x: 32, y: 150, size: 12 });
+  return Buffer.from(await document.save());
+}
+
+async function withEpubTool(action) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true });
+    const page = await context.newPage();
+    await openAlias(page, '/omni/pdf/pdf-to-epub', '/pdf-to-epub');
+    await page.locator('[data-test="file-input"]').waitFor({ state: 'attached', timeout: 60_000 });
+    await action(page);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function chooseAndRun(page, name, buffer) {
+  await page.locator('[data-test="file-input"]').setInputFiles({ name, mimeType: 'application/pdf', buffer });
+  await page.locator('[data-test="run"]').click();
+}
+
+async function downloadedBook(page) {
+  const pending = page.waitForEvent('download', { timeout: 90_000 });
+  await page.locator('[data-test="download-one"]').click();
+  const download = await pending;
+  const module = await import('jszip');
+  const bytes = await readDownload(download);
+  const zip = await (module.default ?? module).loadAsync(bytes);
+  const read = (path) => zip.file(path).async('string');
+  return { name: download.suggestedFilename(), bytes, zip, read };
+}
+
+test('OmniTools PDF-to-EPUB address writes one chapter per page with the escaped text', { timeout: 180_000 }, async () => {
+  await withEpubTool(async (page) => {
+    await chooseAndRun(page, 'My & Book.pdf', await epubFixture());
+    const { name, bytes, zip, read } = await downloadedBook(page);
+    assert.equal(name, 'My & Book.epub');
+    // An EPUB starts with its uncompressed "mimetype" entry.
+    assert.equal(bytes.subarray(30, 58).toString(), 'mimetypeapplication/epub+zip');
+    assert.match(await read('META-INF/container.xml'), /full-path="OEBPS\/content\.opf"/);
+    const opf = await read('OEBPS/content.opf');
+    assert.match(opf, /<dc:title>My &amp; Book<\/dc:title>/);
+    assert.match(opf, /<dc:language>en<\/dc:language>/);
+    assert.deepEqual([...opf.matchAll(/<itemref idref="([^"]+)"/g)].map((match) => match[1]), ['chapter1', 'chapter2']);
+    assert.match(await read('OEBPS/toc.ncx'), /<text>Chapter One<\/text>[\s\S]*<text>Second Heading<\/text>/);
+    const one = await read('OEBPS/chapter1.xhtml');
+    assert.match(one, /<h1>Chapter One<\/h1>\s*<p>Tom &amp; Jerry &lt;ran&gt;<\/p>/);
+    assert.match(await read('OEBPS/chapter2.xhtml'), /<h1>Second Heading<\/h1>\s*<p>more words here<\/p>/);
+    assert.equal(zip.file('OEBPS/chapter3.xhtml'), null);
+  });
+});
+
+test('OmniTools PDF-to-EPUB address explains a PDF without text and a damaged file', { timeout: 180_000 }, async () => {
+  const blank = await PDFDocument.create();
+  blank.addPage([400, 300]);
+  const cases = [
+    ['blank.pdf', Buffer.from(await blank.save()), /has no text to put in the book/],
+    ['broken.pdf', Buffer.from('this is not a pdf'), /could not read this PDF/],
+  ];
+  for (const [name, buffer, message] of cases) {
+    await withEpubTool(async (page) => {
+      await chooseAndRun(page, name, buffer);
+      await page.getByText(message).waitFor({ timeout: 60_000 });
+      assert.equal(await page.locator('[data-test="download-one"]:enabled').count(), 0);
+    });
+  }
+});
+
+test('OmniTools PDF-to-EPUB address asks for the password, rejects a wrong one and converts with the right one', { timeout: 180_000 }, async () => {
+  await withEpubTool(async (page) => {
+    await chooseAndRun(page, 'locked.pdf', lockedPdf);
+    const password = page.locator('input[type="password"]');
+    await password.fill('wrong');
+    await page.locator('[data-test="unlock"]').click();
+    await page.locator('[data-status="locked"] [role="alert"]').waitFor({ timeout: 60_000 });
+    await password.fill('virki-epub');
+    await page.locator('[data-test="unlock"]').click();
+    const { read } = await downloadedBook(page);
+    assert.match(await read('OEBPS/chapter1.xhtml'), /Secret Heading[\s\S]*locked words/);
+  });
+});
