@@ -81,6 +81,27 @@ function errors(tool: string, cases: [string, string, Options, string][]) {
   }
 }
 
+test('adblock-test: reports the cosmetic-only scope without an input', async ({ page }) => {
+  const tool = en['adblock-test'];
+  await page.goto('/adblock-test');
+  await expect(page.locator('[data-test=input]')).toHaveCount(0);
+
+  // This scope probes page elements only and does not contact third-party sites.
+  await setOption(page, 'adblock-test', 'scope', 'cosmetic');
+  await page.locator('[data-test=run]').click();
+
+  const vendor = tool.result.vendor.replace('{blocked}', '0').replace('{total}', '1');
+  const expected = [
+    tool.result.cosmetic.replace('{blocked}', '0').replace('{total}', '2'),
+    tool.result['layer-unknown'],
+    '',
+    `== ${tool.groups.cosmetic}`,
+    `ad-container: ${vendor}`,
+    `adsense-slot: ${vendor}`,
+  ].join('\n');
+  await expect(page.locator('[data-test=output] textarea').first()).toHaveValue(expected);
+});
+
 outputs('csv-rows-to-columns', [
   ['preserves a quote inside an unquoted cell', 'a,6" pipe,b', {}, 'a\n"6"" pipe"\nb'],
 ]);
