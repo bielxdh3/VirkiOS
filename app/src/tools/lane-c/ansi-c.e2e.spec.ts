@@ -70,13 +70,15 @@ test('ansi-escape-tester: every color mode, style, custom sequence, and clear ac
   await expect(output).toHaveValue('Lane C');
 
   const terminal = page.locator('.terminal.xterm .xterm-rows');
-  await page.getByRole('button', { name: texts['tag-clear'], exact: true }).click();
+  const clearTerminal = page.locator('.tool-content').getByRole('button', { name: texts['tag-clear'], exact: true });
+  await expect(clearTerminal).toHaveCount(1);
+  await clearTerminal.click();
   await expect(terminal).toHaveText('');
 
   const customSequence = page.getByPlaceholder(texts['placeholder-enter-ansi-escape-sequence'], { exact: true });
   await customSequence.fill(`${escape}[31mTerminal preview${escape}[0m`);
   await page.getByRole('button', { name: texts['tag-test'], exact: true }).click();
   await expect(terminal).toHaveText('Terminal preview');
-  await page.getByRole('button', { name: texts['tag-clear'], exact: true }).click();
+  await clearTerminal.click();
   await expect(terminal).toHaveText('');
 });
