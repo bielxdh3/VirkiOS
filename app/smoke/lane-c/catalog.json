@@ -229,10 +229,13 @@
                       "name":  "ai-prompt-splitter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/prompts-c.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "default chunk size returns the exact intro and single prompt block",
+                          "selected five-character chunk size returns the exact intro and two prompt blocks",
+                          "empty prompt displays Prompt must not be empty"
+                      ]
                   },
                   {
                       "path":  "/amortization-calculator",
