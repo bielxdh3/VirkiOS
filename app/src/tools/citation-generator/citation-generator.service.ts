@@ -10,6 +10,10 @@ interface CitationInput {
   url?: string;
 }
 
+function withTerminalPeriod(value: string): string {
+  return value.endsWith('.') ? value : `${value}.`;
+}
+
 export function formatApaCitation(entry: CitationInput): string {
   const authors = (entry.authors ?? [])
     .map((author) => {
@@ -18,7 +22,7 @@ export function formatApaCitation(entry: CitationInput): string {
         return '';
       }
       const first = author.first?.trim() ?? '';
-      return first ? `${last}, ${first[0]}.` : `${last}.`;
+      return first ? `${last}, ${first[0]}.` : withTerminalPeriod(last);
     })
     .filter(Boolean);
   const url = entry.url?.trim();
@@ -50,7 +54,7 @@ export function formatMlaCitation(entry: CitationInput): string {
     formattedAuthors = `${firstAuthor(authors[0])}, et al`;
   }
   const url = entry.url?.trim();
-  const citation = `${formattedAuthors}. (${entry.year?.trim() ?? ''}). "${entry.title?.trim() ?? ''}." ${entry.publisher?.trim() ?? ''}.`;
+  const citation = `${withTerminalPeriod(formattedAuthors)} (${entry.year?.trim() ?? ''}). "${entry.title?.trim() ?? ''}." ${entry.publisher?.trim() ?? ''}.`;
   return url ? `${citation} ${url}` : citation;
 }
 
