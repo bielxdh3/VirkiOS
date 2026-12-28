@@ -2176,3 +2176,38 @@ test('BentoPDF PDF Workflow Builder runs a loaded reverse-pages pipeline and rej
     assert.match(await page.locator('#alert-message').innerText(), /Failed to load PDF:/);
   });
 });
+
+test('BentoPDF PDF Multi Tool merges selected PDFs and exports their exact page order', { timeout: 600_000 }, async () => {
+  const first = await createPdf({ markers: ['MULTI FIRST PAGE ONE', 'MULTI FIRST PAGE TWO'] });
+  const second = await createPdf({ markers: ['MULTI SECOND PAGE'] });
+  await withPage('/pdf/pdf-multi-tool', async (page) => {
+    await page.locator('#pdf-file-input').setInputFiles([
+      { name: 'multi-first.pdf', mimeType: 'application/pdf', buffer: first },
+      { name: 'multi-second.pdf', mimeType: 'application/pdf', buffer: second },
+    ]);
+    await page.locator('#export-pdf-btn').waitFor({ state: 'visible', timeout: 180_000 });
+    const bytes = await clickAndReadDownload(page, '#export-pdf-btn');
+    assert.deepEqual(await pdfPageTexts(bytes), [
+      'MULTI FIRST PAGE ONE',
+      'MULTI FIRST PAGE TWO',
+      'MULTI SECOND PAGE',
+    ], 'the export should preserve every selected PDF page in upload order');
+  });
+});
+
+test('BentoPDF PDF Multi Tool explains a corrupted PDF and leaves export unavailable', { timeout: 300_000 }, async () => {
+  await withPage('/pdf/pdf-multi-tool', async (page) => {
+    let downloaded = false;
+    page.on('download', () => { downloaded = true; });
+    await page.locator('#pdf-file-input').setInputFiles({
+      name: 'multi-corrupt.pdf',
+      mimeType: 'application/pdf',
+      buffer: corruptPdf,
+    });
+    await page.locator('#modal:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+    assert.equal(await page.locator('#modal-title').innerText(), 'Error');
+    assert.match(await page.locator('#modal-message').innerText(), /Failed to load.*multi-corrupt\.pdf/i);
+    await page.locator('#export-pdf-btn').waitFor({ state: 'hidden' });
+    assert.equal(downloaded, false, 'a damaged source must not produce a result');
+  });
+});

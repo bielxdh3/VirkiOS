@@ -227,7 +227,7 @@ write(pdfLayersFile, replaceExactlyOnce(
   pdfLayersSource,
   `        const result = await loadPdfWithPasswordPrompt(file);
         if (!result) return;`,
-  `        const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown) => {
+  `        const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown): null => {
           showAlert(
             'Error',
             error instanceof Error ? error.message : 'Failed to load PDF.',
@@ -247,7 +247,7 @@ write(bookmarkFile, replaceExactlyOnce(
     loaderModal?.classList.add('hidden');
     return;
   }`,
-  `  const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown) => {
+  `  const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown): null => {
     loaderModal?.classList.add('hidden');
     void showAlertModal(
       trText('Error'),
@@ -268,7 +268,7 @@ write(tableOfContentsFile, replaceExactlyOnce(
   tableOfContentsSource,
   `  const result = await loadPdfWithPasswordPrompt(file);
   if (!result) return;`,
-  `  const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown) => {
+  `  const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown): null => {
     showStatus(
       t('tools:tableOfContents.errorReadingFileWithMessage', {
         message:
