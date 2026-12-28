@@ -57,7 +57,11 @@ test('ad-ldap-searcher: finds a unique LDAP attribute and reports no results for
   await search.fill('givenName');
   const resultRows = table.locator('tbody > tr');
   await expect(resultRows).toHaveCount(1);
-  await expect(resultRows.locator('td')).toHaveText(['General', 'First Name', 'givenName']);
+  const values = resultRows.locator('td input');
+  await expect(values).toHaveCount(3);
+  await expect(values.nth(0)).toHaveValue('General');
+  await expect(values.nth(1)).toHaveValue('First Name');
+  await expect(values.nth(2)).toHaveValue('givenName');
 
   await search.fill('no-existing-ldap-attribute');
   await expect(page.getByText('No results', { exact: true })).toBeVisible();
