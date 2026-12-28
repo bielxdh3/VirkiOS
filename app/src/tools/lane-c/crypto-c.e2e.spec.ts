@@ -23,6 +23,9 @@ test('ansible-vault-crypt-decrypt: encrypts with and without an ID and decrypts 
   const vaultWithId = await readVault(encrypted, '$ANSIBLE_VAULT;1.2;AES256;lane-c');
 
   await page.getByRole('textbox', { name: 'String to decrypt', exact: true }).fill(vaultWithId);
+  await page.getByRole('textbox', { name: 'Decryption password', exact: true }).fill('test-password');
+  await expect.poll(async () => (await decrypted.innerText()).trim()).toBe('token: open-sesame');
+
   await page.getByRole('textbox', { name: 'Decryption password', exact: true }).fill('wrong-password');
   await expect.poll(async () => (await decrypted.innerText()).trim()).toBe('Error: Integrity check failed');
 
