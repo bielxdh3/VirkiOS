@@ -144,10 +144,11 @@ async function downloadResult(page, timeoutMs = 120_000, run = true) {
   return { name: download.suggestedFilename(), bytes: await readFile(filePath) };
 }
 
-async function waitForFreshVisualResult(page) {
-  const preview = page.locator('[data-test="preview"]');
-  await expect(preview).toHaveAttribute('data-stale', 'true', { timeout: 30_000 });
-  await expect(preview).not.toHaveAttribute('data-stale', 'true', { timeout: 120_000 });
+async function waitForFreshVisualResult(page, previousSource) {
+  const preview = page.getByRole('img', { name: 'Result' });
+  await expect(preview).toBeVisible();
+  await expect.poll(() => preview.getAttribute('src'), { timeout: 120_000 })
+    .not.toBe(previousSource);
 }
 
 async function assertWhyBox(page, label) {
@@ -246,6 +247,7 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
     decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50]]);
     assertPixel(decoded.pixels[0], [127, 127, 255, 255], 'solid opacity over the default white background', 3);
 
+    const beforeLinear = await page.getByRole('img', { name: 'Result' }).getAttribute('src');
     await setSegment(page, 'How to apply', 'Gradient');
     await setSlider(page, 'Opacity', 'End');
     await page.getByRole('button', { name: /Advanced/ }).click();
@@ -257,24 +259,26 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
     await setNumber(page, 'Area width', 80);
     await setNumber(page, 'Area height', 80);
 
-    await waitForFreshVisualResult(page);
+    await waitForFreshVisualResult(page, beforeLinear);
     output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[10, 50], [89, 50], [5, 50]]);
     assertPixel(decoded.pixels[0], [255, 255, 255, 255], 'linear gradient starts with the selected white color', 3);
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'linear gradient fades to the source image', 12);
     assertPixel(decoded.pixels[2], [0, 0, 255, 255], 'linear gradient stays inside the selected area', 3);
 
+    const beforeCircular = await page.getByRole('img', { name: 'Result' }).getAttribute('src');
     await setSegment(page, 'Gradient type', 'Circular');
     await setSegment(page, 'Circular gradient direction', 'Inside out');
-    await waitForFreshVisualResult(page);
+    await waitForFreshVisualResult(page, beforeCircular);
     output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50], [10, 50]]);
     // Canvas samples each pixel at its center, half a pixel away from this gradient's geometric center.
     assertPixel(decoded.pixels[0], [255, 255, 255, 255], 'inside-out radial gradient paints the center', 8);
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'inside-out radial gradient fades at the edge', 12);
 
+    const beforeOutsideIn = await page.getByRole('img', { name: 'Result' }).getAttribute('src');
     await setSegment(page, 'Circular gradient direction', 'Outside in');
-    await waitForFreshVisualResult(page);
+    await waitForFreshVisualResult(page, beforeOutsideIn);
     output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50], [10, 50]]);
     assertPixel(decoded.pixels[0], [0, 0, 255, 255], 'outside-in radial gradient leaves the center clear', 12);

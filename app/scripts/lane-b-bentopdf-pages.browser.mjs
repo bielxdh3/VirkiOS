@@ -51,6 +51,14 @@ async function setRange(page, id, value) {
 }
 
 async function download(page, button = '#process-btn') {
+  const existingAlert = page.locator('#alert-modal:not(.hidden)');
+  if (await existingAlert.isVisible()) {
+    const title = await page.locator('#alert-title').innerText();
+    if (/success|complete|finished/i.test(title)) {
+      await page.locator('#alert-ok').click();
+      await existingAlert.waitFor({ state: 'hidden', timeout: 5_000 });
+    }
+  }
   const [file] = await Promise.all([
     page.waitForEvent('download', { timeout: 180_000 }),
     page.locator(button).click(),
@@ -250,8 +258,13 @@ test('/pdf/scanner-effect keeps the page sequence and rasterizes every selected 
     assert.equal((await PDFDocument.load(baselineBytes)).getPageCount(), 2);
     assert.equal(pdfText(baselineBytes), '', 'the scan output should be raster content instead of selectable source text');
 
-    await page.locator('#setting-grayscale').check({ force: true });
-    await page.locator('#setting-border').check({ force: true });
+    for (const id of ['setting-grayscale', 'setting-border']) {
+      const checkbox = page.locator(`#${id}`);
+      if (!(await checkbox.isChecked())) {
+        await page.locator('label').filter({ has: checkbox }).click();
+      }
+      assert.equal(await checkbox.isChecked(), true, `#${id} should enable the selected scan setting`);
+    }
     for (const [id, value] of [
       ['setting-rotate', 2],
       ['setting-rotate-variance', 1],

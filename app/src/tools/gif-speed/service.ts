@@ -19,6 +19,8 @@ export function changeGifSpeed(input: File, { speed }: { speed: number }, run?: 
       inputName,
       '-filter_complex',
       `[0:v]setpts=${1 / speed}*PTS,split[a][b];[a]palettegen[p];[b][p]paletteuse`,
+      '-fps_mode',
+      'vfr',
       '-f',
       'gif',
       outputName,

@@ -14,7 +14,7 @@ describe('video-speed', () => {
   it('runs the original arguments for the defaults', async () => {
     const r = await runTool('video-speed', { file: media('clip.webm', 'video/webm') }).result;
     expect(fake.exec).toEqual([
-      ['-i', 't1.webm', '-vf', 'setpts=0.5*PTS', '-filter:a', 'atempo=2', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-fps_mode', 'vfr', 't2.mp4'],
+      ['-i', 't1.webm', '-vf', 'setpts=0.5*PTS', '-filter:a', 'atempo=2', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-fps_mode', 'cfr', 't2.mp4'],
     ]);
     expect(r).toMatchObject({ status: 'ok', name: 'clip-2x.mp4' });
     expect(r.blob!.type).toBe('video/mp4');
