@@ -194,9 +194,59 @@ test('citation-generator: respects the displayed Last, First author format for e
 
   await shows(page, 'Doe, J. (2021). Title. Publisher. https://example.com/link-to-article');
   await chooseStyle(tool['label-mla']);
-  await shows(page, 'John Doe, et al. (2021). "Title." Publisher. https://example.com/link-to-article');
+  await shows(page, 'Doe, John. (2021). "Title." Publisher. https://example.com/link-to-article');
   await chooseStyle(tool['label-vancouver']);
   await shows(page, 'Doe J. Title. Publisher; 2021. Available from: https://example.com/link-to-article');
+});
+
+async function fillCitationAuthors(page: Page, authors: string[]) {
+  const tool = texts('citation-generator');
+  const authorInputs = page.getByPlaceholder(tool['placeholder-enter-author-name']);
+  await authorInputs.first().fill(authors[0]);
+  const authorList = page.locator('.n-dynamic-input').first();
+  for (let index = 1; index < authors.length; index++) {
+    await authorList.getByRole('button').last().click();
+    await authorInputs.nth(index).fill(authors[index]);
+  }
+  await page.getByPlaceholder(tool['placeholder-e-g-introduction-to-vue-3']).fill('Title');
+  await page.getByPlaceholder(tool['placeholder-e-g-o-reilly-media']).fill('Publisher');
+  const year = page.locator('.n-form-item').filter({ hasText: tool['label-publication-year'] }).locator('input');
+  await year.fill('2021');
+  await year.press('Enter');
+  await page.getByPlaceholder(tool['placeholder-e-g-https-example-com']).fill('https://example.com/link-to-article');
+}
+
+test('citation-generator: MLA names two authors with the conjunction', async ({ page }) => {
+  const tool = texts('citation-generator');
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['Doe, John', 'Roe, Jane']);
+  await page.locator('.n-select').last().click();
+  await page.locator('.n-base-select-option:visible').getByText(tool['label-mla'], { exact: true }).click();
+  await shows(page, 'Doe, John, and Jane Roe. (2021). "Title." Publisher. https://example.com/link-to-article');
+});
+
+test('citation-generator: MLA shortens three or more authors after the first', async ({ page }) => {
+  const tool = texts('citation-generator');
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['Doe, John', 'Roe, Jane', 'Smith, Sam']);
+  await page.locator('.n-select').last().click();
+  await page.locator('.n-base-select-option:visible').getByText(tool['label-mla'], { exact: true }).click();
+  await shows(page, 'Doe, John, et al. (2021). "Title." Publisher. https://example.com/link-to-article');
+});
+
+test('citation-generator: APA does not add an initial for an organization author', async ({ page }) => {
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['UNESCO']);
+  await shows(page, 'UNESCO. (2021). Title. Publisher. https://example.com/link-to-article');
+});
+
+test('citation-generator: MLA keeps an organization author as one name', async ({ page }) => {
+  const tool = texts('citation-generator');
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['UNESCO']);
+  await page.locator('.n-select').last().click();
+  await page.locator('.n-base-select-option:visible').getByText(tool['label-mla'], { exact: true }).click();
+  await shows(page, 'UNESCO. (2021). "Title." Publisher. https://example.com/link-to-article');
 });
 
 test('citation-generator: explains missing required citation fields', async ({ page }) => {

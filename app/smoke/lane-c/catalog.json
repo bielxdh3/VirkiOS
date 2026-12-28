@@ -765,9 +765,9 @@
                       "name":  "citation-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "failing",
                       "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
-                      "expectedOutputCases":  ["APA: Doe, J. (2021). Title. Publisher. https://example.com/link-to-article", "MLA: John Doe, et al. (2021). \"Title.\" Publisher. https://example.com/link-to-article", "Vancouver: Doe J. Title. Publisher; 2021. Available from: https://example.com/link-to-article", "missing required fields shows an error"]
+                      "expectedOutputCases":  ["APA and Vancouver format personal authors", "MLA formats one, two and three or more authors", "APA and MLA keep organization authors without initials", "missing required fields shows an error"]
                   },
                   {
                       "path":  "/cli-banner-generator",
@@ -1142,7 +1142,7 @@
                       "template":  null,
                       "status":  "tested",
                       "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
-                      "expectedOutputCases":  ["decimal units and text rejected"]
+                      "expectedOutputCases":  ["selects input and output units, precision and unit suffix", "rejects text"]
                   },
                   {
                       "path":  "/data-transfer-rate-converter",
@@ -1151,7 +1151,7 @@
                       "template":  null,
                       "status":  "tested",
                       "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
-                      "expectedOutputCases":  ["time, rate, amount and text rejected"]
+                      "expectedOutputCases":  ["changes storage and rate units in all three calculations", "rejects text"]
                   },
                   {
                       "path":  "/date-converter",
@@ -1971,9 +1971,9 @@
                       "name":  "floating-point-number-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "failing",
                       "spec":  "app/src/tools/lane-c/numbers.e2e.spec.ts",
-                      "expectedOutputCases":  ["both widths, both directions and refused input"]
+                      "expectedOutputCases":  ["both widths and directions", "refuses hexadecimal decimal input", "accepts exponent notation, infinity and NaN"]
                   },
                   {
                       "path":  "/folder-structure-diagram",

@@ -28,13 +28,18 @@ test('floating-point-number-converter: both directions, both widths, and refuses
   await decimal.fill('-inf');
   await expect(field('placeholder-actually-stored-value')).toHaveValue('-Infinity');
 
-  for (const bad of ['abc', '12abc', '1,5']) {
+  for (const bad of ['abc', '12abc', '1,5', '0x10']) {
     await decimal.fill(bad);
     await expect(page.getByText('Enter a number, inf, -inf or nan')).toBeVisible();
     await expect(field('placeholder-binary-number')).toHaveValue('');
     await expect(field('placeholder-hexadecimal-representation')).toHaveValue('');
     await expect(field('placeholder-error-due-to-conversion')).toHaveValue('');
   }
+
+  await decimal.fill('1.6e1');
+  await expect(field('placeholder-actually-stored-value')).toHaveValue('16');
+  await decimal.fill('nan');
+  await expect(field('placeholder-actually-stored-value')).toHaveValue('NaN');
 
   const binary = field('placeholder-put-your-binary-number-here-ex-01000010001010011010111000010100');
   await binary.fill('00111111110000000000000000000000');
