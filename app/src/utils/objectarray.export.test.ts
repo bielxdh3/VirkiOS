@@ -37,6 +37,11 @@ INSERT INTO users (id, name, age) VALUES (2, 'Bob', 30);`);
     );
   });
 
+  it('keeps both columns when invalid XML name characters sanitize to the same name', () => {
+    const result = objectArrayToData([{ 'Price ($)': 12, 'Price (€)': 34 }], 'xml');
+    expect(result).toBe('<root><row><Price____>12</Price____><Price_____2>34</Price_____2></row></root>');
+  });
+
   it('should export CSV format correctly', () => {
     const result = objectArrayToData(sampleData, 'csv', { tableName });
     expect(result).toContain('"id","name","age"');
