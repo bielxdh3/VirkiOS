@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import { type Page, expect, test } from '@playwright/test';
 
 const shown = async (page: Page) => (await page.getByTestId('area-content').innerText()).trim();
+const macs = async (page: Page) => (await page.getByTestId('ulids').innerText()).trim();
 
 async function pick(page: Page, nth: number, option: string) {
   await page.locator('.n-select').nth(nth).click();
@@ -43,7 +44,8 @@ test('ssh-key-converter: converts an RSA public key between every format and ref
   await input.fill(`${ssh} me@host`);
   await expect.poll(() => shown(page)).toBe(rfc4716);
   await pick(page, 1, 'PEM');
-  await expect.poll(() => shown(page)).toBe(pkcs1);
+  await expect.poll(() => shown(page)).toBe(spki);
+  await pick(page, 1, 'OpenSSH');
   await pick(page, 1, 'PKCS8');
   await expect.poll(() => shown(page)).toBe(spki);
 
@@ -60,7 +62,7 @@ test('ssh-key-converter: converts an RSA public key between every format and ref
 
 test('mac-address-generator: quantity, prefix, case, every separator and a bad prefix', async ({ page }) => {
   await page.goto('/mac-address-generator');
-  const matches = (pattern: RegExp) => expect.poll(() => shown(page)).toMatch(pattern);
+  const matches = (pattern: RegExp) => expect.poll(() => macs(page)).toMatch(pattern);
   await matches(/^64:16:7F(:[0-9A-F]{2}){3}$/);
   const amount = page.locator('.n-input-number input');
   await amount.fill('3');
@@ -81,7 +83,7 @@ test('mac-address-generator: quantity, prefix, case, every separator and a bad p
   await matches(/^aabb[0-9a-f]{8}$/);
   await prefix.fill('zz');
   await expect(page.getByText('Invalid partial MAC address')).toBeVisible();
-  await expect.poll(() => shown(page)).toBe('');
+  await expect.poll(() => macs(page)).toBe('');
 });
 
 test('markdown-format-converter: writes each target dialect and reads Slack and Jira', async ({ page }) => {
@@ -93,7 +95,7 @@ test('markdown-format-converter: writes each target dialect and reads Slack and 
   await choose(page, 1, 'Jira');
   await output('*bold* _it_ -gone- [G|https://g.co]');
   await input.fill('**bold**');
-  for (const [target, text] of [['Discord', '**bold**'], ['GitHub', '**bold**'], ['Stack Overflow', '**bold**'], ['Obsidian', '**bold**'], ['Logseq', '- **bold**']]) {
+  for (const [target, text] of [['Discord', '**bold**'], ['GitHub', '**bold**'], ['StackOverflow', '**bold**'], ['Obsidian', '**bold**'], ['Logseq', '- **bold**']]) {
     await choose(page, 1, target);
     await output(text);
   }
@@ -104,4 +106,13 @@ test('markdown-format-converter: writes each target dialect and reads Slack and 
   await choose(page, 0, 'Jira');
   await input.fill('h2. Title');
   await output('## Title');
+});
+
+test('disk calculators name the terabyte in Portuguese', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('locale', 'pt'));
+  await page.goto('/hdd-calculator');
+  await expect(page.locator('.hdd-calculator .n-form-item-label').getByText('TB', { exact: true })).toBeVisible();
+  await page.goto('/raid-calculator');
+  await page.locator('.c-select-input').first().click();
+  await expect(page.locator('.c-select-dropdown-option:visible').getByText('TB', { exact: true })).toBeVisible();
 });
