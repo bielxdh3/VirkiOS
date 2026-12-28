@@ -40,6 +40,16 @@ function upload(page, ...buffers) {
   );
 }
 
+async function setRange(page, id, value) {
+  const input = page.locator(`#${id}`);
+  await input.evaluate((element, next) => {
+    element.value = String(next);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+  assert.equal(await input.inputValue(), String(value), `#${id} should accept ${value}`);
+}
+
 async function download(page, button = '#process-btn') {
   const [file] = await Promise.all([
     page.waitForEvent('download', { timeout: 180_000 }),
@@ -102,6 +112,26 @@ async function solidPdf(...colors) {
   return Buffer.from(await document.save());
 }
 
+async function variedColorPdf() {
+  const document = await PDFDocument.create();
+  const page = document.addPage([240, 120]);
+  const colors = [rgb(0.72, 0.31, 0.16), rgb(0.22, 0.57, 0.78), rgb(0.34, 0.68, 0.29), rgb(0.72, 0.42, 0.61)];
+  page.drawRectangle({ x: 0, y: 0, width: 120, height: 60, color: colors[0] });
+  page.drawRectangle({ x: 120, y: 0, width: 120, height: 60, color: colors[1] });
+  page.drawRectangle({ x: 0, y: 60, width: 120, height: 60, color: colors[2] });
+  page.drawRectangle({ x: 120, y: 60, width: 120, height: 60, color: colors[3] });
+  return Buffer.from(await document.save());
+}
+
+async function twoPageTextPdf() {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.HelveticaBold);
+  for (const marker of ['SCAN PAGE ONE', 'SCAN PAGE TWO']) {
+    document.addPage([240, 120]).drawText(marker, { x: 20, y: 55, size: 18, font });
+  }
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
 async function textPdf(text) {
   const document = await PDFDocument.create();
   const font = await document.embedFont(StandardFonts.HelveticaBold);
@@ -124,6 +154,7 @@ const garbage = Buffer.from(Array.from({ length: 512 }, (_, index) => (index * 3
 for (const route of [
   'invert-colors', 'background-color', 'text-color', 'pdf-to-greyscale', 'remove-annotations',
   'combine-single-page', 'rotate-custom', 'rasterize-pdf', 'repair-pdf', 'font-to-outline',
+  'adjust-colors', 'scanner-effect',
   'divide-pages', 'extract-pages', 'fix-page-size', 'posterize-pdf',
   'duplex-collate', 'organize-pdf', 'remove-blank-pages', 'pdf-booklet', 'sanitize-pdf',
 ]) {
@@ -154,6 +185,85 @@ test('/pdf/invert-colors inverts every color and keeps the page size', options, 
     const picture = render((await download(page)).bytes);
     assert.deepEqual(picture.size, [240, 120]);
     assertPixels(picture, [[60, 60, [0, 255, 255]], [140, 60, BLACK], [180, 60, WHITE]]);
+  });
+});
+
+test('/pdf/adjust-colors applies every slider endpoint to the downloaded page', options, async () => {
+  await withTool('adjust-colors', async (page) => {
+    await upload(page, await variedColorPdf());
+    const samplePoints = [[30, 30], [210, 30], [30, 90], [210, 90]];
+    const initial = render((await download(page)).bytes);
+    assert.deepEqual(initial.size, [240, 120]);
+
+    const defaults = [
+      ['setting-brightness', 0],
+      ['setting-contrast', 0],
+      ['setting-saturation', 0],
+      ['setting-hue-shift', 0],
+      ['setting-temperature', 0],
+      ['setting-tint', 0],
+      ['setting-gamma', 1],
+      ['setting-sepia', 0],
+    ];
+    const settings = [
+      ['setting-brightness', -100, 100],
+      ['setting-contrast', -100, 100],
+      ['setting-saturation', -100, 100],
+      ['setting-hue-shift', 0, 180],
+      ['setting-temperature', -50, 50],
+      ['setting-tint', -50, 50],
+      ['setting-gamma', 0.2, 5],
+      ['setting-sepia', 0, 100],
+    ];
+    for (const [id, minimum, maximum] of settings) {
+      for (const [control, value] of defaults) await setRange(page, control, value);
+      const results = [];
+      for (const value of [minimum, maximum]) {
+        await setRange(page, id, value);
+        const bytes = (await download(page)).bytes;
+        assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1, `${id} at ${value} should keep one page`);
+        const picture = render(bytes);
+        assert.deepEqual(picture.size, [240, 120], `${id} at ${value} should keep the page size`);
+        results.push(samplePoints.map(([x, y]) => picture.at(x, y)));
+      }
+      const difference = results[0].flat().reduce((sum, channel, index) => sum + Math.abs(channel - results[1].flat()[index]), 0);
+      assert.ok(difference > 0, `${id} should visibly distinguish its minimum and maximum values`);
+    }
+    for (const [control, value] of defaults) await setRange(page, control, value);
+    await setRange(page, 'setting-hue-shift', 360);
+    const fullTurn = render((await download(page)).bytes);
+    assert.deepEqual(fullTurn.at(30, 30), initial.at(30, 30), 'a full turn should return the sampled pixel to its original hue');
+  });
+});
+
+test('/pdf/scanner-effect keeps the page sequence and rasterizes every selected scan setting', options, async () => {
+  await withTool('scanner-effect', async (page) => {
+    await upload(page, await twoPageTextPdf());
+    const baselineBytes = (await download(page)).bytes;
+    const baseline = render(baselineBytes);
+    assert.equal((await PDFDocument.load(baselineBytes)).getPageCount(), 2);
+    assert.equal(pdfText(baselineBytes), '', 'the scan output should be raster content instead of selectable source text');
+
+    await page.locator('#setting-grayscale').check();
+    await page.locator('#setting-border').check();
+    for (const [id, value] of [
+      ['setting-rotate', 2],
+      ['setting-rotate-variance', 1],
+      ['setting-brightness', 20],
+      ['setting-contrast', 15],
+      ['setting-blur', 1],
+      ['setting-noise', 25],
+      ['setting-yellowish', 10],
+      ['setting-resolution', 200],
+    ]) {
+      await setRange(page, id, value);
+    }
+    const processedBytes = (await download(page)).bytes;
+    assert.equal((await PDFDocument.load(processedBytes)).getPageCount(), 2, 'the output should retain both source pages');
+    assert.equal(pdfText(processedBytes), '', 'the adjusted output should stay rasterized');
+    const processed = render(processedBytes);
+    assert.ok(processed.size[0] > 0 && processed.size[1] > 0, 'the scan should retain visible page content');
+    assert.ok(darkPixels(processed) > darkPixels(baseline), 'the selected border should add dark pixels around the scan');
   });
 });
 

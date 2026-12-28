@@ -27,10 +27,17 @@ describe('video-add-audio', () => {
     await run({ mode: 'mix', loop: false, volume: 50, timingMode: 'startEnd', startTime: '00:00:02', endTime: '00:00:05' });
     expect(fake.exec[0]).toEqual([
       '-i', 't1.mp4', '-i', 't2.mp3', '-c:v', 'copy', '-filter_complex',
-      '[1:a]volume=0.50,atrim=start=0:end=3,adelay=2000|2000,apad[a1];[0:a][a1]amix=inputs=2:duration=longest[aout]',
+      '[1:a]volume=0.50,atrim=start=0:end=3,adelay=2000|2000,apad[a1];[0:a][a1]amix=inputs=2:duration=longest:normalize=0[aout]',
       // `apad` never ends: without -shortest (which the original leaves out here) ffmpeg would run forever.
       '-map', '0:v', '-map', '[aout]', '-shortest', '-y', 't3.mp4',
     ]);
+  });
+
+  it('keeps a requested boost above 100 percent in mix mode', async () => {
+    await run({ mode: 'mix', loop: false, volume: 200, timingMode: 'default' });
+    expect(fake.exec[0][fake.exec[0].indexOf('-filter_complex') + 1]).toBe(
+      '[1:a]volume=2.00[a1];[0:a][a1]amix=inputs=2:duration=longest:normalize=0[aout]',
+    );
   });
 
   it('only uses the times the chosen timing asks for', async () => {

@@ -1,7 +1,7 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), src/pages/tools/converters/video-to-gif/service.ts.
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { fetchFile, runFFmpegTask } from '@/virki/kit/ffmpeg';
-import { baseName, mediaFile } from '../_omni-utils/video-run';
+import { baseName, getFileExtension, mediaFile } from '../_omni-utils/video-run';
 import type { FFmpegOptions } from '../_omni-utils/video-run';
 
 export type Quality = 'low' | 'mid' | 'high' | 'ultra';
@@ -15,7 +15,8 @@ export const GIF_PRESETS: Record<Quality, { fps: string; scale: string }> = {
 
 export function videoToGif(input: File, options: { quality: Quality; start: number; end?: number }, run?: FFmpegOptions): Promise<File> {
   return runFFmpegTask(async ({ ffmpeg, tempFile }) => {
-    const fileName = tempFile('.mp4');
+    const inputExtension = getFileExtension(input.name);
+    const fileName = tempFile(inputExtension ? `.${inputExtension}` : '.mp4');
     const outputName = tempFile('.gif');
     const paletteName = tempFile('.png');
 

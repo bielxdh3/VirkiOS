@@ -119,7 +119,21 @@ async function downloadResult(page, timeoutMs = 120_000, run = true) {
     throw new Error('The tool produced no downloadable output at ' + page.url() + ': ' + error.message);
   }
   if (!ready) {
-    throw new Error('The tool reported an error at ' + page.url() + ': ' + (await why.innerText()));
+    const summary = await why.innerText();
+    let details = '';
+    const copyDetails = page.locator('[data-test="copy-details"]').first();
+    if (await copyDetails.count()) {
+      try {
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+        await copyDetails.click({ timeout: 5_000 });
+        await expect(copyDetails).toContainText('Copied', { timeout: 5_000 });
+        details = await page.evaluate(() => navigator.clipboard.readText());
+      }
+      catch (_) {
+        details = '';
+      }
+    }
+    throw new Error('The tool reported an error at ' + page.url() + ': ' + summary + (details ? '\nTechnical details:\n' + details : ''));
   }
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: timeoutMs }),
@@ -247,7 +261,8 @@ test('OmniTools image opacity checks solid, color background, linear and radial 
     await setSegment(page, 'Circular gradient direction', 'Inside out');
     output = await downloadResult(page, 120_000, false);
     decoded = await imagePixels(page, output.bytes, 'image/png', [[50, 50], [10, 50]]);
-    assertPixel(decoded.pixels[0], [255, 255, 255, 255], 'inside-out radial gradient paints the center', 3);
+    // Canvas samples each pixel at its center, half a pixel away from this gradient's geometric center.
+    assertPixel(decoded.pixels[0], [255, 255, 255, 255], 'inside-out radial gradient paints the center', 8);
     assertPixel(decoded.pixels[1], [0, 0, 255, 255], 'inside-out radial gradient fades at the edge', 12);
 
     await setSegment(page, 'Circular gradient direction', 'Outside in');
@@ -721,7 +736,13 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
             buffer: input,
           });
           await selectOption(page, 'Output format', format, format.toUpperCase());
-          const output = await downloadResult(page, 90_000);
+          let output;
+          try {
+            output = await downloadResult(page, 90_000);
+          }
+          catch (error) {
+            throw new Error(format.toUpperCase() + ' conversion failed: ' + error.message);
+          }
           assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
           const decoded = await mediaAudio(page, output.bytes, [0.2, 0.6]);
           assert.ok(Math.abs(decoded.duration - 1) < 0.25, format + ' should preserve the one-second tone');
@@ -763,17 +784,22 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
       for (const format of ['aac', 'mp3', 'wav']) {
         await withMediaPage(context, '/omni/audio/extract-audio', async (page) => {
           const input = await videoFixture(page, { withAudio: true, durationMs: 1_200 });
-          const source = await mediaVideo(page, input, 'video/webm', 0.2);
           await page.locator('[data-test="file-input"]').setInputFiles({
             name: 'lane-b-tone-video.webm',
             mimeType: 'video/webm',
             buffer: input,
           });
           await setSegment(page, 'Output format', format.toUpperCase());
-          const output = await downloadResult(page, 90_000);
+          let output;
+          try {
+            output = await downloadResult(page, 90_000);
+          }
+          catch (error) {
+            throw new Error(format.toUpperCase() + ' extraction failed: ' + error.message);
+          }
           assert.match(output.name, new RegExp('\\.' + format + '$', 'i'));
           const decoded = await mediaAudio(page, output.bytes, [0.25]);
-          assert.ok(Math.abs(decoded.duration - source.duration) < 0.3,
+          assert.ok(Math.abs(decoded.duration - 1.2) < 0.3,
             format + ' should keep the video sound duration');
           assert.ok(Math.abs(decoded.frequencies[0] - 220) < 35,
             format + ' should retain the known 220 Hz video sound');
@@ -889,8 +915,9 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           const info = gifInfo(output.bytes);
           assert.equal(info.frames.length, 3);
           const expectedDelay = 500 / speed;
-          assert.ok(info.frames.slice(0, 2).every((frame) => Math.abs(frame.delay - expectedDelay) <= 30),
-            speed + 'x should make each source picture about ' + expectedDelay + ' ms');
+          const sourceDelays = info.frames.slice(0, 2).map((frame) => frame.delay);
+          assert.ok(sourceDelays.every((delay) => Math.abs(delay - expectedDelay) <= 30),
+            speed + 'x should make each source picture about ' + expectedDelay + ' ms, got [' + sourceDelays.join(', ') + '] ms');
           assert.ok(gifHasColor(info.frames[0], [255, 0, 0]), 'the first output frame should stay red');
           assert.ok(info.frames.slice(1).every((frame) => gifHasColor(frame, [0, 0, 255])),
             'the second picture and its duration sentinel should stay blue');
@@ -915,7 +942,13 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           });
           await selectOption(page, 'Quality', quality.key, quality.label);
           await page.getByRole('textbox', { name: 'Part (start - end)' }).fill('0.2 - 1.2');
-          const output = await downloadResult(page, 90_000);
+          let output;
+          try {
+            output = await downloadResult(page, 90_000);
+          }
+          catch (error) {
+            throw new Error(quality.label + ' quality failed: ' + error.message);
+          }
           assert.match(output.name, /\.gif$/i);
           const info = gifInfo(output.bytes);
           assert.deepEqual([info.width, info.height], [quality.width, quality.width / 2],
@@ -934,7 +967,6 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
       for (const speed of [0.25, 0.5, 2, 4]) {
         await withMediaPage(context, '/omni/video/change-speed', async (page) => {
           const input = await videoFixture(page, { durationMs: 1_600 });
-          const original = await mediaVideo(page, input, 'video/webm', 0.2);
           await page.locator('[data-test="file-input"]').setInputFiles({
             name: 'lane-b-speed-video.webm',
             mimeType: 'video/webm',
@@ -943,7 +975,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           await setNumber(page, 'Speed', speed);
           const output = await downloadResult(page, 300_000);
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
-          const expectedDuration = original.duration / speed;
+          const expectedDuration = 1.6 / speed;
           // The last frame holds for one scaled source frame; allow that known 10 fps quantization.
           const frameTolerance = 0.1 / speed + 0.05;
           assert.ok(Math.abs(decoded.duration - expectedDuration) < frameTolerance,
@@ -1040,7 +1072,6 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
       for (const loops of [1, 2, 3]) {
         await withMediaPage(context, '/omni/video/loop', async (page) => {
           const input = await videoFixture(page, { durationMs: 1_200 });
-          const source = await mediaVideo(page, input, 'video/webm', 0.2);
           await page.locator('[data-test="file-input"]').setInputFiles({
             name: 'lane-b-loop-video.webm',
             mimeType: 'video/webm',
@@ -1050,8 +1081,9 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           const output = await downloadResult(page, 300_000);
           const outputType = loops === 1 ? 'video/webm' : 'video/mp4';
           const decoded = await mediaVideo(page, output.bytes, outputType, 0.2);
-          assert.ok(Math.abs(decoded.duration - source.duration * loops) < 0.35,
-            loops + ' plays should produce about ' + (source.duration * loops).toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));
+          const expectedDuration = 1.2 * loops;
+          assert.ok(Math.abs(decoded.duration - expectedDuration) < 0.35,
+            loops + ' plays should produce about ' + expectedDuration.toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));
           assertNearRgb(decoded.pixels[0], [255, 0, 0], 'loop output keeps the red marker', 55);
         });
       }
@@ -1059,15 +1091,14 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
       await withMediaPage(context, '/omni/video/merge-video', async (page) => {
         const first = await videoFixture(page, { variant: 'red-blue', durationMs: 1_200 });
         const second = await videoFixture(page, { variant: 'green-yellow', durationMs: 1_200 });
-        const firstInfo = await mediaVideo(page, first, 'video/webm', 0.2);
         await page.locator('[data-test="file-input"]').setInputFiles([
           { name: 'first-red-blue.webm', mimeType: 'video/webm', buffer: first },
           { name: 'second-green-yellow.webm', mimeType: 'video/webm', buffer: second },
         ]);
         const output = await downloadResult(page, 300_000);
         const firstPart = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
-        const secondPart = await mediaVideo(page, output.bytes, 'video/mp4', firstInfo.duration + 0.2);
-        assert.ok(Math.abs(firstPart.duration - firstInfo.duration * 2) < 0.4,
+        const secondPart = await mediaVideo(page, output.bytes, 'video/mp4', 1.4);
+        assert.ok(Math.abs(firstPart.duration - 2.4) < 0.4,
           'merging two clips should preserve their combined duration');
         assertNearRgb(firstPart.pixels[0], [255, 0, 0], 'the first clip stays first', 55);
         assertNearRgb(secondPart.pixels[0], [0, 255, 0], 'the second clip stays second', 55);
@@ -1111,8 +1142,9 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           }
           else {
             await ratio.uncheck();
-            await setNumber(page, 'Width', 123);
             await setNumber(page, 'Height', 77);
+            await expect(ratio).not.toBeChecked();
+            await setNumber(page, 'Width', 123);
           }
           const output = await downloadResult(page, 300_000);
           const expectedSize = keepRatio ? [124, 62] : [124, 78];
@@ -1158,7 +1190,6 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
       for (const range of ['0.2 - 0.8', '0.2 -']) {
         await withMediaPage(context, '/omni/video/trim', async (page) => {
           const input = await videoFixture(page, { durationMs: 1_600 });
-          const source = await mediaVideo(page, input, 'video/webm', 0.2);
           await page.locator('[data-test="file-input"]').setInputFiles({
             name: 'lane-b-trim-video.webm',
             mimeType: 'video/webm',
@@ -1167,7 +1198,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           await page.getByRole('textbox', { name: 'Part (start - end)' }).fill(range);
           const output = await downloadResult(page, 300_000);
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
-          const expected = range === '0.2 - 0.8' ? 0.6 : source.duration - 0.2;
+          const expected = range === '0.2 - 0.8' ? 0.6 : 1.6 - 0.2;
           assert.ok(Math.abs(decoded.duration - expected) < 0.3,
             'the selected video range should produce about ' + expected.toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));
           assertNearRgb(decoded.pixels[0], [255, 0, 0], 'trimmed output keeps the first marker', 55);

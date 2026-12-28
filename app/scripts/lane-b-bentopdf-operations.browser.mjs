@@ -83,6 +83,22 @@ async function createPdf({
   return Buffer.from(await document.save());
 }
 
+async function createFormFillerPdf() {
+  const document = await PDFDocument.create();
+  const page = document.addPage([300, 400]);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  page.drawText('FORM FILLER SOURCE', { x: 12, y: 350, size: 12, font });
+  const form = document.getForm();
+  const textField = form.createTextField('FixtureField');
+  textField.setText('VISIBLE FORM VALUE');
+  textField.addToPage(page, { x: 24, y: 260, width: 180, height: 28, font });
+  const checkBox = form.createCheckBox('Accepted');
+  checkBox.addToPage(page, { x: 24, y: 210, width: 20, height: 20 });
+  checkBox.check();
+  form.updateFieldAppearances(font);
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
 async function createImagePdf(pngBytes, jpegBytes) {
   const document = await PDFDocument.create();
   const page = document.addPage([300, 200]);
@@ -1704,6 +1720,266 @@ async function createBookmarkedPdf() {
   document.catalog.set(PDFName.of('Outlines'), root);
   return Buffer.from(await document.save());
 }
+
+async function createTablePdf() {
+  const document = await PDFDocument.create();
+  const page = document.addPage([320, 240]);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const x = [30, 170, 290];
+  const top = 190;
+  const rowHeight = 40;
+  for (let row = 0; row <= 3; row += 1) {
+    const y = top - row * rowHeight;
+    page.drawLine({ start: { x: x[0], y }, end: { x: x[2], y }, thickness: 1, color: rgb(0, 0, 0) });
+  }
+  for (const edge of x) {
+    page.drawLine({ start: { x: edge, y: top }, end: { x: edge, y: top - 3 * rowHeight }, thickness: 1, color: rgb(0, 0, 0) });
+  }
+  const rows = [['Name', 'Count'], ['alpha', '1'], ['beta', '2']];
+  rows.forEach((row, rowIndex) => row.forEach((value, columnIndex) => {
+    page.drawText(value, { x: x[columnIndex] + 8, y: top - (rowIndex + 1) * rowHeight + 14, size: 12, font });
+  }));
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
+test('BentoPDF Table of Contents honors every font choice, size, and bookmark setting', { timeout: 1_200_000 }, async () => {
+  const fixture = await createBookmarkedPdf();
+  await withPage('/pdf/table-of-contents', async (page) => {
+    const sizeValues = await page.locator('#font-size option').evaluateAll((options) => options.map((option) => option.value));
+    const fontValues = await page.locator('#font-family option').evaluateAll((options) => options.map((option) => option.value));
+    assert.deepEqual(sizeValues, ['10', '11', '12', '14', '16', '18', '20', '22', '24', '26', '30', '36', '42', '48', '60', '72']);
+    assert.equal(fontValues.length, 12, 'all twelve advertised built-in fonts should be available');
+
+    const generate = async (size, font, addBookmark = false) => {
+      await page.locator('#file-input').setInputFiles({
+        name: 'lane-b-bookmarks.pdf',
+        mimeType: 'application/pdf',
+        buffer: fixture,
+      });
+      await page.locator('#toc-title').fill('LANE B CONTENTS');
+      await page.locator('#font-size').selectOption(size);
+      await page.locator('#font-family').selectOption(font);
+      await page.locator('#add-bookmark').setChecked(addBookmark);
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout }),
+        page.locator('#generate-btn').click(),
+      ]);
+      const path = await download.path();
+      assert.ok(path, 'the generated table of contents should download a PDF');
+      return Buffer.from(await readFile(path));
+    };
+
+    for (const size of sizeValues) {
+      const bytes = await generate(size, '4', size === sizeValues[0]);
+      const output = await readPdf(bytes);
+      assert.equal(output.getPageCount(), 6, `${size} pt should insert one contents page before the five input pages`);
+      if (size === sizeValues[0]) {
+        const text = (await pdfTextItems(bytes)).flat().map((item) => item.text).join(' ');
+        assert.match(text, /LANE B CONTENTS/);
+        assert.match(text, /Chapter/);
+        assert.match(text, /Section/);
+        const parsed = await readPdfJs(bytes);
+        try {
+          const outline = await parsed.getOutline();
+          const titles = (entries) => entries.flatMap((entry) => [entry.title, ...titles(entry.items ?? [])]);
+          assert.ok(titles(outline ?? []).includes('LANE B CONTENTS'), 'the selected option should add the contents page to the PDF outline');
+          const annotations = (await (await parsed.getPage(1)).getAnnotations()).filter((item) => item.subtype === 'Link');
+          assert.equal(annotations.length, 2, 'each nested bookmark should link from the generated contents page');
+          const targetPages = [];
+          for (const annotation of annotations) {
+            const destination = typeof annotation.dest === 'string'
+              ? await parsed.getDestination(annotation.dest)
+              : annotation.dest;
+            assert.ok(Array.isArray(destination), 'each contents link should have a page destination');
+            targetPages.push((await parsed.getPageIndex(destination[0])) + 1);
+          }
+          assert.deepEqual(targetPages.sort((a, b) => a - b), [4, 6], 'contents links should follow the inserted page offset');
+        }
+        finally {
+          await parsed.destroy();
+        }
+      }
+    }
+    for (const font of fontValues) {
+      const bytes = await generate('12', font, false);
+      assert.equal((await readPdf(bytes)).getPageCount(), 6, `font family ${font} should keep the contents and source pages`);
+    }
+  });
+});
+
+test('BentoPDF Extract Tables exports the known table as CSV, JSON, and Markdown', { timeout: 900_000 }, async () => {
+  const fixture = await createTablePdf();
+  for (const format of ['csv', 'json', 'markdown']) {
+    await withPage('/pdf/extract-tables', async (page) => {
+      await upload(page, 'lane-b-table.pdf', fixture);
+      await page.locator(`input[name="export-format"][value="${format}"]`).check({ force: true });
+      const output = Buffer.from(await clickAndReadDownload(page));
+      if (format === 'json') {
+        assert.deepEqual(JSON.parse(output.toString('utf8')), [['Name', 'Count'], ['alpha', '1'], ['beta', '2']]);
+      }
+      else {
+        const text = output.toString('utf8');
+        assert.match(text, /alpha/);
+        assert.match(text, /beta/);
+        assert.match(text, /Count/);
+      }
+    });
+  }
+});
+
+test('BentoPDF PDF Layers saves a new optional-content group with its exact name', { timeout: 600_000 }, async () => {
+  const fixture = await createPdf({ markers: ['LAYER SOURCE'] });
+  await withPage('/pdf/pdf-layers', async (page) => {
+    await upload(page, 'layer-source.pdf', fixture);
+    await page.locator('#process-btn').click();
+    await page.locator('#layers-container:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+    await page.locator('#new-layer-name').fill('LANE_B_OPTIONAL_LAYER');
+    await page.locator('#add-layer-btn').click();
+    await page.getByText('LANE_B_OPTIONAL_LAYER', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    const bytes = await clickAndReadDownload(page, '#save-layers-btn');
+    assert.equal((await readPdf(bytes)).getPageCount(), 1);
+    assert.ok(Buffer.from(bytes).includes(Buffer.from('LANE_B_OPTIONAL_LAYER')), 'the new optional-content group name should be stored in the PDF');
+    assert.ok(Buffer.from(bytes).includes(Buffer.from('/OCProperties')), 'the saved PDF should expose optional content groups');
+    assert.match(pdfText(bytes), /LAYER SOURCE/);
+  });
+});
+
+test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the result', { timeout: 900_000 }, async () => {
+  const fixture = await createPdf({ markers: ['CROP PAGE ONE', 'CROP PAGE TWO'], pageSizes: [[600, 800], [600, 800]] });
+  const run = async ({ applyToAll = false, destructive = false } = {}) => withPage('/pdf/crop-pdf', async (page) => {
+    await upload(page, 'lane-b-crop.pdf', fixture);
+    await page.locator('#cropper-editor:not(.hidden)').waitFor({ state: 'visible', timeout: 60_000 });
+    const cropBox = page.locator('#cropper-container .cropper-crop-box');
+    const image = page.locator('#cropper-container .cropper-canvas');
+    const handle = page.locator('#cropper-container .cropper-point.point-se');
+    const current = await cropBox.boundingBox();
+    const imageBounds = await image.boundingBox();
+    const corner = await handle.boundingBox();
+    assert.ok(current && imageBounds && corner, 'the cropper should expose the current box and resize handle');
+    await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(current.x + imageBounds.width * 5 / 6, current.y + imageBounds.height * 7 / 8, { steps: 5 });
+    await page.mouse.up();
+    const selected = await cropBox.boundingBox();
+    assert.ok(selected, 'the requested crop box should remain visible');
+    assert.ok(Math.abs(selected.width / imageBounds.width - 5 / 6) < 0.03, 'the cropper should select five sixths of the page width');
+    assert.ok(Math.abs(selected.height / imageBounds.height - 7 / 8) < 0.03, 'the cropper should select seven eighths of the page height');
+    if (applyToAll) await page.locator('#apply-to-all-toggle').check();
+    if (destructive) await page.locator('#destructive-crop-toggle').check();
+    return Buffer.from(await clickAndReadDownload(page, '#crop-button'));
+  });
+
+  const onePage = await readPdf(await run());
+  assert.equal(onePage.getPageCount(), 2);
+  const firstCrop = onePage.getPage(0).getCropBox();
+  const secondCrop = onePage.getPage(1).getCropBox();
+  assert.ok(Math.abs(firstCrop.width - 500) <= 20 && Math.abs(firstCrop.height - 700) <= 25,
+    'the selected page should use the measured 500 by 700 point crop box');
+  assert.deepEqual([secondCrop.width, secondCrop.height], [600, 800], 'the other page should keep its original box');
+  const allPagesBytes = await run({ applyToAll: true });
+  const allPages = await readPdf(allPagesBytes);
+  assert.equal(allPages.getPageCount(), 2);
+  assert.ok(allPages.getPages().every((page) => page.getCropBox().width < 600 && page.getCropBox().height < 800),
+    'Apply to all pages should use the selected crop on both pages');
+  assert.match(pdfText(allPagesBytes), /CROP PAGE ONE/);
+
+  const destructive = await run({ destructive: true });
+  assert.equal((await readPdf(destructive)).getPageCount(), 2);
+  assert.equal(pdfText(destructive), '', 'flattening should replace selectable source text with page images');
+});
+
+test('BentoPDF Create PDF Form writes the configured text field and checked checkbox', { timeout: 600_000 }, async () => {
+  await withPage('/pdf/form-creator', async (page) => {
+    await page.locator('#blankPdfBtn').click();
+    await page.locator('#pageSizeSelect').selectOption('letter');
+    await page.locator('#confirmBlankBtn').click();
+    const canvas = page.locator('#pdfCanvas');
+    await canvas.waitFor({ state: 'visible', timeout: 30_000 });
+    await canvas.scrollIntoViewIfNeeded();
+
+    const addField = async (type, yFraction, id) => {
+      await page.locator(`.tool-item[data-type="${type}"]`).click();
+      const bounds = await canvas.boundingBox();
+      assert.ok(bounds, 'the blank PDF page should be visible');
+      await page.mouse.click(bounds.x + bounds.width * 0.35, bounds.y + bounds.height * yFraction);
+      await page.locator(`#${id}`).waitFor({ state: 'visible', timeout: 30_000 });
+      await page.locator(`#${id}`).click();
+    };
+
+    await addField('text', 0.2, 'field_1');
+    await page.locator('#propName').fill('ApplicantName');
+    await page.locator('#propValue').fill('Maria Teste');
+
+    await addField('checkbox', 0.35, 'field_2');
+    await page.locator('#propName').fill('Accepted');
+    await page.locator('#propCheckedBtn').click();
+    assert.equal(await page.locator('#fieldCount').innerText(), '2');
+
+    const bytes = await clickAndReadDownload(page, '#downloadBtn');
+    const form = (await readPdf(bytes)).getForm();
+    assert.equal(form.getTextField('ApplicantName').getText(), 'Maria Teste');
+    assert.equal(form.getCheckBox('Accepted').isChecked(), true);
+  });
+});
+
+test('BentoPDF PDF Form Filler downloads the value entered in its PDF viewer', { timeout: 600_000 }, async () => {
+  const fixture = await createFormFillerPdf();
+  await withPage('/pdf/form-filler', async (page) => {
+    await upload(page, 'lane-b-form.pdf', fixture);
+    const frame = page.frameLocator('#pdf-viewer-container iframe');
+    const field = frame.locator('.annotationLayer input:not([type="checkbox"])').first();
+    await field.waitFor({ state: 'visible', timeout: 90_000 });
+    await field.fill('Maria Teste');
+    const checkBox = frame.locator('.annotationLayer input[type="checkbox"]').first();
+    await checkBox.waitFor({ state: 'visible', timeout: 30_000 });
+    if (!(await checkBox.isChecked())) await checkBox.check();
+    const bytes = await clickAndReadDownload(page, '#process-btn');
+    const form = (await readPdf(bytes)).getForm();
+    assert.equal(form.getTextField('FixtureField').getText(), 'Maria Teste');
+    assert.equal(form.getCheckBox('Accepted').isChecked(), true);
+    assert.match(pdfText(bytes), /FORM FILLER SOURCE/);
+  });
+});
+
+test('BentoPDF Edit Bookmarks saves titles at the selected page destinations', { timeout: 600_000 }, async () => {
+  const fixture = await createPdf({ markers: ['BOOKMARK PAGE ONE', 'BOOKMARK PAGE TWO', 'BOOKMARK PAGE THREE'] });
+  await withPage('/pdf/bookmark', async (page) => {
+    await upload(page, 'lane-b-bookmarks.pdf', fixture);
+    await page.locator('#show-bookmarks-btn').click();
+    await page.locator('#bookmark-title').fill('LANE B FIRST BOOKMARK');
+    await page.locator('#add-top-level-btn').click();
+    await page.locator('#bookmark-tree-list').getByText('LANE B FIRST BOOKMARK', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+
+    await page.locator('#goto-page').fill('3');
+    await page.locator('#goto-btn').click();
+    await page.waitForFunction(() => {
+      const text = document.getElementById('current-page-display')?.textContent ?? '';
+      return text.match(/\d+/)?.[0] === '3';
+    });
+    await page.locator('#bookmark-title').fill('LANE B LAST BOOKMARK');
+    await page.locator('#add-top-level-btn').click();
+    await page.locator('#bookmark-tree-list').getByText('LANE B LAST BOOKMARK', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+
+    const bytes = await clickAndReadDownload(page, '#download-btn');
+    assert.deepEqual(await pdfTextItems(bytes).then((pages) => pages.map((items) => items.map((item) => item.text).join(' '))),
+      ['BOOKMARK PAGE ONE', 'BOOKMARK PAGE TWO', 'BOOKMARK PAGE THREE']);
+    const parsed = await readPdfJs(bytes);
+    try {
+      const outline = await parsed.getOutline();
+      assert.deepEqual(outline?.map((item) => item.title), ['LANE B FIRST BOOKMARK', 'LANE B LAST BOOKMARK']);
+      const targets = [];
+      for (const item of outline ?? []) {
+        const destination = typeof item.dest === 'string' ? await parsed.getDestination(item.dest) : item.dest;
+        assert.ok(Array.isArray(destination), 'each bookmark should have a page destination');
+        targets.push((await parsed.getPageIndex(destination[0])) + 1);
+      }
+      assert.deepEqual(targets, [1, 3]);
+    }
+    finally {
+      await parsed.destroy();
+    }
+  });
+});
 
 test('BentoPDF Split PDF splits by every bookmark level and explains unusable selections', { timeout: 900_000 }, async () => {
   const fixture = await createBookmarkedPdf();

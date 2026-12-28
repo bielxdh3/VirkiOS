@@ -8,11 +8,12 @@ beforeEach(() => engine.reset());
 
 // Same three cases as OmniTools' extract-audio.service.test.ts (which mocked the service itself).
 const video = () => new File(['video'], 'test.mp4', { type: 'video/mp4' });
+const webmVideo = () => new File(['video'], 'test.webm', { type: 'video/webm' });
 
 describe('extract-audio', () => {
-  it('extracts AAC by default, copying the audio track', async () => {
-    const { result, progress } = await runTool('extract-audio', { file: video() });
-    expect(engine.commands()).toEqual([['-i', '#1.mp4', '-vn', '-acodec', 'copy', '#2.aac']]);
+  it('encodes AAC as ADTS so tracks from any supported video container produce a valid AAC file', async () => {
+    const { result, progress } = await runTool('extract-audio', { file: webmVideo() });
+    expect(engine.commands()).toEqual([['-i', '#1.webm', '-vn', '-c:a', 'aac', '-b:a', '192k', '-f', 'adts', '#2.aac']]);
     expect(result).toMatchObject({ status: 'ok', name: 'test_audio.aac' });
     expect(result.blob?.type).toBe('audio/aac');
     expect(progress).toEqual([0.5]);
