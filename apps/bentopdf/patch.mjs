@@ -515,6 +515,27 @@ excelPage = replaceExactlyOnce(
 );
 write(excelPageFile, excelPage);
 
+const libreOfficeLoaderFile = 'src/js/utils/libreoffice-loader.ts';
+let libreOfficeLoader = read(libreOfficeLoaderFile);
+libreOfficeLoader = replaceExactlyOnce(
+  libreOfficeLoaderFile,
+  libreOfficeLoader,
+  '        sofficeWorkerJs: `${this.basePath}soffice.worker.js`,',
+  '        sofficeWorkerJs: `${this.basePath}soffice.worker.js`,\n        browserWorkerJs: `${this.basePath}browser.worker.global.js`,',
+);
+write(libreOfficeLoaderFile, libreOfficeLoader);
+
+const libreOfficeWorkerFile = 'public/libreoffice-wasm/browser.worker.global.js';
+let libreOfficeWorker = read(libreOfficeWorkerFile);
+// Use Calc's known XLSX filter instead of leaving workbook detection to LOK.
+libreOfficeWorker = replaceExactlyOnce(
+  libreOfficeWorkerFile,
+  libreOfficeWorker,
+  'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):d=c.documentLoad(i)',
+  'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML"):d=c.documentLoad(i)',
+);
+write(libreOfficeWorkerFile, libreOfficeWorker);
+
 const attachmentWorkerFile = 'public/workers/extract-attachments.worker.js';
 let attachmentWorker = read(attachmentWorkerFile);
 // A file that cannot be read must not be reported as "no attachments".

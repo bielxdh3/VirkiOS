@@ -40,6 +40,18 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'Excel to PDF must send CSV files through a workbook',
   );
 
+  const libreOfficeLoader = readFileSync(path.join(sourceRoot, 'src/js/utils/libreoffice-loader.ts'), 'utf8');
+  assert.ok(
+    libreOfficeLoader.includes('browserWorkerJs: `${this.basePath}browser.worker.global.js`'),
+    'Excel conversions must run through the BentoPDF-patched LibreOffice worker',
+  );
+
+  const libreOfficeWorker = readFileSync(path.join(sourceRoot, 'public/libreoffice-wasm/browser.worker.global.js'), 'utf8');
+  assert.ok(
+    libreOfficeWorker.includes('t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML"):d=c.documentLoad(i)'),
+    'Excel workbooks must use LibreOffice Calc explicit XLSX import filter',
+  );
+
   const attachmentWorker = readFileSync(path.join(sourceRoot, 'public/workers/extract-attachments.worker.js'), 'utf8');
   assert.ok(
     attachmentWorker.includes('failedFiles === totalFiles') && attachmentWorker.includes('failedFiles += 1'),
