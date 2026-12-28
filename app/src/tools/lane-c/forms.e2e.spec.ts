@@ -175,3 +175,32 @@ test('json-to-java: builds one class from every object of a list and downloads i
   ]);
   expect(readFileSync(await file.path(), 'utf8').trim()).toBe(expected);
 });
+
+test('citation-generator: respects the displayed Last, First author format for every style', async ({ page }) => {
+  const tool = texts('citation-generator');
+  await page.goto('/citation-generator');
+  const citation = page.locator('textarea').last();
+  await page.getByPlaceholder(tool['placeholder-enter-author-name']).fill('Doe, John');
+  await page.getByPlaceholder(tool['placeholder-e-g-introduction-to-vue-3']).fill('Title');
+  await page.getByPlaceholder(tool['placeholder-e-g-o-reilly-media']).fill('Publisher');
+  const year = page.locator('.n-form-item').filter({ hasText: tool['label-publication-year'] }).locator('input');
+  await year.fill('2021');
+  await year.press('Enter');
+  await page.getByPlaceholder(tool['placeholder-e-g-https-example-com']).fill('https://example.com/link-to-article');
+
+  const chooseStyle = async (option: string) => {
+    await page.locator('.n-select').last().click();
+    await page.locator('.n-base-select-option:visible').getByText(option, { exact: true }).click();
+  };
+
+  await expect(citation).toHaveValue('Doe, J. (2021). Title. Publisher. https://example.com/link-to-article');
+  await chooseStyle(tool['label-mla']);
+  await expect(citation).toHaveValue('John Doe, et al. (2021). "Title." Publisher. https://example.com/link-to-article');
+  await chooseStyle(tool['label-vancouver']);
+  await expect(citation).toHaveValue('Doe J. Title. Publisher; 2021. Available from: https://example.com/link-to-article');
+});
+
+test('citation-generator: explains missing required citation fields', async ({ page }) => {
+  await page.goto('/citation-generator');
+  await expect(page.locator('textarea').last()).toHaveValue('### Please fill Title, Publisher, Year and authors');
+});
