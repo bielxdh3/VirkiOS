@@ -28,6 +28,7 @@ async function setOption(page: Page, tool: string, key: string, value: string | 
     await expect(combobox).toHaveAttribute('aria-controls', /./);
     const list = page.locator(`[id="${await combobox.getAttribute('aria-controls')}"]`);
     await list.getByRole('option', { name: option.values[value as string], exact: true }).click();
+    await expect(combobox).toContainText(option.values[value as string]);
   }
   else {
     const input = field.locator('input, textarea').first();

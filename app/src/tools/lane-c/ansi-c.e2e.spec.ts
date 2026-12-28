@@ -53,7 +53,7 @@ test('ansi-escape-tester: every color mode, style, custom sequence, and clear ac
     ['tag-strikethrough', '9', '29'],
   ] as const;
   for (const [key, open, close] of styles) {
-    const checkbox = page.locator('.tool-content .n-checkbox').filter({ hasText: texts[key] });
+    const checkbox = page.getByText(texts[key], { exact: true });
     await checkbox.click();
     await expect(output).toHaveValue(`${truecolor}${escape}[${open}mLane C${escape}[${close}m${escape}[49m${escape}[39m`);
     await checkbox.click();
