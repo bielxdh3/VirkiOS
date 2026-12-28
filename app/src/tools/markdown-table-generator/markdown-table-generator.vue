@@ -54,13 +54,13 @@ function removeRow(index: number) {
   table.value.rows.splice(index, 1);
 }
 
-function onPasteMarkdownTable(markdownContent: string) {
+function importTable() {
   error.value = '';
   try {
-    return pasteMarkdownTable(markdownContent);
+    table.value = pasteMarkdownTable(inputMarkdown.value) ?? table.value;
   } catch (e: any) {
-    error.value = e.toString();
-    return createMarkdownTable();
+    // The table being edited stays as it was.
+    error.value = e.message;
   }
 }
 </script>
@@ -78,7 +78,7 @@ function onPasteMarkdownTable(markdownContent: string) {
         mb-1
       />
       <n-space justify="center" mb-2>
-        <c-button @click="table = onPasteMarkdownTable(inputMarkdown) || createMarkdownTable()">{{
+        <c-button @click="importTable">{{
           t('tools.markdown-table-generator.texts.tag-import-table-data')
         }}</c-button>
       </n-space>

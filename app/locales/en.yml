@@ -11060,6 +11060,7 @@ tools:
     description: Create GitHub-flavored Markdown tables with a visual editor.
     externalAccess: "null"
     texts:
+      error-no-markdown-table: No Markdown table with at least one row was found
       label-left: Left
       label-center: Center
       label-right: Right

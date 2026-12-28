@@ -11150,6 +11150,7 @@ tools:
     description: Crie tabelas Markdown com a aparência do GitHub usando um editor visual.
     externalAccess: nulo
     texts:
+      error-no-markdown-table: Nenhuma tabela Markdown com ao menos uma linha foi encontrada
       label-left: Esquerda
       label-center: Centro
       label-right: Certo
