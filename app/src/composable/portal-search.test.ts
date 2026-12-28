@@ -34,13 +34,13 @@ function optionsFor(messages: Messages) {
 
 async function searcher(messages: Messages) {
   const query = ref('');
-  const { searchResult } = useFlexSearch({
+  const { searchResult, ready } = useFlexSearch({
     search: query,
     data: optionsFor(messages),
     options: { keys: [{ name: 'name', weight: 2 }, 'description', 'keywords', 'category'] },
   });
-  // Indexing is chunked through requestAnimationFrame; give it a few ticks (stubbed below).
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Search results are only complete once the chunked requestAnimationFrame indexing finishes.
+  await ready;
   return async (text: string) => {
     query.value = text;
     await nextTick();
