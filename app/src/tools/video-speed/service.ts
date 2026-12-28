@@ -48,6 +48,8 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
       'ultrafast',
       '-c:a',
       'aac',
+      '-fps_mode',
+      'vfr',
       outputName,
     ]);
 

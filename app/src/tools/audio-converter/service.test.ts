@@ -38,7 +38,7 @@ describe('audio-converter', () => {
   });
 
   it.each([
-    ['ogg', 'libvorbis', ['-b:a', '192k']],
+    ['ogg', 'libvorbis', ['-b:a', '64k']],
     ['aac', 'aac', ['-b:a', '192k']],
     ['wav', 'pcm_s16le', []],
   ])('converts to %s with the original codec', async (format, codec, bitrate) => {

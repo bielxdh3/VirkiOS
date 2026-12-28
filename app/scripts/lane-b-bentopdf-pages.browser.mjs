@@ -58,7 +58,13 @@ async function download(page, button = '#process-btn') {
     const alert = await page.evaluate(() => `${document.querySelector('#alert-title')?.textContent?.trim()}: ${document.querySelector('#alert-message')?.textContent?.trim()}`);
     throw new Error(`${error.message}\nOn screen: ${alert}\nConsole: ${page.consoleLog.join(' | ').slice(0, 2000)}`);
   });
-  return { name: file.suggestedFilename(), bytes: await readFile(file) };
+  const result = { name: file.suggestedFilename(), bytes: await readFile(file) };
+  if (new URL(page.url()).pathname.endsWith('/adjust-colors')) {
+    const modal = page.locator('#alert-modal:not(.hidden)');
+    await modal.waitFor({ state: 'visible', timeout: 5_000 });
+    await page.locator('#alert-ok').click();
+  }
+  return result;
 }
 
 async function readFile(file) {
@@ -244,8 +250,8 @@ test('/pdf/scanner-effect keeps the page sequence and rasterizes every selected 
     assert.equal((await PDFDocument.load(baselineBytes)).getPageCount(), 2);
     assert.equal(pdfText(baselineBytes), '', 'the scan output should be raster content instead of selectable source text');
 
-    await page.locator('#setting-grayscale').check();
-    await page.locator('#setting-border').check();
+    await page.locator('#setting-grayscale').check({ force: true });
+    await page.locator('#setting-border').check({ force: true });
     for (const [id, value] of [
       ['setting-rotate', 2],
       ['setting-rotate-variance', 1],

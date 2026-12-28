@@ -27,7 +27,9 @@ export function videoToGif(input: File, options: { quality: Quality; start: numb
 
     await ffmpeg.writeFile(fileName, await fetchFile(input));
 
-    await ffmpeg.exec(['-i', fileName, ...period, '-vf', `fps=${fps},scale=${scale},palettegen`, paletteName]);
+    // Build the palette from the complete stream. Browser-recorded WebM files often have no container
+    // duration, so seeking the palette pass can end before palettegen emits its single image.
+    await ffmpeg.exec(['-i', fileName, '-vf', `fps=${fps},scale=${scale},palettegen`, '-frames:v', '1', paletteName]);
 
     await ffmpeg.exec(['-i', fileName, '-i', paletteName, ...period, '-filter_complex', `fps=${fps},scale=${scale}[x];[x][1:v]paletteuse`, outputName]);
 

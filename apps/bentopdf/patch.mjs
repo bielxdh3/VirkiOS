@@ -220,6 +220,67 @@ pdfToZipSource = replaceExactlyOnce(
 );
 write(pdfToZipFile, pdfToZipSource);
 
+const pdfLayersFile = 'src/js/logic/pdf-layers-page.ts';
+const pdfLayersSource = read(pdfLayersFile);
+write(pdfLayersFile, replaceExactlyOnce(
+  pdfLayersFile,
+  pdfLayersSource,
+  `        const result = await loadPdfWithPasswordPrompt(file);
+        if (!result) return;`,
+  `        const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown) => {
+          showAlert(
+            'Error',
+            error instanceof Error ? error.message : 'Failed to load PDF.',
+          );
+          return null;
+        });
+        if (!result) return;`,
+));
+
+const bookmarkFile = 'src/js/logic/bookmark-pdf.ts';
+const bookmarkSource = read(bookmarkFile);
+write(bookmarkFile, replaceExactlyOnce(
+  bookmarkFile,
+  bookmarkSource,
+  `  const result = await loadPdfWithPasswordPrompt(file);
+  if (!result) {
+    loaderModal?.classList.add('hidden');
+    return;
+  }`,
+  `  const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown) => {
+    loaderModal?.classList.add('hidden');
+    void showAlertModal(
+      trText('Error'),
+      error instanceof Error ? error.message : trText('Error'),
+    );
+    return null;
+  });
+  if (!result) {
+    loaderModal?.classList.add('hidden');
+    return;
+  }`,
+));
+
+const tableOfContentsFile = 'src/js/logic/table-of-contents.ts';
+const tableOfContentsSource = read(tableOfContentsFile);
+write(tableOfContentsFile, replaceExactlyOnce(
+  tableOfContentsFile,
+  tableOfContentsSource,
+  `  const result = await loadPdfWithPasswordPrompt(file);
+  if (!result) return;`,
+  `  const result = await loadPdfWithPasswordPrompt(file).catch((error: unknown) => {
+    showStatus(
+      t('tools:tableOfContents.errorReadingFileWithMessage', {
+        message:
+          error instanceof Error ? error.message : t('common.unknownError'),
+      }),
+      'error',
+    );
+    return null;
+  });
+  if (!result) return;`,
+));
+
 const permissionsFile = 'src/js/logic/change-permissions-page.ts';
 const permissionsSource = read(permissionsFile);
 const restrictedPermissions = `      if (finalOwnerPassword) {

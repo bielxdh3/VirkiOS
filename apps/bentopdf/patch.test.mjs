@@ -57,4 +57,25 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     editAttachments.includes('loadPdfWithPasswordPrompt(file).catch('),
     'Edit Attachments must explain an unreadable file',
   );
+
+  const pdfLayers = readFileSync(path.join(sourceRoot, 'src/js/logic/pdf-layers-page.ts'), 'utf8');
+  assert.ok(
+    pdfLayers.includes('loadPdfWithPasswordPrompt(file).catch(')
+      && pdfLayers.includes("showAlert(\n            'Error',"),
+    'PDF Layers must explain an unreadable PDF instead of leaving its load button hidden',
+  );
+
+  const bookmark = readFileSync(path.join(sourceRoot, 'src/js/logic/bookmark-pdf.ts'), 'utf8');
+  assert.ok(
+    bookmark.includes('loadPdfWithPasswordPrompt(file).catch(')
+      && bookmark.includes("void showAlertModal(\n      trText('Error'),"),
+    'Bookmarks must explain an unreadable PDF instead of leaving the editor hidden',
+  );
+
+  const tableOfContents = readFileSync(path.join(sourceRoot, 'src/js/logic/table-of-contents.ts'), 'utf8');
+  assert.ok(
+    tableOfContents.includes('loadPdfWithPasswordPrompt(file).catch(')
+      && tableOfContents.includes('tools:tableOfContents.errorReadingFileWithMessage'),
+    'Table of Contents must show the file-read error without enabling generation',
+  );
 });

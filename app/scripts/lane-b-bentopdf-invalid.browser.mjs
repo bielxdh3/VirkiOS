@@ -44,6 +44,7 @@ const invalidCases = [
   ['/pdf/bookmark', 'bad.pdf', 'application/pdf'],
   ['/pdf/extract-tables', 'bad.pdf', 'application/pdf'],
   ['/pdf/table-of-contents', 'bad.pdf', 'application/pdf', '#file-input', '#generate-btn'],
+  ['/pdf/prepare-pdf-for-ai', 'bad.pdf', 'application/pdf'],
   ['/pdf/pdf-to-jpg', 'bad.pdf', 'application/pdf'],
   ['/pdf/pdf-to-png', 'bad.pdf', 'application/pdf'],
   ['/pdf/pdf-to-webp', 'bad.pdf', 'application/pdf'],
@@ -83,7 +84,7 @@ async function outcomeOf(page, button) {
       target.waitFor({ state: 'visible', timeout: 60_000 }).then(() => 'button'),
       page.waitForFunction(errorShown, undefined, { timeout: 60_000 }).then(() => 'message'),
     ]);
-    if (shown === 'button') await target.click();
+    if (shown === 'button' && await target.isEnabled()) await target.click();
     await page.waitForFunction(errorShown, undefined, { timeout: 90_000 }).catch(() => {});
   }
   return { message: await readMessage(page), downloads: seen };
@@ -92,6 +93,8 @@ async function outcomeOf(page, button) {
 function errorShown() {
   const modal = document.querySelector('#alert-modal');
   if (modal && !modal.classList.contains('hidden')) return true;
+  const customModalTitle = document.querySelector('#modal-container .modal-overlay h3')?.textContent ?? '';
+  if (/error|invalid|failed/i.test(customModalTitle)) return true;
   const status = document.querySelector('#status-message')?.textContent ?? '';
   return /error|fail|invalid|could not|unable/i.test(status);
 }
@@ -101,6 +104,12 @@ async function readMessage(page) {
     const modal = document.querySelector('#alert-modal');
     if (modal && !modal.classList.contains('hidden')) {
       return `${document.querySelector('#alert-title')?.textContent?.trim()}: ${document.querySelector('#alert-message')?.textContent?.trim()}`;
+    }
+    const customModal = document.querySelector('#modal-container .modal-overlay');
+    if (customModal) {
+      const title = customModal.querySelector('h3')?.textContent?.trim() ?? '';
+      const message = customModal.querySelector('p')?.textContent?.trim() ?? '';
+      return `${title}: ${message}`;
     }
     const status = document.querySelector('#status-message')?.textContent?.trim() ?? '';
     return /error|fail|invalid|could not|unable/i.test(status) ? status : '';
