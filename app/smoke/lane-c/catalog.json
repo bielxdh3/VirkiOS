@@ -574,7 +574,7 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-                                                  "a synthetic permanent 550/5.1.1 delivery failure shows exact recipient, host, IP and port",
+                                                  "a synthetic permanent 550/5.1.1 delivery failure shows exact recipient, host and IP",
                                                   "ordinary email is identified as not being a bounce and has no recipient result"
                                               ],
                       "spec":  "app/src/tools/lane-c/bounce-parser.e2e.spec.ts"

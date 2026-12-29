@@ -28,10 +28,10 @@ test('calendar-converter: every calendar input maps the known 2000-01-01 date ba
   ];
 
   await page.goto('/calendar-converter');
-  const dateInputs = page.locator('.n-tab-pane--active .n-input-number input');
+  const dateInputs = page.locator('.n-input-number input:visible');
   await expect(dateInputs).toHaveCount(5);
   await dateInputs.nth(0).fill('1');
-  await page.locator('.n-tab-pane--active .n-select').click();
+  await page.locator('.n-select:visible').click();
   await page.getByRole('option', { name: tool['label-january'], exact: true }).click();
   await dateInputs.nth(1).fill('2000');
   await dateInputs.nth(2).fill('0');
@@ -40,10 +40,10 @@ test('calendar-converter: every calendar input maps the known 2000-01-01 date ba
   await page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true }).click();
 
   for (const tab of tabs) {
-    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await page.locator('.n-tabs-tab').getByText(tab, { exact: true }).click();
     await page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true }).click();
-    await page.getByRole('tab', { name: tool['tab-julian-day'], exact: true }).click();
-    const julianDay = page.locator('.n-tab-pane--active .n-input-number input');
+    await page.locator('.n-tabs-tab').getByText(tool['tab-julian-day'], { exact: true }).click();
+    const julianDay = page.locator('.n-input-number input:visible');
     const value = Number((await julianDay.inputValue()).replaceAll(',', ''));
     expect(value).toBe(2451544.5);
   }

@@ -96,8 +96,8 @@ test('bip39-generator: derives the known English mnemonic and round-trips all te
   ];
 
   await page.goto('/bip39-generator');
-  const entropy = page.getByRole('textbox', { name: tool['label-entropy-seed'], exact: true });
-  const mnemonic = page.getByRole('textbox', { name: tool['label-passphrase-mnemonic'], exact: true });
+  const entropy = page.getByPlaceholder(tool['placeholder-your-string'], { exact: true });
+  const mnemonic = page.getByPlaceholder(tool['placeholder-your-mnemonic'], { exact: true });
   await entropy.fill(entropyValue);
   await expect(mnemonic).toHaveValue(englishMnemonic);
 

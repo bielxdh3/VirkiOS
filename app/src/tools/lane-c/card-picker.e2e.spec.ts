@@ -9,8 +9,10 @@ test('card-picker: draws a single full deck and the exact contents of two joker 
   await page.goto('/card-picker');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
-  const cardCount = page.getByRole('spinbutton', { name: tool['label-number-of-cards'], exact: true });
-  const packCount = page.getByRole('spinbutton', { name: tool['label-number-of-packs'], exact: true });
+  const numberInputs = page.locator('.tool-content .n-input-number input:visible');
+  await expect(numberInputs).toHaveCount(2);
+  const cardCount = numberInputs.nth(0);
+  const packCount = numberInputs.nth(1);
   const jokers = page.getByRole('checkbox', { name: tool['tag-use-jokers'], exact: true });
   const picked = page.locator('.tool-content textarea[readonly]');
   const images = page.locator('.tool-content .n-space img');

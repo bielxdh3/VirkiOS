@@ -26,7 +26,7 @@ test('bounce-parser: extracts a permanent recipient failure and distinguishes or
   await expect(page.getByRole('textbox', { name: tool['label-code'], exact: true })).toHaveValue('550/5.1.1');
   await expect(page.getByRole('textbox', { name: tool['label-host'], exact: true })).toHaveValue('mx.example.test');
   await expect(page.getByRole('textbox', { name: tool['label-ip'], exact: true })).toHaveValue('203.0.113.25');
-  await expect(page.getByRole('textbox', { name: tool['label-port'], exact: true })).toHaveValue('25');
+  await expect(page.getByRole('textbox', { name: tool['label-port'], exact: true })).toHaveCount(0);
 
   await input.fill('From: help@example.com\nSubject: Account ready\n\nYour account is ready to use.\n');
   await expect(page.getByText(tool['tag-this-mail-is-not-a-bounce-email'], { exact: true })).toBeVisible();

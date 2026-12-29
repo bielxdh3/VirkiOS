@@ -30,7 +30,7 @@ test('bech32: auto-detects and round-trips the official Bech32 and Bech32m vecto
     const hex = await outputs.nth(1).inputValue();
     expect(hex).toMatch(/^(?:[0-9a-f]{2})+$/);
 
-    await page.getByRole('tab', { name: tool['tab-encode'], exact: true }).click();
+    await page.locator('.n-tabs-tab').getByText(tool['tab-encode'], { exact: true }).click();
     await page.getByRole('textbox', { name: tool['label-hrp'], exact: true }).fill('abcdef');
     await page.getByRole('textbox', { name: tool['label-payload'], exact: true }).fill(hex);
 
@@ -54,7 +54,7 @@ test('bech32: checksum validation reports corruption and batch export includes v
   await page.getByRole('button', { name: 'Validate', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(tool['tag-checksum-invalid']);
 
-  await page.getByRole('tab', { name: tool['tab-batch'], exact: true }).click();
+  await page.locator('.n-tabs-tab').getByText(tool['tab-batch'], { exact: true }).click();
   await page.getByRole('textbox', { name: tool['label-bech32-strings-one-per-line'], exact: true }).fill(
     `${vectors[0].value}\n${vectors[1].value}\n${invalid}`,
   );
