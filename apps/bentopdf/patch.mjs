@@ -268,7 +268,7 @@ write(ocrPdfFile, replaceExactlyOnce(
       if (!result) return;`,
 ));
 
-// Subscribe before viewer initialization and expose the bundled stamp control in either event order.
+// Keep the stamp control visible through PDF.js toolbar updates, then select it when ready.
 const addStampsFile = 'src/js/logic/add-stamps.ts';
 let addStampsSource = replaceExactlyOnce(
   addStampsFile,
@@ -278,8 +278,7 @@ let addStampsSource = replaceExactlyOnce(
         }
 
         const eventBus = app?.eventBus;`,
-  `        let stampObserver: MutationObserver | null = null;
-        const activateStampTool = (): boolean => {
+  `        const activateStampTool = (): boolean => {
           const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
           if (!stampBtn) return false;
           stampBtn.classList.remove('hidden');
@@ -288,17 +287,27 @@ let addStampsSource = replaceExactlyOnce(
           if (stampBtn.getAttribute('aria-checked') !== 'true') {
             stampBtn.click();
           }
-          stampObserver?.disconnect();
-          stampObserver = null;
           return true;
         };
-        const ensureStampToolActive = () => {
-          if (activateStampTool() || stampObserver || !doc.documentElement) return;
-          stampObserver = new MutationObserver(() => {
-            activateStampTool();
-          });
-          stampObserver.observe(doc.documentElement, { childList: true, subtree: true });
+        const exposeStampTool = () => {
+          const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
+          const modeButtons = doc.getElementById('editorModeButtons');
+          modeButtons?.classList.remove('hidden');
+          modeButtons?.removeAttribute('hidden');
+          if (!stampBtn) return;
+          stampBtn.classList.remove('hidden');
+          stampBtn.removeAttribute('hidden');
+          stampBtn.disabled = false;
         };
+        const stampToolbar = doc.getElementById('editorModeButtons') ?? doc.documentElement;
+        const stampObserver = stampToolbar ? new MutationObserver(exposeStampTool) : null;
+        stampObserver?.observe(stampToolbar, {
+          attributes: true,
+          attributeFilter: ['class', 'disabled', 'hidden'],
+          childList: true,
+          subtree: true,
+        });
+        exposeStampTool();
 
         const eventBus = app?.eventBus;`,
 );
@@ -310,10 +319,9 @@ addStampsSource = replaceExactlyOnce(
         const root = doc.querySelector(`,
   `        }
         if (app?.initializedPromise) {
-          ensureStampToolActive();
           await app.initializedPromise;
         }
-        ensureStampToolActive();
+        activateStampTool();
 
         const root = doc.querySelector(`,
 );
@@ -324,7 +332,7 @@ addStampsSource = replaceExactlyOnce(
                 'editorStampButton'
               ) as HTMLButtonElement | null;
               stampBtn?.click();`,
-  `              ensureStampToolActive();`,
+  `              activateStampTool();`,
 );
 write(addStampsFile, addStampsSource);
 
@@ -377,10 +385,17 @@ signViewerCss += `
   overscroll-behavior: contain;
 }
 
-#addSignatureDialog[open] #addSignatureAddButton {
+#addSignatureDialog[open] #addSignatureActionContainer > .dialogButtonsGroup {
   position: sticky;
   bottom: 0;
   z-index: 1;
+  align-self: stretch;
+  justify-content: flex-end;
+  padding-block: 8px;
+  background-color: var(--dialog-bg-color);
+}
+
+#addSignatureDialog[open] #addSignatureAddButton {
   margin-inline-start: auto;
 }
 `;
@@ -783,9 +798,26 @@ excelPage = replaceExactlyOnce(
 );
 write(excelPageFile, excelPage);
 
+const libreOfficeMainFile = 'public/libreoffice-wasm/soffice.js';
+let libreOfficeMain = read(libreOfficeMainFile);
+// Keep enough pthread workers available for synchronous LOK file reads while import filters block.
+libreOfficeMain = replaceExactlyOnce(
+  libreOfficeMainFile,
+  libreOfficeMain,
+  'var pthreadPoolSize=4;',
+  'var pthreadPoolSize=8;',
+);
+libreOfficeMain = replaceExactlyOnce(
+  libreOfficeMainFile,
+  libreOfficeMain,
+  '__emscripten_thread_init(tb,!ENVIRONMENT_IS_WORKER,1,!ENVIRONMENT_IS_WEB,2097152,false);',
+  '__emscripten_thread_init(tb,1,1,0,2097152,false);',
+);
+write(libreOfficeMainFile, libreOfficeMain);
+
 const libreOfficeWorkerFile = 'public/libreoffice-wasm/browser.worker.global.js';
 let libreOfficeWorker = read(libreOfficeWorkerFile);
-// Keep only the filters that work in the browser WASM build; forced legacy Office filters hang while loading.
+// Leave legacy input detection to LibreOffice; forced filters do not prevent the WASM thread deadlock.
 libreOfficeWorker = replaceExactlyOnce(
   libreOfficeWorkerFile,
   libreOfficeWorker,

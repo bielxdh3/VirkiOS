@@ -114,21 +114,22 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && addStamps.includes("stampBtn.classList.remove('hidden');")
       && addStamps.includes("stampBtn.removeAttribute('hidden');")
       && addStamps.includes('stampBtn.disabled = false;')
+      && addStamps.includes("modeButtons?.classList.remove('hidden');")
       && addStamps.includes('new MutationObserver(')
-      && addStamps.includes('stampObserver.observe(doc.documentElement, { childList: true, subtree: true });'),
-    'Add Stamps must expose the bundled viewer stamp control even when it is added after iframe load',
+      && addStamps.includes('stampObserver?.observe(stampToolbar, {')
+      && addStamps.includes("attributeFilter: ['class', 'disabled', 'hidden'],"),
+    'Add Stamps must keep the bundled stamp control exposed while PDF.js updates its toolbar',
   );
   assert.ok(
     addStampsListener >= 0
-      && addStampsInitialized > addStampsListener
-      && addStamps.indexOf('ensureStampToolActive();') < addStampsInitialized
-      && addStamps.lastIndexOf('ensureStampToolActive();') > addStampsInitialized,
-    'Add Stamps must activate the control before and after viewer initialization and its event',
+      && addStampsListener < addStampsInitialized
+      && addStamps.lastIndexOf('activateStampTool();') > addStampsInitialized,
+    'Add Stamps must subscribe before viewer initialization and activate after it',
   );
   assert.ok(
-    addStamps.includes('ensureStampToolActive();')
+    addStamps.includes('activateStampTool();')
       && !addStamps.includes('pdfViewer?.pagesPromise'),
-    'Add Stamps must not wait on a page promise that can remain pending',
+    'Add Stamps must select the real PDF.js stamp control without awaiting a stuck page promise',
   );
 
   const viewerCss = readFileSync(path.join(sourceRoot, 'public/pdfjs-viewer/viewer.css'), 'utf8');
@@ -139,9 +140,10 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   );
   const signatureDialogStart = viewerCss.lastIndexOf('#addSignatureDialog[open] {');
   const signatureContainerStart = viewerCss.lastIndexOf('#addSignatureDialog[open] #addSignatureContainer {');
+  const signatureActionStart = viewerCss.lastIndexOf('#addSignatureDialog[open] #addSignatureActionContainer > .dialogButtonsGroup {');
   const signatureButtonStart = viewerCss.lastIndexOf('#addSignatureDialog[open] #addSignatureAddButton {');
   const signatureDialog = viewerCss.slice(signatureDialogStart, signatureContainerStart);
-  const signatureContainer = viewerCss.slice(signatureContainerStart, signatureButtonStart);
+  const signatureContainer = viewerCss.slice(signatureContainerStart, signatureActionStart);
   assert.ok(
     signatureDialog.includes('position: fixed;')
       && signatureDialog.includes('height: calc(100vh - 32px);')
@@ -153,8 +155,17 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   );
   assert.match(
     viewerCss,
-    /#addSignatureDialog\[open\]\s+#addSignatureAddButton\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/s,
-    'the signature action must remain at the visible bottom of the scrollable dialog',
+    /#addSignatureDialog\[open\]\s+#addSignatureActionContainer\s*>\s*\.dialogButtonsGroup\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;[^}]*align-self:\s*stretch;/s,
+    'the complete signature action group must stick at the bottom of the scrollable dialog',
+  );
+
+  const libreOfficeMain = readFileSync(path.join(sourceRoot, 'public/libreoffice-wasm/soffice.js'), 'utf8');
+  assert.ok(
+    libreOfficeMain.includes('var pthreadPoolSize=8;')
+      && libreOfficeMain.includes('__emscripten_thread_init(tb,1,1,0,2097152,false);')
+      && !libreOfficeMain.includes('var pthreadPoolSize=4;')
+      && !libreOfficeMain.includes('__emscripten_thread_init(tb,!ENVIRONMENT_IS_WORKER,1,!ENVIRONMENT_IS_WEB,2097152,false);'),
+    'LibreOffice WASM must keep enough workers and allow main-thread file servicing during synchronous imports',
   );
 
   const digitalSignPage = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf-page.ts'), 'utf8');

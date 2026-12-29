@@ -2181,7 +2181,38 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
     const frame = page.frameLocator('#stamp-viewer-container iframe');
     await frame.locator('.page canvas').first().waitFor({ state: 'visible', timeout: 120_000 });
     const stampTool = frame.locator('#editorStampButton:visible, #editorStamp:visible').first();
-    await stampTool.waitFor({ state: 'visible', timeout: 30_000 });
+    await stampTool.waitFor({ state: 'visible', timeout: 30_000 }).catch(async (error) => {
+      const stampState = await frame.locator('body').evaluate(() => {
+        const button = document.getElementById('editorStamp');
+        const modeButtons = document.getElementById('editorModeButtons');
+        const ancestors = [];
+        for (let current = button; current && ancestors.length < 8; current = current.parentElement) {
+          const style = getComputedStyle(current);
+          const bounds = current.getBoundingClientRect();
+          ancestors.push({
+            tag: current.tagName,
+            id: current.id,
+            className: current.className,
+            hidden: current.hasAttribute('hidden'),
+            disabled: current instanceof HTMLButtonElement ? current.disabled : undefined,
+            display: style.display,
+            visibility: style.visibility,
+            rect: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+          });
+        }
+        return {
+          buttonFound: Boolean(button),
+          modeButtons: modeButtons ? {
+            className: modeButtons.className,
+            hidden: modeButtons.hasAttribute('hidden'),
+            display: getComputedStyle(modeButtons).display,
+          } : null,
+          viewport: { width: innerWidth, height: innerHeight },
+          ancestors,
+        };
+      });
+      throw new Error(`Stamp toolbar did not become visible: ${JSON.stringify(stampState)}; ${error instanceof Error ? error.message : String(error)}`);
+    });
     if ((await stampTool.getAttribute('aria-checked')) !== 'true') await stampTool.click();
     const addImageButton = frame.locator('#editorStampAddImage');
     await addImageButton.waitFor({ state: 'visible', timeout: 30_000 });
