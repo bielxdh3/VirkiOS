@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { promisify } from 'node:util';
 import { chromium } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import forge from 'node-forge';
@@ -9,6 +13,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace(/\/$/, '');
 const timeout = 120_000;
+const execFileAsync = promisify(execFile);
 
 async function createPdf({
   markers = ['FIRST PAGE', 'SECOND PAGE', 'THIRD PAGE'],
@@ -110,6 +115,31 @@ async function createDeskewScanPdf(page) {
   const scan = await document.embedPng(Buffer.from(pixels));
   pdfPage.drawImage(scan, { x: 0, y: 0, width: 612, height: 792 });
   return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
+function createPsdFixture(width, height) {
+  const header = Buffer.alloc(26);
+  header.write('8BPS', 0, 'ascii');
+  header.writeUInt16BE(1, 4);
+  header.writeUInt16BE(3, 12);
+  header.writeUInt32BE(height, 14);
+  header.writeUInt32BE(width, 18);
+  header.writeUInt16BE(8, 22);
+  header.writeUInt16BE(3, 24);
+
+  const sections = Buffer.alloc(12);
+  const channels = [Buffer.alloc(width * height), Buffer.alloc(width * height), Buffer.alloc(width * height)];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const top = y < height / 2;
+      const left = x < width / 2;
+      const color = top ? (left ? [255, 0, 0] : [0, 255, 0]) : (left ? [0, 0, 255] : [255, 255, 255]);
+      const pixel = y * width + x;
+      for (let channel = 0; channel < 3; channel += 1) channels[channel][pixel] = color[channel];
+    }
+  }
+
+  return Buffer.concat([header, sections, Buffer.from([0, 0]), ...channels]);
 }
 
 function createDigitalSigningCertificate() {
@@ -308,6 +338,88 @@ async function readPdfJs(bytes, options = {}) {
     ...options,
   });
   return loadingTask.promise;
+}
+
+function parsePpm(bytes) {
+  const state = { offset: 0 };
+  const readToken = () => {
+    while (state.offset < bytes.length) {
+      if (bytes[state.offset] === 35) {
+        while (state.offset < bytes.length && bytes[state.offset] !== 10) state.offset += 1;
+      } else if (bytes[state.offset] <= 32) {
+        state.offset += 1;
+      } else {
+        break;
+      }
+    }
+    const start = state.offset;
+    while (state.offset < bytes.length && bytes[state.offset] > 32 && bytes[state.offset] !== 35) state.offset += 1;
+    return bytes.toString('ascii', start, state.offset);
+  };
+
+  assert.equal(readToken(), 'P6', 'Poppler should render the PDF as a binary PPM image');
+  const width = Number(readToken());
+  const height = Number(readToken());
+  assert.equal(Number(readToken()), 255, 'the PPM raster should use 8-bit RGB channels');
+  assert.ok(bytes[state.offset] <= 32, 'PPM should separate its header from image bytes');
+  if (bytes[state.offset] === 13 && bytes[state.offset + 1] === 10) {
+    state.offset += 2;
+  } else {
+    state.offset += 1;
+  }
+  const pixels = bytes.subarray(state.offset);
+  assert.equal(pixels.length, width * height * 3, 'PPM should contain exactly three bytes per pixel');
+  return { width, height, pixels };
+}
+
+async function rasterizePdfPage(bytes, pageNumber = 1) {
+  const directory = await mkdtemp(join(tmpdir(), 'lane-b-pdf-raster-'));
+  try {
+    const inputPath = join(directory, 'source.pdf');
+    const outputPrefix = join(directory, 'page');
+    await writeFile(inputPath, bytes);
+    await execFileAsync('pdftoppm', [
+      '-f', String(pageNumber),
+      '-l', String(pageNumber),
+      '-singlefile',
+      '-r', '72',
+      inputPath,
+      outputPrefix,
+    ], { timeout: 60_000 });
+    return parsePpm(await readFile(`${outputPrefix}.ppm`));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+function estimateRasterTextSkew({ width, height, pixels }) {
+  const candidates = [];
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const histogramLength = Math.ceil(Math.hypot(width, height)) + 2;
+  for (let angle = -5; angle <= 5; angle += 0.2) {
+    const radians = (angle * Math.PI) / 180;
+    const sine = Math.sin(radians);
+    const cosine = Math.cos(radians);
+    const rows = new Uint32Array(histogramLength);
+    let darkPixels = 0;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const pixel = (y * width + x) * 3;
+        if (pixels[pixel] < 150 && pixels[pixel + 1] < 150 && pixels[pixel + 2] < 150) {
+          darkPixels += 1;
+          const row = Math.round(
+            sine * (x - centerX) + cosine * (y - centerY) + histogramLength / 2,
+          );
+          rows[row] += 1;
+        }
+      }
+    }
+    const score = rows.reduce((total, count) => total + count * count, 0);
+    candidates.push({ angle, darkPixels, score });
+  }
+  candidates.sort((left, right) => right.score - left.score);
+  return candidates[0];
 }
 
 async function pdfTextItems(bytes, options = {}) {
@@ -2324,6 +2436,10 @@ test('BentoPDF Deskew detects three degrees and honors every threshold and DPI o
       assert.equal(height, 792);
       assert.ok((await pdfImageDraws(output)).length > 0, 'deskew output should contain rasterized page content');
       assert.equal((await pdfPageTexts(output))[0], '', 'deskew output should not claim to preserve selectable source text');
+      const raster = await rasterizePdfPage(output);
+      const outputSkew = estimateRasterTextSkew(raster);
+      assert.ok(outputSkew.darkPixels > 500, 'the converted scan should retain its known text marker pixels');
+      assert.ok(Math.abs(outputSkew.angle) <= 1, `the output text baseline should be horizontal within one degree, got ${outputSkew.angle} degrees`);
       await page.locator('#alert-ok').click();
     }
   });
@@ -2336,6 +2452,60 @@ test('BentoPDF Deskew detects three degrees and honors every threshold and DPI o
     assert.equal(await page.locator('#alert-title').innerText(), 'Error');
     assert.match(await page.locator('#alert-message').innerText(), /^Failed to deskew PDF:/);
     assert.equal(await page.locator('#results-area').isVisible(), false, 'an unreadable PDF should not report a successful deskew result');
+  });
+});
+
+test('BentoPDF PSD to PDF preserves each RGB quadrant and multiple pages', { timeout: 600_000 }, async () => {
+  const files = [
+    { name: 'lane-b-psd-square.psd', buffer: createPsdFixture(64, 64) },
+    { name: 'lane-b-psd-portrait.psd', buffer: createPsdFixture(32, 48) },
+  ];
+  await withPage('/pdf/psd-to-pdf', async (page) => {
+    await page.locator('#file-input').setInputFiles(
+      files.map((file) => ({ name: file.name, mimeType: 'image/vnd.adobe.photoshop', buffer: file.buffer })),
+    );
+    await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 30_000 });
+    const output = await clickAndReadDownload(page, '#process-btn');
+    const document = await readPdfJs(output);
+    try {
+      assert.equal(document.numPages, files.length, 'each input PSD should become one PDF page');
+      for (let index = 0; index < files.length; index += 1) {
+        const pdfPage = await document.getPage(index + 1);
+        const expected = index === 0 ? [64, 64] : [32, 48];
+        assert.equal(pdfPage.getViewport({ scale: 1 }).width, expected[0]);
+        assert.equal(pdfPage.getViewport({ scale: 1 }).height, expected[1]);
+        assert.ok((await pdfImageDraws(output, index + 1)).length > 0, `PSD page ${index + 1} should contain its converted image`);
+        const raster = await rasterizePdfPage(output, index + 1);
+        const samples = [
+          [0.25, 0.25],
+          [0.75, 0.25],
+          [0.25, 0.75],
+          [0.75, 0.75],
+        ].map(([xFraction, yFraction]) => {
+          const x = Math.min(raster.width - 1, Math.floor(raster.width * xFraction));
+          const y = Math.min(raster.height - 1, Math.floor(raster.height * yFraction));
+          const offset = (y * raster.width + x) * 3;
+          return [...raster.pixels.subarray(offset, offset + 3)];
+        });
+        const expectedColors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]];
+        assert.deepEqual(samples, expectedColors, `PSD page ${index + 1} should preserve the exact four source colors`);
+      }
+    } finally {
+      await document.destroy();
+    }
+  });
+
+  await withPage('/pdf/psd-to-pdf', async (page) => {
+    await page.locator('#file-input').setInputFiles({
+      name: 'lane-b-corrupt.psd',
+      mimeType: 'image/vnd.adobe.photoshop',
+      buffer: Buffer.from('not a PSD'),
+    });
+    await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /An error occurred during conversion/);
   });
 });
 
