@@ -2589,6 +2589,11 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     ).first();
     await firstPageSurface.waitFor({ state: 'visible', timeout: 30_000 });
     await firstPageSurface.click({ position: { x: 60, y: 60 } });
+    const commentPanelButton = page.locator(
+      '#embed-pdf-container [data-epdf-i="comment-button"] button',
+    ).first();
+    await commentPanelButton.waitFor({ state: 'visible', timeout: 30_000 });
+    await commentPanelButton.click();
     const commentEditor = page.locator('#embed-pdf-container input[placeholder="Add comment..."]');
     await commentEditor.waitFor({ state: 'visible', timeout: 30_000 });
     await commentEditor.fill(comment);

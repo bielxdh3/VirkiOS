@@ -278,15 +278,26 @@ let addStampsSource = replaceExactlyOnce(
         }
 
         const eventBus = app?.eventBus;`,
-  `        const activateStampTool = () => {
+  `        let stampObserver: MutationObserver | null = null;
+        const activateStampTool = (): boolean => {
           const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
-          if (!stampBtn) return;
+          if (!stampBtn) return false;
           stampBtn.classList.remove('hidden');
           stampBtn.removeAttribute('hidden');
           stampBtn.disabled = false;
           if (stampBtn.getAttribute('aria-checked') !== 'true') {
             stampBtn.click();
           }
+          stampObserver?.disconnect();
+          stampObserver = null;
+          return true;
+        };
+        const ensureStampToolActive = () => {
+          if (activateStampTool() || stampObserver || !doc.documentElement) return;
+          stampObserver = new MutationObserver(() => {
+            activateStampTool();
+          });
+          stampObserver.observe(doc.documentElement, { childList: true, subtree: true });
         };
 
         const eventBus = app?.eventBus;`,
@@ -299,10 +310,10 @@ addStampsSource = replaceExactlyOnce(
         const root = doc.querySelector(`,
   `        }
         if (app?.initializedPromise) {
-          activateStampTool();
+          ensureStampToolActive();
           await app.initializedPromise;
         }
-        activateStampTool();
+        ensureStampToolActive();
 
         const root = doc.querySelector(`,
 );
@@ -313,7 +324,7 @@ addStampsSource = replaceExactlyOnce(
                 'editorStampButton'
               ) as HTMLButtonElement | null;
               stampBtn?.click();`,
-  `              activateStampTool();`,
+  `              ensureStampToolActive();`,
 );
 write(addStampsFile, addStampsSource);
 
@@ -340,7 +351,7 @@ let signViewerCss = replaceExactlyOnce(
 );
 signViewerCss += `
 
-/* Keep the signature dialog and its primary action within the iframe viewport. */
+/* Keep the signature dialog action visible while the form content scrolls in the iframe. */
 #addSignatureDialog[open] {
   position: fixed;
   top: 16px;
@@ -349,12 +360,21 @@ signViewerCss += `
   margin: 0;
   width: min(570px, calc(100vw - 32px));
   min-width: 0;
-  height: auto;
+  height: calc(100vh - 32px);
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   transform: translateX(-50%);
+}
+
+#addSignatureDialog[open] #addSignatureContainer {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 #addSignatureDialog[open] #addSignatureAddButton {
@@ -765,12 +785,12 @@ write(excelPageFile, excelPage);
 
 const libreOfficeWorkerFile = 'public/libreoffice-wasm/browser.worker.global.js';
 let libreOfficeWorker = read(libreOfficeWorkerFile);
-// Use explicit filters for legacy formats where extension-based detection is ambiguous.
+// Keep only the filters that work in the browser WASM build; forced legacy Office filters hang while loading.
 libreOfficeWorker = replaceExactlyOnce(
   libreOfficeWorkerFile,
   libreOfficeWorker,
   'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):d=c.documentLoad(i)',
-  'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML"):t?.toLowerCase()==="wpd"?d=c.documentLoadWithOptions(i,"FilterName=WordPerfect"):t?.toLowerCase()==="wps"?d=c.documentLoadWithOptions(i,"FilterName=MS_Works"):t?.toLowerCase()==="odg"?d=c.documentLoadWithOptions(i,"FilterName=draw8"):t?.toLowerCase()==="pub"?d=c.documentLoadWithOptions(i,"FilterName=Publisher Document"):t?.toLowerCase()==="vsd"?d=c.documentLoadWithOptions(i,"FilterName=Visio Document"):d=c.documentLoad(i)',
+  'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML"):t?.toLowerCase()==="odg"?d=c.documentLoadWithOptions(i,"FilterName=draw8"):d=c.documentLoad(i)',
 );
 write(libreOfficeWorkerFile, libreOfficeWorker);
 

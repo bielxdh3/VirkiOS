@@ -65,12 +65,12 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   const libreOfficeWorker = readFileSync(path.join(sourceRoot, 'public/libreoffice-wasm/browser.worker.global.js'), 'utf8');
   assert.ok(
     libreOfficeWorker.includes('t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML")')
-      && libreOfficeWorker.includes('t?.toLowerCase()==="wpd"?d=c.documentLoadWithOptions(i,"FilterName=WordPerfect")')
-      && libreOfficeWorker.includes('t?.toLowerCase()==="wps"?d=c.documentLoadWithOptions(i,"FilterName=MS_Works")')
       && libreOfficeWorker.includes('t?.toLowerCase()==="odg"?d=c.documentLoadWithOptions(i,"FilterName=draw8")')
-      && libreOfficeWorker.includes('t?.toLowerCase()==="pub"?d=c.documentLoadWithOptions(i,"FilterName=Publisher Document")')
-      && libreOfficeWorker.includes('t?.toLowerCase()==="vsd"?d=c.documentLoadWithOptions(i,"FilterName=Visio Document")'),
-    'LibreOffice must use explicit filters for XLSX, WordPerfect, Works, ODG, Publisher, and Visio inputs',
+      && !libreOfficeWorker.includes('t?.toLowerCase()==="wpd"?d=c.documentLoadWithOptions')
+      && !libreOfficeWorker.includes('t?.toLowerCase()==="wps"?d=c.documentLoadWithOptions')
+      && !libreOfficeWorker.includes('t?.toLowerCase()==="pub"?d=c.documentLoadWithOptions')
+      && !libreOfficeWorker.includes('t?.toLowerCase()==="vsd"?d=c.documentLoadWithOptions'),
+    'LibreOffice must leave legacy WordPerfect, Works, Publisher, and Visio loading to its extension detection',
   );
 
   const attachmentWorker = readFileSync(path.join(sourceRoot, 'public/workers/extract-attachments.worker.js'), 'utf8');
@@ -113,20 +113,22 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && !addStamps.includes("'editorStampButton'")
       && addStamps.includes("stampBtn.classList.remove('hidden');")
       && addStamps.includes("stampBtn.removeAttribute('hidden');")
-      && addStamps.includes('stampBtn.disabled = false;'),
-    'Add Stamps must expose and activate the bundled viewer stamp control',
+      && addStamps.includes('stampBtn.disabled = false;')
+      && addStamps.includes('new MutationObserver(')
+      && addStamps.includes('stampObserver.observe(doc.documentElement, { childList: true, subtree: true });'),
+    'Add Stamps must expose the bundled viewer stamp control even when it is added after iframe load',
   );
   assert.ok(
     addStampsListener >= 0
       && addStampsInitialized > addStampsListener
-      && addStamps.indexOf('activateStampTool();') < addStampsInitialized
-      && addStamps.lastIndexOf('activateStampTool();') > addStampsInitialized,
-    'Add Stamps must subscribe to the annotation manager before viewer initialization can emit it',
+      && addStamps.indexOf('ensureStampToolActive();') < addStampsInitialized
+      && addStamps.lastIndexOf('ensureStampToolActive();') > addStampsInitialized,
+    'Add Stamps must activate the control before and after viewer initialization and its event',
   );
   assert.ok(
-    addStamps.includes('activateStampTool();')
+    addStamps.includes('ensureStampToolActive();')
       && !addStamps.includes('pdfViewer?.pagesPromise'),
-    'Add Stamps must activate after initialization without waiting on a page promise that can remain pending',
+    'Add Stamps must not wait on a page promise that can remain pending',
   );
 
   const viewerCss = readFileSync(path.join(sourceRoot, 'public/pdfjs-viewer/viewer.css'), 'utf8');
@@ -135,10 +137,19 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     /\.signatureDialog\s*\{[^}]*box-sizing:\s*border-box;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
     'the signature dialog must scroll within the viewer viewport so its save button stays reachable',
   );
-  assert.match(
-    viewerCss,
-    /#addSignatureDialog\[open\]\s*\{[^}]*position:\s*fixed;[^}]*top:\s*16px;[^}]*bottom:\s*16px;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
-    'the open signature dialog must have a bounded, scrollable height inside the iframe viewport',
+  const signatureDialogStart = viewerCss.lastIndexOf('#addSignatureDialog[open] {');
+  const signatureContainerStart = viewerCss.lastIndexOf('#addSignatureDialog[open] #addSignatureContainer {');
+  const signatureButtonStart = viewerCss.lastIndexOf('#addSignatureDialog[open] #addSignatureAddButton {');
+  const signatureDialog = viewerCss.slice(signatureDialogStart, signatureContainerStart);
+  const signatureContainer = viewerCss.slice(signatureContainerStart, signatureButtonStart);
+  assert.ok(
+    signatureDialog.includes('position: fixed;')
+      && signatureDialog.includes('height: calc(100vh - 32px);')
+      && signatureDialog.includes('display: flex;')
+      && signatureDialog.includes('overflow: hidden;')
+      && signatureContainer.includes('min-height: 0;')
+      && signatureContainer.includes('overflow-y: auto;'),
+    'the signature form must scroll independently while its save button stays in the viewport',
   );
   assert.match(
     viewerCss,
