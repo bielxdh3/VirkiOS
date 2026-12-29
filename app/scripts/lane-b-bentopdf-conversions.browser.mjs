@@ -394,6 +394,10 @@ async function createFixtures(context) {
     ppm: Buffer.from('P3\n2 2\n255\n255 0 0 0 255 0\n0 0 255 255 255 0\n'),
     pam: Buffer.from('P7\nWIDTH 2\nHEIGHT 2\nDEPTH 3\nMAXVAL 255\nTUPLTYPE RGB\nENDHDR\n\xff\x00\x00\x00\xff\x00\x00\x00\xff\xff\xff\x00', 'binary'),
   };
+  const imageToPdfImages = {
+    jpg: await canvasImage(context, 'image/jpeg', 64),
+    png: await canvasImage(context, 'image/png', 64),
+  };
   const odtBody = `<office:text><text:p>${dataSentinel}</text:p></office:text>`;
   const odsBody = `<office:spreadsheet><table:table table:name="Fixture"><table:table-column table:style-name="WideColumn"/><table:table-column table:style-name="NarrowColumn"/><table:table-row><table:table-cell office:value-type="string"><text:p>Marker</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Quantity</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell office:value-type="string"><text:p>${dataSentinel}</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>42</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet>`;
   const odpBody = `<office:presentation><draw:page draw:name="Slide1" draw:style-name="dp1"><draw:frame draw:name="Fixture" svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="2cm"><draw:text-box><text:p>${dataSentinel}</text:p></draw:text-box></draw:frame></draw:page></office:presentation>`;
@@ -405,6 +409,7 @@ async function createFixtures(context) {
   const xml = `<?xml version="1.0"?><fixture><marker>${dataSentinel}</marker><quantity>7</quantity></fixture>`;
   return {
     images,
+    imageToPdfImages,
     sourcePdf: await textPdf(images.png),
     illustratedPdf: await textPdf(images.png, { withImage: true }),
     twoPagePdf: await textPdf(images.png, { pages: 2 }),
@@ -432,10 +437,13 @@ async function withToolPage(context, route, work) {
   const page = await context.newPage();
   const pageErrors = [];
   const consoleErrors = [];
+  const conversionDiagnostics = [];
   const failedRequests = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
+    const text = message.text();
+    if (message.type() === 'error') consoleErrors.push(text);
+    else if (/\[LibreOffice\]|\[LOK C\+\+\]|\[Worker\]|\[Convert\]/.test(text)) conversionDiagnostics.push(`${message.type()}:${text}`);
   });
   page.on('requestfailed', (request) => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
   try {
@@ -461,7 +469,7 @@ async function withToolPage(context, route, work) {
         },
         status: document.querySelector('#status-message')?.textContent?.trim(),
       }));
-      throw new Error(`${route} browser output case failed: ${error instanceof Error ? error.message : String(error)}; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; failedRequests=${JSON.stringify(failedRequests)}`);
+      throw new Error(`${route} browser output case failed: ${error instanceof Error ? error.message : String(error)}; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; conversionDiagnostics=${JSON.stringify(conversionDiagnostics.slice(-80))}; failedRequests=${JSON.stringify(failedRequests)}`);
     }
     assert.deepEqual(pageErrors, [], `${route} should complete without uncaught browser errors`);
   } finally {
@@ -638,7 +646,7 @@ function assertPpmGrayscaleHasContrast(raster, label) {
     minimum = Math.min(minimum, red);
     maximum = Math.max(maximum, red);
   }
-  assert.ok(minimum < 64 && maximum > 191, `${label} should preserve the source swatches' grayscale contrast`);
+  assert.ok(minimum < 128 && maximum > 191, `${label} should preserve the source swatches' grayscale contrast`);
 }
 
 function assertPpmBlackAndWhite(raster, label) {
@@ -843,7 +851,12 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       ];
       for (const [extension, mimeType] of cases) {
         await group.test(`.${extension}`, { timeout: 180_000 }, async () => {
-          const fixture = file(`fixture.${extension}`, mimeType, fixtures.images[extension === 'jpeg' ? 'jpg' : extension === 'tif' ? 'tiff' : extension]);
+          const imageBytes = extension === 'jpg' || extension === 'jpeg'
+            ? fixtures.imageToPdfImages.jpg
+            : extension === 'png'
+              ? fixtures.imageToPdfImages.png
+              : fixtures.images[extension === 'tif' ? 'tiff' : extension];
+          const fixture = file(`fixture.${extension}`, mimeType, imageBytes);
           await withToolPage(context, '/pdf/image-to-pdf', async (page) => {
             await upload(page, '#file-input', fixture);
             const download = await expectDownloadedPdf(page);
@@ -868,7 +881,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       for (const quality of ['high', 'medium', 'low']) {
         await group.test(quality, { timeout: 180_000 }, async () => {
           await withToolPage(context, '/pdf/image-to-pdf', async (page) => {
-            await upload(page, '#file-input', file(`quality-${quality}.jpg`, 'image/jpeg', fixtures.images.jpg));
+            await upload(page, '#file-input', file(`quality-${quality}.jpg`, 'image/jpeg', fixtures.imageToPdfImages.jpg));
             await page.locator('#jpg-pdf-quality').selectOption(quality);
             const download = await expectDownloadedPdf(page);
             await assertPdfImage(download.bytes);

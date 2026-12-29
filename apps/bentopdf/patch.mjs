@@ -268,7 +268,8 @@ write(ocrPdfFile, replaceExactlyOnce(
       if (!result) return;`,
 ));
 
-// Subscribe before initialization emits its annotation-manager event, then enable the viewer's stamp control.
+// The iframe can finish loading after PDF.js already emitted its annotation-manager event.
+// Keep the event path and also activate once the loaded page is ready.
 const addStampsFile = 'src/js/logic/add-stamps.ts';
 let addStampsSource = replaceExactlyOnce(
   addStampsFile,
@@ -278,7 +279,25 @@ let addStampsSource = replaceExactlyOnce(
         }
 
         const eventBus = app?.eventBus;`,
-  `        const eventBus = app?.eventBus;`,
+  `        let stampActivated = false;
+        const activateStampTool = () => {
+          if (stampActivated) return;
+          const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
+          if (!stampBtn) return;
+          stampBtn.classList.remove('hidden');
+          stampBtn.disabled = false;
+          stampActivated = true;
+          stampBtn.click();
+        };
+
+        const eventBus = app?.eventBus;`,
+);
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `            eventBus?: { _on?: (event: string, callback: () => void) => void };`,
+  `            eventBus?: { _on?: (event: string, callback: () => void) => void };
+            pdfViewer?: { pagesPromise?: Promise<unknown> };`,
 );
 addStampsSource = replaceExactlyOnce(
   addStampsFile,
@@ -290,6 +309,8 @@ addStampsSource = replaceExactlyOnce(
         if (app?.initializedPromise) {
           await app.initializedPromise;
         }
+        await app?.pdfViewer?.pagesPromise;
+        activateStampTool();
 
         const root = doc.querySelector(`,
 );
@@ -298,26 +319,15 @@ addStampsSource = replaceExactlyOnce(
   addStampsSource,
   `              const stampBtn = doc.getElementById(
                 'editorStampButton'
-              ) as HTMLButtonElement | null;`,
-  `              const stampBtn = doc.getElementById(
-                'editorStamp'
-              ) as HTMLButtonElement | null;`,
-);
-addStampsSource = replaceExactlyOnce(
-  addStampsFile,
-  addStampsSource,
-  `              stampBtn?.click();`,
-  `              if (stampBtn) {
-                stampBtn.classList.remove('hidden');
-                stampBtn.disabled = false;
-                stampBtn.click();
-              }`,
+              ) as HTMLButtonElement | null;
+              stampBtn?.click();`,
+  `              activateStampTool();`,
 );
 write(addStampsFile, addStampsSource);
 
 // Keep the signature dialog usable when the PDF.js viewer is shorter than the dialog content.
 const signViewerCssFile = 'public/pdfjs-viewer/viewer.css';
-write(signViewerCssFile, replaceExactlyOnce(
+let signViewerCss = replaceExactlyOnce(
   signViewerCssFile,
   read(signViewerCssFile),
   `.signatureDialog {
@@ -335,7 +345,24 @@ write(signViewerCssFile, replaceExactlyOnce(
   overflow-y: auto;
   padding: 16px 0;
 }`,
-));
+);
+signViewerCss += `
+
+/* Keep the signature dialog and its primary action within the iframe viewport. */
+#addSignatureDialog[open] {
+  position: fixed;
+  inset: 16px auto auto 50%;
+  margin: 0;
+  width: min(570px, calc(100vw - 32px));
+  min-width: 0;
+  height: auto;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+}
+`;
+write(signViewerCssFile, signViewerCss);
 
 // Hide old controls before parsing; hiding again after parsing breaks valid unencrypted PEM certificates.
 const digitalSignPageFile = 'src/js/logic/digital-sign-pdf-page.ts';
@@ -362,6 +389,49 @@ digitalSignPageSource = replaceExactlyOnce(
 }`,
 );
 write(digitalSignPageFile, digitalSignPageSource);
+
+const pagesToPdfFile = 'src/js/logic/pages-to-pdf-page.ts';
+let pagesToPdfSource = read(pagesToPdfFile);
+pagesToPdfSource = replaceExactlyOnce(
+  pagesToPdfFile,
+  pagesToPdfSource,
+  "import { showLoader, hideLoader, showAlert } from '../ui.js';",
+  "import JSZip from 'jszip';\nimport { showLoader, hideLoader, showAlert } from '../ui.js';",
+);
+pagesToPdfSource = replaceExactlyOnce(
+  pagesToPdfFile,
+  pagesToPdfSource,
+  '    const convert = async () => {',
+  `    const convertPagesFile = async (converter: ReturnType<typeof getLibreOfficeConverter>, file: File): Promise<Blob> => {
+      try {
+        const archive = await JSZip.loadAsync(file);
+        const preview = archive.file('QuickLook/Preview.pdf');
+        if (preview) {
+          const pdfBytes = await preview.async('arraybuffer');
+          const header = new TextDecoder().decode(new Uint8Array(pdfBytes, 0, Math.min(pdfBytes.byteLength, 5)));
+          if (header === '%PDF-') return new Blob([pdfBytes], { type: 'application/pdf' });
+        }
+      } catch {
+        // A .pages package without a usable Quick Look preview can still be opened by LibreOffice.
+      }
+      return converter.convertToPdf(file);
+    };
+
+    const convert = async () => {`,
+);
+pagesToPdfSource = replaceExactlyOnce(
+  pagesToPdfFile,
+  pagesToPdfSource,
+  'const pdfBlob = await converter.convertToPdf(file);',
+  'const pdfBlob = await convertPagesFile(converter, file);',
+);
+pagesToPdfSource = replaceExactlyOnce(
+  pagesToPdfFile,
+  pagesToPdfSource,
+  'const pdfBlob = await converter.convertToPdf(file);',
+  'const pdfBlob = await convertPagesFile(converter, file);',
+);
+write(pagesToPdfFile, pagesToPdfSource);
 
 const bookmarkFile = 'src/js/logic/bookmark-pdf.ts';
 const bookmarkSource = read(bookmarkFile);
@@ -643,12 +713,12 @@ write(excelPageFile, excelPage);
 
 const libreOfficeWorkerFile = 'public/libreoffice-wasm/browser.worker.global.js';
 let libreOfficeWorker = read(libreOfficeWorkerFile);
-// Use Calc's known XLSX filter instead of leaving workbook detection to LOK.
+// Use explicit filters for legacy formats where extension-based detection is ambiguous.
 libreOfficeWorker = replaceExactlyOnce(
   libreOfficeWorkerFile,
   libreOfficeWorker,
   'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):d=c.documentLoad(i)',
-  'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML"):d=c.documentLoad(i)',
+  'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML"):t?.toLowerCase()==="wpd"?d=c.documentLoadWithOptions(i,"FilterName=WordPerfect"):t?.toLowerCase()==="wps"?d=c.documentLoadWithOptions(i,"FilterName=MS_Works"):t?.toLowerCase()==="odg"?d=c.documentLoadWithOptions(i,"FilterName=draw8"):t?.toLowerCase()==="pub"?d=c.documentLoadWithOptions(i,"FilterName=Publisher Document"):t?.toLowerCase()==="vsd"?d=c.documentLoadWithOptions(i,"FilterName=Visio Document"):d=c.documentLoad(i)',
 );
 write(libreOfficeWorkerFile, libreOfficeWorker);
 

@@ -392,6 +392,22 @@ async function rasterizePdfPage(bytes, pageNumber = 1) {
   }
 }
 
+function countChangedPixels(before, after, channelThreshold = 16) {
+  assert.deepEqual(
+    [before.width, before.height],
+    [after.width, after.height],
+    'source and output pages should have the same raster dimensions',
+  );
+  let changed = 0;
+  for (let offset = 0; offset < before.pixels.length; offset += 3) {
+    const differs = [0, 1, 2].some((channel) =>
+      Math.abs(before.pixels[offset + channel] - after.pixels[offset + channel]) > channelThreshold,
+    );
+    if (differs) changed += 1;
+  }
+  return changed;
+}
+
 function estimateRasterTextSkew({ width, height, pixels }) {
   const candidates = [];
   const centerX = width / 2;
@@ -2400,15 +2416,26 @@ test('BentoPDF Digital Signature rejects an incorrect PFX password and writes vi
 
       if (item.visible !== false) {
         const visiblePages = item.page === 'all' ? [0, 1] : item.page === 'last' || item.customPage === '2' ? [1] : [0];
-        const visibleText = item.text || (item.fallback ? 'LANE B TEST SIGNER' : '');
-        for (const pageIndex of visiblePages) {
-          if (visibleText) {
-            assert.match(pageTexts[pageIndex], new RegExp(visibleText), `page ${pageIndex + 1} should contain its exact visible signature text`);
-          }
-        }
+        const signed = await PDFDocument.load(output);
         for (let pageIndex = 0; pageIndex < pageTexts.length; pageIndex += 1) {
-          if (!visiblePages.includes(pageIndex) && visibleText) {
-            assert.doesNotMatch(pageTexts[pageIndex], new RegExp(visibleText), `page ${pageIndex + 1} should not receive the visible signature`);
+          const page = signed.getPages()[pageIndex];
+          const annotations = page.node.Annots()?.asArray() ?? [];
+          const signatureWidget = annotations
+            .map((reference) => signed.context.lookup(reference))
+            .find((annotation) => String(annotation?.get?.(PDFName.of('Subtype'))) === '/Widget');
+          const appearance = signatureWidget?.get?.(PDFName.of('AP'));
+          const normalAppearance = appearance
+            ? signed.context.lookup(appearance)?.get?.(PDFName.of('N'))
+            : null;
+          const changedPixels = countChangedPixels(
+            await rasterizePdfPage(source, pageIndex + 1),
+            await rasterizePdfPage(output, pageIndex + 1),
+          );
+          if (visiblePages.includes(pageIndex)) {
+            assert.ok(normalAppearance, `page ${pageIndex + 1} should contain the selected signature appearance`);
+            assert.ok(changedPixels > 10, `page ${pageIndex + 1} should visibly render its selected signature`);
+          } else {
+            assert.ok(changedPixels <= 10, `page ${pageIndex + 1} should not render a signature outside the selected page range`);
           }
         }
       }
@@ -2539,7 +2566,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
     await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
-    const noteTool = page.locator('#embed-pdf-container').getByRole('button', { name: 'Comment', exact: true });
+    const noteTool = page.locator('#embed-pdf-container').getByRole('button', { name: 'Comment', exact: true }).first();
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
     const firstPageSurface = page.locator(

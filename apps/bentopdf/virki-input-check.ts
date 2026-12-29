@@ -8,8 +8,14 @@ export function assertDocumentBytes(name: string, bytes: Uint8Array): void {
   const extension = name.split('.').pop()?.toLowerCase() || '';
   const starts = (magic: number[]) => magic.every((value, index) => bytes[index] === value);
   let readable = true;
-  if (['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'].includes(extension)) {
+  if (['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'odg', 'pages'].includes(extension)) {
     readable = starts(ZIP) || starts(OLE); // OLE: password-protected OOXML
+  } else if (extension === 'wpd') {
+    readable = starts([0xff, 0x57, 0x50, 0x43]); // WordPerfect document header
+  } else if (['wps', 'pub'].includes(extension)) {
+    readable = starts(OLE);
+  } else if (extension === 'vsd') {
+    readable = starts(OLE) || starts(ZIP);
   } else if (extension === 'rtf') {
     readable = starts(RTF);
   } else if (['csv', 'doc', 'xls', 'ppt'].includes(extension)) {

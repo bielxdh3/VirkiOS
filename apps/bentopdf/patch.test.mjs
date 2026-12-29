@@ -46,10 +46,31 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'Excel conversions must run through the BentoPDF-patched LibreOffice worker',
   );
 
+  const pagesToPdf = readFileSync(path.join(sourceRoot, 'src/js/logic/pages-to-pdf-page.ts'), 'utf8');
+  assert.ok(
+    pagesToPdf.includes("archive.file('QuickLook/Preview.pdf')")
+      && pagesToPdf.includes('convertPagesFile(converter, file)'),
+    'Pages conversion must use the package preview PDF when LibreOffice cannot import the iWork archive',
+  );
+
+  const inputCheck = readFileSync(path.join(sourceRoot, 'src/js/utils/virki-input-check.ts'), 'utf8');
+  assert.ok(
+    inputCheck.includes("'odg', 'pages'")
+      && inputCheck.includes('0xff, 0x57, 0x50, 0x43')
+      && inputCheck.includes("['wps', 'pub']")
+      && inputCheck.includes("extension === 'vsd'"),
+    'proprietary document converters must reject text files that only have a supported extension',
+  );
+
   const libreOfficeWorker = readFileSync(path.join(sourceRoot, 'public/libreoffice-wasm/browser.worker.global.js'), 'utf8');
   assert.ok(
-    libreOfficeWorker.includes('t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML"):d=c.documentLoad(i)'),
-    'Excel workbooks must use LibreOffice Calc explicit XLSX import filter',
+    libreOfficeWorker.includes('t?.toLowerCase()==="xlsx"?d=c.documentLoadWithOptions(i,"FilterName=Calc MS Excel 2007 XML")')
+      && libreOfficeWorker.includes('t?.toLowerCase()==="wpd"?d=c.documentLoadWithOptions(i,"FilterName=WordPerfect")')
+      && libreOfficeWorker.includes('t?.toLowerCase()==="wps"?d=c.documentLoadWithOptions(i,"FilterName=MS_Works")')
+      && libreOfficeWorker.includes('t?.toLowerCase()==="odg"?d=c.documentLoadWithOptions(i,"FilterName=draw8")')
+      && libreOfficeWorker.includes('t?.toLowerCase()==="pub"?d=c.documentLoadWithOptions(i,"FilterName=Publisher Document")')
+      && libreOfficeWorker.includes('t?.toLowerCase()==="vsd"?d=c.documentLoadWithOptions(i,"FilterName=Visio Document")'),
+    'LibreOffice must use explicit filters for XLSX, WordPerfect, Works, ODG, Publisher, and Visio inputs',
   );
 
   const attachmentWorker = readFileSync(path.join(sourceRoot, 'public/workers/extract-attachments.worker.js'), 'utf8');
@@ -98,12 +119,23 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     addStampsListener >= 0 && addStampsInitialized > addStampsListener,
     'Add Stamps must subscribe to the annotation manager before viewer initialization can emit it',
   );
+  assert.ok(
+    addStamps.includes('await app?.pdfViewer?.pagesPromise;')
+      && addStamps.includes('activateStampTool();')
+      && addStamps.includes("stampBtn.classList.remove('hidden');"),
+    'Add Stamps must also activate its control when the iframe load event arrives after PDF.js initialization',
+  );
 
   const viewerCss = readFileSync(path.join(sourceRoot, 'public/pdfjs-viewer/viewer.css'), 'utf8');
   assert.match(
     viewerCss,
     /\.signatureDialog\s*\{[^}]*box-sizing:\s*border-box;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
     'the signature dialog must scroll within the viewer viewport so its save button stays reachable',
+  );
+  assert.match(
+    viewerCss,
+    /#addSignatureDialog\[open\]\s*\{[^}]*position:\s*fixed;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
+    'the open signature dialog must stay inside the iframe viewport',
   );
 
   const digitalSignPage = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf-page.ts'), 'utf8');
