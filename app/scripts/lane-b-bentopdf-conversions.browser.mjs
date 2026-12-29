@@ -15,6 +15,25 @@ const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace
 const downloadTimeout = 180_000;
 const pdfSentinel = 'BENTO_SENTINEL_27C4';
 const dataSentinel = 'DATA_SENTINEL_27C4';
+const canvasQuadrants = [
+  { name: 'top-left red', rgb: [228, 38, 21], x: 0, y: 60 },
+  { name: 'top-right blue', rgb: [21, 132, 228], x: 120, y: 60 },
+  { name: 'bottom-left green', rgb: [43, 160, 74], x: 0, y: 0 },
+  { name: 'bottom-right yellow', rgb: [240, 200, 32], x: 120, y: 0 },
+];
+const primaryQuadrants = [
+  { name: 'top-left red', rgb: [255, 0, 0] },
+  { name: 'top-right green', rgb: [0, 255, 0] },
+  { name: 'bottom-left blue', rgb: [0, 0, 255] },
+  { name: 'bottom-right yellow', rgb: [255, 255, 0] },
+];
+const bmpColors = [
+  { name: 'red', rgb: [228, 34, 34] },
+  { name: 'blue', rgb: [34, 34, 228] },
+  { name: 'orange', rgb: [228, 160, 34] },
+  { name: 'teal', rgb: [34, 160, 228] },
+];
+const singleRed = [{ name: 'red image pixels', rgb: [228, 38, 21] }];
 const execFileAsync = promisify(execFile);
 
 function file(name, mimeType, buffer) {
@@ -88,6 +107,19 @@ function bmpFixture() {
     }
   }
   return result;
+}
+
+function gifFixture() {
+  return Buffer.from([
+    0x47, 0x49, 0x46, 0x38, 0x39, 0x61,
+    0x01, 0x00, 0x01, 0x00,
+    0x80, 0x00, 0x00,
+    0xe4, 0x26, 0x15,
+    0xff, 0xff, 0xff,
+    0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00,
+    0x02, 0x02, 0x44, 0x01, 0x00,
+    0x3b,
+  ]);
 }
 
 function tiffFixture() {
@@ -310,6 +342,24 @@ async function textPdf(png, { pages = 1, withImage = false } = {}) {
   return Buffer.from(await document.save({ useObjectStreams: false }));
 }
 
+async function colorSwatchPdf(pages = 1) {
+  const document = await PDFDocument.create();
+  for (let index = 0; index < pages; index += 1) {
+    const page = document.addPage([240, 120]);
+    for (const swatch of canvasQuadrants) {
+      const [red, green, blue] = swatch.rgb;
+      page.drawRectangle({
+        x: swatch.x,
+        y: swatch.y,
+        width: 120,
+        height: 60,
+        color: rgb(red / 255, green / 255, blue / 255),
+      });
+    }
+  }
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
 async function tablePdf() {
   const document = await PDFDocument.create();
   const page = document.addPage([300, 200]);
@@ -336,7 +386,7 @@ async function createFixtures(context) {
     webp: await canvasImage(context, 'image/webp'),
     bmp: bmpFixture(),
     tiff: tiffFixture(),
-    gif: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+    gif: gifFixture(),
     svg: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#e42615"/><text x="1" y="7">V</text></svg>'),
     pnm: Buffer.from('P3\n2 2\n255\n228 38 21 21 132 228\n43 160 74 240 200 32\n'),
     pgm: Buffer.from('P2\n2 2\n255\n0 255\n100 180\n'),
@@ -358,6 +408,8 @@ async function createFixtures(context) {
     sourcePdf: await textPdf(images.png),
     illustratedPdf: await textPdf(images.png, { withImage: true }),
     twoPagePdf: await textPdf(images.png, { pages: 2 }),
+    colorSwatchPdf: await colorSwatchPdf(),
+    twoPageColorSwatchPdf: await colorSwatchPdf(2),
     tablePdf: await tablePdf(),
     txt: file('fixture.txt', 'text/plain', Buffer.from(`${dataSentinel}\n`)),
     json: file('fixture.json', 'application/json', Buffer.from(json)),
@@ -536,6 +588,70 @@ async function rasterizePdfPage(bytes, pageNumber) {
   }
 }
 
+async function rasterizeImageBytes(bytes, extension, frameIndex = 0) {
+  const directory = await mkdtemp(join(tmpdir(), 'lane-b-image-pixels-'));
+  try {
+    const inputPath = join(directory, `source.${extension}`);
+    const outputPath = join(directory, 'image.ppm');
+    await writeFile(inputPath, bytes);
+    await execFileAsync('convert', ['-depth', '8', `${inputPath}[${frameIndex}]`, `ppm:${outputPath}`], { timeout: 60_000 });
+    return parsePpm(await readFile(outputPath));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+function assertPpmHasColors(raster, colors, tolerance, label) {
+  const centers = colors.map((color) => {
+    let count = 0;
+    let totalX = 0;
+    let totalY = 0;
+    for (let y = 0; y < raster.height; y += 1) {
+      for (let x = 0; x < raster.width; x += 1) {
+        const offset = (y * raster.width + x) * 3;
+        if (color.rgb.every((channel, index) => Math.abs(raster.pixels[offset + index] - channel) <= tolerance)) {
+          count += 1;
+          totalX += x;
+          totalY += y;
+        }
+      }
+    }
+    assert.ok(count > 0, `${label} should contain ${color.name} ${color.rgb.join(',')}`);
+    return { x: totalX / count, y: totalY / count };
+  });
+  return centers;
+}
+
+function assertPpmQuadrants(raster, colors = canvasQuadrants, tolerance = 12, label = 'raster output') {
+  const centers = assertPpmHasColors(raster, colors, tolerance, label);
+  const [topLeft, topRight, bottomLeft, bottomRight] = centers;
+  assert.ok(topLeft.x < topRight.x && bottomLeft.x < bottomRight.x, `${label} should preserve left-to-right swatch placement`);
+  assert.ok(topLeft.y < bottomLeft.y && topRight.y < bottomRight.y, `${label} should preserve top-to-bottom swatch placement`);
+}
+
+function assertPpmGrayscaleHasContrast(raster, label) {
+  let minimum = 255;
+  let maximum = 0;
+  for (let offset = 0; offset < raster.pixels.length; offset += 3) {
+    const [red, green, blue] = raster.pixels.subarray(offset, offset + 3);
+    assert.ok(Math.abs(red - green) <= 1 && Math.abs(green - blue) <= 1, `${label} should contain grayscale pixels`);
+    minimum = Math.min(minimum, red);
+    maximum = Math.max(maximum, red);
+  }
+  assert.ok(minimum < 64 && maximum > 191, `${label} should preserve the source swatches' grayscale contrast`);
+}
+
+function assertPpmBlackAndWhite(raster, label) {
+  let containsBlack = false;
+  let containsWhite = false;
+  for (let offset = 0; offset < raster.pixels.length; offset += 3) {
+    const [red, green, blue] = raster.pixels.subarray(offset, offset + 3);
+    if (red < 32 && green < 32 && blue < 32) containsBlack = true;
+    if (red > 223 && green > 223 && blue > 223) containsWhite = true;
+  }
+  assert.ok(containsBlack && containsWhite, `${label} should contain both black and white swatches`);
+}
+
 async function assertPdfText(bytes, expected, expectedPages = 1) {
   const parsed = await inspectPdf(bytes);
   assert.equal(parsed.pageCount, expectedPages, 'the converted PDF should have the expected page count');
@@ -663,6 +779,12 @@ async function assertImageArchive(bytes, format, width, height) {
   if (format === 'jpeg') assertDimensions(jpegDimensions(image), width, height, 'CBZ JPEG');
   if (format === 'png') assertDimensions(pngDimensions(image), width, height, 'CBZ PNG');
   if (format === 'webp') assertDimensions(webpDimensions(image), width, height, 'CBZ WebP');
+  assertPpmQuadrants(
+    await rasterizeImageBytes(image, extension),
+    canvasQuadrants,
+    format === 'png' ? 12 : 50,
+    `CBZ ${format}`,
+  );
   const metadata = await entries.find(([name]) => name === 'ComicInfo.xml')[1].async('string');
   assert.match(metadata, /<PageCount>1<\/PageCount>/, 'CBZ metadata should record the exact page count');
   return metadata;
@@ -690,20 +812,23 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
 
     await suite.test('catalog image-to-PDF routes embed synthetic images in a real PDF download', async (group) => {
       const cases = [
-        ['/pdf/jpg-to-pdf', file('fixture.jpg', 'image/jpeg', fixtures.images.jpg), 'high'],
-        ['/pdf/png-to-pdf', file('fixture.png', 'image/png', fixtures.images.png), 'medium'],
-        ['/pdf/webp-to-pdf', file('fixture.webp', 'image/webp', fixtures.images.webp), 'low'],
-        ['/pdf/svg-to-pdf', file('fixture.svg', 'image/svg+xml', fixtures.images.svg), 'high'],
-        ['/pdf/bmp-to-pdf', file('fixture.bmp', 'image/bmp', fixtures.images.bmp), null],
-        ['/pdf/tiff-to-pdf', file('fixture.tiff', 'image/tiff', fixtures.images.tiff), 'low'],
+        { route: '/pdf/jpg-to-pdf', fixture: file('fixture.jpg', 'image/jpeg', fixtures.images.jpg), quality: 'high', colors: canvasQuadrants, tolerance: 50, quadrants: true },
+        { route: '/pdf/png-to-pdf', fixture: file('fixture.png', 'image/png', fixtures.images.png), quality: 'medium', colors: canvasQuadrants, tolerance: 12, quadrants: true },
+        { route: '/pdf/webp-to-pdf', fixture: file('fixture.webp', 'image/webp', fixtures.images.webp), quality: 'low', colors: canvasQuadrants, tolerance: 60, quadrants: true },
+        { route: '/pdf/svg-to-pdf', fixture: file('fixture.svg', 'image/svg+xml', fixtures.images.svg), quality: 'high', colors: singleRed, tolerance: 12 },
+        { route: '/pdf/bmp-to-pdf', fixture: file('fixture.bmp', 'image/bmp', fixtures.images.bmp), quality: null, colors: bmpColors, tolerance: 12 },
+        { route: '/pdf/tiff-to-pdf', fixture: file('fixture.tiff', 'image/tiff', fixtures.images.tiff), quality: 'low', colors: singleRed, tolerance: 12 },
       ];
-      for (const [route, fixture, quality] of cases) {
-        await group.test(route, { timeout: 300_000 }, async () => {
-          await withToolPage(context, route, async (page) => {
-            await upload(page, '#file-input', fixture);
-            if (quality) await page.locator('#jpg-pdf-quality, #tiff-pdf-quality').first().selectOption(quality);
+      for (const item of cases) {
+        await group.test(item.route, { timeout: 300_000 }, async () => {
+          await withToolPage(context, item.route, async (page) => {
+            await upload(page, '#file-input', item.fixture);
+            if (item.quality) await page.locator('#jpg-pdf-quality, #tiff-pdf-quality').first().selectOption(item.quality);
             const download = await expectDownloadedPdf(page);
             await assertPdfImage(download.bytes);
+            const raster = await rasterizePdfPage(download.bytes, 1);
+            if (item.quadrants) assertPpmQuadrants(raster, item.colors, item.tolerance, item.route);
+            else assertPpmHasColors(raster, item.colors, item.tolerance, item.route);
           });
         });
       }
@@ -723,6 +848,17 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
             await upload(page, '#file-input', fixture);
             const download = await expectDownloadedPdf(page);
             await assertPdfImage(download.bytes);
+            const raster = await rasterizePdfPage(download.bytes, 1);
+            if (extension === 'pgm') assertPpmGrayscaleHasContrast(raster, `.${extension} to PDF`);
+            else if (extension === 'pbm') assertPpmBlackAndWhite(raster, `.${extension} to PDF`);
+            else if (extension === 'ppm' || extension === 'pam') assertPpmQuadrants(raster, primaryQuadrants, 12, `.${extension} to PDF`);
+            else if (extension === 'bmp') assertPpmHasColors(raster, bmpColors, 12, `.${extension} to PDF`);
+            else if (extension === 'gif' || extension === 'tiff' || extension === 'tif' || extension === 'svg') {
+              assertPpmHasColors(raster, singleRed, 12, `.${extension} to PDF`);
+            } else {
+              const tolerance = extension === 'jpg' || extension === 'jpeg' || extension === 'webp' ? 50 : 12;
+              assertPpmQuadrants(raster, canvasQuadrants, tolerance, `.${extension} to PDF`);
+            }
           });
         });
       }
@@ -736,6 +872,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
             await page.locator('#jpg-pdf-quality').selectOption(quality);
             const download = await expectDownloadedPdf(page);
             await assertPdfImage(download.bytes);
+            assertPpmQuadrants(await rasterizePdfPage(download.bytes, 1), canvasQuadrants, 50, `${quality} quality image to PDF`);
           });
         });
       }
@@ -1019,7 +1156,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       for (const item of cases) {
         await group.test(item.route, { timeout: 300_000 }, async () => {
           await withToolPage(context, item.route, async (page) => {
-            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.colorSwatchPdf));
             if (item.option) await setRange(page, item.option[0], item.option[1]);
             if (item.route.endsWith('pdf-to-tiff')) await setRange(page, '#tiff-dpi', 72);
             const download = await expectDownloadedPdf(page, item.format);
@@ -1029,6 +1166,8 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
                   : item.format === 'bmp' ? bmpDimensions(download.bytes)
                     : tiffPages(download.bytes)[0];
             assertDimensions({ width: dimensions.width, height: dimensions.height }, item.width, item.height, item.format);
+            const tolerance = item.format === 'jpg' || item.format === 'webp' ? 50 : 12;
+            assertPpmQuadrants(await rasterizeImageBytes(download.bytes, item.format), canvasQuadrants, tolerance, item.route);
           });
         });
       }
@@ -1036,7 +1175,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
 
     await suite.test('PDF to BMP writes a ZIP with one valid BMP per source page', async () => {
       await withToolPage(context, '/pdf/pdf-to-bmp', async (page) => {
-        await upload(page, '#file-input', file('two-pages.pdf', 'application/pdf', fixtures.twoPagePdf));
+        await upload(page, '#file-input', file('two-pages.pdf', 'application/pdf', fixtures.twoPageColorSwatchPdf));
         const download = await downloadFrom(page, '#process-btn');
         assert.match(download.filename, /_bmps\.zip$/i);
         const entries = await zipFiles(download.bytes);
@@ -1044,6 +1183,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         for (const [name, entry] of entries) {
           const bytes = await entry.async('nodebuffer');
           assertDimensions(bmpDimensions(bytes), 480, 240, name);
+          assertPpmQuadrants(await rasterizeImageBytes(bytes, 'bmp'), canvasQuadrants, 12, name);
         }
       });
     });
@@ -1060,7 +1200,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       for (const [compression, colorMode, compressionTag, samplesPerPixel] of cases) {
         await group.test(`${compression} / ${colorMode}`, { timeout: 300_000 }, async () => {
           await withToolPage(context, '/pdf/pdf-to-tiff', async (page) => {
-            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.colorSwatchPdf));
             await setRange(page, '#tiff-dpi', 72);
             await page.locator('#tiff-compression').selectOption(compression);
             await page.locator('#tiff-color-mode').selectOption(colorMode);
@@ -1069,6 +1209,14 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
             assert.equal(pages.length, 1);
             assert.equal(pages[0].compression, compressionTag, 'TIFF compression tag should match the selected control');
             assert.equal(pages[0].samplesPerPixel, samplesPerPixel, 'TIFF sample count should match the selected color mode');
+            const raster = await rasterizeImageBytes(download.bytes, 'tiff');
+            if (colorMode === 'rgb') {
+              assertPpmQuadrants(raster, canvasQuadrants, compression === 'jpeg' ? 50 : 12, `${compression} RGB TIFF`);
+            } else if (colorMode === 'greyscale') {
+              assertPpmGrayscaleHasContrast(raster, `${compression} greyscale TIFF`);
+            } else {
+              assertPpmBlackAndWhite(raster, `${compression} black-and-white TIFF`);
+            }
           });
         });
       }
@@ -1076,11 +1224,19 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
 
     await suite.test('PDF to TIFF multi-page option preserves both rendered pages', async () => {
       await withToolPage(context, '/pdf/pdf-to-tiff', async (page) => {
-        await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.twoPagePdf));
+        await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.twoPageColorSwatchPdf));
         await setRange(page, '#tiff-dpi', 72);
         await page.locator('#tiff-multipage').check();
         const download = await expectDownloadedPdf(page, 'tiff');
         assert.equal(tiffPages(download.bytes).length, 2, 'multi-page TIFF should have two linked image directories');
+        for (const frameIndex of [0, 1]) {
+          assertPpmQuadrants(
+            await rasterizeImageBytes(download.bytes, 'tiff', frameIndex),
+            canvasQuadrants,
+            12,
+            `multi-page TIFF frame ${frameIndex + 1}`,
+          );
+        }
       });
     });
 
@@ -1088,7 +1244,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       for (const format of ['jpeg', 'png', 'webp']) {
         await group.test(format, { timeout: 300_000 }, async () => {
           await withToolPage(context, '/pdf/pdf-to-cbz', async (page) => {
-            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.sourcePdf));
+            await upload(page, '#file-input', file('source.pdf', 'application/pdf', fixtures.colorSwatchPdf));
             await page.locator('#cbz-format').selectOption(format);
             await setRange(page, '#cbz-scale', 1.5);
             if (format !== 'png') await setRange(page, '#cbz-quality', 70);

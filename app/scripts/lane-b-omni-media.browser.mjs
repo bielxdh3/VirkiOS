@@ -1117,7 +1117,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
         ]);
         const output = await downloadResult(page, 300_000);
         const firstPart = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
-        const secondPart = await mediaVideo(page, output.bytes, 'video/mp4', 1.4);
+        const secondPart = await mediaVideo(page, output.bytes, 'video/mp4', 1.8);
         assert.ok(Math.abs(firstPart.duration - 2.4) < 0.4,
           'merging two clips should preserve their combined duration');
         assertNearRgb(firstPart.pixels[0], [255, 0, 0], 'the first clip stays first', 55);
