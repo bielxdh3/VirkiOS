@@ -40,6 +40,19 @@ async function selectFormat(page: Page, label: string) {
   await expect(select).toHaveText(label);
 }
 
+async function setCheckboxOption(page: Page, label: string, checked: boolean) {
+  const checkbox = page
+    .locator('.tool-content .n-form-item')
+    .filter({ hasText: label })
+    .locator('.n-checkbox');
+  await expect(checkbox).toHaveCount(1);
+
+  if ((await checkbox.getAttribute('aria-checked')) !== String(checked)) {
+    await checkbox.click();
+  }
+  await expect(checkbox).toHaveAttribute('aria-checked', String(checked));
+}
+
 async function openBarcodeGenerator(page: Page) {
   await page.goto('/barcode-generator');
   await page.evaluate(() => {
@@ -72,9 +85,7 @@ test('barcode-generator: downloads the exact visible PNG and SVG for Code 128', 
   await setNumericOption(page, 0, '2');
   await setNumericOption(page, 1, '25');
   await setNumericOption(page, 2, '10');
-  const displayText = page.getByRole('checkbox', { name: 'Display text:', exact: true });
-  await displayText.check();
-  await expect(displayText).toBeChecked();
+  await setCheckboxOption(page, 'Display text:', true);
   await expect.poll(async () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toMatch(
     /^data:image\/png;base64,/,
   );
@@ -120,10 +131,8 @@ test('barcode-generator: applies the selected format, colors, dimensions, and hi
   await setNumericOption(page, 1, '40');
   await setNumericOption(page, 2, '4');
 
-  const displayText = page.getByRole('checkbox', { name: 'Display text:', exact: true });
-  await displayText.check();
-  await expect(displayText).toBeChecked();
-  await displayText.uncheck();
+  await setCheckboxOption(page, 'Display text:', true);
+  await setCheckboxOption(page, 'Display text:', false);
   await expect.poll(async () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).not.toBe(
     defaultPng,
   );
