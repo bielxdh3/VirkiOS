@@ -41,6 +41,10 @@ watchEffect(async () => {
       }),
     );
 
+    if (inputValue.trim() && !rawOutput.trim()) {
+      throw new Error(t('tools.ascii-text-drawer.error'));
+    }
+
     output.value = printToLanguage(rawOutput, languageValue);
     errored.value = false;
   } catch (e: any) {

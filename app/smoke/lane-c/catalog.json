@@ -342,7 +342,8 @@
                       "status":  "tested",
                       "expectedOutputCases":  [
                           "argon2d, argon2i, and argon2id produce exact hex, encoded, and binary output for the same fixed vector using all four parameter controls",
-                          "a salt containing non-hexadecimal characters shows a clear validation error"
+                          "a salt containing non-hexadecimal characters shows a clear validation error",
+                          "an invalid salt error clears the previous hash from view"
                       ],
                       "spec":  "app/src/tools/lane-c/argon2-c.e2e.spec.ts"
                   },

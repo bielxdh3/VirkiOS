@@ -87,3 +87,22 @@ test('argon2-hash: rejects a salt that is not hexadecimal', async ({ page }) => 
   await page.getByRole('button', { name: texts['tag-generate'], exact: true }).click();
   await expect(page.locator('.c-alert')).toContainText('Salt must be a valid hexadecimal string.');
 });
+
+test('argon2-hash: clears the previous hash when invalid salt shows an error', async ({ page }) => {
+  await page.goto('/argon2-hash');
+  await page.getByPlaceholder(texts['placeholder-enter-password'], { exact: true }).fill('a');
+  await page.getByPlaceholder(texts['placeholder-optional-hex-salt'], { exact: true }).fill(saltHex);
+  await setNumber(page, texts['label-iterations'], '2');
+  await setNumber(page, texts['label-memory-kib'], '16');
+  await setNumber(page, texts['label-parallelism'], '1');
+  await setNumber(page, texts['label-hash-length'], '16');
+
+  const generate = page.getByRole('button', { name: texts['tag-generate'], exact: true });
+  await generate.click();
+  await expectOutput(page, vectors[2].encoded);
+
+  await page.getByPlaceholder(texts['placeholder-optional-hex-salt'], { exact: true }).fill('zzzzzzzzzzzzzzzz');
+  await generate.click();
+  await expect(page.locator('.c-alert')).toContainText('Salt must be a valid hexadecimal string.');
+  await expect(page.getByTestId('area-content')).toHaveCount(0);
+});
