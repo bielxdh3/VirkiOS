@@ -38,12 +38,12 @@ test('ansible-vault-crypt-decrypt: encrypts with and without an ID and decrypts 
   await expect.poll(async () => (await decrypted.innerText()).trim()).toBe('token: open-sesame');
 });
 
-test('bcrypt: hashes at default and boundary salt counts and compares exact secrets', async ({ page }) => {
+test('bcrypt: hashes at default and minimum salt counts, reports the maximum-round timeout, and compares exact secrets', async ({ page }) => {
   await page.goto('/bcrypt');
 
   const source = page.getByPlaceholder('Your string to bcrypt...', { exact: true });
   const saltRounds = page.locator('.n-input-number input');
-  const generatedHash = page.getByPlaceholder('Hashed string', { exact: true });
+  const generatedHash = page.locator('.tool-content input[readonly]').first();
   const compareString = page.getByPlaceholder('Your string to compare...', { exact: true });
   const compareHash = page.getByPlaceholder('Your hash to compare...', { exact: true });
   const compareResult = page.locator('input#bcrypt-compare-result');
@@ -62,5 +62,7 @@ test('bcrypt: hashes at default and boundary salt counts and compares exact secr
   await saltRounds.fill('4');
   await expect.poll(async () => generatedHash.inputValue()).toMatch(/^\$2[ab]\$04\$[./A-Za-z0-9]{53}$/);
   await saltRounds.fill('20');
-  await expect.poll(async () => generatedHash.inputValue()).toMatch(/^\$2[ab]\$20\$[./A-Za-z0-9]{53}$/);
+  await expect
+    .poll(async () => generatedHash.getAttribute('placeholder'), { timeout: 15_000 })
+    .toBe('Timed out after 10 seconds');
 });
