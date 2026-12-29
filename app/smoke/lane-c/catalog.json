@@ -484,10 +484,13 @@
                       "name":  "bcrypt",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input": "abc with the default 10 salt rounds", "expected": "a 60-character bcrypt hash using the 10-round prefix"},
+                                                  {"input": "abc with minimum 4 and maximum 20 salt rounds", "expected": "60-character bcrypt hashes using the 04 and 20 round prefixes"},
+                                                  {"input": "abc and its generated hash, followed by a different secret", "expected": "exact Matched and No match comparison results"}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/crypto-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/bech32",

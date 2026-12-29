@@ -37,3 +37,30 @@ test('ansible-vault-crypt-decrypt: encrypts with and without an ID and decrypts 
   await page.getByRole('textbox', { name: 'String to decrypt', exact: true }).fill(vaultWithoutId);
   await expect.poll(async () => (await decrypted.innerText()).trim()).toBe('token: open-sesame');
 });
+
+test('bcrypt: hashes at default and boundary salt counts and compares exact secrets', async ({ page }) => {
+  await page.goto('/bcrypt');
+
+  const source = page.getByPlaceholder('Your string to bcrypt...', { exact: true });
+  const saltRounds = page.getByRole('spinbutton');
+  const generatedHash = page.getByPlaceholder('Hashed string', { exact: true });
+  const compareString = page.getByPlaceholder('Your string to compare...', { exact: true });
+  const compareHash = page.getByPlaceholder('Your hash to compare...', { exact: true });
+  const compareResult = page.locator('input#bcrypt-compare-result');
+
+  await expect(saltRounds).toHaveValue('10');
+  await source.fill('abc');
+  await expect.poll(async () => generatedHash.inputValue()).toMatch(/^\$2[ab]\$10\$[./A-Za-z0-9]{53}$/);
+  const hashAtDefaultRounds = await generatedHash.inputValue();
+
+  await compareString.fill('abc');
+  await compareHash.fill(hashAtDefaultRounds);
+  await expect.poll(async () => compareResult.inputValue()).toBe('Matched');
+  await compareString.fill('not abc');
+  await expect.poll(async () => compareResult.inputValue()).toBe('No match');
+
+  await saltRounds.fill('4');
+  await expect.poll(async () => generatedHash.inputValue()).toMatch(/^\$2[ab]\$04\$[./A-Za-z0-9]{53}$/);
+  await saltRounds.fill('20');
+  await expect.poll(async () => generatedHash.inputValue()).toMatch(/^\$2[ab]\$20\$[./A-Za-z0-9]{53}$/);
+});
