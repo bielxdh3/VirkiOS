@@ -386,10 +386,12 @@
                       "name":  "asn-history",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "an IPv4 address is normalized to its /24 and shows origins in newest-first order with peer counts, dates, and an organization name",
+                          "invalid input shows the localized explanation without contacting RIPEstat"
+                      ]
                   },
                   {
                       "path":  "/aspect-ratio-calculator",

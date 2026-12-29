@@ -192,3 +192,71 @@ test.describe('DNS invalid domain input', () => {
     });
   }
 });
+
+test('asn-history: normalizes an IPv4 address and lists the exact origin history', async ({ page }) => {
+  const requested: URL[] = [];
+  await page.route('https://stat.ripe.net/data/**', async (route) => {
+    const url = new URL(route.request().url());
+    requested.push(url);
+    const body = url.pathname.endsWith('/routing-history/data.json')
+      ? {
+          data: {
+            by_origin: [
+              {
+                origin: 111,
+                prefixes: [{ prefix: '8.8.8.0/24', timelines: [{ starttime: '2010-01-01T00:00:00', endtime: '2015-01-01T00:00:00', full_peers_seeing: 80 }] }],
+              },
+              {
+                origin: 15169,
+                prefixes: [{ prefix: '8.8.8.0/24', timelines: [{ starttime: '2020-01-01T00:00:00', endtime: '2026-12-01T00:00:00', full_peers_seeing: 300 }] }],
+              },
+            ],
+          },
+        }
+      : url.pathname.endsWith('/as-overview/data.json') && url.searchParams.get('resource') === 'AS15169'
+        ? { data: { holder: 'GOOGLE - Google LLC' } }
+        : { data: {} };
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(body),
+    });
+  });
+
+  await page.goto('/asn-history');
+  await page.getByRole('textbox', { name: 'IP address or range', exact: true }).fill('8.8.8.8');
+  await page.getByRole('button', { name: 'Show history', exact: true }).click();
+
+  await expect(page.getByRole('textbox', { name: 'History', exact: true })).toHaveValue(
+    '8.8.8.0/24\n\nAS15169 Google LLC\n  2020-01-01 -> 2026-12-01, 300 peers\n  8.8.8.0/24\nAS111\n  2010-01-01 -> 2015-01-01, 80 peers\n  8.8.8.0/24',
+  );
+  const routingRequest = requested.find((url) => url.pathname.endsWith('/routing-history/data.json'));
+  expect(routingRequest?.searchParams.get('resource')).toBe('8.8.8.0/24');
+  expect(routingRequest?.searchParams.get('min_peers_seeing')).toBe('30');
+  expect(
+    requested
+      .filter((url) => url.pathname.endsWith('/as-overview/data.json'))
+      .map((url) => url.searchParams.get('resource'))
+      .sort(),
+  ).toEqual(['AS111', 'AS15169']);
+});
+
+test('asn-history: explains invalid input without sending a request', async ({ page }) => {
+  let requestCount = 0;
+  await page.route('https://stat.ripe.net/data/**', async (route) => {
+    requestCount += 1;
+    await route.abort();
+  });
+
+  await page.goto('/asn-history');
+  await page.getByRole('textbox', { name: 'IP address or range', exact: true }).fill('not an address');
+  await page.getByRole('button', { name: 'Show history', exact: true }).click();
+
+  const error = page.locator('.vk-why span');
+  await expect(error.nth(0)).toHaveText('What happened: What you typed is not something this tool can use.');
+  await expect(error.nth(1)).toHaveText('What to do: Type an IP address (8.8.8.8) or a range (8.8.8.0/24).');
+  await expect(page.getByRole('textbox', { name: 'History', exact: true })).toHaveCount(0);
+  expect(requestCount).toBe(0);
+});
