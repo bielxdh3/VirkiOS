@@ -926,6 +926,65 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       });
     });
 
+    await suite.test('Pages, WordPerfect, Works, Publisher, and Visio preserve exact source text', { timeout: 1_200_000 }, async (group) => {
+      const cases = [
+        {
+          route: '/pdf/pages-to-pdf',
+          filename: 'lane-b-pages.pages',
+          mimeType: 'application/x-iwork-pages-sffpages',
+          fixture: 'pages-iwork09.pages',
+          markers: ['Sample pages document'],
+        },
+        {
+          route: '/pdf/wpd-to-pdf',
+          filename: 'lane-b-wordperfect.wpd',
+          mimeType: 'application/vnd.wordperfect',
+          fixture: 'wordperfect6.wpd',
+          markers: ['AND FURTHER'],
+        },
+        {
+          route: '/pdf/wps-to-pdf',
+          filename: 'lane-b-works.wps',
+          mimeType: 'application/vnd.ms-works',
+          fixture: 'works3.wps',
+          markers: ['This is an example document made with Microsoft Works Word Processor 7.0'],
+        },
+        {
+          route: '/pdf/pub-to-pdf',
+          filename: 'lane-b-publisher.pub',
+          mimeType: 'application/x-mspublisher',
+          fixture: 'publisher.pub',
+          markers: ['0123456789', 'abcdef'],
+        },
+        {
+          route: '/pdf/vsd-to-pdf',
+          filename: 'lane-b-visio.vsd',
+          mimeType: 'application/vnd.visio',
+          fixture: 'visio.vsd',
+          markers: ['Some random text, on a page'],
+        },
+      ];
+
+      for (const item of cases) {
+        await group.test(item.route, { timeout: 300_000 }, async () => {
+          const input = await readFile(new URL(`./fixtures/lane-b/${item.fixture}`, import.meta.url));
+          await withToolPage(context, item.route, async (page) => {
+            await upload(page, '#file-input', file(item.filename, item.mimeType, input));
+            const download = await downloadFrom(page, '#process-btn');
+            assert.match(download.filename, /\.pdf$/i, `${item.route} should download a PDF`);
+            const parsed = await inspectPdf(download.bytes);
+            assert.ok(parsed.pageCount > 0, `${item.route} should create at least one page`);
+            for (const marker of item.markers) {
+              assert.ok(
+                parsed.pages.some((outputPage) => outputPage.text.includes(marker)),
+                `${item.route} should preserve the exact source text ${JSON.stringify(marker)}`,
+              );
+            }
+          });
+        });
+      }
+    });
+
     await suite.test('remaining proprietary document converters explain unreadable inputs', { timeout: 1_200_000 }, async (group) => {
       const cases = [
         { route: '/pdf/mobi-to-pdf', extension: 'mobi', mimeType: 'application/x-mobipocket-ebook' },
