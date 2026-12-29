@@ -2008,6 +2008,14 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
     assert.ok(appearance?.dict, 'the exported stamp should retain its image appearance');
     const imageObjects = appearance.dict.lookup(PDFName.of('Resources'))?.lookup(PDFName.of('XObject'));
     assert.ok(imageObjects?.keys().length, 'the stamp appearance should include its selected image pixels');
+    const imageDimensions = imageObjects.keys()
+      .map((key) => imageObjects.lookup(key))
+      .filter((object) => object.dict?.lookup(PDFName.of('Subtype'))?.toString() === '/Image')
+      .map((image) => [
+        image.dict.lookup(PDFName.of('Width')).asNumber(),
+        image.dict.lookup(PDFName.of('Height')).asNumber(),
+      ]);
+    assert.ok(imageDimensions.some(([width, height]) => width === 16 && height === 16), 'the saved stamp should retain the 16x16 source pixels');
   });
 });
 
