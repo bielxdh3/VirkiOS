@@ -9311,6 +9311,7 @@ tools:
       placeholder-enter-password: Digite a senha
       label-salt-hex: "Sal (hex):"
       placeholder-optional-hex-salt: Sal hexadecimal opcional
+      error-invalid-hex-salt: "O sal deve ser uma string hexadecimal válida."
       label-iterations: "Iterações:"
       label-memory-kib: "Memória (KiB):"
       label-parallelism: "Paralelismo:"

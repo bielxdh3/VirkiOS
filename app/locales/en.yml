@@ -9340,6 +9340,7 @@ tools:
       placeholder-enter-password: Enter password
       label-salt-hex: "Salt (hex):"
       placeholder-optional-hex-salt: Optional hex salt
+      error-invalid-hex-salt: "Salt must be a valid hexadecimal string."
       label-iterations: "Iterations:"
       label-memory-kib: "Memory (KiB):"
       label-parallelism: "Parallelism:"
