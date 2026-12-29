@@ -451,10 +451,13 @@
                       "name":  "integer-base-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input": "decimal 255, hexadecimal FF, supported binary/octal/hex prefixes, and an invalid base-2 digit", "expected": "exact binary, octal, decimal, hex, Base64, custom-base, and empty invalid outputs"},
+                                                  {"input": "a 128-bit decimal integer and 65535 with default and custom group sizes", "expected": "exact large-integer conversions and exact grouping for all six outputs"},
+                                                  {"input": "bit positions with ranges, overlaps, duplicates and invalid tokens; each field output base", "expected": "exact field values in binary, hex, octal, Base64, custom base and decimal; remove and clear update the table"}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/integer-base-converter.e2e.spec.ts"
                   },
                   {
                       "path":  "/bash-memo",
