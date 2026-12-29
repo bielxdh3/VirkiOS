@@ -239,7 +239,7 @@ test('asn-history: normalizes an IPv4 address and lists the exact origin history
     requested
       .filter((url) => url.pathname.endsWith('/as-overview/data.json'))
       .map((url) => url.searchParams.get('resource'))
-      .sort(),
+      .sort((left, right) => (left ?? '').localeCompare(right ?? '')),
   ).toEqual(['AS111', 'AS15169']);
 });
 
