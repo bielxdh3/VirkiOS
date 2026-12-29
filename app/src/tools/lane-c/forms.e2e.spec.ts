@@ -292,6 +292,23 @@ test('citation-generator: does not duplicate a period in MLA publisher', async (
   await shows(page, 'Doe, John. (2021). "Title." Acme Inc. https://example.com/link-to-article');
 });
 
+test('citation-generator: MLA and Vancouver do not duplicate periods in organization authors or titles', async ({ page }) => {
+  const tool = texts('citation-generator');
+  await page.goto('/citation-generator');
+  await fillCitationAuthors(page, ['Acme Inc.']);
+  await page.getByPlaceholder(tool['placeholder-e-g-introduction-to-vue-3']).fill('Title.');
+
+  const chooseStyle = async (option: string) => {
+    await page.locator('.n-select').last().click();
+    await page.locator('.n-base-select-option:visible').getByText(option, { exact: true }).click();
+  };
+
+  await chooseStyle(tool['label-mla']);
+  await shows(page, 'Acme Inc. (2021). "Title." Publisher. https://example.com/link-to-article');
+  await chooseStyle(tool['label-vancouver']);
+  await shows(page, 'Acme Inc. Title. Publisher; 2021. Available from: https://example.com/link-to-article');
+});
+
 test('citation-generator: explains missing required citation fields', async ({ page }) => {
   await page.goto('/citation-generator');
   await shows(page, '### Please fill Title, Publisher, Year and authors');
