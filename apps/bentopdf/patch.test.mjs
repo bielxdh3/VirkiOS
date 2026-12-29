@@ -158,6 +158,12 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'Digital Sign must hide options before certificate parsing and keep them visible after a valid PEM is loaded',
   );
 
+  const digitalSign = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf.ts'), 'utf8');
+  assert.ok(
+    digitalSign.includes("imgType: vs.imageType === 'jpeg' ? 'jpg' : vs.imageType,"),
+    'Digital Sign must map JPEG image input to the jpg type accepted by the signing library',
+  );
+
   const bookmark = readFileSync(path.join(sourceRoot, 'src/js/logic/bookmark-pdf.ts'), 'utf8');
   assert.ok(
     bookmark.includes('loadPdfWithPasswordPrompt(file).catch(')

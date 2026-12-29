@@ -392,6 +392,15 @@ digitalSignPageSource = replaceExactlyOnce(
 );
 write(digitalSignPageFile, digitalSignPageSource);
 
+const digitalSignFile = 'src/js/logic/digital-sign-pdf.ts';
+let digitalSignSource = replaceExactlyOnce(
+  digitalSignFile,
+  read(digitalSignFile),
+  '        imgType: vs.imageType,',
+  "        imgType: vs.imageType === 'jpeg' ? 'jpg' : vs.imageType,",
+);
+write(digitalSignFile, digitalSignSource);
+
 const pagesToPdfFile = 'src/js/logic/pages-to-pdf-page.ts';
 let pagesToPdfSource = read(pagesToPdfFile);
 pagesToPdfSource = replaceExactlyOnce(
