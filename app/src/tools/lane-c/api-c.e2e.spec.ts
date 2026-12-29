@@ -121,7 +121,7 @@ test('api-tester: shows exact HTTP errors and rejects a malformed URL', async ({
   await page.getByPlaceholder(texts['placeholder-base-api-url'], { exact: true }).fill('not a URL');
   await page.getByRole('button', { name: texts['tag-call-api'], exact: true }).click();
   await expect(page.locator('.c-alert').last()).toContainText('Status code = -1');
-  await expectOutput(page, 'TypeError: Invalid URL');
+  await expectOutput(page, "TypeError: Failed to construct 'URL': Invalid URL");
 });
 
 test('api-tester: no-CORS GET clearly explains why its response is hidden', async ({ page }) => {
