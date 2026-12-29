@@ -1982,6 +1982,11 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
     const noteTool = page.locator('#embed-pdf-container #add-comment');
+    if (!(await noteTool.isVisible())) {
+      const annotationOverflow = page.locator('#embed-pdf-container #overflow-annotation-tools');
+      await annotationOverflow.waitFor({ state: 'visible', timeout: 30_000 });
+      await annotationOverflow.click();
+    }
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
     const firstPageSurface = page.locator(
