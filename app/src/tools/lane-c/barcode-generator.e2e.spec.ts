@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { toSVG } from 'bwip-js/browser';
 
 async function downloadPngMatchesCanvas(page: Page, canvas: Locator) {
   const dataUrl = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL('image/png'));
@@ -42,8 +43,20 @@ test('barcode-generator: downloads the exact visible PNG and SVG for Code 128', 
   ]);
   expect(download.suggestedFilename()).toBe('barcode.svg');
   const svg = await readFile(await download.path(), 'utf8');
-  expect(svg).toContain('<svg');
-  expect(svg).toContain('123456789');
+  expect(svg).toBe(
+    toSVG({
+      bcid: 'code128',
+      text: '123456789',
+      barcolor: '#000000',
+      textcolor: '#000000',
+      backgroundcolor: '#FFFFFF',
+      scale: 2,
+      height: 25,
+      padding: 10,
+      includetext: true,
+      textxalign: 'center',
+    }),
+  );
 });
 
 test('barcode-generator: applies the selected format, colors, dimensions, and hidden text', async ({ page }) => {
@@ -56,9 +69,12 @@ test('barcode-generator: applies the selected format, colors, dimensions, and hi
   const defaultPng = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   await page.getByRole('textbox', { name: 'Text:', exact: true }).fill('ABC-123');
 
-  const format = page.getByRole('combobox', { name: 'Format:', exact: true });
+  const format = page.locator('.tool-content .c-select-input');
   await format.click();
-  await page.getByRole('option', { name: 'Code 39', exact: true }).click();
+  const code39Option = page.locator('.c-select-dropdown-option').filter({ hasText: /^Code 39$/ });
+  await expect(code39Option).toHaveCount(1);
+  await code39Option.click();
+  await expect(format).toHaveText('Code 39');
   await setColor(page, 0, '#ff0000');
   await setColor(page, 1, '#00ff00');
 
@@ -100,6 +116,18 @@ test('barcode-generator: applies the selected format, colors, dimensions, and hi
     page.getByRole('button', { name: 'Download SVG barcode', exact: true }).click(),
   ]);
   const svg = await readFile(await download.path(), 'utf8');
-  expect(svg).toContain('<svg');
-  expect(svg).not.toContain('ABC-123');
+  expect(svg).toBe(
+    toSVG({
+      bcid: 'code39',
+      text: 'ABC-123',
+      barcolor: '#ff0000',
+      textcolor: '#ff0000',
+      backgroundcolor: '#00ff00',
+      scale: 3,
+      height: 40,
+      padding: 4,
+      includetext: false,
+      textxalign: 'center',
+    }),
+  );
 });
