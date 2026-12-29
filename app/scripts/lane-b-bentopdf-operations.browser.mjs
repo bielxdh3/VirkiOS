@@ -112,6 +112,30 @@ async function createImagePdf(pngBytes, jpegBytes) {
   return Buffer.from(await document.save());
 }
 
+async function createOcrPdf(page, text) {
+  const scan = await page.evaluate(async (marker) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 200;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D is unavailable while creating the OCR fixture.');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#000000';
+    context.font = 'bold 76px Arial';
+    context.textBaseline = 'middle';
+    context.fillText(marker, 40, 100);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Chromium could not encode the OCR fixture image.');
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  }, text);
+  const document = await PDFDocument.create();
+  const pdfPage = document.addPage([720, 180]);
+  const image = await document.embedPng(Buffer.from(scan));
+  pdfPage.drawImage(image, { x: 30, y: 30, width: 660, height: 110 });
+  return Buffer.from(await document.save());
+}
+
 async function createPageLabeledPdf(markers, prefix) {
   const bytes = await createPdf({ markers });
   const document = await PDFDocument.load(bytes);
@@ -2036,6 +2060,227 @@ test('BentoPDF Edit PDF Text explains an unreadable PDF', { timeout }, async () 
     assert.ok((await toast.innerText()).trim(), 'the editor should explain why the unreadable PDF did not open');
     assert.equal(await page.locator('#pageLabel').innerText(), '– / –', 'an unreadable PDF should not load a page');
     assert.equal(await page.locator('#save').isEnabled(), false, 'an unreadable PDF should not enable saving');
+  });
+});
+
+test('BentoPDF OCR PDF preserves exact scan text across every resolution and recognition option', { timeout: 900_000 }, async () => {
+  const sourceText = 'LANE B OCR 123';
+  const lettersText = 'LANE B OCR';
+  const numbersText = '1234567890';
+  const cases = [
+    { name: 'English language', languages: ['eng'], expected: sourceText },
+    { name: 'Portuguese language', languages: ['por'], expected: sourceText },
+    { name: 'combined languages', languages: ['eng', 'por'], expected: sourceText },
+    { name: 'standard resolution', resolution: '2.0', expected: sourceText },
+    { name: 'high resolution', resolution: '3.0', expected: sourceText },
+    { name: 'ultra resolution', resolution: '4.0', expected: sourceText },
+    { name: 'binarize off', binarize: false, expected: sourceText },
+    { name: 'binarize on', binarize: true, expected: sourceText },
+    { name: 'full fonts off', fullFonts: false, expected: sourceText },
+    { name: 'full fonts on', fullFonts: true, expected: sourceText },
+    { name: 'no whitelist', whitelist: '', expected: sourceText },
+    { name: 'alphanumeric whitelist', whitelist: 'alphanumeric', expected: sourceText },
+    {
+      name: 'currency whitelist',
+      sourceText: numbersText,
+      whitelist: 'numbers-currency',
+      expected: numbersText,
+    },
+    { name: 'letters whitelist', sourceText: lettersText, whitelist: 'letters-only', expected: lettersText },
+    { name: 'numbers whitelist', sourceText: numbersText, whitelist: 'numbers-only', expected: numbersText },
+    { name: 'invoice whitelist', sourceText: numbersText, whitelist: 'invoice', expected: numbersText },
+    { name: 'forms whitelist', whitelist: 'forms', expected: sourceText },
+    { name: 'custom whitelist', whitelist: 'custom', expected: sourceText, customWhitelist: 'LANE BORC123 ' },
+  ];
+
+  for (const settings of cases) {
+    await withPage('/pdf/ocr-pdf', async (page) => {
+      const fixture = await createOcrPdf(page, settings.sourceText || sourceText);
+      await upload(page, 'lane-b-scan.pdf', fixture);
+      await page.locator('#tool-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+      for (const language of settings.languages || ['eng']) {
+        await page.locator(`.lang-checkbox[value="${language}"]`).check();
+      }
+      if (settings.resolution) {
+        await page.locator('#ocr-resolution').selectOption(settings.resolution);
+      }
+      if (settings.binarize !== undefined) {
+        await page.locator('#ocr-binarize').setChecked(settings.binarize);
+      }
+      if (settings.fullFonts !== undefined) {
+        await page.locator('#ocr-embed-full-fonts').setChecked(settings.fullFonts);
+      }
+      if (settings.whitelist !== undefined) {
+        await page.locator('#whitelist-preset').selectOption(settings.whitelist);
+        if (settings.customWhitelist) await page.locator('#ocr-whitelist').fill(settings.customWhitelist);
+      }
+
+      await page.locator('#process-btn').click();
+      await page.locator('#ocr-results:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+      const recognized = (await page.locator('#ocr-text-output').inputValue()).replace(/\s+/g, ' ').trim();
+      assert.equal(
+        recognized,
+        settings.expected,
+        `${settings.name} should recognize the expected scan text`,
+      );
+
+      const textOutput = await clickAndReadDownload(page, '#download-txt-btn');
+      assert.equal(
+        Buffer.from(textOutput).toString('utf8').replace(/\s+/g, ' ').trim(),
+        settings.expected,
+        `${settings.name} TXT download should contain the recognized text`,
+      );
+      const pdfOutput = await clickAndReadDownload(page, '#download-searchable-pdf');
+      assert.equal(
+        (await pdfText(pdfOutput)).replace(/\s+/g, ' ').trim(),
+        settings.expected,
+        `${settings.name} searchable PDF should preserve the recognized text`,
+      );
+    });
+  }
+});
+
+test('BentoPDF OCR PDF explains an unreadable file', { timeout }, async () => {
+  await withPage('/pdf/ocr-pdf', async (page) => {
+    await upload(page, 'lane-b-corrupt-ocr.pdf', corruptPdf);
+    await assertAlert(page, 'Error', 'Failed to load PDF file.');
+    assert.equal(await page.locator('#tool-options:not(.hidden)').count(), 0, 'OCR options should stay unavailable without a readable PDF');
+  });
+});
+
+test('BentoPDF Compare PDFs identifies the exact changed text in both view modes', { timeout: 600_000 }, async () => {
+  const originalText = 'COMPARE ORIGINAL MARKER';
+  const revisedText = 'COMPARE REVISED MARKER';
+  const original = await createPdf({ markers: [originalText] });
+  const revised = await createPdf({ markers: [revisedText] });
+
+  await withPage('/pdf/compare-pdfs', async (page) => {
+    await upload(page, 'lane-b-original.pdf', original, 'file-input-1');
+    await upload(page, 'lane-b-revised.pdf', revised, 'file-input-2');
+    await page.locator('#compare-viewer:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+    await page.waitForFunction(() => {
+      const list = document.querySelector('#compare-change-list');
+      const text = list?.textContent || '';
+      return !!list && !list.classList.contains('hidden') && text.includes('ORIGINAL') && text.includes('REVISED');
+    }, undefined, { timeout: 180_000 });
+
+    const changes = await page.locator('#compare-change-list').innerText();
+    assert.match(changes, /ORIGINAL/);
+    assert.match(changes, /REVISED/);
+    assert.equal(await page.locator('#current-page-display-compare').innerText(), '1');
+    assert.equal(await page.locator('#total-pages-display-compare').innerText(), '1');
+
+    const changeTypes = [
+      ['added', '#summary-added-count'],
+      ['removed', '#summary-removed-count'],
+      ['modified', '#summary-modified-count'],
+      ['moved', '#summary-moved-count'],
+      ['style-changed', '#summary-style-changed-count'],
+    ];
+    const changeCounts = await Promise.all(
+      changeTypes.map(async ([type, selector]) => [type, Number(await page.locator(selector).innerText())]),
+    );
+    assert.ok(changeCounts.some(([, count]) => count > 0), 'the comparison should report at least one specific change type');
+    for (const [type, count] of changeCounts) {
+      const button = page.locator(`#filter-${type}`);
+      if (type === 'style-changed') {
+        assert.equal(await button.isEnabled(), true, 'style changes should be filterable in the default scope');
+      }
+      await button.click();
+      assert.equal(
+        await page.locator('#compare-change-list').isVisible(),
+        count > 0,
+        `${type} filter should show only its reported changes`,
+      );
+      await button.click();
+      assert.equal(await page.locator('#compare-change-list').isVisible(), true, 'clearing a type filter should restore every change');
+    }
+
+    await page.locator('#compare-search-input').fill('REVISED');
+    await page.waitForFunction(() => document.querySelector('#compare-change-list')?.textContent?.includes('REVISED'));
+    await page.locator('#compare-search-input').fill('NO SUCH CHANGE');
+    await page.locator('#change-list-empty:not(.hidden)').waitFor({ state: 'visible' });
+    await page.locator('#compare-search-input').fill('');
+    await page.waitForFunction(() => document.querySelector('#compare-change-list')?.textContent?.includes('ORIGINAL'));
+
+    for (const category of ['text', 'image', 'header-footer', 'annotation', 'formatting', 'background']) {
+      const button = page.locator(`#category-${category}`);
+      const wasActive = await button.evaluate((element) => element.classList.contains('active'));
+      await button.click();
+      assert.equal(await button.evaluate((element) => element.classList.contains('active')), !wasActive);
+      await button.click();
+      assert.equal(await button.evaluate((element) => element.classList.contains('active')), wasActive);
+    }
+
+    await page.locator('#ocr-toggle').uncheck();
+    assert.equal(await page.locator('#overlay-ocr-toggle').isChecked(), false, 'the side view OCR toggle should update the shared OCR setting');
+    await page.locator('#ocr-toggle').check();
+    assert.equal(await page.locator('#overlay-ocr-toggle').isChecked(), true, 'the side view OCR toggle should restore the shared OCR setting');
+    await page.locator('#sync-scroll-toggle').uncheck();
+    assert.equal(await page.locator('#sync-scroll-toggle').isChecked(), false);
+    await page.locator('#sync-scroll-toggle').check();
+    assert.equal(await page.locator('#sync-scroll-toggle').isChecked(), true);
+
+    await page.locator('#view-mode-overlay').click();
+    await page.locator('#overlay-controls:not(.hidden)').waitFor({ state: 'visible' });
+    await page.locator('#overlay-ocr-toggle').uncheck();
+    assert.equal(await page.locator('#ocr-toggle').isChecked(), false, 'the overlay OCR toggle should update the shared OCR setting');
+    await page.locator('#overlay-ocr-toggle').check();
+    assert.equal(await page.locator('#ocr-toggle').isChecked(), true, 'the overlay OCR toggle should restore the shared OCR setting');
+    const opacity = page.locator('#opacity-slider');
+    await opacity.focus();
+    await opacity.press('End');
+    assert.equal(await opacity.inputValue(), '1');
+    await page.locator('#flicker-btn').click();
+    assert.equal(await page.locator('#canvas-compare-2').evaluate((canvas) => getComputedStyle(canvas).opacity), '0');
+    await page.locator('#flicker-btn').click();
+    await opacity.press('Home');
+    assert.equal(await opacity.inputValue(), '0');
+    await opacity.press('ArrowRight');
+    assert.equal(await opacity.inputValue(), '0.05');
+    await page.locator('#overlay-scope-content-only').click();
+    await page.locator('#overlay-scope-all').click();
+    await page.locator('#view-mode-side').click();
+    await page.locator('#side-by-side-controls:not(.hidden)').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#compare-change-list').innerText(), /ORIGINAL/);
+    assert.match(await page.locator('#compare-change-list').innerText(), /REVISED/);
+
+    const exports = [
+      { mode: 'split', pages: 1, markers: [originalText, revisedText] },
+      { mode: 'alternating', pages: 2, markers: [originalText, revisedText] },
+      { mode: 'left', pages: 1, markers: [originalText] },
+      { mode: 'right', pages: 1, markers: [revisedText] },
+    ];
+    for (const item of exports) {
+      await page.locator('#export-dropdown-btn').click();
+      const output = await clickAndReadDownload(page, `[data-export-mode="${item.mode}"]`);
+      const pages = await pdfPageTexts(output);
+      assert.equal(pages.length, item.pages, `${item.mode} export should have the expected page count`);
+      for (const marker of item.markers) {
+        assert.ok(pages.some((content) => content.includes(marker)), `${item.mode} export should include ${marker}`);
+      }
+      if (item.mode === 'alternating') {
+        assert.ok(pages[0].includes(originalText), 'the first alternating page should be the original PDF');
+        assert.ok(pages[1].includes(revisedText), 'the second alternating page should be the revised PDF');
+      }
+    }
+
+    await page.locator('#view-mode-overlay').click();
+    await page.locator('#overlay-controls:not(.hidden)').waitFor({ state: 'visible' });
+    await page.locator('#export-dropdown-btn').click();
+    const overlayOutput = await clickAndReadDownload(page, '[data-export-mode="overlay"]');
+    const overlayPages = await pdfPageTexts(overlayOutput);
+    assert.equal(overlayPages.length, 1, 'overlay export should contain one paired page');
+    assert.ok(overlayPages[0].includes(originalText), 'overlay export should include the original text');
+    assert.ok(overlayPages[0].includes(revisedText), 'overlay export should include the revised text');
+  });
+});
+
+test('BentoPDF Compare PDFs explains an unreadable input', { timeout }, async () => {
+  await withPage('/pdf/compare-pdfs', async (page) => {
+    await upload(page, 'lane-b-corrupt-comparison.pdf', corruptPdf, 'file-input-1');
+    await assertAlert(page, 'Error', 'Could not load PDF. It may be corrupt or password-protected.');
+    assert.equal(await page.locator('#compare-viewer:not(.hidden)').count(), 0);
   });
 });
 
