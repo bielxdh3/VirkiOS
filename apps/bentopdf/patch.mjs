@@ -401,23 +401,23 @@ pagesToPdfSource = replaceExactlyOnce(
 pagesToPdfSource = replaceExactlyOnce(
   pagesToPdfFile,
   pagesToPdfSource,
-  '    const convert = async () => {',
-  `    const convertPagesFile = async (converter: ReturnType<typeof getLibreOfficeConverter>, file: File): Promise<Blob> => {
-      try {
-        const archive = await JSZip.loadAsync(file);
-        const preview = archive.file('QuickLook/Preview.pdf');
-        if (preview) {
-          const pdfBytes = await preview.async('arraybuffer');
-          const header = new TextDecoder().decode(new Uint8Array(pdfBytes, 0, Math.min(pdfBytes.byteLength, 5)));
-          if (header === '%PDF-') return new Blob([pdfBytes], { type: 'application/pdf' });
-        }
-      } catch {
-        // A .pages package without a usable Quick Look preview can still be opened by LibreOffice.
+  '  const convert = async () => {',
+  `  const convertPagesFile = async (converter: ReturnType<typeof getLibreOfficeConverter>, file: File): Promise<Blob> => {
+    try {
+      const archive = await JSZip.loadAsync(file);
+      const preview = archive.file('QuickLook/Preview.pdf');
+      if (preview) {
+        const pdfBytes = await preview.async('arraybuffer');
+        const header = new TextDecoder().decode(new Uint8Array(pdfBytes, 0, Math.min(pdfBytes.byteLength, 5)));
+        if (header === '%PDF-') return new Blob([pdfBytes], { type: 'application/pdf' });
       }
-      return converter.convertToPdf(file);
-    };
+    } catch {
+      // A .pages package without a usable Quick Look preview can still be opened by LibreOffice.
+    }
+    return converter.convertToPdf(file);
+  };
 
-    const convert = async () => {`,
+  const convert = async () => {`,
 );
 pagesToPdfSource = replaceExactlyOnce(
   pagesToPdfFile,
