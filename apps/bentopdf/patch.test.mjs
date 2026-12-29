@@ -45,6 +45,14 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     libreOfficeLoader.includes('browserWorkerJs: `${this.basePath}browser.worker.global.js`'),
     'Excel conversions must run through the BentoPDF-patched LibreOffice worker',
   );
+  assert.ok(
+    libreOfficeLoader.includes('const ENGINE_TIMEOUT_MS = 2 * 60 * 1000;')
+      && libreOfficeLoader.includes("console.warn('[LibreOffice] Engine stopped responding, retrying once');")
+      && libreOfficeLoader.includes('this.queue = conversion.catch(() => {});')
+      && libreOfficeLoader.includes('if (worker instanceof Worker) worker.terminate();')
+      && libreOfficeLoader.includes('withTimeout(conversion, timeoutMs)'),
+    'LibreOffice must terminate and recreate a worker that hangs during document loading, then retry once',
+  );
 
   const pagesToPdf = readFileSync(path.join(sourceRoot, 'src/js/logic/pages-to-pdf-page.ts'), 'utf8');
   assert.ok(

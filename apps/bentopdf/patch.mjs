@@ -798,6 +798,122 @@ excelPage = replaceExactlyOnce(
 );
 write(excelPageFile, excelPage);
 
+const libreOfficeLoaderFile = 'src/js/utils/libreoffice-loader.ts';
+let libreOfficeLoader = read(libreOfficeLoaderFile);
+libreOfficeLoader = replaceExactlyOnce(
+  libreOfficeLoaderFile,
+  libreOfficeLoader,
+  `let converterInstance: LibreOfficeConverter | null = null;`,
+  `let converterInstance: LibreOfficeConverter | null = null;
+
+const SOFFICE_JS_VERSION = '2';
+const ENGINE_TIMEOUT_MS = 2 * 60 * 1000;
+
+class EngineTimeoutError extends Error {}
+
+function withTimeout<T>(task: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new EngineTimeoutError('LibreOffice stopped responding')),
+      timeoutMs
+    );
+    task.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+async function retryOnTimeout<T>(
+  attempt: (timeoutMs?: number) => Promise<T>
+): Promise<T> {
+  try {
+    return await attempt(ENGINE_TIMEOUT_MS);
+  } catch (error) {
+    if (!(error instanceof EngineTimeoutError)) throw error;
+    console.warn('[LibreOffice] Engine stopped responding, retrying once');
+    return attempt();
+  }
+}`,
+);
+libreOfficeLoader = replaceExactlyOnce(
+  libreOfficeLoaderFile,
+  libreOfficeLoader,
+  `  private basePath: string;`,
+  `  private basePath: string;
+  private queue: Promise<unknown> = Promise.resolve();`,
+);
+libreOfficeLoader = replaceExactlyOnce(
+  libreOfficeLoaderFile,
+  libreOfficeLoader,
+  `        sofficeJs: \`${'${this.basePath}'}soffice.js\`,` ,
+  `        sofficeJs: \`${'${this.basePath}'}soffice.js?v=\${SOFFICE_JS_VERSION}\`,` ,
+);
+libreOfficeLoader = replaceExactlyOnce(
+  libreOfficeLoaderFile,
+  libreOfficeLoader,
+  `  isReady(): boolean {`,
+  `  private stopEngine(): void {
+    if (this.converter) {
+      const worker: unknown = Reflect.get(this.converter, 'worker');
+      if (worker instanceof Worker) worker.terminate();
+    }
+    this.converter = null;
+    this.initialized = false;
+  }
+
+  isReady(): boolean {`,
+);
+libreOfficeLoader = replaceExactlyOnce(
+  libreOfficeLoaderFile,
+  libreOfficeLoader,
+  `  async convertToPdf(file: File): Promise<Blob> {
+    if (!this.converter) {`,
+  `  convertToPdf(file: File): Promise<Blob> {
+    const conversion = this.queue.then(() => this.convertFile(file));
+    this.queue = conversion.catch(() => {});
+    return conversion;
+  }
+
+  private async convertFile(file: File): Promise<Blob> {
+    if (!this.converter) {
+      await this.initialize();
+    }
+    if (!this.converter) {`,
+);
+libreOfficeLoader = replaceExactlyOnce(
+  libreOfficeLoaderFile,
+  libreOfficeLoader,
+  `      const result = await this.converter.convert(
+        uint8Array,
+        {
+          outputFormat: 'pdf',
+          inputFormat: ext as InputFormat,
+        },
+        file.name
+      );`,
+  `      const result = await retryOnTimeout(async (timeoutMs) => {
+        if (!this.converter) await this.initialize();
+        if (!this.converter) {
+          throw new Error(trText('Converter not initialized'));
+        }
+        try {
+          const conversion = this.converter.convert(
+            uint8Array,
+            {
+              outputFormat: 'pdf',
+              inputFormat: ext as InputFormat,
+            },
+            file.name
+          );
+          return await (timeoutMs
+            ? withTimeout(conversion, timeoutMs)
+            : conversion);
+        } catch (error) {
+          this.stopEngine();
+          throw error;
+        }
+      });`,
+);
+write(libreOfficeLoaderFile, libreOfficeLoader);
+
 const libreOfficeMainFile = 'public/libreoffice-wasm/soffice.js';
 let libreOfficeMain = read(libreOfficeMainFile);
 // Keep enough pthread workers available for synchronous LOK file reads while import filters block.

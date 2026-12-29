@@ -2169,6 +2169,17 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
   const source = await createPdf({ markers: ['STAMP SOURCE'], pageSizes: [[240, 120]] });
 
   await withPage('/pdf/add-stamps', async (page) => {
+    const viewerPageErrors = [];
+    const viewerConsoleErrors = [];
+    const viewerFailedRequests = [];
+    page.on('pageerror', (error) => viewerPageErrors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') viewerConsoleErrors.push(message.text());
+    });
+    page.on('requestfailed', (request) => viewerFailedRequests.push({
+      url: request.url(),
+      error: request.failure()?.errorText,
+    }));
     const stampPng = await createRasterImage(page, 'image/png', ['#e42615', '#00ff00', '#0000ff', '#ffffff'], 16);
     await page.locator('#stamp-username').fill('Lane B Reviewer');
     await page.locator('#pdfFile').setInputFiles({
@@ -2179,7 +2190,30 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
     await page.locator('#viewer-card:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
 
     const frame = page.frameLocator('#stamp-viewer-container iframe');
-    await frame.locator('.page canvas').first().waitFor({ state: 'visible', timeout: 120_000 });
+    await frame.locator('.page canvas').first().waitFor({ state: 'visible', timeout: 120_000 }).catch(async (error) => {
+      const viewerState = await frame.locator('body').evaluate(() => {
+        const selectors = ['#loadingBar', '#errorWrapper', '#errorMessage', '#viewerContainer', '#editorModeButtons'];
+        return {
+          url: location.href,
+          title: document.title,
+          readyState: document.readyState,
+          bodyText: document.body.innerText.slice(0, 1200),
+          appPresent: Boolean(window.PDFViewerApplication),
+          pageCount: document.querySelectorAll('.page').length,
+          canvasCount: document.querySelectorAll('.page canvas').length,
+          selectors: Object.fromEntries(selectors.map((selector) => {
+            const element = document.querySelector(selector);
+            return [selector, element ? {
+              text: element.textContent?.trim().slice(0, 300),
+              className: element.className,
+              hidden: element.hasAttribute('hidden'),
+              display: getComputedStyle(element).display,
+            } : null];
+          })),
+        };
+      });
+      throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
+    });
     const stampTool = frame.locator('#editorStampButton:visible, #editorStamp:visible').first();
     await stampTool.waitFor({ state: 'visible', timeout: 30_000 }).catch(async (error) => {
       const stampState = await frame.locator('body').evaluate(() => {
@@ -2315,7 +2349,36 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
         assert.equal(await saveSignatureCheckbox.isChecked(), flattened, 'the save-signature preference should match the selected flatten case');
         const addButton = frame.locator('#addSignatureAddButton:not([disabled])');
         await addButton.waitFor({ state: 'visible', timeout: 30_000 });
-        await addButton.click();
+        await addButton.click().catch(async (error) => {
+          const signatureState = await frame.locator('body').evaluate(() => {
+            const describe = (selector) => {
+              const element = document.querySelector(selector);
+              if (!element) return null;
+              const bounds = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              return {
+                rect: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+                position: style.position,
+                display: style.display,
+                visibility: style.visibility,
+                overflowY: style.overflowY,
+                clientHeight: element.clientHeight,
+                scrollHeight: element.scrollHeight,
+                scrollTop: element.scrollTop,
+                className: element.className,
+              };
+            };
+            return {
+              viewport: { width: innerWidth, height: innerHeight },
+              dialog: describe('#addSignatureDialog'),
+              container: describe('#addSignatureContainer'),
+              actionContainer: describe('#addSignatureActionContainer'),
+              actionGroup: describe('#addSignatureActionContainer > .dialogButtonsGroup'),
+              addButton: describe('#addSignatureAddButton'),
+            };
+          });
+          throw new Error(`Signature action remained outside the viewport: ${JSON.stringify(signatureState)}; ${error instanceof Error ? error.message : String(error)}`);
+        });
         await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'detached', timeout: 30_000 });
         await frame.locator('.page').first().click({ position: { x: 80, y: 80 } });
         await page.locator('#flatten-signature-toggle').setChecked(flattened);
