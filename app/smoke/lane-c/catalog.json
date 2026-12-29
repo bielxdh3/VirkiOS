@@ -339,10 +339,12 @@
                       "name":  "argon2-hash",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "argon2d, argon2i, and argon2id produce exact hex, encoded, and binary output for the same fixed vector using all four parameter controls",
+                          "a salt containing non-hexadecimal characters shows a clear validation error"
+                      ],
+                      "spec":  "app/src/tools/lane-c/argon2-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/arithmetic-sequence",
