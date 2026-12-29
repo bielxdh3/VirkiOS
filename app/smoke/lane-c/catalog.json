@@ -403,14 +403,17 @@
                       "expectedOutputCases":  ["both modes, clear buttons and missing values"]
                   },
                   {
-                      "path":  "/background",
-                      "name":  "chart.png",
+                      "path":  "/chart-maker",
+                      "name":  "chart-maker",
                       "category":  "Images",
                       "template":  "texto",
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "comma, semicolon and tab rows render bar, line and pie charts with the selected title, colors, labels and dimensions",
+                                                  "the downloaded chart.png matches the visible PNG byte for byte",
+                                                  "blank data and unreadable line numbers show clear errors without a PNG"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/chart-maker.e2e.spec.ts"
                   },
                   {
                       "path":  "/barcode-generator",
