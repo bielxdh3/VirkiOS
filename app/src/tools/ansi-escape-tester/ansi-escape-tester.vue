@@ -73,7 +73,7 @@ function clearTerminal() {
   if (!term) {
     return;
   }
-  terminalWriteQueue = terminalWriteQueue.then(() => term.clear());
+  terminalWriteQueue = terminalWriteQueue.then(() => term.reset());
 }
 onMounted(() => {
   term = new Terminal({
