@@ -25,6 +25,21 @@ async function setColor(page: Page, index: number, color: string) {
   await page.keyboard.press('Escape');
 }
 
+async function setNumericOption(page: Page, index: number, value: string) {
+  const input = page.locator('.tool-content .n-input-number input').nth(index);
+  await input.fill(value);
+  await input.press('Enter');
+}
+
+async function selectFormat(page: Page, label: string) {
+  const select = page.locator('.tool-content .c-select-input');
+  await select.click();
+  const option = page.locator('.c-select-dropdown-option').filter({ hasText: new RegExp(`^${label}$`) });
+  await expect(option).toHaveCount(1);
+  await option.click();
+  await expect(select).toHaveText(label);
+}
+
 async function openBarcodeGenerator(page: Page) {
   await page.goto('/barcode-generator');
   await page.evaluate(() => {
@@ -49,7 +64,17 @@ test('barcode-generator: downloads the exact visible PNG and SVG for Code 128', 
 
   const canvas = page.locator('.tool-content canvas');
   const text = page.getByRole('textbox', { name: 'Text:', exact: true });
+  await text.fill('123456789');
   await expect(text).toHaveValue('123456789');
+  await selectFormat(page, 'Code 128');
+  await setColor(page, 0, '#000000');
+  await setColor(page, 1, '#FFFFFF');
+  await setNumericOption(page, 0, '2');
+  await setNumericOption(page, 1, '25');
+  await setNumericOption(page, 2, '10');
+  const displayText = page.getByRole('checkbox', { name: 'Display text:', exact: true });
+  await displayText.check();
+  await expect(displayText).toBeChecked();
   await expect.poll(async () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toMatch(
     /^data:image\/png;base64,/,
   );
@@ -87,24 +112,16 @@ test('barcode-generator: applies the selected format, colors, dimensions, and hi
   const defaultPng = await canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   await page.getByRole('textbox', { name: 'Text:', exact: true }).fill('ABC-123');
 
-  const format = page.locator('.tool-content .c-select-input');
-  await format.click();
-  const code39Option = page.locator('.c-select-dropdown-option').filter({ hasText: /^Code 39$/ });
-  await expect(code39Option).toHaveCount(1);
-  await code39Option.click();
-  await expect(format).toHaveText('Code 39');
+  await selectFormat(page, 'Code 39');
   await setColor(page, 0, '#ff0000');
   await setColor(page, 1, '#00ff00');
 
-  const numericOptions = page.locator('.tool-content .n-input-number input');
-  await numericOptions.nth(0).fill('3');
-  await numericOptions.nth(0).press('Enter');
-  await numericOptions.nth(1).fill('40');
-  await numericOptions.nth(1).press('Enter');
-  await numericOptions.nth(2).fill('4');
-  await numericOptions.nth(2).press('Enter');
+  await setNumericOption(page, 0, '3');
+  await setNumericOption(page, 1, '40');
+  await setNumericOption(page, 2, '4');
 
   const displayText = page.getByRole('checkbox', { name: 'Display text:', exact: true });
+  await displayText.check();
   await expect(displayText).toBeChecked();
   await displayText.uncheck();
   await expect.poll(async () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).not.toBe(
