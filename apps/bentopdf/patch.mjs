@@ -276,6 +276,7 @@ let addStampsSource = replaceExactlyOnce(
   `        if (app?.initializedPromise) {
           await app.initializedPromise;
         }
+
         const eventBus = app?.eventBus;`,
   `        const eventBus = app?.eventBus;`,
 );
@@ -283,11 +284,13 @@ addStampsSource = replaceExactlyOnce(
   addStampsFile,
   addStampsSource,
   `        }
+
         const root = doc.querySelector(`,
   `        }
         if (app?.initializedPromise) {
           await app.initializedPromise;
         }
+
         const root = doc.querySelector(`,
 );
 addStampsSource = replaceExactlyOnce(
