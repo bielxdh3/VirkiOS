@@ -133,6 +133,46 @@ function tiffFixture() {
   return result;
 }
 
+function mobiFixture(text) {
+  const title = Buffer.from('LANE B MOBI FIXTURE', 'utf8');
+  const bookText = Buffer.from(`<html><head><title>LANE B MOBI FIXTURE</title></head><body><p>${text}</p></body></html>`, 'utf8');
+  const palmRecord = Buffer.alloc(16 + 232 + title.length);
+  palmRecord.writeUInt16BE(1, 0);
+  palmRecord.writeUInt32BE(bookText.length, 4);
+  palmRecord.writeUInt16BE(1, 8);
+  palmRecord.writeUInt16BE(4096, 10);
+  palmRecord.writeUInt16BE(0, 12);
+  palmRecord.writeUInt16BE(0, 14);
+  palmRecord.write('MOBI', 16, 'ascii');
+  palmRecord.writeUInt32BE(232, 20);
+  palmRecord.writeUInt32BE(2, 24);
+  palmRecord.writeUInt32BE(65001, 28);
+  palmRecord.writeUInt32BE(1, 32);
+  palmRecord.writeUInt32BE(6, 36);
+  palmRecord.fill(0xff, 40, 80);
+  palmRecord.writeUInt32BE(2, 80);
+  palmRecord.writeUInt32BE(248, 84);
+  palmRecord.writeUInt32BE(title.length, 88);
+  palmRecord.writeUInt32BE(9, 92);
+  palmRecord.writeUInt32BE(6, 104);
+  palmRecord.writeUInt32BE(0xffffffff, 108);
+  title.copy(palmRecord, 248);
+
+  const databaseHeader = Buffer.alloc(78);
+  Buffer.from('LANE B MOBI FIXTURE', 'ascii').copy(databaseHeader, 0);
+  databaseHeader.write('BOOK', 60, 'ascii');
+  databaseHeader.write('MOBI', 64, 'ascii');
+  databaseHeader.writeUInt32BE(1, 68);
+  databaseHeader.writeUInt16BE(2, 76);
+  const firstOffset = 78 + 2 * 8 + 2;
+  const records = Buffer.alloc(16);
+  records.writeUInt32BE(firstOffset, 0);
+  records.writeUIntBE(1, 5, 3);
+  records.writeUInt32BE(firstOffset + palmRecord.length, 8);
+  records.writeUIntBE(2, 13, 3);
+  return Buffer.concat([databaseHeader, records, Buffer.alloc(2), palmRecord, bookText]);
+}
+
 async function makeZip(files) {
   const zip = new JSZip();
   for (const [name, value, options] of files) zip.file(name, value, options);
@@ -746,6 +786,14 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       });
     });
 
+    await suite.test('MOBI to PDF converts a synthetic uncompressed PalmDOC text record', { timeout: 360_000 }, async () => {
+      await withToolPage(context, '/pdf/mobi-to-pdf', async (page) => {
+        await upload(page, '#file-input', file('lane-b-mobi-fixture.mobi', 'application/x-mobipocket-ebook', mobiFixture(dataSentinel)));
+        const download = await downloadFrom(page, '#process-btn');
+        await assertPdfText(download.bytes, dataSentinel);
+      });
+    });
+
     await suite.test('Text, structured, and supported open-document inputs convert through the UI', async (group) => {
       const cases = [
         { route: '/pdf/txt-to-pdf', fixture: fixtures.txt, marker: dataSentinel },
@@ -876,6 +924,29 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         assert.equal(await page.locator('#alert-title').innerText(), 'Error');
         assert.match(await page.locator('#alert-message').innerText(), /An error occurred during conversion/);
       });
+    });
+
+    await suite.test('remaining proprietary document converters explain unreadable inputs', { timeout: 1_200_000 }, async (group) => {
+      const cases = [
+        { route: '/pdf/mobi-to-pdf', extension: 'mobi', mimeType: 'application/x-mobipocket-ebook' },
+        { route: '/pdf/pages-to-pdf', extension: 'pages', mimeType: 'application/x-iwork-pages-sffpages' },
+        { route: '/pdf/wpd-to-pdf', extension: 'wpd', mimeType: 'application/vnd.wordperfect' },
+        { route: '/pdf/wps-to-pdf', extension: 'wps', mimeType: 'application/vnd.ms-works' },
+        { route: '/pdf/pub-to-pdf', extension: 'pub', mimeType: 'application/x-mspublisher' },
+        { route: '/pdf/vsd-to-pdf', extension: 'vsd', mimeType: 'application/vnd.visio' },
+      ];
+      for (const item of cases) {
+        await group.test(item.route, { timeout: 300_000 }, async () => {
+          await withToolPage(context, item.route, async (page) => {
+            await upload(page, '#file-input', file(`lane-b-corrupt.${item.extension}`, item.mimeType, Buffer.from(`not a ${item.extension} document`)));
+            await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 30_000 });
+            await page.locator('#process-btn').click();
+            await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 240_000 });
+            assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+            assert.match(await page.locator('#alert-message').innerText(), /An error occurred during conversion\. Error:\s*\S/i);
+          });
+        });
+      }
     });
 
     await suite.test('PDF to image routes produce exact file signatures and selected dimensions', async (group) => {
