@@ -128,7 +128,7 @@ test('chart-maker: renders all chart types and options in the downloaded PNG', a
   const pie = await render(page, image);
   expect(pie.width).toBe(360);
   expect(pie.height).toBe(260);
-  expect(pie.colors).toContain('79,121,167');
+  expect(pie.colors).toContain('78,121,167');
   expect(pie.colors).toContain('242,142,43');
   expect(pie.colors).toContain('225,87,89');
   expect(pie.bytes).not.toEqual(line.bytes);

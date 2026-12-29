@@ -407,9 +407,9 @@
                       "name":  "chart-maker",
                       "category":  "Images",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "failing",
                       "expectedOutputCases":  [
-                                                  "comma, semicolon and tab rows render bar, line and pie charts with the selected title, colors, labels and dimensions",
+                                                  "comma, semicolon and tab rows render bar, line and pie charts with the selected title, colors, value labels on and off, and dimensions",
                                                   "the downloaded chart.png matches the visible PNG byte for byte",
                                                   "blank data and unreadable line numbers show clear errors without a PNG"
                                               ],
