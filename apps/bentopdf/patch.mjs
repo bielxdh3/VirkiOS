@@ -422,14 +422,14 @@ pagesToPdfSource = replaceExactlyOnce(
 pagesToPdfSource = replaceExactlyOnce(
   pagesToPdfFile,
   pagesToPdfSource,
-  'const pdfBlob = await converter.convertToPdf(file);',
-  'const pdfBlob = await convertPagesFile(converter, file);',
+  '\n        const pdfBlob = await converter.convertToPdf(file);',
+  '\n        const pdfBlob = await convertPagesFile(converter, file);',
 );
 pagesToPdfSource = replaceExactlyOnce(
   pagesToPdfFile,
   pagesToPdfSource,
-  'const pdfBlob = await converter.convertToPdf(file);',
-  'const pdfBlob = await convertPagesFile(converter, file);',
+  '\n          const pdfBlob = await converter.convertToPdf(file);',
+  '\n          const pdfBlob = await convertPagesFile(converter, file);',
 );
 write(pagesToPdfFile, pagesToPdfSource);
 
