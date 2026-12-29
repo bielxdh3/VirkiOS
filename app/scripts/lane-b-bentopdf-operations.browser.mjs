@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from '@playwright/test';
 import { unzipSync } from 'fflate';
+import forge from 'node-forge';
 import { PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
@@ -82,6 +83,32 @@ async function createPdf({
   }
 
   return Buffer.from(await document.save());
+}
+
+function createDigitalSigningCertificate() {
+  const keyPair = forge.pki.rsa.generateKeyPair(2048);
+  const certificate = forge.pki.createCertificate();
+  certificate.publicKey = keyPair.publicKey;
+  certificate.serialNumber = '01';
+  certificate.validity.notBefore = new Date(Date.now() - 60_000);
+  certificate.validity.notAfter = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+  certificate.setSubject([
+    { name: 'commonName', value: 'LANE B TEST SIGNER' },
+    { name: 'organizationName', value: 'VirkiOS Lane B' },
+  ]);
+  certificate.setIssuer(certificate.subject.attributes);
+  certificate.setExtensions([
+    { name: 'basicConstraints', cA: false },
+    { name: 'keyUsage', digitalSignature: true, nonRepudiation: true },
+  ]);
+  certificate.sign(keyPair.privateKey, forge.md.sha256.create());
+  const pem = Buffer.from(
+    forge.pki.certificateToPem(certificate) + forge.pki.privateKeyToPem(keyPair.privateKey),
+  );
+  const password = 'lane-b-certificate-password';
+  const pfxAsn1 = forge.pkcs12.toPkcs12Asn1(keyPair.privateKey, certificate, password, { algorithm: '3des' });
+  const pfx = Buffer.from(forge.asn1.toDer(pfxAsn1).getBytes(), 'binary');
+  return { pem, pfx, password };
 }
 
 async function createFormFillerPdf() {
@@ -2111,6 +2138,133 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
         }
       });
     }
+  }
+});
+
+test('BentoPDF Digital Signature rejects an incorrect PFX password and writes visible signatures on each page option', { timeout: 1_200_000 }, async () => {
+  const source = await createPdf({
+    markers: ['DIGITAL SIGNATURE PAGE ONE', 'DIGITAL SIGNATURE PAGE TWO'],
+    pageSizes: [[300, 400], [300, 400]],
+  });
+  const certificate = createDigitalSigningCertificate();
+  const cases = [
+    {
+      format: 'pem',
+      visible: false,
+      reason: 'LANE B APPROVAL',
+      location: 'Cuiaba',
+      contact: 'lane-b@example.test',
+    },
+    { format: 'pem', page: '0', fallback: true },
+    { format: 'pfx', page: '0', imageType: 'image/png', text: 'VISIBLE FIRST PAGE', rejectWrongPassword: true },
+    { format: 'pem', page: 'last', imageType: 'image/jpeg', text: 'VISIBLE LAST PAGE' },
+    { format: 'pfx', page: 'all', imageType: 'image/webp', text: 'VISIBLE ALL PAGES' },
+    { format: 'pem', page: 'custom', customPage: '2', imageType: 'image/png', text: 'VISIBLE CUSTOM PAGE' },
+  ];
+
+  for (const item of cases) {
+    await withPage('/pdf/digital-sign-pdf', async (page) => {
+      await page.locator('#file-input').setInputFiles({
+        name: 'lane-b-digital-signature.pdf',
+        mimeType: 'application/pdf',
+        buffer: source,
+      });
+      await page.locator('#certificate-section:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+      const certBytes = item.format === 'pem' ? certificate.pem : certificate.pfx;
+      await page.locator('#cert-input').setInputFiles({
+        name: `lane-b-signer.${item.format}`,
+        mimeType: item.format === 'pem' ? 'application/x-pem-file' : 'application/x-pkcs12',
+        buffer: certBytes,
+      });
+      if (item.format === 'pfx') {
+        await page.locator('#cert-password-section:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+        if (item.rejectWrongPassword) {
+          const status = page.locator('#cert-status');
+          const initialStatus = (await status.innerText()).trim();
+          await page.locator('#cert-password').fill('incorrect-lane-b-password');
+          await page.waitForFunction((previousStatus) => {
+            const element = document.querySelector('#cert-status');
+            return element?.classList.contains('text-red-400') && element.textContent?.trim() !== previousStatus;
+          }, initialStatus, { timeout: 30_000 });
+          const passwordError = (await status.innerText()).trim();
+          assert.match(passwordError, /incorrect|wrong|invalid|incorret|inválid/i, 'an incorrect certificate password should show a clear password error');
+          assert.equal(await page.locator('#signature-options').isVisible(), false, 'an invalid password should not enable signing');
+          assert.equal(await page.locator('#process-btn').isVisible(), false, 'an invalid password should not offer a signing result');
+        }
+        await page.locator('#cert-password').fill(certificate.password);
+      }
+      await page.locator('#cert-info:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+      assert.match(await page.locator('#cert-subject').innerText(), /LANE B TEST SIGNER/);
+      await page.locator('#signature-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+      await page.locator('#sign-reason').fill(item.reason || 'LANE B TEST SIGNING');
+      await page.locator('#sign-location').fill(item.location || 'Cuiaba');
+      await page.locator('#sign-contact').fill(item.contact || 'lane-b@example.test');
+
+      if (item.visible !== false) {
+        await page.locator('#enable-visible-sig').check();
+        await page.locator('#visible-sig-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.locator('#sig-page').selectOption(item.page);
+        if (item.customPage) await page.locator('#sig-custom-page').fill(item.customPage);
+        await page.locator('#sig-x').fill('18');
+        await page.locator('#sig-y').fill('26');
+        await page.locator('#sig-width').fill('170');
+        await page.locator('#sig-height').fill('76');
+        if (item.imageType) {
+          const image = await createRasterImage(page, item.imageType, ['#e42615', '#00ff00', '#0000ff', '#ffffff'], 16);
+          const imageExtension = item.imageType === 'image/jpeg' ? 'jpg' : item.imageType === 'image/webp' ? 'webp' : 'png';
+          await page.locator('#sig-image-input').setInputFiles({
+            name: `lane-b-visible-signature.${imageExtension}`,
+            mimeType: item.imageType,
+            buffer: image,
+          });
+          await page.locator('#sig-image-preview:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+        }
+        if (item.text) {
+          await page.locator('#enable-sig-text').check();
+          await page.locator('#sig-text-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+          await page.locator('#sig-text').fill(item.text);
+          await page.locator('#sig-text-color').evaluate((input) => {
+            input.value = '#e42615';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          await page.locator('#sig-text-size').fill('16');
+        }
+      }
+
+      const output = await clickAndReadDownload(page, '#process-btn');
+      const pageTexts = await pdfPageTexts(output);
+      assert.equal(pageTexts.length, 2, 'digital signing should preserve both source pages');
+      assert.match(pageTexts[0], /DIGITAL SIGNATURE PAGE ONE/);
+      assert.match(pageTexts[1], /DIGITAL SIGNATURE PAGE TWO/);
+
+      const bytes = Buffer.from(output);
+      const raw = bytes.toString('latin1');
+      const byteRange = /\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/.exec(raw);
+      assert.ok(byteRange, 'the output should contain a parseable digital-signature ByteRange');
+      const [start, firstLength, secondStart, secondLength] = byteRange.slice(1).map(Number);
+      assert.equal(start, 0);
+      assert.ok(firstLength > 0 && secondStart > firstLength);
+      assert.equal(secondStart + secondLength, bytes.length, 'the signature ByteRange should cover the full PDF');
+      const contents = /\/Contents\s*<([0-9a-f]+)>/i.exec(raw)?.[1];
+      assert.ok(contents && contents.length > 100, 'the PDF should contain a non-empty CMS signature');
+      assert.equal(Buffer.from(contents, 'hex')[0], 0x30, 'the CMS signature should start with an ASN.1 sequence');
+
+      if (item.visible !== false) {
+        const visiblePages = item.page === 'all' ? [0, 1] : item.page === 'last' || item.customPage === '2' ? [1] : [0];
+        const visibleText = item.text || (item.fallback ? 'LANE B TEST SIGNER' : '');
+        for (const pageIndex of visiblePages) {
+          if (visibleText) {
+            assert.match(pageTexts[pageIndex], new RegExp(visibleText), `page ${pageIndex + 1} should contain its exact visible signature text`);
+          }
+        }
+        for (let pageIndex = 0; pageIndex < pageTexts.length; pageIndex += 1) {
+          if (!visiblePages.includes(pageIndex) && visibleText) {
+            assert.doesNotMatch(pageTexts[pageIndex], new RegExp(visibleText), `page ${pageIndex + 1} should not receive the visible signature`);
+          }
+        }
+      }
+    });
   }
 });
 
