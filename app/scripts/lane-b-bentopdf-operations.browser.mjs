@@ -256,8 +256,7 @@ async function createRasterImage(page, mimeType, colors, size = 8) {
     };
   }, { mimeType, colors, size });
   assert.equal(encodedImage.mimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
-  const bytes = Buffer.from(encodedImage.bytes);
-  assert.ok(Buffer.isBuffer(bytes), 'Playwright file fixtures must use Node buffers');
+  const bytes = new Uint8Array(encodedImage.bytes);
   if (mimeType === 'image/jpeg') {
     assert.deepEqual([...bytes.subarray(0, 2)], [0xff, 0xd8], 'the synthetic JPEG should have a valid start marker');
     assert.deepEqual([...bytes.subarray(-2)], [0xff, 0xd9], 'the synthetic JPEG should have a valid end marker');
@@ -323,6 +322,21 @@ async function clickAndReadDownload(page, selector = '#process-btn') {
   const path = await download.path();
   assert.ok(path, `${download.suggestedFilename()} should be downloaded`);
   return new Uint8Array(await readFile(path));
+}
+
+async function clickAndReadDownloadOrReportAlert(page, selector = '#process-btn') {
+  const result = await Promise.race([
+    clickAndReadDownload(page, selector).then((bytes) => ({ kind: 'download', bytes })),
+    page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout }).then(async () => ({
+      kind: 'alert',
+      title: await page.locator('#alert-title').innerText(),
+      message: await page.locator('#alert-message').innerText(),
+    })),
+  ]);
+  if (result.kind === 'alert') {
+    throw new Error(`Signing did not download a PDF: ${result.title}: ${result.message}`);
+  }
+  return result.bytes;
 }
 
 async function readPdf(bytes, options = {}) {
@@ -2175,7 +2189,7 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
       page.waitForEvent('filechooser', { timeout: 30_000 }),
       addImageButton.click(),
     ]);
-    await chooser.setFiles({ name: 'lane-b-stamp.png', mimeType: 'image/png', buffer: stampPng });
+    await chooser.setFiles({ name: 'lane-b-stamp.png', mimeType: 'image/png', buffer: Buffer.from(stampPng) });
     await frame.locator('.page').first().click({ position: { x: 80, y: 60 } });
 
     const output = await clickAndReadDownload(page, '#save-stamped-btn');
@@ -2254,7 +2268,7 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
           await frame.locator('#addSignatureFilePicker').setInputFiles({
             name: 'lane-b-signature.png',
             mimeType: 'image/png',
-            buffer: image,
+            buffer: Buffer.from(image),
           });
         }
 
@@ -2377,7 +2391,7 @@ test('BentoPDF Digital Signature rejects an incorrect PFX password and writes vi
           await page.locator('#sig-image-input').setInputFiles({
             name: `lane-b-visible-signature.${imageExtension}`,
             mimeType: item.imageType,
-            buffer: image,
+            buffer: Buffer.from(image),
           });
           await page.locator('#sig-image-preview:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
         }
@@ -2397,7 +2411,7 @@ test('BentoPDF Digital Signature rejects an incorrect PFX password and writes vi
         }
       }
 
-      const output = await clickAndReadDownload(page, '#process-btn');
+      const output = await clickAndReadDownloadOrReportAlert(page, '#process-btn');
       const pageTexts = await pdfPageTexts(output);
       assert.equal(pageTexts.length, 2, 'digital signing should preserve both source pages');
       assert.match(pageTexts[0], /DIGITAL SIGNATURE PAGE ONE/);
@@ -2567,7 +2581,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
     await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
-    const noteTool = page.locator('#embed-pdf-container').getByRole('button', { name: 'Comment', exact: true }).last();
+    const noteTool = page.locator('#embed-pdf-container [data-epdf-i="add-comment"] button');
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
     const firstPageSurface = page.locator(

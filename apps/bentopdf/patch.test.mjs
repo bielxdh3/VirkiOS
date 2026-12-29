@@ -117,7 +117,10 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'Add Stamps must expose and activate the bundled viewer stamp control',
   );
   assert.ok(
-    addStampsListener >= 0 && addStampsInitialized > addStampsListener,
+    addStampsListener >= 0
+      && addStampsInitialized > addStampsListener
+      && addStamps.indexOf('activateStampTool();') < addStampsInitialized
+      && addStamps.lastIndexOf('activateStampTool();') > addStampsInitialized,
     'Add Stamps must subscribe to the annotation manager before viewer initialization can emit it',
   );
   assert.ok(
@@ -136,6 +139,11 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     viewerCss,
     /#addSignatureDialog\[open\]\s*\{[^}]*position:\s*fixed;[^}]*top:\s*16px;[^}]*bottom:\s*16px;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
     'the open signature dialog must have a bounded, scrollable height inside the iframe viewport',
+  );
+  assert.match(
+    viewerCss,
+    /#addSignatureDialog\[open\]\s+#addSignatureAddButton\s*\{[^}]*position:\s*sticky;[^}]*bottom:\s*0;/s,
+    'the signature action must remain at the visible bottom of the scrollable dialog',
   );
 
   const digitalSignPage = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf-page.ts'), 'utf8');

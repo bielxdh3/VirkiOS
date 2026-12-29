@@ -299,6 +299,7 @@ addStampsSource = replaceExactlyOnce(
         const root = doc.querySelector(`,
   `        }
         if (app?.initializedPromise) {
+          activateStampTool();
           await app.initializedPromise;
         }
         activateStampTool();
@@ -354,6 +355,13 @@ signViewerCss += `
   overscroll-behavior: contain;
   box-sizing: border-box;
   transform: translateX(-50%);
+}
+
+#addSignatureDialog[open] #addSignatureAddButton {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline-start: auto;
 }
 `;
 write(signViewerCssFile, signViewerCss);
