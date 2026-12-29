@@ -1943,6 +1943,39 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
   }
 });
 
+test('BentoPDF PDF Editor opens and exports every page of a loaded PDF', { timeout: 600_000 }, async () => {
+  const markers = ['PDF EDITOR PAGE ONE', 'PDF EDITOR PAGE TWO'];
+  const fixture = await createPdf({ markers });
+  await withPage('/pdf/edit-pdf', async (page) => {
+    await upload(page, 'lane-b-editor.pdf', fixture);
+    await page.locator('#embed-pdf-wrapper:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+    await page.waitForFunction(() => {
+      const entry = document.querySelector('#file-display-area > div');
+      return entry && !entry.hasAttribute('data-pending-name');
+    }, null, { timeout: 180_000 });
+    await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+    await page.getByRole('button', { name: 'Annotate', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+
+    const output = await clickAndReadDownload(page, '#download-edited-pdf');
+    await assertPageMarkers(output, markers);
+  });
+});
+
+test('BentoPDF PDF Editor explains a non-PDF file before opening the viewer', { timeout }, async () => {
+  await withPage('/pdf/edit-pdf', async (page) => {
+    await page.locator('#file-input').setInputFiles({
+      name: 'lane-b-not-a-pdf.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('this is not a PDF'),
+    });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Invalid File');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Please upload a valid PDF file.');
+    assert.equal(await page.locator('#embed-pdf-wrapper:not(.hidden)').count(), 0, 'invalid input should not initialize the viewer');
+  });
+});
+
 test('BentoPDF Create PDF Form writes the configured text field and checked checkbox', { timeout: 600_000 }, async () => {
   await withPage('/pdf/form-creator', async (page) => {
     await page.locator('#blankPdfBtn').click();
