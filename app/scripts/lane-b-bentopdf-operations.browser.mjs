@@ -2019,57 +2019,98 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
   });
 });
 
-test('BentoPDF Sign PDF saves a typed signature with or without flattening', { timeout: 900_000 }, async () => {
+test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', { timeout: 1_200_000 }, async () => {
   const source = await createPdf({ markers: ['SIGN SOURCE'], pageSizes: [[300, 400]] });
-  const signature = 'LANE B SIGNATURE';
-  const description = 'LANE B SIGNATURE DESCRIPTION';
   const sourceDocument = await readPdfJs(source);
   const sourceOperatorCount = (await (await sourceDocument.getPage(1)).getOperatorList()).fnArray.length;
   await sourceDocument.destroy();
+  const signatureOptions = [
+    ...['cursive', 'Kalam', 'Sacramento', 'AlexBrush', 'Allura', 'Handlee'].map((font) => ({
+      mode: 'type',
+      font,
+      description: `LANE B TYPED ${font}`,
+    })),
+    { mode: 'draw', description: 'LANE B DRAWN SIGNATURE' },
+    { mode: 'image', description: 'LANE B IMAGE SIGNATURE' },
+  ];
 
-  for (const flattened of [false, true]) {
-    await withPage('/pdf/sign-pdf', async (page) => {
-      await upload(page, 'lane-b-sign-source.pdf', source);
-      const frame = page.frameLocator('#canvas-container-sign iframe');
-      const signatureTool = frame.locator('#editorSignatureButton');
-      await frame.locator('#editorSignatureButton:not([disabled])').waitFor({ state: 'visible', timeout: 120_000 });
-      await signatureTool.click();
-      const addSignature = frame.locator('#editorSignatureAddSignature');
-      await addSignature.waitFor({ state: 'visible', timeout: 30_000 });
-      await addSignature.click();
-      await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'visible', timeout: 30_000 });
-      await frame.locator('#addSignatureTypeInput').fill(signature);
-      await frame.locator('#signatureFontSelect').selectOption('Kalam');
-      await frame.locator('#addSignatureDescInput').fill(description);
-      const addButton = frame.locator('#addSignatureAddButton');
-      await addButton.waitFor({ state: 'visible', timeout: 30_000 });
-      assert.equal(await addButton.isEnabled(), true, 'a typed signature should enable the Add button');
-      await addButton.click();
-      await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'detached', timeout: 30_000 });
-      await frame.locator('.page').first().click({ position: { x: 80, y: 80 } });
-      await page.locator('#flatten-signature-toggle').setChecked(flattened);
+  for (const option of signatureOptions) {
+    for (const flattened of [false, true]) {
+      await withPage('/pdf/sign-pdf', async (page) => {
+        await upload(page, 'lane-b-sign-source.pdf', source);
+        const frame = page.frameLocator('#canvas-container-sign iframe');
+        const signatureTool = frame.locator('#editorSignatureButton:not([disabled])');
+        await signatureTool.waitFor({ state: 'visible', timeout: 120_000 });
+        await signatureTool.click();
+        const addSignature = frame.locator('#editorSignatureAddSignature');
+        await addSignature.waitFor({ state: 'visible', timeout: 30_000 });
+        await addSignature.click();
+        await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'visible', timeout: 30_000 });
 
-      const output = await clickAndReadDownload(page, '#process-btn');
-      assert.match(await pdfText(output), /SIGN SOURCE/, 'signed output should preserve the exact source page text');
-      const document = await readPdfJs(output);
-      try {
-        const signedPage = await document.getPage(1);
-        const annotations = await signedPage.getAnnotations();
-        if (flattened) {
-          assert.equal(annotations.length, 0, 'flattening should merge the signature into page content');
-          const operators = await signedPage.getOperatorList();
-          assert.ok(
-            operators.fnArray.length > sourceOperatorCount,
-            'the flattened output should add signature drawing operations to the source page',
-          );
+        if (option.mode === 'type') {
+          await frame.locator('#addSignatureTypeInput').fill(option.description);
+          await frame.locator('#signatureFontSelect').selectOption(option.font);
+        } else if (option.mode === 'draw') {
+          await frame.locator('#addSignatureDrawButton').click();
+          const drawing = frame.locator('#addSignatureDraw');
+          const bounds = await drawing.boundingBox();
+          assert.ok(bounds, 'the draw mode should expose its signature canvas');
+          const points = [
+            [bounds.x + 12, bounds.y + bounds.height * 0.7],
+            [bounds.x + bounds.width * 0.35, bounds.y + bounds.height * 0.3],
+            [bounds.x + bounds.width * 0.55, bounds.y + bounds.height * 0.7],
+            [bounds.x + bounds.width - 12, bounds.y + bounds.height * 0.35],
+          ];
+          await page.mouse.move(points[0][0], points[0][1]);
+          await page.mouse.down();
+          for (const [x, y] of points.slice(1)) await page.mouse.move(x, y, { steps: 4 });
+          await page.mouse.up();
         } else {
-          const signatureAnnotation = annotations.find((annotation) => annotation.contents === description);
-          assert.ok(signatureAnnotation?.hasAppearance, 'the unflattened signature should retain its exact annotation appearance');
+          await frame.locator('#addSignatureImageButton').click();
+          const image = await createRasterImage(page, 'image/png', ['#e42615', '#00ff00', '#0000ff', '#ffffff'], 16);
+          await frame.locator('#addSignatureFilePicker').setInputFiles({
+            name: 'lane-b-signature.png',
+            mimeType: 'image/png',
+            buffer: image,
+          });
         }
-      } finally {
-        await document.destroy();
-      }
-    });
+
+        await frame.locator('#addSignatureDescInput').fill(option.description);
+        await frame.locator('#signatureColorPicker').evaluate((input) => {
+          input.value = '#e42615';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await frame.locator('#addSignatureSaveCheckbox').setChecked(flattened);
+        const addButton = frame.locator('#addSignatureAddButton:not([disabled])');
+        await addButton.waitFor({ state: 'visible', timeout: 30_000 });
+        await addButton.click();
+        await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'detached', timeout: 30_000 });
+        await frame.locator('.page').first().click({ position: { x: 80, y: 80 } });
+        await page.locator('#flatten-signature-toggle').setChecked(flattened);
+
+        const output = await clickAndReadDownload(page, '#process-btn');
+        assert.match(await pdfText(output), /SIGN SOURCE/, 'signed output should preserve the exact source page text');
+        const document = await readPdfJs(output);
+        try {
+          const signedPage = await document.getPage(1);
+          const annotations = await signedPage.getAnnotations();
+          if (flattened) {
+            assert.equal(annotations.length, 0, 'flattening should merge the signature into page content');
+            const operators = await signedPage.getOperatorList();
+            assert.ok(
+              operators.fnArray.length > sourceOperatorCount,
+              'the flattened output should add signature drawing operations to the source page',
+            );
+          } else {
+            const signatureAnnotation = annotations.find((annotation) => annotation.contents === option.description);
+            assert.ok(signatureAnnotation?.hasAppearance, `${option.mode} signature should retain its exact annotation appearance`);
+          }
+        } finally {
+          await document.destroy();
+        }
+      });
+    }
   }
 });
 
