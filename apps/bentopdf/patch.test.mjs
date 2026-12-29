@@ -109,7 +109,7 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   const addStampsListener = addStamps.indexOf("eventBus._on('annotationeditoruimanager'");
   const addStampsInitialized = addStamps.indexOf('await app.initializedPromise');
   assert.ok(
-    addStamps.includes("doc.getElementById(\n                'editorStamp'\n              ) as HTMLButtonElement | null;")
+    addStamps.includes("doc.getElementById('editorStamp') as HTMLButtonElement | null;")
       && !addStamps.includes("'editorStampButton'")
       && addStamps.includes("stampBtn.classList.remove('hidden');")
       && addStamps.includes('stampBtn.disabled = false;'),
