@@ -238,7 +238,7 @@ test('ascii-text-drawer: every offered font renders its exact FIGlet output', as
   await page.goto('/ascii-text-drawer');
   await page.getByPlaceholder(tool.placeholder, { exact: true }).fill('A');
 
-  const standardA = '     _    \n    / \\   \n   / _ \\  \n  / ___ \\ \n /_/   \\_\\\n';
+  const standardA = await figletText('A', 'Standard');
   await expectOutput(page, standardA);
 
   const fontSelect = page.locator('.c-select-input').nth(1);

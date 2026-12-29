@@ -26,7 +26,9 @@ export function formatApaCitation(entry: CitationInput): string {
     })
     .filter(Boolean);
   const url = entry.url?.trim();
-  const citation = `${authors.join(', ')} (${entry.year?.trim() ?? ''}). ${entry.title?.trim() ?? ''}. ${entry.publisher?.trim() ?? ''}.`;
+  const title = withTerminalPeriod(entry.title?.trim() ?? '');
+  const publisher = withTerminalPeriod(entry.publisher?.trim() ?? '');
+  const citation = `${authors.join(', ')} (${entry.year?.trim() ?? ''}). ${title} ${publisher}`;
   return url ? `${citation} ${url}` : citation;
 }
 
@@ -54,7 +56,8 @@ export function formatMlaCitation(entry: CitationInput): string {
     formattedAuthors = `${firstAuthor(authors[0])}, et al`;
   }
   const url = entry.url?.trim();
-  const citation = `${withTerminalPeriod(formattedAuthors)} (${entry.year?.trim() ?? ''}). "${entry.title?.trim() ?? ''}." ${entry.publisher?.trim() ?? ''}.`;
+  const publisher = withTerminalPeriod(entry.publisher?.trim() ?? '');
+  const citation = `${withTerminalPeriod(formattedAuthors)} (${entry.year?.trim() ?? ''}). "${entry.title?.trim() ?? ''}." ${publisher}`;
   return url ? `${citation} ${url}` : citation;
 }
 

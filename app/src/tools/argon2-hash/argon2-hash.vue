@@ -44,6 +44,7 @@ function hexToBytes(hex: string): Uint8Array {
 
 async function generateHash() {
   error.value = '';
+  result.value = '';
   try {
     const saltBytes = salt.value ? hexToBytes(salt.value) : crypto?.getRandomValues(new Uint8Array(16));
     const options = {

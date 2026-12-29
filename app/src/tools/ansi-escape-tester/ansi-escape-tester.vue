@@ -58,8 +58,7 @@ function writeTermAndScrollBottom(text: string) {
   if (!term) {
     return;
   }
-  term.writeln(text);
-  term.scrollToBottom();
+  term.writeln(text, () => term.scrollToBottom());
 }
 onMounted(() => {
   term = new Terminal({
@@ -73,6 +72,9 @@ watch(outputEscapeSequence, (seq) => writeTermAndScrollBottom(seq), { immediate:
 
 const escapeSequenceQuery = useQueryParam({ tool: 'ansi', name: 'seq', defaultValue: '' });
 const escapeSequenceToTest = ref(escapeSequenceQuery.value);
+function testEscapeSequence() {
+  writeTermAndScrollBottom(escapeSequenceToTest.value);
+}
 watch(escapeSequenceToTest, (value) => {
   escapeSequenceQuery.value = value;
 });
@@ -149,7 +151,7 @@ watch(escapeSequenceQuery, (value) => {
           v-model:value="escapeSequenceToTest"
           :placeholder="t('tools.ansi-escape-tester.texts.placeholder-enter-ansi-escape-sequence')"
         />
-        <NButton type="primary" ml-1 @click="term?.writeln(escapeSequenceToTest)">
+        <NButton type="primary" ml-1 @click="testEscapeSequence">
           {{ t('tools.ansi-escape-tester.texts.tag-test') }}
         </NButton>
         <NButton type="primary" ml-1 @click="term?.clear()">
