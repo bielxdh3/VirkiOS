@@ -268,8 +268,7 @@ write(ocrPdfFile, replaceExactlyOnce(
       if (!result) return;`,
 ));
 
-// The iframe can finish loading after PDF.js already emitted its annotation-manager event.
-// Keep the event path and also activate once the loaded page is ready.
+// Subscribe before viewer initialization and expose the bundled stamp control in either event order.
 const addStampsFile = 'src/js/logic/add-stamps.ts';
 let addStampsSource = replaceExactlyOnce(
   addStampsFile,
@@ -279,25 +278,18 @@ let addStampsSource = replaceExactlyOnce(
         }
 
         const eventBus = app?.eventBus;`,
-  `        let stampActivated = false;
-        const activateStampTool = () => {
-          if (stampActivated) return;
+  `        const activateStampTool = () => {
           const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
           if (!stampBtn) return;
           stampBtn.classList.remove('hidden');
+          stampBtn.removeAttribute('hidden');
           stampBtn.disabled = false;
-          stampActivated = true;
-          stampBtn.click();
+          if (stampBtn.getAttribute('aria-checked') !== 'true') {
+            stampBtn.click();
+          }
         };
 
         const eventBus = app?.eventBus;`,
-);
-addStampsSource = replaceExactlyOnce(
-  addStampsFile,
-  addStampsSource,
-  `            eventBus?: { _on?: (event: string, callback: () => void) => void };`,
-  `            eventBus?: { _on?: (event: string, callback: () => void) => void };
-            pdfViewer?: { pagesPromise?: Promise<unknown> };`,
 );
 addStampsSource = replaceExactlyOnce(
   addStampsFile,
@@ -309,7 +301,6 @@ addStampsSource = replaceExactlyOnce(
         if (app?.initializedPromise) {
           await app.initializedPromise;
         }
-        await app?.pdfViewer?.pagesPromise;
         activateStampTool();
 
         const root = doc.querySelector(`,
@@ -351,13 +342,16 @@ signViewerCss += `
 /* Keep the signature dialog and its primary action within the iframe viewport. */
 #addSignatureDialog[open] {
   position: fixed;
-  inset: 16px auto auto 50%;
+  top: 16px;
+  bottom: 16px;
+  left: 50%;
   margin: 0;
   width: min(570px, calc(100vw - 32px));
   min-width: 0;
   height: auto;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   box-sizing: border-box;
   transform: translateX(-50%);
 }

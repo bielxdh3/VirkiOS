@@ -112,6 +112,7 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     addStamps.includes("doc.getElementById('editorStamp') as HTMLButtonElement | null;")
       && !addStamps.includes("'editorStampButton'")
       && addStamps.includes("stampBtn.classList.remove('hidden');")
+      && addStamps.includes("stampBtn.removeAttribute('hidden');")
       && addStamps.includes('stampBtn.disabled = false;'),
     'Add Stamps must expose and activate the bundled viewer stamp control',
   );
@@ -120,10 +121,9 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'Add Stamps must subscribe to the annotation manager before viewer initialization can emit it',
   );
   assert.ok(
-    addStamps.includes('await app?.pdfViewer?.pagesPromise;')
-      && addStamps.includes('activateStampTool();')
-      && addStamps.includes("stampBtn.classList.remove('hidden');"),
-    'Add Stamps must also activate its control when the iframe load event arrives after PDF.js initialization',
+    addStamps.includes('activateStampTool();')
+      && !addStamps.includes('pdfViewer?.pagesPromise'),
+    'Add Stamps must activate after initialization without waiting on a page promise that can remain pending',
   );
 
   const viewerCss = readFileSync(path.join(sourceRoot, 'public/pdfjs-viewer/viewer.css'), 'utf8');
@@ -134,8 +134,8 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   );
   assert.match(
     viewerCss,
-    /#addSignatureDialog\[open\]\s*\{[^}]*position:\s*fixed;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
-    'the open signature dialog must stay inside the iframe viewport',
+    /#addSignatureDialog\[open\]\s*\{[^}]*position:\s*fixed;[^}]*top:\s*16px;[^}]*bottom:\s*16px;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
+    'the open signature dialog must have a bounded, scrollable height inside the iframe viewport',
   );
 
   const digitalSignPage = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf-page.ts'), 'utf8');

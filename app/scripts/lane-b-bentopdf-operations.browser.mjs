@@ -256,7 +256,8 @@ async function createRasterImage(page, mimeType, colors, size = 8) {
     };
   }, { mimeType, colors, size });
   assert.equal(encodedImage.mimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
-  const bytes = new Uint8Array(encodedImage.bytes);
+  const bytes = Buffer.from(encodedImage.bytes);
+  assert.ok(Buffer.isBuffer(bytes), 'Playwright file fixtures must use Node buffers');
   if (mimeType === 'image/jpeg') {
     assert.deepEqual([...bytes.subarray(0, 2)], [0xff, 0xd8], 'the synthetic JPEG should have a valid start marker');
     assert.deepEqual([...bytes.subarray(-2)], [0xff, 0xd9], 'the synthetic JPEG should have a valid end marker');
@@ -2566,7 +2567,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
     await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
-    const noteTool = page.locator('#embed-pdf-container').getByRole('button', { name: 'Comment', exact: true }).first();
+    const noteTool = page.locator('#embed-pdf-container').getByRole('button', { name: 'Comment', exact: true }).last();
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
     const firstPageSurface = page.locator(
