@@ -371,10 +371,14 @@
                       "name":  "ascii-text-drawer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/ascii-c.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "all 287 offered FIGlet fonts render the exact output for a known character",
+                          "all 21 language formats preserve the exact ASCII art and code wrapper",
+                          "narrow and maximum widths produce their exact wrapped output",
+                          "unsupported Unicode text shows the translated error"
+                      ]
                   },
                   {
                       "path":  "/asn-history",
