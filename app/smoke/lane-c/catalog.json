@@ -407,7 +407,7 @@
                       "name":  "chart-maker",
                       "category":  "Images",
                       "template":  "texto",
-                      "status":  "failing",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "comma, semicolon and tab rows render bar, line and pie charts with the selected title, colors, value labels on and off, and dimensions",
                                                   "the downloaded chart.png matches the visible PNG byte for byte",
@@ -502,8 +502,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "the official generic Bech32 and Bech32m vectors decode to the exact HRP and variant, then re-encode byte-for-byte",
+                                                  "checksum-only mode rejects a one-character mutation; batch output and CSV preserve both variants and a clear error row"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/bech32.e2e.spec.ts"
                   },
                   {
                       "path":  "/benchmark-builder",
@@ -512,8 +514,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "suite means and variances reorder by measured mean, including an added 20 ms sample",
+                                                  "Markdown and bullet-list clipboard outputs include exact result rows; suites can be added, deleted and reset"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/benchmark-builder.e2e.spec.ts"
                   },
                   {
                       "path":  "/bimi-dns-generator",
@@ -548,8 +552,11 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "128-bit zero entropy generates the known English mnemonic and recovers the exact entropy",
+                                                  "all ten language choices produce twelve-word mnemonics that recover the same entropy",
+                                                  "non-hex entropy and an invalid mnemonic show their exact validation messages"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts"
                   },
                   {
                       "path":  "/bmi-calculator",
@@ -567,8 +574,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "a synthetic permanent 550/5.1.1 delivery failure shows exact recipient, host, IP and port",
+                                                  "ordinary email is identified as not being a bounce and has no recipient result"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/bounce-parser.e2e.spec.ts"
                   },
                   {
                       "path":  "/calendar-converter",
@@ -577,8 +586,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "Gregorian and each of the fifteen alternate calendar/time inputs round-trip 2000-01-01 to Julian day 2451544.5"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/calendar-converter.e2e.spec.ts"
                   },
                   {
                       "path":  "/camera-recorder",
@@ -644,8 +654,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "one pack without jokers produces 52 distinct cards and Copy deck matches the exact visible list",
+                                                  "two packs with jokers produce 108 valid cards, two copies of each standard card and four jokers"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/card-picker.e2e.spec.ts"
                   },
                   {
                       "path":  "/case-converter",

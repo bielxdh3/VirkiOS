@@ -77,3 +77,41 @@ test('coin-flipper: lands on both sides', async ({ page }) => {
     return [...seen].sort();
   }, { intervals: [700] }).toEqual(['Heads', 'Tails']);
 });
+
+test('bip39-generator: derives the known English mnemonic and round-trips all ten languages', async ({ page }) => {
+  const tool = texts('bip39-generator');
+  const entropyValue = '00000000000000000000000000000000';
+  const englishMnemonic = `${Array(11).fill('abandon').join(' ')} about`;
+  const languages = [
+    'English',
+    'Chinese simplified',
+    'Chinese traditional',
+    'Czech',
+    'French',
+    'Italian',
+    'Japanese',
+    'Korean',
+    'Portuguese',
+    'Spanish',
+  ];
+
+  await page.goto('/bip39-generator');
+  const entropy = page.getByRole('textbox', { name: tool['label-entropy-seed'], exact: true });
+  const mnemonic = page.getByRole('textbox', { name: tool['label-passphrase-mnemonic'], exact: true });
+  await entropy.fill(entropyValue);
+  await expect(mnemonic).toHaveValue(englishMnemonic);
+
+  for (const language of languages) {
+    await page.locator('.c-select-input:visible').click();
+    await page.locator('.c-select-dropdown-option:visible').getByText(language, { exact: true }).click();
+    const generated = await mnemonic.inputValue();
+    expect(generated.split(/\s+/u)).toHaveLength(12);
+    await mnemonic.fill(generated);
+    await expect(entropy).toHaveValue(entropyValue);
+  }
+
+  await entropy.fill('z'.repeat(32));
+  await expect(page.getByText(tool['message-entropy-should-be-an-hexadecimal-string'], { exact: true })).toBeVisible();
+  await mnemonic.fill('not a valid mnemonic');
+  await expect(page.getByText(tool['message-invalid-mnemonic'], { exact: true })).toBeVisible();
+});

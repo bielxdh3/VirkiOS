@@ -45,8 +45,12 @@ async function setShowValues(page: Page, checked: boolean) {
 }
 
 async function render(page: Page, image: Locator): Promise<ImageSnapshot> {
+  const previousSource = (await image.count()) > 0 ? await image.getAttribute('src') : null;
   await page.locator('[data-test="run"]').click();
   await expect(image).toBeVisible();
+  if (previousSource !== null) {
+    await expect.poll(() => image.getAttribute('src')).not.toBe(previousSource);
+  }
   await expect
     .poll(() => image.evaluate((element) => (element as HTMLImageElement).complete && (element as HTMLImageElement).naturalWidth > 0))
     .toBe(true);

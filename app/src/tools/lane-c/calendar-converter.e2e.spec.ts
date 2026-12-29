@@ -1,0 +1,50 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { parse } from 'yaml';
+
+const en = parse(readFileSync('locales/en.yml', 'utf8'));
+const tool = en.tools['calendar-converter'].texts;
+
+test('calendar-converter: every calendar input maps the known 2000-01-01 date back to the same Julian day', async ({
+  page,
+}) => {
+  const tabs = [
+    tool['tab-gregorian'],
+    tool['tab-julian-day'],
+    tool['tab-modified-julian'],
+    tool['tab-julian-calendar'],
+    tool['tab-gregorian-serial'],
+    tool['tab-hebrew'],
+    tool['tab-islamic'],
+    tool['tab-persian'],
+    tool['tab-persian-algorithmic'],
+    tool['tab-mayan'],
+    tool['tab-indian-civil'],
+    tool['tab-french-republican'],
+    tool['tab-iso-8601'],
+    tool['tab-unix-time'],
+    tool['tab-excel-1900-windows'],
+    tool['tab-excel-1904-macintosh'],
+  ];
+
+  await page.goto('/calendar-converter');
+  const dateInputs = page.locator('.n-tab-pane--active .n-input-number input');
+  await expect(dateInputs).toHaveCount(5);
+  await dateInputs.nth(0).fill('1');
+  await page.locator('.n-tab-pane--active .n-select').click();
+  await page.getByRole('option', { name: tool['label-january'], exact: true }).click();
+  await dateInputs.nth(1).fill('2000');
+  await dateInputs.nth(2).fill('0');
+  await dateInputs.nth(3).fill('0');
+  await dateInputs.nth(4).fill('0');
+  await page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true }).click();
+
+  for (const tab of tabs) {
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true }).click();
+    await page.getByRole('tab', { name: tool['tab-julian-day'], exact: true }).click();
+    const julianDay = page.locator('.n-tab-pane--active .n-input-number input');
+    const value = Number((await julianDay.inputValue()).replaceAll(',', ''));
+    expect(value).toBe(2451544.5);
+  }
+});
