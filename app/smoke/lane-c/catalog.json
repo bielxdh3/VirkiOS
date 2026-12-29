@@ -429,9 +429,12 @@
                       "name":  "base64-hex-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/base64-hex-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                          "whitespace-separated hex bytes encode to the exact Base64 string",
+                          "Base64 decodes to lowercase hex by default and honors uppercase, grouping, and row-break options exactly",
+                          "invalid Base64 shows the localized validation message and replaces the previous output"
                                               ]
                   },
                   {
