@@ -84,6 +84,25 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'OCR PDF must explain an unreadable input instead of silently leaving its options hidden',
   );
 
+  const addStamps = readFileSync(path.join(sourceRoot, 'src/js/logic/add-stamps.ts'), 'utf8');
+  assert.ok(
+    addStamps.includes("doc.getElementById(\n                'editorStamp'\n              ) as HTMLButtonElement | null;")
+      && !addStamps.includes("'editorStampButton'"),
+    'Add Stamps must activate the annotation viewer button ID present in the bundled viewer',
+  );
+
+  const digitalSignPage = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf-page.ts'), 'utf8');
+  const handleCertFile = digitalSignPage.slice(
+    digitalSignPage.indexOf('async function handleCertFile('),
+    digitalSignPage.indexOf('\nfunction updateCertDisplay'),
+  );
+  assert.ok(
+    handleCertFile.includes('state.certData = null;\n\n  updateCertDisplay();\n  hideSignatureOptions();')
+      && handleCertFile.includes('updateCertInfo();\n        showSignatureOptions();')
+      && !handleCertFile.includes('\n  hideSignatureOptions();\n  updateProcessButton();'),
+    'Digital Sign must hide options before certificate parsing and keep them visible after a valid PEM is loaded',
+  );
+
   const bookmark = readFileSync(path.join(sourceRoot, 'src/js/logic/bookmark-pdf.ts'), 'utf8');
   assert.ok(
     bookmark.includes('loadPdfWithPasswordPrompt(file).catch(')

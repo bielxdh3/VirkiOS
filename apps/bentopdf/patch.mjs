@@ -268,6 +268,45 @@ write(ocrPdfFile, replaceExactlyOnce(
       if (!result) return;`,
 ));
 
+// The pinned annotation viewer exposes the stamp control as #editorStamp.
+const addStampsFile = 'src/js/logic/add-stamps.ts';
+write(addStampsFile, replaceExactlyOnce(
+  addStampsFile,
+  read(addStampsFile),
+  `              const stampBtn = doc.getElementById(
+                'editorStampButton'
+              ) as HTMLButtonElement | null;`,
+  `              const stampBtn = doc.getElementById(
+                'editorStamp'
+              ) as HTMLButtonElement | null;`,
+));
+
+// Hide old controls before parsing; hiding again after parsing breaks valid unencrypted PEM certificates.
+const digitalSignPageFile = 'src/js/logic/digital-sign-pdf-page.ts';
+let digitalSignPageSource = replaceExactlyOnce(
+  digitalSignPageFile,
+  read(digitalSignPageFile),
+  `  state.certFile = file;
+  state.certData = null;
+
+  updateCertDisplay();`,
+  `  state.certFile = file;
+  state.certData = null;
+
+  updateCertDisplay();
+  hideSignatureOptions();`,
+);
+digitalSignPageSource = replaceExactlyOnce(
+  digitalSignPageFile,
+  digitalSignPageSource,
+  `  hideSignatureOptions();
+  updateProcessButton();
+}`,
+  `  updateProcessButton();
+}`,
+);
+write(digitalSignPageFile, digitalSignPageSource);
+
 const bookmarkFile = 'src/js/logic/bookmark-pdf.ts';
 const bookmarkSource = read(bookmarkFile);
 write(bookmarkFile, replaceExactlyOnce(

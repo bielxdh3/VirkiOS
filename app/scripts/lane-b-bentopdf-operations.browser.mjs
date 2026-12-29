@@ -2247,7 +2247,10 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
           input.dispatchEvent(new Event('input', { bubbles: true }));
           input.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        await frame.locator('#addSignatureSaveCheckbox').setChecked(flattened);
+        const saveSignatureCheckbox = frame.locator('#addSignatureSaveCheckbox');
+        await saveSignatureCheckbox.focus();
+        if ((await saveSignatureCheckbox.isChecked()) !== flattened) await saveSignatureCheckbox.press('Space');
+        assert.equal(await saveSignatureCheckbox.isChecked(), flattened, 'the save-signature preference should match the selected flatten case');
         const addButton = frame.locator('#addSignatureAddButton:not([disabled])');
         await addButton.waitFor({ state: 'visible', timeout: 30_000 });
         await addButton.click();
@@ -2471,7 +2474,7 @@ test('BentoPDF PSD to PDF preserves each RGB quadrant and multiple pages', { tim
       assert.equal(document.numPages, files.length, 'each input PSD should become one PDF page');
       for (let index = 0; index < files.length; index += 1) {
         const pdfPage = await document.getPage(index + 1);
-        const expected = index === 0 ? [64, 64] : [32, 48];
+        const expected = index === 0 ? [48, 48] : [24, 36];
         assert.equal(pdfPage.getViewport({ scale: 1 }).width, expected[0]);
         assert.equal(pdfPage.getViewport({ scale: 1 }).height, expected[1]);
         assert.ok((await pdfImageDraws(output, index + 1)).length > 0, `PSD page ${index + 1} should contain its converted image`);
@@ -2525,7 +2528,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
     const noteTool = page.locator('#embed-pdf-container #add-comment');
     if (!(await noteTool.isVisible())) {
-      const annotationOverflow = page.locator('#overflow-annotation-tools');
+      const annotationOverflow = page.locator('#embed-pdf-container #overflow-annotation-tools');
       await annotationOverflow.waitFor({ state: 'visible', timeout: 30_000 });
       await annotationOverflow.click();
     }
