@@ -9,7 +9,7 @@ const bitFields = tool['bit-fields'];
 const field = (page: Page, label: string) => page.getByRole('textbox', { name: label, exact: true });
 const numericControl = (page: Page, label: string) =>
   page.locator('.n-form-item').filter({ hasText: label }).locator('.n-input-number input').first();
-const customOutput = (page: Page) => page.locator('.n-input-group input[readonly]');
+const customOutput = (page: Page) => page.getByPlaceholder(/^Base \d+ will be here\.\.\.$/);
 
 async function setNumber(control: Locator, value: string) {
   await control.fill(value);
@@ -156,7 +156,7 @@ test('integer-base-converter: checks bit fields, every field base, removal, and 
     await expect(option).toHaveAttribute('aria-pressed', 'true');
   }
 
-  await setNumber(page.getByRole('spinbutton', { name: bitFields['custom-base'], exact: true }), '6');
+  await setNumber(page.locator('.bit-fields .custom-base input'), '6');
   const range = results.locator('tbody tr').nth(1).locator('td');
   await expect(range.nth(1)).toHaveText('111');
   await expect(range.nth(2)).toHaveText('0x7');
