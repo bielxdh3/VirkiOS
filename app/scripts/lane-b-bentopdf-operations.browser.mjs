@@ -2019,6 +2019,60 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
   });
 });
 
+test('BentoPDF Sign PDF saves a typed signature with or without flattening', { timeout: 900_000 }, async () => {
+  const source = await createPdf({ markers: ['SIGN SOURCE'], pageSizes: [[300, 400]] });
+  const signature = 'LANE B SIGNATURE';
+  const description = 'LANE B SIGNATURE DESCRIPTION';
+  const sourceDocument = await readPdfJs(source);
+  const sourceOperatorCount = (await (await sourceDocument.getPage(1)).getOperatorList()).fnArray.length;
+  await sourceDocument.destroy();
+
+  for (const flattened of [false, true]) {
+    await withPage('/pdf/sign-pdf', async (page) => {
+      await upload(page, 'lane-b-sign-source.pdf', source);
+      const frame = page.frameLocator('#canvas-container-sign iframe');
+      const signatureTool = frame.locator('#editorSignatureButton');
+      await frame.locator('#editorSignatureButton:not([disabled])').waitFor({ state: 'visible', timeout: 120_000 });
+      await signatureTool.click();
+      const addSignature = frame.locator('#editorSignatureAddSignature');
+      await addSignature.waitFor({ state: 'visible', timeout: 30_000 });
+      await addSignature.click();
+      await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'visible', timeout: 30_000 });
+      await frame.locator('#addSignatureTypeInput').fill(signature);
+      await frame.locator('#signatureFontSelect').selectOption('Kalam');
+      await frame.locator('#addSignatureDescInput').fill(description);
+      const addButton = frame.locator('#addSignatureAddButton');
+      await addButton.waitFor({ state: 'visible', timeout: 30_000 });
+      assert.equal(await addButton.isEnabled(), true, 'a typed signature should enable the Add button');
+      await addButton.click();
+      await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'detached', timeout: 30_000 });
+      await frame.locator('.page').first().click({ position: { x: 80, y: 80 } });
+      await page.locator('#flatten-signature-toggle').setChecked(flattened);
+
+      const output = await clickAndReadDownload(page, '#process-btn');
+      assert.match(await pdfText(output), /SIGN SOURCE/, 'signed output should preserve the exact source page text');
+      const document = await readPdfJs(output);
+      try {
+        const signedPage = await document.getPage(1);
+        const annotations = await signedPage.getAnnotations();
+        if (flattened) {
+          assert.equal(annotations.length, 0, 'flattening should merge the signature into page content');
+          const operators = await signedPage.getOperatorList();
+          assert.ok(
+            operators.fnArray.length > sourceOperatorCount,
+            'the flattened output should add signature drawing operations to the source page',
+          );
+        } else {
+          const signatureAnnotation = annotations.find((annotation) => annotation.contents === description);
+          assert.ok(signatureAnnotation?.hasAppearance, 'the unflattened signature should retain its exact annotation appearance');
+        }
+      } finally {
+        await document.destroy();
+      }
+    });
+  }
+});
+
 test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeout: 600_000 }, async () => {
   const markers = ['PDF EDITOR PAGE ONE', 'PDF EDITOR PAGE TWO'];
   const comment = 'LANE B COMMENT';
