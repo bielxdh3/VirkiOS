@@ -25,8 +25,27 @@ async function setColor(page: Page, index: number, color: string) {
   await page.keyboard.press('Escape');
 }
 
-test('barcode-generator: downloads the exact visible PNG and SVG for Code 128', async ({ page }) => {
+async function openBarcodeGenerator(page: Page) {
   await page.goto('/barcode-generator');
+  await page.evaluate(() => {
+    for (const key of [
+      'barcode-gen:fg',
+      'barcode-gen:bg',
+      'barcode-gen:scale',
+      'barcode-gen:height',
+      'barcode-gen:margin',
+      'barcode-gen:format',
+      'barcode-gen:display',
+    ]) {
+      localStorage.removeItem(key);
+    }
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  });
+  await page.reload();
+}
+
+test('barcode-generator: downloads the exact visible PNG and SVG for Code 128', async ({ page }) => {
+  await openBarcodeGenerator(page);
 
   const canvas = page.locator('.tool-content canvas');
   const text = page.getByRole('textbox', { name: 'Text:', exact: true });
@@ -59,7 +78,7 @@ test('barcode-generator: downloads the exact visible PNG and SVG for Code 128', 
 });
 
 test('barcode-generator: applies the selected format, colors, dimensions, and hidden text', async ({ page }) => {
-  await page.goto('/barcode-generator');
+  await openBarcodeGenerator(page);
 
   const canvas = page.locator('.tool-content canvas');
   await expect.poll(async () => canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL())).toMatch(
