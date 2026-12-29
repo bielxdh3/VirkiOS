@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { promisify } from 'node:util';
 import JSZip from 'jszip';
 import { chromium } from '@playwright/test';
 import { PDFDocument, PDFName, StandardFonts, rgb } from 'pdf-lib';
@@ -11,28 +15,30 @@ const baseUrl = (process.env.LANE_B_BASE_URL || 'http://127.0.0.1:8473').replace
 const downloadTimeout = 180_000;
 const pdfSentinel = 'BENTO_SENTINEL_27C4';
 const dataSentinel = 'DATA_SENTINEL_27C4';
+const execFileAsync = promisify(execFile);
 
 function file(name, mimeType, buffer) {
   return { name, mimeType, buffer };
 }
 
-async function canvasImage(context, mimeType) {
+async function canvasImage(context, mimeType, size = 8) {
   const page = await context.newPage();
   try {
     const dataUrl = await page.evaluate(async (type) => {
       const canvas = document.createElement('canvas');
-      canvas.width = 8;
-      canvas.height = 8;
+      canvas.width = size;
+      canvas.height = size;
       const drawing = canvas.getContext('2d');
       if (!drawing) throw new Error('Canvas 2D is unavailable');
+      const half = size / 2;
       drawing.fillStyle = '#e42615';
-      drawing.fillRect(0, 0, 4, 4);
+      drawing.fillRect(0, 0, half, half);
       drawing.fillStyle = '#1584e4';
-      drawing.fillRect(4, 0, 4, 4);
+      drawing.fillRect(half, 0, half, half);
       drawing.fillStyle = '#2ba04a';
-      drawing.fillRect(0, 4, 4, 4);
+      drawing.fillRect(0, half, half, half);
       drawing.fillStyle = '#f0c820';
-      drawing.fillRect(4, 4, 4, 4);
+      drawing.fillRect(half, half, half, half);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
       if (!blob) throw new Error(`Chromium cannot encode ${type}`);
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -41,6 +47,20 @@ async function canvasImage(context, mimeType) {
     return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
   } finally {
     await page.close();
+  }
+}
+
+async function createHeicFixture(context) {
+  const png = await canvasImage(context, 'image/png', 64);
+  const directory = await mkdtemp(join(tmpdir(), 'lane-b-heic-'));
+  try {
+    const sourcePath = join(directory, 'source.png');
+    const outputPath = join(directory, 'source.heic');
+    await writeFile(sourcePath, png);
+    await execFileAsync('heif-enc', ['-q', '100', sourcePath, '-o', outputPath], { timeout: 60_000 });
+    return await readFile(outputPath);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 }
 
@@ -119,14 +139,14 @@ async function makeZip(files) {
   return Buffer.from(await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
 }
 
-async function makeOdf(mimeType, body) {
+async function makeOdf(mimeType, body, additionalAutomaticStyles = '') {
   const office = 'urn:oasis:names:tc:opendocument:xmlns:office:1.0';
   const text = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
   const table = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
   const draw = 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0';
   const svg = 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0';
   const style = 'urn:oasis:names:tc:opendocument:xmlns:style:1.0';
-  const content = `<?xml version="1.0" encoding="UTF-8"?>\n<office:document-content xmlns:office="${office}" xmlns:text="${text}" xmlns:table="${table}" xmlns:draw="${draw}" xmlns:svg="${svg}" xmlns:style="${style}" office:version="1.3"><office:automatic-styles><style:style style:name="WideColumn" style:family="table-column"><style:table-column-properties style:column-width="8cm"/></style:style><style:style style:name="NarrowColumn" style:family="table-column"><style:table-column-properties style:column-width="3cm"/></style:style></office:automatic-styles><office:body>${body}</office:body></office:document-content>`;
+  const content = `<?xml version="1.0" encoding="UTF-8"?>\n<office:document-content xmlns:office="${office}" xmlns:text="${text}" xmlns:table="${table}" xmlns:draw="${draw}" xmlns:svg="${svg}" xmlns:style="${style}" office:version="1.3"><office:automatic-styles>${additionalAutomaticStyles}<style:style style:name="WideColumn" style:family="table-column"><style:table-column-properties style:column-width="8cm"/></style:style><style:style style:name="NarrowColumn" style:family="table-column"><style:table-column-properties style:column-width="3cm"/></style:style></office:automatic-styles><office:body>${body}</office:body></office:document-content>`;
   const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:media-type="${mimeType}"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
   const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles xmlns:office="${office}" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" office:version="1.3"><office:font-face-decls/><office:styles/><office:automatic-styles/><office:master-styles/></office:document-styles>`;
   return makeZip([
@@ -135,6 +155,26 @@ async function makeOdf(mimeType, body) {
     ['styles.xml', styles],
     ['META-INF/manifest.xml', manifest],
   ]);
+}
+
+async function odgFixture() {
+  const colors = [
+    ['red', '#FF0000', '1cm', '1cm'],
+    ['green', '#00FF00', '5cm', '1cm'],
+    ['blue', '#0000FF', '1cm', '5cm'],
+    ['white', '#FFFFFF', '5cm', '5cm'],
+  ];
+  const styles = colors.map(([name, color]) =>
+    `<style:style style:name="${name}" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="${color}" draw:stroke="none"/></style:style>`,
+  ).join('');
+  const shapes = colors.map(([name, , x, y]) =>
+    `<draw:rect draw:style-name="${name}" svg:x="${x}" svg:y="${y}" svg:width="4cm" svg:height="4cm"/>`,
+  ).join('');
+  return makeOdf(
+    'application/vnd.oasis.opendocument.graphics',
+    `<office:drawing><draw:page draw:name="LANE B ODG PAGE">${shapes}</draw:page></office:drawing>`,
+    styles,
+  );
 }
 
 async function xpsFixture() {
@@ -408,6 +448,54 @@ async function inspectPdf(bytes) {
   }
 }
 
+function parsePpm(bytes) {
+  let offset = 0;
+  const token = () => {
+    while (offset < bytes.length) {
+      if (bytes[offset] === 35) {
+        while (offset < bytes.length && bytes[offset] !== 10) offset += 1;
+      } else if (bytes[offset] <= 32) {
+        offset += 1;
+      } else {
+        break;
+      }
+    }
+    const start = offset;
+    while (offset < bytes.length && bytes[offset] > 32 && bytes[offset] !== 35) offset += 1;
+    return bytes.toString('ascii', start, offset);
+  };
+
+  assert.equal(token(), 'P6');
+  const width = Number(token());
+  const height = Number(token());
+  assert.equal(Number(token()), 255);
+  if (bytes[offset] === 13 && bytes[offset + 1] === 10) offset += 2;
+  else offset += 1;
+  const pixels = bytes.subarray(offset);
+  assert.equal(pixels.length, width * height * 3);
+  return { width, height, pixels };
+}
+
+async function rasterizePdfPage(bytes, pageNumber) {
+  const directory = await mkdtemp(join(tmpdir(), 'lane-b-output-pixels-'));
+  try {
+    const pdfPath = join(directory, 'source.pdf');
+    const outputPrefix = join(directory, 'page');
+    await writeFile(pdfPath, bytes);
+    await execFileAsync('pdftoppm', [
+      '-f', String(pageNumber),
+      '-l', String(pageNumber),
+      '-singlefile',
+      '-r', '72',
+      pdfPath,
+      outputPrefix,
+    ], { timeout: 60_000 });
+    return parsePpm(await readFile(`${outputPrefix}.ppm`));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
 async function assertPdfText(bytes, expected, expectedPages = 1) {
   const parsed = await inspectPdf(bytes);
   assert.equal(parsed.pageCount, expectedPages, 'the converted PDF should have the expected page count');
@@ -613,6 +701,51 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       }
     });
 
+    await suite.test('HEIC and HEIF convert known 64x64 color scans and explain invalid input', { timeout: 600_000 }, async () => {
+      const heic = await createHeicFixture(context);
+      await withToolPage(context, '/pdf/heic-to-pdf', async (page) => {
+        await upload(page, '#file-input', [
+          file('lane-b-color-scan.heic', 'image/heic', heic),
+          file('lane-b-color-scan.heif', 'image/heif', heic),
+        ]);
+        const download = await downloadFrom(page, '#process-btn');
+        const parsed = await inspectPdf(download.bytes);
+        assert.equal(parsed.pageCount, 2, 'each selected HEIC/HEIF image should become one PDF page');
+        for (const [index, pdfPage] of parsed.pages.entries()) {
+          assert.equal(pdfPage.width, 64, `HEIC/HEIF page ${index + 1} should preserve the known image width`);
+          assert.equal(pdfPage.height, 64, `HEIC/HEIF page ${index + 1} should preserve the known image height`);
+          assert.equal(pdfPage.hasImage, true, `HEIC/HEIF page ${index + 1} should contain the decoded source pixels`);
+          const raster = await rasterizePdfPage(download.bytes, index + 1);
+          assert.deepEqual([raster.width, raster.height], [64, 64]);
+          const swatches = [
+            [[228, 38, 21], 0.25, 0.25],
+            [[21, 132, 228], 0.75, 0.25],
+            [[43, 160, 74], 0.25, 0.75],
+            [[240, 200, 32], 0.75, 0.75],
+          ];
+          for (const [expected, xFraction, yFraction] of swatches) {
+            const x = Math.floor(raster.width * xFraction);
+            const y = Math.floor(raster.height * yFraction);
+            const offset = (y * raster.width + x) * 3;
+            const actual = [...raster.pixels.subarray(offset, offset + 3)];
+            assert.ok(
+              expected.every((channel, channelIndex) => Math.abs(actual[channelIndex] - channel) <= 35),
+              `HEIC/HEIF page ${index + 1} should preserve its ${expected.join(',')} source swatch; got ${actual.join(',')}`,
+            );
+          }
+        }
+      });
+
+      await withToolPage(context, '/pdf/heic-to-pdf', async (page) => {
+        await upload(page, '#file-input', file('lane-b-corrupt.heic', 'image/heic', Buffer.from('not a HEIC image')));
+        await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.locator('#process-btn').click();
+        await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+        assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+        assert.equal(await page.locator('#alert-message').innerText(), 'Failed to convert HEIC to PDF. One of the files may be invalid.');
+      });
+    });
+
     await suite.test('Text, structured, and supported open-document inputs convert through the UI', async (group) => {
       const cases = [
         { route: '/pdf/txt-to-pdf', fixture: fixtures.txt, marker: dataSentinel },
@@ -711,6 +844,32 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
     await suite.test('XPS explains an unreadable package', { timeout: 180_000 }, async () => {
       await withToolPage(context, '/pdf/xps-to-pdf', async (page) => {
         await upload(page, '#file-input', file('lane-b-corrupt.xps', 'application/vnd.ms-xpsdocument', Buffer.from('not an XPS package')));
+        await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.locator('#process-btn').click();
+        await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+        assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+        assert.match(await page.locator('#alert-message').innerText(), /An error occurred during conversion/);
+      });
+    });
+
+    await suite.test('ODG converts exact RGB vector shapes and explains an unreadable drawing', { timeout: 600_000 }, async () => {
+      const fixture = await odgFixture();
+      await withToolPage(context, '/pdf/odg-to-pdf', async (page) => {
+        await upload(page, '#file-input', file('lane-b-color-drawing.odg', 'application/vnd.oasis.opendocument.graphics', fixture));
+        const download = await downloadFrom(page, '#process-btn');
+        assert.match(download.filename, /lane-b-color-drawing\.pdf$/i);
+        const parsed = await inspectPdf(download.bytes);
+        assert.equal(parsed.pageCount, 1, 'the drawing should create one PDF page');
+        for (const color of [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]]) {
+          assert.ok(
+            parsed.pages[0].fillColors.some((actual) => color.every((channel, index) => Math.abs(actual[index] - channel) <= 1)),
+            `the converted drawing should retain exact RGB vector color ${color.join(',')}`,
+          );
+        }
+      });
+
+      await withToolPage(context, '/pdf/odg-to-pdf', async (page) => {
+        await upload(page, '#file-input', file('lane-b-corrupt.odg', 'application/vnd.oasis.opendocument.graphics', Buffer.from('not an ODG package')));
         await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 30_000 });
         await page.locator('#process-btn').click();
         await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
