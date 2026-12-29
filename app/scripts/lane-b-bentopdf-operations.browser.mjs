@@ -2525,7 +2525,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
     const noteTool = page.locator('#embed-pdf-container #add-comment');
     if (!(await noteTool.isVisible())) {
-      const annotationOverflow = page.locator('#embed-pdf-container #overflow-annotation-tools');
+      const annotationOverflow = page.locator('#overflow-annotation-tools');
       await annotationOverflow.waitFor({ state: 'visible', timeout: 30_000 });
       await annotationOverflow.click();
     }
@@ -2645,6 +2645,7 @@ test('BentoPDF OCR PDF preserves exact scan text across every resolution and rec
       const fixture = await createOcrPdf(page, settings.sourceText || sourceText);
       await upload(page, 'lane-b-scan.pdf', fixture);
       await page.locator('#tool-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+      await page.locator('#tool-options details > summary').click();
       const selectedLanguages = settings.languages || ['eng'];
       for (const language of ['eng', 'por']) {
         await page.locator(`.lang-checkbox[value="${language}"]`).setChecked(selectedLanguages.includes(language));
@@ -2691,7 +2692,7 @@ test('BentoPDF OCR PDF preserves exact scan text across every resolution and rec
 test('BentoPDF OCR PDF explains an unreadable file', { timeout }, async () => {
   await withPage('/pdf/ocr-pdf', async (page) => {
     await upload(page, 'lane-b-corrupt-ocr.pdf', corruptPdf);
-    await assertAlert(page, 'Error', 'Failed to load PDF file.');
+    await assertAlert(page, 'Error', 'Failed to load PDF file. It may be corrupt or password-protected.');
     assert.equal(await page.locator('#tool-options:not(.hidden)').count(), 0, 'OCR options should stay unavailable without a readable PDF');
   });
 });
@@ -2780,6 +2781,10 @@ test('BentoPDF Compare PDFs identifies the exact changed text in both view modes
     await opacity.press('End');
     assert.equal(await opacity.inputValue(), '1');
     await page.locator('#flicker-btn').click();
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#canvas-compare-2');
+      return !!canvas && getComputedStyle(canvas).opacity === '0';
+    });
     assert.equal(await page.locator('#canvas-compare-2').evaluate((canvas) => getComputedStyle(canvas).opacity), '0');
     await page.locator('#flicker-btn').click();
     await opacity.press('Home');

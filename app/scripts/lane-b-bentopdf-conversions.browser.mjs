@@ -137,6 +137,23 @@ async function makeOdf(mimeType, body) {
   ]);
 }
 
+async function xpsFixture() {
+  const namespace = 'http://schemas.microsoft.com/xps/2005/06';
+  const paths = [
+    '<Path Fill="#FFFF0000" Data="M 0,0 L 48,0 48,48 0,48 Z"/>',
+    '<Path Fill="#FF00FF00" Data="M 48,0 L 96,0 96,48 48,48 Z"/>',
+    '<Path Fill="#FF0000FF" Data="M 0,48 L 48,48 48,96 0,96 Z"/>',
+    '<Path Fill="#FFFFFFFF" Data="M 48,48 L 96,48 96,96 48,96 Z"/>',
+  ].join('');
+  return makeZip([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="fdseq" ContentType="application/vnd.ms-package.xps-fixeddocumentsequence+xml"/><Default Extension="fdoc" ContentType="application/vnd.ms-package.xps-fixeddocument+xml"/><Default Extension="fpage" ContentType="application/vnd.ms-package.xps-fixedpage+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="R1" Type="http://schemas.microsoft.com/xps/2005/06/fixedrepresentation" Target="/FixedDocSeq.fdseq"/></Relationships>'],
+    ['FixedDocSeq.fdseq', `<?xml version="1.0" encoding="UTF-8"?><FixedDocumentSequence xmlns="${namespace}"><DocumentReference Source="/Documents/1/FixedDoc.fdoc"/></FixedDocumentSequence>`],
+    ['Documents/1/FixedDoc.fdoc', `<?xml version="1.0" encoding="UTF-8"?><FixedDocument xmlns="${namespace}"><PageContent Source="/Documents/1/Pages/1.fpage" Width="96" Height="96"/></FixedDocument>`],
+    ['Documents/1/Pages/1.fpage', `<?xml version="1.0" encoding="UTF-8"?><FixedPage xmlns="${namespace}" Width="96" Height="96" xml:lang="en-US"><Canvas>${paths}</Canvas></FixedPage>`],
+  ]);
+}
+
 async function docxFixture() {
   const zip = new JSZip();
   zip.file(
@@ -375,6 +392,11 @@ async function inspectPdf(bytes) {
         width: viewport.width,
         height: viewport.height,
         operators: operators.fnArray,
+        fillColors: operators.fnArray.flatMap((operator, index) =>
+          operator === pdfjs.OPS.setFillRGBColor
+            ? [Array.from(operators.argsArray[index]).slice(0, 3).map((channel) => Math.round(channel > 1 ? channel : channel * 255))]
+            : [],
+        ),
         hasImage: operators.fnArray.some((operator) => operator === pdfjs.OPS.paintImageXObject || operator === pdfjs.OPS.paintInlineImageXObject),
       });
     }
@@ -656,6 +678,44 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         await upload(page, '#file-input', fixtures.cbz);
         const download = await expectDownloadedPdf(page);
         await assertPdfImage(download.bytes);
+      });
+    });
+
+    await suite.test('XPS and OXPS convert to exact color-marked PDF pages in a ZIP', { timeout: 600_000 }, async () => {
+      const fixture = await xpsFixture();
+      await withToolPage(context, '/pdf/xps-to-pdf', async (page) => {
+        await upload(page, '#file-input', [
+          file('lane-b-xps-one.xps', 'application/vnd.ms-xpsdocument', fixture),
+          file('lane-b-xps-two.oxps', 'application/oxps', fixture),
+        ]);
+        const download = await downloadFrom(page, '#process-btn');
+        assert.match(download.filename, /xps-converted\.zip$/i);
+        const entries = await zipFiles(download.bytes);
+        assert.deepEqual(entries.map(([name]) => name).sort(), ['lane-b-xps-one.pdf', 'lane-b-xps-two.pdf']);
+        const expectedColors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]];
+        for (const [name, entry] of entries) {
+          const parsed = await inspectPdf(await entry.async('nodebuffer'));
+          assert.equal(parsed.pageCount, 1, `${name} should contain exactly one page`);
+          assert.ok(Math.abs(parsed.pages[0].width - 72) < 0.1, `${name} should preserve the 96-unit XPS page width`);
+          assert.ok(Math.abs(parsed.pages[0].height - 72) < 0.1, `${name} should preserve the 96-unit XPS page height`);
+          for (const color of expectedColors) {
+            assert.ok(
+              parsed.pages[0].fillColors.some((actual) => color.every((channel, index) => Math.abs(actual[index] - channel) <= 1)),
+              `${name} should retain exact RGB path color ${color.join(',')}`,
+            );
+          }
+        }
+      });
+    });
+
+    await suite.test('XPS explains an unreadable package', { timeout: 180_000 }, async () => {
+      await withToolPage(context, '/pdf/xps-to-pdf', async (page) => {
+        await upload(page, '#file-input', file('lane-b-corrupt.xps', 'application/vnd.ms-xpsdocument', Buffer.from('not an XPS package')));
+        await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 30_000 });
+        await page.locator('#process-btn').click();
+        await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+        assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+        assert.match(await page.locator('#alert-message').innerText(), /An error occurred during conversion/);
       });
     });
 

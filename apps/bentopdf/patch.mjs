@@ -254,6 +254,20 @@ write(pdfLayersFile, replaceExactlyOnce(
         if (!result) return;`,
 ));
 
+const ocrPdfFile = 'src/js/logic/ocr-pdf-page.ts';
+const ocrPdfSource = read(ocrPdfFile);
+write(ocrPdfFile, replaceExactlyOnce(
+  ocrPdfFile,
+  ocrPdfSource,
+  `      const result = await loadPdfWithPasswordPrompt(file);
+      if (!result) return;`,
+  `      const result = await loadPdfWithPasswordPrompt(file).catch((): null => {
+        showAlert('Error', 'Failed to load PDF file. It may be corrupt or password-protected.');
+        return null;
+      });
+      if (!result) return;`,
+));
+
 const bookmarkFile = 'src/js/logic/bookmark-pdf.ts';
 const bookmarkSource = read(bookmarkFile);
 write(bookmarkFile, replaceExactlyOnce(

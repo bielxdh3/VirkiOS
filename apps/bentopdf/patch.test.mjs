@@ -77,6 +77,13 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'PDF Layers must explain an unreadable PDF instead of leaving its load button hidden',
   );
 
+  const ocrPdf = readFileSync(path.join(sourceRoot, 'src/js/logic/ocr-pdf-page.ts'), 'utf8');
+  assert.ok(
+    ocrPdf.includes('loadPdfWithPasswordPrompt(file).catch(')
+      && ocrPdf.includes("showAlert('Error', 'Failed to load PDF file. It may be corrupt or password-protected.')"),
+    'OCR PDF must explain an unreadable input instead of silently leaving its options hidden',
+  );
+
   const bookmark = readFileSync(path.join(sourceRoot, 'src/js/logic/bookmark-pdf.ts'), 'utf8');
   assert.ok(
     bookmark.includes('loadPdfWithPasswordPrompt(file).catch(')
