@@ -1957,7 +1957,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
     await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
-    const noteTool = page.getByRole('button', { name: /Note|Comment/i }).last();
+    const noteTool = page.locator('#embed-pdf-container #add-comment');
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
     const firstPageSurface = page.locator(
@@ -1965,10 +1965,14 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     ).first();
     await firstPageSurface.waitFor({ state: 'visible', timeout: 30_000 });
     await firstPageSurface.click({ position: { x: 60, y: 60 } });
-    const commentEditor = page.locator('textarea:visible, [contenteditable="true"]:visible').last();
+    const commentEditor = page.locator('#embed-pdf-container input[placeholder="Add comment..."]');
+    if (!(await commentEditor.isVisible())) {
+      await page.locator('#embed-pdf-container #comment-button').click();
+    }
     await commentEditor.waitFor({ state: 'visible', timeout: 30_000 });
     await commentEditor.fill(comment);
-    await commentEditor.press('Control+Enter');
+    await commentEditor.press('Enter');
+    await page.getByText(comment, { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
 
     const output = await clickAndReadDownload(page, '#download-edited-pdf');
     await assertPageMarkers(output, markers);
