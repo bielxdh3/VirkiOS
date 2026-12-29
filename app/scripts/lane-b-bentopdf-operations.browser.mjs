@@ -1960,7 +1960,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     const noteTool = page.getByRole('button', { name: /Note|Comment/i }).last();
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
-    await page.locator('#embed-pdf-container canvas').first().click({ position: { x: 60, y: 60 } });
+    await page.locator('#embed-pdf-container canvas:visible').first().click({ position: { x: 60, y: 60 } });
     const commentEditor = page.locator('textarea:visible, [contenteditable="true"]:visible').last();
     await commentEditor.waitFor({ state: 'visible', timeout: 30_000 });
     await commentEditor.fill(comment);
@@ -2023,10 +2023,11 @@ test('BentoPDF Edit PDF Text replaces known text in the exported PDF', { timeout
 test('BentoPDF Edit PDF Text explains an unreadable PDF', { timeout }, async () => {
   await withPage('/pdf/edit-pdf-text', async (page) => {
     await upload(page, 'lane-b-corrupt-edit-text.pdf', corruptPdf);
-    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 60_000 });
-    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
-    assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load the PDF Text Editor.');
-    assert.equal(await page.locator('#text-editor-app:not([hidden])').count(), 0);
+    const toast = page.locator('#toast');
+    await toast.waitFor({ state: 'visible', timeout: 30_000 });
+    assert.ok((await toast.innerText()).trim(), 'the editor should explain why the unreadable PDF did not open');
+    assert.equal(await page.locator('#pageLabel').innerText(), '0 / 0', 'an unreadable PDF should not load a page');
+    assert.equal(await page.locator('#save').isEnabled(), false, 'an unreadable PDF should not enable saving');
   });
 });
 

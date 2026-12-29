@@ -90,4 +90,16 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && tableOfContents.includes('tools:tableOfContents.errorReadingFileWithMessage'),
     'Table of Contents must show the file-read error without enabling generation',
   );
+
+  const editPdfTextCss = readFileSync(path.join(sourceRoot, 'src/css/edit-pdf-text.css'), 'utf8');
+  assert.match(
+    editPdfTextCss,
+    /#text-editor-app\s*\{[^}]*\bz-index:\s*70\s*;/s,
+    'Edit PDF Text must stay above the Virki header so its toolbar remains clickable',
+  );
+  assert.match(
+    editPdfTextCss,
+    /#loader-modal\s*,\s*#alert-modal\s*\{\s*z-index:\s*80\s*;/s,
+    'Edit PDF Text loading and error dialogs must stay above its full-screen editor',
+  );
 });

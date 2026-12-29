@@ -112,6 +112,23 @@ const chromeCss = fs.readFileSync(path.join(patchRoot, 'virki-chrome.css'), 'utf
   .replaceAll('__BASE_URL__', baseUrl);
 write(cssFile, `${css}\n${cssMarker}\n${chromeCss}\n`);
 
+// Edit PDF Text is a full-screen editor; keep its toolbar above the Virki header while
+// leaving the loading and error dialogs above the editor.
+const editPdfTextCssFile = 'src/css/edit-pdf-text.css';
+let editPdfTextCss = replaceExactlyOnce(
+  editPdfTextCssFile,
+  read(editPdfTextCssFile),
+  '  position: fixed;\n  inset: 0;\n  z-index: 40;',
+  '  position: fixed;\n  inset: 0;\n  z-index: 70;',
+);
+editPdfTextCss = replaceExactlyOnce(
+  editPdfTextCssFile,
+  editPdfTextCss,
+  '#text-editor-app[hidden] {',
+  '#loader-modal,\n#alert-modal {\n  z-index: 80;\n}\n\n#text-editor-app[hidden] {',
+);
+write(editPdfTextCssFile, editPdfTextCss);
+
 const publicRoot = path.join(sourceRoot, 'public');
 fs.mkdirSync(path.join(publicRoot, 'fonts'), { recursive: true });
 for (const filename of [
