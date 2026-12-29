@@ -1943,8 +1943,9 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
   }
 });
 
-test('BentoPDF PDF Editor opens and exports every page of a loaded PDF', { timeout: 600_000 }, async () => {
+test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeout: 600_000 }, async () => {
   const markers = ['PDF EDITOR PAGE ONE', 'PDF EDITOR PAGE TWO'];
+  const comment = 'LANE B COMMENT';
   const fixture = await createPdf({ markers });
   await withPage('/pdf/edit-pdf', async (page) => {
     await upload(page, 'lane-b-editor.pdf', fixture);
@@ -1954,11 +1955,32 @@ test('BentoPDF PDF Editor opens and exports every page of a loaded PDF', { timeo
       return entry && !entry.hasAttribute('data-pending-name');
     }, null, { timeout: 180_000 });
     await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
-    await page.getByRole('button', { name: 'Annotate', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+    const noteTool = page.getByRole('button', { name: /Note|Comment/i }).last();
+    await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
+    await noteTool.click();
+    await page.locator('#embed-pdf-container canvas').first().click({ position: { x: 60, y: 60 } });
+    const commentEditor = page.locator('textarea:visible, [contenteditable="true"]:visible').last();
+    await commentEditor.waitFor({ state: 'visible', timeout: 30_000 });
+    await commentEditor.fill(comment);
+    await commentEditor.press('Control+Enter');
 
     const output = await clickAndReadDownload(page, '#download-edited-pdf');
     await assertPageMarkers(output, markers);
+    const edited = await PDFDocument.load(output);
+    const annotations = edited.getPages()[0].node.Annots()?.asArray() ?? [];
+    const comments = annotations
+      .map((annotation) => edited.context.lookup(annotation))
+      .filter((annotation) => String(annotation?.get?.(PDFName.of('Subtype'))) === '/Text')
+      .map((annotation) => {
+        const contents = annotation.get(PDFName.of('Contents'));
+        return contents instanceof PDFString || contents instanceof PDFHexString ? contents.decodeText() : '';
+      });
+    assert.ok(
+      comments.includes(comment),
+      `expected PDF note annotation ${comment}; got ${JSON.stringify(comments)}`,
+    );
   });
 });
 
@@ -1973,6 +1995,38 @@ test('BentoPDF PDF Editor explains a non-PDF file before opening the viewer', { 
     assert.equal(await page.locator('#alert-title').innerText(), 'Invalid File');
     assert.equal(await page.locator('#alert-message').innerText(), 'Please upload a valid PDF file.');
     assert.equal(await page.locator('#embed-pdf-wrapper:not(.hidden)').count(), 0, 'invalid input should not initialize the viewer');
+  });
+});
+
+test('BentoPDF Edit PDF Text replaces known text in the exported PDF', { timeout: 600_000 }, async () => {
+  const oldText = 'LANE B OLD TEXT';
+  const newText = 'LANE B EDITED';
+  const fixture = await createPdf({ markers: [oldText] });
+  await withPage('/pdf/edit-pdf-text', async (page) => {
+    await upload(page, 'lane-b-edit-text.pdf', fixture);
+    await page.locator('#text-editor-app:not([hidden])').waitFor({ state: 'visible', timeout: 180_000 });
+    await page.locator('#find').click();
+    await page.locator('#findText').fill(oldText);
+    await page.locator('#replText').fill(newText);
+    await page.locator('#replAll').click();
+    await page.waitForFunction(() => {
+      const save = document.querySelector('#save');
+      return save instanceof HTMLButtonElement && !save.disabled;
+    }, undefined, { timeout: 30_000 });
+    const output = await clickAndReadDownload(page, '#save');
+    const text = await pdfText(output);
+    assert.ok(text.includes(newText), `expected ${newText} in ${JSON.stringify(text)}`);
+    assert.ok(!text.includes(oldText), `did not expect ${oldText} in ${JSON.stringify(text)}`);
+  });
+});
+
+test('BentoPDF Edit PDF Text explains an unreadable PDF', { timeout }, async () => {
+  await withPage('/pdf/edit-pdf-text', async (page) => {
+    await upload(page, 'lane-b-corrupt-edit-text.pdf', corruptPdf);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 60_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load the PDF Text Editor.');
+    assert.equal(await page.locator('#text-editor-app:not([hidden])').count(), 0);
   });
 });
 

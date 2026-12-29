@@ -852,6 +852,17 @@ test('/pdf/organize-pdf reorders, duplicates and deletes pages', options, async 
   assert.deepEqual(await run((page) => page.locator('.page-thumbnail .delete-btn').nth(1).click()), [1, 3]);
 });
 
+test('/pdf/organize-pdf saves the page order after drag and drop', options, async () => {
+  await withTool('organize-pdf', async (page) => {
+    await upload(page, await numberedPdf(3));
+    const thumbnails = page.locator('.page-thumbnail');
+    await thumbnails.nth(2).waitFor({ state: 'visible' });
+    await thumbnails.nth(2).dragTo(thumbnails.nth(0), { targetPosition: { x: 30, y: 10 } });
+    await thumbnails.nth(2).dragTo(thumbnails.nth(1), { targetPosition: { x: 30, y: 10 } });
+    assert.deepEqual(await sheets((await download(page)).bytes), [3, 2, 1]);
+  });
+});
+
 test('/pdf/organize-pdf rejects an incomplete, repeated or non-numeric order', options, async () => {
   await withTool('organize-pdf', async (page) => {
     await upload(page, await numberedPdf(3));
