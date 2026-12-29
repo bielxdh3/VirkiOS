@@ -417,9 +417,11 @@
                       "name":  "barcode-generator",
                       "category":  "Barcodes",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/barcode-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                          "Code 128's visible canvas and downloaded PNG are byte-identical, and the SVG download contains the exact readable input",
+                          "Code 39 applies custom foreground and background colors, scale, height, margin, and hidden text to both downloads"
                                               ]
                   },
                   {
