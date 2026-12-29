@@ -18,7 +18,12 @@ figlet.defaults({ fontPath: `${base}figlet-fonts` });
 
 const languagesOptions = languages.map((lang) => ({ value: lang.id, label: lang.name }));
 
-watchEffect(async () => {
+watchEffect(async (onCleanup) => {
+  let stale = false;
+  onCleanup(() => {
+    stale = true;
+  });
+
   const inputValue = input.value;
   const languageValue = language.value;
   const fontValue = font.value;
@@ -41,6 +46,10 @@ watchEffect(async () => {
       }),
     );
 
+    if (stale) {
+      return;
+    }
+
     if (inputValue.trim() && !rawOutput.trim()) {
       throw new Error(t('tools.ascii-text-drawer.error'));
     }
@@ -48,9 +57,13 @@ watchEffect(async () => {
     output.value = printToLanguage(rawOutput, languageValue);
     errored.value = false;
   } catch (e: any) {
-    errored.value = true;
+    if (!stale) {
+      errored.value = true;
+    }
   }
-  processing.value = false;
+  if (!stale) {
+    processing.value = false;
+  }
 });
 
 const fonts = [

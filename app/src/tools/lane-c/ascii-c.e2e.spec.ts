@@ -228,9 +228,9 @@ async function selectOption(page: Page, index: number, label: string) {
   await expect(page.locator('.c-select-dropdown-option:visible')).toHaveCount(0);
 }
 
-async function expectOutput(page: Page, expected: string) {
+async function expectOutput(page: Page, expected: string, message = 'ASCII output') {
   const output = page.getByTestId('area-content');
-  await expect.poll(() => output.textContent()).toBe(expected);
+  await expect.poll(() => output.textContent(), { message }).toBe(expected);
 }
 
 test('ascii-text-drawer: every offered font renders its exact FIGlet output', async ({ page }) => {
@@ -251,7 +251,7 @@ test('ascii-text-drawer: every offered font renders its exact FIGlet output', as
 
   for (const font of fontOptions) {
     await selectOption(page, 1, font);
-    await expectOutput(page, await figletText('A', font));
+    await expectOutput(page, await figletText('A', font), `ASCII output for ${font}`);
   }
 });
 

@@ -76,7 +76,9 @@ test('ansi-escape-tester: every color mode, style, custom sequence, and clear ac
   await expect(terminal).toHaveText('');
 
   const customSequence = page.getByPlaceholder(texts['placeholder-enter-ansi-escape-sequence'], { exact: true });
-  await customSequence.fill(`${escape}[31mTerminal preview${escape}[0m`);
+  const customSequenceValue = `${escape}[31mTerminal preview${escape}[0m`;
+  await customSequence.fill(customSequenceValue);
+  await expect.poll(() => new URL(page.url()).searchParams.get('seq')).toBe(customSequenceValue);
   await page.getByRole('button', { name: texts['tag-test'], exact: true }).click();
   await expect(terminal).toHaveText('Terminal preview');
   await clearTerminal.click();
