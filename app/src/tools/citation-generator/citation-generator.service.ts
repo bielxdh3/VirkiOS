@@ -57,20 +57,22 @@ export function formatMlaCitation(entry: CitationInput): string {
   }
   const url = entry.url?.trim();
   const publisher = withTerminalPeriod(entry.publisher?.trim() ?? '');
-  const citation = `${withTerminalPeriod(formattedAuthors)} (${entry.year?.trim() ?? ''}). "${entry.title?.trim() ?? ''}." ${publisher}`;
+  const title = withTerminalPeriod(entry.title?.trim() ?? '');
+  const citation = `${withTerminalPeriod(formattedAuthors)} (${entry.year?.trim() ?? ''}). "${title}" ${publisher}`;
   return url ? `${citation} ${url}` : citation;
 }
 
 export function formatVancouverCitation(entry: CitationInput): string {
   const formatAuthor = (author: Author): string => {
-    if (!author.last) {
+    const last = author.last?.trim() ?? '';
+    if (!last) {
       return '';
     }
     const initials = (author.first || '')
       .split(/\s+/)
       .map((name) => name.charAt(0).toUpperCase())
       .join('');
-    return `${author.last} ${initials}`;
+    return `${last}${initials ? ` ${initials}` : ''}`;
   };
 
   const authors = Array.isArray(entry.authors) ? entry.authors.map(formatAuthor).filter(Boolean) : [];
@@ -79,12 +81,12 @@ export function formatVancouverCitation(entry: CitationInput): string {
     authorStr = authors.length > 6 ? `${authors.slice(0, 6).join(', ')}, et al` : authors.join(', ');
   }
 
-  const title = entry.title?.trim() || '[No title]';
+  const title = withTerminalPeriod(entry.title?.trim() || '[No title]');
   const publisher = entry.publisher?.trim();
   const year = entry.year?.trim();
   const url = entry.url?.trim();
 
-  let citation = `${authorStr}. ${title}.`;
+  let citation = `${withTerminalPeriod(authorStr.trim())} ${title}`;
   if (publisher) {
     citation += ` ${publisher};`;
   }
