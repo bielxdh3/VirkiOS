@@ -2098,8 +2098,9 @@ test('BentoPDF OCR PDF preserves exact scan text across every resolution and rec
       const fixture = await createOcrPdf(page, settings.sourceText || sourceText);
       await upload(page, 'lane-b-scan.pdf', fixture);
       await page.locator('#tool-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
-      for (const language of settings.languages || ['eng']) {
-        await page.locator(`.lang-checkbox[value="${language}"]`).check();
+      const selectedLanguages = settings.languages || ['eng'];
+      for (const language of ['eng', 'por']) {
+        await page.locator(`.lang-checkbox[value="${language}"]`).setChecked(selectedLanguages.includes(language));
       }
       if (settings.resolution) {
         await page.locator('#ocr-resolution').selectOption(settings.resolution);
