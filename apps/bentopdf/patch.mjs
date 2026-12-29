@@ -396,8 +396,49 @@ const digitalSignFile = 'src/js/logic/digital-sign-pdf.ts';
 let digitalSignSource = replaceExactlyOnce(
   digitalSignFile,
   read(digitalSignFile),
-  '        imgType: vs.imageType,',
-  "        imgType: vs.imageType === 'jpeg' ? 'jpg' : vs.imageType,",
+  `    if (vs.imageData && vs.imageType) {
+      drawinf.imgInfo = {
+        imgData: vs.imageData,
+        imgType: vs.imageType,
+      };
+    }`,
+  `    if (vs.imageData && vs.imageType) {
+      let imageData = vs.imageData;
+      let imageType = vs.imageType === 'jpeg' ? 'jpg' : vs.imageType;
+
+      if (imageType === 'webp') {
+        const bitmap = await createImageBitmap(
+          new Blob([imageData], { type: 'image/webp' })
+        );
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d');
+        if (!context) {
+          bitmap.close();
+          throw new Error('Unable to prepare the visible signature image');
+        }
+        context.drawImage(bitmap, 0, 0);
+        bitmap.close();
+
+        const pngBlob = await new Promise<Blob>((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error('Unable to convert the visible signature image to PNG'));
+            }
+          }, 'image/png');
+        });
+        imageData = await pngBlob.arrayBuffer();
+        imageType = 'png';
+      }
+
+      drawinf.imgInfo = {
+        imgData: imageData,
+        imgType: imageType,
+      };
+    }`,
 );
 write(digitalSignFile, digitalSignSource);
 

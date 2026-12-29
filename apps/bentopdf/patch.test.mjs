@@ -160,8 +160,12 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
 
   const digitalSign = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf.ts'), 'utf8');
   assert.ok(
-    digitalSign.includes("imgType: vs.imageType === 'jpeg' ? 'jpg' : vs.imageType,"),
-    'Digital Sign must map JPEG image input to the jpg type accepted by the signing library',
+    digitalSign.includes("let imageType = vs.imageType === 'jpeg' ? 'jpg' : vs.imageType;")
+      && digitalSign.includes("if (imageType === 'webp') {")
+      && digitalSign.includes("new Blob([imageData], { type: 'image/webp' })")
+      && digitalSign.includes("imageData = await pngBlob.arrayBuffer();")
+      && digitalSign.includes("imgType: imageType,"),
+    'Digital Sign must normalize JPEG and convert WebP images to a format accepted by the signing library',
   );
 
   const bookmark = readFileSync(path.join(sourceRoot, 'src/js/logic/bookmark-pdf.ts'), 'utf8');
