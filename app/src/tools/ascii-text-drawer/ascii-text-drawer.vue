@@ -50,7 +50,7 @@ watchEffect(async (onCleanup) => {
       return;
     }
 
-    if (inputValue.trim() && !rawOutput.trim()) {
+    if (inputValue.trim() && /[^\x00-\x7f]/.test(inputValue) && !rawOutput.trim()) {
       throw new Error(t('tools.ascii-text-drawer.error'));
     }
 
