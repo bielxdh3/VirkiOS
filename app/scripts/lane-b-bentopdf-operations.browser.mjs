@@ -85,6 +85,33 @@ async function createPdf({
   return Buffer.from(await document.save());
 }
 
+async function createDeskewScanPdf(page) {
+  const pixels = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1224;
+    canvas.height = 1584;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D is unavailable while creating the deskew fixture.');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#000000';
+    context.font = 'bold 36px Arial';
+    context.translate(180, 260);
+    context.rotate((3 * Math.PI) / 180);
+    for (let line = 0; line < 6; line += 1) {
+      context.fillText(`LANE B DESKEW BASELINE ${line + 1}`, 0, line * 210);
+    }
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Chromium could not encode the deskew fixture PNG.');
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  const document = await PDFDocument.create();
+  const pdfPage = document.addPage([612, 792]);
+  const scan = await document.embedPng(Buffer.from(pixels));
+  pdfPage.drawImage(scan, { x: 0, y: 0, width: 612, height: 792 });
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
 function createDigitalSigningCertificate() {
   const keyPair = forge.pki.rsa.generateKeyPair(2048);
   const certificate = forge.pki.createCertificate();
@@ -2266,6 +2293,50 @@ test('BentoPDF Digital Signature rejects an incorrect PFX password and writes vi
       }
     });
   }
+});
+
+test('BentoPDF Deskew detects three degrees and honors every threshold and DPI option', { timeout: 1_200_000 }, async () => {
+  const settings = [
+    { threshold: '0.1', dpi: '100' },
+    { threshold: '0.5', dpi: '150' },
+    { threshold: '1.0', dpi: '200' },
+    { threshold: '2.0', dpi: '300' },
+  ];
+
+  await withPage('/pdf/deskew-pdf', async (page) => {
+    const fixture = await createDeskewScanPdf(page);
+    await upload(page, 'lane-b-tilted-scan.pdf', fixture);
+    await page.locator('#deskew-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+
+    for (const setting of settings) {
+      await page.locator('#deskew-threshold').selectOption(setting.threshold);
+      await page.locator('#deskew-dpi').selectOption(setting.dpi);
+      const output = await clickAndReadDownload(page, '#process-btn');
+      assert.equal(await page.locator('#result-total').innerText(), '1', 'deskew should report the single input page');
+      assert.equal(await page.locator('#result-corrected').innerText(), '1', `${setting.threshold} degree threshold should correct a three-degree skew`);
+      const detectedAngle = Number(/(-?\d+(?:\.\d+)?)°/.exec(await page.locator('#angles-list').innerText())?.[1]);
+      assert.ok(Number.isFinite(detectedAngle) && Math.abs(Math.abs(detectedAngle) - 3) <= 1, `OpenCV should detect about three degrees at ${setting.dpi} DPI, got ${detectedAngle}`);
+
+      const document = await readPdf(output);
+      assert.equal(document.getPageCount(), 1, 'deskew should preserve one page');
+      const { width, height } = document.getPage(0).getSize();
+      assert.equal(width, 612);
+      assert.equal(height, 792);
+      assert.ok((await pdfImageDraws(output)).length > 0, 'deskew output should contain rasterized page content');
+      assert.equal((await pdfPageTexts(output))[0], '', 'deskew output should not claim to preserve selectable source text');
+      await page.locator('#alert-ok').click();
+    }
+  });
+
+  await withPage('/pdf/deskew-pdf', async (page) => {
+    await upload(page, 'lane-b-corrupt-deskew.pdf', corruptPdf);
+    await page.locator('#deskew-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /^Failed to deskew PDF:/);
+    assert.equal(await page.locator('#results-area').isVisible(), false, 'an unreadable PDF should not report a successful deskew result');
+  });
 });
 
 test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeout: 600_000 }, async () => {
