@@ -1960,7 +1960,11 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     const noteTool = page.getByRole('button', { name: /Note|Comment/i }).last();
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
-    await page.locator('#embed-pdf-container canvas:visible').first().click({ position: { x: 60, y: 60 } });
+    const firstPageSurface = page.locator(
+      '#embed-pdf-container [data-viewer-surface] [data-page-index="0"][data-document-id]',
+    ).first();
+    await firstPageSurface.waitFor({ state: 'visible', timeout: 30_000 });
+    await firstPageSurface.click({ position: { x: 60, y: 60 } });
     const commentEditor = page.locator('textarea:visible, [contenteditable="true"]:visible').last();
     await commentEditor.waitFor({ state: 'visible', timeout: 30_000 });
     await commentEditor.fill(comment);
@@ -2026,7 +2030,7 @@ test('BentoPDF Edit PDF Text explains an unreadable PDF', { timeout }, async () 
     const toast = page.locator('#toast');
     await toast.waitFor({ state: 'visible', timeout: 30_000 });
     assert.ok((await toast.innerText()).trim(), 'the editor should explain why the unreadable PDF did not open');
-    assert.equal(await page.locator('#pageLabel').innerText(), '0 / 0', 'an unreadable PDF should not load a page');
+    assert.equal(await page.locator('#pageLabel').innerText(), '– / –', 'an unreadable PDF should not load a page');
     assert.equal(await page.locator('#save').isEnabled(), false, 'an unreadable PDF should not enable saving');
   });
 });
