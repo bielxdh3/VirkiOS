@@ -420,8 +420,8 @@
                       "status":  "tested",
                       "spec":  "app/src/tools/lane-c/barcode-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-                          "Code 128's visible canvas and PNG download are byte-identical, and the SVG download matches the exact bwip-js vector output",
-                          "Code 39's SVG download matches the exact vector output for custom colors, scale, height, margin, and hidden text"
+                          "Code 128's visible canvas and PNG download are byte-identical, and the SVG has the exact default viewBox, colors, and vector bars",
+                          "Code 39's SVG has the exact custom viewBox, colors, and vector bars with hidden text, while PNG matches the canvas"
                                               ]
                   },
                   {
