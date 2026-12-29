@@ -54,11 +54,26 @@ const outputEscapeSequence = computed(() => {
 });
 
 let term: Terminal;
+let terminalWriteQueue: Promise<void> = Promise.resolve();
 function writeTermAndScrollBottom(text: string) {
   if (!term) {
     return;
   }
-  term.writeln(text, () => term.scrollToBottom());
+  terminalWriteQueue = terminalWriteQueue.then(
+    () =>
+      new Promise<void>((resolve) => {
+        term.writeln(text, () => {
+          term.scrollToBottom();
+          resolve();
+        });
+      }),
+  );
+}
+function clearTerminal() {
+  if (!term) {
+    return;
+  }
+  terminalWriteQueue = terminalWriteQueue.then(() => term.clear());
 }
 onMounted(() => {
   term = new Terminal({
@@ -154,7 +169,7 @@ watch(escapeSequenceQuery, (value) => {
         <NButton type="primary" ml-1 @click="testEscapeSequence">
           {{ t('tools.ansi-escape-tester.texts.tag-test') }}
         </NButton>
-        <NButton type="primary" ml-1 @click="term?.clear()">
+        <NButton type="primary" ml-1 @click="clearTerminal">
           {{ t('tools.ansi-escape-tester.texts.tag-clear') }}
         </NButton>
       </n-form-item>
