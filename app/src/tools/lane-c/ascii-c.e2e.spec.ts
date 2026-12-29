@@ -191,7 +191,9 @@ function escapeLanguageLine(value: string, mode: EscapeMode = 'none') {
 }
 
 function expectedLanguageOutput(raw: string, format: LanguageFormat) {
-  if (format.id === 'raw') return raw;
+  if (format.id === 'raw') {
+    return raw;
+  }
 
   return (
     (format.begin ?? '') +
