@@ -18,6 +18,17 @@ figlet.defaults({ fontPath: `${base}figlet-fonts` });
 
 const languagesOptions = languages.map((lang) => ({ value: lang.id, label: lang.name }));
 
+function containsNonAsciiCharacters(value: string): boolean {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0);
+    if (codePoint !== undefined && codePoint > 0x7f) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 watchEffect(async (onCleanup) => {
   let stale = false;
   onCleanup(() => {
@@ -50,7 +61,7 @@ watchEffect(async (onCleanup) => {
       return;
     }
 
-    if (inputValue.trim() && /[^\x00-\x7f]/.test(inputValue) && !rawOutput.trim()) {
+    if (inputValue.trim() && containsNonAsciiCharacters(inputValue) && !rawOutput.trim()) {
       throw new Error(t('tools.ascii-text-drawer.error'));
     }
 
