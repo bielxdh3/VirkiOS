@@ -145,18 +145,19 @@ async function createPageLabeledPdf(markers, prefix) {
   return Buffer.from(await document.save());
 }
 
-async function createRasterImage(page, mimeType, colors) {
-  const encodedImage = await page.evaluate(async ({ mimeType, colors }) => {
+async function createRasterImage(page, mimeType, colors, size = 8) {
+  const encodedImage = await page.evaluate(async ({ mimeType, colors, size }) => {
     const canvas = document.createElement('canvas');
-    canvas.width = 8;
-    canvas.height = 8;
+    canvas.width = size;
+    canvas.height = size;
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D is unavailable while creating the embedded image.');
+    const half = size / 2;
     const regions = [
-      [0, 0, 4, 4],
-      [4, 0, 4, 4],
-      [0, 4, 4, 4],
-      [4, 4, 4, 4],
+      [0, 0, half, half],
+      [half, 0, half, half],
+      [0, half, half, half],
+      [half, half, half, half],
     ];
     for (let index = 0; index < regions.length; index += 1) {
       const [x, y, width, height] = regions[index];
@@ -169,7 +170,7 @@ async function createRasterImage(page, mimeType, colors) {
       mimeType: blob.type,
       bytes: [...new Uint8Array(await blob.arrayBuffer())],
     };
-  }, { mimeType, colors });
+  }, { mimeType, colors, size });
   assert.equal(encodedImage.mimeType, mimeType, `the fixture encoder should produce ${mimeType}`);
   const bytes = new Uint8Array(encodedImage.bytes);
   if (mimeType === 'image/jpeg') {
@@ -1965,6 +1966,49 @@ test('BentoPDF Crop PDF applies the crop to one or all pages and can flatten the
   } finally {
     await flattened.destroy();
   }
+});
+
+test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', { timeout: 600_000 }, async () => {
+  const source = await createPdf({ markers: ['STAMP SOURCE'], pageSizes: [[240, 120]] });
+
+  await withPage('/pdf/add-stamps', async (page) => {
+    const stampPng = await createRasterImage(page, 'image/png', ['#e42615', '#00ff00', '#0000ff', '#ffffff'], 16);
+    await page.locator('#stamp-username').fill('Lane B Reviewer');
+    await page.locator('#pdfFile').setInputFiles({
+      name: 'lane-b-stamp-source.pdf',
+      mimeType: 'application/pdf',
+      buffer: source,
+    });
+    await page.locator('#viewer-card:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+
+    const frame = page.frameLocator('#stamp-viewer-container iframe');
+    await frame.locator('.page canvas').first().waitFor({ state: 'visible', timeout: 120_000 });
+    const stampTool = frame.locator('#editorStampButton:visible, #editorStamp:visible').first();
+    await stampTool.waitFor({ state: 'visible', timeout: 30_000 });
+    if ((await stampTool.getAttribute('aria-checked')) !== 'true') await stampTool.click();
+    const addImageButton = frame.locator('#editorStampAddImage');
+    await addImageButton.waitFor({ state: 'visible', timeout: 30_000 });
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser', { timeout: 30_000 }),
+      addImageButton.click(),
+    ]);
+    await chooser.setFiles({ name: 'lane-b-stamp.png', mimeType: 'image/png', buffer: stampPng });
+    await frame.locator('.page').first().click({ position: { x: 80, y: 60 } });
+
+    const output = await clickAndReadDownload(page, '#save-stamped-btn');
+    assert.match(await pdfText(output), /STAMP SOURCE/, 'the stamped PDF should retain the exact source page text');
+    const document = await readPdf(output);
+    const annotations = document.getPage(0).node.Annots();
+    assert.ok(annotations, 'the exported PDF should retain the stamp annotation');
+    const stamps = annotations.asArray()
+      .map((reference) => document.context.lookup(reference))
+      .filter((annotation) => annotation.lookup(PDFName.of('Subtype'))?.toString() === '/Stamp');
+    assert.equal(stamps.length, 1, 'the exported page should contain one selected image stamp');
+    const appearance = stamps[0].lookup(PDFName.of('AP'))?.lookup(PDFName.of('N'));
+    assert.ok(appearance?.dict, 'the exported stamp should retain its image appearance');
+    const imageObjects = appearance.dict.lookup(PDFName.of('Resources'))?.lookup(PDFName.of('XObject'));
+    assert.ok(imageObjects?.keys().length, 'the stamp appearance should include its selected image pixels');
+  });
 });
 
 test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeout: 600_000 }, async () => {
