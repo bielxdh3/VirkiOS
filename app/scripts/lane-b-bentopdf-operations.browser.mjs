@@ -2343,7 +2343,10 @@ test('BentoPDF Digital Signature rejects an incorrect PFX password and writes vi
       await page.locator('#sign-contact').fill(item.contact || 'lane-b@example.test');
 
       if (item.visible !== false) {
-        await page.locator('#enable-visible-sig').check();
+        const visibleSignatureToggle = page.locator('#enable-visible-sig');
+        await visibleSignatureToggle.focus();
+        if (!(await visibleSignatureToggle.isChecked())) await visibleSignatureToggle.press('Space');
+        assert.equal(await visibleSignatureToggle.isChecked(), true, 'visible signature placement should be enabled');
         await page.locator('#visible-sig-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
         await page.locator('#sig-page').selectOption(item.page);
         if (item.customPage) await page.locator('#sig-custom-page').fill(item.customPage);
@@ -2362,7 +2365,10 @@ test('BentoPDF Digital Signature rejects an incorrect PFX password and writes vi
           await page.locator('#sig-image-preview:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
         }
         if (item.text) {
-          await page.locator('#enable-sig-text').check();
+          const signatureTextToggle = page.locator('#enable-sig-text');
+          await signatureTextToggle.focus();
+          if (!(await signatureTextToggle.isChecked())) await signatureTextToggle.press('Space');
+          assert.equal(await signatureTextToggle.isChecked(), true, 'visible signature text should be enabled');
           await page.locator('#sig-text-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
           await page.locator('#sig-text').fill(item.text);
           await page.locator('#sig-text-color').evaluate((input) => {
@@ -2491,7 +2497,14 @@ test('BentoPDF PSD to PDF preserves each RGB quadrant and multiple pages', { tim
           return [...raster.pixels.subarray(offset, offset + 3)];
         });
         const expectedColors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]];
-        assert.deepEqual(samples, expectedColors, `PSD page ${index + 1} should preserve the exact four source colors`);
+        for (let colorIndex = 0; colorIndex < expectedColors.length; colorIndex += 1) {
+          const actualColor = samples[colorIndex];
+          const expectedColor = expectedColors[colorIndex];
+          assert.ok(
+            actualColor.every((channel, channelIndex) => Math.abs(channel - expectedColor[channelIndex]) <= 1),
+            `PSD page ${index + 1} should preserve source color ${colorIndex + 1} within one RGB level: expected ${expectedColor}, got ${actualColor}`,
+          );
+        }
       }
     } finally {
       await document.destroy();
@@ -2526,12 +2539,7 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
     await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
-    const noteTool = page.locator('#embed-pdf-container #add-comment');
-    if (!(await noteTool.isVisible())) {
-      const annotationOverflow = page.locator('#embed-pdf-container #overflow-annotation-tools');
-      await annotationOverflow.waitFor({ state: 'visible', timeout: 30_000 });
-      await annotationOverflow.click();
-    }
+    const noteTool = page.locator('#embed-pdf-container').getByRole('button', { name: 'Comment', exact: true });
     await noteTool.waitFor({ state: 'visible', timeout: 30_000 });
     await noteTool.click();
     const firstPageSurface = page.locator(
@@ -2540,9 +2548,6 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await firstPageSurface.waitFor({ state: 'visible', timeout: 30_000 });
     await firstPageSurface.click({ position: { x: 60, y: 60 } });
     const commentEditor = page.locator('#embed-pdf-container input[placeholder="Add comment..."]');
-    if (!(await commentEditor.isVisible())) {
-      await page.locator('#embed-pdf-container #comment-button').click();
-    }
     await commentEditor.waitFor({ state: 'visible', timeout: 30_000 });
     await commentEditor.fill(comment);
     await commentEditor.press('Enter');

@@ -43,7 +43,7 @@ function file(name, mimeType, buffer) {
 async function canvasImage(context, mimeType, size = 8) {
   const page = await context.newPage();
   try {
-    const dataUrl = await page.evaluate(async (type) => {
+    const dataUrl = await page.evaluate(async ({ type, size }) => {
       const canvas = document.createElement('canvas');
       canvas.width = size;
       canvas.height = size;
@@ -62,7 +62,7 @@ async function canvasImage(context, mimeType, size = 8) {
       if (!blob) throw new Error(`Chromium cannot encode ${type}`);
       const bytes = new Uint8Array(await blob.arrayBuffer());
       return `data:${blob.type};base64,${btoa(String.fromCharCode(...bytes))}`;
-    }, mimeType);
+    }, { type: mimeType, size });
     return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
   } finally {
     await page.close();

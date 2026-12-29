@@ -268,17 +268,70 @@ write(ocrPdfFile, replaceExactlyOnce(
       if (!result) return;`,
 ));
 
-// The pinned annotation viewer exposes the stamp control as #editorStamp.
+// Subscribe before initialization emits its annotation-manager event, then enable the viewer's stamp control.
 const addStampsFile = 'src/js/logic/add-stamps.ts';
-write(addStampsFile, replaceExactlyOnce(
+let addStampsSource = replaceExactlyOnce(
   addStampsFile,
   read(addStampsFile),
+  `        if (app?.initializedPromise) {
+          await app.initializedPromise;
+        }
+        const eventBus = app?.eventBus;`,
+  `        const eventBus = app?.eventBus;`,
+);
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `        }
+        const root = doc.querySelector(`,
+  `        }
+        if (app?.initializedPromise) {
+          await app.initializedPromise;
+        }
+        const root = doc.querySelector(`,
+);
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
   `              const stampBtn = doc.getElementById(
                 'editorStampButton'
               ) as HTMLButtonElement | null;`,
   `              const stampBtn = doc.getElementById(
                 'editorStamp'
               ) as HTMLButtonElement | null;`,
+);
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `              stampBtn?.click();`,
+  `              if (stampBtn) {
+                stampBtn.classList.remove('hidden');
+                stampBtn.disabled = false;
+                stampBtn.click();
+              }`,
+);
+write(addStampsFile, addStampsSource);
+
+// Keep the signature dialog usable when the PDF.js viewer is shorter than the dialog content.
+const signViewerCssFile = 'public/pdfjs-viewer/viewer.css';
+write(signViewerCssFile, replaceExactlyOnce(
+  signViewerCssFile,
+  read(signViewerCssFile),
+  `.signatureDialog {
+  width: 570px;
+  max-width: 100%;
+  min-width: 300px;
+  padding: 16px 0;
+}`,
+  `.signatureDialog {
+  width: 570px;
+  max-width: 100%;
+  min-width: 300px;
+  box-sizing: border-box;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 16px 0;
+}`,
 ));
 
 // Hide old controls before parsing; hiding again after parsing breaks valid unencrypted PEM certificates.

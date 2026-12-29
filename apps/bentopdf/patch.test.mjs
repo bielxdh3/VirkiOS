@@ -85,10 +85,25 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   );
 
   const addStamps = readFileSync(path.join(sourceRoot, 'src/js/logic/add-stamps.ts'), 'utf8');
+  const addStampsListener = addStamps.indexOf("eventBus._on('annotationeditoruimanager'");
+  const addStampsInitialized = addStamps.indexOf('await app.initializedPromise');
   assert.ok(
     addStamps.includes("doc.getElementById(\n                'editorStamp'\n              ) as HTMLButtonElement | null;")
-      && !addStamps.includes("'editorStampButton'"),
-    'Add Stamps must activate the annotation viewer button ID present in the bundled viewer',
+      && !addStamps.includes("'editorStampButton'")
+      && addStamps.includes("stampBtn.classList.remove('hidden');")
+      && addStamps.includes('stampBtn.disabled = false;'),
+    'Add Stamps must expose and activate the bundled viewer stamp control',
+  );
+  assert.ok(
+    addStampsListener >= 0 && addStampsInitialized > addStampsListener,
+    'Add Stamps must subscribe to the annotation manager before viewer initialization can emit it',
+  );
+
+  const viewerCss = readFileSync(path.join(sourceRoot, 'public/pdfjs-viewer/viewer.css'), 'utf8');
+  assert.match(
+    viewerCss,
+    /\.signatureDialog\s*\{[^}]*box-sizing:\s*border-box;[^}]*max-height:\s*calc\(100vh\s*-\s*32px\);[^}]*overflow-y:\s*auto;/s,
+    'the signature dialog must scroll within the viewer viewport so its save button stays reachable',
   );
 
   const digitalSignPage = readFileSync(path.join(sourceRoot, 'src/js/logic/digital-sign-pdf-page.ts'), 'utf8');
