@@ -42,7 +42,7 @@ test('bcrypt: hashes at default and boundary salt counts and compares exact secr
   await page.goto('/bcrypt');
 
   const source = page.getByPlaceholder('Your string to bcrypt...', { exact: true });
-  const saltRounds = page.getByRole('spinbutton');
+  const saltRounds = page.locator('.n-input-number input');
   const generatedHash = page.getByPlaceholder('Hashed string', { exact: true });
   const compareString = page.getByPlaceholder('Your string to compare...', { exact: true });
   const compareHash = page.getByPlaceholder('Your hash to compare...', { exact: true });
