@@ -10,14 +10,15 @@ test('cron-alarm: selected time and weekdays produce the exact saved schedule', 
   await expect(time).toHaveValue('18:45:00');
 
   const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const selectedDays = new Set(['Monday', 'Wednesday']);
   for (const day of weekdays) {
     const checkbox = page.getByRole('checkbox', { name: day, exact: true });
     await expect(checkbox).toBeChecked();
-    await checkbox.click();
-    await expect(checkbox).not.toBeChecked();
+    if (!selectedDays.has(day)) {
+      await checkbox.click();
+      await expect(checkbox).not.toBeChecked();
+    }
   }
-  await page.getByRole('checkbox', { name: 'Monday', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Wednesday', exact: true }).click();
 
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   const savedAlarm = page.getByRole('link', { name: 'At: 18:45:00 ; Days: 1,3', exact: true });

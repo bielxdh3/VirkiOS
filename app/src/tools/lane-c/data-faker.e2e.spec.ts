@@ -3,10 +3,7 @@ import { expect, test } from '@playwright/test';
 test('data-faker: every output format serializes the exact constant records', async ({ page }) => {
   await page.goto('/data-faker');
 
-  const template = page
-    .locator('.tool-content .n-form-item')
-    .filter({ hasText: 'JSON Template:' })
-    .locator('textarea');
+  const template = page.getByLabel('JSON Template:', { exact: true });
   await template.fill('{"name":"Ada","message":"hello"}');
   const count = page
     .locator('.tool-content .n-form-item')

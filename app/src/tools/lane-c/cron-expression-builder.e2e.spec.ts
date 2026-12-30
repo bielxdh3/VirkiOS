@@ -5,7 +5,6 @@ test('cron-expression-builder: every, specific, range and increment modes show e
 
   const output = page.locator('.tool-content').getByRole('textbox').nth(1);
   await expect(output).toHaveValue('* * * * *');
-  await page.getByRole('tab', { name: 'Minutes', exact: true }).click();
 
   const mode = page.locator('.tool-content .n-select').first();
   const chooseMode = async (value: string) => {

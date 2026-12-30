@@ -278,11 +278,11 @@ test('connectivity-test: every round option reports the exact fixed response', a
   await page
     .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
     .fill('example.test');
-  const rounds = page.locator('.tool-content .c-select-input').first();
-  const output = page.getByTestId('area-content').last();
+  const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
+  const output = page.getByRole('textbox', { name: 'Result', exact: true });
   for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
     await rounds.click();
-    await page.locator('.c-select-dropdown-option:visible').getByText(value, { exact: true }).click();
+    await page.getByRole('option', { name: value, exact: true }).click();
     await expect(rounds).toHaveText(value);
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
     await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
@@ -302,5 +302,5 @@ test('connectivity-test: explains an unreachable site in the exact result', asyn
     .fill('example.test');
   await page.getByRole('button', { name: 'Test access', exact: true }).click();
 
-  await expect(page.getByTestId('area-content').last()).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
+  await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
 });

@@ -9,7 +9,7 @@ test('css-gradient-generator: linear angle, radial mode, and color-stop actions 
   await page.getByRole('slider').first().press('ArrowRight');
   await expect(output).toHaveText('linear-gradient(91deg, #ff0000 0%, #0000ff 100%)');
 
-  await page.getByRole('radio', { name: 'Radial', exact: true }).click();
+  await page.getByText('Radial', { exact: true }).click();
   await expect(output).toHaveText('radial-gradient(#ff0000 0%, #0000ff 100%)');
 
   await page.getByRole('button', { name: 'Add Color Stop', exact: true }).click();
