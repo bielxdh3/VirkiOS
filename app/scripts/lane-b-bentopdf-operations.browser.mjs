@@ -2191,17 +2191,31 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
 
     const frame = page.frameLocator('#stamp-viewer-container iframe');
     await frame.locator('.page canvas').first().waitFor({ state: 'visible', timeout: 120_000 }).catch(async (error) => {
-      const viewerState = await page.locator('#stamp-viewer-container').evaluate((container) => {
-        const iframe = container.querySelector('iframe');
+      const viewerState = await page.locator('body').evaluate((body) => {
+        const document = body.ownerDocument;
+        const viewerCard = document.getElementById('viewer-card');
+        const container = document.getElementById('stamp-viewer-container');
+        const iframe = container?.querySelector('iframe');
         const viewerDocument = iframe?.contentDocument;
+        const describe = (element) => {
+          if (!element) return null;
+          const bounds = element.getBoundingClientRect();
+          return {
+            className: element.className,
+            rect: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+            html: element.outerHTML.slice(0, 1600),
+          };
+        };
         const selectors = ['#loadingBar', '#errorWrapper', '#errorMessage', '#viewerContainer', '#editorModeButtons'];
         return {
+          pageUrl: location.href,
+          pageTitle: document.title,
+          pageReadyState: document.readyState,
+          bodyText: body.innerText.slice(0, 1400),
+          viewerCard: describe(viewerCard),
+          container: describe(container),
           iframeAttached: Boolean(iframe),
           iframeSrc: iframe?.src ?? null,
-          iframeBounds: iframe ? (() => {
-            const bounds = iframe.getBoundingClientRect();
-            return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
-          })() : null,
           url: viewerDocument?.URL ?? null,
           title: viewerDocument?.title ?? null,
           readyState: viewerDocument?.readyState ?? null,
@@ -2308,6 +2322,7 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
     for (const flattened of [false, true]) {
       await withPage('/pdf/sign-pdf', async (page) => {
         await upload(page, 'lane-b-sign-source.pdf', source);
+        await page.locator('#canvas-container-sign').scrollIntoViewIfNeeded();
         const frame = page.frameLocator('#canvas-container-sign iframe');
         const signatureTool = frame.locator('#editorSignatureButton:not([disabled])');
         await signatureTool.waitFor({ state: 'visible', timeout: 120_000 });
