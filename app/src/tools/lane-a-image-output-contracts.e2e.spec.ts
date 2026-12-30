@@ -2420,9 +2420,10 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       await page.getByRole('radiogroup', { name: 'Model' }).getByRole('radio', { name: model.label, exact: true }).click();
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
-      await expect(page.locator('[data-test="download-one"]').or(page.locator('[data-test="run-alert"]'))).toBeVisible({ timeout: 240_000 });
+      // The alert region is always in the page; only its text says something went wrong.
+      await expect(page.locator('[data-test="download-one"]').or(page.locator('[data-test="run-alert"]').filter({ hasText: /\S/ })).first()).toBeVisible({ timeout: 240_000 });
       // A model failure shows its message here instead of a bare timeout.
-      await expect(page.locator('[data-test="run-alert"]')).toHaveCount(0);
+      await expect(page.locator('[data-test="run-alert"]')).toHaveText('');
       const image = await readPng(await download(page, testInfo, `lane-a-upscale-${model.key}.png`));
       expect([image.width, image.height]).toEqual([64 * model.scale, 64 * model.scale]);
       const points = quadrantPoints.map(([x, y]) => [x * model.scale, y * model.scale] as [number, number]);
