@@ -2392,6 +2392,7 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
           });
         }
 
+        await frame.locator('#addSignatureDescInput:not([disabled])').waitFor({ state: 'visible', timeout: 30_000 });
         await frame.locator('#addSignatureDescInput').fill(option.description);
         await frame.locator('#signatureColorPicker').evaluate((input) => {
           input.value = '#e42615';

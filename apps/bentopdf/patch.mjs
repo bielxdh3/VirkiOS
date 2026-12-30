@@ -336,6 +336,17 @@ addStampsSource = replaceExactlyOnce(
 );
 write(addStampsFile, addStampsSource);
 
+// Allow the annotation viewer's exact bootstrap script without enabling inline scripts globally.
+const securityHeadersGeneratorFile = 'scripts/generate-security-headers.mjs';
+let securityHeadersGenerator = read(securityHeadersGeneratorFile);
+securityHeadersGenerator = replaceExactlyOnce(
+  securityHeadersGeneratorFile,
+  securityHeadersGenerator,
+  "`script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: ${scriptSources.join(' ')}`",
+  "`script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: ${scriptSources.join(' ')} 'sha256-Jim9P2dhhTCvyOxzr9DcPNayxTW9ZYr1t4ngKQVh1LI='`",
+);
+write(securityHeadersGeneratorFile, securityHeadersGenerator);
+
 // Keep the signature dialog usable when the PDF.js viewer is shorter than the dialog content.
 const signViewerCssFile = 'public/pdfjs-viewer/viewer.css';
 let signViewerCss = replaceExactlyOnce(

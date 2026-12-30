@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -138,6 +139,23 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     addStamps.includes('activateStampTool();')
       && !addStamps.includes('pdfViewer?.pagesPromise'),
     'Add Stamps must select the real PDF.js stamp control without awaiting a stuck page promise',
+  );
+
+  const annotationViewer = readFileSync(path.join(sourceRoot, 'public/pdfjs-annotation-viewer/web/viewer.html'), 'utf8');
+  const annotationViewerInlineScripts = Array.from(annotationViewer.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
+  assert.equal(annotationViewerInlineScripts.length, 1, 'the annotation viewer must have one inline bootstrap script');
+  const annotationViewerHash = `sha256-${createHash('sha256').update(annotationViewerInlineScripts[0], 'utf8').digest('base64')}`;
+  assert.equal(
+    annotationViewerHash,
+    'sha256-Jim9P2dhhTCvyOxzr9DcPNayxTW9ZYr1t4ngKQVh1LI=',
+    'the annotation viewer bootstrap changed; review its CSP hash before updating it',
+  );
+  const securityHeadersGenerator = readFileSync(path.join(sourceRoot, 'scripts/generate-security-headers.mjs'), 'utf8');
+  const scriptSrcTemplate = securityHeadersGenerator.match(/`script-src[^`]*`/)?.[0] ?? '';
+  assert.ok(
+    scriptSrcTemplate.includes(`'${annotationViewerHash}'`)
+      && !scriptSrcTemplate.includes("'unsafe-inline'"),
+    'BentoPDF CSP must allow only the exact annotation viewer bootstrap hash, not all inline scripts',
   );
 
   const viewerCss = readFileSync(path.join(sourceRoot, 'public/pdfjs-viewer/viewer.css'), 'utf8');
