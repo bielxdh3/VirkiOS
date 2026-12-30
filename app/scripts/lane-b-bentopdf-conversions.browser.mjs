@@ -498,19 +498,25 @@ async function withToolPage(context, route, work) {
     try {
       await work(page);
     } catch (error) {
-      const state = await page.evaluate(() => ({
-        loader: {
-          text: document.querySelector('#loader-text')?.textContent?.trim(),
-          hidden: document.querySelector('#loader-modal')?.classList.contains('hidden'),
-        },
-        alert: {
-          title: document.querySelector('#alert-title')?.textContent?.trim(),
-          message: document.querySelector('#alert-message')?.textContent?.trim(),
-          hidden: document.querySelector('#alert-modal')?.classList.contains('hidden'),
-        },
-        status: document.querySelector('#status-message')?.textContent?.trim(),
-      }));
-      throw new Error(`${route} browser output case failed: ${error instanceof Error ? error.message : String(error)}; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; conversionDiagnostics=${JSON.stringify(conversionDiagnostics.slice(-80))}; failedRequests=${JSON.stringify(failedRequests)}`);
+      let state;
+      try {
+        state = await page.evaluate(() => ({
+          loader: {
+            text: document.querySelector('#loader-text')?.textContent?.trim(),
+            hidden: document.querySelector('#loader-modal')?.classList.contains('hidden'),
+          },
+          alert: {
+            title: document.querySelector('#alert-title')?.textContent?.trim(),
+            message: document.querySelector('#alert-message')?.textContent?.trim(),
+            hidden: document.querySelector('#alert-modal')?.classList.contains('hidden'),
+          },
+          status: document.querySelector('#status-message')?.textContent?.trim(),
+        }));
+      } catch (inspectionError) {
+        state = { inspectionError: inspectionError instanceof Error ? inspectionError.message : String(inspectionError) };
+      }
+      const failure = error instanceof Error ? error.message : String(error);
+      throw new Error(`${route} browser output case failed: ${failure}; state=${JSON.stringify(state)}; pageErrors=${JSON.stringify(pageErrors)}; consoleErrors=${JSON.stringify(consoleErrors)}; conversionDiagnostics=${JSON.stringify(conversionDiagnostics.slice(-80))}; failedRequests=${JSON.stringify(failedRequests)}`, { cause: error });
     }
     assert.deepEqual(pageErrors, [], `${route} should complete without uncaught browser errors`);
   } finally {
