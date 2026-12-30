@@ -50,6 +50,7 @@ test('calendar-converter: every calendar input maps the known 2000-01-01 date ba
     await page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true }).click();
     await page.locator('.n-tabs-tab').getByText(tool['tab-julian-day'], { exact: true }).click();
     const julianDay = page.locator('.n-input-number input:visible');
+    await expect(julianDay).toHaveCount(1);
     const value = Number((await julianDay.inputValue()).replaceAll(',', ''));
     expect(value).toBe(2451544.5);
   }
