@@ -60,8 +60,15 @@ test('code-highlighter: language, theme, line numbers and both copy formats matc
         if (!item) {
           return '';
         }
-        const clipboardHtml = await (await item.getType('text/html')).text();
-        return new DOMParser().parseFromString(clipboardHtml, 'text/html').body.firstElementChild?.outerHTML;
+        try {
+          const clipboardHtml = await (await item.getType('text/html')).text();
+          return new DOMParser().parseFromString(clipboardHtml, 'text/html').body.firstElementChild?.outerHTML;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'InvalidStateError') {
+            return '';
+          }
+          throw error;
+        }
       }),
     )
     .toBe(visibleHtml);
