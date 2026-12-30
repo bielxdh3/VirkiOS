@@ -7,6 +7,7 @@ const texts = en.tools['spf-dns-generator'].texts;
 
 async function addTag(page: Page, index: number, value: string) {
   const group = page.locator('.tool-content .n-dynamic-tags').nth(index);
+  await group.getByRole('button').click();
   const input = group.locator('input');
   await expect(input).toHaveCount(1);
   await input.fill(value);

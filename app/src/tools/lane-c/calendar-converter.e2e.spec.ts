@@ -53,12 +53,22 @@ test('calendar-converter: every calendar input maps the known 2000-01-01 date ba
   for (const tab of tabs) {
     await page.locator('.n-tabs-tab').getByText(tab, { exact: true }).click();
     await expect(page.locator('.n-tabs-tab--active')).toContainText(tab);
-    await expect(updateCalendarsButton).toHaveCount(1);
-    await updateCalendarsButton.click();
-    await page.locator('.n-tabs-tab').getByText(tool['tab-julian-day'], { exact: true }).click();
-    const julianDay = page.locator('.n-input-number input:visible');
-    await expect(julianDay).toHaveCount(1);
-    const value = Number((await julianDay.inputValue()).replaceAll(',', ''));
-    expect(value).toBe(2451544.5);
+    const converterCount = tab === tool['tab-iso-8601'] ? 2 : 1;
+    await expect(updateCalendarsButton).toHaveCount(converterCount);
+
+    for (let converterIndex = 0; converterIndex < converterCount; converterIndex++) {
+      if (converterIndex > 0) {
+        await page.locator('.n-tabs-tab').getByText(tab, { exact: true }).click();
+        await expect(page.locator('.n-tabs-tab--active')).toContainText(tab);
+        await expect(updateCalendarsButton).toHaveCount(converterCount);
+      }
+
+      await updateCalendarsButton.nth(converterIndex).click();
+      await page.locator('.n-tabs-tab').getByText(tool['tab-julian-day'], { exact: true }).click();
+      const julianDay = page.locator('.n-input-number input:visible');
+      await expect(julianDay).toHaveCount(1);
+      const value = Number((await julianDay.inputValue()).replaceAll(',', ''));
+      expect(value).toBe(2451544.5);
+    }
   }
 });

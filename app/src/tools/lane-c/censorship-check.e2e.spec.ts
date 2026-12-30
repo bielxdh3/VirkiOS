@@ -86,8 +86,9 @@ test('censorship-check: explains an invalid site and makes no request', async ({
   await page.getByRole('textbox', { name: tool.input.label, exact: true }).fill('not a site');
   await page.getByRole('button', { name: tool.action, exact: true }).click();
 
-  await expect(page.getByText(tool.errors['invalid-input'].what, { exact: true })).toBeVisible();
-  await expect(page.getByText(tool.errors['invalid-input'].todo, { exact: true })).toBeVisible();
+  const error = page.locator('.vk-why span');
+  await expect(error.nth(0)).toHaveText(`What happened: ${tool.errors['invalid-input'].what}`);
+  await expect(error.nth(1)).toHaveText(`What to do: ${tool.errors['invalid-input'].todo}`);
   await expect(page.locator('[data-test="output"]')).toHaveCount(0);
   expect(requests).toEqual([]);
 });

@@ -19,7 +19,7 @@ test('credit-card-checker: shows exact Visa details and rejects a bad check digi
   );
   await expect(page.getByRole('textbox', { name: tool['label-scheme'], exact: true })).toHaveValue('Visa');
   await expect(page.getByRole('textbox', { name: tool['label-major-industry-identifier'], exact: true })).toHaveValue(
-    'Travel and entertainment and banking/financial',
+    'Banking and financial',
   );
   await expect(page.getByRole('textbox', { name: tool['label-issuer-identifier-number'], exact: true })).toHaveValue(
     '411111111',
