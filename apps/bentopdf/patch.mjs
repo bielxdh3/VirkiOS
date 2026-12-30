@@ -330,7 +330,7 @@ addStampsSource = replaceExactlyOnce(
                 'editorStampButton'
               ) as HTMLButtonElement | null;
               stampBtn?.click();`,
-  `              activateStampTool();`,
+  `              setTimeout(activateStampTool, 0);`,
 );
 write(addStampsFile, addStampsSource);
 

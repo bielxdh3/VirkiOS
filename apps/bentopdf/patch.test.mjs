@@ -127,6 +127,7 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && addStamps.includes('if (!stampBtn || stampBtn.disabled) return false;')
       && !addStamps.includes('stampBtn.disabled = false;')
       && addStamps.includes("modeButtons?.classList.remove('hidden');")
+      && addStamps.includes('setTimeout(activateStampTool, 0);')
       && addStamps.includes("const stampToolbar = doc.getElementById('editorModeButtons');")
       && !addStamps.includes('?? doc.documentElement')
       && addStampsObserver > addStampsInitialized
