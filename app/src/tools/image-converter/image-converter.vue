@@ -171,7 +171,7 @@ async function onFileUploaded(uploadedFile: File) {
       <div mx-auto max-w-600px>
         <c-file-upload
           :title="t('tools.image-converter.texts.title-drag-and-drop-images-files-here-or-click-to-select-some-files')"
-          accept="image/*"
+          accept="image/*,.tga,.pvr,.tif,.tiff"
           paste-image
           multiple
           @file-upload="onFileUploaded"

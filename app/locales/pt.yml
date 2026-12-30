@@ -2003,6 +2003,7 @@ tools:
     description: Altere a largura e a altura da imagem, visualize e baixe no formato
       desejado.
     texts:
+      tag-cannot-read: "Não foi possível ler esta imagem. Escolha um arquivo de imagem válido."
       label-custom: Personalizado
       label-original: Original
       label-21-9-ultrawide: 21:9 (Ultrawide)
@@ -5986,6 +5987,7 @@ tools:
     title: Marcador d&#39;água
     description: Adicionar marca d&#39;água ou logotipo a uma ou mais imagens
     texts:
+      tag-cannot-read: "Não foi possível ler esta imagem. Escolha um arquivo de imagem válido."
       label-center: Centro
       label-top-left: Canto superior esquerdo
       label-top-right: Canto superior direito
@@ -10749,6 +10751,7 @@ tools:
     description: Converter GIF para MP4 usando ffmpeg
     externalAccess: nulo
     texts:
+      tag-cannot-convert: "Não foi possível converter este GIF"
       label-stream-loop: "Fluxo contínuo:"
       title-drag-and-drop-gif-here-or-click-to-select-a-file: Arraste e solte o GIF aqui ou clique para selecionar um arquivo.
       title-logs: Registros
@@ -10767,6 +10770,7 @@ tools:
     title: Extrator de Quadros de Vídeo
     description: Extraia o quadro atual ou um quadro a cada N segundos de um vídeo local, tudo no navegador
     texts:
+      tag-cannot-read: "Não foi possível ler este vídeo. Escolha um arquivo de vídeo válido."
       title-drag-and-drop-a-video-here-or-click-to-select-a-file: Arraste e solte um vídeo aqui ou clique para selecionar um arquivo
       tag-extract-current-frame: Extrair quadro atual
       tag-extract-frames-at-interval: Extrair quadros por intervalo

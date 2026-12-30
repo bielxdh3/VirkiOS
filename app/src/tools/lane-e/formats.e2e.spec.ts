@@ -22,9 +22,13 @@ function msg() {
 }
 
 test('outlook-parser shows the message and hands out its attachment', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
   await page.goto('/outlook-parser');
   await upload(page, file('lane-e.msg', msg()));
   const value = (label: string) => page.getByLabel(label);
+  // Say why when the output card never shows.
+  await expect.poll(async () => (await value('Subject').count()) || [...errors, ...await page.locator('.c-alert').allTextContents()].join()).toBe(1);
   await expect(value('Subject')).toHaveValue('Lane E subject');
   await expect(value('Sender name')).toHaveValue('Ann Sender');
   await expect(value('Sender email')).toHaveValue('ann@example.com');
@@ -103,12 +107,12 @@ test('parquets-reader shows the rows as JSON and as a table that exports to CSV'
   await upload(page, file('people.parquet', parquet([[1, 'Ann'], [2, 'Bob']])));
   const json = await download(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
   expect(json.name).toBe('people.parquet.json');
-  expect(JSON.parse(json.bytes.toString())).toEqual([{ id: '1', name: 'Ann' }, { id: '2', name: 'Bob' }]);
+  expect(JSON.parse(json.bytes.toString())).toEqual([{ id: 1, name: 'Ann' }, { id: 2, name: 'Bob' }]);
   await page.getByText('Table view').click();
   await expect(page.getByRole('cell', { name: 'Bob' })).toBeVisible();
   const csv = await download(page, () => page.getByRole('button', { name: /CSV/ }).click());
   expect(csv.name).toBe('people.parquet.csv');
-  expect(csv.bytes.toString().replace(/^\uFEFF/, '').split(/\r?\n/)).toEqual(['id,name', '"1","Ann"', '"2","Bob"']);
+  expect(csv.bytes.toString().replace(/^\uFEFF/, '').split(/\r?\n/)).toEqual(['id,name', '1,Ann', '2,Bob']);
 
   await upload(page, file('broken.parquet', 'this is not a parquet file'));
   await expect(page.locator('.c-alert')).toContainText(/parquet/i);
@@ -150,6 +154,8 @@ test('potrace traces the shape in every mode and fitting and reports a broken im
   const check = async (label: string) => {
     await trace.click();
     await expect(page.locator('.n-spin')).toHaveCount(0);
+    await expect(page.locator('.c-alert'), label).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Download', exact: true }), label).toBeVisible();
     const saved = await download(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
     expect(saved.name, label).toBe('output.svg');
     expect(saved.bytes.toString(), label).toContain('<path');

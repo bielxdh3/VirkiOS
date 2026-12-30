@@ -1993,6 +1993,7 @@ tools:
     description: Change the width and height of the image, preview and download it
       in the desired format.
     texts:
+      tag-cannot-read: "This image cannot be read. Choose a valid image file."
       label-custom: Custom
       label-original: Original
       label-21-9-ultrawide: 21:9 (Ultrawide)
@@ -6046,6 +6047,7 @@ tools:
     title: Watermarker
     description: Add watermark or logo to one or more images
     texts:
+      tag-cannot-read: "This image cannot be read. Choose a valid image file."
       label-center: Center
       label-top-left: Top Left
       label-top-right: Top Right
@@ -10692,6 +10694,7 @@ tools:
     description: Convert GIF to MP4 using ffmpeg
     externalAccess: "null"
     texts:
+      tag-cannot-convert: "Could not convert this GIF"
       label-stream-loop: "Stream Loop:"
       title-drag-and-drop-gif-here-or-click-to-select-a-file: Drag and drop GIF here or click to select a file
       title-logs: Logs
@@ -10710,6 +10713,7 @@ tools:
     title: Video Frame Extractor
     description: Extract the current frame or one frame every N seconds from a local video, entirely in your browser
     texts:
+      tag-cannot-read: "This video cannot be read. Choose a valid video file."
       title-drag-and-drop-a-video-here-or-click-to-select-a-file: Drag and drop a video here or click to select a file
       tag-extract-current-frame: Extract current frame
       tag-extract-frames-at-interval: Extract frames at interval

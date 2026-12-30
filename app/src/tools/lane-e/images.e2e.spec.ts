@@ -246,6 +246,8 @@ test('watermarker burns the text and logo with every setting into PNG and JPEG',
   const logo = await drawn(page, 10, 10, [['#00ff00', 0, 0, 10, 10]]);
   const base = { w: 'HHHH', col: '#ff0000', opa: '100', rot: '0', fs: '20', pos: 'center', tilespc: '5', repeat: 'false', logow: '40' };
   const open = async (settings: Partial<typeof base> = {}) => {
+    // A parameter equal to the tool's default is taken from storage, so start empty.
+    await page.evaluate(() => localStorage.clear());
     await page.goto(`/watermarker?${new URLSearchParams({ ...base, ...settings })}`);
     await upload(page, file('white.png', white, 'image/png'));
     await expect(page.locator('canvas').first()).toBeVisible();
@@ -367,8 +369,8 @@ test('image-exif-reader reads tags, GPS and JPEG quality and reports a broken fi
   await expect(page.getByLabel('Image Width', { exact: true })).toHaveValue('40px');
   // drawn() encodes at quality 0.5.
   await expect(page.getByLabel('JPEG Quality (%)')).toHaveValue(/^(4[5-9]|5[0-5])(\.\d+)?$/);
-  for (const value of ['37.8000', '-122.4000', '12.5000']) {
-    await expect(page.getByText(value, { exact: true })).toBeVisible();
+  for (const [label, value] of [['Latitude', '37.8000'], ['Longitude', '-122.4000'], ['Altitude', '12.5000']] as const) {
+    await expect(page.getByText(label, { exact: true }).locator('..'), label).toHaveText(new RegExp(`^\\s*${label}\\s*${value.replace('.', '\\.')}\\s*$`));
   }
   await expect(page.getByRole('link', { name: 'Localize on Open Street Map' })).toHaveAttribute('href', /mlat=37\.8&mlon=-122\.4/);
 

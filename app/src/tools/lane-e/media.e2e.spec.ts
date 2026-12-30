@@ -172,7 +172,7 @@ test('qrcode-generator encodes the text with every format, level, colour and sha
   const make = async (query: Record<string, string>, mime = 'image/png') => {
     await page.goto(`/qrcode-generator?${new URLSearchParams({ text, width: '400', out: 'png', level: 'medium', ...query })}`);
     await expect(page.locator('.qrcode img')).toHaveAttribute('src', new RegExp(`^data:${mime.replace('+', '\\+')}`));
-    const saved = await download(page, () => page.getByRole('button', { name: /^Download/ }).click());
+    const saved = await download(page, () => page.getByRole('button', { name: /^Download \(/ }).click());
     return { ...saved, read: () => readQr(page, saved.bytes, mime) };
   };
   for (const [format, mime] of [['png', 'image/png'], ['jpeg', 'image/jpeg'], ['webp', 'image/webp'], ['svg', 'image/svg+xml']] as const) {
@@ -202,7 +202,7 @@ test('qrcode-generator encodes the text with every format, level, colour and sha
   const plain = await make({ level: 'high' });
   await upload(page, file('logo.png', await picture(page, 20, 20, '#00ff00'), 'image/png'));
   await expect.poll(async () => {
-    const code = await readQr(page, (await download(page, () => page.getByRole('button', { name: /^Download/ }).click())).bytes, 'image/png');
+    const code = await readQr(page, (await download(page, () => page.getByRole('button', { name: /^Download \(/ }).click())).bytes, 'image/png');
     return [code.text, code.data.slice((200 * 400 + 200) * 4, (200 * 400 + 200) * 4 + 3).join()];
   }).toEqual([text, '0,255,0']);
   expect(plain.name).toBe('qr-code.png');

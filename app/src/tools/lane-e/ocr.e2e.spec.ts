@@ -31,7 +31,9 @@ test('ocr-image reads pictures and every PDF page with the bundled languages', a
   await page.goto('/ocr-image?lang=eng');
   const pdf = await PDFDocument.create();
   for (const word of ['FIRST PAGE', 'SECOND PAGE']) {
-    pdf.addPage([800, 200]).drawImage(await pdf.embedPng(await words(page, word)), { x: 0, y: 0, width: 800, height: 200 });
+    // The tool renders pages at 1.5x: size the page so the picture keeps its own pixels.
+    const [width, height] = [800 / 1.5, 200 / 1.5];
+    pdf.addPage([width, height]).drawImage(await pdf.embedPng(await words(page, word)), { x: 0, y: 0, width, height });
   }
   await upload(page, file('pages.pdf', Buffer.from(await pdf.save()), 'application/pdf'));
   await expect.poll(async () => (await page.locator('.n-statistic').filter({ hasText: 'Pages' }).textContent()) ?? '', { timeout: 90_000 }).toContain('2');
