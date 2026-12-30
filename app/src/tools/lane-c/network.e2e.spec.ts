@@ -271,7 +271,12 @@ test('connectivity-test: every round option reports the exact fixed response', a
   await page.route('https://example.test/favicon.ico', async (route) => {
     expect(route.request().method()).toBe('GET');
     requested.push(route.request().url());
-    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'fixed reachability response' });
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/plain',
+      headers: { 'cross-origin-resource-policy': 'cross-origin' },
+      body: 'fixed reachability response',
+    });
   });
 
   await page.goto('/connectivity-test');

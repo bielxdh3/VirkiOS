@@ -14,6 +14,6 @@ test('css-gradient-generator: linear angle, radial mode, and color-stop actions 
 
   await page.getByRole('button', { name: 'Add Color Stop', exact: true }).click();
   await expect(output).toHaveText('radial-gradient(#ff0000 0%, #ffffff 50%, #0000ff 100%)');
-  await page.getByRole('button', { name: 'Remove', exact: true }).nth(1).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).nth(2).click();
   await expect(output).toHaveText('radial-gradient(#ff0000 0%, #0000ff 100%)');
 });
