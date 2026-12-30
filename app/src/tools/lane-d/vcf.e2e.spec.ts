@@ -4,8 +4,8 @@ import { type Page, expect, test } from '@playwright/test';
 
 async function convert(page: Page, name: string, text: string) {
   await page.goto('/vcf-to-csv');
-  await page.getByTestId('file-input').setInputFiles({ name, mimeType: 'text/vcard', buffer: Buffer.from(text) });
-  await page.getByTestId('run').click();
+  await page.locator('[data-test="file-input"]').setInputFiles({ name, mimeType: 'text/vcard', buffer: Buffer.from(text) });
+  await page.locator('[data-test="run"]').click();
 }
 
 test.describe('Tool - contacts (VCF) to CSV', () => {
@@ -30,7 +30,7 @@ test.describe('Tool - contacts (VCF) to CSV', () => {
       ].join('\r\n'),
     );
 
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-one').click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-test="download-one"]').click()]);
     expect(download.suggestedFilename()).toBe('contacts.csv');
     expect(await readFile((await download.path())!, 'utf8')).toBe(
       [
