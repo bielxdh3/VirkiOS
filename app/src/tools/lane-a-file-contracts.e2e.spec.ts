@@ -649,7 +649,7 @@ async function decodedVideo(page: Page, bytes: Buffer): Promise<{ width: number;
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const context = canvas.getContext('2d')!;
-    context.drawImage(video, 0, 0);
+    context.drawImage(await createImageBitmap(video), 0, 0);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     const points = [[5, 5], [canvas.width - 5, 5], [5, canvas.height - 5], [canvas.width - 5, canvas.height - 5]];
     const corners = points.map(([x, y]) => {
@@ -746,7 +746,7 @@ async function decodedVideoPointSamples(page: Page, bytes: Buffer, seconds: numb
       const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
       video.currentTime = time;
       await seeked;
-      context.drawImage(video, 0, 0);
+      context.drawImage(await createImageBitmap(video), 0, 0);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       samples.push(locations.map(([x, y]) => {
         const start = (y * canvas.width + x) * 4;
@@ -783,7 +783,7 @@ async function decodedVideoRedCentroids(page: Page, bytes: Buffer, seconds: numb
       const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
       video.currentTime = time;
       await seeked;
-      context.drawImage(video, 0, 0);
+      context.drawImage(await createImageBitmap(video), 0, 0);
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       let xTotal = 0;
       let yTotal = 0;
@@ -2247,6 +2247,9 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.getByRole('spinbutton', { name: 'Value' }).fill('500');
     await page.locator('[data-test="run"]').click();
     const sourceBytes = await downloadResult(page, testInfo, 'lane-a-gif-limits-source.gif');
+    // The GIF maker lists the last picture twice, so the length is read from the file, not from the two delays.
+    const length = (delays: number[]) => delays.reduce((total, delay) => total + delay, 0);
+    const sourceLength = length(decodedGifCenterPixels(sourceBytes).delays);
     const upload = { name: 'lane-a-gif-limits-source.gif', mimeType: 'image/gif', buffer: sourceBytes };
 
     const edit = async (name: string, operation: string, values: Record<string, string>) => {
@@ -2283,7 +2286,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
 
     const whole = await edit('end-max', 'Cut a part', { 'Start second (for Cut a part)': '0', 'End second (for Cut a part)': '3600' });
-    expect(Math.abs(whole.delays.reduce((total, delay) => total + delay, 0) - 1000)).toBeLessThanOrEqual(30);
+    expect(Math.abs(length(whole.delays) - sourceLength), JSON.stringify({ got: whole.delays, sourceLength })).toBeLessThanOrEqual(30);
 
     for (const [operation, values] of [
       ['Crop', crop('0', '0', '8000', '8000')],
