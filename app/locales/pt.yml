@@ -4054,6 +4054,7 @@ tools:
     title: Imagem para SVG (potrace)
     description: Converter uma imagem raster em SVG vetorial
     texts:
+      tag-cannot-trace: "Não foi possível vetorizar esta imagem. Escolha um arquivo PNG ou JPEG válido."
       title-drag-and-drop-an-image-here-or-click-to-select-a-file: Arraste e solte uma imagem aqui ou clique para selecionar um arquivo
       tag-posterize: Pôsterizar?
       tag-potrace-result: Resultado da pesquisa
