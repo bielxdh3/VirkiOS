@@ -30,7 +30,7 @@ export const tool = defineVkTool({
       group: (n) => t('tools.find-duplicate-images.report.group', { n }),
       none: t('tools.find-duplicate-images.report.none'),
       skipped: t('tools.find-duplicate-images.report.skipped'),
-      checked: (n) => t('tools.find-duplicate-images.report.checked', { n }),
+      checked: (n) => t('tools.find-duplicate-images.report.checked', { n }, n),
     });
     return { id: input.id, status: 'ok', blob: new Blob([report], { type: 'text/plain;charset=utf-8' }), name: 'duplicates.txt', text: report };
   },

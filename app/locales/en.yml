@@ -1993,6 +1993,7 @@ tools:
     description: Change the width and height of the image, preview and download it
       in the desired format.
     texts:
+      tag-cannot-read: "This image cannot be read. Choose a valid image file."
       label-custom: Custom
       label-original: Original
       label-21-9-ultrawide: 21:9 (Ultrawide)
@@ -3048,6 +3049,7 @@ tools:
     title: HEX File Converter
     description: Convert between file and hexadecimal representation
     texts:
+      message-invalid-hex: "Invalid hex: use whole bytes (two digits from 0-9 or A-F each)"
       text-hex-string-copied-to-the-clipboard: Hex string copied to the clipboard
       title-hex-to-file: HEX to file
       label-file-name: File Name
@@ -3172,6 +3174,7 @@ tools:
     title: Image to CSS
     description: Convert image to CSS (url, background, ...)
     texts:
+      message-not-an-image: The file must be an image
       label-background: Background
       label-border: Border
       label-listitem-bullet: ListItem Bullet
@@ -3806,6 +3809,7 @@ tools:
     title: OCRize image and PDF
     description: Perform OCR (Tesseract) on an image or PDF
     texts:
+      tag-cannot-read: "The text in this file could not be read. Choose a valid image or PDF."
       label-language: Language
       title-drag-and-drop-a-image-or-pdf-here-or-click-to-select-a-file: Drag and drop a Image or PDF here, or click to select a file
       title-statistics: Statistics
@@ -4049,6 +4053,7 @@ tools:
     title: Image to SVG (potrace)
     description: Convert an raster image to vectorial SVG
     texts:
+      tag-cannot-trace: "This image cannot be traced. Choose a valid PNG or JPEG file."
       title-drag-and-drop-an-image-here-or-click-to-select-a-file: Drag and drop an image here, or click to select a file
       tag-posterize: Posterize?
       tag-potrace-result: Potrace result
@@ -4160,6 +4165,8 @@ tools:
     title: Remove EXIF
     description: Remove Exif from JPEG Files
     texts:
+      message-not-a-picture: "{name} is not a picture."
+      message-processing-failed: "Could not process {name}."
       title-drag-and-drop-a-image-file-here-or-click-to-select-a-file: Drag and drop a Image file here, or click to select a file
   rmb-numbers:
     title: RMB Uppercase Converter
@@ -4880,6 +4887,7 @@ tools:
     title: Csv to Data
     description: Convert CSV file to JSON, YAML, CSV, SQL INSERT, XML, Markdown or XLSX
     texts:
+      message-no-data-rows: No data rows found
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: SQL INSERT
@@ -6015,6 +6023,7 @@ tools:
     title: QR Code decoder
     description: QR Code Reader
     texts:
+      message-no-qr-code: No QR code could be read from this image
       title-drag-and-drop-a-qr-code-here-or-click-to-select-a-file: Drag and drop a QR Code here, or click to select a file
       tag-decoded: Decoded
       tag-parsed: Parsed
@@ -6038,6 +6047,7 @@ tools:
     title: Watermarker
     description: Add watermark or logo to one or more images
     texts:
+      tag-cannot-read: "This image cannot be read. Choose a valid image file."
       label-center: Center
       label-top-left: Top Left
       label-top-right: Top Right
@@ -7081,6 +7091,7 @@ tools:
         microphone-access-denied-the-error-is-also-in-the-console: "Microphone access denied (the error is also in the console):"
   qr-code-generator:
     texts:
+      tag-text-too-long: "This text is too long for a QR code. Shorten it or lower the error resistance."
       label-text: "Text:"
       placeholder-your-link-or-text: Your link or text...
       label-foreground-color: "Foreground color:"
@@ -7328,6 +7339,7 @@ tools:
     title: Email Parser
     description: Parse and extract information from raw Email content
     texts:
+      message-no-headers: "Invalid e-mail: no headers found."
       title-input: Input
       label-file: File
       label-content: Content
@@ -8332,6 +8344,7 @@ tools:
     description: Detect text possible charsets and allow to decode using each
       detected encoding
     texts:
+      message-empty-file: The file is empty
       title-input: Input
       label-file: File
       label-content: Content
@@ -8779,6 +8792,7 @@ tools:
     description: Pack a directory of code source files to a single AI parsable form
       (like repomix)
     texts:
+      message-invalid-regexp: "Invalid regular expression. Check the include and exclude patterns."
       title-repomix-like-ai-pack-generator: Repomix like AI Pack Generator
       label-directory-structure: "Directory Structure:"
       label-include-files-regexp: "Include Files (RegExp):"
@@ -9785,6 +9799,7 @@ tools:
     title: SVG Previewer
     description: Preview SVG files
     texts:
+      message-invalid-svg: This is not a valid SVG
       title-upload-a-svg-file: Upload a SVG File
       title-raw-svg-content: "Raw SVG Content:"
       placeholder-paste-raw-svg-content-here: Paste raw SVG content here...
@@ -10679,6 +10694,7 @@ tools:
     description: Convert GIF to MP4 using ffmpeg
     externalAccess: "null"
     texts:
+      tag-cannot-convert: "Could not convert this GIF"
       label-stream-loop: "Stream Loop:"
       title-drag-and-drop-gif-here-or-click-to-select-a-file: Drag and drop GIF here or click to select a file
       title-logs: Logs
@@ -10697,6 +10713,7 @@ tools:
     title: Video Frame Extractor
     description: Extract the current frame or one frame every N seconds from a local video, entirely in your browser
     texts:
+      tag-cannot-read: "This video cannot be read. Choose a valid video file."
       title-drag-and-drop-a-video-here-or-click-to-select-a-file: Drag and drop a video here or click to select a file
       tag-extract-current-frame: Extract current frame
       tag-extract-frames-at-interval: Extract frames at interval
@@ -14378,7 +14395,7 @@ tools:
       group: "Group {n}"
       none: "No duplicates found."
       skipped: "Could not open:"
-      checked: "{n} pictures checked."
+      checked: "{n} pictures checked. | {n} picture checked. | {n} pictures checked."
     options:
       threshold:
         label: "How alike (0 = identical)"

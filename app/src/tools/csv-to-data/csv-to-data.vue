@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import * as XLSX from 'xlsx';
 
 import { convertCsvToArray } from '../csv-to-json/csv-to-json.service';
-import { objectArrayToData } from '@/utils/objectarray.export';
+import { exportExtension, objectArrayToData } from '@/utils/objectarray.export';
 import type { ExportFormat } from '@/utils/objectarray.export';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
 
@@ -53,12 +53,16 @@ async function convertFile() {
   let csvContentValue = csvContent.value;
   const file = fileInput.value;
   error.value = '';
+  convertedData.value = '';
   try {
     if (inputType.value === 'file' && file) {
       csvContentValue = await readFileAsString(file);
     }
 
     const data = convertCsvToArray(csvContentValue, typedValues.value);
+    if (!data.length) {
+      throw new Error(t('tools.csv-to-data.texts.message-no-data-rows'));
+    }
     const outFormat = selectedFormat.value;
     if (outFormat === 'xlsx') {
       convertedData.value = '';
@@ -151,7 +155,7 @@ function downloadXLSX<T extends Record<string, any>>(data: T[], fileName: string
       <textarea-copyable
         :value="convertedData"
         :language="selectedFormat"
-        :download-file-name="`output.${selectedFormat}`"
+        :download-file-name="`output.${exportExtension(selectedFormat)}`"
       />
     </c-card>
   </NCard>

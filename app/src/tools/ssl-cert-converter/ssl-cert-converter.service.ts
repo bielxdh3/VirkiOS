@@ -61,10 +61,10 @@ export function convertCertificates(inputKeyOrCertificateValue: string | Buffer,
     pem: string;
   }> = [];
   for (let i = 0; i < parts.length; i += 2) {
-    const pemPart = parts[i] + parts[i + 1];
+    const pemPart = parts[i] + (parts[i + 1] ?? '');
     parsedPEMs = [...parsedPEMs, ...(convertCertificate(pemPart, password) || [])];
   }
-  return parsedPEMs;
+  return parsedPEMs.length ? parsedPEMs : null;
 }
 
 export function convertCertificate(inputKeyOrCertificateValue: string | Buffer, password: string) {

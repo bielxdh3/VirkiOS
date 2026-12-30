@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 
 import * as XLSX from 'xlsx';
-import { objectArrayToData } from '@/utils/objectarray.export';
+import { exportExtension, objectArrayToData } from '@/utils/objectarray.export';
 import type { ExportFormat } from '@/utils/objectarray.export';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
 
@@ -48,7 +48,10 @@ function convertFile() {
     return;
   }
   const data = XLSX.utils.sheet_to_json(workbook.value.Sheets[sheetName.value]);
-  if (!data.length || !selectedFormat.value) {
+  error.value = '';
+  convertedData.value = '';
+  if (!data.length) {
+    error.value = t('tools.csv-to-data.texts.message-no-data-rows');
     return;
   }
 
@@ -109,7 +112,7 @@ function convertFile() {
       <textarea-copyable
         :value="convertedData"
         :language="selectedFormat"
-        :download-file-name="`output.${selectedFormat}`"
+        :download-file-name="`output.${exportExtension(selectedFormat)}`"
       />
     </c-card>
   </NCard>

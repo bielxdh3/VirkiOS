@@ -76,7 +76,7 @@ async function callMainWithInOutPdf(data: ArrayBuffer, args: string[], expected_
         />
         <div mt-2 text-center>
           <c-input-text
-            :value="fileName"
+            v-model:value="fileName"
             :label="t('tools.pdf-extract.texts.label-output-file')"
             label-position="left"
           />

@@ -37,6 +37,11 @@ const output = computedAsync(async () => {
   try {
     errored.value = false;
 
+    // The converter never settles on a file that is not a picture, so decode it first.
+    const probe = new Image();
+    probe.src = inputBase64Value;
+    await probe.decode();
+
     const imageToAsciiArt = new ImageToAsciiArt({
       config: {
         drawWidth: scaleValue,

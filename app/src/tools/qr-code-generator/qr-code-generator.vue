@@ -87,7 +87,7 @@ const cornersDotTypes = ['dot', 'square', 'heart'];
 const cornersSquareTypes = ['dot', 'square', 'extra-rounded'];
 
 const text = useQueryParam({ tool: 'qr-code-gen', name: 'text', defaultValue: 'https://sharevb-it-tools.vercel.app' });
-const { qrcode } = useQRCodeStyling({
+const { qrcode, failed } = useQRCodeStyling({
   text,
   color: { background, foreground },
   errorCorrectionLevel,
@@ -213,6 +213,9 @@ watch(qrcode, (newValue) => {
           autosize
           mb-6
         />
+        <c-alert v-if="failed" type="error" role="alert" mb-6>
+          {{ t('tools.qr-code-generator.texts.tag-text-too-long') }}
+        </c-alert>
         <n-form label-width="130" label-placement="left">
           <n-form-item :label="t('tools.qr-code-generator.texts.label-foreground-color')">
             <n-color-picker v-model:value="foreground" :modes="['hex']" />

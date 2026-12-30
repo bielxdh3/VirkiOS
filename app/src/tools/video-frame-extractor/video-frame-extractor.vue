@@ -157,7 +157,7 @@ function removeFrame(frame: Frame) {
     </div>
 
     <div v-if="videoUrl" mt-4>
-      <video ref="videoRef" :src="videoUrl" controls max-h-400px w-full />
+      <video ref="videoRef" :src="videoUrl" controls max-h-400px w-full @error="error = t('tools.video-frame-extractor.texts.tag-cannot-read')" />
 
       <div mt-3 flex flex-wrap items-center justify-center gap-3>
         <n-radio-group v-model:value="format">

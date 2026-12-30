@@ -91,7 +91,7 @@ async function callMainWithManyInOutPdf(input_files: Array<ArrayBuffer>, args: s
         />
         <div mt-2 text-center>
           <c-input-text
-            :value="fileName"
+            v-model:value="fileName"
             :label="t('tools.pdf-concat.texts.label-output-file')"
             label-position="left"
           />

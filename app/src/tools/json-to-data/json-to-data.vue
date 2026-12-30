@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import * as XLSX from 'xlsx';
 import JSON5 from 'json5';
 
-import { objectArrayToData } from '@/utils/objectarray.export';
+import { exportExtension, objectArrayToData } from '@/utils/objectarray.export';
 import type { ExportFormat } from '@/utils/objectarray.export';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
 
@@ -15,8 +15,8 @@ const fileInput = ref() as Ref<File | null>;
 const error = ref('');
 
 const convertedData = ref<string>('');
-const selectedFormat = useQueryParamOrStorage({ name: 'fmt', storageName: 'csv-to-data:fmt', defaultValue: 'yaml' });
-const tableName = useQueryParamOrStorage({ name: 'table', storageName: 'csv-to-data:tbl', defaultValue: 'TableName' });
+const selectedFormat = useQueryParamOrStorage({ name: 'fmt', storageName: 'json-to-data:fmt', defaultValue: 'yaml' });
+const tableName = useQueryParamOrStorage({ name: 'table', storageName: 'json-to-data:tbl', defaultValue: 'TableName' });
 const nestify = ref(false);
 
 const formats = [
@@ -51,6 +51,7 @@ async function convertFile() {
   let jsonContentValue = jsonContent.value;
   const file = fileInput.value;
   error.value = '';
+  convertedData.value = '';
   try {
     if (inputType.value === 'file' && file) {
       jsonContentValue = await readFileAsString(file);
@@ -59,6 +60,9 @@ async function convertFile() {
     let data = JSON5.parse(jsonContentValue);
     if (!Array.isArray(data)) {
       data = [data];
+    }
+    if (!data.length) {
+      throw new Error(t('tools.csv-to-data.texts.message-no-data-rows'));
     }
     const outFormat = selectedFormat.value;
     if (outFormat === 'xlsx') {
@@ -98,7 +102,7 @@ function downloadXLSX<T extends Record<string, any>>(data: T[], fileName: string
 
       <c-file-upload
         v-if="inputType === 'file'"
-        accept=".csv,.tsv"
+        accept=".json,.json5,.txt"
         :title="t('tools.json-to-data.texts.title-drag-and-drop-a-json-file-here-or-click-to-select-a-file')"
         @file-upload="handleFileUpload"
       />
@@ -149,7 +153,7 @@ function downloadXLSX<T extends Record<string, any>>(data: T[], fileName: string
       <textarea-copyable
         :value="convertedData"
         :language="selectedFormat"
-        :download-file-name="`output.${selectedFormat}`"
+        :download-file-name="`output.${exportExtension(selectedFormat)}`"
       />
     </c-card>
   </NCard>

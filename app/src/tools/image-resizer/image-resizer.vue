@@ -7,6 +7,7 @@ const { t } = useI18n();
 
 // State variables
 const imageFile = ref<File | null>(null);
+const failed = ref(false);
 const imageUrl = ref<string | null>(null);
 const originalImageUrl = ref<string | null>(null); // To store original image data
 const imageWidth = ref(1920); // Default width
@@ -267,6 +268,7 @@ async function handleFileUpload(uploadedFile: File) {
   }
 
   imageFile.value = uploadedFile;
+  failed.value = false;
 
   try {
     // Read the file as a Data URL
@@ -286,6 +288,15 @@ async function handleFileUpload(uploadedFile: File) {
     img.src = fileDataUrl;
 
     await new Promise<void>((resolve) => {
+      img.onerror = () => {
+        failed.value = true;
+        imageFile.value = null;
+        imageUrl.value = null;
+        originalImageUrl.value = null;
+        originalImageWidth.value = null;
+        originalImageHeight.value = null;
+        resolve();
+      };
       img.onload = () => {
         // Set original image dimensions
         originalImageWidth.value = img.naturalWidth;
@@ -433,6 +444,9 @@ function downloadImage(format: string) {
         :title="t('tools.image-resizer.texts.title-drag-and-drop-an-image-file-here')"
         @file-upload="handleFileUpload"
       />
+    <c-alert v-if="failed" type="error" mt-2 mb-2>
+      {{ t('tools.image-resizer.texts.tag-cannot-read') }}
+    </c-alert>
 
       <!-- Original image dimensions -->
       <div v-if="originalImageWidth && originalImageHeight" display="flex" direction="row" style="align-items: center">

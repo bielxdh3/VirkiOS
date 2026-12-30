@@ -3,7 +3,6 @@ import { useI18n } from 'vue-i18n';
 import { invertImageFile } from './image-color-inverter.service';
 import { useCopy } from '@/composable/copy';
 import { useDownloadFileFromBase64 } from '@/composable/downloadBase64';
-import { withDefaultOnError } from '@/utils/defaults';
 
 const { t } = useI18n();
 
@@ -44,7 +43,7 @@ function handleFileUpload(file: File) {
       invertedImageSrc.value = result;
     })
     .catch((err) => {
-      error.value = withDefaultOnError(err, 'Failed to process image');
+      error.value = err.message;
     })
     .finally(() => {
       isProcessing.value = false;

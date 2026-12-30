@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { Base64 } from 'js-base64';
 import ExifTransformer from 'exif-be-gone';
 import MemoryStream from 'memorystream';
+import { fileTypeFromBuffer } from 'file-type';
 import { useDownloadFileFromBase64 } from '@/composable/downloadBase64';
 
 const { t } = useI18n();
@@ -17,10 +18,10 @@ interface ToBufferMemoryStream extends MemoryStream {
 
 const base64OutputFile = ref('');
 const fileName = ref('');
+const errorKey = ref('message-processing-failed');
 const { download } = useDownloadFileFromBase64({
   source: base64OutputFile,
   filename: fileName,
-  extension: 'jpg',
 });
 
 async function onFileUploaded(uploadedFile: File) {
@@ -29,7 +30,15 @@ async function onFileUploaded(uploadedFile: File) {
 
   fileName.value = `noexif_${uploadedFile.name}`;
   status.value = 'processing';
+  errorKey.value = 'message-processing-failed';
   try {
+    // exif-be-gone passes unknown bytes through unchanged, so refuse what is not a picture.
+    const type = await fileTypeFromBuffer(new Uint8Array(fileBuffer));
+    if (!type?.mime.startsWith('image/')) {
+      errorKey.value = 'message-not-a-picture';
+      status.value = 'error';
+      return;
+    }
     const inStream = MemoryStream.createReadStream(Buffer.from(fileBuffer));
     const outStream = MemoryStream.createWriteStream();
     const trans = new ExifTransformer();
@@ -65,7 +74,7 @@ async function onFileUploaded(uploadedFile: File) {
 
     <div mt-3 flex justify-center>
       <c-alert v-if="status === 'error'" type="error">
-        An error occured processing <span>{{ fileName }}</span>
+        {{ t(`tools.remove-exif.texts.${errorKey}`, { name: file?.name }) }}
       </c-alert>
       <n-spin v-if="status === 'processing'" size="small" />
     </div>

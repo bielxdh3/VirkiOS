@@ -9,6 +9,9 @@ import iconv from 'iconv-lite';
 
 const { t } = useI18n();
 
+// The package is CommonJS: depending on the bundler the class is the default import or its `default`.
+const Reader = (MsgReader as unknown as { default?: typeof MsgReader }).default ?? MsgReader;
+
 const fileInput = ref() as Ref<File | null>;
 const error = ref('');
 
@@ -31,7 +34,7 @@ const parsedEmailRaw = computedAsync(async () => {
     return null;
   }
   try {
-    const msg = new MsgReader(await file.arrayBuffer());
+    const msg = new Reader(await file.arrayBuffer());
     msg.parserConfig = {
       includeRawProps: true,
     };

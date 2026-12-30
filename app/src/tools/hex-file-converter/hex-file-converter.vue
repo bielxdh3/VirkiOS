@@ -11,14 +11,12 @@ const { t } = useI18n();
 const fileName = ref('');
 const fileExtension = ref('');
 const hexInput = ref('');
-const base64Input = computed(() => {
-  const hexString = hexInput.value?.replace(/^(?:0x|&H|\\x)/gi, '').replace(/[^\da-f]/gi, '');
-  try {
-    return `data:application/octet-stream;base64,${Buffer.from(hexString, 'hex').toString('base64')}`;
-  } catch {
-    return '';
-  }
+// Null when the text is not whole hexadecimal bytes. Prefixes may repeat per byte.
+const hexDigits = computed(() => {
+  const digits = hexInput.value.replace(/(^|[\s,:;-])(?:0x|&h)|\\x/gi, '$1').replace(/[\s,:;-]/g, '');
+  return /^(?:[\da-f]{2})*$/i.test(digits) ? digits : null;
 });
+const base64Input = computed(() => `data:application/octet-stream;base64,${Buffer.from(hexDigits.value ?? '', 'hex').toString('base64')}`);
 const { download } = useDownloadFileFromBase64({
   source: base64Input,
   filename: fileName,
@@ -99,10 +97,14 @@ function onUpload(file: File) {
       />
     </n-form-item>
 
+    <c-alert v-if="hexDigits === null" type="error">
+      {{ t('tools.hex-file-converter.texts.message-invalid-hex') }}
+    </c-alert>
+
     <n-divider />
 
     <div flex justify-center>
-      <c-button :disabled="hexInput === ''" @click="downloadFile()">
+      <c-button :disabled="!hexDigits" @click="downloadFile()">
         {{ t('tools.hex-file-converter.texts.tag-download-file') }}
       </c-button>
     </div>

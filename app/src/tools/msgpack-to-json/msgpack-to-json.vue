@@ -69,7 +69,7 @@ function onUpload(file: File) {
     </c-alert>
 
     <c-card :title="t('tools.msgpack-to-json.texts.title-json-content')">
-      <CodeBlockCopyable :value="resultsJson" language="json" :download-file-name="`${fileInput?.name}.json`" />
+      <CodeBlockCopyable :value="resultsJson" language="json" :download-file-name="`${(inputType === 'file' && fileInput?.name) || 'msgpack'}.json`" />
     </c-card>
   </div>
 </template>

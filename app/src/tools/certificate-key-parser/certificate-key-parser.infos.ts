@@ -106,6 +106,9 @@ export function getPrivateKeyLabelValues(privateKey: PrivateKey) {
   ] as LabelValue[];
 }
 
+// Certificates store whole seconds; sshpk leaves the current milliseconds in the parsed date.
+const toSecondsISOString = (date: Date) => new Date(Math.floor(date.getTime() / 1000) * 1000).toISOString();
+
 export function getCertificateLabelValues(cert: Certificate, forgeCertificate: forge.pki.Certificate | null) {
   return [
     {
@@ -119,11 +122,11 @@ export function getCertificateLabelValues(cert: Certificate, forgeCertificate: f
     },
     {
       label: t('tools.certificate-key-parser.texts.label-valid-from'),
-      value: cert.validFrom.toISOString(),
+      value: toSecondsISOString(cert.validFrom),
     },
     {
       label: t('tools.certificate-key-parser.texts.label-valid-until'),
-      value: cert.validUntil.toISOString(),
+      value: toSecondsISOString(cert.validUntil),
     },
     {
       label: t('tools.certificate-key-parser.texts.label-issuer'),

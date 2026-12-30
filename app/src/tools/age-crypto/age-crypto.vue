@@ -168,7 +168,10 @@ function onDecryptFilesUploaded(uploadedFiles: File[]) {
 </script>
 
 <template>
-  <n-tabs type="card">
+  <c-alert v-if="error" type="error" mb-1>
+    {{ error }}
+  </c-alert>
+  <n-tabs type="card" @update:value="error = ''">
     <!-- Generate Keys -->
     <n-tab-pane name="keys" :tab="t('tools.age-crypto.text.generate-keys')">
       <n-card :title="t('tools.age-crypto.texts.title-private-key')" mb-1>

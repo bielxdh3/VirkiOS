@@ -2003,6 +2003,7 @@ tools:
     description: Altere a largura e a altura da imagem, visualize e baixe no formato
       desejado.
     texts:
+      tag-cannot-read: "Não foi possível ler esta imagem. Escolha um arquivo de imagem válido."
       label-custom: Personalizado
       label-original: Original
       label-21-9-ultrawide: 21:9 (Ultrawide)
@@ -3048,6 +3049,7 @@ tools:
     title: Conversor de arquivos HEX
     description: Converter entre representação de arquivo e hexadecimal
     texts:
+      message-invalid-hex: "Hex inválido: use bytes inteiros (dois dígitos de 0-9 ou A-F cada)"
       text-hex-string-copied-to-the-clipboard: String hexadecimal copiada para a área de transferência
       title-hex-to-file: HEX para arquivar
       label-file-name: Nome do arquivo
@@ -3168,6 +3170,7 @@ tools:
     title: Imagem para CSS
     description: Converter imagem em CSS (url, plano de fundo, ...)
     texts:
+      message-not-an-image: O arquivo precisa ser uma imagem
       label-background: Fundo
       label-border: Fronteira
       label-listitem-bullet: Marcador de item de lista
@@ -3803,6 +3806,7 @@ tools:
     title: OCRize imagem e PDF
     description: Executar OCR (Tesseract) em uma imagem ou PDF
     texts:
+      tag-cannot-read: "Não foi possível ler o texto deste arquivo. Escolha uma imagem ou um PDF válido."
       label-language: Linguagem
       title-drag-and-drop-a-image-or-pdf-here-or-click-to-select-a-file:
         Arraste e solte uma imagem ou PDF aqui ou clique para selecionar um
@@ -4052,6 +4056,7 @@ tools:
     title: Imagem para SVG (potrace)
     description: Converter uma imagem raster em SVG vetorial
     texts:
+      tag-cannot-trace: "Não foi possível vetorizar esta imagem. Escolha um arquivo PNG ou JPEG válido."
       title-drag-and-drop-an-image-here-or-click-to-select-a-file: Arraste e solte uma imagem aqui ou clique para selecionar um arquivo
       tag-posterize: Pôsterizar?
       tag-potrace-result: Resultado da pesquisa
@@ -4163,6 +4168,8 @@ tools:
     title: Remover EXIF
     description: Remover Exif de arquivos JPEG
     texts:
+      message-not-a-picture: "{name} não é uma imagem."
+      message-processing-failed: "Não foi possível processar {name}."
       title-drag-and-drop-a-image-file-here-or-click-to-select-a-file:
         Arraste e solte um arquivo de imagem aqui ou clique para selecionar um
         arquivo
@@ -4894,6 +4901,7 @@ tools:
     description: Converta arquivo CSV para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX
     texts:
+      message-no-data-rows: Nenhuma linha de dados encontrada
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: INSERÇÃO SQL
@@ -5955,6 +5963,7 @@ tools:
     title: Decodificador de código QR
     description: Leitor de código QR
     texts:
+      message-no-qr-code: Não foi possível ler um QR code nesta imagem
       title-drag-and-drop-a-qr-code-here-or-click-to-select-a-file: Arraste e solte um código QR aqui ou clique para selecionar um arquivo
       tag-decoded: Decodificado
       tag-parsed: Analisado
@@ -5978,6 +5987,7 @@ tools:
     title: Marcador d&#39;água
     description: Adicionar marca d&#39;água ou logotipo a uma ou mais imagens
     texts:
+      tag-cannot-read: "Não foi possível ler esta imagem. Escolha um arquivo de imagem válido."
       label-center: Centro
       label-top-left: Canto superior esquerdo
       label-top-right: Canto superior direito
@@ -7025,6 +7035,7 @@ tools:
         microphone-access-denied-the-error-is-also-in-the-console: "Acesso ao microfone negado (o erro também está no console):"
   qr-code-generator:
     texts:
+      tag-text-too-long: "Este texto é longo demais para um código QR. Encurte-o ou reduza a resistência a erros."
       label-text: "Texto:"
       placeholder-your-link-or-text: Seu link ou texto...
       label-foreground-color: "Cor do primeiro plano:"
@@ -7270,6 +7281,7 @@ tools:
     title: Analisador de e-mail
     description: Analisar e extrair informações do conteúdo bruto do e-mail
     texts:
+      message-no-headers: "E-mail inválido: nenhum cabeçalho encontrado."
       title-input: Entrada
       label-file: Arquivo
       label-content: Contente
@@ -8292,6 +8304,7 @@ tools:
     description: Detectar possíveis conjuntos de caracteres no texto e permitir
       decodificar usando cada codificação detectada
     texts:
+      message-empty-file: O arquivo está vazio
       title-input: Entrada
       label-file: Arquivo
       label-content: Contente
@@ -8747,6 +8760,7 @@ tools:
     description: Empacote um diretório de arquivos de código-fonte em um único
       formato analisável por IA (como repomix)
     texts:
+      message-invalid-regexp: "Expressão regular inválida. Confira os padrões de inclusão e exclusão."
       title-repomix-like-ai-pack-generator: Repomix como gerador de pacotes de IA
       label-directory-structure: "Estrutura de diretório:"
       label-include-files-regexp: "Incluir arquivos (RegExp):"
@@ -9789,6 +9803,7 @@ tools:
     title: Visualizador de SVG
     description: Pré-visualização de arquivos SVG
     texts:
+      message-invalid-svg: Este não é um SVG válido
       title-upload-a-svg-file: Carregar um arquivo SVG
       title-raw-svg-content: "Conteúdo SVG bruto:"
       placeholder-paste-raw-svg-content-here: Cole aqui o conteúdo SVG bruto...
@@ -10736,6 +10751,7 @@ tools:
     description: Converter GIF para MP4 usando ffmpeg
     externalAccess: nulo
     texts:
+      tag-cannot-convert: "Não foi possível converter este GIF"
       label-stream-loop: "Fluxo contínuo:"
       title-drag-and-drop-gif-here-or-click-to-select-a-file: Arraste e solte o GIF aqui ou clique para selecionar um arquivo.
       title-logs: Registros
@@ -10754,6 +10770,7 @@ tools:
     title: Extrator de Quadros de Vídeo
     description: Extraia o quadro atual ou um quadro a cada N segundos de um vídeo local, tudo no navegador
     texts:
+      tag-cannot-read: "Não foi possível ler este vídeo. Escolha um arquivo de vídeo válido."
       title-drag-and-drop-a-video-here-or-click-to-select-a-file: Arraste e solte um vídeo aqui ou clique para selecionar um arquivo
       tag-extract-current-frame: Extrair quadro atual
       tag-extract-frames-at-interval: Extrair quadros por intervalo
@@ -14531,7 +14548,7 @@ tools:
       group: "Grupo {n}"
       none: "Nenhuma duplicada encontrada."
       skipped: "Não deu para abrir:"
-      checked: "{n} imagens conferidas."
+      checked: "{n} imagens conferidas. | {n} imagem conferida. | {n} imagens conferidas."
     options:
       threshold:
         label: "Quão parecidas (0 = idênticas)"

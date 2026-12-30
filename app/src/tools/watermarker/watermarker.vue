@@ -20,6 +20,7 @@ const { t } = useI18n();
 
 const images = ref<HTMLImageElement[]>([]);
 const selectedIndex = ref(0);
+const failed = ref(false);
 
 const watermarkText = useQueryParamOrStorage({
   name: 'w',
@@ -50,6 +51,7 @@ const imageOptions = computed(() =>
 
 function onFileChanges(uploadedFiles: File[]) {
   images.value = [];
+  failed.value = false;
   uploadedFiles.forEach((file) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -60,6 +62,9 @@ function onFileChanges(uploadedFiles: File[]) {
         if (images.value.length === 1) {
           drawImage(0);
         }
+      };
+      img.onerror = () => {
+        failed.value = true;
       };
       img.src = reader.result as string;
     };
@@ -241,6 +246,10 @@ watchEffect(() => drawImage(selectedIndex.value));
       accept="image/*"
       @files-upload="onFileChanges"
     />
+
+    <c-alert v-if="failed" type="error" mt-2>
+      {{ t('tools.watermarker.texts.tag-cannot-read') }}
+    </c-alert>
 
     <NSelect
       v-if="images.length"

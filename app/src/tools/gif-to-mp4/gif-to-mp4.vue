@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
+import { gifDuration } from './gif-duration';
 
 import ffmpegClassWorkerUrl from '@ffmpeg/ffmpeg/worker?worker&url';
 // Shipped with the app (single-threaded ESM build). The worker above is a module worker, so it `import()`s the core.
@@ -45,13 +46,19 @@ async function onFileUploaded(gifFile: File) {
     if (!buffer) {
       return;
     }
-    ffmpeg.writeFile(inputName, buffer);
+    // -stream_loop loses the last frame's delay, so the repeats are listed with the real duration.
+    const entry = `file ${inputName}\nduration ${gifDuration(buffer)}\n`;
+    await ffmpeg.writeFile('list.txt', entry.repeat(loop.value + 1));
+    // Writing transfers the bytes to the worker, so this comes after reading them.
+    await ffmpeg.writeFile(inputName, buffer);
+    // A failed run must not hand out the previous video.
+    await ffmpeg.deleteFile(outputName).catch(() => {});
 
-    await ffmpeg.exec([
-      '-stream_loop',
-      loop.value.toString(),
+    const code = await ffmpeg.exec([
+      '-f',
+      'concat',
       '-i',
-      inputName,
+      'list.txt',
       '-movflags',
       'faststart',
       '-pix_fmt',
@@ -60,6 +67,9 @@ async function onFileUploaded(gifFile: File) {
       'scale=trunc(iw/2)*2:trunc(ih/2)*2',
       outputName,
     ]);
+    if (code !== 0) {
+      throw new Error(`FFmpeg exited with code ${code}`);
+    }
 
     const data = await ffmpeg.readFile(outputName);
     const blob = new Blob([data as BlobPart], { type: 'video/mp4' });
@@ -72,7 +82,7 @@ async function onFileUploaded(gifFile: File) {
 
     URL.revokeObjectURL(url);
   } catch (err: any) {
-    error.value = err.toString();
+    error.value = `${t('tools.gif-to-mp4.texts.tag-cannot-convert')} (${err})`;
   } finally {
     loading.value = false;
   }

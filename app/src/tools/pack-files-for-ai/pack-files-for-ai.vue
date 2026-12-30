@@ -22,6 +22,7 @@ const removeComments = useQueryParamOrStorage({ name: 'comments', storageName: '
 const showFiles = ref(false);
 
 const output = ref('');
+const error = ref('');
 
 function handleFileUpload({ fileList }: { fileList: Array<UploadFileInfo> }) {
   files.value = fileList;
@@ -63,11 +64,20 @@ function buildTree(fileList: Array<UploadFileInfo>) {
 }
 
 async function generateOutput() {
+  error.value = '';
+  let include: RegExp | null;
+  let exclude: RegExp | null;
+  try {
+    include = includePattern.value ? new RegExp(includePattern.value) : null;
+    exclude = excludePattern.value ? new RegExp(excludePattern.value) : null;
+  } catch {
+    output.value = '';
+    error.value = t('tools.pack-files-for-ai.texts.message-invalid-regexp');
+    return;
+  }
   const filteredFiles = files.value.filter((f) => {
     const name = getFileName(f);
-    const include = includePattern.value ? new RegExp(includePattern.value).test(name) : true;
-    const exclude = excludePattern.value ? new RegExp(excludePattern.value).test(name) : false;
-    return include && !exclude;
+    return (include?.test(name) ?? true) && !exclude?.test(name);
   });
 
   if (outputFormat.value === 'xml') {
@@ -91,7 +101,8 @@ async function generateXML(fileList: Array<UploadFileInfo>) {
 This file is a merged representation of the entire codebase, combined into a single document by Repomix.
 The content has been processed where security check has been disabled.
 
-<file_summary>{{ t('tools.pack-files-for-ai.texts.tag-this-section-contains-a-summary-of-this-file') }}<purpose>
+<file_summary>This section contains a summary of this file.
+<purpose>
 This file contains a packed representation of the entire repository's contents.
 It is designed to be easily consumable by AI systems for analysis, code review,
 or other automated processes.
@@ -322,10 +333,13 @@ function processSourceCode(content: string, extension: string, options: ProcessO
       <n-button mb-1 @click="generateOutput"> Generate {{ outputFormat.toUpperCase() }} </n-button>
     </n-space>
 
+    <c-alert v-if="error" type="error" mb-1>
+      {{ error }}
+    </c-alert>
     <textarea-copyable
       :label="t('tools.pack-files-for-ai.texts.label-output-preview')"
       download
-      :download-file-name="`output.${outputFormat === 'xml' ? '.xml' : '.md'}`"
+      :download-file-name="`output.${outputFormat === 'xml' ? 'xml' : 'md'}`"
       :value="output"
       :language="outputFormat"
     />

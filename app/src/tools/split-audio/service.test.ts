@@ -50,6 +50,12 @@ describe('split-audio', () => {
     expect(fake.exec[0]).not.toContain('copy');
   });
 
+  it('encodes PCM parts again with their own codec so each cut is exact', async () => {
+    fake.probe = probeOf({ duration: 10, audio: { codec: 'pcm_s24le' } });
+    await runTool('split-audio', { file: media('a.wav', 'audio/wav') }, { mode: 'parts', parts: 2 }).result;
+    expect(fake.exec[0].join(' ')).toContain('-c:a pcm_s24le');
+  });
+
   it('says so when there is nothing to split', async () => {
     fake.probe = probeOf({ duration: 10 });
     expect(await runTool('split-audio', { file: media('a.mp3', 'audio/mpeg') }, { segment: 60 }).result).toMatchObject({ status: 'error', error: { code: 'nothing-to-split' } });

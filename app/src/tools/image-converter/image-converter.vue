@@ -42,7 +42,7 @@ const { download } = useDownloadFileFromBase64({
   extension: fileExtension,
 });
 
-const outputQuality = useQueryParamOrStorage({ name: 'qual', storageName: 'imgconv:q', defaultValue: 0.95 });
+const outputQuality = useQueryParamOrStorage({ name: 'qual', storageName: 'imgconv:quality', defaultValue: 95 });
 const outputFormats = {
   png: {
     mime: 'image/png',
@@ -171,7 +171,7 @@ async function onFileUploaded(uploadedFile: File) {
       <div mx-auto max-w-600px>
         <c-file-upload
           :title="t('tools.image-converter.texts.title-drag-and-drop-images-files-here-or-click-to-select-some-files')"
-          accept="image/*"
+          accept="image/*,.tga,.pvr,.tif,.tiff"
           paste-image
           multiple
           @file-upload="onFileUploaded"

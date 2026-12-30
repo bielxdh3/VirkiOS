@@ -8,15 +8,18 @@ import TextareaCopyable from '@/components/TextareaCopyable.vue';
 const { t } = useI18n();
 
 const fileInput = ref() as Ref<File>;
+const failed = ref(false);
 const qrCode = computedAsync(async () => {
   try {
     const file = fileInput.value;
     if (!file) {
       return null;
     }
+    failed.value = false;
     return await qrcodeParser(file);
-  } catch (e: any) {
-    return e.toString();
+  } catch {
+    failed.value = true;
+    return null;
   }
 });
 const qrCodeParsed = computed(() => {
@@ -47,6 +50,10 @@ async function onUpload(file: File) {
       accept="image/*"
       @file-upload="onUpload"
     />
+
+    <c-alert v-if="failed" type="error" mt-3>
+      {{ t('tools.qr-code-decoder.texts.message-no-qr-code') }}
+    </c-alert>
 
     <n-divider />
 

@@ -175,11 +175,17 @@ function getCorePath() {
 const pageSeparator = '\n=============\n';
 const ocrInProgress = ref(false);
 const fileInput = ref() as Ref<File>;
+const failed = ref(false);
 const ocrText = computedAsync(async () => {
+  const [file, lang] = [fileInput.value, language.value];
+  failed.value = false;
   try {
-    return await ocr(fileInput.value, language.value);
-  } catch (e: any) {
-    return e.toString();
+    return await ocr(file, lang);
+  } catch {
+    failed.value = true;
+    return '';
+  } finally {
+    ocrInProgress.value = false;
   }
 });
 const stats = computed(() => textStatistics(ocrText.value?.replace(new RegExp(pageSeparator, 'g'), ' ') || ''));
@@ -228,19 +234,21 @@ async function ocr(file: File, language: string) {
     langPath: getLangPath(language),
   });
   const allTexts = [];
-  if (file.type.match('^image/')) {
-    const ret = await worker.recognize(file);
-    allTexts.push(ret.data.text);
-  } else {
-    pdfJS.GlobalWorkerOptions.workerSrc = pdfJSWorkerURL;
-
-    for (const image of await convertPdfToImage(file)) {
-      const ret = await worker.recognize(image);
+  try {
+    if (file.type.match('^image/')) {
+      const ret = await worker.recognize(file);
       allTexts.push(ret.data.text);
+    } else {
+      pdfJS.GlobalWorkerOptions.workerSrc = pdfJSWorkerURL;
+
+      for (const image of await convertPdfToImage(file)) {
+        const ret = await worker.recognize(image);
+        allTexts.push(ret.data.text);
+      }
     }
+  } finally {
+    await worker.terminate();
   }
-  await worker.terminate();
-  ocrInProgress.value = false;
   return allTexts.join(pageSeparator);
 }
 </script>
@@ -264,6 +272,10 @@ async function ocr(file: File, language: string) {
     <n-divider />
 
     <div id="container" style="display: none" />
+
+    <c-alert v-if="failed" type="error" role="alert" mb-2>
+      {{ t('tools.ocr-image.texts.tag-cannot-read') }}
+    </c-alert>
 
     <div>
       <h3>{{ t('tools.ocr-image.texts.tag-ocr') }}</h3>
