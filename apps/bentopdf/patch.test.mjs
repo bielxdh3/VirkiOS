@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { parse } from 'parse5';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -142,7 +143,14 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   );
 
   const annotationViewer = readFileSync(path.join(sourceRoot, 'public/pdfjs-annotation-viewer/web/viewer.html'), 'utf8');
-  const annotationViewerInlineScripts = Array.from(annotationViewer.matchAll(/<script>([\s\S]*?)<\/script>/g), (match) => match[1]);
+  const annotationViewerInlineScripts = [];
+  const visitHtmlNode = (node) => {
+    if (node.tagName === 'script' && !(node.attrs ?? []).some((attribute) => attribute.name === 'src')) {
+      annotationViewerInlineScripts.push((node.childNodes ?? []).map((child) => child.value ?? '').join(''));
+    }
+    for (const child of node.childNodes ?? []) visitHtmlNode(child);
+  };
+  visitHtmlNode(parse(annotationViewer));
   assert.equal(annotationViewerInlineScripts.length, 1, 'the annotation viewer must have one inline bootstrap script');
   const annotationViewerHash = `sha256-${createHash('sha256').update(annotationViewerInlineScripts[0], 'utf8').digest('base64')}`;
   assert.equal(
