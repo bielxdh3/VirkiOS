@@ -33,7 +33,10 @@ test('calendar-converter: every calendar input maps the known 2000-01-01 date ba
   await dateInputs.nth(0).fill('1');
   const monthSelect = page.locator('.n-select:visible').first();
   await monthSelect.click();
-  await page.keyboard.press('Home');
+  const monthsBackToJanuary = await page.evaluate(() => new Date().getMonth());
+  for (let month = 0; month < monthsBackToJanuary; month++) {
+    await page.keyboard.press('ArrowUp');
+  }
   await page.keyboard.press('Enter');
   await expect(monthSelect).toContainText(tool['label-january']);
   await dateInputs.nth(1).fill('2000');
