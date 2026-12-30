@@ -40,7 +40,7 @@ test('color-wheel: every harmony shows its exact palette for red', async ({ page
   };
 
   for (const palette of paletteCases) {
-    await page.getByRole('radio', { name: texts[palette.label], exact: true }).click();
+    await page.getByText(texts[palette.label], { exact: true }).click();
     await expect.poll(visibleColors).toEqual([...palette.colors]);
   }
 });

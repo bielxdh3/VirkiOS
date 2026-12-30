@@ -268,7 +268,7 @@ test.describe('connectivity-test', () => {
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
 
     const requested: string[] = [];
-    await page.route('**/*', async (route) => {
+    await page.context().route('**/*', async (route) => {
       const url = new URL(route.request().url());
       if (url.hostname !== 'example.test') {
         await route.continue();
@@ -309,7 +309,11 @@ test.describe('connectivity-test', () => {
   });
 
   test('explains an unreachable site in the exact result', async ({ page }) => {
-    await page.route('https://example.test/favicon.ico', async (route) => route.abort());
+    const requested: string[] = [];
+    await page.context().route('https://example.test/favicon.ico', async (route) => {
+      requested.push(route.request().url());
+      await route.abort();
+    });
 
     const response = await page.goto('/connectivity-test');
     expect(response).not.toBeNull();
@@ -322,6 +326,7 @@ test.describe('connectivity-test', () => {
       .fill('example.test');
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
 
+    await expect.poll(() => requested).toEqual(['https://example.test/favicon.ico']);
     await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
   });
 });
