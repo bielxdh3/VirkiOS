@@ -2413,11 +2413,16 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     { label: 'Photo x4', key: 'photo', scale: 4 },
   ]) {
     test(`image-upscale parses the scale and marked colors of ${model.label}`, async ({ page }, testInfo) => {
+      // The first run downloads the model (up to 54 MB) and then computes on a CPU-only runner.
+      test.setTimeout(300_000);
       await page.goto('/image-upscale');
       await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-upscale.png', mimeType: 'image/png', buffer: await blockPng(page) });
       await page.getByRole('radiogroup', { name: 'Model' }).getByRole('radio', { name: model.label, exact: true }).click();
       await expect(page.locator('[data-test="run"]')).toBeEnabled();
       await page.locator('[data-test="run"]').click();
+      await expect(page.locator('[data-test="download-one"]').or(page.locator('[data-test="run-alert"]'))).toBeVisible({ timeout: 240_000 });
+      // A model failure shows its message here instead of a bare timeout.
+      await expect(page.locator('[data-test="run-alert"]')).toHaveCount(0);
       const image = await readPng(await download(page, testInfo, `lane-a-upscale-${model.key}.png`));
       expect([image.width, image.height]).toEqual([64 * model.scale, 64 * model.scale]);
       const points = quadrantPoints.map(([x, y]) => [x * model.scale, y * model.scale] as [number, number]);
