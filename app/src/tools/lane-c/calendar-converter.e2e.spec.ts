@@ -43,11 +43,14 @@ test('calendar-converter: every calendar input maps the known 2000-01-01 date ba
   await dateInputs.nth(2).fill('0');
   await dateInputs.nth(3).fill('0');
   await dateInputs.nth(4).fill('0');
-  await page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true }).click();
+  const updateCalendarsButton = page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true });
+  await expect(updateCalendarsButton).toHaveCount(1);
+  await updateCalendarsButton.click();
 
   for (const tab of tabs) {
     await page.locator('.n-tabs-tab').getByText(tab, { exact: true }).click();
-    await page.getByRole('button', { name: tool['tag-update-other-calendars'], exact: true }).click();
+    await expect(updateCalendarsButton).toHaveCount(1);
+    await updateCalendarsButton.click();
     await page.locator('.n-tabs-tab').getByText(tool['tab-julian-day'], { exact: true }).click();
     const julianDay = page.locator('.n-input-number input:visible');
     await expect(julianDay).toHaveCount(1);
