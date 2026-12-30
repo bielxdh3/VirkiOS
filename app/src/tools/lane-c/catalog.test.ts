@@ -8,8 +8,9 @@ const laneSpecs = new Set(
       '../color-converter/*.e2e.spec.ts',
     ]),
   ).map((path) => {
-    const relativePath = path.startsWith('../') ? path.slice(3) : path.slice(2);
-    return `app/src/tools/${relativePath}`;
+    return path.startsWith('../')
+      ? `app/src/tools/${path.slice(3)}`
+      : `app/src/tools/lane-c/${path.slice(2)}`;
   }),
 );
 const catalog = catalogJson as {
@@ -22,11 +23,14 @@ const catalog = catalogJson as {
 };
 
 describe('Lane C coverage catalog', () => {
-  it('recognizes the color-converter browser spec executed by the Lane C CI job', () => {
+  it('recognizes browser specs from both directories executed by the Lane C CI job', () => {
     expect(
       laneSpecs.has(
         'app/src/tools/color-converter/color-converter.e2e.spec.ts',
       ),
+    ).toBe(true);
+    expect(
+      laneSpecs.has('app/src/tools/lane-c/code-highlighter.e2e.spec.ts'),
     ).toBe(true);
   });
 
