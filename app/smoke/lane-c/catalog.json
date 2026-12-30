@@ -839,7 +839,7 @@
                       "name":  "code-highlighter",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/code-highlighter.e2e.spec.ts",
                       "expectedOutputCases":  ["JavaScript and GitHub Light render an exact two-line snippet with padded line numbers; Copy Code Text preserves the source and Copy HTML matches the rendered Shiki markup"]
                   },
@@ -869,8 +869,11 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/color-converter/color-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "each text format accepts black as #000000, and all 11 visible formats show their exact black output",
+                                                  "color-picker red, grayscale, invert, saturation at -100/100 and brightness at -100/100 -> exact RGB outputs",
+                                                  "not a color -> Invalid hex format."
                                               ]
                   },
                   {
