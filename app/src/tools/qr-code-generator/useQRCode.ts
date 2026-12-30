@@ -55,6 +55,7 @@ export function useQRCodeStyling({
   margin?: MaybeRef<number>;
 }) {
   const qrcode = ref('');
+  const failed = ref(false);
 
   watch(
     [
@@ -141,14 +142,21 @@ export function useQRCodeStyling({
           },
         };
 
-        const qrGenerator = new QRCodeStyling(qrCodeOptions);
-        qrcode.value = await blobToBase64(await qrGenerator.getRawData(qrCodeOutputType));
+        try {
+          const qrGenerator = new QRCodeStyling(qrCodeOptions);
+          qrcode.value = await blobToBase64(await qrGenerator.getRawData(qrCodeOutputType));
+          failed.value = false;
+        } catch {
+          // The text does not fit in a QR code.
+          qrcode.value = '';
+          failed.value = true;
+        }
       }
     },
     { immediate: true },
   );
 
-  return { qrcode };
+  return { qrcode, failed };
 }
 
 export function useQRCode<QRCodeOptions extends QRCodeRenderersOptions>({

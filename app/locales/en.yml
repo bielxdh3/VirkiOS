@@ -7087,6 +7087,7 @@ tools:
         microphone-access-denied-the-error-is-also-in-the-console: "Microphone access denied (the error is also in the console):"
   qr-code-generator:
     texts:
+      tag-text-too-long: "This text is too long for a QR code. Shorten it or lower the error resistance."
       label-text: "Text:"
       placeholder-your-link-or-text: Your link or text...
       label-foreground-color: "Foreground color:"

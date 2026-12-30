@@ -42,7 +42,7 @@ const { download } = useDownloadFileFromBase64({
   extension: fileExtension,
 });
 
-const outputQuality = useQueryParamOrStorage({ name: 'qual', storageName: 'imgconv:q', defaultValue: 0.95 });
+const outputQuality = useQueryParamOrStorage({ name: 'qual', storageName: 'imgconv:quality', defaultValue: 95 });
 const outputFormats = {
   png: {
     mime: 'image/png',
