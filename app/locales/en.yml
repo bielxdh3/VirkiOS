@@ -5684,6 +5684,7 @@ tools:
       tag-next: Next
   unicode-characters-to-java-entities-converter:
     texts:
+      message-invalid-entity: Each \\u must be followed by 4 hexadecimal digits.
       title-unicode-characters-to-java-entities: Unicode Characters to Java entities
       placeholder-e-g-hello-avengers: e.g. 'Hello Avengers'
       label-enter-unicode-characters-to-convert-to-java-entities: Enter Unicode Characters to convert to Java entities

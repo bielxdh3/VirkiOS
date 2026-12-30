@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { parseJavaEntitiesToUnicode, parseUnicodeToJavaEntities } from './unicode-characters-to-java-entities.service';
+import { hasInvalidEntity, parseJavaEntitiesToUnicode, parseUnicodeToJavaEntities } from './unicode-characters-to-java-entities.service';
 import { useCopy } from '@/composable/copy';
 
 const { t } = useI18n();
@@ -12,8 +12,9 @@ const entitiesFromUnicode = computed(() =>
 const { copy: copyJavaEntities } = useCopy({ source: entitiesFromUnicode });
 
 const inputJavaEntities = ref('');
+const isInvalid = computed(() => hasInvalidEntity(inputJavaEntities.value));
 const unicodeFromEntities = computed(() =>
-  inputJavaEntities.value.trim() === '' ? '' : parseJavaEntitiesToUnicode(inputJavaEntities.value),
+  inputJavaEntities.value.trim() === '' || isInvalid.value ? '' : parseJavaEntitiesToUnicode(inputJavaEntities.value),
 );
 const { copy: copyUnicode } = useCopy({ source: unicodeFromEntities });
 </script>
@@ -73,6 +74,9 @@ const { copy: copyUnicode } = useCopy({ source: unicodeFromEntities });
       multiline
       test-id="entities-to-unicode-input"
     />
+    <c-alert v-if="isInvalid" type="error" mt-2>
+      {{ t('tools.unicode-characters-to-java-entities-converter.texts.message-invalid-entity') }}
+    </c-alert>
     <c-input-text
       v-model:value="unicodeFromEntities"
       :label="t('tools.unicode-characters-to-java-entities-converter.texts.label-text-from-your-java-entities')"

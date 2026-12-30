@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseJavaEntitiesToUnicode, parseUnicodeToJavaEntities } from './unicode-characters-to-java-entities.service';
+import { hasInvalidEntity, parseJavaEntitiesToUnicode, parseUnicodeToJavaEntities } from './unicode-characters-to-java-entities.service';
 
 describe('unicode-to-entities', () => {
   describe('convertTextToUnicode', () => {
@@ -16,5 +16,12 @@ describe('unicode-to-entities', () => {
       expect(parseJavaEntitiesToUnicode('s\u01A1n t\u00F9ng MTP')).toBe('sơn tùng MTP');
       expect(parseJavaEntitiesToUnicode('')).toBe('');
     });
+  });
+});
+
+describe('invalid entities', () => {
+  it('flags a \\u without four hex digits', () => {
+    expect(['\\uZZZZ', 'a\\u41', '\\\\\\u1'].map(hasInvalidEntity)).toEqual([true, true, true]);
+    expect(['\\u0041', 'C:\\temp', '\\\\users', 'plain'].map(hasInvalidEntity)).toEqual([false, false, false, false]);
   });
 });
