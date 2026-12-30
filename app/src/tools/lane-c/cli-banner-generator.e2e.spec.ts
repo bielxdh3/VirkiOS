@@ -30,7 +30,7 @@ test(
     const output = page.getByTestId('area-content');
     await expect.poll(() => output.textContent()).toBe(expected);
 
-    const copyButton = page.locator('.absolute .c-button');
+    const copyButton = page.getByRole('button', { name: en.textareaCopyable.copy, exact: true });
     await expect(copyButton).toHaveCount(1);
     await copyButton.click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);

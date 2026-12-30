@@ -7852,6 +7852,8 @@ tools:
       tag-pass-all: Passar (+todos)
       tag-redirect: Redirecionar
       tag-exists: Existe
+      label-exists-domain-spec: "Domínio para o mecanismo Exists:"
+      label-redirect-domain: "Domínio de redirecionamento:"
       label-include-domains: "Incluir domínios:"
       label-allowed-ipv6s: "IPv6s permitidos:"
       label-allowed-ipv4s: "IPv4s permitidos:"

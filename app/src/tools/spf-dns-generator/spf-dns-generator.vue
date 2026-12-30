@@ -5,17 +5,36 @@ const allowedIPv4s = ref<string[]>([]);
 const allowedIPv6s = ref<string[]>([]);
 const includeDomains = ref<string[]>([]);
 const mechanisms = ref<string[]>([]);
+const existsDomainSpec = ref<string>('');
+const redirectDomain = ref<string>('');
 const policy = ref<string>('~all');
+const redirectConfigured = computed(
+  () => mechanisms.value.includes('redirect') && redirectDomain.value.trim() !== '',
+);
 const spfRecord = computed(() => {
   let record = 'v=spf1';
+  const existsSpec = existsDomainSpec.value.trim();
+  const redirectTarget = redirectDomain.value.trim();
 
   allowedDomains.value.forEach((domain) => (record += ` a:${domain}`));
   allowedIPv4s.value.forEach((ip) => (record += ` ip4:${ip}`));
   allowedIPv6s.value.forEach((ip) => (record += ` ip6:${ip}`));
   includeDomains.value.forEach((domain) => (record += ` include:${domain}`));
-  mechanisms.value.forEach((mech) => (record += ` ${mech}`));
+  mechanisms.value.forEach((mech) => {
+    if (mech === 'exists') {
+      if (existsSpec) {
+        record += ` exists:${existsSpec}`;
+      }
+    } else if (mech !== 'redirect') {
+      record += ` ${mech}`;
+    }
+  });
 
-  record += ` ${policy.value}`;
+  if (redirectConfigured.value) {
+    record += ` redirect=${redirectTarget}`;
+  } else {
+    record += ` ${policy.value}`;
+  }
   return record;
 });
 </script>
@@ -50,7 +69,31 @@ const spfRecord = computed(() => {
           </n-space>
         </n-checkbox-group>
       </n-form-item>
-      <n-form-item :label="$t('tools.spf-dns-generator.text.policy')" label-placement="left">
+      <n-form-item
+        v-if="mechanisms.includes('exists')"
+        :label="$t('tools.spf-dns-generator.texts.label-exists-domain-spec')"
+        label-placement="left"
+      >
+        <n-input
+          v-model:value="existsDomainSpec"
+          :input-props="{ 'aria-label': $t('tools.spf-dns-generator.texts.label-exists-domain-spec') }"
+        />
+      </n-form-item>
+      <n-form-item
+        v-if="mechanisms.includes('redirect')"
+        :label="$t('tools.spf-dns-generator.texts.label-redirect-domain')"
+        label-placement="left"
+      >
+        <n-input
+          v-model:value="redirectDomain"
+          :input-props="{ 'aria-label': $t('tools.spf-dns-generator.texts.label-redirect-domain') }"
+        />
+      </n-form-item>
+      <n-form-item
+        v-if="!redirectConfigured"
+        :label="$t('tools.spf-dns-generator.text.policy')"
+        label-placement="left"
+      >
         <n-radio-group v-model:value="policy">
           <n-space>
             <n-radio value="+all">

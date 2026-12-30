@@ -7900,6 +7900,8 @@ tools:
       tag-pass-all: Pass (+all)
       tag-redirect: Redirect
       tag-exists: Exists
+      label-exists-domain-spec: "Exists domain-spec:"
+      label-redirect-domain: "Redirect domain:"
       label-include-domains: "Include Domains:"
       label-allowed-ipv6s: "Allowed IPv6s:"
       label-allowed-ipv4s: "Allowed IPv4s:"

@@ -30,18 +30,13 @@ test('spf-dns-generator: writes every mechanism, domain and policy as an exact S
   }
 
   await page.getByRole('checkbox', { name: texts['tag-exists'], exact: true }).check();
-  const exists = page.getByRole('textbox', { name: 'Exists domain-spec:', exact: true });
+  const exists = page.getByRole('textbox', { name: texts['label-exists-domain-spec'], exact: true });
   await expect(exists).toBeVisible();
   await exists.fill('%{i}.spf.example.net');
 
-  await page.getByRole('checkbox', { name: texts['tag-redirect'], exact: true }).check();
-  const redirect = page.getByRole('textbox', { name: 'Redirect domain:', exact: true });
-  await expect(redirect).toBeVisible();
-  await redirect.fill('example.net');
-
   const mechanisms =
     'v=spf1 a:example.com ip4:192.0.2.1 ip6:2001:db8::1 include:spf.example.com ' +
-    'a mx ptr exists:%{i}.spf.example.net redirect=example.net';
+    'a mx ptr exists:%{i}.spf.example.net';
   for (const [key, policy] of [
     ['tag-pass-all', '+all'],
     ['tag-fail-all', '-all'],
@@ -51,4 +46,10 @@ test('spf-dns-generator: writes every mechanism, domain and policy as an exact S
     await page.getByRole('radio', { name: texts[key], exact: true }).check();
     await expect(output).toHaveText(`${mechanisms} ${policy}`);
   }
+
+  await page.getByRole('checkbox', { name: texts['tag-redirect'], exact: true }).check();
+  const redirect = page.getByRole('textbox', { name: texts['label-redirect-domain'], exact: true });
+  await expect(redirect).toBeVisible();
+  await redirect.fill('example.net');
+  await expect(output).toHaveText(`${mechanisms} redirect=example.net`);
 });
