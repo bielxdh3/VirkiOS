@@ -261,63 +261,67 @@ test('asn-history: explains invalid input without sending a request', async ({ p
   expect(requestCount).toBe(0);
 });
 
-test('connectivity-test: every round option reports the exact fixed response', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+test.describe('connectivity-test', () => {
+  test.use({ serviceWorkers: 'block' });
 
-  const requested: string[] = [];
-  await page.route('**/*', async (route) => {
-    const url = new URL(route.request().url());
-    if (url.hostname !== 'example.test') {
-      await route.continue();
-      return;
-    }
-    expect(route.request().method()).toBe('GET');
-    requested.push(url.href);
-    await route.fulfill({
-      status: 200,
-      contentType: 'text/plain',
-      headers: {
-        'access-control-allow-origin': '*',
-        'cross-origin-resource-policy': 'cross-origin',
-      },
-      body: 'fixed reachability response',
+  test('every round option reports the exact fixed response', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+
+    const requested: string[] = [];
+    await page.route('**/*', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname !== 'example.test') {
+        await route.continue();
+        return;
+      }
+      expect(route.request().method()).toBe('GET');
+      requested.push(url.href);
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/plain',
+        headers: {
+          'access-control-allow-origin': '*',
+          'cross-origin-resource-policy': 'cross-origin',
+        },
+        body: 'fixed reachability response',
+      });
     });
+
+    const response = await page.goto('/connectivity-test');
+    expect(response).not.toBeNull();
+    const responseHeaders = response?.headers() ?? {};
+    expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
+    expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
+    await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
+    await page
+      .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
+      .fill('example.test');
+    const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
+    const output = page.getByRole('textbox', { name: 'Result', exact: true });
+    for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
+      await rounds.click();
+      await page.getByRole('option', { name: value, exact: true }).click();
+      await expect(rounds).toHaveText(value);
+      await page.getByRole('button', { name: 'Test access', exact: true }).click();
+      await expect.poll(() => requested.length).toBe(totalRequests);
+      await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
+    }
   });
 
-  const response = await page.goto('/connectivity-test');
-  expect(response).not.toBeNull();
-  const responseHeaders = response?.headers() ?? {};
-  expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
-  expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
-  await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
-  await page
-    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
-    .fill('example.test');
-  const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
-  const output = page.getByRole('textbox', { name: 'Result', exact: true });
-  for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
-    await rounds.click();
-    await page.getByRole('option', { name: value, exact: true }).click();
-    await expect(rounds).toHaveText(value);
+  test('explains an unreachable site in the exact result', async ({ page }) => {
+    await page.route('https://example.test/favicon.ico', async (route) => route.abort());
+
+    const response = await page.goto('/connectivity-test');
+    expect(response).not.toBeNull();
+    const responseHeaders = response?.headers() ?? {};
+    expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
+    expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
+    await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
+    await page
+      .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
+      .fill('example.test');
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
-    await expect.poll(() => requested.length).toBe(totalRequests);
-    await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
-  }
-});
 
-test('connectivity-test: explains an unreachable site in the exact result', async ({ page }) => {
-  await page.route('https://example.test/favicon.ico', async (route) => route.abort());
-
-  const response = await page.goto('/connectivity-test');
-  expect(response).not.toBeNull();
-  const responseHeaders = response?.headers() ?? {};
-  expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
-  expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
-  await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
-  await page
-    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
-    .fill('example.test');
-  await page.getByRole('button', { name: 'Test access', exact: true }).click();
-
-  await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
+    await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
+  });
 });
