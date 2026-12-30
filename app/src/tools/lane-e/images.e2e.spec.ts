@@ -295,7 +295,7 @@ test('watermarker burns the text and logo with every setting into PNG and JPEG',
   await upload(page, [file('one.png', white, 'image/png'), file('two.png', white, 'image/png')]);
   const names: string[] = [];
   page.on('download', saved => names.push(saved.suggestedFilename()));
-  await expect(page.locator('.n-select')).toContainText(/one\.png|two\.png/);
+  await expect(page.locator('.n-select').filter({ hasText: /\.png/ })).toContainText(/one\.png|two\.png/);
   await page.getByRole('button', { name: 'Apply & Download All' }).click();
   await expect.poll(() => [...names].sort().join()).toBe('watermarked-one.jpeg,watermarked-two.jpeg');
 
@@ -376,7 +376,7 @@ test('image-exif-reader reads tags, GPS and JPEG quality and reports a broken fi
 
   await upload(page, file('plain.png', await drawn(page, 12, 7, [['#000000', 0, 0, 12, 7]]), 'image/png'));
   await expect(page.getByText('No GPS Information')).toBeVisible();
-  await expect(page.getByLabel('Image Width', { exact: true })).toHaveValue('12px');
+  await expect(page.getByLabel('Image Width', { exact: true }).first()).toHaveValue('12px');
   await expect(page.getByLabel('JPEG Quality (%)')).toHaveCount(0);
 
   await upload(page, file('broken.jpg', 'this is not an image', 'image/jpeg'));

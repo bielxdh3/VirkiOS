@@ -154,7 +154,8 @@ async function computeSVG() {
           hierarchical: hierarchical.value,
           length_threshold: length_threshold.value,
           splice_threshold: deg2rad(splice_threshold.value),
-          mode: fitting.value,
+          // VTracer calls the pixel fitting `none`.
+          mode: fitting.value === 'pixel' ? 'none' : fitting.value,
           wasmPath: `${base}vtracer/vtracer_webapp_bg.wasm`,
           clustering_mode: 'color',
           layer_difference: layer_difference.value,
