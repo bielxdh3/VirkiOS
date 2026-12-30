@@ -2234,6 +2234,116 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     expect(reversed.pixels.slice(0, source.pixels.length).map((pixel) => pixel.slice(0, 3))).toEqual([...source.pixels].reverse().map((pixel) => pixel.slice(0, 3)));
   });
 
+  test('gif-tools applies the smallest and largest value of every number', async ({ page }, testInfo) => {
+    test.setTimeout(420_000);
+    // Quarters: red top left, green top right, blue bottom left, white bottom right.
+    const quarters = await posterImageFixture(page);
+    await page.goto('/images-to-gif');
+    await uploadFiles(page, '[data-test="file-input"]', [
+      { name: 'lane-a-quarters.png', mimeType: 'image/png', buffer: quarters },
+      { name: 'lane-a-black.png', mimeType: 'image/png', buffer: await solidPngFixture(page, '#000000') },
+    ]);
+    await selectRadio(page, 'Set the timing as', 'Per picture');
+    await page.getByRole('spinbutton', { name: 'Value' }).fill('500');
+    await page.locator('[data-test="run"]').click();
+    const sourceBytes = await downloadResult(page, testInfo, 'lane-a-gif-limits-source.gif');
+    const upload = { name: 'lane-a-gif-limits-source.gif', mimeType: 'image/gif', buffer: sourceBytes };
+
+    const edit = async (name: string, operation: string, values: Record<string, string>) => {
+      await openAndUpload(page, '/gif-tools', upload);
+      await selectOption(page, 'What to do', operation);
+      for (const [label, value] of Object.entries(values)) {
+        await page.getByRole('spinbutton', { name: label }).fill(value);
+      }
+      await page.locator('[data-test="run"]').click();
+      return decodedGifCenterPixels(await downloadResult(page, testInfo, `lane-a-gif-limits-${name}.gif`));
+    };
+
+    for (const { width, size } of [{ width: '1', size: [1, 1] }, { width: '4000', size: [4000, 2000] }]) {
+      const resized = await edit(`width-${width}`, 'Resize', { 'New width (for Resize)': width });
+      expect([resized.width, resized.height]).toEqual(size);
+    }
+
+    const crop = (x: string, y: string, width: string, height: string) => ({
+      'Crop: distance from the left (for Crop)': x,
+      'Crop: distance from the top (for Crop)': y,
+      'Crop: width (for Crop)': width,
+      'Crop: height (for Crop)': height,
+    });
+    // A distance past the picture stops at its far edge.
+    for (const { name, values, size, colour } of [
+      { name: 'one-pixel', values: crop('0', '0', '1', '1'), size: [1, 1], colour: [255, 0, 0] },
+      { name: 'far-right', values: crop('8000', '0', '8', '4'), size: [8, 4], colour: [0, 255, 0] },
+      { name: 'far-bottom', values: crop('0', '8000', '8', '4'), size: [8, 4], colour: [0, 0, 255] },
+      { name: 'far-corner', values: crop('8000', '8000', '8', '4'), size: [8, 4], colour: [255, 255, 255] },
+    ]) {
+      const cropped = await edit(name, 'Crop', values);
+      expect([cropped.width, cropped.height]).toEqual(size);
+      expect(rgbaDistance(cropped.pixels[0]!, colour)).toBeLessThan(20);
+    }
+
+    const whole = await edit('end-max', 'Cut a part', { 'Start second (for Cut a part)': '0', 'End second (for Cut a part)': '3600' });
+    expect(Math.abs(whole.delays.reduce((total, delay) => total + delay, 0) - 1000)).toBeLessThanOrEqual(30);
+
+    for (const [operation, values] of [
+      ['Crop', crop('0', '0', '8000', '8000')],
+      ['Cut a part', { 'Start second (for Cut a part)': '3600' }],
+    ] as const) {
+      await openAndUpload(page, '/gif-tools', upload);
+      await selectOption(page, 'What to do', operation);
+      for (const [label, value] of Object.entries(values)) {
+        await page.getByRole('spinbutton', { name: label }).fill(value);
+      }
+      await page.locator('[data-test="run"]').click();
+      const alert = page.locator('[data-test="run-alert"]');
+      await expect(alert).toBeVisible();
+      await expect(alert).toHaveText(/\S/);
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    }
+  });
+
+  test('video-crop cuts the area chosen with the keyboard', async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const input = await recordedVideoFixture(page, 64, 32);
+    const name = `lane-a-crop-box.${input.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
+    // Starting area: 10% to 90%. Eight big steps make it 40% wide and high; then it goes to a corner.
+    for (const { corner, moves, green } of [
+      { corner: 'top-left', moves: [['Control+ArrowLeft', 2], ['Control+ArrowUp', 2]], green: true },
+      { corner: 'bottom-right', moves: [['Control+ArrowRight', 10], ['Control+ArrowDown', 10]], green: false },
+    ] as const) {
+      await page.goto('/video-crop');
+      await uploadFiles(page, '[data-test="file-input"]', { name, mimeType: input.mimeType, buffer: input.bytes });
+      await expect(page.locator('[data-test="run"]')).toBeEnabled();
+      const box = page.locator('[data-test="crop"]');
+      for (const [key, times] of [['Control+Shift+ArrowLeft', 8], ['Control+Shift+ArrowUp', 8], ...moves] as const) {
+        for (let press = 0; press < times; press += 1) {
+          await box.press(key);
+        }
+      }
+      const start = corner === 'top-left' ? 0 : 0.6;
+      expect(JSON.parse((await box.getAttribute('data-rect'))!)).toEqual({ x: start, y: start, w: 0.4, h: 0.4 });
+      await page.locator('[data-test="run"]').click();
+      const video = await decodedVideo(page, await downloadResult(page, testInfo, `lane-a-crop-${corner}.mp4`));
+      expect([video.width, video.height]).toEqual([26, 12]);
+      const [red, middle, blue] = video.corners[0]!;
+      expect(middle! > red! + 60 && middle! > blue! + 60).toBe(green);
+    }
+  });
+
+  test('video-crop explains a file that is not a video, and one with only sound', async ({ page }) => {
+    await page.goto('/video-crop');
+    await uploadFiles(page, '[data-test="file-input"]', routeInput('lane-a-broken-crop.mp4', 'not a video stream', 'video/mp4'));
+    await expectAnnouncedError(page, 'the browser could not open this video.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await page.goto('/video-crop');
+    await uploadFiles(page, '[data-test="file-input"]', { name: 'lane-a-sound-only.mp4', mimeType: 'video/mp4', buffer: sineWav() });
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'This file has no picture to crop.');
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
   test('gif-tools explains unreadable GIF content and offers no output', async ({ page }) => {
     await openAndUpload(page, '/gif-tools', routeInput('lane-a-broken-tools.gif', 'not a GIF animation', 'image/gif'));
     await page.locator('[data-test="run"]').click();
@@ -2462,6 +2572,42 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await page.getByRole('textbox', { name: 'Language code' }).fill('por');
     await page.locator('[data-test="run"]').click();
     expect(mp4SubtitleLanguages(await downloadResult(page, testInfo, 'lane-a-embedded-portuguese.mp4'))).toEqual(['por']);
+  });
+
+  test('extract-subtitles picks the first or the second of two tracks', async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    let video = await recordedMp4Fixture(page, testInfo);
+    // embed-subtitles puts the new track before the ones already there.
+    for (const [cue, language] of [['Lane A older cue', 'eng'], ['Lane A newer cue', 'por']] as const) {
+      await openAndUpload(page, '/embed-subtitles', { name: `lane-a-two-tracks-${language}.mp4`, mimeType: 'video/mp4', buffer: video });
+      await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', routeInput('lane-a-cue.srt', `1\n00:00:01,000 --> 00:00:02,000\n${cue}\n`, 'application/x-subrip'));
+      await page.getByRole('textbox', { name: 'Language code' }).fill(language);
+      await page.locator('[data-test="run"]').click();
+      video = await downloadResult(page, testInfo, `lane-a-two-tracks-${language}-result.mp4`);
+    }
+    expect(mp4SubtitleLanguages(video)).toEqual(['por', 'eng']);
+
+    for (const { track, cue, other } of [
+      { track: '1', cue: 'Lane A newer cue', other: 'Lane A older cue' },
+      { track: '2', cue: 'Lane A older cue', other: 'Lane A newer cue' },
+    ]) {
+      await openAndUpload(page, '/extract-subtitles', { name: 'lane-a-two-tracks.mp4', mimeType: 'video/mp4', buffer: video });
+      await page.getByRole('spinbutton', { name: 'Subtitle track' }).fill(track);
+      await page.locator('[data-test="run"]').click();
+      const output = (await downloadResult(page, testInfo, `lane-a-track-${track}.srt`)).toString('utf8');
+      expect(output).toContain('00:00:01,000 --> 00:00:02,000');
+      expect(output).toContain(cue);
+      expect(output).not.toContain(other);
+    }
+  });
+
+  test('extract-subtitles explains an unreadable video and offers no output', async ({ page }) => {
+    await openAndUpload(page, '/extract-subtitles', routeInput('lane-a-broken-extract.mp4', 'not a video stream', 'video/mp4'));
+    await page.locator('[data-test="run"]').click();
+    const alert = page.locator('[data-test="run-alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
   test('embed-subtitles and extract-subtitles explain missing files and tracks', async ({ page }, testInfo) => {
@@ -2800,11 +2946,13 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
 
   test('video-loop parses repeated video frames and audio for the minimum, default and changed count', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
-    const input = await recordedMp4Fixture(page, testInfo);
+    // Each colour lasts 500 ms: where ffmpeg joins a repeat can differ by some tens of ms from duration / loops,
+    // so the samples sit in the middle of a colour and never next to a change.
+    const input = await recordedMp4Fixture(page, testInfo, sineWav(), 64, 32, undefined, false, 5);
     const originalVideo = await decodedVideo(page, input);
     const originalTiming = videoTrackTiming(input);
     const originalAudio = await decodedAudio(page, input, [440]);
-    const sampleTimes = [0.06, 0.16, 0.26, 0.36];
+    const sampleTimes = [0.25, 0.75, 1.25, 1.75];
     const originalFrames = await decodedVideoCornerFrames(page, input, sampleTimes);
     expect(originalFrames.frames[0]![0]![1]).toBeGreaterThan(originalFrames.frames[0]![0]![0]! + 50);
     expect(rgbaDistance(originalFrames.frames[0]![1]!, originalFrames.frames[1]![1]!)).toBeGreaterThan(40);
