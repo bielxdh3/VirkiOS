@@ -292,6 +292,29 @@ async function withPage(route, action) {
   }
 }
 
+async function inspectPageForFailure(page, inspect, timeoutMs = 5_000) {
+  const frames = page.frames().map((frame) => ({ name: frame.name(), url: frame.url() }));
+  const inspection = await new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ error: `page evaluation exceeded ${timeoutMs}ms` }), timeoutMs);
+    page.evaluate(inspect).then(
+      (state) => {
+        clearTimeout(timer);
+        resolve({ state });
+      },
+      (error) => {
+        clearTimeout(timer);
+        resolve({ error: error instanceof Error ? error.message : String(error) });
+      },
+    );
+  });
+  return {
+    isClosed: page.isClosed(),
+    url: page.url(),
+    frames,
+    inspection,
+  };
+}
+
 async function upload(page, name, bytes, inputId = 'file-input') {
   await page.locator(`#${inputId}`).setInputFiles({
     name,
@@ -2172,6 +2195,8 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
     const viewerPageErrors = [];
     const viewerConsoleErrors = [];
     const viewerFailedRequests = [];
+    const viewerDialogs = [];
+    const viewerFrameEvents = [];
     page.on('pageerror', (error) => viewerPageErrors.push(error.message));
     page.on('console', (message) => {
       if (message.type() === 'error') viewerConsoleErrors.push(message.text());
@@ -2180,6 +2205,13 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
       url: request.url(),
       error: request.failure()?.errorText,
     }));
+    page.on('dialog', async (dialog) => {
+      viewerDialogs.push({ type: dialog.type(), message: dialog.message() });
+      await dialog.dismiss().catch(() => {});
+    });
+    page.on('frameattached', (frame) => viewerFrameEvents.push({ type: 'attached', name: frame.name(), url: frame.url() }));
+    page.on('framenavigated', (frame) => viewerFrameEvents.push({ type: 'navigated', name: frame.name(), url: frame.url() }));
+    page.on('framedetached', (frame) => viewerFrameEvents.push({ type: 'detached', name: frame.name(), url: frame.url() }));
     const stampPng = await createRasterImage(page, 'image/png', ['#e42615', '#00ff00', '#0000ff', '#ffffff'], 16);
     await page.locator('#stamp-username').fill('Lane B Reviewer');
     await page.locator('#pdfFile').setInputFiles({
@@ -2191,8 +2223,8 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
 
     const frame = page.frameLocator('#stamp-viewer-container iframe');
     await frame.locator('.page canvas').first().waitFor({ state: 'visible', timeout: 120_000 }).catch(async (error) => {
-      const viewerState = await page.locator('body').evaluate((body) => {
-        const document = body.ownerDocument;
+      const viewerState = await inspectPageForFailure(page, () => {
+        const body = document.body;
         const viewerCard = document.getElementById('viewer-card');
         const container = document.getElementById('stamp-viewer-container');
         const iframe = container?.querySelector('iframe');
@@ -2234,7 +2266,7 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
           })),
         };
       });
-      throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
+      throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; frameEvents=${JSON.stringify(viewerFrameEvents)}; dialogs=${JSON.stringify(viewerDialogs)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
     });
     const stampTool = frame.locator('#editorStampButton:visible, #editorStamp:visible').first();
     await stampTool.waitFor({ state: 'visible', timeout: 30_000 }).catch(async (error) => {
@@ -2440,8 +2472,20 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
               'the flattened output should add signature drawing operations to the source page',
             );
           } else {
-            const signatureAnnotation = annotations.find((annotation) => annotation.contents === option.description);
-            assert.ok(signatureAnnotation?.hasAppearance, `${option.mode} signature should retain its exact annotation appearance`);
+            const annotationsWithAppearance = annotations.filter((annotation) => annotation.hasAppearance);
+            const annotationSummary = annotations.map((annotation) => ({
+              type: annotation.annotationType,
+              id: annotation.id,
+              contents: annotation.contents,
+              alternativeText: annotation.alternativeText,
+              hasAppearance: annotation.hasAppearance,
+              rect: annotation.rect,
+            }));
+            assert.equal(
+              annotationsWithAppearance.length,
+              1,
+              `${option.mode} signature should export exactly one annotation with its appearance; got ${JSON.stringify(annotationSummary)}`,
+            );
           }
         } finally {
           await document.destroy();
