@@ -2047,8 +2047,9 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/folder-structure-diagram.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "root with nested src/main.ts and README.md -\u003e exact tree output; tree input -\u003e exact indented structure"
                                               ]
                   },
                   {

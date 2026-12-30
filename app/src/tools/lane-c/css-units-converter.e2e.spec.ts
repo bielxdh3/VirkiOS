@@ -10,7 +10,9 @@ test('css-units-converter: every source and target unit produces the exact conve
   const chooseUnit = async (index: number, label: string) => {
     const select = selects.nth(index);
     await select.click();
-    const option = page.locator('.n-base-select-option:visible').filter({ hasText: label }).last();
+    const options = page.locator('.n-base-select-option:visible');
+    await expect(options).toHaveCount(6);
+    const option = options.filter({ hasText: label });
     await option.click();
     await expect(select).toHaveText(label);
   };

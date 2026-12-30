@@ -295,8 +295,8 @@ test('connectivity-test: every round option reports the exact fixed response', a
     await page.getByRole('option', { name: value, exact: true }).click();
     await expect(rounds).toHaveText(value);
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
-    expect(requested).toHaveLength(totalRequests);
     await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
+    expect(requested).toHaveLength(totalRequests);
   }
 });
 
