@@ -1,0 +1,42 @@
+services:
+  virki-os:
+    build:
+      cache_from:
+        - type=gha,scope=virkios-subapps-virki-os
+      cache_to:
+        - type=gha,scope=virkios-subapps-virki-os,mode=max,ignore-error=true
+
+  virki-api:
+    build:
+      cache_from:
+        - type=gha,scope=virkios-subapps-virki-api
+      cache_to:
+        - type=gha,scope=virkios-subapps-virki-api,mode=max,ignore-error=true
+
+  bentopdf:
+    build:
+      cache_from:
+        - type=gha,scope=virkios-subapps-bentopdf
+      cache_to:
+        - type=gha,scope=virkios-subapps-bentopdf,mode=max,ignore-error=true
+
+  cyberchef:
+    build:
+      cache_from:
+        - type=gha,scope=virkios-subapps-cyberchef
+      cache_to:
+        - type=gha,scope=virkios-subapps-cyberchef,mode=max,ignore-error=true
+
+  whisper:
+    build:
+      cache_from:
+        - type=gha,scope=virkios-subapps-whisper
+      cache_to:
+        - type=gha,scope=virkios-subapps-whisper,mode=max,ignore-error=true
+
+  omnitools:
+    build:
+      cache_from:
+        - type=gha,scope=virkios-subapps-omnitools
+      cache_to:
+        - type=gha,scope=virkios-subapps-omnitools,mode=max,ignore-error=true

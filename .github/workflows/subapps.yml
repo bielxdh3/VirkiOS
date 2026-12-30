@@ -22,6 +22,7 @@ on:
       - 'app/scripts/fixtures/lane-b-whisper.wav'
       - 'app/nginx.conf'
       - 'docker-compose.yml'
+      - '.github/compose-subapps-ci.yml'
       - 'scripts/smoke-subapps.sh'
       - '.github/workflows/subapps.yml'
   workflow_dispatch:
@@ -38,8 +39,15 @@ jobs:
     name: Build and smoke-test the sub-apps
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/compose-subapps-ci.yml
+      COMPOSE_BAKE: "true"
     steps:
       - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: crazy-max/ghaction-github-runtime@v4
 
       - name: Build and start the stack
         run: docker compose up -d --build --wait --wait-timeout 300
@@ -67,9 +75,29 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: app
 
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Cache Playwright Chromium
+        uses: actions/cache/restore@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml') }}
+
+      - name: Install Chromium system dependencies
+        run: pnpm exec playwright install-deps chromium
         working-directory: app
+
+      - name: Install Chromium
+        id: playwright-install
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+        working-directory: app
+
+      - name: Save Playwright Chromium cache
+        if: always() && steps.playwright-cache.outputs.cache-hit != 'true' && steps.playwright-install.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml') }}
 
       - name: Install image tools for lane B PDF and HEIC fixtures
         run: |
@@ -79,7 +107,7 @@ jobs:
           fi
 
       - name: Verify lane B sub-app outputs in Chromium
-        run: node --test --test-concurrency=1 --test-force-exit scripts/lane-b-cyberchef.browser.mjs scripts/lane-b-omni-editor.browser.mjs scripts/lane-b-omni-media.browser.mjs scripts/lane-b-omni-migrated-text.browser.mjs scripts/lane-b-whisper.browser.mjs scripts/lane-b-pdf-migrated-aliases.browser.mjs scripts/lane-b-bentopdf-conversions.browser.mjs scripts/lane-b-bentopdf-operations.browser.mjs scripts/lane-b-bentopdf-invalid.browser.mjs scripts/lane-b-bentopdf-pages.browser.mjs
+        run: node --test --test-concurrency=3 --test-force-exit scripts/lane-b-cyberchef.browser.mjs scripts/lane-b-omni-editor.browser.mjs scripts/lane-b-omni-media.browser.mjs scripts/lane-b-omni-migrated-text.browser.mjs scripts/lane-b-whisper.browser.mjs scripts/lane-b-pdf-migrated-aliases.browser.mjs scripts/lane-b-bentopdf-conversions.browser.mjs scripts/lane-b-bentopdf-operations.browser.mjs scripts/lane-b-bentopdf-invalid.browser.mjs scripts/lane-b-bentopdf-pages.browser.mjs
         working-directory: app
 
       - name: Capture desktop and mobile screenshots

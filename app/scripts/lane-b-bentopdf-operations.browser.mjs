@@ -2827,10 +2827,34 @@ test('BentoPDF PSD to PDF preserves each RGB quadrant and multiple pages', { tim
   });
 });
 
-test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeout: 600_000 }, async () => {
+test('BentoPDF PDF Editor preserves source annotations and saves a comment', { timeout: 600_000 }, async () => {
   const markers = ['PDF EDITOR PAGE ONE', 'PDF EDITOR PAGE TWO'];
   const comment = 'LANE B COMMENT';
-  const fixture = await createPdf({ markers });
+  const sourceNote = 'SOURCE TEXT NOTE';
+  const sourceHighlight = 'SOURCE HIGHLIGHT';
+  const sourceLink = 'https://example.test/source-link';
+  const source = await PDFDocument.load(await createPdf({ markers }));
+  const annotation = (extra) => source.context.register(source.context.obj({
+    Type: 'Annot',
+    Rect: [180, 100, 250, 125],
+    ...extra,
+  }));
+  source.getPage(0).node.set(PDFName.of('Annots'), source.context.obj([
+    annotation({
+      Subtype: 'Link',
+      Rect: [180, 280, 250, 305],
+      A: { Type: 'Action', S: 'URI', URI: PDFString.of(sourceLink) },
+    }),
+    annotation({
+      Subtype: 'Highlight',
+      Rect: [100, 200, 200, 220],
+      QuadPoints: [100, 220, 200, 220, 100, 200, 200, 200],
+      C: [1, 1, 0],
+      Contents: PDFString.of(sourceHighlight),
+    }),
+    annotation({ Subtype: 'Text', Contents: PDFString.of(sourceNote) }),
+  ]));
+  const fixture = Buffer.from(await source.save({ useObjectStreams: false }));
   await withPage('/pdf/edit-pdf', async (page) => {
     await upload(page, 'lane-b-editor.pdf', fixture);
     await page.locator('#embed-pdf-wrapper:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
@@ -2864,16 +2888,32 @@ test('BentoPDF PDF Editor saves a note annotation and keeps every page', { timeo
     await assertPageMarkers(output, markers);
     const edited = await PDFDocument.load(output);
     const annotations = edited.getPages()[0].node.Annots()?.asArray() ?? [];
-    const comments = annotations
+    const exported = annotations
       .map((annotation) => edited.context.lookup(annotation))
-      .filter((annotation) => String(annotation?.get?.(PDFName.of('Subtype'))) === '/Text')
-      .map((annotation) => {
-        const contents = annotation.get(PDFName.of('Contents'));
-        return contents instanceof PDFString || contents instanceof PDFHexString ? contents.decodeText() : '';
-      });
+      .filter(Boolean);
+    const subtype = (annotation) => String(annotation.get(PDFName.of('Subtype')));
+    const contents = (annotation) => {
+      const value = annotation.get(PDFName.of('Contents'));
+      return value instanceof PDFString || value instanceof PDFHexString ? value.decodeText() : '';
+    };
+    const links = exported.filter((annotation) => subtype(annotation) === '/Link');
+    const highlights = exported.filter((annotation) => subtype(annotation) === '/Highlight');
+    const notes = exported.filter((annotation) => subtype(annotation) === '/Text');
     assert.ok(
-      comments.includes(comment),
-      `expected PDF note annotation ${comment}; got ${JSON.stringify(comments)}`,
+      notes.some((annotation) => contents(annotation) === comment),
+      `expected PDF note annotation ${comment}; got ${JSON.stringify(notes.map(contents))}`,
+    );
+    assert.equal(links.length, 1, 'the source link annotation should survive the edit');
+    const action = links[0].get(PDFName.of('A'));
+    const uri = action?.get(PDFName.of('URI'));
+    assert.ok(uri instanceof PDFString || uri instanceof PDFHexString);
+    assert.equal(uri.decodeText(), sourceLink);
+    assert.equal(highlights.length, 1, 'the source highlight annotation should survive the edit');
+    assert.equal(contents(highlights[0]), sourceHighlight);
+    assert.deepEqual(
+      notes.map(contents).sort(),
+      [comment, sourceNote].sort(),
+      'the source text note and the new comment should both survive the edit',
     );
   });
 });
@@ -2892,10 +2932,10 @@ test('BentoPDF PDF Editor explains a non-PDF file before opening the viewer', { 
   });
 });
 
-test('BentoPDF Edit PDF Text replaces known text in the exported PDF', { timeout: 600_000 }, async () => {
+test('BentoPDF Edit PDF Text replaces all matching text on every page', { timeout: 600_000 }, async () => {
   const oldText = 'LANE B OLD TEXT';
   const newText = 'LANE B EDITED';
-  const fixture = await createPdf({ markers: [oldText] });
+  const fixture = await createPdf({ markers: [oldText, oldText] });
   await withPage('/pdf/edit-pdf-text', async (page) => {
     await upload(page, 'lane-b-edit-text.pdf', fixture);
     await page.locator('#text-editor-app:not([hidden])').waitFor({ state: 'visible', timeout: 180_000 });
@@ -2909,7 +2949,12 @@ test('BentoPDF Edit PDF Text replaces known text in the exported PDF', { timeout
     }, undefined, { timeout: 30_000 });
     const output = await clickAndReadDownload(page, '#save');
     const text = await pdfText(output);
-    assert.ok(text.includes(newText), `expected ${newText} in ${JSON.stringify(text)}`);
+    await assertPageMarkers(output, [newText, newText]);
+    assert.equal(
+      text.split(newText).length - 1,
+      2,
+      `replace all should update both pages, got ${JSON.stringify(text)}`,
+    );
     assert.ok(!text.includes(oldText), `did not expect ${oldText} in ${JSON.stringify(text)}`);
   });
 });
