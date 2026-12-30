@@ -346,6 +346,27 @@ async function inspectPageForFailure(page, inspect, timeoutMs = 5_000) {
   };
 }
 
+async function inspectFrameForFailure(frame, inspect, timeoutMs = 5_000) {
+  const inspection = await new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ error: `frame evaluation exceeded ${timeoutMs}ms` }), timeoutMs);
+    frame.evaluate(inspect).then(
+      (state) => {
+        clearTimeout(timer);
+        resolve({ state });
+      },
+      (error) => {
+        clearTimeout(timer);
+        resolve({ error: error instanceof Error ? error.message : String(error) });
+      },
+    );
+  });
+  return {
+    name: frame.name(),
+    url: frame.url(),
+    inspection,
+  };
+}
+
 async function upload(page, name, bytes, inputId = 'file-input') {
   await page.locator(`#${inputId}`).setInputFiles({
     name,
@@ -2297,7 +2318,33 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
           })),
         };
       });
-      throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; frameEvents=${JSON.stringify(viewerFrameEvents)}; dialogs=${JSON.stringify(viewerDialogs)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
+      const annotationFrame = page.frames().find((candidate) => candidate.url().includes('/pdfjs-annotation-viewer/web/viewer.html'));
+      const annotationFrameState = annotationFrame
+        ? await inspectFrameForFailure(annotationFrame, () => {
+          const app = window.PDFViewerApplication;
+          const loadingBar = document.getElementById('loadingBar');
+          const errorWrapper = document.getElementById('errorWrapper');
+          const describe = (element) => element ? {
+            className: element.className,
+            hidden: element.hasAttribute('hidden'),
+            text: element.textContent?.trim().slice(0, 600) ?? '',
+          } : null;
+          return {
+            readyState: document.readyState,
+            title: document.title,
+            bodyText: document.body?.innerText.slice(0, 1200) ?? null,
+            pageCount: document.querySelectorAll('.page').length,
+            canvasCount: document.querySelectorAll('.page canvas').length,
+            loadingBar: describe(loadingBar),
+            errorWrapper: describe(errorWrapper),
+            appPresent: Boolean(app),
+            documentLoaded: Boolean(app?.pdfDocument),
+            pagesCount: app?.pdfViewer?.pagesCount ?? null,
+            annotationEditorMode: app?.pdfViewer?.annotationEditorMode ?? null,
+          };
+        })
+        : { error: 'annotation viewer frame was not attached' };
+      throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; annotationFrame=${JSON.stringify(annotationFrameState)}; frameEvents=${JSON.stringify(viewerFrameEvents)}; dialogs=${JSON.stringify(viewerDialogs)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
     });
     const stampTool = frame.locator('#editorStampButton:visible:not([disabled]), #editorStamp:visible:not([disabled])').first();
     await stampTool.waitFor({ state: 'visible', timeout: 30_000 }).catch(async (error) => {
