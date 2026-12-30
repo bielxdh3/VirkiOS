@@ -1238,6 +1238,7 @@ tools:
     description: Calcula um código de autenticação de mensagem baseado em hash
       (HMAC) usando uma chave secreta e sua função de hash favorita.
     texts:
+      message-the-secret-key-must-be-hexadecimal: A chave secreta precisa ser hexadecimal.
       label-plain-text: Texto simples
       label-hexadecimal-text: Texto hexadecimal
       label-binary-base-2: Binário (base 2)
@@ -2464,6 +2465,7 @@ tools:
     description: Converter unidades de armazenamento ou transferência de dados
       (bytes, bibytes, bits, kilobytes...)
     texts:
+      message-invalid-number: Número inválido
       label-bytes-b: Bytes (B)
       label-bits-bit: Bits (bit)
       label-bibytes-ib: Bibytes (iB)
@@ -2507,6 +2509,7 @@ tools:
     title: Calculadora de taxa de transferência de dados
     description: Calcular tempos de transferência de dados, taxas e quantidade de dados
     texts:
+      message-invalid-number: Número inválido
       label-bytes-b: Bytes (B)
       label-bibytes-ib: Bibytes (iB)
       label-kilobytes-kb: Quilobytes (KB)
@@ -3025,7 +3028,7 @@ tools:
       label-kb: kB
       label-mb: MB
       label-gb: GB
-      label-tb: tuberculose
+      label-tb: TB
       label-pb: PB
       label-kib: KiB
       label-mib: MiB
@@ -4325,7 +4328,7 @@ tools:
     description: Extrair registro de data e hora, ID da máquina e número de
       sequência de um ID do Snowflake
     texts:
-      message-invalid-number: O Snowflake ID e a época devem ser números inteiros.
+      message-the-snowflake-id-and-the-epoch-must-be-whole-numbers: O ID Snowflake e a época precisam ser números inteiros.
       label-snowflake-id: ID do floco de neve
       placeholder-put-snowflake-id-here-eg-1263785187301658678: "Coloque o ID do Snowflake aqui (ex.: 1263785187301658678)"
       label-epoch: Época
@@ -4452,7 +4455,8 @@ tools:
     description: Rastreador de anúncios limpos, UTM, Facebook e outros parâmetros de
       provedores de anúncios de uma URL
     texts:
-      message-invalid-url: "Informe um URL válido, começando com http:// ou https://."
+      message-invalid-url: Isto não é um endereço web. Inclua o começo, como https://.
+      message-cannot-clean: Não foi possível limpar este endereço. Use-o como está ou remova os trechos de rastreamento à mão.
       title-clean-url: URL limpa
       placeholder-put-your-url-here: Coloque sua URL aqui...
       label-url-to-clean: URL para limpar
@@ -4620,7 +4624,7 @@ tools:
     description: Gerador de chaves pré-compartilhadas WPA para converter uma senha
       WPA e SSID para a chave pré-compartilhada (&quot;bruta&quot;) de 256 bits
     texts:
-      message-passphrase-length: "A senha precisa ter de 8 a 63 caracteres, ou ser 64 dígitos hexadecimais."
+      message-passphrase-must-be-8-to-63-characters-long: A frase-senha precisa ter de 8 a 63 caracteres.
       message-ssid-must-not-be-empty: O SSID não deve estar vazio.
       title-wifi-infos: Informações sobre Wi-Fi
       label-ssid: SSID
@@ -4840,6 +4844,7 @@ tools:
       title-result: Resultado
       label-bmi: "IMC:"
       label-category: "Categoria:"
+      message-weight-and-height-must-be-greater-than-zero: O peso e a altura devem ser maiores que zero
   citation-generator:
     title: Gerador de citações
     description: Gerar citação de artigos/livros em formato MLA ou APA
@@ -5837,7 +5842,6 @@ tools:
     texts:
       label-uppercase: Maiúsculas
       label-lowercase: Minúsculas
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Endereços MAC copiados para a área de transferência
       label-mac-address-prefix: "Prefixo do endereço MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: Defina um prefixo, por exemplo 64:16:7F
@@ -5855,7 +5859,7 @@ tools:
     texts:
       label-mb: Megabytes (MB)
       label-gb: Gigabytes (GB)
-      label-tb: tuberculose
+      label-tb: TB
       label-pb: Petabytes (PB)
       label-raid-0-stripe: RAID 0 (faixa)
       label-raid-1-mirror: RAID 1 (espelho)
@@ -5930,12 +5934,12 @@ tools:
           O RAID 5 utiliza striping em nível de bloco com paridade. Isso permite
           tolerância a falhas com uma redução de armazenamento equivalente a uma
           unidade para as informações de paridade.
-        raid-1-requires-at-least-1-disk: RAID 1 requer pelo menos 1 disco
+        raid-1-requires-at-least-1-disk: RAID 1 requer pelo menos 2 discos
         raid-1-consists-of-an-exact-copy-of-the-data-mirror-across-two-or-more-disks-the-array-will-operate-as-long-as-at-least-one-drive-is-operational:
           O RAID 1 consiste em uma cópia exata dos dados (espelho) em dois ou
           mais discos. O array funcionará enquanto pelo menos um disco estiver
           operacional.
-        raid-0-requires-at-least-1-disk: RAID 0 requer pelo menos 1 disco
+        raid-0-requires-at-least-1-disk: RAID 0 requer pelo menos 2 discos
         raid-0-splits-data-evenly-across-2-or-more-disks-without-redunancy-or-fault-tolerance-creating-one-large-storage-space:
           O RAID 0 divide os dados uniformemente em 2 ou mais discos, sem
           redundância ou tolerância a falhas, criando um grande espaço de
@@ -7738,6 +7742,7 @@ tools:
         unsupported-unsized-array-typename: "Matriz não dimensionada e não suportada: {0}"
   floating-point-number-converter:
     texts:
+      message-enter-a-number-inf-inf-or-nan: "Digite um número, inf, -inf ou nan"
       label-32-bit-single-precision: 32 bits (precisão simples)
       label-64-bit-double-precision: 64 bits (precisão dupla)
       title-decimal-to-binary: Decimal para Binário
@@ -7849,6 +7854,8 @@ tools:
       tag-pass-all: Passar (+todos)
       tag-redirect: Redirecionar
       tag-exists: Existe
+      label-exists-domain-spec: "Domínio para o mecanismo Exists:"
+      label-redirect-domain: "Domínio de redirecionamento:"
       label-include-domains: "Incluir domínios:"
       label-allowed-ipv6s: "IPv6s permitidos:"
       label-allowed-ipv4s: "IPv4s permitidos:"
@@ -9308,6 +9315,7 @@ tools:
       placeholder-enter-password: Digite a senha
       label-salt-hex: "Sal (hex):"
       placeholder-optional-hex-salt: Sal hexadecimal opcional
+      error-invalid-hex-salt: "O sal deve ser uma string hexadecimal válida."
       label-iterations: "Iterações:"
       label-memory-kib: "Memória (KiB):"
       label-parallelism: "Paralelismo:"
@@ -11148,6 +11156,7 @@ tools:
     description: Crie tabelas Markdown com a aparência do GitHub usando um editor visual.
     externalAccess: nulo
     texts:
+      error-no-markdown-table: Nenhuma tabela Markdown com ao menos uma linha foi encontrada
       label-left: Esquerda
       label-center: Centro
       label-right: Certo

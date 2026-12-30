@@ -34,7 +34,9 @@ const sizeOf = async (file: File) => ImageMagick.read(new Uint8Array(await file.
 
 describe('magick-converter regressions (found in review)', () => {
   it('does not remember a failed start: the next file can still be converted', async () => {
-    await expect(convertWithMagick(bmp(2, 1), { outputFormat: 'png', wasm: new Uint8Array([1, 2, 3]) })).rejects.toBeDefined();
+    await expect(
+      convertWithMagick(bmp(2, 1), { outputFormat: 'png', wasm: new Uint8Array([1, 2, 3]) }),
+    ).rejects.toThrow('Invalid ImageMagick WebAssembly binary');
     const out = await convertWithMagick(bmp(2, 1), { outputFormat: 'png', wasm });
     expect(out).not.toBe('same');
   });

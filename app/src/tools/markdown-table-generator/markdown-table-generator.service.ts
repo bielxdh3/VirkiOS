@@ -27,6 +27,10 @@ export function pasteMarkdownTable(markdownContent: string): MarkdownTable | nul
   }
   const output_first_codeblock = output_markdown?.match(/```json\n(.*?)\n```/s)?.[1] || '[]';
   const data = JSON.parse(output_first_codeblock);
+  // Text without a table gives no rows instead of an error, which would import a table with no columns.
+  if (!data.length) {
+    throw new Error(t('tools.markdown-table-generator.texts.error-no-markdown-table'));
+  }
   return {
     headers: Object.keys(data[0] || {}),
     alignments: Object.keys(data[0] || {}).map(() => 'left'),

@@ -55,13 +55,13 @@ const decoded = computed(() => {
         <input-copyable :value="decoded.value || '0'" />
       </NFormItem>
       <NFormItem :label="t('tools.eth-transaction-decoder.texts.label-gas')">
-        <input-copyable :value="decoded.gas || 'N/A'" />
+        <input-copyable :value="decoded.gas ?? 'N/A'" />
       </NFormItem>
       <NFormItem :label="t('tools.eth-transaction-decoder.texts.label-gas-price')">
         <input-copyable :value="decoded.gasPrice || 'N/A'" />
       </NFormItem>
       <NFormItem :label="t('tools.eth-transaction-decoder.texts.label-nonce')">
-        <input-copyable :value="decoded.nonce || 'N/A'" />
+        <input-copyable :value="decoded.nonce ?? 'N/A'" />
       </NFormItem>
       <NFormItem :label="t('tools.eth-transaction-decoder.texts.label-method')">
         <input-copyable :value="decoded.method || 'N/A'" />

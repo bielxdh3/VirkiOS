@@ -18,7 +18,9 @@ export function extractEnvFromCompose(yamlInput: string) {
 
     if (Array.isArray(env)) {
       for (const entry of env) {
-        const [key, value = ''] = entry.split('=');
+        // Only the first `=` separates the name: a value may hold more of them.
+        const [key, ...rest] = entry.split('=');
+        const value = rest.join('=');
         if (value?.trim().match(/^\$\{.*?\}$/)) {
           serviceReplacementVars.push(entry);
           continue;

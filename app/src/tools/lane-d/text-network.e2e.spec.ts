@@ -23,7 +23,7 @@ test.describe('Tool - URL cleaner', () => {
   test('rejects text that is not a URL', async ({ page }) => {
     await page.goto('/url-cleaner');
     await box(page, 'Url to clean').fill('not a url');
-    await expect(page.getByText('Enter a valid URL, starting with http:// or https://.')).toBeVisible();
+    await expect(page.getByText('This is not a web address. Include the start, such as https://.')).toBeVisible();
     await expect(page.getByText('Is clean')).toBeHidden();
   });
 });
@@ -90,7 +90,7 @@ test.describe('Tool - Snowflake ID extractor', () => {
     await page.goto('/snowflake-id-extractor');
     await box(page, 'Snowflake ID').fill('abc');
     await expect(page.getByText('The Snowflake ID and the epoch must be whole numbers.')).toBeVisible();
-    await expect(box(page, 'Sequence')).toBeHidden();
+    await expect(box(page, 'Sequence')).toHaveValue('');
   });
 });
 

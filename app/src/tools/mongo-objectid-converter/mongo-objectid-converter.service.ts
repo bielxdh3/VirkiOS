@@ -1,4 +1,7 @@
 export function objectIdFromDate(date: Date) {
+  if (Number.isNaN(date.getTime())) {
+    throw new TypeError('Invalid Date');
+  }
   return `${Math.floor(date.getTime() / 1000).toString(16)}0000000000000000`;
 }
 

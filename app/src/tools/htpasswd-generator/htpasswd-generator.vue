@@ -18,17 +18,22 @@ const algos = [
   { value: 'sha512', label: t('tools.htpasswd-generator.texts.label-sha512') },
 ];
 
-const htpasswd = computed(() => {
+const result = computed(() => {
   if (username.value === '' || password.value === '') {
-    return '# username and password must not be empty';
+    return { entry: '# username and password must not be empty', error: '' };
   }
-
-  return generateHtpasswd({
-    username: username.value,
-    password: password.value,
-    saltRounds: saltCount.value,
-    algorithm: hashMethod.value as never,
-  });
+  try {
+    const entry = generateHtpasswd({
+      username: username.value,
+      password: password.value,
+      saltRounds: saltCount.value,
+      algorithm: hashMethod.value as never,
+    });
+    return { entry, error: '' };
+  } catch (e: any) {
+    // The reason is shown apart, so that it cannot be copied as an entry.
+    return { entry: '', error: e.message as string };
+  }
 });
 </script>
 
@@ -76,8 +81,12 @@ const htpasswd = computed(() => {
 
     <n-divider />
 
+      <c-alert v-if="result.error" type="error" mb-2>
+        {{ result.error }}
+      </c-alert>
+
     <n-form-item :label="t('tools.htpasswd-generator.texts.label-htpasswd-content')">
-      <TextareaCopyable :value="htpasswd" />
+      <TextareaCopyable :value="result.entry" />
     </n-form-item>
   </div>
 </template>

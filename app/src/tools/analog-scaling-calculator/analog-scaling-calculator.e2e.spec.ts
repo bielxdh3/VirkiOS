@@ -6,7 +6,7 @@ test.describe('Tool - Analog scaling calculator', () => {
   });
 
   test('Has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('Analog scaling calculator - IT Tools');
+    await expect(page).toHaveTitle('Analog scaling calculator - Virki OS');
   });
 
   test('Scales a Siemens raw value', async ({ page }) => {

@@ -1252,7 +1252,6 @@ tools:
     texts:
       label-uppercase: Chữ in hoa
       label-lowercase: Chữ thường
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Địa chỉ MAC đã được sao chép vào bảng tạm
       label-mac-address-prefix: "Tiền tố địa chỉ MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: "Đặt tiền tố, ví dụ: 64:16:7F"

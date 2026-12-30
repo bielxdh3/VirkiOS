@@ -10,30 +10,6 @@ const ssid = useQueryParam({ tool: 'wpa-psk-gen', name: 'ssid', defaultValue: ''
 const passphrase = ref('');
 
 const wpaPSKRawKey = ref('');
-// WPA accepts 8 to 63 characters, or the 256-bit key itself as 64 hex digits.
-const isValidPassphrase = (value: string) => /^(?:.{8,63}|[0-9a-f]{64})$/i.test(value);
-function computeRawKey() {
-  if (!isValidPassphrase(passphrase.value)) {
-    wpaPSKRawKey.value = '';
-    return;
-  }
-  try {
-    wpaPSKRawKey.value = generateWpaPskRawKey(ssid.value, passphrase.value)?.psk;
-  } catch (e: any) {
-    wpaPSKRawKey.value = e.toString();
-  }
-}
-
-const passphraseValidation = useValidation({
-  source: passphrase,
-  rules: [
-    {
-      validator: (v) => v === '' || isValidPassphrase(v),
-      message: t('tools.wpa-psk-generator.texts.message-passphrase-length'),
-    },
-  ],
-});
-
 const ssidValidation = useValidation({
   source: ssid,
   rules: [
@@ -43,6 +19,28 @@ const ssidValidation = useValidation({
     },
   ],
 });
+// IEEE 802.11i: a WPA passphrase is 8 to 63 characters long.
+const passphraseValidation = useValidation({
+  source: passphrase,
+  rules: [
+    {
+      validator: (v) => v.length >= 8 && v.length <= 63,
+      message: t('tools.wpa-psk-generator.texts.message-passphrase-must-be-8-to-63-characters-long'),
+    },
+  ],
+});
+
+function computeRawKey() {
+  if (!ssidValidation.isValid || !passphraseValidation.isValid) {
+    wpaPSKRawKey.value = '';
+    return;
+  }
+  try {
+    wpaPSKRawKey.value = generateWpaPskRawKey(ssid.value, passphrase.value)?.psk;
+  } catch (e: any) {
+    wpaPSKRawKey.value = e.toString();
+  }
+}
 </script>
 
 <template>

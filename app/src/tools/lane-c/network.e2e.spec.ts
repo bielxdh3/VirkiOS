@@ -192,3 +192,115 @@ test.describe('DNS invalid domain input', () => {
     });
   }
 });
+
+test('asn-history: normalizes an IPv4 address and lists the exact origin history', async ({ page }) => {
+  const requested: URL[] = [];
+  await page.route('https://stat.ripe.net/data/**', async (route) => {
+    const url = new URL(route.request().url());
+    requested.push(url);
+    const body = url.pathname.endsWith('/routing-history/data.json')
+      ? {
+          data: {
+            by_origin: [
+              {
+                origin: 111,
+                prefixes: [{ prefix: '8.8.8.0/24', timelines: [{ starttime: '2010-01-01T00:00:00', endtime: '2015-01-01T00:00:00', full_peers_seeing: 80 }] }],
+              },
+              {
+                origin: 15169,
+                prefixes: [{ prefix: '8.8.8.0/24', timelines: [{ starttime: '2020-01-01T00:00:00', endtime: '2026-12-01T00:00:00', full_peers_seeing: 300 }] }],
+              },
+            ],
+          },
+        }
+      : url.pathname.endsWith('/as-overview/data.json') && url.searchParams.get('resource') === 'AS15169'
+        ? { data: { holder: 'GOOGLE - Google LLC' } }
+        : { data: {} };
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify(body),
+    });
+  });
+
+  await page.goto('/asn-history');
+  await page.getByRole('textbox', { name: 'IP address or range', exact: true }).fill('8.8.8.8');
+  await page.getByRole('button', { name: 'Show history', exact: true }).click();
+
+  await expect(page.getByRole('textbox', { name: 'History', exact: true })).toHaveValue(
+    '8.8.8.0/24\n\nAS15169 Google LLC\n  2020-01-01 -> 2026-12-01, 300 peers\n  8.8.8.0/24\nAS111\n  2010-01-01 -> 2015-01-01, 80 peers\n  8.8.8.0/24',
+  );
+  const routingRequest = requested.find((url) => url.pathname.endsWith('/routing-history/data.json'));
+  expect(routingRequest?.searchParams.get('resource')).toBe('8.8.8.0/24');
+  expect(routingRequest?.searchParams.get('min_peers_seeing')).toBe('30');
+  expect(
+    requested
+      .filter((url) => url.pathname.endsWith('/as-overview/data.json'))
+      .map((url) => url.searchParams.get('resource'))
+      .sort((left, right) => (left ?? '').localeCompare(right ?? '')),
+  ).toEqual(['AS111', 'AS15169']);
+});
+
+test('asn-history: explains invalid input without sending a request', async ({ page }) => {
+  let requestCount = 0;
+  await page.route('https://stat.ripe.net/data/**', async (route) => {
+    requestCount += 1;
+    await route.abort();
+  });
+
+  await page.goto('/asn-history');
+  await page.getByRole('textbox', { name: 'IP address or range', exact: true }).fill('not an address');
+  await page.getByRole('button', { name: 'Show history', exact: true }).click();
+
+  const error = page.locator('.vk-why span');
+  await expect(error.nth(0)).toHaveText('What happened: What you typed is not something this tool can use.');
+  await expect(error.nth(1)).toHaveText('What to do: Type an IP address (8.8.8.8) or a range (8.8.8.0/24).');
+  await expect(page.getByRole('textbox', { name: 'History', exact: true })).toHaveCount(0);
+  expect(requestCount).toBe(0);
+});
+
+test('connectivity-test: every round option reports the exact fixed response', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
+  });
+
+  const requested: string[] = [];
+  await page.route('https://example.test/favicon.ico', async (route) => {
+    expect(route.request().method()).toBe('GET');
+    requested.push(route.request().url());
+    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'fixed reachability response' });
+  });
+
+  await page.goto('/connectivity-test');
+  await page
+    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
+    .fill('example.test');
+  const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
+  const output = page.getByRole('textbox', { name: 'Result', exact: true });
+  for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
+    await rounds.click();
+    await page.getByRole('option', { name: value, exact: true }).click();
+    await expect(rounds).toHaveText(value);
+    await page.getByRole('button', { name: 'Test access', exact: true }).click();
+    await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
+    expect(requested).toHaveLength(totalRequests);
+  }
+});
+
+test('connectivity-test: explains an unreachable site in the exact result', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
+  });
+  await page.route('https://example.test/favicon.ico', async (route) => route.abort());
+
+  await page.goto('/connectivity-test');
+  await page
+    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
+    .fill('example.test');
+  await page.getByRole('button', { name: 'Test access', exact: true }).click();
+
+  await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
+});

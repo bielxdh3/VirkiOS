@@ -1,11 +1,10 @@
 import { translate as t } from '@/plugins/i18n.plugin';
 
 export function convertDecimalToBinary({ value, bitCount }: { value: string; bitCount: number }) {
-  let number = Number.parseFloat(value.replace(/\s/g, ''));
-  if (value.match(/^-?inf(inity)?$/i)) {
-    // const sign = value.startsWith('-') ? 1 : 0;
-    // return `${sign}${'1'.repeat(exponentBits)}${'0'.repeat(mantissaBits)}`;
-    number = (value.startsWith('-') ? -2 : 2) / 0;
+  const normalizedValue = value.replace(/\s/g, '');
+  let number = Number.parseFloat(normalizedValue);
+  if (/^[+-]?inf(inity)?$/i.test(normalizedValue)) {
+    number = normalizedValue.startsWith('-') ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
   }
 
   switch (bitCount) {

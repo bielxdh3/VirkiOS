@@ -42,7 +42,13 @@ const allUnits = [
   { value: 'YiB', label: t('tools.data-storage-unit-converter.texts.label-yobibytes-yib') },
 ];
 
+// `Number` turns any other text into NaN, which is not an answer to show.
+const isInvalidNumber = computed(() => Number.isNaN(Number(input.value.size)));
+
 const convertedValue = computed(() => {
+  if (isInvalidNumber.value) {
+    return '';
+  }
   try {
     return convertStorageAndRateUnitsDisplay({
       value: Number(input.value.size),
@@ -105,6 +111,10 @@ const convertedValue = computed(() => {
       </div>
 
       <n-divider />
+
+      <c-alert v-if="isInvalidNumber" type="error" mb-2>
+        {{ t('tools.data-storage-unit-converter.texts.message-invalid-number') }}
+      </c-alert>
 
       <InputCopyable
         :label="t('tools.data-storage-unit-converter.texts.label-output-value')"

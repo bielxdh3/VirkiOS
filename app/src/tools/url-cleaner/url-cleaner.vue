@@ -8,9 +8,9 @@ import { withDefaultOnError } from '@/utils/defaults';
 const { t } = useI18n();
 
 const inputUrl = ref('');
-const isInvalid = computed(() => inputUrl.value !== '' && !/^https?:\/\/[^\s/]+\S*$/i.test(inputUrl.value.trim()));
-
 const cleanedUrl = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value), undefined));
+// `localhost:3000` parses as a URL with its own scheme, so the scheme decides.
+const isUrl = computed(() => URL.canParse(inputUrl.value) && /^https?:$/.test(new URL(inputUrl.value).protocol));
 const isClean = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.value)?.url === inputUrl.value, false));
 </script>
 
@@ -24,10 +24,16 @@ const isClean = computed(() => withDefaultOnError(() => TidyURL.clean(inputUrl.v
 
     <n-divider />
 
-    <c-alert v-if="isInvalid" type="error">
-        {{ t('tools.url-cleaner.texts.message-invalid-url') }}
-      </c-alert>
-      <div v-else-if="inputUrl">
+    <n-alert v-if="inputUrl && !isUrl" type="error" role="alert">
+      {{ t('tools.url-cleaner.texts.message-invalid-url') }}
+    </n-alert>
+
+    <!-- The library also gives up on some good addresses, so this is not the same as a bad one. -->
+    <n-alert v-if="isUrl && !cleanedUrl" type="warning" role="alert">
+      {{ t('tools.url-cleaner.texts.message-cannot-clean') }}
+    </n-alert>
+
+    <div v-if="isUrl && cleanedUrl">
       <n-p v-if="isClean" text-center>
         <n-icon color="green"> <CheckIcon /> </n-icon>{{ t('tools.url-cleaner.texts.tag-is-clean') }}
       </n-p>

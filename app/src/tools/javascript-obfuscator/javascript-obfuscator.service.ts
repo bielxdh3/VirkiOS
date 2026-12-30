@@ -15,6 +15,15 @@ function rot13Encode(str: string) {
   );
 }
 
+// A JSON string is a JavaScript one, so quotes and line breaks in the code survive. It still lets
+// `</script>` and the line separators through, so those are written as \uXXXX.
+function toScriptString(text: string) {
+  return JSON.stringify(text).replace(
+    /[<>\u2028\u2029]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
+}
+
 function obfuscateJavascript(code: string, method: 'base64' | 'rot13' | 'obfuscator.io' = 'base64'): string {
   if (!code) {
     return '';
@@ -36,11 +45,12 @@ function obfuscateJavascript(code: string, method: 'base64' | 'rot13' | 'obfusca
 
     if (method === 'base64') {
       const b = base64Encode(code);
-      return `(function(){eval(atob('${b}'));})();`;
+      // `atob` gives the UTF-8 bytes back one per character: they are read as UTF-8 before running.
+      return `(function(){eval(decodeURIComponent(escape(atob('${b}'))));})();`;
     }
 
     const r = rot13Encode(code);
-    return `(function(s){function r(u){return u.replace(/[A-Za-z]/g,c=>String.fromCharCode((c<='Z'?65:97)+((c.charCodeAt(0)-(c<='Z'?65:97)+13)%26)))};eval(r(s))})('${r}');`;
+    return `(function(s){function r(u){return u.replace(/[A-Za-z]/g,c=>String.fromCharCode((c<='Z'?65:97)+((c.charCodeAt(0)-(c<='Z'?65:97)+13)%26)))};eval(r(s))})(${toScriptString(r)});`;
   } catch (e: any) {
     return `/* ERROR: ${e.toString()} */`;
   }

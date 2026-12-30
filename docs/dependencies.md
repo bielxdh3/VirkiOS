@@ -81,7 +81,7 @@ For tagged, digest-pinned images, the latest value checks the current digest of 
 
 ## npm packages
 
-The table contains every package resolved in the discovered npm lockfiles plus every dependency declared by discovered package manifests (2328 unique package names). Advisory checks query OSV for each locked package version. Package release comparison uses the npm latest dist-tag; a custom tarball is marked inconclusive because it does not use that registry release channel.
+The table contains every package resolved in the discovered npm lockfiles plus every dependency declared by discovered package manifests (2327 unique package names). Advisory checks query OSV for each locked package version. Package release comparison uses the npm latest dist-tag; a custom tarball is marked inconclusive because it does not use that registry release channel.
 
 | Package | Upstream | Declared in | Version(s) in use | Latest npm release | Known OSV advisories |
 |---|---|---|---|---|---|
@@ -1349,7 +1349,6 @@ The table contains every package resolved in the discovered npm lockfiles plus e
 | fast-uri | [github.com/fastify/fast-uri](https://github.com/fastify/fast-uri) | transitive lockfile package | 3.1.9 | 4.2.4 | None reported by OSV for checked versions |
 | fast-xml-builder | [github.com/NaturalIntelligence/fast-xml-builder](https://github.com/NaturalIntelligence/fast-xml-builder) | transitive lockfile package | 1.3.2 | 1.3.2 | None reported by OSV for checked versions |
 | fast-xml-parser | [github.com/NaturalIntelligence/fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | app/package.json (dependencies: ^5.12.1) | 5.12.1 | 5.12.1 | None reported by OSV for checked versions |
-| fast_array_intersect | [github.com/lovasoa/fast_array_intersect](https://github.com/lovasoa/fast_array_intersect) | app/package.json (dependencies: ^1.1.0) | 1.1.0 | 1.1.0 | None reported by OSV for checked versions |
 | fastest-levenshtein | [github.com/ka-weihe/fastest-levenshtein](https://github.com/ka-weihe/fastest-levenshtein) | transitive lockfile package | 1.0.16 | 1.0.16 | None reported by OSV for checked versions |
 | fastq | [github.com/mcollina/fastq](https://github.com/mcollina/fastq) | transitive lockfile package | 1.20.1 | 1.20.3 | None reported by OSV for checked versions |
 | fdir | [github.com/thecodrr/fdir](https://github.com/thecodrr/fdir) | transitive lockfile package | 6.5.0 | 6.5.0 | None reported by OSV for checked versions |

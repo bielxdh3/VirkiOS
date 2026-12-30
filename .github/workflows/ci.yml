@@ -26,7 +26,7 @@ jobs:
   check:
     name: Typecheck, lint, test and build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     # Throwaway PostgreSQL for the sign-in flow test (mock issuer + real database). CI-only password, not a secret.
     services:
       postgres:
@@ -288,7 +288,10 @@ jobs:
       - name: Verify lane C tool outputs in the browser
         if: always() && steps.build.outcome == 'success' && steps.install_browsers.outcome == 'success'
         timeout-minutes: 30
-        run: pnpm exec playwright test src/tools/lane-c --project=chromium --reporter=line
+        run: >-
+          pnpm exec playwright test src/tools/lane-c
+          src/tools/amortization-calculator/ src/tools/analog-scaling-calculator/ src/tools/cli-command-editor/ src/tools/color-converter/ src/tools/csv-to-json/ src/tools/current-loop-4-20ma-converter/ src/tools/date-time-converter/ src/tools/fortune-wheel/ src/tools/hash-text/ src/tools/http-status-codes/ src/tools/iban-validator-and-parser/ src/tools/integer-base-converter/ src/tools/ipv4-range-expander/ src/tools/json-diff/ src/tools/json-to-csv/ src/tools/json-to-env/ src/tools/json-to-toml/ src/tools/json-to-ts/ src/tools/json-to-yaml-converter/ src/tools/list-converter/ src/tools/mac-address-generator/ src/tools/markdown-diff/ src/tools/markdown-format-converter/ src/tools/markdown-preview/ src/tools/mermaid-exporter/ src/tools/otp-code-generator-and-validator/ src/tools/password-strength-analyser/ src/tools/paste-image/ src/tools/percentage-calculator/ src/tools/phone-parser-and-formatter/ src/tools/raid-calculator/ src/tools/token-generator/ src/tools/ulid-generator/ src/tools/uuid-converter/ src/tools/uuid-generator/ src/tools/voltage-0-10v-converter/ src/tools/whitespace-cleaner/
+          --project=chromium --reporter=line
 
       - name: Verify lane D tool outputs in the browser
         if: always() && steps.build.outcome == 'success' && steps.install_browsers.outcome == 'success'

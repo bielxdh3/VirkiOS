@@ -34,6 +34,75 @@ test.describe('Tool - ROT13', () => {
   });
 });
 
+test.describe('Tool - Morse converter', () => {
+  test('encodes text and decodes Morse into exact visible output', async ({ page }) => {
+    await page.goto('/morse-converter');
+
+    await page.getByRole('textbox', { name: 'Your text:', exact: true }).fill('SOS');
+    await expect(
+      page.getByRole('textbox', { name: 'Your text encoded to Morse code:', exact: true }),
+    ).toHaveValue('... --- ...');
+
+    await page.getByRole('textbox', { name: 'Your Morse encoded text:', exact: true }).fill('.... . .-.. .-.. ---');
+    await expect(page.getByRole('textbox', { name: 'Your decoded text:', exact: true })).toHaveValue('hello');
+  });
+});
+
+test.describe('Tool - String obfuscator', () => {
+  test('applies the keep-first, keep-last, and keep-spaces options exactly', async ({ page }) => {
+    await page.goto('/string-obfuscator');
+    await page.getByRole('textbox', { name: 'String to obfuscate:', exact: true }).fill('AB CDEFGHI');
+
+    await expect(page.getByText('AB C**FGHI', { exact: true })).toBeVisible();
+
+    const numberInputs = page.locator('.n-input-number input');
+    await expect(numberInputs).toHaveCount(2);
+    await numberInputs.nth(0).fill('2');
+    await numberInputs.nth(0).blur();
+    await numberInputs.nth(1).fill('2');
+    await numberInputs.nth(1).blur();
+    await expect(page.getByText('AB *****HI', { exact: true })).toBeVisible();
+
+    await page.getByRole('switch').click();
+    await expect(page.getByText('AB******HI', { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Tool - Emoji picker', () => {
+  test('honors the result limit and shows exact emoji, code-point, and escape output', async ({ page }) => {
+    await page.goto('/emoji-picker');
+
+    const search = page.getByPlaceholder(
+      "Search emojis (e.g. 'smile') or paste an emoji (e.g. '😄')",
+      { exact: true },
+    );
+    const resultLimit = page.locator('.n-input-number input');
+    await expect(resultLimit).toHaveCount(1);
+    await resultLimit.fill('10');
+    await resultLimit.blur();
+
+    await search.fill('smile');
+    await expect(page.getByText('(10 found)', { exact: true })).toBeVisible();
+
+    await resultLimit.fill('500');
+    await resultLimit.blur();
+    await search.fill('grinning face');
+    await expect(page.getByText('😀', { exact: true })).toBeVisible();
+    await expect(page.getByText('Grinning face', { exact: true })).toBeVisible();
+    await expect(page.getByText('U+1F600', { exact: true })).toBeVisible();
+    await expect(page.getByText('\\u1f600', { exact: true })).toBeVisible();
+
+    await search.fill('😀');
+    await expect(page.getByText('Grinning face', { exact: true })).toBeVisible();
+
+    await search.fill('zzqv987654');
+    await expect(page.getByText('No results found', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Try searching for something else like "smile", "flag", or "😄"', { exact: true }),
+    ).toBeVisible();
+  });
+});
+
 test.describe('Tool - Leap year check', () => {
   test('reports Gregorian leap years, common years, and an invalid line', async ({ page }) => {
     await runTextTool(
@@ -693,5 +762,127 @@ test.describe('Tool - List wrap', () => {
       'apple,banana,,orange',
       '"apple","banana","orange"',
     );
+  });
+});
+
+test.describe('Tool - I and L checker', () => {
+  test('highlights every ambiguous character in the visible entered text', async ({ page }) => {
+    await page.goto('/i-and-l-checker');
+    const input = page.getByRole('textbox', { name: 'Text to check:', exact: true });
+    const highlightedText = page.locator('.highlighted-text');
+    await expect(highlightedText).toHaveCount(0);
+
+    await input.fill('Il1O0x');
+
+    await expect(highlightedText).toHaveText('Il1O0x', { useInnerText: true });
+    const characters = highlightedText.locator(':scope > span');
+    await expect(characters).toHaveCount(6);
+
+    const expectedHighlights = [
+      { index: 0, text: 'I', color: 'rgb(0, 64, 243)' },
+      { index: 1, text: 'l', color: 'rgb(243, 156, 18)' },
+      { index: 2, text: '1', color: 'rgb(231, 76, 60)' },
+      { index: 3, text: 'O', color: 'rgb(142, 68, 173)' },
+      { index: 4, text: '0', color: 'rgb(6, 160, 133)' },
+    ];
+
+    for (const highlight of expectedHighlights) {
+      const character = characters.nth(highlight.index);
+      await expect(character).toHaveText(highlight.text);
+      await expect(character.locator('span')).toHaveCSS('background-color', highlight.color);
+    }
+
+    const ordinaryCharacter = characters.nth(5);
+    await expect(ordinaryCharacter).toHaveText('x');
+    await expect(ordinaryCharacter.locator('span')).not.toHaveAttribute('style');
+  });
+});
+
+test.describe('Tool - Text statistics', () => {
+  test('shows exact counts for every visible statistic', async ({ page }) => {
+    await page.goto('/text-statistics');
+    await page.getByPlaceholder('Your text...', { exact: true }).fill('A a! 7 a a a a a a a');
+
+    const expectedStatistics = [
+      ['Character count', '20'],
+      ['Word count', '10'],
+      ['Sentences count', '2'],
+      ['Line count', '1'],
+      ['Byte size', '20 Bytes'],
+      ['Unique Word count', '3'],
+      ['Unique Word count (case insensitive)', '2'],
+      ['Read Time', '3 seconds'],
+      ['Chars (no spaces)', '11'],
+      ['Uppercase chars', '1'],
+      ['Lowercase chars', '8'],
+      ['Digit chars', '1'],
+      ['Punctuations', '1'],
+      ['Spaces chars', '9'],
+      ['Word count (no punct)', '10'],
+    ] as const;
+    const statistics = page.locator('.n-statistic');
+    await expect(statistics).toHaveCount(expectedStatistics.length);
+
+    for (const [index, [label, value]] of expectedStatistics.entries()) {
+      await expect(statistics.nth(index)).toHaveText(`${label}${value}`);
+    }
+  });
+});
+
+test.describe('Tool - Text to Unicode names', () => {
+  test('shows the Unicode name and code point for each character', async ({ page }) => {
+    await page.goto('/text-to-unicode-names');
+    await page.getByRole('textbox', { name: 'Enter text to convert to Unicode Names', exact: true }).fill('A!');
+
+    await expect(page.locator('[data-test-id="area-content"]:visible')).toHaveText(
+      'A (U+0041: LATIN CAPITAL LETTER A)\n! (U+0021: EXCLAMATION MARK)',
+      { useInnerText: true },
+    );
+  });
+});
+
+test.describe('Tool - Unicode to GSM-7', () => {
+  test('shows the encoded text and exact single-segment SMS details', async ({ page }) => {
+    await page.goto('/unicode-to-gsm7');
+    await page
+      .getByRole('textbox', { name: 'Your text to encode to GSM-7', exact: true })
+      .fill('HELLO');
+
+    await expect(page.locator('[data-test-id="area-content"]:visible')).toHaveText('HELLO', { useInnerText: true });
+    await expect(page.getByRole('textbox', { name: 'Encoding:', exact: true })).toHaveValue('GSM-7');
+    await expect(page.getByRole('textbox', { name: 'Message size:', exact: true })).toHaveValue('35');
+    await expect(page.getByRole('textbox', { name: 'Total size:', exact: true })).toHaveValue('35');
+    await expect(page.getByRole('textbox', { name: 'Segments count:', exact: true })).toHaveValue('1');
+    await expect(page.getByRole('textbox', { name: 'Non GSM-7 characters:', exact: true })).toHaveValue('');
+  });
+});
+
+test.describe('Tool - Random line picker', () => {
+  test('applies count, repeat, prefix, and refresh to a deterministic one-line input', async ({ page }) => {
+    await page.goto('/random-line-picker');
+    const input = page.getByTestId('input');
+    const output = page.getByTestId('output');
+    await input.fill('alpha');
+    await expect(output).toHaveValue('alpha');
+
+    const repeat = page.locator('.n-form-item').filter({ hasText: 'Allow repeated lines' }).getByRole('switch');
+    const prefix = page.locator('.n-form-item').filter({ hasText: 'Add line numbers' }).getByRole('switch');
+    await expect(repeat).toHaveCount(1);
+    await expect(prefix).toHaveCount(1);
+
+    await prefix.click();
+    await expect(output).toHaveValue('1. alpha');
+
+    await repeat.click();
+    const count = page.getByTestId('count').locator('input');
+    await count.fill('3');
+    await expect(count).toHaveValue('3');
+    await count.blur();
+    await expect(output).toHaveValue('1. alpha\n2. alpha\n3. alpha');
+
+    await prefix.click();
+    await expect(output).toHaveValue('alpha\nalpha\nalpha');
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(output).toHaveValue('alpha\nalpha\nalpha');
   });
 });

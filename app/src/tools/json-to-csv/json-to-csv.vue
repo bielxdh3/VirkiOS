@@ -10,9 +10,12 @@ const { t } = useI18n();
 const defaultValue =
   '[\n   {\n      "Age": 18,\n      "Country": "Germany",\n      "Gender": "Male",\n      "Purchased": "N",\n      "Salary": 20000\n   },\n   {\n      "Age": 19,\n      "Country": "France",\n      "Gender": "Female",\n      "Purchased": "N",\n      "Salary": 22000\n   },\n   {\n      "Age": 20,\n      "Country": "England",\n      "Gender": "Female",\n      "Purchased": "N",\n      "Salary": 24000\n   }\n]';
 
+// Every row has to be an object or a list; a bare value has no columns.
+const isTable = (value: string) => [JSON5.parse(value)].flat().every(row => typeof row === 'object' && row !== null);
+
 function transformer(value: string) {
   return withDefaultOnError(() => {
-    if (value === '') {
+    if (value === '' || !isTable(value)) {
       return '';
     }
     return convertArrayToCsv({ arrayOrObject: JSON.parseBigNum(value) });
@@ -21,7 +24,7 @@ function transformer(value: string) {
 
 const rules: UseValidationRule<string>[] = [
   {
-    validator: (v: string) => v === '' || JSON5.parse(v),
+    validator: (v: string) => v === '' || isTable(v),
     message: t('tools.json-to-csv.texts.message-provided-json-is-not-valid'),
   },
 ];

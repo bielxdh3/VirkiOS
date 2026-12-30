@@ -22,12 +22,18 @@ async function setOption(page: Page, tool: string, key: string, value: string | 
     await field.getByRole('radio', { name: option.values[value as string], exact: true }).click();
   }
   else if (option.values) {
-    // Scoped to this field's own list: the list closed just before is still on screen while it fades out.
     const combobox = field.getByRole('combobox');
     await combobox.click();
-    await expect(combobox).toHaveAttribute('aria-controls', /./);
-    const list = page.locator(`[id="${await combobox.getAttribute('aria-controls')}"]`);
-    await list.getByRole('option', { name: option.values[value as string], exact: true }).click();
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true');
+    const listId = await combobox.getAttribute('aria-controls');
+    expect(listId).toBeTruthy();
+    const list = page.locator(`[id="${listId}"]`);
+    await expect(list).toBeVisible();
+    const selectedOption = list.getByRole('option', { name: option.values[value as string], exact: true });
+    await expect(selectedOption).toBeVisible();
+    await selectedOption.click();
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false');
+    await expect(combobox).toContainText(option.values[value as string]);
   }
   else {
     const input = field.locator('input, textarea').first();
@@ -42,6 +48,19 @@ async function runTool(page: Page, tool: string, input: string, options: Options
   for (const [key, value] of Object.entries(options)) {
     await setOption(page, tool, key, value);
   }
+  await page.locator('[data-test=run]').click();
+  return page.locator('[data-test=output] textarea').first();
+}
+
+async function runToolWithZeroRandom(page: Page, tool: string, input: string, options: Options = {}) {
+  await page.goto(`/${tool}`);
+  await page.locator('[data-test=input] textarea').first().fill(input);
+  for (const [key, value] of Object.entries(options)) {
+    await setOption(page, tool, key, value);
+  }
+  await page.evaluate(() => {
+    Math.random = () => 0;
+  });
   await page.locator('[data-test=run]').click();
   return page.locator('[data-test=output] textarea').first();
 }
@@ -67,6 +86,40 @@ function errors(tool: string, cases: [string, string, Options, string][]) {
     });
   }
 }
+
+test('adblock-test: reports the cosmetic-only scope without an input', async ({ page }) => {
+  const tool = en['adblock-test'];
+  await page.goto('/adblock-test');
+  await expect(page.locator('[data-test=input]')).toHaveCount(0);
+
+  // This scope probes page elements only and does not contact third-party sites.
+  await setOption(page, 'adblock-test', 'scope', 'cosmetic');
+  const scope = page.getByRole('combobox', { name: tool.options.scope.label, exact: true });
+  await expect(scope).toContainText(tool.options.scope.values.cosmetic);
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(false);
+  await page.locator('[data-test=run]').click();
+
+  const vendor = tool.result.vendor.replace('{blocked}', '0').replace('{total}', '1');
+  const expected = [
+    tool.result.cosmetic.replace('{blocked}', '0').replace('{total}', '2'),
+    tool.result['layer-unknown'],
+    '',
+    `== ${tool.groups.cosmetic}`,
+    `ad-container: ${vendor}`,
+    `adsense-slot: ${vendor}`,
+  ].join('\n');
+  const output = page.locator('[data-test=output] textarea').first();
+  const why = page.locator('.vk-why');
+  await expect.poll(async () => (await output.count()) + (await why.count()), { timeout: 5_000 }).toBeGreaterThan(0);
+  if (await why.count()) {
+    throw new Error(`adblock-test returned an error instead of results: ${await why.innerText()}`);
+  }
+  await expect(output).toHaveValue(expected);
+});
+
+outputs('csv-rows-to-columns', [
+  ['preserves a quote inside an unquoted cell', 'a,6" pipe,b', {}, 'a\n"6"" pipe"\nb'],
+]);
 
 outputs('change-csv-separator', [
   ['default separators, comments removed, empty lines kept', '#note\na,b\n\n1,2', {}, 'a;b\n\n1;2'],
@@ -180,23 +233,20 @@ errors('list-most-popular', [
 
 test.describe('list-shuffle', () => {
   const cases: [string, string, Options, string][] = [
-    ['keeps every item', 'a,b,c,d', {}, ','],
-    ['uses the chosen separators', 'a b c d', { splitSeparator: ' ', joinSeparator: ';' }, ';'],
-    ['splits by regular expression', 'a1b22c333d', { splitOperatorType: 'regex', splitSeparator: '\\d+' }, ','],
+    ['keeps every item in the deterministic shuffled order', 'a,b,c,d', {}, 'b,c,d,a'],
+    ['uses the chosen separators', 'a b c d', { splitSeparator: ' ', joinSeparator: ';' }, 'b;c;d;a'],
+    ['splits by regular expression', 'a1b22c333d', { splitOperatorType: 'regex', splitSeparator: '\\d+' }, 'b,c,d,a'],
   ];
-  for (const [name, input, options, joiner] of cases) {
+  for (const [name, input, options, expected] of cases) {
     test(name, async ({ page }) => {
-      const output = await runTool(page, 'list-shuffle', input, options);
-      await expect(output).not.toHaveValue('');
-      expect((await output.inputValue()).split(joiner).sort()).toEqual(['a', 'b', 'c', 'd']);
+      const output = await runToolWithZeroRandom(page, 'list-shuffle', input, options);
+      await expect(output).toHaveValue(expected);
     });
   }
 
   test('shows only the requested number of items', async ({ page }) => {
-    const output = await runTool(page, 'list-shuffle', 'a,b,c,d', { length: '2' });
-    await expect(output).toHaveValue(/^[a-d],[a-d]$/);
-    const [first, second] = (await output.inputValue()).split(',');
-    expect(first).not.toBe(second);
+    const output = await runToolWithZeroRandom(page, 'list-shuffle', 'a,b,c,d', { length: '2' });
+    await expect(output).toHaveValue('b,c');
   });
 });
 errors('list-shuffle', [
@@ -250,4 +300,8 @@ outputs('truncate-clock-time', [
 ]);
 errors('truncate-clock-time', [
   ['rejects a line that is not a time', '12:ab', {}, 'invalid-time'],
+]);
+
+errors('find-incomplete-csv-records', [
+  ['rejects a message limit without a number', 'a,b', { messageLimit: true, messageNumber: '' }, 'message-number'],
 ]);

@@ -1,8 +1,41 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatVancouverCitation } from './citation-generator.service'; // adjust path as needed
+import { formatMlaCitation, formatVancouverCitation } from './citation-generator.service'; // adjust path as needed
+
+describe('formatMlaCitation', () => {
+  it('does not add a second terminal period to a title inside quotes', () => {
+    const entry = {
+      authors: [{ first: 'Jane', last: 'Doe' }],
+      year: '2021',
+      title: 'Title.',
+      publisher: 'Publisher.',
+    };
+
+    expect(formatMlaCitation(entry)).toBe('Doe, Jane. (2021). "Title." Publisher.');
+  });
+});
 
 describe('formatVancouverCitation', () => {
+  it('does not duplicate a period in a title that already has terminal punctuation', () => {
+    const entry = {
+      authors: [{ first: 'Jane', last: 'Doe' }],
+      year: '2021',
+      title: 'Title.',
+    };
+
+    expect(formatVancouverCitation(entry)).toBe('Doe J. Title. 2021.');
+  });
+
+  it('does not duplicate terminal punctuation for an organization author', () => {
+    const entry = {
+      authors: [{ last: 'Acme Inc.' }],
+      year: '2021',
+      title: 'Title',
+    };
+
+    expect(formatVancouverCitation(entry)).toBe('Acme Inc. Title. 2021.');
+  });
+
   it('formats a single author with initials', () => {
     const entry = {
       authors: [{ first: 'John', last: 'Doe' }],

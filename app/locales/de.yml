@@ -1315,7 +1315,6 @@ tools:
     texts:
       label-uppercase: Großbuchstaben
       label-lowercase: Kleinbuchstaben
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC-Adressen in die Zwischenablage kopiert
       label-mac-address-prefix: "MAC-Adresspräfix:"
       placeholder-set-a-prefix-e-g-64-16-7f: Legen Sie ein Präfix fest, zB 64:16:7F

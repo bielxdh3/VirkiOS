@@ -41,7 +41,7 @@ test.describe('Tool - WPA PSK generator', () => {
   test('rejects a passphrase shorter than WPA allows', async ({ page }) => {
     await compute(page, 'IEEE', 'short');
     await expect(
-      page.getByText('The passphrase must have 8 to 63 characters, or be 64 hexadecimal digits.'),
+      page.getByText('Passphrase must be 8 to 63 characters long.'),
     ).toBeVisible();
     await expect(output(page)).toHaveText('');
   });

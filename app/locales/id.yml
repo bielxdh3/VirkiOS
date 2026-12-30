@@ -5153,7 +5153,6 @@ tools:
     texts:
       label-uppercase: Huruf besar
       label-lowercase: Huruf kecil
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Alamat MAC disalin ke papan klip
       label-mac-address-prefix: 'Awalan alamat MAC:'
       placeholder-set-a-prefix-e-g-64-16-7f: Tetapkan awalan, misalnya 64:16:7F

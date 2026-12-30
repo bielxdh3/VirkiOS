@@ -1217,6 +1217,7 @@ tools:
     description: Computes a hash-based message authentication code (HMAC) using a
       secret key and your favorite hashing function.
     texts:
+      message-the-secret-key-must-be-hexadecimal: The secret key must be hexadecimal.
       label-plain-text: Plain Text
       label-hexadecimal-text: Hexadecimal Text
       label-binary-base-2: Binary (base 2)
@@ -2467,6 +2468,7 @@ tools:
     title: Data Storage Unit converter
     description: Convert data storage or transfer units (bytes, bibytes, bits, kilobytes...)
     texts:
+      message-invalid-number: Invalid number
       label-bytes-b: Bytes (B)
       label-bits-bit: Bits (bit)
       label-bibytes-ib: Bibytes (iB)
@@ -2510,6 +2512,7 @@ tools:
     title: Data Transfer Rate Calculator
     description: Compute Data Transfer times, rates and amount of data
     texts:
+      message-invalid-number: Invalid number
       label-bytes-b: Bytes (B)
       label-bibytes-ib: Bibytes (iB)
       label-kilobytes-kb: Kilobytes (KB)
@@ -4315,7 +4318,7 @@ tools:
     title: Snowflake ID extractor
     description: Extract timestamp, machine ID, and sequence number from a Snowflake ID
     texts:
-      message-invalid-number: The Snowflake ID and the epoch must be whole numbers.
+      message-the-snowflake-id-and-the-epoch-must-be-whole-numbers: The Snowflake ID and the epoch must be whole numbers.
       label-snowflake-id: Snowflake ID
       placeholder-put-snowflake-id-here-eg-1263785187301658678: Put Snowflake ID here (eg. 1263785187301658678)
       label-epoch: Epoch
@@ -4435,7 +4438,8 @@ tools:
     description: Clean Ads tracker, UTM, Facebook and other ads provider parameters
       from an URL
     texts:
-      message-invalid-url: "Enter a valid URL, starting with http:// or https://."
+      message-invalid-url: This is not a web address. Include the start, such as https://.
+      message-cannot-clean: This address could not be cleaned. Use it as it is, or remove the tracking parts by hand.
       title-clean-url: Clean url
       placeholder-put-your-url-here: Put your url here...
       label-url-to-clean: Url to clean
@@ -4603,7 +4607,7 @@ tools:
     description: WPA Pre-shared Key Generator to convert a WPA passphrase and SSID
       to the 256-bit pre-shared ("raw") key
     texts:
-      message-passphrase-length: "The passphrase must have 8 to 63 characters, or be 64 hexadecimal digits."
+      message-passphrase-must-be-8-to-63-characters-long: Passphrase must be 8 to 63 characters long.
       message-ssid-must-not-be-empty: SSID must not be empty.
       title-wifi-infos: Wifi Infos
       label-ssid: SSID
@@ -4827,6 +4831,7 @@ tools:
       title-result: Result
       label-bmi: "BMI:"
       label-category: "Category:"
+      message-weight-and-height-must-be-greater-than-zero: Weight and height must be greater than zero
   citation-generator:
     title: Citation Generator
     description: Generate citation of papers/books in MLA or APA format
@@ -5834,7 +5839,6 @@ tools:
     texts:
       label-uppercase: Uppercase
       label-lowercase: Lowercase
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC addresses copied to the clipboard
       label-mac-address-prefix: "MAC address prefix:"
       placeholder-set-a-prefix-e-g-64-16-7f: Set a prefix, e.g. 64:16:7F
@@ -5925,12 +5929,12 @@ tools:
           RAID 5 uses block level striping with parity. This allows for fault
           tolerance with a storage reduction equal to one drive for the parity
           information.
-        raid-1-requires-at-least-1-disk: RAID 1 requires at least 1 disk
+        raid-1-requires-at-least-1-disk: RAID 1 requires at least 2 disks
         raid-1-consists-of-an-exact-copy-of-the-data-mirror-across-two-or-more-disks-the-array-will-operate-as-long-as-at-least-one-drive-is-operational:
           RAID 1 consists of an exact copy of the data (mirror) across two or
           more disks. The array will operate as long as at least one drive is
           operational.
-        raid-0-requires-at-least-1-disk: RAID 0 requires at least 1 disk
+        raid-0-requires-at-least-1-disk: RAID 0 requires at least 2 disks
         raid-0-splits-data-evenly-across-2-or-more-disks-without-redunancy-or-fault-tolerance-creating-one-large-storage-space:
           RAID 0 splits data evenly across 2 or more disks without redunancy or
           fault tolerance creating one large storage space.
@@ -7784,6 +7788,7 @@ tools:
         unsupported-unsized-array-typename: "Unsupported unsized array: {0}"
   floating-point-number-converter:
     texts:
+      message-enter-a-number-inf-inf-or-nan: "Enter a number, inf, -inf or nan"
       label-32-bit-single-precision: 32-Bit (Single precision)
       label-64-bit-double-precision: 64-Bit (Double precision)
       title-decimal-to-binary: Decimal to Binary
@@ -7897,6 +7902,8 @@ tools:
       tag-pass-all: Pass (+all)
       tag-redirect: Redirect
       tag-exists: Exists
+      label-exists-domain-spec: "Exists domain-spec:"
+      label-redirect-domain: "Redirect domain:"
       label-include-domains: "Include Domains:"
       label-allowed-ipv6s: "Allowed IPv6s:"
       label-allowed-ipv4s: "Allowed IPv4s:"
@@ -9337,6 +9344,7 @@ tools:
       placeholder-enter-password: Enter password
       label-salt-hex: "Salt (hex):"
       placeholder-optional-hex-salt: Optional hex salt
+      error-invalid-hex-salt: "Salt must be a valid hexadecimal string."
       label-iterations: "Iterations:"
       label-memory-kib: "Memory (KiB):"
       label-parallelism: "Parallelism:"
@@ -11058,6 +11066,7 @@ tools:
     description: Create GitHub-flavored Markdown tables with a visual editor.
     externalAccess: "null"
     texts:
+      error-no-markdown-table: No Markdown table with at least one row was found
       label-left: Left
       label-center: Center
       label-right: Right

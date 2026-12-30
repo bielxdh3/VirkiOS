@@ -211,50 +211,49 @@
                       "name":  "adblock-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts",
+                      "expectedOutputCases":  ["cosmetic-only scope shows no input and the exact page-ad output"]
                   },
                   {
                       "path":  "/ad-ldap-searcher",
                       "name":  "ad-ldap-searcher",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics-c.e2e.spec.ts",
+                      "expectedOutputCases":  ["unique LDAP attribute shows exact mapping row", "absent search term shows no results"]
                   },
                   {
                       "path":  "/ai-prompt-splitter",
                       "name":  "ai-prompt-splitter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/prompts-c.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "default chunk size returns the exact intro and single prompt block",
+                          "selected five-character chunk size returns the exact intro and two prompt blocks",
+                          "empty prompt displays Prompt must not be empty"
+                      ]
                   },
                   {
                       "path":  "/amortization-calculator",
                       "name":  "amortization-calculator",
                       "category":  "Finance",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["payments and each bad value"]
                   },
                   {
                       "path":  "/analog-scaling-calculator",
                       "name":  "analog-scaling-calculator",
                       "category":  "Automation",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["both directions and reversed range"]
                   },
                   {
                       "path":  "/angle-converter",
@@ -296,30 +295,35 @@
                       "name":  "ansible-vault-crypt-decrypt",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/crypto-c.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "encrypted output uses the exact ID-bearing AES256 vault header and decrypts to the known secret",
+                          "empty encryption ID uses the 1.1 AES256 vault header and decrypts to the known secret",
+                          "wrong decryption password displays Integrity check failed"
+                      ]
                   },
                   {
                       "path":  "/ansi-escape-tester",
                       "name":  "ansi-escape-tester",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/ansi-c.e2e.spec.ts",
+                      "expectedOutputCases":  ["basic, 256-color, and truecolor modes produce exact foreground/background escape codes; all seven font styles produce exact open/close codes; clearing both colors returns plain text; custom ANSI sequence displays its exact terminal preview text and Clear empties it"]
                   },
                   {
                       "path":  "/api-tester",
                       "name":  "api-tester",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "all five HTTP methods send the known query, header, and content type; GET omits the body, other methods send it exactly, and JSON and plain-text responses render exactly",
+                          "No CORS GET explains that the response body is hidden",
+                          "HTTP 422 preserves its exact JSON response; a malformed URL shows its exact error"
+                      ],
+                      "spec":  "app/src/tools/lane-c/api-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/area-converter",
@@ -327,19 +331,21 @@
                       "category":  "Physics",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/argon2-hash",
                       "name":  "argon2-hash",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "argon2d, argon2i, and argon2id produce exact hex, encoded, and binary output for the same fixed vector using all four parameter controls",
+                          "a salt containing non-hexadecimal characters shows a clear validation error",
+                          "an invalid salt error clears the previous hash from view"
+                      ],
+                      "spec":  "app/src/tools/lane-c/argon2-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/arithmetic-sequence",
@@ -358,6 +364,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["IPv4 and IPv6 names decode exactly; a bad name shows an error"]
                   },
                   {
@@ -365,49 +372,59 @@
                       "name":  "ascii-text-drawer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/ascii-c.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "all 287 offered FIGlet fonts render the exact output for a known character",
+                          "all 21 language formats preserve the exact ASCII art and code wrapper",
+                          "narrow and maximum widths produce their exact wrapped output",
+                          "unsupported Unicode text shows the translated error"
+                      ]
                   },
                   {
                       "path":  "/asn-history",
                       "name":  "asn-history",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network.e2e.spec.ts",
                       "expectedOutputCases":  [
-
-                                              ]
+                          "an IPv4 address is normalized to its /24 and shows origins in newest-first order with peer counts, dates, and an organization name",
+                          "invalid input shows the localized explanation without contacting RIPEstat"
+                      ]
                   },
                   {
                       "path":  "/aspect-ratio-calculator",
                       "name":  "aspect-ratio-calculator",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["both modes, clear buttons and missing values"]
                   },
                   {
-                      "path":  "/background",
-                      "name":  "chart.png",
+                      "path":  "/chart-maker",
+                      "name":  "chart-maker",
                       "category":  "Images",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "comma, semicolon and tab rows render bar, line and pie charts with the selected title, colors, value labels on and off, and dimensions",
+                                                  "the downloaded chart.png matches the visible PNG byte for byte",
+                                                  "blank data and unreadable line numbers show clear errors without a PNG"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/chart-maker.e2e.spec.ts"
                   },
                   {
                       "path":  "/barcode-generator",
                       "name":  "barcode-generator",
                       "category":  "Barcodes",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/barcode-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                          "Code 128's visible canvas and PNG download are byte-identical, and the SVG has the exact default viewBox, colors, and vector bars",
+                          "Code 39's SVG has the exact custom viewBox, colors, and vector bars with hidden text, while PNG matches the canvas"
                                               ]
                   },
                   {
@@ -415,9 +432,12 @@
                       "name":  "base64-hex-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/base64-hex-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                          "whitespace-separated hex bytes encode to the exact Base64 string",
+                          "Base64 decodes to lowercase hex by default and honors uppercase, grouping, and row-break options exactly",
+                          "invalid Base64 shows the localized validation message and replaces the previous output"
                                               ]
                   },
                   {
@@ -425,30 +445,33 @@
                       "name":  "base64-string-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "every encoding and both URL safe switches", "expected": "exact base64 and decoded text", "invalid": "invalid base64"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/base-converter",
                       "name":  "integer-base-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input": "decimal 255, hexadecimal FF, supported binary/octal/hex prefixes, and an invalid base-2 digit", "expected": "exact binary, octal, decimal, hex, Base64, custom-base, and empty invalid outputs"},
+                                                  {"input": "a 128-bit decimal integer and 65535 with default and custom group sizes", "expected": "exact large-integer conversions and exact grouping for all six outputs"},
+                                                  {"input": "bit positions with ranges, overlaps, duplicates and invalid tokens; each field output base", "expected": "exact field values in binary, hex, octal, Base64, custom base and decimal; remove and clear update the table"}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/integer-base-converter.e2e.spec.ts"
                   },
                   {
                       "path":  "/bash-memo",
                       "name":  "bash-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"code":"#!/usr/bin/env bash\nset -euo pipefail"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/basic-auth-generator",
@@ -456,6 +479,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["header equals the Base64 of user:password"]
                   },
                   {
@@ -463,40 +487,46 @@
                       "name":  "bcrypt",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input": "abc with the default 10 salt rounds", "expected": "a 60-character bcrypt hash using the 10-round prefix"},
+                                                  {"input": "abc with minimum 4 and maximum 20 salt rounds", "expected": "a 60-character bcrypt hash using the 04 round prefix; maximum 20 rounds reports Timed out after 10 seconds"},
+                                                  {"input": "abc and its generated hash, followed by a different secret", "expected": "exact Matched and No match comparison results"}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/crypto-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/bech32",
                       "name":  "bech32",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "the official generic Bech32 and Bech32m vectors decode to the exact HRP and variant, then re-encode byte-for-byte",
+                                                  "checksum-only mode rejects a one-character mutation; batch output and CSV preserve both variants and a clear error row"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/bech32.e2e.spec.ts"
                   },
                   {
                       "path":  "/benchmark-builder",
                       "name":  "benchmark-builder",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "suite means and variances reorder by measured mean, including an added 20 ms sample",
+                                                  "Markdown and bullet-list clipboard outputs include exact result rows; suites can be added, deleted and reset"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/benchmark-builder.e2e.spec.ts"
                   },
                   {
                       "path":  "/bimi-dns-generator",
                       "name":  "bimi-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["record with and without a certificate"]
                   },
                   {
                       "path":  "/binary-calculator",
@@ -520,40 +550,45 @@
                       "name":  "bip39-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "128-bit zero entropy generates the known English mnemonic and recovers the exact entropy",
+                                                  "all ten language choices produce twelve-word mnemonics that recover the same entropy",
+                                                  "non-hex entropy and an invalid mnemonic show their exact validation messages"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts"
                   },
                   {
                       "path":  "/bmi-calculator",
                       "name":  "bmi-calculator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "metric and US measures", "expected": "BMI and category", "invalid": "weight or height not positive"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/bounce-parser",
                       "name":  "bounce-parser",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "a synthetic permanent 550/5.1.1 delivery failure shows exact recipient, host and IP",
+                                                  "ordinary email is identified as not being a bounce and has no recipient result"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/bounce-parser.e2e.spec.ts"
                   },
                   {
                       "path":  "/calendar-converter",
                       "name":  "calendar-converter",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "Gregorian and all sixteen alternate calendar/time inputs, including both ISO 8601 inputs, round-trip 2000-01-01 to Julian day 2451544.5"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/calendar-converter.e2e.spec.ts"
                   },
                   {
                       "path":  "/camera-recorder",
@@ -617,29 +652,32 @@
                       "name":  "card-picker",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "one pack without jokers produces 52 distinct cards and Copy deck matches the exact visible list",
+                                                  "two packs with jokers produce 108 valid cards, two copies of each standard card and four jokers"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/card-picker.e2e.spec.ts"
                   },
                   {
                       "path":  "/case-converter",
                       "name":  "case-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["every deterministic case and a bad pattern"]
                   },
                   {
                       "path":  "/censorship-check",
                       "name":  "censorship-check",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/censorship-check.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "a fixed HTTP 403 and HTTP 200 response shows exact China and United States results for the requested countries",
+                                                  "an invalid site shows the localized error and makes no network request"
                                               ]
                   },
                   {
@@ -704,9 +742,8 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of change-csv-separator in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/check-leap-years",
@@ -734,59 +771,58 @@
                       "name":  "chmod-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["checkboxes, flags, both inputs, command, umask and invalid strings"]
                   },
                   {
                       "path":  "/chmod-memo",
                       "name":  "chmod-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"code":"chmod [options] <mode> <file>..."}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/chronometer",
                       "name":  "chronometer",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["run, hold and reset"]
                   },
                   {
                       "path":  "/cidr-in-cidr",
                       "name":  "cidr-in-cidr",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "CIDR, range, wildcard, mask and IPv6", "expected": "inclusion and subnet bounds", "invalid": "unparsable range"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/citation-generator",
                       "name":  "citation-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["APA and Vancouver format personal authors", "MLA formats one, two and three or more authors", "APA and MLA keep organization authors without initials", "missing required fields shows an error"]
                   },
                   {
                       "path":  "/cli-banner-generator",
                       "name":  "cli-banner-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/cli-banner-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "custom border and minimum width wrap text into an exact banner; copy and download preserve its full contents",
+                                                  "maximum width produces an exact 200-column banner"
                                               ]
                   },
                   {
@@ -794,39 +830,37 @@
                       "name":  "cli-command-editor",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["edited option written into the command"]
                   },
                   {
                       "path":  "/code-highlighter",
                       "name":  "code-highlighter",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/code-highlighter.e2e.spec.ts",
+                      "expectedOutputCases":  ["JavaScript and GitHub Light render an exact two-line snippet with padded line numbers; Copy Code Text preserves the source and Copy HTML matches the rendered Shiki markup"]
                   },
                   {
                       "path":  "/coin-flipper",
                       "name":  "coin-flipper",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["both sides"]
                   },
                   {
                       "path":  "/color-contrast-checker",
                       "name":  "color-contrast-checker",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/color-contrast-checker.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "foreground #0f0f0f on white shows WCAG 19.168645448127652, APCA 105.5 and four passing text criteria"
                                               ]
                   },
                   {
@@ -834,9 +868,12 @@
                       "name":  "color-converter",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/color-converter/color-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "each text format accepts black as #000000, and all 11 visible formats show their exact black output",
+                                                  "color-picker red, grayscale, invert, saturation at -100/100 and brightness at -100/100 -> exact RGB outputs",
+                                                  "not a color -> Invalid hex format."
                                               ]
                   },
                   {
@@ -845,8 +882,9 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/color-wheel.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "red -> exact hex lists for all nine palette types"
                                               ]
                   },
                   {
@@ -854,10 +892,9 @@
                       "name":  "common-regex-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/common-regex-memo/common-regex.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/connectivity-test",
@@ -865,8 +902,10 @@
                       "category":  "Network",
                       "template":  "texto",
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/network.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "fixed example.test response -> exact reachable output for rounds 1, 3 and 5 and exact request counts",
+                                                  "aborted example.test response -> exact no-answer output"
                                               ]
                   },
                   {
@@ -904,10 +943,9 @@
                       "name":  "cookies-parser",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["cookies, bare percent sign and empty input"]
                   },
                   {
                       "path":  "/countdown",
@@ -915,8 +953,9 @@
                       "category":  "Datetime",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/countdown.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "days 1, hours 2, minutes 3, seconds 4 -> visible history entry and share URL /countdown?d=1&h=2&m=3&s=4"
                                               ]
                   },
                   {
@@ -937,9 +976,11 @@
                       "name":  "credit-card-checker",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/credit-card-checker.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "synthetic Visa test number shows the exact formatted, truncated and issuer values",
+                                                  "a changed Luhn check digit shows the invalid-number error and clears card details"
                                               ]
                   },
                   {
@@ -948,8 +989,9 @@
                       "category":  "Datetime",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/cron-alarm.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "18:45 on Monday and Wednesday -> exact saved link /cron-alarm?at=18%3A45%3A00&days=1%2C3"
                                               ]
                   },
                   {
@@ -958,8 +1000,9 @@
                       "category":  "Default",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/cron-expression-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "minute modes -> exact *, 2,7, 5-10, and 2/5 fields in the visible cron expression"
                                               ]
                   },
                   {
@@ -988,8 +1031,9 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "default and adjusted linear angle, radial mode, and adding/removing a stop -> exact CSS"
                                               ]
                   },
                   {
@@ -998,8 +1042,9 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/css-js-prettify-minify.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "JavaScript and CSS inputs with indent sizes 2 and 4 -> exact prettified and minified code"
                                               ]
                   },
                   {
@@ -1008,8 +1053,9 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/css-prettifier.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "h1{color:red;} -> exact formatted CSS declaration"
                                               ]
                   },
                   {
@@ -1017,10 +1063,9 @@
                       "name":  "css-selectors-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/css-selectors-memo/css-selectors.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/css-units-converter",
@@ -1028,8 +1073,9 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/css-units-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all six source and target units -> exact conversions with default font and viewport sizes"
                                               ]
                   },
                   {
@@ -1050,9 +1096,8 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of csv-rows-to-columns in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/csv-to-json",
@@ -1060,9 +1105,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["comma, semicolon, tab and pipe; typed values off and on; invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -1071,9 +1114,8 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of csv-to-tsv in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/curl-converter",
@@ -1091,8 +1133,9 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/curl-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all five methods, JSON and form bodies, one header, and all 19 options -> exact cURL command"
                                               ]
                   },
                   {
@@ -1110,10 +1153,9 @@
                       "name":  "current-loop-4-20ma-converter",
                       "category":  "Automation",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["value, swapped direction and loop failure"]
                   },
                   {
                       "path":  "/database-builder",
@@ -1121,8 +1163,9 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/database-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all five database dialects with every permission selected -> exact SQL"
                                               ]
                   },
                   {
@@ -1131,8 +1174,9 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/database-connection-string-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "four URI schemes, SQLite path, PostgreSQL peer and GSSAPI, keyword-value format -> exact strings"
                                               ]
                   },
                   {
@@ -1141,8 +1185,9 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/database-table-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "MySQL, PostgreSQL, SQLite and SQL Server -> exact schema with primary key and auto increment"
                                               ]
                   },
                   {
@@ -1151,8 +1196,9 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/data-faker.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "two constant records -> exact JSON, YAML, SQL, CSV, TSV, Markdown, and XML output"
                                               ]
                   },
                   {
@@ -1160,20 +1206,18 @@
                       "name":  "data-storage-unit-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
+                      "expectedOutputCases":  ["selects input and output units, precision and unit suffix", "rejects text"]
                   },
                   {
                       "path":  "/data-transfer-rate-converter",
                       "name":  "data-transfer-rate-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
+                      "expectedOutputCases":  ["changes storage and rate units in all three calculations", "rejects text"]
                   },
                   {
                       "path":  "/date-converter",
@@ -1190,10 +1234,9 @@
                       "name":  "date-duration-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "reference date and durations", "expected": "result dates and duration", "invalid": "invalid line listed"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/days-calculator",
@@ -1210,10 +1253,9 @@
                       "name":  "dbm-mw-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "dBm and mW values", "expected": "both conversions", "invalid": "milliwatts not positive"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/dead-pixel",
@@ -1261,29 +1303,26 @@
                       "category":  "Datetime",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of discord-timestamp in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/distinct-words",
                       "name":  "distinct-words",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "text with repeated words", "expected": "count per word", "invalid": "any text is valid"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/django-secret-generator",
                       "name":  "django-secret-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["alphabet, length and regenerate"]
                   },
                   {
                       "path":  "/dkim-dns-generator",
@@ -1544,10 +1583,9 @@
                       "name":  "docker-compose-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/docker-compose-memo/docker-compose.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/docker-compose-to-docker-run-converter",
@@ -1564,10 +1602,9 @@
                       "name":  "docker-compose-to-env-file",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["whole values and bad YAML"]
                   },
                   {
                       "path":  "/docker-compose-to-kubernetes",
@@ -1614,10 +1651,9 @@
                       "name":  "dockerfile-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/dockerfile-memo/dockerfile.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/docker-image-downloader",
@@ -1644,10 +1680,9 @@
                       "name":  "docker-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/docker-memo/docker.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/docker-pangolin-labels",
@@ -1694,30 +1729,27 @@
                       "name":  "docker-swarm-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/docker-swarm-memo/docker-swarm.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/duplicate-line-finder",
                       "name":  "duplicate-line-finder",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "repeated lines with a cleaning regex", "expected": "duplicated lines", "invalid": "invalid regex"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/duration-calculator",
                       "name":  "duration-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "signed duration lines and a comment", "expected": "all thirteen formats", "invalid": "invalid line listed"}],
+                      "spec":  "app/src/tools/lane-c/calculators.e2e.spec.ts"
                   },
                   {
                       "path":  "/ebook-converter",
@@ -1767,6 +1799,7 @@
                       "category":  "Converters",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["each line is normalized or reported; clear empties the output"]
                   },
                   {
@@ -1774,20 +1807,70 @@
                       "name":  "emoji-picker",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  {"search":"smile","maxResults":10},
+                                                      "options":  {},
+                                                      "expected":  {"resultCount":"(10 found)"}
+                                                  },
+                                                  {
+                                                      "input":  {"search":"grinning face","maxResults":500},
+                                                      "options":  {},
+                                                      "expected":  {"emoji":"😀","name":"Grinning face","codePoints":"U+1F600","unicode":"\\u1f600"}
+                                                  },
+                                                  {
+                                                      "input":  {"search":"😀","maxResults":500},
+                                                      "options":  {},
+                                                      "expected":  {"name":"Grinning face"}
+                                                  },
+                                                  {
+                                                      "input":  {"search":"zzqv987654","maxResults":500},
+                                                      "options":  {},
+                                                      "expected":  {"noResults":"No results found","guidance":"Try searching for something else like \"smile\", \"flag\", or \"😄\""}
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/emv-tlv-decoder",
                       "name":  "emv-tlv-decoder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"Generic"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"Visa"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"Mastercard"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"JCB"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"5F2A020978","kernel":"AMEX"},
+                                                      "options":  {},
+                                                      "expected":  {"row":["5F2A","02","0978","Transaction Currency Code","—"]}
+                                                  },
+                                                  {
+                                                      "input":  {"hex":"GG","kernel":"Generic"},
+                                                      "options":  {},
+                                                      "expected":  {"error":"Error: Invalid EMV TLV data","decodedRows":0}
+                                                  }
+                                              ],
+                      "spec":  "app/src/tools/lane-c/forensics-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/encryption",
@@ -1804,10 +1887,15 @@
                       "name":  "energy-computer",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "wattage":  2000, "hours":  3, "costPerKWh":  0.25 },
+                              "options":  {},
+                              "expected":  { "totalCost":  "1.500" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/physics-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/energy-converter",
@@ -1816,8 +1904,13 @@
                       "template":  null,
                       "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "J", "value":  "3600" },
+                              "options":  { "excludeSIPrefixes":  false },
+                              "expected":  { "kJ":  "3", "Wh":  "1" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts"
                   },
                   {
                       "path":  "/env-variables-converter",
@@ -1854,10 +1947,9 @@
                       "name":  "eth-transaction-decoder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-eth.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field, raw call data, nonce zero and refused input"]
                   },
                   {
                       "path":  "/explainshell",
@@ -1917,9 +2009,8 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts",
+                      "expectedOutputCases":  ["every option and the message-number error"]
                   },
                   {
                       "path":  "/firewalld-generator",
@@ -1946,10 +2037,9 @@
                       "name":  "floating-point-number-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/numbers.e2e.spec.ts",
+                      "expectedOutputCases":  ["both widths and directions", "refuses hexadecimal decimal input", "accepts exponent notation, infinity and NaN"]
                   },
                   {
                       "path":  "/folder-structure-diagram",
@@ -1976,10 +2066,30 @@
                       "name":  "food-energy-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "kcal", "value":  "1" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          },
+                          {
+                              "input":  { "unit":  "cal", "value":  "1000" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          },
+                          {
+                              "input":  { "unit":  "kJ", "value":  "4.184" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          },
+                          {
+                              "input":  { "unit":  "J", "value":  "4184" },
+                              "options":  {},
+                              "expected":  { "kcal":  "1", "cal":  "1000", "kJ":  "4.184", "J":  "4184" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/physics-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/force-converter",
@@ -1988,8 +2098,13 @@
                       "template":  null,
                       "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "N", "value":  "9.80665" },
+                              "options":  {},
+                              "expected":  { "kgf":  "1" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts"
                   },
                   {
                       "path":  "/fortune-wheel",
@@ -2118,20 +2233,18 @@
                       "name":  "git-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/git-memo/git-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/git-semantic-commit-memo",
                       "name":  "git-semantic-commit-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/git-semantic-commit-memo/git-sem.memo.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/globalping-mtr",
@@ -2208,10 +2321,9 @@
                       "name":  "hdd-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["claimed and binary sizes"]
                   },
                   {
                       "path":  "/hex-converter",
@@ -2242,10 +2354,9 @@
                       "name":  "hmac-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["every function and encoding, rejected key"]
                   },
                   {
                       "path":  "/htaccess-generator",
@@ -2273,6 +2384,7 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["escape and unescape of < > & \" and ' give the exact text"]
                   },
                   {
@@ -2330,10 +2442,9 @@
                       "name":  "html-to-xhtml",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["void elements, escaping, indentation and namespace"]
                   },
                   {
                       "path":  "/html-wysiwyg-editor",
@@ -2350,10 +2461,9 @@
                       "name":  "htpasswd-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["a verifiable entry per method and the MD5 refusal"]
                   },
                   {
                       "path":  "/http-status-codes",
@@ -2390,20 +2500,20 @@
                       "name":  "i-and-l-checker",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"Il1O0x"},"options":{},"expected":{"visibleText":"Il1O0x","highlightedCharacters":[{"text":"I","backgroundColor":"#0040f3"},{"text":"l","backgroundColor":"#f39c12"},{"text":"1","backgroundColor":"#e74c3c"},{"text":"O","backgroundColor":"#8e44ad"},{"text":"0","backgroundColor":"#06a085"}],"unhighlightedSuffix":"x"}}
+                                              ],
+                      "spec": "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/iban-validator-and-parser",
                       "name":  "iban-validator-and-parser",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["valid and invalid IBAN"]
                   },
                   {
                       "path":  "/ical-generator",
@@ -2451,19 +2561,17 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of insert-csv-columns in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/integers-to-ip",
                       "name":  "integers-to-ip",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "binary, octal, decimal and hexadecimal", "expected": "IPv4 and IPv6", "invalid": "invalid digit"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/ip-address-inspector",
@@ -2490,10 +2598,9 @@
                       "name":  "ip-cidr-to-range",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["range ends and invalid input"]
                   },
                   {
                       "path":  "/ip-geo-location",
@@ -2510,20 +2617,18 @@
                       "name":  "ip-include-exclude",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["one address removed from a range"]
                   },
                   {
                       "path":  "/ip-range-to-cidr",
                       "name":  "ip-range-to-cidr",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "IPv4 and IPv6 ranges", "expected": "exact CIDR blocks and the switch button", "invalid": "invalid address, versions and order"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/iptables-generator",
@@ -2541,6 +2646,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["all eleven representations are exact; a bad address shows an error"]
                   },
                   {
@@ -2548,10 +2654,9 @@
                       "name":  "ipv4-range-expander",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["block rounding and bad addresses"]
                   },
                   {
                       "path":  "/ipv4-subnet-calculator",
@@ -2578,10 +2683,9 @@
                       "name":  "ipv6-address-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["every base and form, and an invalid address"]
                   },
                   {
                       "path":  "/ipv6-subnet-calculator",
@@ -2598,10 +2702,9 @@
                       "name":  "ipv6-ula-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["prefix at a fixed time"]
                   },
                   {
                       "path":  "/isbn-validator-and-parser",
@@ -2648,10 +2751,9 @@
                       "name":  "javascript-obfuscator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["every method runs to the same output"]
                   },
                   {
                       "path":  "/javascript-prettifier",
@@ -2669,9 +2771,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["indent sizes, template literals and invalid object"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2707,10 +2807,11 @@
                       "name":  "jq-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"code":"# pretty-print a file\njq . data.json\n\n# read from a pipe\ncurl -s https://api.example.com/users | jq '.[] | .name'"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/jq-tester",
@@ -2727,10 +2828,9 @@
                       "name":  "json-diff",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-eth.e2e.spec.ts",
+                      "expectedOutputCases":  ["results, big numbers, only differences and invalid text"]
                   },
                   {
                       "path":  "/json-editor",
@@ -2747,10 +2847,9 @@
                       "name":  "json-escaper",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["escape with and without quotes; unescape"]
                   },
                   {
                       "path":  "/json-flatten-nestify",
@@ -2758,9 +2857,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["both modes, download and invalid JSON"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2778,10 +2875,9 @@
                       "name":  "json-merger",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["deep merge; invalid JSON"]
                   },
                   {
                       "path":  "/json-minify",
@@ -2789,9 +2885,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2809,10 +2903,11 @@
                       "name":  "jsonpath-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"example":"$.store.book[0].title"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/json-prettify",
@@ -2829,20 +2924,18 @@
                       "name":  "json-query",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["query result; invalid JSON"]
                   },
                   {
                       "path":  "/json-size-analyzer",
                       "name":  "json-size-analyzer",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["analysis, then invalid JSON"]
                   },
                   {
                       "path":  "/json-sort-master",
@@ -2860,9 +2953,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["stringify; parse a string, object, zero and big number; invalid text"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2881,9 +2972,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input and for a bare value"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2892,9 +2981,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2912,10 +2999,9 @@
                       "name":  "json-to-java",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["classes, null, invalid JSON, list element types and fractions; visible and downloaded output"]
                   },
                   {
                       "path":  "/json-to-javascript",
@@ -2923,9 +3009,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["indent sizes and invalid JSON"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -2944,9 +3028,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3014,10 +3096,9 @@
                       "name":  "json-to-sql-insert",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["null, quotes, numbers and booleans"]
                   },
                   {
                       "path":  "/json-to-toml",
@@ -3025,9 +3106,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input and for a top-level list"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3036,9 +3115,7 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3047,9 +3124,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input and for a bare value"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3080,9 +3155,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -3130,10 +3203,9 @@
                       "name":  "k8s-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/k8s-memo/k8s-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/k8s-rbac-generator",
@@ -3165,8 +3237,8 @@
                                                   {
                                                       "input":  {
                                                                     "ui":  "keyboard",
-                                                                    "key":  "a",
-                                                                    "code":  "KeyA"
+                                                                    "key":  "e",
+                                                                    "code":  "KeyE"
                                                                 },
                                                       "options":  {
                                                                       "layout":  [
@@ -3182,19 +3254,19 @@
                                                                                ]
                                                                   },
                                                       "expected":  {
-                                                                       "keyALabelByLayout":  [
-                                                                                                 "A",
-                                                                                                 "Q",
-                                                                                                 "A",
-                                                                                                 "A"
+                                                                       "keyELabelByLayout":  [
+                                                                                                 "E",
+                                                                                                 "E",
+                                                                                                 ".",
+                                                                                                 "F"
                                                                                              ],
                                                                        "visibleKeyCountBySize":  [
                                                                                                      104,
                                                                                                      87,
                                                                                                      61
                                                                                                  ],
-                                                                       "pressedKey":  "KeyA is shown with tested green state",
-                                                                       "reset":  "KeyA no longer has tested green state"
+                                                                       "pressedKey":  "KeyE is shown with tested green state",
+                                                                       "reset":  "KeyE no longer has tested green state"
                                                                    }
                                                   }
                                               ],
@@ -3217,9 +3289,8 @@
                       "category":  "Physics",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/levenshtein-calculator",
@@ -3227,6 +3298,7 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["distance, relative distance and similarity are exact"]
                   },
                   {
@@ -3255,20 +3327,18 @@
                       "name":  "list-comparer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "two lists, trim, case and separator options", "expected": "the three result lists", "invalid": "any text is valid"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-converter",
                       "name":  "list-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["text options"]
                   },
                   {
                       "path":  "/list-duplicates",
@@ -3276,9 +3346,8 @@
                       "category":  "Text",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of list-duplicates in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-most-popular",
@@ -3286,9 +3355,8 @@
                       "category":  "Text",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of list-most-popular in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-rotate",
@@ -3308,9 +3376,8 @@
                       "category":  "Text",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of list-shuffle in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/list-truncate",
@@ -3372,6 +3439,7 @@
                       "category":  "Data",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["valid and wrong numbers show exact verdict, key and value; text without digits is flagged"]
                   },
                   {
@@ -3379,20 +3447,18 @@
                       "name":  "mac-address-converter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "00:1A:2B:3C:4D:5E", "expected": "every listed address format", "invalid": "Invalid MAC address"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/mac-address-generator",
                       "name":  "mac-address-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/keys-formats.e2e.spec.ts",
+                      "expectedOutputCases":  ["quantity, prefix, case, four separators, bad prefix"]
                   },
                   {
                       "path":  "/mac-address-lookup",
@@ -3409,10 +3475,9 @@
                       "name":  "mailto-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field, spaces and line breaks encoded"]
                   },
                   {
                       "path":  "/many-units-converter",
@@ -3429,10 +3494,9 @@
                       "name":  "markdown-cheatsheet",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/markdown-cheatsheet/md-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/markdown-diff",
@@ -3459,10 +3523,9 @@
                       "name":  "markdown-format-converter",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/keys-formats.e2e.spec.ts",
+                      "expectedOutputCases":  ["each target dialect, Slack and Jira sources"]
                   },
                   {
                       "path":  "/markdown-lorem-ipsum",
@@ -3479,20 +3542,18 @@
                       "name":  "markdown-preview",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["headings and emphasis"]
                   },
                   {
                       "path":  "/markdown-table-generator",
                       "name":  "markdown-table-generator",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown.e2e.spec.ts",
+                      "expectedOutputCases":  ["edits, alignment, growth, import and refused text"]
                   },
                   {
                       "path":  "/markdown-table-prettifier",
@@ -3509,10 +3570,9 @@
                       "name":  "markdown-toc-generator",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown.e2e.spec.ts",
+                      "expectedOutputCases":  ["links, anchors, depth, bullets and escaped prefix"]
                   },
                   {
                       "path":  "/markdown-to-data",
@@ -3549,10 +3609,9 @@
                       "name":  "markdown-to-text",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["markup removed"]
                   },
                   {
                       "path":  "/mass-converter",
@@ -3560,9 +3619,8 @@
                       "category":  "Physics",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/math-evaluator",
@@ -3582,12 +3640,12 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"expression":"x+1"},"options":{"sourceFormat":"AsciiMath","targetFormat":"AsciiMath"},"expected":{"text":"x+1"}},
+                                                  {"input":{"expression":"x^2"},"options":{"sourceFormat":"AsciiMath","targetFormat":"Latex"},"expected":{"text":"x^{2}"}},
                                                   {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Latex"},"expected":{"text":"x"}},
                                                   {"input":{"expression":"\u003cmath\u003e\u003cmi\u003ex\u003c/mi\u003e\u003c/math\u003e"},"options":{"sourceFormat":"MathML","targetFormat":"MathML"},"expected":{"text":"\u003cmath\u003e\u003cmi\u003ex\u003c/mi\u003e\u003c/math\u003e"}},
                                                   {"input":{"expression":"\u003cspan\u003ex\u003c/span\u003e"},"options":{"sourceFormat":"Html","targetFormat":"Html"},"expected":{"text":"\u003cspan\u003ex\u003c/span\u003e"}},
                                                   {"input":{"expression":"\u003cm:oMath\u003e\u003cm:r\u003e\u003cm:t\u003ex\u003c/m:t\u003e\u003c/m:r\u003e\u003c/m:oMath\u003e"},"options":{"sourceFormat":"OOML","targetFormat":"OOML"},"expected":{"text":"\u003cm:oMath\u003e\u003cm:r\u003e\u003cm:t\u003ex\u003c/m:t\u003e\u003c/m:r\u003e\u003c/m:oMath\u003e"}},
-                                                  {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"AsciiMath"},"expected":{"text":"x"}},
+                                                  {"input":{"expression":"\\frac{1}{2}"},"options":{"sourceFormat":"Latex","targetFormat":"AsciiMath"},"expected":{"text":"frac(1)(2)"}},
                                                   {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Typst"},"expected":{"text":"x"}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
@@ -3637,10 +3695,9 @@
                       "name":  "middle-endian-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "16, 32 and 64 bit, byte and word swapped", "expected": "big, little, decimal, octal, hexadecimal", "invalid": "bad hex and length"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/mime-converter",
@@ -3667,20 +3724,21 @@
                       "name":  "mongo-objectid-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["both directions; invalid ObjectId and cleared date"]
                   },
                   {
                       "path":  "/morse-converter",
                       "name":  "morse-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"SOS"},"options":{},"expected":{"morse":"... --- ..."}},
+                                                  {"input":{"morse":".... . .-.. .-.. ---"},"options":{},"expected":{"text":"hello"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/mttdl-calculator",
@@ -3727,10 +3785,9 @@
                       "name":  "nano-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/nano-memo/nano-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/nginx-formatter",
@@ -3747,10 +3804,9 @@
                       "name":  "nginx-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/nginx-memo/nginx-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/niceware-bytes-to-passphrase",
@@ -3973,10 +4029,9 @@
                       "name":  "password-strength-analyser",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["time to crack"]
                   },
                   {
                       "path":  "/paste-as-markdown",
@@ -4003,10 +4058,9 @@
                       "name":  "percentage-calculator",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["the three calculations"]
                   },
                   {
                       "path":  "/pgp-encryption",
@@ -4044,9 +4098,7 @@
                       "category":  "JSON",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4064,10 +4116,9 @@
                       "name":  "pin-code-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["count, length, distinct digits and refresh"]
                   },
                   {
                       "path":  "/ping",
@@ -4094,10 +4145,9 @@
                       "name":  "port-numbers",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["TCP, UDP and unknown port"]
                   },
                   {
                       "path":  "/power-converter",
@@ -4106,18 +4156,22 @@
                       "template":  null,
                       "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                          {
+                              "input":  { "unit":  "W", "value":  "1000" },
+                              "options":  { "excludeSIPrefixes":  false },
+                              "expected":  { "kW":  "1" }
+                          }
+                      ],
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts"
                   },
                   {
                       "path":  "/powershell-memo",
                       "name":  "powershell-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/powershell-memo/powershell-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/pressure-converter",
@@ -4125,9 +4179,8 @@
                       "category":  "Physics",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/properties-converter",
@@ -4135,9 +4188,7 @@
                       "category":  "Converters",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["both directions and invalid YAML"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4145,10 +4196,9 @@
                       "name":  "ptr-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["IPv4, IPv6 and invalid address"]
                   },
                   {
                       "path":  "/punycode-converter",
@@ -4156,6 +4206,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["both directions give the exact domain; a bad label shows an error"]
                   },
                   {
@@ -4174,9 +4225,7 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["both directions"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4184,10 +4233,9 @@
                       "name":  "raid-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/numbers.e2e.spec.ts",
+                      "expectedOutputCases":  ["every level, units and the disk minimum message"]
                   },
                   {
                       "path":  "/randomize-case",
@@ -4195,19 +4243,22 @@
                       "category":  "Text",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of randomize-case in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/random-line-picker",
                       "name":  "random-line-picker",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"alpha"},"options":{"count":1,"repeat":false,"prefix":false},"expected":{"text":"alpha"}},
+                                                  {"input":{"text":"alpha"},"options":{"count":1,"repeat":false,"prefix":true},"expected":{"text":"1. alpha"}},
+                                                  {"input":{"text":"alpha"},"options":{"count":3,"repeat":true,"prefix":false},"expected":{"text":"alpha\nalpha\nalpha"}},
+                                                  {"input":{"text":"alpha"},"options":{"count":3,"repeat":true,"prefix":true},"expected":{"text":"1. alpha\n2. alpha\n3. alpha"}}
+                                              ],
+                      "spec": "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/random-numbers-generator",
@@ -4224,10 +4275,9 @@
                       "name":  "random-port-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["range and refresh"]
                   },
                   {
                       "path":  "/rdap-whois",
@@ -4244,10 +4294,9 @@
                       "name":  "regex-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/regex-memo/regex-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/regex-tester",
@@ -4264,10 +4313,9 @@
                       "name":  "rem-px-converter",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "px and rem values", "expected": "both conversions", "invalid": "numeric controls only"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/repeat-text",
@@ -4405,20 +4453,18 @@
                       "name":  "rj45-memo",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/rj45-memo/rj45-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/rmb-numbers",
                       "name":  "rmb-numbers",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["whole, cents, zeros and nothing"]
                   },
                   {
                       "path":  "/roman-numeral-converter",
@@ -4426,6 +4472,7 @@
                       "category":  "Converters",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["both directions give exact values; out of range and malformed input show errors"]
                   },
                   {
@@ -4560,6 +4607,7 @@
                       "category":  "Forensic",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["original address is shown; another address shows an error"]
                   },
                   {
@@ -4577,10 +4625,9 @@
                       "name":  "screen-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/screen-memo/screen-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/security-checklist",
@@ -4607,20 +4654,18 @@
                       "name":  "sed-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/sed-memo/sed.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/sensitive-data-masker",
                       "name":  "sensitive-data-masker",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/scripts.e2e.spec.ts",
+                      "expectedOutputCases":  ["sample secrets and custom patterns"]
                   },
                   {
                       "path":  "/serial-console",
@@ -4647,10 +4692,9 @@
                       "name":  "sharepoint-decoder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["document address and rejected links"]
                   },
                   {
                       "path":  "/shell-formatter",
@@ -4658,9 +4702,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact formatted command with a comment line"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4669,9 +4711,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact linearized command"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4700,9 +4740,7 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["right and wrong password; response without qop, with auth and with auth-int"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -4710,20 +4748,18 @@
                       "name":  "si-prefixes-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/units-data.e2e.spec.ts",
+                      "expectedOutputCases":  ["fixed, auto and exponent formats"]
                   },
                   {
                       "path":  "/sla-calculator",
                       "name":  "sla-calculator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["downtime, availability and bad duration"]
                   },
                   {
                       "path":  "/slugify-string",
@@ -4731,6 +4767,7 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["default and custom separator give the exact slug"]
                   },
                   {
@@ -4738,10 +4775,9 @@
                       "name":  "smart-raw-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["decimal, hexadecimal and rejected text"]
                   },
                   {
                       "path":  "/smart-text-replacer",
@@ -4758,10 +4794,9 @@
                       "name":  "snowflake-id-extractor",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/extractors.e2e.spec.ts",
+                      "expectedOutputCases":  ["parts of an ID and rejected text"]
                   },
                   {
                       "path":  "/social-link-sharer",
@@ -4799,9 +4834,8 @@
                       "category":  "Physics",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/speed-test",
@@ -4818,9 +4852,10 @@
                       "name":  "spf-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/spf-dns-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "domain, IPv4, IPv6, include, A, MX, PTR, and exists fields produce exact records for each all-policy option; redirect emits an exact modifier without an all mechanism"
                                               ]
                   },
                   {
@@ -4874,20 +4909,18 @@
                       "name":  "sql-minifier",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["quoted text kept; downloaded file"]
                   },
                   {
                       "path":  "/sql-parameters",
                       "name":  "sql-parameters",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["named values, long number, download and missing value"]
                   },
                   {
                       "path":  "/sql-prettify",
@@ -4904,10 +4937,9 @@
                       "name":  "ssh-key-converter",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/keys-formats.e2e.spec.ts",
+                      "expectedOutputCases":  ["every target format, every source format for OpenSSH, refused text"]
                   },
                   {
                       "path":  "/stacktrace-prettier",
@@ -4934,10 +4966,13 @@
                       "name":  "string-obfuscator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":4,"keepLast":4,"keepSpace":true},"expected":{"text":"AB C**FGHI"}},
+                                                  {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":2,"keepLast":2,"keepSpace":true},"expected":{"text":"AB *****HI"}},
+                                                  {"input":{"text":"AB CDEFGHI"},"options":{"keepFirst":2,"keepLast":2,"keepSpace":false},"expected":{"text":"AB******HI"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/sum-numbers",
@@ -4978,9 +5013,8 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of swap-csv-columns in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/table-text-converter",
@@ -4988,9 +5022,8 @@
                       "category":  "Text",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of table-text-converter in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/tab-to-spaces",
@@ -4998,6 +5031,7 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["tab size, leading-only and inner-spacing options give the exact text"]
                   },
                   {
@@ -5025,10 +5059,9 @@
                       "name":  "temperature-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["every scale; below absolute zero; empty value shows an error"]
                   },
                   {
                       "path":  "/text-diff",
@@ -5045,10 +5078,11 @@
                       "name":  "text-statistics",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"A a! 7 a a a a a a a"},"options":{},"expected":{"characterCount":20,"wordCount":10,"sentences":2,"lines":1,"byteSize":"20 Bytes","uniqueWordCount":3,"uniqueWordCountCaseInsensitive":2,"readTime":"3 seconds","charactersWithoutSpaces":11,"uppercase":1,"lowercase":8,"digits":1,"punctuation":1,"spaces":9,"wordsWithoutPunctuation":10}}
+                                              ],
+                      "spec": "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/text-to-binary",
@@ -5143,10 +5177,11 @@
                       "name":  "text-to-unicode-names",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"A!"},"options":{},"expected":{"text":"A (U+0041: LATIN CAPITAL LETTER A)\n! (U+0021: EXCLAMATION MARK)"}}
+                                              ],
+                      "spec": "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/time-alarm",
@@ -5188,10 +5223,9 @@
                       "name":  "tmux-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/tmux-memo/tmux-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/token-generator",
@@ -5302,9 +5336,7 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["exact shown output; downloaded file where offered; visible message for invalid input"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -5333,18 +5365,17 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of transpose-csv in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/trigo-viewer",
                       "name":  "trigo-viewer",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "not-tested",
                       "expectedOutputCases":  [
-                                                  {"input":{"equation":"sin(x)","domainMinimum":"0","domainMaximum":"90"},"options":{"action":"Reset Zoom"},"expected":{"greenCurvePixelsMinimum":51,"upperRightGreenCurvePixelsMinimum":1}}
+                                                  {"input":{"equation":"sin(x)","domainMinimum":"0","domainMaximum":"360"},"options":{"action":"Reset Zoom"},"expected":{"positivePeakGreenPixelsMinimum":6,"negativeTroughGreenPixelsMinimum":6}}
                                               ],
                       "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
                   },
@@ -5354,9 +5385,8 @@
                       "category":  "Datetime",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of truncate-clock-time in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/truncate-text",
@@ -5411,19 +5441,17 @@
                       "category":  "Data",
                       "template":  "texto",
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "expectedOutputCases":  [{"input": "cases of tsv-to-json in texto.e2e.spec.ts", "options": "every option", "expected": "exact output text"}],
+                      "spec":  "app/src/tools/lane-c/texto.e2e.spec.ts"
                   },
                   {
                       "path":  "/ttl-calculator",
                       "name":  "ttl-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["time to TTL and TTL to time"]
                   },
                   {
                       "path":  "/ufw-generator",
@@ -5440,10 +5468,9 @@
                       "name":  "ulid-generator",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["amount as lines and JSON"]
                   },
                   {
                       "path":  "/unicode-formatter",
@@ -5470,10 +5497,11 @@
                       "name":  "unicode-to-gsm7",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{"text":"HELLO"},"options":{},"expected":{"encodedText":"HELLO","encoding":"GSM-7","messageSize":35,"totalSize":35,"segments":1,"nonGsm7Characters":""}}
+                                              ],
+                      "spec": "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
                   {
                       "path":  "/unicode-to-java-entities",
@@ -5500,10 +5528,9 @@
                       "name":  "url-cleaner",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["tracking removed; clean address; invalid text shows an error"]
                   },
                   {
                       "path":  "/url-encoder",
@@ -5511,6 +5538,7 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["each of the five encodings has its exact output", "decoding shows the text; a bad escape shows the error"]
                   },
                   {
@@ -5518,10 +5546,9 @@
                       "name":  "url-fanger",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["refang, defang a URL and an IP address"]
                   },
                   {
                       "path":  "/url-parser",
@@ -5529,6 +5556,7 @@
                       "category":  "Forensic",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["every part and repeated parameters are exact; a bad URL shows an error"]
                   },
                   {
@@ -5546,10 +5574,9 @@
                       "name":  "url-text-fragment-maker",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field and both address errors"]
                   },
                   {
                       "path":  "/user-agent-parser",
@@ -5566,20 +5593,18 @@
                       "name":  "utm-url-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forms.e2e.spec.ts",
+                      "expectedOutputCases":  ["every parameter and an invalid address"]
                   },
                   {
                       "path":  "/uuid-converter",
                       "name":  "uuid-converter",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
+                      "expectedOutputCases":  ["every form and an invalid UUID"]
                   },
                   {
                       "path":  "/uuid-generator",
@@ -5596,20 +5621,18 @@
                       "name":  "vat-validator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/lists.e2e.spec.ts",
+                      "expectedOutputCases":  ["every field of a valid number and an invalid one"]
                   },
                   {
                       "path":  "/vim-memo",
                       "name":  "vim-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/vim-memo/vim-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/visual-subnet-calculator",
@@ -5626,10 +5649,9 @@
                       "name":  "voltage-0-10v-converter",
                       "category":  "Automation",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/proven.e2e.spec.ts",
+                      "expectedOutputCases":  ["all presets, custom range, both directions, live zero warning and invalid range"]
                   },
                   {
                       "path":  "/volume-converter",
@@ -5637,9 +5659,8 @@
                       "category":  "Physics",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/volume-flow-rate-converter",
@@ -5647,9 +5668,8 @@
                       "category":  "Physics",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/units-all.e2e.spec.ts",
+                      "expectedOutputCases":  ["every unit with both SI-prefix settings; empty value shows an error"]
                   },
                   {
                       "path":  "/webrtc-leak-test",
@@ -5676,20 +5696,18 @@
                       "name":  "week-number-converter",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/utilities.e2e.spec.ts",
+                      "expectedOutputCases":  ["week numbers of the picked day and first Mondays"]
                   },
                   {
                       "path":  "/which-day",
                       "name":  "which-day",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": "day, month and year range", "expected": "weekday per year", "invalid": "date that never exists"}],
+                      "spec":  "app/src/tools/lane-c/converters.e2e.spec.ts"
                   },
                   {
                       "path":  "/whitespace-cleaner",
@@ -5726,10 +5744,9 @@
                       "name":  "wpa-psk-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
+                      "expectedOutputCases":  ["IEEE vector and rejected inputs"]
                   },
                   {
                       "path":  "/x509-certificate-generator",
@@ -5843,10 +5860,9 @@
                       "name":  "x-vr-spamcause-decoder",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["decoded header value"]
                   },
                   {
                       "path":  "/yaml-flatten-nestify",
@@ -5854,9 +5870,7 @@
                       "category":  "YAML",
                       "template":  null,
                       "status":  "tested",
-                      "expectedOutputCases":  [
-
-                                              ],
+                      "expectedOutputCases":  ["both modes, download and invalid YAML"],
                       "spec":  "app/src/tools/lane-c/transformers.e2e.spec.ts"
                   },
                   {
@@ -5864,10 +5878,9 @@
                       "name":  "yaml-merger",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/small.e2e.spec.ts",
+                      "expectedOutputCases":  ["deep merge; invalid YAML"]
                   },
                   {
                       "path":  "/yaml-prettify",
@@ -5981,10 +5994,9 @@
                       "name":  "zellij-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/zellij-memo/zellij-memo.content.md"}}],
+                      "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
                   {
                       "path":  "/zpool-calculator",
@@ -6001,10 +6013,11 @@
                       "name":  "zpool-memo",
                       "category":  "Cheatsheets",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  {"input":{},"options":{},"expected":{"command":"zpool create mypool /dev/disk/by-id/<disk>"}}
+                                              ],
+                      "spec":  "app/src/tools/lane-c/cheatsheets.e2e.spec.ts"
                   },
                   {
                       "path":  "/zxcvbn-password-strength",

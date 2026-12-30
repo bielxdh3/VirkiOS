@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { parseJsonString } from './json-string-converter.service';
 import type { UseValidationRule } from '@/composable/validation';
 import { isNotThrowing } from '@/utils/boolean';
 import { withDefaultOnError } from '@/utils/defaults';
@@ -14,10 +15,7 @@ const selectedMode = ref('stringify');
 // Create functions for both stringification and parsing
 const stringifyTransformer = (value: string) => withDefaultOnError(() => JSON.stringify(value), '');
 const parseTransformer = (value: string) =>
-  withDefaultOnError(() => {
-    const parsed = JSON.parse(value);
-    return typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
-  }, '');
+  withDefaultOnError(() => parseJsonString(value), '');
 
 // Dynamically select the transformer based on the selected mode
 const transformer = computed(() => {

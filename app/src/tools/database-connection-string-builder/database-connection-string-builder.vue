@@ -102,7 +102,7 @@ const connectionString = computed(() => {
       }
       if (authType === 'gssapi') {
         return format === 'uri'
-          ? `postgresql://${host}:${effectivePort}/${database}?auth=gssapi${suffix}`
+          ? `postgresql://${host}:${effectivePort}/${database}?auth=gssapi${extras ? `&${extras}` : ''}`
           : `Host=${host};Port=${effectivePort};Database=${database};Integrated Security=SSPI;${extras}`;
       }
       return format === 'uri'

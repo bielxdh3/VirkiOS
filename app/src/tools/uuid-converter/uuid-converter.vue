@@ -29,6 +29,13 @@ const formats = computed(() => [
   },
 ]);
 
+const rules = [
+  {
+    message: t('tools.uuid-converter.input.invalid'),
+    validator: (value: string) => value === '' || normalizeUUID(value) !== '',
+  },
+];
+
 const inputLabelAlignmentConfig = {
   labelPosition: 'left',
   labelWidth: '120px',
@@ -45,6 +52,7 @@ const inputLabelAlignmentConfig = {
       :label="t('tools.uuid-converter.input.label')"
       :placeholder="t('tools.uuid-converter.input.placeholder')"
       raw-text
+      :validation-rules="rules"
       v-bind="inputLabelAlignmentConfig"
     />
 

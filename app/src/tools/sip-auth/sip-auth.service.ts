@@ -12,14 +12,17 @@ function getAuthHeaderCheckResult({ message, password }: { message: string; pass
   const nonce = extractComponent('[^c]nonce="([^"]+)"', message);
   const cnonce = extractComponent('cnonce="([^"]+)"', message);
   const nc = extractComponent('nc=([0-9a-f]+)', message);
-  const qop = extractComponent('qop="?(auth|auth-int)"?', message);
+  const qop = extractComponent('qop="?(auth-int|auth)"?', message);
   const response = extractComponent('response="([^"]+)"', message);
   const ha1 = MD5(`${username}:${realm}:${password}`).toString();
-  const ha2 = MD5(`${method}:${uri}`).toString();
-  if (qop.toLowerCase() === 'auth') {
+  // SIP bodies travel with CRLF line ends; a textarea hands them over as LF.
+  const body = message.split(/\r?\n\r?\n/).slice(1).join('\n\n').replace(/\r?\n/g, '\r\n');
+  const entity = qop.toLowerCase() === 'auth-int' ? `:${MD5(body).toString()}` : '';
+  const ha2 = MD5(`${method}:${uri}${entity}`).toString();
+  if (qop.toLowerCase().startsWith('auth')) {
     calculatedHash = MD5(`${ha1}:${nonce}:${nc}:${cnonce}:${qop}:${ha2}`).toString();
   } else {
-    calculatedHash = MD5(`${ha1}:${nonce}:${cnonce}`).toString();
+    calculatedHash = MD5(`${ha1}:${nonce}:${ha2}`).toString();
   }
   return response === calculatedHash;
 }

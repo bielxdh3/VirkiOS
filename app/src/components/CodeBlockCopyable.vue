@@ -30,6 +30,9 @@ const props = withDefaults(
   defineProps<{
     value: string;
     language?: string;
+    ariaLabel?: string;
+    focusable?: boolean;
+    copyAriaLabel?: string;
     copyPlacement?: 'top-right' | 'bottom-right' | 'outside' | 'none';
     copyMessage?: string;
     downloadFileName?: string;
@@ -40,6 +43,9 @@ const props = withDefaults(
   }>(),
   {
     language: 'txt',
+    ariaLabel: '',
+    focusable: false,
+    copyAriaLabel: t('textareaCopyable.copy'),
     copyPlacement: 'top-right',
     copyMessage: t('textareaCopyable.copy'),
     downloadFileName: '',
@@ -52,6 +58,9 @@ const {
   value,
   maxHeight,
   language,
+  ariaLabel,
+  focusable,
+  copyAriaLabel,
   showLineNumbers,
   showFoldGutter,
   copyPlacement,
@@ -138,6 +147,14 @@ function themeExtension() {
 // EDITOR INITIALIZATION
 // ---------------------------
 function createExtensions() {
+  const contentAttributes: Record<string, string> = {};
+  if (ariaLabel.value) {
+    contentAttributes['aria-label'] = ariaLabel.value;
+  }
+  if (focusable.value) {
+    contentAttributes.tabindex = '0';
+  }
+
   return [
     basicSetup,
     EditorView.editable.of(false),
@@ -146,6 +163,7 @@ function createExtensions() {
     keymap.of(foldKeymap),
     themeCompartment.of(themeExtension()),
     languageCompartment.of(resolveLanguage(language.value ?? 'plain')),
+    EditorView.contentAttributes.of(contentAttributes),
     (showLineNumbers.value ?? true) ? lineNumbers() : [],
     (showFoldGutter.value ?? true) ? foldGutter({ openText: '▾', closedText: '▸' }) : [],
   ];
@@ -216,6 +234,9 @@ watch(
 
 const { copy, isJustCopied } = useCopy({ source: value, createToast: false });
 const tooltipText = computed(() => (isJustCopied.value ? t('textareaCopyable.copied') : copyMessage.value));
+const accessibleCopyLabel = computed(() =>
+  ariaLabel.value ? `${copyAriaLabel.value}: ${ariaLabel.value}` : copyAriaLabel.value,
+);
 
 const valueBase64 = computed(() => Base64.encode(value.value));
 const { download } = useDownloadFileFromBase64({
@@ -244,7 +265,7 @@ const { download } = useDownloadFileFromBase64({
         style="z-index: 10; background: var(--bg-color); border-radius: 50%; padding: 2px"
       >
         <c-tooltip v-if="value && copyPlacement !== 'outside'" :tooltip="tooltipText" position="left">
-          <c-button circle important:h-10 important:w-10 @click="copy()">
+          <c-button circle important:h-10 important:w-10 :aria-label="accessibleCopyLabel" @click="copy()">
             <n-icon size="22" :component="Copy" />
           </c-button>
         </c-tooltip>

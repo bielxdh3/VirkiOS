@@ -11,8 +11,10 @@ const options = [
   { label: t('tools.bmi-calculator.texts.label-us-lbs-in'), value: 'us' },
 ];
 
+const isInvalid = computed(() => [weight.value, height.value].some((value) => value !== null && value <= 0));
+
 const bmi = computed(() => {
-  if (!weight.value || !height.value) {
+  if (isInvalid.value || !weight.value || !height.value) {
     return null;
   }
   let convertedWeight = weight.value;
@@ -73,6 +75,9 @@ const bmiCategory = computed(() => {
         />
       </n-form-item>
     </n-space>
+    <n-alert v-if="isInvalid" type="error" mb-2>
+      {{ t('tools.bmi-calculator.texts.message-weight-and-height-must-be-greater-than-zero') }}
+    </n-alert>
     <c-card v-if="bmi" :title="t('tools.bmi-calculator.texts.title-result')">
       <input-copyable
         :label="t('tools.bmi-calculator.texts.label-bmi')"

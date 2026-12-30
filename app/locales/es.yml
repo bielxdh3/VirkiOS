@@ -5144,7 +5144,6 @@ tools:
     texts:
       label-uppercase: Mayúsculas
       label-lowercase: Minúsculas
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Direcciones MAC copiadas al portapapeles
       label-mac-address-prefix: "Prefijo de dirección MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: Establezca un prefijo, por ejemplo, 64:16:7F

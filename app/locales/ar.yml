@@ -1253,7 +1253,6 @@ tools:
     texts:
       label-uppercase: أحرف كبيرة
       label-lowercase: أحرف صغيرة
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: عناوين MAC التي تم نسخها إلى الحافظة
       label-mac-address-prefix: "بادئة عنوان MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: تعيين بادئة، على سبيل المثال 64:16:7F

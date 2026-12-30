@@ -4,6 +4,7 @@ import JSON2TS from 'json-to-ts';
 import JSON5 from 'json5';
 import { withDefaultOnError } from '../../utils/defaults';
 import type { UseValidationRule } from '@/composable/validation';
+import { isNotThrowing } from '@/utils/boolean';
 
 const { t } = useI18n();
 
@@ -17,7 +18,8 @@ function transformer(value: string) {
 
 const rules: UseValidationRule<string>[] = [
   {
-    validator: (v: string) => v === '' || JSON5.parse(v),
+    // Only objects and lists have a TypeScript interface.
+    validator: (v: string) => v.trim() === '' || isNotThrowing(() => convertJsonToTs(v)),
     message: t('tools.json-to-ts.texts.message-provided-json-is-not-valid'),
   },
 ];

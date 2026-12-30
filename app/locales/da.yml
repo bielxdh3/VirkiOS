@@ -1192,7 +1192,6 @@ tools:
     texts:
       label-uppercase: Store bogstaver
       label-lowercase: Små bogstaver
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC-adresser kopieret til udklipsholderen
       label-mac-address-prefix: "MAC-adressepræfiks:"
       placeholder-set-a-prefix-e-g-64-16-7f: Angiv et præfiks, f.eks. 64:16:7F

@@ -60,7 +60,7 @@ const convertedSections = computed(() => {
   }
 });
 
-const { attrs: validationAttrs } = useValidation({
+const validation = useValidation({
   source: rawIpAddress,
   rules: [
     { message: t('tools.ipv6-address-converter.texts.message-invalid-ipv6-address'), validator: (ip) => isIPv6(ip) },
@@ -72,6 +72,7 @@ const { attrs: validationAttrs } = useValidation({
   <div>
     <c-input-text
       v-model:value="rawIpAddress"
+      :validation="validation"
       :label="t('tools.ipv6-address-converter.texts.label-the-ipv6-address')"
       :placeholder="t('tools.ipv6-address-converter.texts.placeholder-the-ipv6-address')"
     />
@@ -86,7 +87,7 @@ const { attrs: validationAttrs } = useValidation({
       label-width="100px"
       label-align="right"
       mb-2
-      :value="validationAttrs.validationStatus === 'error' ? '' : value"
+      :value="validation.attrs.validationStatus === 'error' ? '' : value"
       :placeholder="t('tools.ipv6-address-converter.texts.placeholder-set-a-correct-ipv6-address')"
     />
   </div>
