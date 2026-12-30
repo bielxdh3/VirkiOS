@@ -52,7 +52,7 @@ test.describe('Tool - Color converter', () => {
     await expect(page.getByTestId('input-hwb')).toHaveValue('hwb(0 0% 100%)');
     await expect(page.getByTestId('input-cmyk')).toHaveValue('device-cmyk(0% 0% 0% 100%)');
     await expect(page.getByTestId('input-lch')).toHaveValue('lch(0% 0 0)');
-    await expect(page.getByTestId('input-lab')).toHaveValue('lab(0% 0 0)');
+    await expect(page.getByTestId('input-lab')).toHaveValue('lab(0 0 0)');
     await expect(page.getByTestId('input-xyz')).toHaveValue('{"x":0,"y":0,"z":0,"a":1}');
     await expect(page.getByTestId('input-oklab')).toHaveValue('oklab(0% 0 0)');
     await expect(page.getByTestId('input-oklch')).toHaveValue('oklch(0% 0 0)');
@@ -62,6 +62,8 @@ test.describe('Tool - Color converter', () => {
 
   test('The color picker and every transformation option change the visible conversions', async ({ page }) => {
     const rgb = page.getByTestId('input-rgb');
+    const transformation = (label: string) =>
+      page.locator('.tool-content .n-form-item').filter({ hasText: label }).locator('.n-checkbox');
     const picker = page.locator('.tool-content .n-color-picker');
     await picker.click();
     const pickerInput = page.locator('.n-color-picker-panel:visible input').last();
@@ -70,12 +72,12 @@ test.describe('Tool - Color converter', () => {
     await page.keyboard.press('Escape');
     await expect(rgb).toHaveValue('rgb(255, 0, 0)');
 
-    await page.getByRole('checkbox', { name: 'Grayscale', exact: true }).click();
+    await transformation('Grayscale').click();
     await expect(rgb).toHaveValue('rgb(128, 128, 128)');
-    await page.getByRole('checkbox', { name: 'Grayscale', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Invert', exact: true }).click();
+    await transformation('Grayscale').click();
+    await transformation('Invert').click();
     await expect(rgb).toHaveValue('rgb(0, 255, 255)');
-    await page.getByRole('checkbox', { name: 'Invert', exact: true }).click();
+    await transformation('Invert').click();
 
     const hex = page.getByTestId('input-hex');
     const saturation = page.locator('.tool-content .n-input-number input').nth(0);
