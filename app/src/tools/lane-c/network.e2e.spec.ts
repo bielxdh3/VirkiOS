@@ -260,3 +260,47 @@ test('asn-history: explains invalid input without sending a request', async ({ p
   await expect(page.getByRole('textbox', { name: 'History', exact: true })).toHaveCount(0);
   expect(requestCount).toBe(0);
 });
+
+test('connectivity-test: every round option reports the exact fixed response', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
+  });
+
+  const requested: string[] = [];
+  await page.route('https://example.test/favicon.ico', async (route) => {
+    expect(route.request().method()).toBe('GET');
+    requested.push(route.request().url());
+    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'fixed reachability response' });
+  });
+
+  await page.goto('/connectivity-test');
+  await page
+    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
+    .fill('example.test');
+  const rounds = page.locator('.tool-content .c-select-input').first();
+  const output = page.getByTestId('area-content').last();
+  for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
+    await rounds.click();
+    await page.locator('.c-select-dropdown-option:visible').getByText(value, { exact: true }).click();
+    await expect(rounds).toHaveText(value);
+    await page.getByRole('button', { name: 'Test access', exact: true }).click();
+    await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
+    expect(requested).toHaveLength(totalRequests);
+  }
+});
+
+test('connectivity-test: explains an unreachable site in the exact result', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
+  });
+  await page.route('https://example.test/favicon.ico', async (route) => route.abort());
+
+  await page.goto('/connectivity-test');
+  await page
+    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
+    .fill('example.test');
+  await page.getByRole('button', { name: 'Test access', exact: true }).click();
+
+  await expect(page.getByTestId('area-content').last()).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
+});
