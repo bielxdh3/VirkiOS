@@ -31,9 +31,9 @@ test('calendar-converter: every calendar input maps the known 2000-01-01 date ba
   const dateInputs = page.locator('.n-input-number input:visible');
   await expect(dateInputs).toHaveCount(5);
   await dateInputs.nth(0).fill('1');
-  const monthSelect = page.locator('.n-select:visible').first();
+  const monthSelect = page.locator('.n-select').first();
   await monthSelect.click();
-  const january = page.getByText(tool['label-january'], { exact: true });
+  const january = page.locator('.n-base-select-option:visible').getByText(tool['label-january'], { exact: true });
   await expect(january).toBeVisible();
   await january.click();
   await expect(monthSelect).toContainText(tool['label-january']);
