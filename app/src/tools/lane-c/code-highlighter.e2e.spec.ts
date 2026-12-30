@@ -38,7 +38,12 @@ test('code-highlighter: language, theme, line numbers and both copy formats matc
   await chooseOption(page, tool['label-theme'], 'GitHub Light');
   await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 
-  await page.getByRole('switch', { name: tool['label-show-line-numbers'], exact: true }).click();
+  const lineNumbersControl = page
+    .locator('.tool-content .n-form-item')
+    .filter({ hasText: tool['label-show-line-numbers'] })
+    .locator('.n-switch');
+  await expect(lineNumbersControl).toHaveCount(1);
+  await lineNumbersControl.click();
   const lineNumbers = preview.locator('.line-number');
   await expect.poll(() => lineNumbers.evaluateAll((elements) => elements.map((element) => element.textContent))).toEqual([
     ' 1  ',
