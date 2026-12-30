@@ -500,7 +500,7 @@
                       "name":  "bech32",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "the official generic Bech32 and Bech32m vectors decode to the exact HRP and variant, then re-encode byte-for-byte",
                                                   "checksum-only mode rejects a one-character mutation; batch output and CSV preserve both variants and a clear error row"
@@ -512,7 +512,7 @@
                       "name":  "benchmark-builder",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "suite means and variances reorder by measured mean, including an added 20 ms sample",
                                                   "Markdown and bullet-list clipboard outputs include exact result rows; suites can be added, deleted and reset"
@@ -550,7 +550,7 @@
                       "name":  "bip39-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "128-bit zero entropy generates the known English mnemonic and recovers the exact entropy",
                                                   "all ten language choices produce twelve-word mnemonics that recover the same entropy",
@@ -572,7 +572,7 @@
                       "name":  "bounce-parser",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "a synthetic permanent 550/5.1.1 delivery failure shows exact recipient, host and IP",
                                                   "ordinary email is identified as not being a bounce and has no recipient result"
@@ -584,9 +584,9 @@
                       "name":  "calendar-converter",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-                                                  "Gregorian and each of the fifteen alternate calendar/time inputs round-trip 2000-01-01 to Julian day 2451544.5"
+                                                  "Gregorian and all sixteen alternate calendar/time inputs, including both ISO 8601 inputs, round-trip 2000-01-01 to Julian day 2451544.5"
                                               ],
                       "spec":  "app/src/tools/lane-c/calendar-converter.e2e.spec.ts"
                   },
@@ -652,7 +652,7 @@
                       "name":  "card-picker",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "one pack without jokers produces 52 distinct cards and Copy deck matches the exact visible list",
                                                   "two packs with jokers produce 108 valid cards, two copies of each standard card and four jokers"
@@ -673,7 +673,7 @@
                       "name":  "censorship-check",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/censorship-check.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "a fixed HTTP 403 and HTTP 200 response shows exact China and United States results for the requested countries",
@@ -818,7 +818,7 @@
                       "name":  "cli-banner-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/cli-banner-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "custom border and minimum width wrap text into an exact banner; copy and download preserve its full contents",
@@ -858,7 +858,7 @@
                       "name":  "color-contrast-checker",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/color-contrast-checker.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "foreground #0f0f0f on white shows WCAG 19.168645448127652, APCA 105.5 and four passing text criteria"
@@ -970,7 +970,7 @@
                       "name":  "credit-card-checker",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/credit-card-checker.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "synthetic Visa test number shows the exact formatted, truncated and issuer values",
@@ -4835,10 +4835,10 @@
                       "name":  "spf-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/spf-dns-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "all domain, IPv4, IPv6, include, A, MX, PTR, exists and redirect inputs appear in an exact SPF record for each all-policy option"
+                                                  "domain, IPv4, IPv6, include, A, MX, PTR, and exists fields produce exact records for each all-policy option; redirect emits an exact modifier without an all mechanism"
                                               ]
                   },
                   {
