@@ -840,9 +840,8 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "spec":  "app/src/tools/lane-c/code-highlighter.e2e.spec.ts",
+                      "expectedOutputCases":  ["JavaScript and GitHub Light render an exact two-line snippet with padded line numbers; Copy Code Text preserves the source and Copy HTML matches the rendered Shiki markup"]
                   },
                   {
                       "path":  "/coin-flipper",

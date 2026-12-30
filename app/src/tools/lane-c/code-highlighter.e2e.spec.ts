@@ -1,0 +1,61 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { parse } from 'yaml';
+
+const en = parse(readFileSync('locales/en.yml', 'utf8'));
+const tool = en.tools['code-highlighter'].texts;
+
+test('code-highlighter: language, theme, line numbers and both copy formats match the visible code', async ({ page }) => {
+  await page.goto('/code-highlighter');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  const codeInput = page.getByRole('textbox', {
+    name: tool['label-code-snippet-to-format'],
+    exact: true,
+  });
+  const preview = page.locator('pre.shiki');
+  const renderedCode = preview.locator('code');
+
+  const typedSource = 'const answer: number = 42;';
+  await codeInput.fill(typedSource);
+  await expect(renderedCode).toHaveText(typedSource);
+
+  const language = page.getByRole('combobox', { name: tool['label-language'], exact: true });
+  await language.click();
+  await page.getByRole('option', { name: 'JavaScript', exact: true }).click();
+
+  const source = 'const answer = 42;\nconsole.log(answer);';
+  await codeInput.fill(source);
+  await expect(renderedCode).toHaveText(source);
+
+  const theme = page.getByRole('combobox', { name: tool['label-theme'], exact: true });
+  await theme.click();
+  await page.getByRole('option', { name: 'GitHub Light', exact: true }).click();
+  await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
+  await page.getByRole('switch', { name: tool['label-show-line-numbers'], exact: true }).click();
+  const lineNumbers = preview.locator('.line-number');
+  await expect.poll(() => lineNumbers.evaluateAll((elements) => elements.map((element) => element.textContent))).toEqual([
+    ' 1  ',
+    ' 2  ',
+  ]);
+
+  await page.getByRole('button', { name: tool['tag-copy-html-word'], exact: true }).click();
+  const visibleHtml = await preview.evaluate((element) => element.outerHTML);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const items = await navigator.clipboard.read();
+        const item = items[0];
+        if (!item) {
+          return '';
+        }
+        const clipboardHtml = await (await item.getType('text/html')).text();
+        return new DOMParser().parseFromString(clipboardHtml, 'text/html').body.firstElementChild?.outerHTML;
+      }),
+    )
+    .toBe(visibleHtml);
+
+  await page.getByRole('button', { name: tool['tag-copy-code-text'], exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+});
