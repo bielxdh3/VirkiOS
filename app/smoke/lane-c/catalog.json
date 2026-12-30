@@ -674,8 +674,10 @@
                       "category":  "Network",
                       "template":  "texto",
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/censorship-check.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "a fixed HTTP 403 and HTTP 200 response shows exact China and United States results for the requested countries",
+                                                  "an invalid site shows the localized error and makes no network request"
                                               ]
                   },
                   {
@@ -817,8 +819,10 @@
                       "category":  "Text",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/cli-banner-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "custom border and minimum width wrap text into an exact banner; copy and download preserve its full contents",
+                                                  "maximum width produces an exact 200-column banner"
                                               ]
                   },
                   {
@@ -855,8 +859,9 @@
                       "category":  "Web",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/color-contrast-checker.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "foreground #0f0f0f on white shows WCAG 19.168645448127652, APCA 105.5 and four passing text criteria"
                                               ]
                   },
                   {
@@ -966,8 +971,10 @@
                       "category":  "Data",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/credit-card-checker.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "synthetic Visa test number shows the exact formatted, truncated and issuer values",
+                                                  "a changed Luhn check digit shows the invalid-number error and clears card details"
                                               ]
                   },
                   {
@@ -4829,8 +4836,9 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/spf-dns-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all domain, IPv4, IPv6, include, A, MX, PTR, exists and redirect inputs appear in an exact SPF record for each all-policy option"
                                               ]
                   },
                   {
