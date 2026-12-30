@@ -14,7 +14,7 @@ test('card-picker: draws a single full deck and the exact contents of two joker 
   const cardCount = numberInputs.nth(0);
   const packCount = numberInputs.nth(1);
   const jokers = page.getByRole('checkbox', { name: tool['tag-use-jokers'], exact: true });
-  const picked = page.locator('.tool-content textarea[readonly]');
+  const picked = page.getByTestId('area-content');
   const images = page.locator('.tool-content .n-space img');
 
   await expect(jokers).toHaveAttribute('aria-checked', 'true');
@@ -23,7 +23,8 @@ test('card-picker: draws a single full deck and the exact contents of two joker 
   await cardCount.press('Enter');
   await page.getByRole('button', { name: tool['tag-refresh-deck'], exact: true }).click();
 
-  const oneDeck = (await picked.inputValue()).split(', ');
+  await expect.poll(async () => (await picked.textContent())?.split(', ').length).toBe(52);
+  const oneDeck = (await picked.textContent())?.split(', ') ?? [];
   expect(oneDeck).toHaveLength(52);
   expect(new Set(oneDeck).size).toBe(52);
   expect(oneDeck).not.toContain('joker');
@@ -39,7 +40,8 @@ test('card-picker: draws a single full deck and the exact contents of two joker 
   await cardCount.press('Enter');
   await page.getByRole('button', { name: tool['tag-refresh-deck'], exact: true }).click();
 
-  const twoDecks = (await picked.inputValue()).split(', ');
+  await expect.poll(async () => (await picked.textContent())?.split(', ').length).toBe(108);
+  const twoDecks = (await picked.textContent())?.split(', ') ?? [];
   expect(twoDecks).toHaveLength(108);
   expect(twoDecks).not.toContain('undefined');
   expect(twoDecks.filter((card) => card === 'joker')).toHaveLength(4);

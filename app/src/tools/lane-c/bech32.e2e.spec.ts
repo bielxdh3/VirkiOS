@@ -18,6 +18,9 @@ const vectors = [
 ] as const;
 
 test('bech32: auto-detects and round-trips the official Bech32 and Bech32m vectors', async ({ page }) => {
+  const editableInput = (label: string) =>
+    page.getByRole('textbox', { name: label, exact: true }).and(page.locator('input:not([readonly])'));
+
   for (const vector of vectors) {
     await page.goto('/bech32');
     await page.getByRole('textbox', { name: tool['label-bech32-m-string'], exact: true }).fill(vector.value);
@@ -31,11 +34,11 @@ test('bech32: auto-detects and round-trips the official Bech32 and Bech32m vecto
     expect(hex).toMatch(/^(?:[0-9a-f]{2})+$/);
 
     await page.locator('.n-tabs-tab').getByText(tool['tab-encode'], { exact: true }).click();
-    await page.getByRole('textbox', { name: tool['label-hrp'], exact: true }).fill('abcdef');
-    await page.getByRole('textbox', { name: tool['label-payload'], exact: true }).fill(hex);
+    await editableInput(tool['label-hrp']).fill('abcdef');
+    await editableInput(tool['label-payload']).fill(hex);
 
     if (vector.variant === 'bech32m') {
-      await page.locator('.c-select-input:visible').click();
+      await page.locator('.c-select-input:visible').last().click();
       await page.locator('.c-select-dropdown-option:visible').getByText(tool['label-bech32m'], { exact: true }).click();
     }
 
