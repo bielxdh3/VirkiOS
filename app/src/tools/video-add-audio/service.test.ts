@@ -33,6 +33,11 @@ describe('video-add-audio', () => {
     ]);
   });
 
+  it('keeps the whole video when a short track is not repeated', async () => {
+    await run({ loop: false });
+    expect(fake.exec[0]).toContain('[1:a]volume=1.00,apad[aout]');
+  });
+
   it('only uses the times the chosen timing asks for', async () => {
     await run({ timingMode: 'default', startTime: '00:00:09', endTime: '00:00:20' });
     await run({ timingMode: 'start', startTime: '00:00:02', endTime: '00:00:20' });

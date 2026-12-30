@@ -35,6 +35,10 @@ function buildAudioFilterChain(options: AddAudioOptions): string {
     else {
       filters.push(`atrim=start=0:end=${end}`);
     }
+  }
+
+  // Without a loop a short track ends early and `-shortest` would cut the video with it: fill the rest with silence.
+  if (start > 0 || end > 0 || !options.loop) {
     filters.push('apad');
   }
 

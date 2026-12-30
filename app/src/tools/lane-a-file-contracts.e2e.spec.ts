@@ -1903,7 +1903,7 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
-  for (const route of ['/extract-audio', '/stabilize-video', '/video-speed', '/video-rotate', '/video-resize']) {
+  for (const route of ['/extract-audio', '/stabilize-video', '/video-speed', '/video-rotate', '/video-resize', '/video-flip']) {
     test(`${route.slice(1)} explains an unreadable video and offers no output`, async ({ page }) => {
       await openAndUpload(page, route, routeInput('lane-a-broken-video.mp4', 'not a video stream', 'video/mp4'));
       await page.locator('[data-test="run"]').click();
@@ -3955,5 +3955,127 @@ test.describe('Lane A native audio tools: remaining option values', () => {
     const output = await downloadResult(page, testInfo, 'lane-a-waveform-red.png');
     const column = await pngSamples(page, output, Array.from({ length: 64 }, (_, y): [number, number] => [128, y]));
     expect(column.filter((pixel) => pixel[0]! > 230 && pixel[1]! < 30 && pixel[2]! < 30).length).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Lane A: add audio to video, and watermark errors', () => {
+  async function addAudio(page: Page, testInfo: TestInfo, video: Buffer, audio: Buffer, name: string, set: () => Promise<void> = async () => {}): Promise<Buffer> {
+    await openAndUpload(page, '/video-add-audio', { name: 'lane-a-add-audio.mp4', mimeType: 'video/mp4', buffer: video });
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', { name: 'lane-a-new-tone.wav', mimeType: 'audio/wav', buffer: audio });
+    await set();
+    await page.locator('[data-test="run"]').click();
+    return downloadResult(page, testInfo, `${name}.mp4`);
+  }
+
+  test('video-add-audio replaces or mixes the sound and keeps the picture', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const video = await recordedMp4Fixture(page, testInfo, sineWav(2, 440, 8_000));
+    const tone = sineWav(2, 880, 8_000);
+    const replaced = await addAudio(page, testInfo, video, tone, 'lane-a-replaced');
+    const replacedAudio = await decodedAudio(page, replaced, [440, 880]);
+    expect(replacedAudio.amplitudes[1]!).toBeGreaterThan(replacedAudio.amplitudes[0]! * 5);
+    const picture = await decodedVideo(page, replaced);
+    expect([picture.width, picture.height]).toEqual([64, 32]);
+    expect(Math.abs(picture.duration - 2.1)).toBeLessThan(0.35);
+
+    const mixed = await addAudio(page, testInfo, video, tone, 'lane-a-mixed', () => selectRadio(page, 'What to do with the sound', 'Mix'));
+    const mixedAudio = await decodedAudio(page, mixed, [440, 880]);
+    expect(Math.min(...mixedAudio.amplitudes)).toBeGreaterThan(Math.max(...mixedAudio.amplitudes) / 3);
+  });
+
+  test('video-add-audio applies the minimum, default and maximum volume', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const video = await recordedMp4Fixture(page, testInfo);
+    const levels: number[] = [];
+    for (const volume of [0, 100, 200]) {
+      const output = await addAudio(page, testInfo, video, sineWav(2, 880, 8_000), `lane-a-volume-${volume}`, () => page.getByRole('spinbutton', { name: 'Audio volume' }).fill(String(volume)));
+      levels.push((await decodedAudio(page, output)).rms);
+    }
+    expect(levels[0]!).toBeLessThan(0.005);
+    expect(levels[2]! / levels[1]!).toBeGreaterThan(1.7);
+    expect(levels[2]! / levels[1]!).toBeLessThan(2.3);
+  });
+
+  test('video-add-audio repeats a short track, or keeps the whole video with silence after it', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const video = await recordedMp4Fixture(page, testInfo);
+    const short = sineWav(0.5, 880);
+    for (const loop of [true, false]) {
+      const output = await addAudio(page, testInfo, video, short, `lane-a-loop-${loop}`, async () => {
+        if (!loop) {
+          await page.getByRole('checkbox', { name: 'Repeat the audio until the video ends' }).uncheck();
+        }
+      });
+      expect(Math.abs((await decodedVideo(page, output)).duration - 2.1)).toBeLessThan(0.35);
+      const [start, later] = await audioWindowRms(page, output, [{ start: 0.1, end: 0.4 }, { start: 1.3, end: 1.8 }]);
+      expect(start!).toBeGreaterThan(0.1);
+      if (loop) {
+        expect(later!).toBeGreaterThan(0.1);
+      }
+      else {
+        expect(later!).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  test('video-add-audio places the sound at each timing choice', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const video = await recordedMp4Fixture(page, testInfo);
+    for (const timing of [
+      { label: 'From a moment on', start: '00:00:01', end: undefined, early: false, late: true },
+      { label: 'Until a moment', start: undefined, end: '00:00:01', early: true, late: false },
+      { label: 'Between two moments', start: '00:00:01', end: '00:00:02', early: false, late: true },
+    ]) {
+      const output = await addAudio(page, testInfo, video, sineWav(2, 880), `lane-a-timing-${timing.label.split(' ')[0]}`, async () => {
+        await selectOption(page, 'When the audio plays', timing.label);
+        if (timing.start) {
+          await page.getByRole('textbox', { name: 'Starts at' }).fill(timing.start);
+        }
+        if (timing.end) {
+          await page.getByRole('textbox', { name: 'Ends at' }).fill(timing.end);
+        }
+      });
+      const [early, late] = await audioWindowRms(page, output, [{ start: 0.2, end: 0.8 }, { start: 1.2, end: 1.8 }]);
+      expect(early! > 0.1, `${timing.label}: first second ${early}`).toBe(timing.early);
+      expect(late! > 0.1, `${timing.label}: second second ${late}`).toBe(timing.late);
+    }
+  });
+
+  test('video-add-audio explains a missing audio file, wrong times and an unreadable video', async ({ page }, testInfo) => {
+    const video = await recordedMp4Fixture(page, testInfo);
+    await openAndUpload(page, '/video-add-audio', { name: 'lane-a-no-audio.mp4', mimeType: 'video/mp4', buffer: video });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'no audio file was chosen.');
+
+    await openAndUpload(page, '/video-add-audio', { name: 'lane-a-bad-times.mp4', mimeType: 'video/mp4', buffer: video });
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', { name: 'lane-a-new-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await selectOption(page, 'When the audio plays', 'From a moment on');
+    await page.getByRole('textbox', { name: 'Starts at' }).fill('soon');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the audio times are not right.');
+
+    await openAndUpload(page, '/video-add-audio', routeInput('lane-a-broken-add.mp4', 'not a video stream', 'video/mp4'));
+    await uploadFiles(page, '[data-kind="secondFile"] input[type="file"]', { name: 'lane-a-new-tone.wav', mimeType: 'audio/wav', buffer: sineWav() });
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-alert"]')).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('watermark-video explains a missing text, a missing logo and an unreadable video', async ({ page }, testInfo) => {
+    const video = await recordedMp4Fixture(page, testInfo);
+    await openAndUpload(page, '/watermark-video', { name: 'lane-a-watermark-empty.mp4', mimeType: 'video/mp4', buffer: video });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'no text was typed for the watermark.');
+
+    await openAndUpload(page, '/watermark-video', { name: 'lane-a-watermark-no-logo.mp4', mimeType: 'video/mp4', buffer: video });
+    await selectRadio(page, 'Mark with', 'Image');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'no logo picture was chosen.');
+
+    await openAndUpload(page, '/watermark-video', routeInput('lane-a-broken-watermark.mp4', 'not a video stream', 'video/mp4'));
+    await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Lane A');
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-alert"]')).toHaveText(/\S/);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
