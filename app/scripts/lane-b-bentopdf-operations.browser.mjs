@@ -2191,23 +2191,31 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
 
     const frame = page.frameLocator('#stamp-viewer-container iframe');
     await frame.locator('.page canvas').first().waitFor({ state: 'visible', timeout: 120_000 }).catch(async (error) => {
-      const viewerState = await frame.locator('body').evaluate(() => {
+      const viewerState = await page.locator('#stamp-viewer-container').evaluate((container) => {
+        const iframe = container.querySelector('iframe');
+        const viewerDocument = iframe?.contentDocument;
         const selectors = ['#loadingBar', '#errorWrapper', '#errorMessage', '#viewerContainer', '#editorModeButtons'];
         return {
-          url: location.href,
-          title: document.title,
-          readyState: document.readyState,
-          bodyText: document.body.innerText.slice(0, 1200),
-          appPresent: Boolean(window.PDFViewerApplication),
-          pageCount: document.querySelectorAll('.page').length,
-          canvasCount: document.querySelectorAll('.page canvas').length,
+          iframeAttached: Boolean(iframe),
+          iframeSrc: iframe?.src ?? null,
+          iframeBounds: iframe ? (() => {
+            const bounds = iframe.getBoundingClientRect();
+            return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+          })() : null,
+          url: viewerDocument?.URL ?? null,
+          title: viewerDocument?.title ?? null,
+          readyState: viewerDocument?.readyState ?? null,
+          bodyText: viewerDocument?.body?.innerText.slice(0, 1200) ?? null,
+          appPresent: Boolean(iframe?.contentWindow?.PDFViewerApplication),
+          pageCount: viewerDocument?.querySelectorAll('.page').length ?? 0,
+          canvasCount: viewerDocument?.querySelectorAll('.page canvas').length ?? 0,
           selectors: Object.fromEntries(selectors.map((selector) => {
-            const element = document.querySelector(selector);
+            const element = viewerDocument?.querySelector(selector);
             return [selector, element ? {
               text: element.textContent?.trim().slice(0, 300),
               className: element.className,
               hidden: element.hasAttribute('hidden'),
-              display: getComputedStyle(element).display,
+              display: viewerDocument?.defaultView?.getComputedStyle(element).display ?? null,
             } : null];
           })),
         };
@@ -2377,7 +2385,27 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
               addButton: describe('#addSignatureAddButton'),
             };
           });
-          throw new Error(`Signature action remained outside the viewport: ${JSON.stringify(signatureState)}; ${error instanceof Error ? error.message : String(error)}`);
+          const hostState = await page.locator('#canvas-container-sign').evaluate((container) => {
+            const iframe = container.querySelector('iframe');
+            const describe = (element) => {
+              if (!element) return null;
+              const bounds = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              return {
+                rect: { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
+                position: style.position,
+                overflow: style.overflow,
+                display: style.display,
+                visibility: style.visibility,
+              };
+            };
+            return {
+              viewport: { width: innerWidth, height: innerHeight, scrollY },
+              container: describe(container),
+              iframe: describe(iframe),
+            };
+          });
+          throw new Error(`Signature action remained outside the viewport: ${JSON.stringify(signatureState)}; host=${JSON.stringify(hostState)}; ${error instanceof Error ? error.message : String(error)}`);
         });
         await frame.locator('#addSignatureDialog[open]').waitFor({ state: 'detached', timeout: 30_000 });
         await frame.locator('.page').first().click({ position: { x: 80, y: 80 } });
