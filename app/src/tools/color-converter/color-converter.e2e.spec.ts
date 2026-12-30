@@ -55,7 +55,7 @@ test.describe('Tool - Color converter', () => {
     await expect(page.getByTestId('input-lab')).toHaveValue('lab(0 0 0)');
     await expect(page.getByTestId('input-xyz')).toHaveValue('{"x":0,"y":0,"z":0,"a":1}');
     await expect(page.getByTestId('input-oklab')).toHaveValue('oklab(0 0 0)');
-    await expect(page.getByTestId('input-oklch')).toHaveValue('oklch(0 0 0)');
+    await expect(page.getByTestId('input-oklch')).toHaveValue('oklch(0% 0 0)');
     await page.getByTestId('input-hex').fill('#000000');
     await expect(page.getByTestId('input-name')).toHaveValue('black');
   });
