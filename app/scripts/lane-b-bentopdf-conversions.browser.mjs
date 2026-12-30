@@ -307,6 +307,46 @@ async function xlsxFixture() {
   return XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
 }
 
+async function pptxFixture() {
+  const presentation = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+  const drawing = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  const officeRelationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const packageRelationships = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const shapeTree = '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+  const relationships = (items) => `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${packageRelationships}">${items}</Relationships>`;
+  const relationship = (id, type, target) => `<Relationship Id="${id}" Type="${officeRelationships}/${type}" Target="${target}"/>`;
+  const themeColors = [
+    ['dk1', '000000'], ['lt1', 'FFFFFF'], ['dk2', '1F497D'], ['lt2', 'EEECE1'],
+    ['accent1', '4F81BD'], ['accent2', 'C0504D'], ['accent3', '9BBB59'],
+    ['accent4', '8064A2'], ['accent5', '4BACC6'], ['accent6', 'F79646'],
+    ['hlink', '0000FF'], ['folHlink', '800080'],
+  ].map(([name, color]) => `<a:${name}><a:srgbClr val="${color}"/></a:${name}>`).join('');
+  const themeFill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+  const themeLine = '<a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln>';
+  const themeEffect = '<a:effectStyle><a:effectLst/></a:effectStyle>';
+  const theme = `<?xml version="1.0" encoding="UTF-8"?><a:theme xmlns:a="${drawing}" name="Lane B Fixture"><a:themeElements><a:clrScheme name="Lane B">${themeColors}</a:clrScheme><a:fontScheme name="Lane B"><a:majorFont><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="Lane B"><a:fillStyleLst>${themeFill}${themeFill}${themeFill}</a:fillStyleLst><a:lnStyleLst>${themeLine}${themeLine}${themeLine}</a:lnStyleLst><a:effectStyleLst>${themeEffect}${themeEffect}${themeEffect}</a:effectStyleLst><a:bgFillStyleLst>${themeFill}${themeFill}${themeFill}</a:bgFillStyleLst></a:fmtScheme></a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>`;
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/presProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presProps+xml"/><Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/><Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/><Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>`;
+  const emptyTree = `${shapeTree}</p:spTree>`;
+  const masterColorMap = '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>';
+  const textStyles = '<p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles>';
+  const slide = `<?xml version="1.0" encoding="UTF-8"?><p:sld xmlns:a="${drawing}" xmlns:r="${officeRelationships}" xmlns:p="${presentation}"><p:cSld name="Lane B Fixture"><p:spTree>${shapeTree}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Marker"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="914400" y="914400"/><a:ext cx="8229600" cy="457200"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="2400"/><a:t>${dataSentinel}</a:t></a:r><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+
+  return makeZip([
+    ['[Content_Types].xml', contentTypes],
+    ['_rels/.rels', relationships(relationship('rId1', 'officeDocument', 'ppt/presentation.xml'))],
+    ['ppt/presentation.xml', `<?xml version="1.0" encoding="UTF-8"?><p:presentation xmlns:a="${drawing}" xmlns:r="${officeRelationships}" xmlns:p="${presentation}"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst><p:sldId id="256" r:id="rId2"/></p:sldIdLst><p:sldSz cx="9144000" cy="6858000" type="screen4x3"/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle/></p:presentation>`],
+    ['ppt/_rels/presentation.xml.rels', relationships(relationship('rId1', 'slideMaster', 'slideMasters/slideMaster1.xml') + relationship('rId2', 'slide', 'slides/slide1.xml') + relationship('rId3', 'presProps', 'presProps.xml'))],
+    ['ppt/presProps.xml', `<?xml version="1.0" encoding="UTF-8"?><p:presentationPr xmlns:p="${presentation}"/>`],
+    ['ppt/slides/slide1.xml', slide],
+    ['ppt/slides/_rels/slide1.xml.rels', relationships(relationship('rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'))],
+    ['ppt/slideLayouts/slideLayout1.xml', `<?xml version="1.0" encoding="UTF-8"?><p:sldLayout xmlns:a="${drawing}" xmlns:r="${officeRelationships}" xmlns:p="${presentation}" type="blank"><p:cSld name="Blank">${emptyTree}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`],
+    ['ppt/slideLayouts/_rels/slideLayout1.xml.rels', relationships(relationship('rId1', 'slideMaster', '../slideMasters/slideMaster1.xml'))],
+    ['ppt/slideMasters/slideMaster1.xml', `<?xml version="1.0" encoding="UTF-8"?><p:sldMaster xmlns:a="${drawing}" xmlns:r="${officeRelationships}" xmlns:p="${presentation}"><p:cSld>${emptyTree}</p:cSld>${masterColorMap}<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>${textStyles}</p:sldMaster>`],
+    ['ppt/slideMasters/_rels/slideMaster1.xml.rels', relationships(relationship('rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml') + relationship('rId2', 'theme', '../theme/theme1.xml'))],
+    ['ppt/theme/theme1.xml', theme],
+  ]);
+}
+
 async function epubFixture() {
   const mimetype = 'application/epub+zip';
   const container = '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
@@ -428,6 +468,7 @@ async function createFixtures(context) {
     odt: file('fixture.odt', 'application/vnd.oasis.opendocument.text', await makeOdf('application/vnd.oasis.opendocument.text', odtBody)),
     ods: file('fixture.ods', 'application/vnd.oasis.opendocument.spreadsheet', await makeOdf('application/vnd.oasis.opendocument.spreadsheet', odsBody)),
     odp: file('fixture.odp', 'application/vnd.oasis.opendocument.presentation', await makeOdf('application/vnd.oasis.opendocument.presentation', odpBody)),
+    pptx: file('fixture.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', await pptxFixture()),
     docx: file('fixture.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', await docxFixture()),
     xlsx: file('fixture.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', await xlsxFixture()),
   };
@@ -959,7 +1000,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         { route: '/pdf/excel-to-pdf', fixture: fixtures.xlsx, marker: dataSentinel },
         { route: '/pdf/excel-to-pdf', fixture: fixtures.ods, marker: dataSentinel },
         { route: '/pdf/ods-to-pdf', fixture: fixtures.ods, marker: dataSentinel },
-        { route: '/pdf/powerpoint-to-pdf', fixture: fixtures.odp, marker: dataSentinel },
+        { route: '/pdf/powerpoint-to-pdf', fixture: fixtures.pptx, marker: dataSentinel },
         { route: '/pdf/odp-to-pdf', fixture: fixtures.odp, marker: dataSentinel },
       ];
       const cpdfJson = await createCpdfJsonFixture(context, fixtures.sourcePdf);
