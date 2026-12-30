@@ -43,7 +43,9 @@ test('spf-dns-generator: writes every mechanism, domain and policy as an exact S
     ['tag-softfail-all', '~all'],
     ['tag-neutral-all', '?all'],
   ] as const) {
-    await page.getByRole('radio', { name: texts[key], exact: true }).check();
+    const policyRadio = page.getByText(texts[key], { exact: true });
+    await expect(policyRadio).toBeVisible();
+    await policyRadio.click();
     await expect(output).toHaveText(`${mechanisms} ${policy}`);
   }
 
