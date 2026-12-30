@@ -106,6 +106,7 @@ const fitting = useQueryParamOrStorage<'pixel' | 'polygon' | 'spline'>({
 const interpolate = ref(false);
 const fileInput = ref() as Ref<File>;
 const svg = ref<string>('');
+const failed = ref(false);
 
 function deg2rad(deg: number) {
   return (deg / 180) * 3.141592654;
@@ -120,6 +121,7 @@ async function computeSVG() {
   const interpolateValue = interpolate.value;
 
   processing.value = true;
+  failed.value = false;
   try {
     switch (colorspaceValue) {
       case 'bw':
@@ -160,8 +162,9 @@ async function computeSVG() {
         });
         break;
     }
-  } catch (e: any) {
-    svg.value = e.toString();
+  } catch {
+    svg.value = '';
+    failed.value = true;
   } finally {
     processing.value = false;
   }
@@ -301,6 +304,10 @@ async function onUpload(file: File) {
     <n-space v-if="processing" justify="center" mb-2>
       <n-spin />
     </n-space>
+
+    <c-alert v-if="failed" type="error" role="alert" mb-2>
+      {{ t('tools.potrace.texts.tag-cannot-trace') }}
+    </c-alert>
 
     <n-card v-if="svg && !processing" :title="t('tools.potrace.texts.tag-potrace-result')">
       <div style="text-align: center">
