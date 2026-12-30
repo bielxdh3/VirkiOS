@@ -264,6 +264,37 @@ async function createRasterImage(page, mimeType, colors, size = 8) {
   return bytes;
 }
 
+async function createSignatureImage(page) {
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 192;
+    canvas.height = 64;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas 2D is unavailable while creating the signature fixture.');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = '#111111';
+    context.lineWidth = 5;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.beginPath();
+    context.moveTo(12, 46);
+    context.bezierCurveTo(21, 15, 30, 18, 35, 42);
+    context.bezierCurveTo(42, 52, 49, 20, 58, 27);
+    context.bezierCurveTo(67, 33, 65, 48, 74, 44);
+    context.bezierCurveTo(85, 40, 87, 21, 94, 25);
+    context.bezierCurveTo(102, 30, 101, 47, 109, 42);
+    context.bezierCurveTo(120, 34, 126, 16, 132, 22);
+    context.lineTo(145, 41);
+    context.bezierCurveTo(153, 49, 160, 26, 177, 24);
+    context.stroke();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Chromium could not encode the signature fixture PNG.');
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  return Buffer.from(bytes);
+}
+
 async function withPage(route, action) {
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
@@ -2268,7 +2299,7 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
       });
       throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; frameEvents=${JSON.stringify(viewerFrameEvents)}; dialogs=${JSON.stringify(viewerDialogs)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
     });
-    const stampTool = frame.locator('#editorStampButton:visible, #editorStamp:visible').first();
+    const stampTool = frame.locator('#editorStampButton:visible:not([disabled]), #editorStamp:visible:not([disabled])').first();
     await stampTool.waitFor({ state: 'visible', timeout: 30_000 }).catch(async (error) => {
       const stampState = await frame.locator('body').evaluate(() => {
         const button = document.getElementById('editorStamp');
@@ -2384,11 +2415,11 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
           await page.mouse.up();
         } else {
           await frame.locator('#addSignatureImageButton').click();
-          const image = await createRasterImage(page, 'image/png', ['#e42615', '#00ff00', '#0000ff', '#ffffff'], 16);
+          const image = await createSignatureImage(page);
           await frame.locator('#addSignatureFilePicker').setInputFiles({
             name: 'lane-b-signature.png',
             mimeType: 'image/png',
-            buffer: Buffer.from(image),
+            buffer: image,
           });
         }
 

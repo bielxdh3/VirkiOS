@@ -280,10 +280,9 @@ let addStampsSource = replaceExactlyOnce(
         const eventBus = app?.eventBus;`,
   `        const activateStampTool = (): boolean => {
           const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
-          if (!stampBtn) return false;
+          if (!stampBtn || stampBtn.disabled) return false;
           stampBtn.classList.remove('hidden');
           stampBtn.removeAttribute('hidden');
-          stampBtn.disabled = false;
           if (stampBtn.getAttribute('aria-checked') !== 'true') {
             stampBtn.click();
           }
@@ -297,7 +296,6 @@ let addStampsSource = replaceExactlyOnce(
           if (!stampBtn) return;
           stampBtn.classList.remove('hidden');
           stampBtn.removeAttribute('hidden');
-          stampBtn.disabled = false;
         };
         const stampToolbar = doc.getElementById('editorModeButtons') ?? doc.documentElement;
         const stampObserver = stampToolbar ? new MutationObserver(exposeStampTool) : null;
