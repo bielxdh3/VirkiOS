@@ -124,13 +124,11 @@ async function assertWhisperBrowserOutput(modelName, modelPath, audioPath, actio
       await page.getByRole('button', { name: actionName, exact: true }).click();
       await waitForTranscript(page, modelName, threadCount, pageErrors, consoleErrors);
     }
-    if (audioMode === 'file') {
-      await threadSlider.press('Home');
-      for (let index = 1; index < 8; index += 1) await threadSlider.press('ArrowRight');
-      await output.fill('');
-      await page.getByRole('button', { name: 'Translate', exact: true }).click();
-      await waitForTranscript(page, modelName, 'Translate', pageErrors, consoleErrors);
-    }
+    await threadSlider.press('Home');
+    for (let index = 1; index < 8; index += 1) await threadSlider.press('ArrowRight');
+    await output.fill('');
+    await page.getByRole('button', { name: 'Translate', exact: true }).click();
+    await waitForTranscript(page, modelName, 'Translate', pageErrors, consoleErrors);
     assert.deepEqual(pageErrors, [], 'Whisper should run without uncaught browser errors');
   } finally {
     try {
@@ -159,7 +157,7 @@ for (const modelName of ['tiny', 'base']) {
   });
 }
 
-test('Whisper microphone mode transcribes the known phrase from the real recording UI', { timeout: 300_000 }, async () => {
+test('Whisper microphone mode transcribes and translates the known phrase from the real recording UI', { timeout: 300_000 }, async () => {
   const tempDirectory = await mkdtemp(path.join(tmpdir(), 'virki-lane-b-whisper-mic-'));
   const modelPath = path.join(tempDirectory, 'ggml-tiny.bin');
   try {
