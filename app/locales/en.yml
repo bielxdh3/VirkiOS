@@ -3808,6 +3808,7 @@ tools:
     title: OCRize image and PDF
     description: Perform OCR (Tesseract) on an image or PDF
     texts:
+      tag-cannot-read: "The text in this file could not be read. Choose a valid image or PDF."
       label-language: Language
       title-drag-and-drop-a-image-or-pdf-here-or-click-to-select-a-file: Drag and drop a Image or PDF here, or click to select a file
       title-statistics: Statistics

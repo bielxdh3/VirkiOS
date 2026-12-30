@@ -5,6 +5,9 @@ import { PDFDocument } from 'pdf-lib';
 import piexif from 'piexifjs';
 import { download, file, pdfWithPages, readPdf, upload } from './helpers';
 
+// The bundled piexifjs types leave out the GPS tag table.
+const GPS = (piexif as unknown as { GPSIFD: Record<string, number> }).GPSIFD;
+
 // Draws on a canvas in the page and returns the encoded image.
 async function drawn(page: Page, width: number, height: number, rects: [string, number, number, number, number][], type = 'image/png') {
   const url = await page.evaluate(({ width, height, rects, type }) => {
@@ -349,12 +352,12 @@ test('image-exif-reader reads tags, GPS and JPEG quality and reports a broken fi
   const exif = {
     '0th': { [piexif.ImageIFD.Make]: 'LaneE Maker', [piexif.ImageIFD.Model]: 'LaneE Model' },
     'GPS': {
-      [piexif.GPSIFD.GPSLatitudeRef]: 'N',
-      [piexif.GPSIFD.GPSLatitude]: [[37, 1], [48, 1], [0, 1]],
-      [piexif.GPSIFD.GPSLongitudeRef]: 'W',
-      [piexif.GPSIFD.GPSLongitude]: [[122, 1], [24, 1], [0, 1]],
-      [piexif.GPSIFD.GPSAltitudeRef]: 0,
-      [piexif.GPSIFD.GPSAltitude]: [125, 10],
+      [GPS.GPSLatitudeRef!]: 'N',
+      [GPS.GPSLatitude!]: [[37, 1], [48, 1], [0, 1]],
+      [GPS.GPSLongitudeRef!]: 'W',
+      [GPS.GPSLongitude!]: [[122, 1], [24, 1], [0, 1]],
+      [GPS.GPSAltitudeRef!]: 0,
+      [GPS.GPSAltitude!]: [125, 10],
     },
   };
   const tagged = piexif.insert(piexif.dump(exif as unknown as Parameters<typeof piexif.dump>[0]), `data:image/jpeg;base64,${jpeg.toString('base64')}`);

@@ -3805,6 +3805,7 @@ tools:
     title: OCRize imagem e PDF
     description: Executar OCR (Tesseract) em uma imagem ou PDF
     texts:
+      tag-cannot-read: "Não foi possível ler o texto deste arquivo. Escolha uma imagem ou um PDF válido."
       label-language: Linguagem
       title-drag-and-drop-a-image-or-pdf-here-or-click-to-select-a-file:
         Arraste e solte uma imagem ou PDF aqui ou clique para selecionar um
