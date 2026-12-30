@@ -297,15 +297,6 @@ let addStampsSource = replaceExactlyOnce(
           stampBtn.classList.remove('hidden');
           stampBtn.removeAttribute('hidden');
         };
-        const stampToolbar = doc.getElementById('editorModeButtons') ?? doc.documentElement;
-        const stampObserver = stampToolbar ? new MutationObserver(exposeStampTool) : null;
-        stampObserver?.observe(stampToolbar, {
-          attributes: true,
-          attributeFilter: ['class', 'disabled', 'hidden'],
-          childList: true,
-          subtree: true,
-        });
-        exposeStampTool();
 
         const eventBus = app?.eventBus;`,
 );
@@ -319,6 +310,15 @@ addStampsSource = replaceExactlyOnce(
         if (app?.initializedPromise) {
           await app.initializedPromise;
         }
+        const stampToolbar = doc.getElementById('editorModeButtons');
+        const stampObserver = stampToolbar ? new MutationObserver(exposeStampTool) : null;
+        stampObserver?.observe(stampToolbar, {
+          attributes: true,
+          attributeFilter: ['class', 'disabled', 'hidden'],
+          childList: true,
+          subtree: true,
+        });
+        exposeStampTool();
         activateStampTool();
 
         const root = doc.querySelector(`,

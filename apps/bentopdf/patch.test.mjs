@@ -118,6 +118,7 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   const addStamps = readFileSync(path.join(sourceRoot, 'src/js/logic/add-stamps.ts'), 'utf8');
   const addStampsListener = addStamps.indexOf("eventBus._on('annotationeditoruimanager'");
   const addStampsInitialized = addStamps.indexOf('await app.initializedPromise');
+  const addStampsObserver = addStamps.indexOf('new MutationObserver(exposeStampTool)');
   assert.ok(
     addStamps.includes("doc.getElementById('editorStamp') as HTMLButtonElement | null;")
       && !addStamps.includes("'editorStampButton'")
@@ -126,10 +127,12 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && addStamps.includes('if (!stampBtn || stampBtn.disabled) return false;')
       && !addStamps.includes('stampBtn.disabled = false;')
       && addStamps.includes("modeButtons?.classList.remove('hidden');")
-      && addStamps.includes('new MutationObserver(')
+      && addStamps.includes("const stampToolbar = doc.getElementById('editorModeButtons');")
+      && !addStamps.includes('?? doc.documentElement')
+      && addStampsObserver > addStampsInitialized
       && addStamps.includes('stampObserver?.observe(stampToolbar, {')
       && addStamps.includes("attributeFilter: ['class', 'disabled', 'hidden'],"),
-    'Add Stamps must keep the bundled stamp control exposed while PDF.js updates its toolbar',
+    'Add Stamps must observe only its initialized toolbar while PDF.js updates the stamp control',
   );
   assert.ok(
     addStampsListener >= 0
