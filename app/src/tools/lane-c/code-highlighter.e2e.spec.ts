@@ -1,9 +1,18 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { parse } from 'yaml';
 
 const en = parse(readFileSync('locales/en.yml', 'utf8'));
 const tool = en.tools['code-highlighter'].texts;
+
+async function chooseOption(page: Page, label: string, option: string) {
+  const control = page.getByText(label, { exact: true }).locator('xpath=..').locator('.c-select-input');
+  await expect(control).toBeVisible();
+  await control.click();
+  await page.getByPlaceholder('Search...', { exact: true }).fill(option);
+  await page.locator('.c-select-dropdown-option').getByText(option, { exact: true }).click();
+  await expect(control).toContainText(option);
+}
 
 test('code-highlighter: language, theme, line numbers and both copy formats match the visible code', async ({ page }) => {
   await page.goto('/code-highlighter');
@@ -20,17 +29,13 @@ test('code-highlighter: language, theme, line numbers and both copy formats matc
   await codeInput.fill(typedSource);
   await expect(renderedCode).toHaveText(typedSource);
 
-  const language = page.getByRole('combobox', { name: tool['label-language'], exact: true });
-  await language.click();
-  await page.getByRole('option', { name: 'JavaScript', exact: true }).click();
+  await chooseOption(page, tool['label-language'], 'JavaScript');
 
   const source = 'const answer = 42;\nconsole.log(answer);';
   await codeInput.fill(source);
   await expect(renderedCode).toHaveText(source);
 
-  const theme = page.getByRole('combobox', { name: tool['label-theme'], exact: true });
-  await theme.click();
-  await page.getByRole('option', { name: 'GitHub Light', exact: true }).click();
+  await chooseOption(page, tool['label-theme'], 'GitHub Light');
   await expect(preview).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 
   await page.getByRole('switch', { name: tool['label-show-line-numbers'], exact: true }).click();
