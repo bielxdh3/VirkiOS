@@ -50,7 +50,7 @@ jobs:
       - uses: crazy-max/ghaction-github-runtime@v4
 
       - name: Build and start the stack
-        run: docker compose up -d --build --wait --wait-timeout 300
+        run: docker compose --parallel 2 up -d --build --wait --wait-timeout 300
 
       - name: Wait for the portal
         run: for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:8473/ && exit 0; sleep 2; done; exit 1
