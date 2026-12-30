@@ -8,8 +8,11 @@ test('css-units-converter: every source and target unit produces the exact conve
   const value = page.locator('.tool-content .n-input-number input').first();
   const result = page.locator('.tool-content .n-p').first();
   const chooseUnit = async (index: number, label: string) => {
-    await selects.nth(index).click();
-    await page.locator('.n-base-select-option:visible').getByText(label, { exact: true }).click();
+    const select = selects.nth(index);
+    await select.click();
+    const option = page.locator('.n-base-select-option:visible').filter({ hasText: label }).last();
+    await option.click();
+    await expect(select).toHaveText(label);
   };
 
   const targets = [

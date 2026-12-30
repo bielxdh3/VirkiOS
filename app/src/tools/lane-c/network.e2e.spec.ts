@@ -263,9 +263,6 @@ test('asn-history: explains invalid input without sending a request', async ({ p
 
 test('connectivity-test: every round option reports the exact fixed response', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-  await page.addInitScript(() => {
-    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
-  });
 
   const requested: string[] = [];
   await page.route('https://example.test/favicon.ico', async (route) => {
@@ -274,12 +271,20 @@ test('connectivity-test: every round option reports the exact fixed response', a
     await route.fulfill({
       status: 200,
       contentType: 'text/plain',
-      headers: { 'cross-origin-resource-policy': 'cross-origin' },
+      headers: {
+        'access-control-allow-origin': '*',
+        'cross-origin-resource-policy': 'cross-origin',
+      },
       body: 'fixed reachability response',
     });
   });
 
-  await page.goto('/connectivity-test');
+  const response = await page.goto('/connectivity-test');
+  expect(response).not.toBeNull();
+  const responseHeaders = response?.headers() ?? {};
+  expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
+  expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
+  await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
   await page
     .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
     .fill('example.test');
@@ -290,18 +295,20 @@ test('connectivity-test: every round option reports the exact fixed response', a
     await page.getByRole('option', { name: value, exact: true }).click();
     await expect(rounds).toHaveText(value);
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
-    await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
     expect(requested).toHaveLength(totalRequests);
+    await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
   }
 });
 
 test('connectivity-test: explains an unreachable site in the exact result', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
-  });
   await page.route('https://example.test/favicon.ico', async (route) => route.abort());
 
-  await page.goto('/connectivity-test');
+  const response = await page.goto('/connectivity-test');
+  expect(response).not.toBeNull();
+  const responseHeaders = response?.headers() ?? {};
+  expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
+  expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
+  await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
   await page
     .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
     .fill('example.test');

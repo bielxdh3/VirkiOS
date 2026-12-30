@@ -24,7 +24,14 @@ test('color-wheel: every harmony shows its exact palette for red', async ({ page
   await pickerInput.fill('#ff0000');
   await pickerInput.press('Enter');
   await page.keyboard.press('Escape');
-  await page.locator('.tool-content .n-color-picker').click();
+  const paletteTypeTitle = page.getByText(texts['title-pick-a-palette-type'], { exact: true });
+  await expect(paletteTypeTitle).toBeVisible();
+  const paletteTitleBounds = await paletteTypeTitle.boundingBox();
+  expect(paletteTitleBounds).not.toBeNull();
+  await page.mouse.click(
+    paletteTitleBounds!.x + paletteTitleBounds!.width / 2,
+    paletteTitleBounds!.y + paletteTitleBounds!.height / 2,
+  );
   await expect(page.locator('.n-color-picker-panel')).toBeHidden();
 
   const visibleColors = async () => {
