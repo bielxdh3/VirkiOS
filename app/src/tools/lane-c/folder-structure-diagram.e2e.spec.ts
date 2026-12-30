@@ -18,7 +18,9 @@ async function replaceMonacoText(page: Page, index: number, value: string) {
   await editor.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText(value);
-  await expect.poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n')).toBe(value);
+  await expect
+    .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
+    .toBe(value);
 }
 
 test('folder-structure-diagram: converts both text editors to exact output', async ({ page }) => {

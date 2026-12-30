@@ -35,7 +35,8 @@ test('color-wheel: every harmony shows its exact palette for red', async ({ page
   await expect(page.locator('.n-color-picker-panel')).toBeHidden();
 
   const visibleColors = async () => {
-    return (await page.locator('.tool-content .p-1').allInnerTexts()).map((text) => text.trim());
+    const swatches = await page.locator('.tool-content div[style*="background-color"]').allInnerTexts();
+    return swatches.map((text) => text.trim()).filter((text) => /^#[0-9a-f]{6}$/i.test(text));
   };
 
   for (const palette of paletteCases) {

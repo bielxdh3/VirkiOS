@@ -265,9 +265,14 @@ test('connectivity-test: every round option reports the exact fixed response', a
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
 
   const requested: string[] = [];
-  await page.route('https://example.test/favicon.ico', async (route) => {
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname !== 'example.test') {
+      await route.continue();
+      return;
+    }
     expect(route.request().method()).toBe('GET');
-    requested.push(route.request().url());
+    requested.push(url.href);
     await route.fulfill({
       status: 200,
       contentType: 'text/plain',
@@ -295,8 +300,8 @@ test('connectivity-test: every round option reports the exact fixed response', a
     await page.getByRole('option', { name: value, exact: true }).click();
     await expect(rounds).toHaveText(value);
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
+    await expect.poll(() => requested.length).toBe(totalRequests);
     await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
-    expect(requested).toHaveLength(totalRequests);
   }
 });
 
