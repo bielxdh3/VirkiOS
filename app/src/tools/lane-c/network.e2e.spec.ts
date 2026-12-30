@@ -3,6 +3,18 @@ import { expect, test, type Page } from '@playwright/test';
 const DOMAIN = 'example.com';
 const DNS_REQUEST = /^https:\/\/[^/]+\/(?:resolve|dns-query)\?/;
 const PROVIDER_HOSTS = ['cloudflare-dns.com', 'dns.alidns.com', 'dns.google', 'doh.dns.sb'];
+const CONNECTIVITY_URL = 'https://example.test/favicon.ico';
+
+function observeConnectivityRequests(page: Page) {
+  const observed: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.hostname === 'example.test') {
+      observed.push(`${request.method()} ${url.href}`);
+    }
+  });
+  return observed;
+}
 
 type RecordType = 'A' | 'AAAA' | 'CNAME' | 'MX' | 'NS' | 'TXT' | 'SOA' | 'CAA';
 type ResolverRecordType = Exclude<RecordType, 'SOA' | 'CAA'>;
@@ -267,6 +279,7 @@ test.describe('connectivity-test', () => {
   test('every round option reports the exact fixed response', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
 
+    const observed = observeConnectivityRequests(page);
     const requested: string[] = [];
     await page.context().route('**/*', async (route) => {
       const url = new URL(route.request().url());
@@ -293,9 +306,12 @@ test.describe('connectivity-test', () => {
     expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
     expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
     await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
-    await page
-      .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
-      .fill('example.test');
+    await expect
+      .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
+      .toBe(0);
+    const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
+    await sites.fill('example.test');
+    await expect(sites).toHaveValue('example.test');
     const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
     const output = page.getByRole('textbox', { name: 'Result', exact: true });
     for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
@@ -303,14 +319,18 @@ test.describe('connectivity-test', () => {
       await page.getByRole('option', { name: value, exact: true }).click();
       await expect(rounds).toHaveText(value);
       await page.getByRole('button', { name: 'Test access', exact: true }).click();
-      await expect.poll(() => requested.length).toBe(totalRequests);
+      const expectedRequests = Array.from({ length: totalRequests }, () => `GET ${CONNECTIVITY_URL}`);
+      await expect
+        .poll(() => ({ observed: [...observed], intercepted: [...requested] }))
+        .toEqual({ observed: expectedRequests, intercepted: Array(totalRequests).fill(CONNECTIVITY_URL) });
       await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
     }
   });
 
   test('explains an unreachable site in the exact result', async ({ page }) => {
+    const observed = observeConnectivityRequests(page);
     const requested: string[] = [];
-    await page.context().route('https://example.test/favicon.ico', async (route) => {
+    await page.context().route(CONNECTIVITY_URL, async (route) => {
       requested.push(route.request().url());
       await route.abort();
     });
@@ -321,12 +341,17 @@ test.describe('connectivity-test', () => {
     expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
     expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
     await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
-    await page
-      .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
-      .fill('example.test');
+    await expect
+      .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
+      .toBe(0);
+    const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
+    await sites.fill('example.test');
+    await expect(sites).toHaveValue('example.test');
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
 
-    await expect.poll(() => requested).toEqual(['https://example.test/favicon.ico']);
+    await expect
+      .poll(() => ({ observed: [...observed], intercepted: [...requested] }))
+      .toEqual({ observed: [`GET ${CONNECTIVITY_URL}`], intercepted: [CONNECTIVITY_URL] });
     await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
   });
 });
