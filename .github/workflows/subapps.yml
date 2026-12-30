@@ -107,7 +107,7 @@ jobs:
           fi
 
       - name: Verify lane B sub-app outputs in Chromium
-        run: node --test --test-concurrency=3 --test-force-exit scripts/lane-b-cyberchef.browser.mjs scripts/lane-b-omni-editor.browser.mjs scripts/lane-b-omni-media.browser.mjs scripts/lane-b-omni-migrated-text.browser.mjs scripts/lane-b-whisper.browser.mjs scripts/lane-b-pdf-migrated-aliases.browser.mjs scripts/lane-b-bentopdf-conversions.browser.mjs scripts/lane-b-bentopdf-operations.browser.mjs scripts/lane-b-bentopdf-invalid.browser.mjs scripts/lane-b-bentopdf-pages.browser.mjs
+        run: node --test --test-concurrency=2 --test-force-exit scripts/lane-b-cyberchef.browser.mjs scripts/lane-b-omni-editor.browser.mjs scripts/lane-b-omni-media.browser.mjs scripts/lane-b-omni-migrated-text.browser.mjs scripts/lane-b-whisper.browser.mjs scripts/lane-b-pdf-migrated-aliases.browser.mjs scripts/lane-b-bentopdf-conversions.browser.mjs scripts/lane-b-bentopdf-operations.browser.mjs scripts/lane-b-bentopdf-invalid.browser.mjs scripts/lane-b-bentopdf-pages.browser.mjs
         working-directory: app
 
       - name: Capture desktop and mobile screenshots
