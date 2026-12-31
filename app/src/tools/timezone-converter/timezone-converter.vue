@@ -14,9 +14,11 @@ const allTimezones = Object.values(ctz.getAllTimezones()).map((tz) => ({
 }));
 
 function convertMinsToHrsMins(minutes: number) {
-  const h = String(Math.floor(minutes / 60)).padStart(2, '0');
-  const m = String(minutes % 60).padStart(2, '0');
-  return `${h}:${m}`;
+  const sign = minutes < 0 ? '-' : '';
+  const absoluteMinutes = Math.abs(minutes);
+  const h = String(Math.floor(absoluteMinutes / 60)).padStart(2, '0');
+  const m = String(absoluteMinutes % 60).padStart(2, '0');
+  return `${sign}${h}:${m}`;
 }
 
 const otherTimezones = useStorage<{ name: string }[]>('timezone-conv:zones', [{ name: 'Etc/GMT' }]);
@@ -31,10 +33,11 @@ const currentTimezoneOffset = computed(() => {
   return convertMinsToHrsMins(-getTimezoneOffset(currentTimezone.value, new Date(currentDatetimeRange.value[0])));
 });
 function convertToTimezone(tz: string, timestamp: number) {
+  const selectedDate = new Date(timestamp);
   return new Date(
     timestamp +
-      getTimezoneOffset(currentTimezone.value, new Date()) * 60 * 1000 -
-      getTimezoneOffset(browserTimezone, new Date()) * 60 * 1000,
+      getTimezoneOffset(currentTimezone.value, selectedDate) * 60 * 1000 -
+      getTimezoneOffset(browserTimezone, selectedDate) * 60 * 1000,
   ).toLocaleString(undefined, { timeZone: tz, timeZoneName: undefined, hour12: !use24HourTimeFormat.value });
 }
 
