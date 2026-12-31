@@ -5194,6 +5194,8 @@ tools:
       title-other-settings: Outras configurações
       label-block-bots: Bots de bloco
       label-prevent-viewing-of-htaccess-file: Impedir a visualização do arquivo .htaccess
+      error-invalid-domain-name: Digite um nome de domínio válido sem protocolo, caminho ou www inicial.
+      error-invalid-cache-duration: Digite uma duração de cache maior que zero segundos.
       title-generated-htaccess-file: Arquivo .htaccess gerado
   html-minifier:
     title: Minificador de HTML
