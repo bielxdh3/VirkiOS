@@ -69,6 +69,25 @@ async function canvasImage(context, mimeType, size = 8) {
   }
 }
 
+async function solidPng(context, color, size = 64) {
+  const page = await context.newPage();
+  try {
+    const dataUrl = await page.evaluate(({ color, size }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const drawing = canvas.getContext('2d');
+      if (!drawing) throw new Error('Canvas 2D is unavailable');
+      drawing.fillStyle = color;
+      drawing.fillRect(0, 0, size, size);
+      return canvas.toDataURL('image/png');
+    }, { color, size });
+    return Buffer.from(dataUrl.split(',')[1], 'base64');
+  } finally {
+    await page.close();
+  }
+}
+
 async function createHeicFixture(context) {
   const png = await canvasImage(context, 'image/png', 64);
   const directory = await mkdtemp(join(tmpdir(), 'lane-b-heic-'));
@@ -938,6 +957,28 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       }
     });
 
+    await suite.test('Images to PDF writes every selected image to its own page in selection order', { timeout: 300_000 }, async () => {
+      const secondColor = [12, 180, 96];
+      const images = [
+        file('lane-b-image-first.png', 'image/png', fixtures.imageToPdfImages.png),
+        file('lane-b-image-second.png', 'image/png', await solidPng(context, 'rgb(12, 180, 96)')),
+      ];
+      await withToolPage(context, '/pdf/image-to-pdf', async (page) => {
+        await upload(page, '#file-input', images);
+        const download = await expectDownloadedPdf(page);
+        const parsed = await inspectPdf(download.bytes);
+        assert.equal(parsed.pageCount, images.length, 'each selected image should become one PDF page');
+        assert.ok(parsed.pages.every((pdfPage) => pdfPage.hasImage), 'each output page should contain the corresponding source image');
+        assertPpmQuadrants(await rasterizePdfPage(download.bytes, 1), canvasQuadrants, 12, 'first image-to-PDF page');
+        assertPpmHasColors(
+          await rasterizePdfPage(download.bytes, 2),
+          [{ name: 'second image green marker', rgb: secondColor }],
+          12,
+          'second image-to-PDF page',
+        );
+      });
+    });
+
     await suite.test('HEIC and HEIF convert known 64x64 color scans and explain invalid input', { timeout: 600_000 }, async () => {
       const heic = await createHeicFixture(context);
       await withToolPage(context, '/pdf/heic-to-pdf', async (page) => {
@@ -1056,6 +1097,9 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         await upload(page, '#file-input', fixtures.cbz);
         const download = await expectDownloadedPdf(page);
         await assertPdfImage(download.bytes);
+        const parsed = await inspectPdf(download.bytes);
+        assert.equal(parsed.pageCount, 1, 'the one-page comic fixture should create exactly one PDF page');
+        assertPpmQuadrants(await rasterizePdfPage(download.bytes, 1), canvasQuadrants, 12, 'CBZ to PDF output');
       });
     });
 
