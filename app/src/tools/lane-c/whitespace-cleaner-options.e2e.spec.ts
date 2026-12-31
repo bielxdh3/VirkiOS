@@ -51,6 +51,8 @@ test.describe('Text - whitespace-cleaner options', () => {
     await expect(page.getByTestId('option-smartUnwrap')).toHaveAttribute('aria-pressed', 'false');
     await page.getByTestId('option-smartUnwrap').click();
     await expect(page.getByTestId('output')).toHaveValue('hello world');
+    await page.getByTestId('option-smartUnwrap').click();
+    await expect(page.getByTestId('output')).toHaveValue('hello\nworld');
 
     await expect(await clean(page, 'a\nb')).toHaveValue('a\nb');
     await expect(page.getByTestId('option-markdownMode')).toHaveAttribute('aria-pressed', 'false');

@@ -2555,9 +2555,10 @@
                       "name":  "ies-lighting-guidelines",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds the exact drilling recommendation, all three welding rows, and reports no results"
                                               ]
                   },
                   {
@@ -2736,9 +2737,10 @@
                       "name":  "isbn-validator-and-parser",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows exact ISBN-13 and ISBN-10 infos, formats non-ISBN input with a clear error, and renders exact audit clues and the probably correct ISBN"
                                               ]
                   },
                   {
@@ -2746,9 +2748,10 @@
                       "name":  "iso-3166-searcher",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds Luxembourg with every country field exact, applies the max-result limit, matches United States of America, and reports no results"
                                               ]
                   },
                   {
@@ -2756,9 +2759,10 @@
                       "name":  "iso-639-searcher",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds French and German with exact ISO 639 fields, applies the max-result limit, and reports no results"
                                               ]
                   },
                   {
@@ -4122,9 +4126,10 @@
                       "name":  "phone-parser-and-formatter",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-running-phone.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "parses international and national US numbers with every exact detail row, changes the default country, encodes WhatsApp and SMS links, and reports invalid characters"
                                               ]
                   },
                   {
@@ -4624,9 +4629,10 @@
                       "name":  "running-pace-calculator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-running-phone.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "applies all ten distance presets, calculates pace, length, time and speed in km and miles, accepts bare and unit time inputs, and reports every invalid combination and unknown unit"
                                               ]
                   },
                   {
@@ -4634,9 +4640,10 @@
                       "name":  "running-planner",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-running-phone.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows exact default marathon checkpoints and a 10K split table in km and miles, covers every race preset, every checkpoint interval, and a custom distance"
                                               ]
                   },
                   {
@@ -4854,9 +4861,10 @@
                       "name":  "software-licence-compatibility",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "checks compatible and incompatible pairs, reports invalid SPDX input, shows exact MIT and Apache-2.0 details and all six filter counts"
                                               ]
                   },
                   {
@@ -5531,9 +5539,10 @@
                       "name":  "unicode-search",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds exact U+1F600 and U+0041 rows from code point and raw character, applies the max-result limit, and reports no results"
                                               ]
                   },
                   {
