@@ -11,9 +11,9 @@ test('css-units-converter: every source and target unit produces the exact conve
     const select = selects.nth(index);
     await select.click();
     const menu = page.locator('.n-base-select-menu:visible').last();
-    const options = menu.getByRole('option');
+    const options = menu.locator('.n-base-select-option:visible');
     await expect(options).toHaveCount(6);
-    const option = menu.getByRole('option', { name: label, exact: true });
+    const option = menu.getByText(label, { exact: true });
     await expect(option).toHaveCount(1);
     await option.click();
     await expect(select).toHaveText(label);

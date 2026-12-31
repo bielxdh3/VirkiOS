@@ -13,8 +13,6 @@ interface FetchDiagnostic {
 
 type DiagnosticWindow = Window & {
   __laneCFetchDiagnostics?: FetchDiagnostic[];
-  __laneCFrozenPerformanceNow?: boolean;
-  __laneCRestorePerformanceNow?: () => void;
 };
 
 interface FetchDiagnosticSnapshot {
@@ -43,9 +41,6 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
     const diagnosticWindow = window as DiagnosticWindow;
     const events: FetchDiagnostic[] = diagnosticWindow.__laneCFetchDiagnostics = [];
     const nativePerformanceNow = performance.now.bind(performance);
-    diagnosticWindow.__laneCRestorePerformanceNow = () => {
-      Object.defineProperty(performance, 'now', { configurable: true, value: nativePerformanceNow });
-    };
     const nativeFetch = window.fetch.bind(window);
     window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
@@ -53,11 +48,8 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
         return nativeFetch(input, init);
       }
 
+      const startedAt = nativePerformanceNow();
       const mode = init?.mode ?? (input instanceof Request ? input.mode : 'default');
-      const restorePerformanceNow = diagnosticWindow.__laneCFrozenPerformanceNow
-        ? diagnosticWindow.__laneCRestorePerformanceNow
-        : undefined;
-      diagnosticWindow.__laneCFrozenPerformanceNow = false;
       events.push({ phase: 'started', url, detail: `mode=${mode}; method=${init?.method ?? 'GET'}` });
       let result: Promise<Response>;
       try {
@@ -69,30 +61,29 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
           url,
           detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
         });
-        if (restorePerformanceNow) {
-          queueMicrotask(restorePerformanceNow);
-        }
         throw error;
       }
-      void result.then(
-        (response) => {
-          events.push({ phase: 'fulfilled', url, detail: `${response.type}; status=${response.status}` });
-          if (restorePerformanceNow) {
-            queueMicrotask(restorePerformanceNow);
-          }
-        },
-        (error: unknown) => {
-          events.push({
-            phase: 'rejected',
-            url,
-            detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
-          });
-          if (restorePerformanceNow) {
-            queueMicrotask(restorePerformanceNow);
-          }
-        },
-      );
-      return result;
+
+      return new Promise<Response>((resolve, reject) => {
+        void result.then(
+          (response) => {
+            events.push({ phase: 'fulfilled', url, detail: `${response.type}; status=${response.status}` });
+            Object.defineProperty(performance, 'now', { configurable: true, value: () => startedAt });
+            resolve(response);
+            queueMicrotask(() => {
+              Object.defineProperty(performance, 'now', { configurable: true, value: nativePerformanceNow });
+            });
+          },
+          (error: unknown) => {
+            events.push({
+              phase: 'rejected',
+              url,
+              detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+            });
+            reject(error);
+          },
+        );
+      });
     }) as typeof window.fetch;
   }, targetUrl);
 
@@ -102,20 +93,6 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
     ),
     requestFailures: [...requestFailures],
     consoleErrors: [...consoleErrors],
-  });
-}
-
-async function freezeConnectivityDurationForNextRun(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const button = document.querySelector<HTMLButtonElement>('[data-test="run"]');
-    if (!button) {
-      throw new Error('Connectivity run button is missing.');
-    }
-    const diagnosticWindow = window as DiagnosticWindow;
-    button.addEventListener('click', () => {
-      diagnosticWindow.__laneCFrozenPerformanceNow = true;
-      Object.defineProperty(performance, 'now', { configurable: true, value: () => 0 });
-    }, { capture: true, once: true });
   });
 }
 
@@ -456,8 +433,6 @@ test.describe('connectivity-test', () => {
         body: 'fixed reachability response',
       });
     });
-    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-
     const response = await page.goto('/connectivity-test');
     expect(response).not.toBeNull();
     const responseHeaders = response?.headers() ?? {};
@@ -476,7 +451,6 @@ test.describe('connectivity-test', () => {
       await page.getByRole('option', { name: value, exact: true }).click();
       await expect(rounds).toHaveText(value);
       observing = true;
-      await freezeConnectivityDurationForNextRun(page);
       await page.getByRole('button', { name: 'Test access', exact: true }).click();
       await expectConnectivityOutput(
         page,
