@@ -27,7 +27,7 @@ test('date-converter: ISO input produces every exact date format, timezone conve
 
   const dateInput = page.getByTestId('date-time-converter-input');
   await dateInput.fill('2023-04-12T23:10:24+02:00');
-  await expect(page.getByTestId('date-time-converter-format-select')).toHaveText('ISO 8601');
+  await expect(page.getByTestId('date-time-converter-format-select').locator('.n-base-selection-label')).toHaveText('ISO 8601');
   for (const [formatName, expected] of expectedFormats) {
     await expect(page.getByTestId(formatName)).toHaveValue(expected);
   }

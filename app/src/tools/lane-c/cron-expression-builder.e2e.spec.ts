@@ -28,7 +28,10 @@ async function setNumberInputs(page: Page, values: string[]) {
 }
 
 async function chooseField(page: Page, label: string) {
-  await page.getByRole('tab', { name: label, exact: true }).click();
+  const tab = page.locator('.tool-content .n-tabs-tab:visible').filter({ hasText: label });
+  await expect(tab).toHaveCount(1);
+  await tab.click();
+  await expect(page.locator('.tool-content .n-tabs-tab--active')).toContainText(label);
 }
 
 test('cron-expression-builder: every field mode, parsed expressions, and validation show exact cron output', async ({ page }) => {

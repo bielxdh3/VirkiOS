@@ -23,6 +23,7 @@ test('css-gradient-generator: type, angle boundaries, and editable color stops s
   await expect(output).toHaveText('linear-gradient(90deg, #ff0000 0%, #0000ff 100%)');
 
   const angle = page.locator('.tool-content .n-input-number input').first();
+  await expect(angle).toHaveValue('90');
   await angle.fill('0');
   await angle.press('Enter');
   await expect(output).toHaveText('linear-gradient(0deg, #ff0000 0%, #0000ff 100%)');

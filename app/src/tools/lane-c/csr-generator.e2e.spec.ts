@@ -46,10 +46,10 @@ test('csr-generator: issued PEM blocks parse to the exact subject and matching R
   const bits = page.locator('.tool-content .n-input-number input');
   await bits.fill('512');
   await bits.press('Enter');
-  const commonName = page.getByRole('textbox', { name: 'Common Name/Domain Name:', exact: true });
+  const commonName = page.getByPlaceholder('Common/Domain Name', { exact: true });
   await commonName.fill('ci.example.test');
-  await page.getByRole('textbox', { name: 'Organization Name:', exact: true }).fill('Virki QA');
-  await page.getByRole('textbox', { name: 'Subject Alternative Names:', exact: true }).fill(
+  await page.getByPlaceholder('Organization Name', { exact: true }).fill('Virki QA');
+  await page.getByPlaceholder('DNS Names, emails, IP, URI...', { exact: true }).fill(
     'api.example.test\n127.0.0.1\nops@example.test\nhttps://example.test',
   );
 
@@ -71,7 +71,7 @@ test('csr-generator: issued PEM blocks parse to the exact subject and matching R
   });
 
   const passphrase = 'lane-c fixture passphrase';
-  await page.getByLabel('Private Key passphrase:', { exact: true }).fill(passphrase);
+  await page.getByPlaceholder('Passphrase', { exact: true }).fill(passphrase);
   await page.getByRole('button', { name: 'Refresh CSR', exact: true }).click();
   await expect.poll(() => inspectOutput(page, passphrase)).toEqual({
     signatureValid: true,

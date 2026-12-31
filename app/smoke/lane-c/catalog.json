@@ -1032,7 +1032,7 @@
                       "name":  "css-gradient-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "failing",
                       "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "linear and radial modes, angle boundaries, edited stop colors and positions, and add/remove stop -> exact CSS"
@@ -1343,7 +1343,7 @@
                       "name":  "dmarc-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "default policy and interval -> exact DMARC TXT record",
                                                   "reject/quarantine and quarantine/reject, both alignments, percentage, report addresses, and interval -> exact TXT records"
