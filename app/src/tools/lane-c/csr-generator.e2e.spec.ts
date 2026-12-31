@@ -21,11 +21,15 @@ async function inspectOutput(page: Page, passphrase?: string) {
       | { extensions?: Array<{ name: string; altNames?: Array<{ type: number; value?: string; ip?: string }> }> }
       | undefined;
     const subjectAlternativeNames = extensionRequest?.extensions?.find((extension) => extension.name === 'subjectAltName')
-      ?.altNames?.map(({ type, value, ip }) => ({ type, value, ip })) ?? [];
+      ?.altNames?.map(({ type, value, ip }) => {
+        if (type === 7 && value) {
+          return { type, value: undefined, ip: Array.from(value, (octet) => octet.charCodeAt(0)).join('.') };
+        }
+        return { type, value, ip };
+      }) ?? [];
     return {
       signatureValid: csr.verify(),
-      commonName: csr.subject.getField('CN')?.value,
-      organization: csr.subject.getField('O')?.value,
+      subject: csr.subject.attributes.map(({ name, value }) => ({ name, value })),
       subjectAlternativeNames,
       publicBits: publicKey.n.bitLength(),
       privateBits: privateKey.n.bitLength(),
@@ -43,21 +47,33 @@ test('csr-generator: issued PEM blocks parse to the exact subject and matching R
   const outputs = page.getByTestId('area-content');
   await expect(outputs).toHaveCount(3);
 
-  const bits = page.locator('.tool-content .n-input-number input');
+  const bits = page.getByRole('spinbutton', { name: 'RSA Bits:', exact: true });
   await bits.fill('512');
   await bits.press('Enter');
-  const commonName = page.getByPlaceholder('Common/Domain Name', { exact: true });
+  const commonName = page.getByRole('textbox', { name: 'Common Name/Domain Name:', exact: true });
   await commonName.fill('ci.example.test');
-  await page.getByPlaceholder('Organization Name', { exact: true }).fill('Virki QA');
-  await page.getByPlaceholder('DNS Names, emails, IP, URI...', { exact: true }).fill(
+  await page.getByRole('textbox', { name: 'Country:', exact: true }).fill('US');
+  await page.getByRole('textbox', { name: 'State:', exact: true }).fill('California');
+  await page.getByRole('textbox', { name: 'City:', exact: true }).fill('San Francisco');
+  await page.getByRole('textbox', { name: 'Organization Name:', exact: true }).fill('Virki QA');
+  await page.getByRole('textbox', { name: 'Organization Unit:', exact: true }).fill('Platform');
+  await page.getByRole('textbox', { name: 'Contact Email:', exact: true }).fill('admin@example.test');
+  await page.getByRole('textbox', { name: 'Subject Alternative Names:', exact: true }).fill(
     'api.example.test\n127.0.0.1\nops@example.test\nhttps://example.test',
   );
 
   await page.getByRole('button', { name: 'Refresh CSR', exact: true }).click();
   await expect.poll(() => inspectOutput(page)).toEqual({
     signatureValid: true,
-    commonName: 'ci.example.test',
-    organization: 'Virki QA',
+    subject: [
+      { name: 'commonName', value: 'ci.example.test' },
+      { name: 'countryName', value: 'US' },
+      { name: 'stateOrProvinceName', value: 'California' },
+      { name: 'localityName', value: 'San Francisco' },
+      { name: 'organizationName', value: 'Virki QA' },
+      { name: 'organizationalUnitName', value: 'Platform' },
+      { name: 'emailAddress', value: 'admin@example.test' },
+    ],
     subjectAlternativeNames: [
       { type: 2, value: 'api.example.test', ip: undefined },
       { type: 7, value: undefined, ip: '127.0.0.1' },
@@ -71,12 +87,19 @@ test('csr-generator: issued PEM blocks parse to the exact subject and matching R
   });
 
   const passphrase = 'lane-c fixture passphrase';
-  await page.getByPlaceholder('Passphrase', { exact: true }).fill(passphrase);
+  await page.getByLabel('Private Key passphrase:', { exact: true }).fill(passphrase);
   await page.getByRole('button', { name: 'Refresh CSR', exact: true }).click();
   await expect.poll(() => inspectOutput(page, passphrase)).toEqual({
     signatureValid: true,
-    commonName: 'ci.example.test',
-    organization: 'Virki QA',
+    subject: [
+      { name: 'commonName', value: 'ci.example.test' },
+      { name: 'countryName', value: 'US' },
+      { name: 'stateOrProvinceName', value: 'California' },
+      { name: 'localityName', value: 'San Francisco' },
+      { name: 'organizationName', value: 'Virki QA' },
+      { name: 'organizationalUnitName', value: 'Platform' },
+      { name: 'emailAddress', value: 'admin@example.test' },
+    ],
     subjectAlternativeNames: [
       { type: 2, value: 'api.example.test', ip: undefined },
       { type: 7, value: undefined, ip: '127.0.0.1' },

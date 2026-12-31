@@ -1022,7 +1022,7 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-                                                  "512-bit RSA input and named subject/SAN fields -> parsed, signed CSR plus matching public and private PEM keys",
+                                                  "512-bit RSA input, every subject field, and DNS/IP/email/URI SANs -> parsed, signed CSR plus matching public and private PEM keys",
                                                   "private-key passphrase -> encrypted PEM that decrypts to the matching key; empty common name -> exact validation message"
                                               ],
                       "spec":  "app/src/tools/lane-c/csr-generator.e2e.spec.ts"
@@ -1032,7 +1032,7 @@
                       "name":  "css-gradient-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "failing",
+                      "status":  "not-tested",
                       "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "linear and radial modes, angle boundaries, edited stop colors and positions, and add/remove stop -> exact CSS"
@@ -1074,7 +1074,7 @@
                       "name":  "css-units-converter",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/css-units-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "all six source and target units -> exact conversions with default font and viewport sizes",
@@ -1268,8 +1268,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "white, black, red, green, and blue screen patterns; click, all next/previous arrows, Space, and Escape -> exact background and exit state"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/hardware-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/device-information",
@@ -1278,8 +1279,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "fixed 1280x720, 1x, en-GB, Europe/Paris browser context -> exact value for all 12 screen, device, and timezone fields"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/hardware-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/dice-roller",

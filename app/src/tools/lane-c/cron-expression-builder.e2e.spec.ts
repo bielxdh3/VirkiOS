@@ -28,10 +28,10 @@ async function setNumberInputs(page: Page, values: string[]) {
 }
 
 async function chooseField(page: Page, label: string) {
-  const tab = page.locator('.tool-content .n-tabs-tab:visible').filter({ hasText: label });
+  const tab = page.locator('.tool-content .n-tabs-tab:visible').getByText(label, { exact: true });
   await expect(tab).toHaveCount(1);
   await tab.click();
-  await expect(page.locator('.tool-content .n-tabs-tab--active')).toContainText(label);
+  await expect(page.locator('.tool-content .n-tabs-tab--active').getByText(label, { exact: true })).toBeVisible();
 }
 
 test('cron-expression-builder: every field mode, parsed expressions, and validation show exact cron output', async ({ page }) => {
