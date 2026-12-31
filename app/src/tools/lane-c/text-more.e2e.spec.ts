@@ -207,7 +207,7 @@ test.describe('Text - smart-text-replacer', () => {
     await page.getByText(tool['tag-keep-linebreaks'], { exact: true }).click();
     await area.fill('a\nb');
     await find.fill('');
-    await expect(output(page).toHaveText('ab');
+    await expect(output(page)).toHaveText('ab');
   });
 
   test('adds line breaks with all three positions and splits every chosen count', async ({ page }) => {
