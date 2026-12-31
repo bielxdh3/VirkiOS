@@ -2056,7 +2056,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
         }
         return count;
       };
-      expect([image.width, image.height]).toEqual([640, 360]);
+      expect([image.width, image.height]).toEqual([128, 128]);
       expect(countWhite(position.band === 'top' ? 0 : position.band === 'middle' ? 40 : 96, position.band === 'top' ? 32 : position.band === 'middle' ? 88 : 128)).toBeGreaterThan(0);
       if (position.band === 'top') {
         expect(countWhite(40, 88)).toBe(0);
