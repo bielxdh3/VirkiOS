@@ -2445,10 +2445,9 @@
                       "name":  "html-to-markdown",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts every heading and emphasis style, rich HTML, empty input and download"]
                   },
                   {
                       "path":  "/html-to-pdf",
@@ -3533,20 +3532,18 @@
                       "name":  "markdown-diff",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["edits both sides with exact decorations and renders exact previews in both modes"]
                   },
                   {
                       "path":  "/markdown-editor",
                       "name":  "markdown-editor",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders and edits Markdown and toggles preview, preview only and HTML preview"]
                   },
                   {
                       "path":  "/markdown-format-converter",
@@ -3562,10 +3559,9 @@
                       "name":  "markdown-lorem-ipsum",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["generates exact control, inline, block, language and print/download output"]
                   },
                   {
                       "path":  "/markdown-preview",
@@ -3590,10 +3586,9 @@
                       "name":  "markdown-table-prettifier",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["prettifies aligned and compact tables, keeps other text and downloads output"]
                   },
                   {
                       "path":  "/markdown-toc-generator",
@@ -3609,20 +3604,18 @@
                       "name":  "markdown-to-data",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts every format, enables typed values and nestify, downloads XLSX, and reports multiple tables"]
                   },
                   {
                       "path":  "/markdown-to-docx",
                       "name":  "markdown-to-docx",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["refuses empty input and downloads a Word document with exact text, styles, links, lists and tables"]
                   },
                   {
                       "path":  "/markdown-to-html",
@@ -4072,10 +4065,9 @@
                       "name":  "paste-as-markdown",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["pastes tables, links, images, HTML links and raw GFM without changing untouched input"]
                   },
                   {
                       "path":  "/paste-image",
