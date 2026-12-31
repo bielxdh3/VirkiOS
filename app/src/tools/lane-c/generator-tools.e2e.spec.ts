@@ -97,7 +97,7 @@ test('random-numbers-generator: both modes, case, denied characters, length and 
   await setNumber(count, '2');
   await expect(output).toHaveValue('AAAA\nAAAA');
 
-  await page.locator('.tool-content .n-radio').filter({ hasText: 'Decimal' }).click();
+  await page.locator('.tool-content .n-radio').filter({ hasText: /^\s*Decimal\s*$/ }).click();
   await expect(output).toHaveValue('0000\n0000');
 
   const denied = page.getByPlaceholder('Put denied characters here...');
@@ -236,7 +236,7 @@ test('uuid-generator: every version, namespace, case, hyphen and invalid namespa
   await page.getByTestId('NIL').click();
   await expect(output).toHaveValue('00000000-0000-0000-0000-000000000000');
 
-  const name = page.getByPlaceholder('Name');
+  const name = page.getByPlaceholder('Name', { exact: true });
   const namespace = page.getByPlaceholder('Namespace');
   await page.getByTestId('v3').click();
   await name.fill('example.com');

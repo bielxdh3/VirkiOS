@@ -1,17 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
+
+async function seedDiceware(page: Page, seed: number) {
+  await page.addInitScript((initialSeed) => {
+    const state = window as unknown as { __laneCDiceSeed: number };
+    state.__laneCDiceSeed = initialSeed;
+    Object.defineProperty(window.crypto, 'getRandomValues', {
+      configurable: true,
+      value: (bytes: Uint8Array) => {
+        bytes.fill(state.__laneCDiceSeed);
+        return bytes;
+      },
+    });
+  }, seed);
+}
 
 test('diceware-generator: controlled EFF rolls produce the exact requested passphrases', async ({ page }) => {
+  await seedDiceware(page, 0);
   await page.addInitScript(() => {
     localStorage.setItem('diceware-generator:words', '1');
     localStorage.setItem('diceware-generator:count', '2');
     localStorage.setItem('diceware-generator:lang', 'en-eff');
-    Object.defineProperty(window.crypto, 'getRandomValues', {
-      configurable: true,
-      value: (bytes: Uint8Array) => {
-        bytes.fill(0);
-        return bytes;
-      },
-    });
   });
   await page.goto('/diceware-generator');
 
@@ -37,15 +45,7 @@ test('diceware-generator: controlled EFF rolls produce the exact requested passp
 });
 
 test('diceware-generator: every language, word count and count control changes the visible output', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window.crypto, 'getRandomValues', {
-      configurable: true,
-      value: (bytes: Uint8Array) => {
-        bytes.fill(0);
-        return bytes;
-      },
-    });
-  });
+  await seedDiceware(page, 1);
   await page.goto('/diceware-generator');
   const numberInputs = page.locator('.tool-content .n-input-number input');
   const words = numberInputs.nth(0);
@@ -67,30 +67,26 @@ test('diceware-generator: every language, word count and count control changes t
     await expect(languageSelect).toHaveText(label);
   };
 
-  const values: Record<string, string> = {};
-  const languages = ['English', 'English EFF', 'Spanish', 'Japanese', 'Swedish', 'Russian'];
-  const patterns: Record<string, RegExp> = {
-    English: /^[a-z'-]+$/,
-    'English EFF': /^abacus$/,
-    Spanish: /^[a-záéíóúüñ'-]+$/i,
-    Japanese: /^[^\x00-\x7F]+$/,
-    Swedish: /^[a-zåäöé'-]+$/i,
-    Russian: /^[а-яё'-]+$/i,
+  const expected: Record<string, string> = {
+    English: 'cx',
+    'English EFF': 'dating',
+    Spanish: 'aliar',
+    Japanese: 'gentei',
+    Swedish: 'ening',
+    Russian: 'выпад',
   };
-  for (const label of languages) {
+  for (const [label, word] of Object.entries(expected)) {
     await pickLanguage(label);
-    await expect.poll(async () => (await output.inputValue()).trim()).toMatch(patterns[label]);
-    values[label] = (await output.inputValue()).trim();
+    await expect(output).toHaveValue(word);
   }
-  expect(values['English EFF']).toBe('abacus');
 
   await pickLanguage('English EFF');
   await words.fill('2');
   await words.press('Enter');
-  await expect.poll(async () => (await output.inputValue()).trim()).toMatch(/^abacus[\s\S]{0,3}abacus$/);
+  await expect(output).toHaveValue('dating dating');
   await words.fill('1');
   await words.press('Enter');
   await count.fill('2');
   await count.press('Enter');
-  await expect(output).toHaveValue('abacus\nabacus');
+  await expect(output).toHaveValue('dating\ndating');
 });
