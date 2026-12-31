@@ -1030,10 +1030,10 @@
                       "name":  "css-gradient-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "tested",
+                      "status":  "failing",
                       "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "linear and radial modes, angle boundaries, edited stop colors and positions, and add/remove stop -> exact CSS"
+                                                  "linear and radial modes, angle boundaries, clearing the angle retains the last valid value across reload, edited stop colors and positions, and add/remove stop -> exact CSS"
                                               ]
                   },
                   {
@@ -1652,7 +1652,7 @@
                       "name":  "dockerfile-label-generator",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/dockerfile-label-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "all ten OCI fields -> exact Docker LABEL block in declaration order, with quote and backslash escaping plus an ISO created timestamp"

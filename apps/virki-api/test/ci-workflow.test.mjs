@@ -15,6 +15,7 @@ const getJobBlock = (jobId) => {
 };
 const coreJob = getJobBlock('core');
 const checkJob = getJobBlock('check');
+const browserAcceptanceJob = getJobBlock('browser_acceptance');
 
 test('required CI core job runs the API test suite from apps/virki-api', () => {
   assert.match(
@@ -26,4 +27,17 @@ test('required CI core job runs the API test suite from apps/virki-api', () => {
 test('branch-protected CI check requires the core and every browser job', () => {
   assert.match(checkJob, /^    name: Typecheck, lint, test and build\s*$/m);
   assert.match(checkJob, /^    needs: \[core, browser_cache, browser_acceptance, lane_c\]\s*$/m);
+});
+
+test('browser acceptance outcome conditions reference declared step IDs', () => {
+  const declaredStepIds = new Set(
+    [...browserAcceptanceJob.matchAll(/^\s+id:\s*([A-Za-z0-9_-]+)\s*$/gm)].map(([, id]) => id),
+  );
+  const referencedStepIds = new Set(
+    [...browserAcceptanceJob.matchAll(/\bsteps\.([A-Za-z0-9_-]+)\.outcome\b/g)].map(([, id]) => id),
+  );
+
+  for (const stepId of referencedStepIds) {
+    assert.ok(declaredStepIds.has(stepId), `steps.${stepId}.outcome must reference a step with id: ${stepId}`);
+  }
 });

@@ -31,6 +31,13 @@ test('css-gradient-generator: type, angle boundaries, and editable color stops s
   await angle.press('Enter');
   await expect(output).toHaveText('linear-gradient(360deg, #ff0000 0%, #0000ff 100%)');
 
+  await angle.fill('');
+  await angle.press('Enter');
+  await expect(output).toHaveText('linear-gradient(360deg, #ff0000 0%, #0000ff 100%)');
+  await expect(angle).toHaveValue('360');
+  await page.reload();
+  await expect(output).toHaveText('linear-gradient(360deg, #ff0000 0%, #0000ff 100%)');
+
   await setStopColor(page, 0, '#00ff00');
   await expect(output).toHaveText('linear-gradient(360deg, #00ff00FF 0%, #0000ff 100%)');
   await page.getByRole('button', { name: 'Add Color Stop', exact: true }).click();
