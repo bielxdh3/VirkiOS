@@ -1,6 +1,8 @@
 import * as openpgp from 'openpgp';
 import { type Locator, type Page, expect, test } from '@playwright/test';
 
+openpgp.config.rejectCurves = new Set();
+
 const formItem = (page: Page, label: string) =>
   page.locator('.n-form-item').filter({ has: page.getByText(label, { exact: true }) });
 const textInput = (page: Page, label: string) => formItem(page, label).locator('input');
