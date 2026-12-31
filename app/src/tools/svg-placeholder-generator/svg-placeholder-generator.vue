@@ -47,7 +47,7 @@ const { download } = useDownloadFileFromBase64({ source: base64 });
           />
         </n-form-item>
         <n-form-item :label="t('tools.svg-placeholder-generator.texts.label-background')" flex-1>
-          <n-color-picker v-model:value="bgColor" :modes="['hex']" />
+          <n-color-picker v-model:value="bgColor" :modes="['hex']" :show-alpha="false" />
         </n-form-item>
       </div>
       <div flex gap-3>
@@ -59,7 +59,7 @@ const { download } = useDownloadFileFromBase64({ source: base64 });
           />
         </n-form-item>
         <n-form-item :label="t('tools.svg-placeholder-generator.texts.label-text-color')" flex-1>
-          <n-color-picker v-model:value="fgColor" :modes="['hex']" />
+          <n-color-picker v-model:value="fgColor" :modes="['hex']" :show-alpha="false" />
         </n-form-item>
       </div>
       <div flex gap-3>

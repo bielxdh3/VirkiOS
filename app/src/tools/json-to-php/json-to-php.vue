@@ -25,7 +25,7 @@ const getterWithoutValidation = useQueryParamOrStorage({
   defaultValue: false,
 });
 const createSetter = useQueryParamOrStorage({ name: 'setter', storageName: 'json-php:pn', defaultValue: true });
-const phpClosingTag = useQueryParamOrStorage({ name: 'closing', storageName: 'json-php:pn', defaultValue: true });
+const phpClosingTag = useQueryParamOrStorage({ name: 'closing', storageName: 'json-php:ct', defaultValue: true });
 const optionalProperties = useQueryParamOrStorage({
   name: 'optional',
   storageName: 'json-php:op',

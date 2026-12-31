@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('time-alarm: starts, stops, toggles fullscreen, finishes and restores history links', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-01-01T10:00:00Z') });
-  await page.goto('/time-alarm?at=11:00:05');
+  await page.goto('/time-alarm?alarmAt=11:00:05');
 
   const timeInput = page.locator('.tool-content .n-time-picker input').first();
   await expect(timeInput).toHaveValue('11:00:05');
@@ -24,7 +24,7 @@ test('time-alarm: starts, stops, toggles fullscreen, finishes and restores histo
   const historyCard = page.locator('.c-card').filter({ has: page.locator('.c-card-title', { hasText: 'History' }) });
   await expect(historyCard).toBeVisible();
   const firstLink = historyCard.getByRole('link', { name: '11:00:05', exact: true });
-  await expect(firstLink).toHaveAttribute('href', /\/time-alarm\?at=11%3A00%3A05$/);
+  await expect(firstLink).toHaveAttribute('href', /\/time-alarm\?alarmAt=11%3A00%3A05$/);
 
   await fullscreen.click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id ?? '')).toBe('fullScreenElement');
@@ -57,13 +57,13 @@ test('time-alarm: starts, stops, toggles fullscreen, finishes and restores histo
   await expect(links.nth(0)).toHaveText('11:00:15');
   await expect(links.nth(1)).toHaveText('11:00:05');
   await Promise.all([
-    page.waitForURL((url) => url.pathname === '/time-alarm' && url.searchParams.get('at') === '11:00:15'),
+    page.waitForURL((url) => url.pathname === '/time-alarm' && url.searchParams.get('alarmAt') === '11:00:15'),
     links.nth(0).click(),
   ]);
   await expect(timeInput).toHaveValue('11:00:15');
   await expect(page.getByRole('link', { name: '11:00:05', exact: true })).toBeVisible();
   await Promise.all([
-    page.waitForURL((url) => url.pathname === '/time-alarm' && url.searchParams.get('at') === '11:00:05'),
+    page.waitForURL((url) => url.pathname === '/time-alarm' && url.searchParams.get('alarmAt') === '11:00:05'),
     page.getByRole('link', { name: '11:00:05', exact: true }).click(),
   ]);
   await expect(timeInput).toHaveValue('11:00:05');

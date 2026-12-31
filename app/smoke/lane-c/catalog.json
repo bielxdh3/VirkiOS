@@ -1247,9 +1247,10 @@
                       "name":  "days-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "computes exact total and business differences, weekday lists, end-date toggling, holiday handling, business hours, timezone and country options, and reports an invalid timezone"
                                               ]
                   },
                   {
@@ -1954,9 +1955,10 @@
                       "name":  "eta-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "formats exact durations for every time unit, clamps values below one, and shows the relative end time"
                                               ]
                   },
                   {
@@ -2034,10 +2036,9 @@
                       "name":  "firewalld-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact add/remove commands for every zone, rule type and permanent setting"]
                   },
                   {
                       "path":  "/fitness-computer",
@@ -2203,10 +2204,9 @@
                       "name":  "fstab-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact fstab lines for every filesystem type, mount option, dump/pass level and credentials"]
                   },
                   {
                       "path":  "/geo-coordinates-converter",
@@ -2398,10 +2398,9 @@
                       "name":  "html-cleaner",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["strips forbidden tags and attributes then beautifies the exact HTML"]
                   },
                   {
                       "path":  "/html-entities",
@@ -2417,40 +2416,36 @@
                       "name":  "html-minifier",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["removes newlines and whitespace between tags"]
                   },
                   {
                       "path":  "/html-prettifier",
                       "name":  "html-prettifier",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["indents nested elements exactly"]
                   },
                   {
                       "path":  "/html-to-data",
                       "name":  "html-to-data",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts every format, enables typed values and nestify, downloads XLSX, and reports multiple tables"]
                   },
                   {
                       "path":  "/html-to-markdown",
                       "name":  "html-to-markdown",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts every heading and emphasis style, rich HTML, empty input and download"]
                   },
                   {
                       "path":  "/html-to-pdf",
@@ -2476,10 +2471,9 @@
                       "name":  "html-wysiwyg-editor",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["syncs raw HTML and editor content and toggles prettify, minify and XHTML"]
                   },
                   {
                       "path":  "/htpasswd-generator",
@@ -2495,10 +2489,9 @@
                       "name":  "http-status-codes",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["lists categories, filters by name and code including WebDAV, and shows an empty search"]
                   },
                   {
                       "path":  "/https-tester",
@@ -2545,9 +2538,10 @@
                       "name":  "ical-generator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "downloads exact ICS content for multiple events, custom filename editing and deletion limits"
                                               ]
                   },
                   {
@@ -2604,10 +2598,9 @@
                       "name":  "ip-address-inspector",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows exact CIDR, IPv4 and IPv6 rows and rejects invalid input"]
                   },
                   {
                       "path":  "/ipapi-is-lookup",
@@ -2689,20 +2682,18 @@
                       "name":  "ipv4-subnet-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows every computed subnet row, block navigation and rejects invalid input"]
                   },
                   {
                       "path":  "/ipv4-subnets-list",
                       "name":  "ipv4-subnets-list",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["lists every subnet row for each smaller prefix and rejects invalid input"]
                   },
                   {
                       "path":  "/ipv6-address-converter",
@@ -2718,10 +2709,9 @@
                       "name":  "ipv6-subnet-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows every computed IPv6 row for masked and full addresses and rejects invalid input"]
                   },
                   {
                       "path":  "/ipv6-ula-generator",
@@ -2847,10 +2837,9 @@
                       "name":  "jq-tester",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["runs jq and JSONPath expressions, reports query errors and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-diff",
@@ -2866,10 +2855,9 @@
                       "name":  "json-editor",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-editor.e2e.spec.ts",
+                      "expectedOutputCases":  ["edits JSON, reports text-mode selection, indent, auto height, repair, download, schema validation/errors and persistence"]
                   },
                   {
                       "path":  "/json-escaper",
@@ -2894,10 +2882,9 @@
                       "name":  "json-linter",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-editor.e2e.spec.ts",
+                      "expectedOutputCases":  ["exact syntax error, auto repair/formatted output, indent, download, schema validation/errors and persistence"]
                   },
                   {
                       "path":  "/json-merger",
@@ -2922,10 +2909,9 @@
                       "name":  "json-patch",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["lists escaped JSON paths, copies them, generates and applies patches with invalid input errors"]
                   },
                   {
                       "path":  "/jsonpath-memo",
@@ -2943,10 +2929,9 @@
                       "name":  "json-viewer",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["sorts keys, changes indent, unescapes JSON strings and Unicode, repairs JSON, validates custom schema, shows both views and downloads output"]
                   },
                   {
                       "path":  "/json-query",
@@ -2971,10 +2956,9 @@
                       "name":  "json-sort-master",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["sorts keys and selected array values in both directions with default and query indent, rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-string-converter",
@@ -2990,10 +2974,9 @@
                       "name":  "json-to-csharp",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["reflects every checkbox in exact C# output, handles every JSON type, root arrays, downloads output and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-csv",
@@ -3018,10 +3001,9 @@
                       "name":  "json-to-go",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["edits root, package and tags, covers plain-type and omit-empty modes, rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-java",
@@ -3046,10 +3028,9 @@
                       "name":  "json-to-msgpack",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts JSON5 to exact MessagePack hex, downloads the binary and rejects invalid input"]
                   },
                   {
                       "path":  "/json-to-object",
@@ -3065,20 +3046,18 @@
                       "name":  "json-to-php",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["covers root name, getter, setter, closing tag, optional properties, independent storage and invalid JSON"]
                   },
                   {
                       "path":  "/json-to-php-array",
                       "name":  "json-to-php-array",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts JSON5 objects, arrays, empty values and null to exact PHP array output and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-protobuf",
@@ -3095,30 +3074,27 @@
                       "name":  "json-to-python",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["covers root name, Python versions, classes-only, pythonic names, pydantic, optional properties and invalid JSON"]
                   },
                   {
                       "path":  "/json-to-schema",
                       "name":  "json-to-schema",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["maps JSON to JSON Schema, generic, MySQL, Mongoose, BigQuery and ClickHouse formats and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-sql-ddl",
                       "name":  "json-to-sql-ddl",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["generates CREATE TABLE for flat and nested JSON with a custom name and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-sql-insert",
@@ -3496,10 +3472,9 @@
                       "name":  "mac-address-lookup",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["resolves exact vendor details for separator styles, unknown and invalid MAC addresses"]
                   },
                   {
                       "path":  "/mailto-generator",
@@ -3536,20 +3511,18 @@
                       "name":  "markdown-diff",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["edits both sides with exact decorations and renders exact previews in both modes"]
                   },
                   {
                       "path":  "/markdown-editor",
                       "name":  "markdown-editor",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders and edits Markdown and toggles preview, preview only and HTML preview"]
                   },
                   {
                       "path":  "/markdown-format-converter",
@@ -3565,10 +3538,9 @@
                       "name":  "markdown-lorem-ipsum",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["generates exact control, inline, block, language and print/download output"]
                   },
                   {
                       "path":  "/markdown-preview",
@@ -3593,10 +3565,9 @@
                       "name":  "markdown-table-prettifier",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["prettifies aligned and compact tables, keeps other text and downloads output"]
                   },
                   {
                       "path":  "/markdown-toc-generator",
@@ -3612,30 +3583,27 @@
                       "name":  "markdown-to-data",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts every format, enables typed values and nestify, downloads XLSX, and reports multiple tables"]
                   },
                   {
                       "path":  "/markdown-to-docx",
                       "name":  "markdown-to-docx",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["refuses empty input and downloads a Word document with exact text, styles, links, lists and tables"]
                   },
                   {
                       "path":  "/markdown-to-html",
                       "name":  "markdown-to-html",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders headings, emphasis and lists and downloads exact HTML"]
                   },
                   {
                       "path":  "/markdown-to-text",
@@ -3748,10 +3716,9 @@
                       "name":  "mime-types",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["maps MIME types and extensions both ways, shows no results and renders the table"]
                   },
                   {
                       "path":  "/mongo-objectid-converter",
@@ -3972,10 +3939,9 @@
                       "name":  "objgen-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["parses comments, types, arrays and nested objects, honours query indent and downloads output"]
                   },
                   {
                       "path":  "/og-meta-generator",
@@ -4002,10 +3968,9 @@
                       "name":  "option43-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows exact visible Option 43 values for every Wi-Fi and DHCP vendor, multiple addresses and rejects invalid input"]
                   },
                   {
                       "path":  "/otp-generator",
@@ -4077,10 +4042,9 @@
                       "name":  "paste-as-markdown",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["pastes tables, links, images, HTML links and raw GFM without changing untouched input"]
                   },
                   {
                       "path":  "/paste-image",
@@ -4598,10 +4562,9 @@
                       "name":  "rsync-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact local and remote rsync commands with every option in order"]
                   },
                   {
                       "path":  "/rule-test",
@@ -4775,10 +4738,9 @@
                       "name":  "shutdown-command-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact Windows, Linux and macOS commands for delay, scheduled time and every flag"]
                   },
                   {
                       "path":  "/sip-auth",
@@ -5041,10 +5003,9 @@
                       "name":  "svg-placeholder-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders exact SVG and base64, copies both and downloads file.svg"]
                   },
                   {
                       "path":  "/swagger-ui-tester",
@@ -5088,10 +5049,9 @@
                       "name":  "tcpdump-generator",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["composes exact command with every field, verbosity and timestamp format"]
                   },
                   {
                       "path":  "/tcp-udp-port-tester",
@@ -5238,9 +5198,10 @@
                       "name":  "time-alarm",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "starts and stops an alarm, links history entries with alarmAt, follows history links and finishes the countdown"
                                               ]
                   },
                   {
@@ -5248,9 +5209,10 @@
                       "name":  "timezone-converter",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "converts dated intervals across DST for every timezone row in 24-hour and 12-hour formats, selects countries and timezones and searches POSIX strings"
                                               ]
                   },
                   {
@@ -5638,10 +5600,9 @@
                       "name":  "user-agent-parser",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["parses desktop and Android agents with all fields and all empty fallbacks"]
                   },
                   {
                       "path":  "/utm-url-generator",
@@ -6083,10 +6044,9 @@
                       "name":  "zxcvbn-password-strength",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows exact strength, progress, all four crack times, warning and suggestions"]
                   }
               ]
 }

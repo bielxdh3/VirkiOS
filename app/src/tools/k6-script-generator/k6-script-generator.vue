@@ -71,7 +71,7 @@ const stepPresets = {
       method: 'POST',
       url: 'https://test.example.com/api/login',
       payload: '{"user":"test"}',
-      headers: { 'Content-Type': 'application/json' },
+      headers: '{"Content-Type":"application/json"}',
       sleep: 1,
     },
   ] as StepPreset[],
@@ -143,7 +143,7 @@ const stepsBlock = computed(() => {
     .map((s, i) => {
       try {
         const headersObj = JSON5.parse(s.headers || '{}');
-        const headers = headersObj && Object.keys(headersObj).length ? `, { headers: ${s.headers} }` : '';
+        const headers = headersObj && Object.keys(headersObj).length ? `, { headers: ${JSON.stringify(headersObj)} }` : '';
 
         const payload = s.payload ? `, ${JSON.stringify(s.payload)}` : '';
 
@@ -291,7 +291,7 @@ ${stepsBlock.value}
       <NFormItem :label="t('tools.k6-script-generator.texts.label-request-steps')">
         <NDynamicInput
           v-model:value="steps"
-          :on-create="() => ({ method: 'GET', url: '', payload: '', headers: {}, sleep: 1 })"
+          :on-create="() => ({ method: 'GET', url: '', payload: '', headers: '', sleep: 1 })"
         >
           <template #default="{ value, index }">
             <NCard size="small" style="width: 100%; margin-bottom: 8px" mr-1>

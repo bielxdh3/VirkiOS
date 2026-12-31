@@ -45,7 +45,6 @@ async function convertContent() {
   convertedData.value = '';
   try {
     const data = convertMarkdownTableToData(mdContentValue, { typedValues: typedValues.value });
-
     const outFormat = selectedFormat.value;
     if (outFormat === 'xlsx') {
       convertedData.value = '';

@@ -1,5 +1,6 @@
 import { JsonLayout, MarkdownTable2Json } from 'mdt2json';
 import '@/utils/json5-bignum';
+import { parseTypedRows } from '@/utils/typed-values';
 
 export type MarkdownTableErrorCode = 'no-table' | 'multiple-tables' | 'no-data-rows';
 
@@ -7,18 +8,6 @@ export class MarkdownTableError extends Error {
   constructor(readonly code: MarkdownTableErrorCode) {
     super(code);
     this.name = 'MarkdownTableError';
-  }
-}
-
-function parseTypedValue(value: unknown): unknown {
-  if (typeof value !== 'string' || value === '') {
-    return value;
-  }
-
-  try {
-    return JSON.parseBigNum(value);
-  } catch {
-    return value;
   }
 }
 
@@ -66,9 +55,5 @@ export function convertMarkdownTableToData(
     return data as Record<string, unknown>[];
   }
 
-  return data.map(row =>
-    Object.fromEntries(
-      Object.entries(row as Record<string, unknown>).map(([key, value]) => [key, parseTypedValue(value)]),
-    ),
-  );
+  return parseTypedRows(data as Record<string, string>[]);
 }

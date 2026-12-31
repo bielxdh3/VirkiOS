@@ -40,7 +40,7 @@ test.describe('Text - rune-converter', () => {
   const tool = texts('rune-converter');
   const layouts = [
     { option: 'YoungerFutharkLong', input: 'futhark', runes: 'ᚠᚢᛏᚼᛅᚱᚴ', reverse: 'futhark' },
-    { option: 'YoungerFutharkShort', input: 'futhark', runes: 'ᚠᚢᛏᚽᛆᚱᚴ', reverse: 'futhark' },
+    { option: 'YoungerFutharkShort', input: 'futhark', runes: 'ᚠᚢᛐᚽᛆᚱᚴ', reverse: 'futhark' },
     { option: 'ElderFuthark', input: 'futhark', runes: 'ᚠᚢᛏᚻᚨᚱᚲ', reverse: 'futhark' },
     { option: 'MedievalFuthork', input: 'futhark', runes: 'ᚠᚢᛏᚼᛆᚱᚴ', reverse: 'futhark' },
     { option: 'Futhorc', input: 'futharc', runes: 'ᚠᚢᛏᚻᚪᚱᚳ', reverse: 'futharc' },
@@ -162,7 +162,8 @@ test.describe('Text - lorem-ipsum-generator', () => {
 
 test.describe('Text - text-diff', () => {
   const tool = texts('text-diff');
-  const editors = (page: Page) => page.locator('.monaco-diff-editor .editor > .monaco-editor');
+  const editors = (page: Page) =>
+    page.locator('.monaco-diff-editor .editor.original .monaco-editor, .monaco-diff-editor .editor.modified .monaco-editor');
   const diffDecorations = (page: Page) =>
     page.locator('.monaco-diff-editor .char-insert, .monaco-diff-editor .char-delete, .monaco-diff-editor .line-insert, .monaco-diff-editor .line-delete');
 
@@ -225,6 +226,22 @@ test.describe('Text - font-compare', () => {
     return preview.evaluate((element, key) => (element as HTMLElement).style[key], property);
   }
 
+  async function pickNSelect(page: Page, trigger: Locator, option: string) {
+    const menu = page.locator('.n-base-select-option:visible');
+    await expect(menu).toHaveCount(0);
+    await trigger.click();
+    await menu.getByText(option, { exact: true }).click();
+    await expect(menu).toHaveCount(0);
+  }
+
+  async function pickCSelect(page: Page, trigger: Locator, option: string) {
+    const menu = page.locator('.c-select-dropdown-option:visible');
+    await expect(menu).toHaveCount(0);
+    await trigger.click();
+    await menu.getByText(option, { exact: true }).click();
+    await expect(menu).toHaveCount(0);
+  }
+
   test('shows both sample previews, changes font name and controls, and applies inline CSS', async ({ page }) => {
     await page.goto('/font-compare');
     const previews = page.locator('.font-preview:visible');
@@ -244,36 +261,32 @@ test.describe('Text - font-compare', () => {
     const firstGridCell = previews.nth(0).locator('xpath=..');
     const secondGridCell = previews.nth(1).locator('xpath=..');
 
-    await firstGridCell.locator('.n-select').click();
-    await page.locator('.n-base-select-option:visible').getByText('Verdana', { exact: true }).click();
+    await pickNSelect(page, firstGridCell.locator('.n-select'), 'Verdana');
     await expect.poll(() => previewStyle(previews.nth(0), 'fontFamily')).toBe('Verdana, sans-serif');
 
-    await secondGridCell.locator('.n-select').click();
-    await page.locator('.n-base-select-option:visible').getByText('Courier New', { exact: true }).click();
-    await expect.poll(() => previewStyle(previews.nth(1), 'fontFamily')).toBe('Courier New, serif');
+    await pickNSelect(page, secondGridCell.locator('.n-select'), 'Courier New');
+    await expect.poll(() => previewStyle(previews.nth(1), 'fontFamily')).toBe('"Courier New", serif');
 
     const controls = firstGridCell.locator('.c-select-input');
     await expect(controls).toHaveCount(3);
-    await controls.nth(0).click();
-    await page.locator('.c-select-dropdown-option:visible').getByText(tool['label-bold'], { exact: true }).click();
+    await pickCSelect(page, controls.nth(0), tool['label-bold']);
     await expect.poll(() => previewStyle(previews.nth(0), 'fontWeight')).toBe('bold');
 
-    await controls.nth(1).click();
-    await page.locator('.c-select-dropdown-option:visible').getByText(tool['label-italic'], { exact: true }).click();
+    await pickCSelect(page, controls.nth(1), tool['label-italic']);
     await expect.poll(() => previewStyle(previews.nth(0), 'fontStyle')).toBe('italic');
 
-    await controls.nth(2).click();
-    await page.locator('.c-select-dropdown-option:visible').getByText(tool['label-monospace'], { exact: true }).click();
+    await pickCSelect(page, controls.nth(2), tool['label-monospace']);
     await expect.poll(() => previewStyle(previews.nth(0), 'fontFamily')).toBe('Verdana, monospace');
     await expect.poll(() => previewStyle(previews.nth(1), 'fontWeight')).toBe('normal');
 
     await page.getByText(tabs['by-inline-css'], { exact: true }).click();
     const css = '@font-face { font-family: "TestFace"; src: local("Arial"); }';
-    const cssInput = page.locator('.n-tab-pane:visible').getByPlaceholder(tool['placeholder-paste-font-face-css-here']).first();
+    const cssPlaceholder = tool['placeholder-paste-font-face-css-here'].replaceAll("{'@'}", '@');
+    const cssInput = page.locator('.n-tab-pane:visible').getByPlaceholder(cssPlaceholder).first();
     await cssInput.fill(css);
     await cssInput.blur();
     await page.locator('.n-tab-pane:visible').getByPlaceholder(tool['placeholder-font-family-name-from-css']).first().fill('TestFace');
-    await expect.poll(() => previewStyle(previews.nth(0), 'fontFamily')).toBe('TestFace, sans-serif');
+    await expect.poll(() => previewStyle(previews.nth(0), 'fontFamily')).toBe('TestFace, monospace');
     const injected = await page.evaluate(() =>
       [...document.head.querySelectorAll('style')].map(style => style.textContent).filter(text => text?.includes('TestFace')),
     );
@@ -297,7 +310,7 @@ test.describe('Text - font-compare', () => {
       mimeType: 'font/woff',
       buffer: Buffer.from('not a font'),
     });
-    await expect.poll(() => filePane.locator('.c-alert--content').first().innerText()).toBe(tool['error-font-file-load-failed']);
+    await expect(filePane.locator('.c-alert--content').first()).toHaveText(tool['error-font-file-load-failed']);
 
     await page.getByText(tabs['by-css-url'], { exact: true }).click();
     const cssPane = page.locator('.n-tab-pane:visible');

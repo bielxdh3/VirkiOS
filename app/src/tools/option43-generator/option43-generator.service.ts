@@ -169,8 +169,15 @@ function renderSettings(
   }
 }
 
+export function hasValidIPs(ip_addr: string) {
+  return isValidOption43Input(ip_addr);
+}
+
 export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vendor: string) {
   const ip_addr_array = splitIPs(ip_addr);
+  if (ip_addr_array.length === 0) {
+    return '';
+  }
   const ip_addr_hexDigit = IPToHexDigit(ip_addr_array.join(',')); // Ruckus, comma separation
   const ip_addr_hexNumber = IPToHexNumber(ip_addr_array.join('.')); // valid for Cisco, no separation
   const ip_addr_hexNumber_first = IPToHexNumber(ip_addr_array[0]);
@@ -202,6 +209,7 @@ export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vend
         diff_number,
       );
     case 'ruckus_01':
+    case 'ruckus_03':
       option43_type = 'hex';
       option43_subtype = '06';
       option43_value = IPCharCounter(ip_addr_array.join(','), 'hex') + ip_addr_hexDigit;

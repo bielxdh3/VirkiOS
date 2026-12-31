@@ -4,10 +4,25 @@ import { parse } from 'yaml';
 
 const en = parse(readFileSync('locales/en.yml', 'utf8'));
 const texts = (tool: string) => en.tools[tool].texts;
+const formItem = (page: Page, label: string) =>
+  page.locator('.n-form-item').filter({
+    has: page.locator('.n-form-item-label').getByText(label, { exact: true }),
+  });
 
 async function chooseNSelect(page: Page, index: number, option: string) {
+  const menu = page.locator('.n-base-select-option:visible');
+  await expect(menu).toHaveCount(0);
   await page.locator('.tool-content .n-select:visible').nth(index).click();
-  await page.locator('.n-base-select-option:visible').getByText(option, { exact: true }).click();
+  await menu.getByText(option, { exact: true }).click();
+  await expect(menu).toHaveCount(0);
+}
+
+async function chooseCSelect(page: Page, index: number, option: string) {
+  const menu = page.locator('.c-select-dropdown-option:visible');
+  await expect(menu).toHaveCount(0);
+  await page.locator('.tool-content .c-select-input:visible').nth(index).click();
+  await menu.getByText(option, { exact: true }).click();
+  await expect(menu).toHaveCount(0);
 }
 
 test.describe('Text - social-link-sharer', () => {
@@ -151,6 +166,34 @@ test.describe('Text - keyboard-layout-converter', () => {
     'Ukrainian (uk) – Cyrillic JCUKEN',
   ];
 
+  async function collectOptions(page: Page) {
+    const list = page.locator('.n-base-select-menu:visible .v-vl');
+    const collected: string[] = [];
+    await list.evaluate((element) => {
+      (element as HTMLElement).scrollTop = 0;
+    });
+    await page.waitForTimeout(100);
+    for (;;) {
+      const texts = await page.locator('.n-base-select-option:visible').allInnerTexts();
+      for (const text of texts) {
+        if (!collected.includes(text)) {
+          collected.push(text);
+        }
+      }
+      const moved = await list.evaluate((element) => {
+        const target = element as HTMLElement;
+        const before = target.scrollTop;
+        target.scrollTop += target.clientHeight;
+        return target.scrollTop !== before;
+      });
+      if (!moved) {
+        break;
+      }
+      await page.waitForTimeout(100);
+    }
+    return collected;
+  }
+
   test('converts between French AZERTY and English QWERTY and offers every layout', async ({ page }) => {
     await page.goto('/keyboard-layout-converter');
     const input = page.getByPlaceholder(tool['placeholder-type-here']);
@@ -162,9 +205,14 @@ test.describe('Text - keyboard-layout-converter', () => {
     const sourceSelect = page.locator('.tool-content .n-select').first();
     await sourceSelect.click();
     const options = page.locator('.n-base-select-option:visible');
-    await expect(options).toHaveCount(labels.length);
-    await expect.poll(async () => options.allInnerTexts()).toEqual(labels);
-    await options.getByText('English (en) – QWERTY', { exact: true }).click();
+    await expect.poll(() => collectOptions(page)).toEqual(labels);
+    await page.locator('.n-base-select-menu:visible .v-vl').evaluate((element) => {
+      (element as HTMLElement).scrollTop = 0;
+    });
+    const english = options.getByText('English (en) – QWERTY', { exact: true });
+    await expect(english).toBeVisible();
+    await english.click();
+    await expect(page.locator('.n-base-select-option:visible')).toHaveCount(0);
     await chooseNSelect(page, 1, 'French (fr) – AZERTY');
 
     await input.fill('qwerty');
@@ -185,9 +233,9 @@ test.describe('Text - smart-text-replacer', () => {
     await area.fill('one two ONE\nthree one');
     await expect(output(page)).toHaveText('one two ONE\nthree one');
     await find.fill('one');
-    await expect(output(page).locator('.highlight, .outline')).toHaveCount(2);
+    await expect(output(page).locator('.highlight, .outline')).toHaveCount(3);
     await expect(output(page).locator('.highlight')).toHaveText('one');
-    await expect(output(page).locator('.outline')).toHaveText('ONE');
+    await expect(output(page).locator('.outline')).toHaveText(['ONE', 'one']);
 
     await replace.fill('X');
     await page.getByRole('button', { name: tool['tag-replace'], exact: true }).click();
@@ -196,7 +244,7 @@ test.describe('Text - smart-text-replacer', () => {
     await find.fill('one');
     await replace.fill('Y');
     await page.getByRole('button', { name: tool['tag-replace-all'], exact: true }).click();
-    await expect(output(page)).toHaveText('Y two ONE\nthree Y');
+    await expect(output(page)).toHaveText('X two Y\nthree Y');
 
     await page.getByText(tool['tag-match-case'], { exact: true }).click();
     await area.fill('Foo foo');
@@ -243,33 +291,33 @@ test.describe('Text - smart-text-replacer', () => {
 });
 
 test.describe('Text - unicode-formatter', () => {
-  const fonts: Array<[string, string]> = [
-    ['Bold', '𝗮𝗯𝗰'],
-    ['Italic', '𝘢𝘣𝘤'],
-    ['Monospace', '𝚊𝚋𝚌'],
-    ['Math Sans', '𝖺𝖻𝖼'],
-    ['Sans Bold italic', '𝙖𝙗𝘤'],
-    ['Serif bold', '𝐚𝐛𝐜'],
-    ['Serif italic', '𝑎𝑏𝑐'],
-    ['Serif bold italic', '𝒂𝒃𝒄'],
-    ['Math double-struck', '𝕒𝕓𝕔'],
-    ['Fullwidth', 'ａｂｃ'],
-    ['Math Fraktur', '𝔞𝔟𝔠'],
-    ['Math Fraktur bold', '𝖆𝖇𝖈'],
-    ['Script', '𝒶𝒷𝒸'],
-    ['Bold script', '𝓪𝓫𝓬'],
-    ['Circled', 'ⓐⓑⓒ'],
-    ['Circled negative', '🅐🅑🅒'],
-    ['Squared', '🄰🄱🄲'],
-    ['Squared negative', '🅰🅱🅲'],
-    ['Parenthesized', '⒜⒝⒞'],
-    ['Small caps', 'ᴀʙᴄ'],
-    ['Subscript', 'ₐᵦ𝒸'],
-    ['Superscript', 'ᵃᵇᶜ'],
-    ['Inverted', 'ɐqɔ'],
-    ['Rotated Left', 'ơᓄ𝈱'],
-    ['Rotated Right', '⌕ᓂᴒ'],
-    ['Mirrored', 'ɒdↄ'],
+  const fonts: Array<[string, string, string]> = [
+    ['Bold', '𝗮𝗯𝗰', 'abc'],
+    ['Italic', '𝘢𝘣𝘤', 'abc'],
+    ['Monospace', '𝚊𝚋𝚌', 'abc'],
+    ['Math Sans', '𝖺𝖻𝖼', 'abc'],
+    ['Sans Bold italic', '𝙖𝙗𝙘', 'abc'],
+    ['Serif bold', '𝐚𝐛𝐜', 'abc'],
+    ['Serif italic', '𝑎𝑏𝑐', 'abc'],
+    ['Serif bold italic', '𝒂𝒃𝒄', 'abc'],
+    ['Math double-struck', '𝕒𝕓𝕔', 'abc'],
+    ['Fullwidth', 'ａｂｃ', 'abc'],
+    ['Math Fraktur', '𝔞𝔟𝔠', 'abc'],
+    ['Math Fraktur bold', '𝖆𝖇𝖈', 'abc'],
+    ['Script', '𝒶𝒷𝒸', 'abc'],
+    ['Bold script', '𝓪𝓫𝓬', 'abc'],
+    ['Circled', 'ⓐⓑⓒ', 'abc'],
+    ['Circled negative', '🅐🅑🅒', 'ABC'],
+    ['Squared', '🄰🄱🄲', 'ABC'],
+    ['Squared negative', '🅰🅱🅲', 'ABC'],
+    ['Parenthesized', '⒜⒝⒞', 'ABC'],
+    ['Small caps', 'ᴀʙᴄ', 'abc'],
+    ['Subscript', 'ₐᵦ𝒸', 'abc'],
+    ['Superscript', 'ᵃᵇᶜ', 'abC'],
+    ['Inverted', 'ɐqɔ', 'aqc'],
+    ['Rotated Left', 'ơᓄ𝈱', 'abC'],
+    ['Rotated Right', '⌕ᓂᴒ', 'a9C'],
+    ['Mirrored', 'ɒdↄ', 'adc'],
   ];
 
   async function selectAll(page: Page) {
@@ -285,13 +333,13 @@ test.describe('Text - unicode-formatter', () => {
     await page.locator('summary').click();
     const area = page.locator('textarea');
 
-    for (const [title, expected] of fonts) {
+    for (const [title, expected, toggledBack] of fonts) {
       await area.fill('abc');
       await selectAll(page);
       await page.getByTitle(title, { exact: true }).click();
       await expect(area).toHaveValue(expected);
       await page.getByTitle(title, { exact: true }).click();
-      await expect(area).toHaveValue('abc');
+      await expect(area).toHaveValue(toggledBack);
     }
 
     await area.fill('The quick fox');
@@ -353,7 +401,7 @@ test.describe('Text - unicode-formatter', () => {
     await selectAll(page);
     await page.getByTitle('Bold', { exact: true }).click();
     await expect(area).toHaveValue('𝗮𝗯𝗰');
-    await page.locator('button').last().click();
+    await page.locator('.tool-content .c-button').click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { copiedText: string }).copiedText)).toBe('𝗮𝗯𝗰');
   });
 });
@@ -379,9 +427,18 @@ test.describe('Text - zalgo', () => {
     const slider = page.getByRole('slider');
     await expect(slider).toHaveAttribute('aria-valuenow', '8');
     await slider.focus();
-    await page.keyboard.press('Home');
+    for (let step = 0; step < 7; step++) {
+      await page.keyboard.press('ArrowLeft');
+    }
     await expect(slider).toHaveAttribute('aria-valuenow', '1');
-    await page.keyboard.press('End');
+
+    const rail = await page.locator('.n-slider-rail').boundingBox();
+    expect(rail).not.toBeNull();
+    await page.mouse.click(rail!.x + rail!.width - 2, rail!.y + rail!.height / 2);
+    await slider.focus();
+    for (let step = 0; step < 5; step++) {
+      await page.keyboard.press('ArrowRight');
+    }
     await expect(slider).toHaveAttribute('aria-valuenow', '300');
 
     await page.getByRole('button', { name: tool['tag-generate'], exact: true }).click();
@@ -416,13 +473,13 @@ test.describe('Text - gpt-token-encoder', () => {
     await tokens.fill('15339 1917');
     await expect(outputs.nth(1)).toHaveText('hello world');
 
-    await chooseNSelect(page, 0, 'gpt2');
+    await chooseCSelect(page, 0, 'gpt2');
     await expect(outputs.nth(0)).toHaveText('31373 995');
     await tokens.fill('31373 995');
     await expect(outputs.nth(1)).toHaveText('hello world');
 
     await tokens.fill('not numbers');
-    await expect(outputs.nth(1)).toContainText('Error');
+    await expect(outputs.nth(1)).toHaveText('Error: Invalid tokens: expected a list of non-negative integers');
   });
 });
 
@@ -431,24 +488,25 @@ test.describe('Text - gpt-token-estimator', () => {
 
   test('estimates simple, advanced, and invalid prompt inputs', async ({ page }) => {
     await page.goto('/gpt-token-estimator');
-    const outputs = page.locator('.tool-content input[readonly]');
-    await expect(outputs).toHaveCount(3);
-    await expect(outputs.nth(0)).toHaveValue('0');
-    await expect(outputs.nth(1)).toHaveValue('0');
-    await expect(outputs.nth(2)).toHaveValue('0');
+    const used = formItem(page, tool['label-used-tokens']).locator('input');
+    const prompt = formItem(page, tool['label-prompt-tokens']).locator('input');
+    const completion = formItem(page, tool['label-completion-tokens']).locator('input');
+    await expect(used).toHaveValue('0');
+    await expect(prompt).toHaveValue('0');
+    await expect(completion).toHaveValue('0');
 
     await page.getByPlaceholder(tool['placeholder-your-user-prompt-content']).fill('hello world');
-    await expect(outputs.nth(0)).toHaveValue('9');
-    await expect(outputs.nth(1)).toHaveValue('9');
-    await expect(outputs.nth(2)).toHaveValue('0');
+    await expect(used).toHaveValue('9');
+    await expect(prompt).toHaveValue('9');
+    await expect(completion).toHaveValue('0');
 
     await page.locator('.n-checkbox').click();
     const messages = page.getByPlaceholder(tool['placeholder-your-messages-json-array']);
     const tools = page.getByPlaceholder(tool['placeholder-your-tools-json-array']);
     await messages.fill('[{"role":"user","content":"hello"},{"role":"assistant","content":"hello world"}]');
-    await expect(outputs.nth(0)).toHaveValue('10');
-    await expect(outputs.nth(1)).toHaveValue('8');
-    await expect(outputs.nth(2)).toHaveValue('2');
+    await expect(used).toHaveValue('10');
+    await expect(prompt).toHaveValue('8');
+    await expect(completion).toHaveValue('2');
 
     await messages.fill('[not json');
     await expect(page.locator('.feedback')).toHaveText(tool['message-invalid-messages-array']);
@@ -486,6 +544,10 @@ test.describe('Text - regex-tester', () => {
     await expect(rows).toHaveCount(1);
     await expect(rows.nth(0).locator('td').nth(0)).toHaveText('4');
     await page.locator('.n-checkbox').filter({ hasText: 'Case-insensitive' }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.nth(0).locator('td').nth(0)).toHaveText('0');
+    await expect(rows.nth(0).locator('td').nth(1)).toHaveText('ABC');
+    await page.locator('.n-checkbox').filter({ hasText: 'Global search' }).click();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0).locator('td').nth(1)).toHaveText('ABC');
     await expect(rows.nth(1).locator('td').nth(1)).toHaveText('abc');

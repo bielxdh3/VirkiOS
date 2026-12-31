@@ -129,7 +129,7 @@ test.describe('Tool - Option43 generator', () => {
   test('handles multiple addresses and rejects invalid input with a clear error', async ({ page }) => {
     await page.goto('/option43-generator');
     const card = resultCard(page);
-    const error = page.getByText('Enter one or more valid IPv4 addresses, one per line.', { exact: true });
+    const error = page.getByText('Enter valid IPv4 addresses, one per line.', { exact: true });
 
     await ipInput(page).fill('\n 10.0.0.5 \n192.168.0.15 \n');
     await expect(card).toContainText('Value: f1080a000005c0a8000f');
@@ -141,7 +141,7 @@ test.describe('Tool - Option43 generator', () => {
       await expect(error).toBeVisible();
       await expect(resultCard(page)).toHaveCount(0);
     }
-    await expect(error).toContainText('Enter one or more valid IPv4 addresses, one per line.');
+    await expect(error).toContainText('Enter valid IPv4 addresses, one per line.');
 
     await choose(page, 'Wifi Vendor:', 'Cambium cnMaestro');
     await ipInput(page).fill('10.0.0.5');

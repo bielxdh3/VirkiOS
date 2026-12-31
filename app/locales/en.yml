@@ -1471,7 +1471,7 @@ tools:
   html-entities:
     title: Escape HTML entities
     description: Escape or unescape HTML entities (replace characters like <,>, &, "
-      and \' with their HTML version)
+      and ' with their HTML version)
     texts:
       title-escape-html-entities: Escape HTML entities
       label-your-string: "Your string :"
@@ -3859,7 +3859,7 @@ tools:
       label-ip-address-es-one-per-line: "IP Address(es) (one per line):"
       placeholder-enter-your-ip-addresses-one-per-line: Enter your IP Addresses (one per line)
       title-option-43-result: Option 43 Result
-      message-enter-valid-ipv4-addresses: Enter one or more valid IPv4 addresses, one per line.
+      message-enter-at-least-one-valid-ipv4-address: Enter valid IPv4 addresses, one per line.
   outlook-parser:
     title: Outlook MSG Parser
     description: Parse Outlook MSG Files
@@ -7246,7 +7246,7 @@ tools:
       text:
         tag-words-associated-with-this-movie: Tag words associated with this movie...
         the-date-the-movie-was-released: The date the movie was released...
-        the-movie-s-length-in-seconds: The movie\'s length in seconds...
+        the-movie-s-length-in-seconds: The movie's length in seconds...
         writers-of-the-movie: Writers of the movie...
         writer: Writer
         name-of-the-director: Name of the director...
@@ -8084,7 +8084,7 @@ tools:
           response.
         misdirected-request: Misdirected Request
         the-server-refuses-the-attempt-to-brew-coffee-with-a-teapot: The server refuses the attempt to brew coffee with a teapot.
-        i-m-a-teapot: I\'m a teapot
+        i-m-a-teapot: I'm a teapot
         the-server-cannot-meet-the-requirements-of-the-expect-request-header-field:
           The server cannot meet the requirements of the Expect request-header
           field.

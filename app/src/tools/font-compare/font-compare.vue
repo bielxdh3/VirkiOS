@@ -255,7 +255,7 @@ interface UploadEvents {
             <NUpload
               :show-file-list="false"
               accept=".ttf,.otf,.woff,.woff2"
-              :change="(e: UploadEvents) => handleFontUpload(e.file, index)"
+              @change="(e: UploadEvents) => handleFontUpload(e.file, index)"
               mb-2
             >
               <NButton>{{ t('tools.font-compare.texts.tag-upload-font-file') }}</NButton>

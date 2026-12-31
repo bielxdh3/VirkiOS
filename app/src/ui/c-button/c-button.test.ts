@@ -47,4 +47,28 @@ describe('CButton', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(wrapper.emitted('click')).toBeUndefined();
   });
+
+  it('does not pass a native disabled attribute to disabled links', () => {
+    const anchor = mount(CButton, {
+      props: { href: '/docs', disabled: true },
+      slots: { default: 'Docs' },
+    });
+    expect(anchor.get('a').attributes('disabled')).toBeUndefined();
+    expect(anchor.get('a').classes()).toContain('disabled');
+
+    const routerLink = mount(CButton, {
+      props: { to: '/docs', disabled: true },
+      slots: { default: 'Docs' },
+      global: {
+        stubs: {
+          'router-link': {
+            props: ['to'],
+            template: '<a :href="to"><slot /></a>',
+          },
+        },
+      },
+    });
+    expect(routerLink.get('a').attributes('disabled')).toBeUndefined();
+    expect(routerLink.get('a').classes()).toContain('disabled');
+  });
 });
