@@ -93,7 +93,7 @@ const generatedCommand = computed(() => {
     return '';
   }
 
-  return `rsync ${form.options.join(' ')} ${sourcePath} ${destinationPath}`;
+  return `rsync${form.options.length ? ` ${form.options.join(' ')}` : ''} ${sourcePath} ${destinationPath}`;
 });
 </script>
 

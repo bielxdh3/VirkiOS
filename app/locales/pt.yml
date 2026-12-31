@@ -3853,6 +3853,7 @@ tools:
       label-ip-address-es-one-per-line: "Endereço(s) IP (um por linha):"
       placeholder-enter-your-ip-addresses-one-per-line: Digite seus endereços IP (um por linha)
       title-option-43-result: Resultado da Opção 43
+      message-enter-at-least-one-valid-ipv4-address: Informe pelo menos um endereço IPv4 válido
   outlook-parser:
     title: Analisador MSG do Outlook
     description: Analisar arquivos MSG do Outlook

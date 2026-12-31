@@ -2036,10 +2036,9 @@
                       "name":  "firewalld-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact add/remove commands for every zone, rule type and permanent setting"]
                   },
                   {
                       "path":  "/fitness-computer",
@@ -2205,10 +2204,9 @@
                       "name":  "fstab-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact fstab lines for every filesystem type, mount option, dump/pass level and credentials"]
                   },
                   {
                       "path":  "/geo-coordinates-converter",
@@ -2600,10 +2598,9 @@
                       "name":  "ip-address-inspector",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows exact CIDR, IPv4 and IPv6 rows and rejects invalid input"]
                   },
                   {
                       "path":  "/ipapi-is-lookup",
@@ -2685,20 +2682,18 @@
                       "name":  "ipv4-subnet-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows every computed subnet row, block navigation and rejects invalid input"]
                   },
                   {
                       "path":  "/ipv4-subnets-list",
                       "name":  "ipv4-subnets-list",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["lists every subnet row for each smaller prefix and rejects invalid input"]
                   },
                   {
                       "path":  "/ipv6-address-converter",
@@ -3492,10 +3487,9 @@
                       "name":  "mac-address-lookup",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["resolves exact vendor details for separator styles, unknown and invalid MAC addresses"]
                   },
                   {
                       "path":  "/mailto-generator",
@@ -3990,10 +3984,9 @@
                       "name":  "option43-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows exact visible Option 43 values for every Wi-Fi and DHCP vendor, multiple addresses and rejects invalid input"]
                   },
                   {
                       "path":  "/otp-generator",
@@ -4585,10 +4578,9 @@
                       "name":  "rsync-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact local and remote rsync commands with every option in order"]
                   },
                   {
                       "path":  "/rule-test",
@@ -4762,10 +4754,9 @@
                       "name":  "shutdown-command-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact Windows, Linux and macOS commands for delay, scheduled time and every flag"]
                   },
                   {
                       "path":  "/sip-auth",
@@ -5074,10 +5065,9 @@
                       "name":  "tcpdump-generator",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["composes exact command with every field, verbosity and timestamp format"]
                   },
                   {
                       "path":  "/tcp-udp-port-tester",
