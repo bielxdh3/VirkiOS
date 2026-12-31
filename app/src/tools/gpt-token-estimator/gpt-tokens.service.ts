@@ -177,7 +177,7 @@ export class GPTTokens {
 
   // Used Tokens (total)
   public get usedTokens(): number {
-    if (this.tools) {
+    if (this.tools?.length) {
       return promptTokensEstimate({
         messages: this.messages!,
         functions: this.tools.map((item) => item.function),
@@ -276,6 +276,9 @@ export class GPTTokens {
   }
 
   public static decode(model: TiktokenModel, tokens: number[]) {
+    if (tokens.some((token) => !Number.isSafeInteger(token) || token < 0)) {
+      throw new Error('Invalid tokens: expected a list of non-negative integers');
+    }
     const encoding = GPTTokens.getEncodingForModelCached(model);
     return encoding.decode(tokens);
   }

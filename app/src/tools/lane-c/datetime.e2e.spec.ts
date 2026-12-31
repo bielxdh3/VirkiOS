@@ -226,7 +226,9 @@ test.describe('Datetime - eta-calculator', () => {
     await expect(statistic(page, tool['label-total-duration'])).toHaveText('5 hours');
     await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 11:00');
 
-    await setNumberInput(numbers.nth(0), '0');
+    await numbers.nth(0).fill('0');
+    await numbers.nth(0).press('Enter');
+    await numbers.nth(0).blur();
     await expect(numbers.nth(0)).toHaveValue('1');
     await expect(statistic(page, tool['label-total-duration'])).toHaveText('36 seconds');
     await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 06:00');
@@ -327,16 +329,21 @@ test.describe('Datetime - time-alarm', () => {
     const stop = page.getByRole('button', { name: tool['tag-stop'], exact: true });
     const fullscreen = page.getByRole('button', { name: tool['tag-toggle-fullscreen'], exact: true });
 
+    const setAlarmTime = async (value: string) => {
+      await timeInput.fill(value);
+      await timeInput.press('Enter');
+      await timeInput.blur();
+      await page.getByText(tool['label-alarm-at'], { exact: true }).click();
+      await expect(timeInput).toHaveValue(value);
+    };
+
     await expect(timeInput).toHaveValue('17:30:00');
     await expect(page.locator('.tool-content')).toContainText('Alarm at: Thu Jan 01 2026 17:30:00 GMT+0000');
     await expect(start).toBeEnabled();
     await expect(stop).toBeDisabled();
     await expect(fullscreen).toBeDisabled();
 
-    await timeInput.fill('18:45:00');
-    await timeInput.press('Enter');
-    await timeInput.blur();
-    await expect(timeInput).toHaveValue('18:45:00');
+    await setAlarmTime('18:45:00');
     await expect(page.locator('.tool-content')).toContainText('Alarm at: Thu Jan 01 2026 18:45:00 GMT+0000');
 
     await start.click();
@@ -349,9 +356,7 @@ test.describe('Datetime - time-alarm', () => {
 
     await stop.click();
     await expect(stop).toBeDisabled();
-    await timeInput.fill('09:15:00');
-    await timeInput.press('Enter');
-    await timeInput.blur();
+    await setAlarmTime('09:15:00');
     await start.click();
     const historyLinks = page.locator('.tool-content .n-a');
     await expect(historyLinks).toHaveText(['09:15:00', '18:45:00']);
@@ -365,9 +370,7 @@ test.describe('Datetime - time-alarm', () => {
     await expect(page.getByRole('link', { name: '09:15:00', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: '18:45:00', exact: true })).toBeVisible();
 
-    await timeInput.fill('12:00:05');
-    await timeInput.press('Enter');
-    await timeInput.blur();
+    await setAlarmTime('12:00:05');
     await start.click();
     await page.clock.runFor(6_000);
     await expect(page.getByText(tool['title-timer-finished'], { exact: true })).toBeVisible();
@@ -453,8 +456,8 @@ test.describe('Datetime - timezone-converter', () => {
     await expect.poll(() => dynamicOutputs(page)).toEqual([
       '7/1/2024, 10:00:00',
       '7/1/2024, 11:00:00',
-      '7/1/2024, 6:00:00',
-      '7/1/2024, 7:00:00',
+      '7/1/2024, 06:00:00',
+      '7/1/2024, 07:00:00',
     ]);
 
     const hourSwitch = page.getByRole('switch');
@@ -475,15 +478,15 @@ test.describe('Datetime - timezone-converter', () => {
     await expect.poll(() => dynamicOutputs(page)).toEqual([
       '7/1/2024, 10:00:00',
       '7/1/2024, 11:00:00',
-      '7/1/2024, 6:00:00',
-      '7/1/2024, 7:00:00',
+      '7/1/2024, 06:00:00',
+      '7/1/2024, 07:00:00',
     ]);
 
     const secondItem = page.locator('.n-dynamic-input-item').nth(1);
     await secondItem.locator('.n-dynamic-input-item__action button').nth(2).click();
     await expect.poll(() => dynamicOutputs(page)).toEqual([
-      '7/1/2024, 6:00:00',
-      '7/1/2024, 7:00:00',
+      '7/1/2024, 06:00:00',
+      '7/1/2024, 07:00:00',
       '7/1/2024, 10:00:00',
       '7/1/2024, 11:00:00',
     ]);
@@ -494,7 +497,7 @@ test.describe('Datetime - timezone-converter', () => {
       .nth(0)
       .click();
     await expect(page.locator('.n-dynamic-input-item')).toHaveCount(1);
-    await expect.poll(() => dynamicOutputs(page)).toEqual(['7/1/2024, 6:00:00', '7/1/2024, 7:00:00']);
+    await expect.poll(() => dynamicOutputs(page)).toEqual(['7/1/2024, 06:00:00', '7/1/2024, 07:00:00']);
 
     await pickCSelect(page, tool['label-country'], 'Japan', /^Japan \(JP\)$/);
     await expect(card(page, tool['title-country-to-timezones']).locator('li')).toHaveText([

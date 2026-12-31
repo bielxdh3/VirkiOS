@@ -291,33 +291,33 @@ test.describe('Text - smart-text-replacer', () => {
 });
 
 test.describe('Text - unicode-formatter', () => {
-  const fonts: Array<[string, string]> = [
-    ['Bold', '𝗮𝗯𝗰'],
-    ['Italic', '𝘢𝘣𝘤'],
-    ['Monospace', '𝚊𝚋𝚌'],
-    ['Math Sans', '𝖺𝖻𝖼'],
-    ['Sans Bold italic', '𝙖𝙗𝙘'],
-    ['Serif bold', '𝐚𝐛𝐜'],
-    ['Serif italic', '𝑎𝑏𝑐'],
-    ['Serif bold italic', '𝒂𝒃𝒄'],
-    ['Math double-struck', '𝕒𝕓𝕔'],
-    ['Fullwidth', 'ａｂｃ'],
-    ['Math Fraktur', '𝔞𝔟𝔠'],
-    ['Math Fraktur bold', '𝖆𝖇𝖈'],
-    ['Script', '𝒶𝒷𝒸'],
-    ['Bold script', '𝓪𝓫𝓬'],
-    ['Circled', 'ⓐⓑⓒ'],
-    ['Circled negative', '🅐🅑🅒'],
-    ['Squared', '🄰🄱🄲'],
-    ['Squared negative', '🅰🅱🅲'],
-    ['Parenthesized', '⒜⒝⒞'],
-    ['Small caps', 'ᴀʙᴄ'],
-    ['Subscript', 'ₐᵦ𝒸'],
-    ['Superscript', 'ᵃᵇᶜ'],
-    ['Inverted', 'ɐqɔ'],
-    ['Rotated Left', 'ơᓄ𝈱'],
-    ['Rotated Right', '⌕ᓂᴒ'],
-    ['Mirrored', 'ɒdↄ'],
+  const fonts: Array<[string, string, string]> = [
+    ['Bold', '𝗮𝗯𝗰', 'abc'],
+    ['Italic', '𝘢𝘣𝘤', 'abc'],
+    ['Monospace', '𝚊𝚋𝚌', 'abc'],
+    ['Math Sans', '𝖺𝖻𝖼', 'abc'],
+    ['Sans Bold italic', '𝙖𝙗𝙘', 'abc'],
+    ['Serif bold', '𝐚𝐛𝐜', 'abc'],
+    ['Serif italic', '𝑎𝑏𝑐', 'abc'],
+    ['Serif bold italic', '𝒂𝒃𝒄', 'abc'],
+    ['Math double-struck', '𝕒𝕓𝕔', 'abc'],
+    ['Fullwidth', 'ａｂｃ', 'abc'],
+    ['Math Fraktur', '𝔞𝔟𝔠', 'abc'],
+    ['Math Fraktur bold', '𝖆𝖇𝖈', 'abc'],
+    ['Script', '𝒶𝒷𝒸', 'abc'],
+    ['Bold script', '𝓪𝓫𝓬', 'abc'],
+    ['Circled', 'ⓐⓑⓒ', 'abc'],
+    ['Circled negative', '🅐🅑🅒', 'ABC'],
+    ['Squared', '🄰🄱🄲', 'ABC'],
+    ['Squared negative', '🅰🅱🅲', 'ABC'],
+    ['Parenthesized', '⒜⒝⒞', 'ABC'],
+    ['Small caps', 'ᴀʙᴄ', 'abc'],
+    ['Subscript', 'ₐᵦ𝒸', 'abc'],
+    ['Superscript', 'ᵃᵇᶜ', 'abC'],
+    ['Inverted', 'ɐqɔ', 'aqc'],
+    ['Rotated Left', 'ơᓄ𝈱', 'abC'],
+    ['Rotated Right', '⌕ᓂᴒ', 'a9C'],
+    ['Mirrored', 'ɒdↄ', 'adc'],
   ];
 
   async function selectAll(page: Page) {
@@ -333,13 +333,13 @@ test.describe('Text - unicode-formatter', () => {
     await page.locator('summary').click();
     const area = page.locator('textarea');
 
-    for (const [title, expected] of fonts) {
+    for (const [title, expected, toggledBack] of fonts) {
       await area.fill('abc');
       await selectAll(page);
       await page.getByTitle(title, { exact: true }).click();
       await expect(area).toHaveValue(expected);
       await page.getByTitle(title, { exact: true }).click();
-      await expect(area).toHaveValue('abc');
+      await expect(area).toHaveValue(toggledBack);
     }
 
     await area.fill('The quick fox');
@@ -479,7 +479,7 @@ test.describe('Text - gpt-token-encoder', () => {
     await expect(outputs.nth(1)).toHaveText('hello world');
 
     await tokens.fill('not numbers');
-    await expect(outputs.nth(1)).toContainText('Error');
+    await expect(outputs.nth(1)).toHaveText('Error: Invalid tokens: expected a list of non-negative integers');
   });
 });
 

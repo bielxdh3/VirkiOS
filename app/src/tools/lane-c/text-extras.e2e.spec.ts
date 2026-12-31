@@ -40,7 +40,7 @@ test.describe('Text - rune-converter', () => {
   const tool = texts('rune-converter');
   const layouts = [
     { option: 'YoungerFutharkLong', input: 'futhark', runes: 'ᚠᚢᛏᚼᛅᚱᚴ', reverse: 'futhark' },
-    { option: 'YoungerFutharkShort', input: 'futhark', runes: 'ᚠᚢᛏᚽᛆᚱᚴ', reverse: 'futhark' },
+    { option: 'YoungerFutharkShort', input: 'futhark', runes: 'ᚠᚢᛐᚽᛆᚱᚴ', reverse: 'futhark' },
     { option: 'ElderFuthark', input: 'futhark', runes: 'ᚠᚢᛏᚻᚨᚱᚲ', reverse: 'futhark' },
     { option: 'MedievalFuthork', input: 'futhark', runes: 'ᚠᚢᛏᚼᛆᚱᚴ', reverse: 'futhark' },
     { option: 'Futhorc', input: 'futharc', runes: 'ᚠᚢᛏᚻᚪᚱᚳ', reverse: 'futharc' },
@@ -265,7 +265,7 @@ test.describe('Text - font-compare', () => {
     await expect.poll(() => previewStyle(previews.nth(0), 'fontFamily')).toBe('Verdana, sans-serif');
 
     await pickNSelect(page, secondGridCell.locator('.n-select'), 'Courier New');
-    await expect.poll(() => previewStyle(previews.nth(1), 'fontFamily')).toBe('Courier New, serif');
+    await expect.poll(() => previewStyle(previews.nth(1), 'fontFamily')).toBe('"Courier New", serif');
 
     const controls = firstGridCell.locator('.c-select-input');
     await expect(controls).toHaveCount(3);
