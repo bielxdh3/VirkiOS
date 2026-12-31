@@ -66,7 +66,7 @@ async function setRsaBits(page: Page, bits: number) {
 test.describe('Tool - PGP keygen', () => {
   test('generates every ECC format with user IDs, passphrases and refresh', async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto('/pgp-keygen');
+    await page.goto('/pgp-key-pair-generator');
 
     await textInput(page, 'User Name :').fill('Alice Lane');
     await textInput(page, 'User Email :').fill('alice@example.com');
@@ -120,7 +120,7 @@ test.describe('Tool - PGP keygen', () => {
 
   test('shows generation errors and rejects RSA sizes OpenPGP cannot generate', async ({ page }) => {
     test.setTimeout(120_000);
-    await page.goto('/pgp-keygen');
+    await page.goto('/pgp-key-pair-generator');
 
     const nameInput = textInput(page, 'User Name :');
     const emailInput = textInput(page, 'User Email :');
