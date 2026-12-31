@@ -3857,6 +3857,7 @@ tools:
       label-ip-address-es-one-per-line: "IP Address(es) (one per line):"
       placeholder-enter-your-ip-addresses-one-per-line: Enter your IP Addresses (one per line)
       title-option-43-result: Option 43 Result
+      message-enter-valid-ipv4-addresses: Enter one or more valid IPv4 addresses, one per line.
   outlook-parser:
     title: Outlook MSG Parser
     description: Parse Outlook MSG Files

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { getOption43Infos } from './option43-generator.service';
+import { getOption43Infos, isValidOption43Input } from './option43-generator.service';
 import { useITStorage } from '@/composable/queryParams';
 
 const { t } = useI18n();
@@ -32,7 +32,10 @@ const dhcpVendor = useITStorage('option43-generator:dhcp', 'genuine');
 const wifiVendor = useITStorage('option43-generator:wifi', 'cisco_01');
 const ipAdresses = ref('192.168.0.15'); // NOSONAR
 
-const option43Infos = computed(() => getOption43Infos(ipAdresses.value, wifiVendor.value, dhcpVendor.value));
+const hasInvalidIps = computed(() => !isValidOption43Input(ipAdresses.value));
+const option43Infos = computed(() =>
+  hasInvalidIps.value ? '' : getOption43Infos(ipAdresses.value, wifiVendor.value, dhcpVendor.value),
+);
 </script>
 
 <template>
@@ -72,9 +75,12 @@ const option43Infos = computed(() => getOption43Infos(ipAdresses.value, wifiVend
         mb-2
         :placeholder="t('tools.option43-generator.texts.placeholder-enter-your-ip-addresses-one-per-line')"
       />
+      <c-alert v-if="hasInvalidIps" type="error" mb-2>
+        {{ t('tools.option43-generator.texts.message-enter-valid-ipv4-addresses') }}
+      </c-alert>
     </c-card>
 
-    <c-card :title="t('tools.option43-generator.texts.title-option-43-result')">
+    <c-card v-if="!hasInvalidIps" :title="t('tools.option43-generator.texts.title-option-43-result')">
       <!-- //NOSONAR -->
       <div v-html="option43Infos" />
     </c-card>
