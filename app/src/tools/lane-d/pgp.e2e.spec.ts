@@ -16,7 +16,7 @@ let sender: TestKeyPair;
 async function generateKeyPair(name: string, email: string, passphrase: string): Promise<TestKeyPair> {
   const { privateKey, publicKey } = await openpgp.generateKey({
     type: 'ecc',
-    curve: 'curve25519',
+    curve: 'curve25519Legacy',
     userIDs: [{ name, email }],
     passphrase,
     format: 'armored',
