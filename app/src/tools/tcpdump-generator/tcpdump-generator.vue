@@ -41,7 +41,7 @@ const verbosityLevels = [
 
 const timeFormats = [
   { label: t('tools.tcpdump-generator.texts.label-current-time-hh-mm-ss-microsecond'), value: '' },
-  { label: t('tools.tcpdump-generator.texts.label-no-timestamp-t'), value: '-tt' },
+  { label: t('tools.tcpdump-generator.texts.label-no-timestamp-t'), value: '-t' },
   { label: t('tools.tcpdump-generator.texts.label-timestamp-as-seconds-since-jan-1-1970-tt'), value: '-tt' },
   {
     label: t('tools.tcpdump-generator.texts.label-delta-micro-second-resolution-between-current-and-previous-line-ttt'),
