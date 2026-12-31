@@ -38,15 +38,44 @@ const sections = computed(() => {
   return secs;
 });
 
+function escapeAttributeValue(value: unknown) {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeMetadataValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(escapeMetadataValue);
+  }
+
+  return escapeAttributeValue(value);
+}
+
+function escapeMetadata(data: { [key: string]: any }): { [key: string]: any } {
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, escapeMetadataValue(value)]));
+}
+
 const metaTags = computed(() => {
-  const twitterMeta = _.mapKeys(
-    _.pickBy(metadata.value, (_value, k) => k.startsWith('twitter:')),
-    (_value, k) => k.replace(/^twitter:/, ''),
+  const twitterMeta = escapeMetadata(
+    _.mapKeys(
+      _.pickBy(metadata.value, (_value, k) => k.startsWith('twitter:')),
+      (_value, k) => k.replace(/^twitter:/, ''),
+    ),
   );
 
-  const otherMeta = _.pickBy(metadata.value, (_value, k) => !k.startsWith('twitter:'));
+  const otherMeta = escapeMetadata(_.pickBy(metadata.value, (_value, k) => !k.startsWith('twitter:')));
 
-  return generateMeta({ ...otherMeta, twitter: twitterMeta }, { generateTwitterCompatibleMeta: true });
+  return generateMeta({ ...otherMeta, twitter: twitterMeta }, { generateTwitterCompatibleMeta: true }).replace(
+    /^(<meta (?:property|name)="[^"]*") value="/gm,
+    '$1 content="',
+  );
 });
 </script>
 
