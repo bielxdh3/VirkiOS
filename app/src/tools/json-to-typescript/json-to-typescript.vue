@@ -130,7 +130,7 @@ const rules: UseValidationRule<string>[] = [
       mb-5
     />
     <n-space justify="center">
-      <c-input v-model:value="rootName" :label="t('tools.json-to-typescript.texts.label-root-name')" />
+      <c-input-text v-model:value="rootName" :label="t('tools.json-to-typescript.texts.label-root-name')" />
       <n-checkbox v-model:checked="interfacesOnly">
         {{ t('tools.json-to-typescript.texts.tag-use-interfaces-only') }}
       </n-checkbox>
