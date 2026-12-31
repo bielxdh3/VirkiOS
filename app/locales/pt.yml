@@ -8461,6 +8461,9 @@ tools:
       label-fallback: "Cair pra trás:"
       placeholder-fallback-font: Fonte de reserva
       tag-defineprops: defineProps
+      error-font-url-load-failed: Não foi possível carregar uma fonte dessa URL.
+      error-font-file-load-failed: Não foi possível ler esse arquivo de fonte.
+      error-css-url-load-failed: Não foi possível carregar a folha de estilos dessa URL.
     text:
       by-font-name: Por nome da fonte
       by-font-url: Por URL da fonte

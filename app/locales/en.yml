@@ -8499,6 +8499,9 @@ tools:
       label-fallback: "Fallback:"
       placeholder-fallback-font: Fallback Font
       tag-defineprops: defineProps
+      error-font-url-load-failed: Could not load a font from that URL.
+      error-font-file-load-failed: Could not read that font file.
+      error-css-url-load-failed: Could not load the stylesheet from that URL.
     text:
       by-font-name: By Font Name
       by-font-url: By Font URL

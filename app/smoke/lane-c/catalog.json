@@ -2074,9 +2074,11 @@
                       "name":  "font-compare",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows both exact sample previews and changes font name, weight, style and fallback, and applies inline CSS",
+                                                  "shows exact errors for broken font URL, font file and CSS URL"
                                               ]
                   },
                   {
@@ -3452,9 +3454,10 @@
                       "name":  "lorem-ipsum-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "generates the exact fixed sentence and HTML paragraph, accepts a second paragraph from the English vocabulary, French and Chinese sentences for the chosen language, and responds to the paragraph slider, copy and refresh"
                                               ]
                   },
                   {
@@ -4610,9 +4613,10 @@
                       "name":  "rune-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "offers all six layouts and converts text and runes exactly in both directions, keeps punctuation, and copies both outputs"
                                               ]
                   },
                   {
@@ -5105,9 +5109,10 @@
                       "name":  "text-diff",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows the edited text and exact change decorations and toggles trailing whitespace and word wrap options"
                                               ]
                   },
                   {
