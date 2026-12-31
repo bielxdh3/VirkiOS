@@ -456,8 +456,8 @@ test.describe('Converters - geo-coordinates-converter', () => {
     await chooseIn(page, decimalLat, 'S');
     await chooseIn(page, decimalLng, 'W');
 
-    await expect(decimalLat.locator('.n-input-number input')).toHaveValue('45.000000');
-    await expect(decimalLng.locator('.n-input-number input')).toHaveValue('10.000000');
+    await expect(decimalLat.locator('.n-input-number input')).toHaveValue('-45.000000');
+    await expect(decimalLng.locator('.n-input-number input')).toHaveValue('-10.000000');
     await expectValues(dmsLat.locator('.n-input-number input'), ['45', '0', '0']);
     await expect(dmsLat.locator('.n-base-selection')).toHaveText('S');
     await expectValues(dmsLng.locator('.n-input-number input'), ['10', '0', '0']);
