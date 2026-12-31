@@ -34,6 +34,7 @@ const [numbers, refreshnumbers] = computedRefreshable(() =>
         withNumbers: numberMode.value === 'dec',
         withHexaNumbers: numberMode.value === 'hexa',
         withSymbols: false,
+        allowAmbiguousChars: true,
         deniedChars: deniedChars.value,
       }),
     ).join('\n'),

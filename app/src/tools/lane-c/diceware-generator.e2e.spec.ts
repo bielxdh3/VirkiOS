@@ -35,3 +35,58 @@ test('diceware-generator: controlled EFF rolls produce the exact requested passp
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(output).toHaveValue('abacus\nabacus');
 });
+
+test('diceware-generator: every language, word count and count control changes the visible output', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window.crypto, 'getRandomValues', {
+      configurable: true,
+      value: (bytes: Uint8Array) => {
+        bytes.fill(0);
+        return bytes;
+      },
+    });
+  });
+  await page.goto('/diceware-generator');
+  const numberInputs = page.locator('.tool-content .n-input-number input');
+  const words = numberInputs.nth(0);
+  const count = numberInputs.nth(1);
+  await words.fill('1');
+  await words.press('Enter');
+  await count.fill('1');
+  await count.press('Enter');
+
+  const languageSelect = page.locator('.tool-content .c-select-input');
+  const output = page.locator('.diceware-display textarea');
+  const pickLanguage = async (label: string) => {
+    await languageSelect.click();
+    const option = page.locator('.c-select-dropdown:visible .c-select-dropdown-option').filter({
+      hasText: new RegExp(`^${label}$`),
+    });
+    await expect(option).toHaveCount(1);
+    await option.click();
+    await expect(languageSelect).toHaveText(label);
+  };
+
+  const values: Record<string, string> = {};
+  const languages = ['English', 'English EFF', 'Spanish', 'Japanese', 'Swedish', 'Russian'];
+  for (const label of languages) {
+    await pickLanguage(label);
+    await expect.poll(async () => (await output.inputValue()).trim()).toMatch(label === 'English EFF' ? /^abacus$/ : /^\S+$/);
+    values[label] = (await output.inputValue()).trim();
+  }
+  for (const label of languages.filter(language => language !== 'English')) {
+    expect(values[label]).not.toBe(values['English']);
+  }
+  expect(values['English EFF']).toBe('abacus');
+  expect(values['Russian']).toMatch(/^[а-яё-]+$/i);
+
+  await pickLanguage('English EFF');
+  await words.fill('2');
+  await words.press('Enter');
+  await expect.poll(async () => (await output.inputValue()).trim()).toMatch(/^abacus[\s\S]{0,3}abacus$/);
+  await words.fill('1');
+  await words.press('Enter');
+  await count.fill('2');
+  await count.press('Enter');
+  await expect(output).toHaveValue('abacus\nabacus');
+});

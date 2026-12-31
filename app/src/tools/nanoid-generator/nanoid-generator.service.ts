@@ -26,14 +26,14 @@ export function createNanoid({
 
   if (excludeLookalikes) {
     alphabet = [nolookalikes, withSymbols ? symbols : ''].join('');
+  } else {
+    alphabet = [
+      withLowercase ? lowercase : '',
+      withUppercase ? uppercase : '',
+      withNumbers ? numbers : '',
+      withSymbols ? symbols : '',
+    ].join('');
   }
-
-  alphabet = [
-    withLowercase ? lowercase : '',
-    withUppercase ? uppercase : '',
-    withNumbers ? numbers : '',
-    withSymbols ? symbols : '',
-  ].join('');
 
   return customAlphabet(alphabet, length);
 }
