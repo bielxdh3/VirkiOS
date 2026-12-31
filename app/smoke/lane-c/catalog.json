@@ -1247,9 +1247,10 @@
                       "name":  "days-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "computes exact total and business differences, weekday lists, end-date toggling, holiday handling, business hours, timezone and country options, and reports an invalid timezone"
                                               ]
                   },
                   {
@@ -1954,9 +1955,10 @@
                       "name":  "eta-calculator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "formats exact durations for every time unit, clamps values below one, and shows the relative end time"
                                               ]
                   },
                   {
@@ -2545,9 +2547,10 @@
                       "name":  "ical-generator",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "downloads exact ICS content for multiple events, custom filename editing and deletion limits"
                                               ]
                   },
                   {
@@ -5238,9 +5241,10 @@
                       "name":  "time-alarm",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "starts and stops an alarm, links history entries with alarmAt, follows history links and finishes the countdown"
                                               ]
                   },
                   {
@@ -5248,9 +5252,10 @@
                       "name":  "timezone-converter",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/datetime.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "converts dated intervals across DST for every timezone row in 24-hour and 12-hour formats, selects countries and timezones and searches POSIX strings"
                                               ]
                   },
                   {

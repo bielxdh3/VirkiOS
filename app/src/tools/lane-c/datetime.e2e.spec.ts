@@ -158,8 +158,8 @@ test.describe('Datetime - days-calculator', () => {
     await expect(cSelect(page, tool['label-timezone'])).toContainText('Europe/Berlin (+01:00/+02:00)');
     await expect(result(page, tool['label-business-hours'])).toHaveValue('7');
 
-    await pickCSelect(page, tool['label-country'], 'Japan', /^Japan$/);
-    await expect(cSelect(page, tool['label-country'])).toContainText('Japan');
+    await pickCSelect(page, tool['label-country'], '日本', /^日本$/);
+    await expect(cSelect(page, tool['label-country'])).toContainText('日本');
     await expect(page.getByText(holidaysMessage, { exact: true })).toHaveCount(0);
     await expect(result(page, tool['label-difference-seconds'])).toHaveValue('118800');
     await expect(result(page, tool['label-difference'])).toHaveValue('1d 9h');
@@ -181,7 +181,7 @@ test.describe('Datetime - eta-calculator', () => {
   const tool = texts('eta-calculator');
 
   test('computes exact duration and end time for every unit and clamps values below one', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
     await page.goto('/eta-calculator');
 
     const numbers = page.locator('.n-input-number input');
@@ -238,7 +238,7 @@ test.describe('Datetime - ical-generator', () => {
   const tool = texts('ical-generator');
 
   test('exports exact ICS content for all events, custom filename and delete limits', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.setFixedTime(new Date('2026-01-01T00:00:00Z'));
     await page.goto('/ical-generator');
 
     const cards = page.locator('.tool-content .c-card');
@@ -287,7 +287,7 @@ test.describe('Datetime - ical-generator', () => {
     expect(defaultFile.lines).toContain('DTEND:20260301T103000Z');
     expect(defaultFile.lines).toContain('SUMMARY:Team sync');
     expect(defaultFile.lines).toContain('DESCRIPTION:Quarterly planning\\nLine 2');
-    expect(defaultFile.lines).toContain('URL:https://example.com/events/42');
+    expect(defaultFile.lines).toContain('URL;VALUE=URI:https://example.com/events/42');
     expect(defaultFile.lines).toContain('DTSTART:20260302T140000Z');
     expect(defaultFile.lines).toContain('DTEND:20260302T150000Z');
     expect(defaultFile.lines).toContain('SUMMARY:Second event');
@@ -319,6 +319,7 @@ test.describe('Datetime - time-alarm', () => {
 
   test('keeps alarm history links wired to the alarm time and completes the countdown', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'));
     await page.goto('/time-alarm');
 
     const timeInput = page.locator('.n-time-picker input');
@@ -394,7 +395,7 @@ test.describe('Datetime - timezone-converter', () => {
   test('converts dated intervals across DST for every timezone row and lists country/timezone data', async ({
     page,
   }) => {
-    await page.clock.install({ time: new Date('2026-01-15T12:00:00Z') });
+    await page.clock.setFixedTime(new Date('2026-01-15T12:00:00Z'));
     await page.goto('/timezone-converter');
 
     const offset = formItem(page, tool['label-current-timezone-offset']).locator('input');
