@@ -432,6 +432,9 @@ test.describe('connectivity-test', () => {
     await sites.fill(CONNECTIVITY_URL);
     await expect(sites).toHaveValue(CONNECTIVITY_URL);
     const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
+    await page.evaluate(() => {
+      Object.defineProperty(performance, 'now', { configurable: true, value: () => 0 });
+    });
     for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
       await rounds.click();
       await page.getByRole('option', { name: value, exact: true }).click();
