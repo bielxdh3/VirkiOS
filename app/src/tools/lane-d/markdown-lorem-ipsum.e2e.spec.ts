@@ -37,8 +37,7 @@ async function chooseLanguage(page: Page, language: string) {
 }
 
 async function expectMarkdown(page: Page, expected: string) {
-  await expect.poll(async () => (await output(page).innerText()).replace(/
-/g, '').trim()).toBe(expected.trim());
+  await expect.poll(async () => (await output(page).innerText()).replace(/\r/g, '').trim()).toBe(expected.trim());
 }
 
 test.describe('Tool - Markdown Lorem Ipsum', () => {
