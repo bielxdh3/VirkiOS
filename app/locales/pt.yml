@@ -10927,6 +10927,8 @@ tools:
       label-paste-your-html-content: "Cole seu conteúdo HTML:"
       placeholder-your-html: Seu HTML aqui...
       error-multiple-json-blocks: Não é possível converter várias tabelas simultaneamente.
+      error-no-table-found: Nenhuma tabela HTML foi encontrada no conteúdo fornecido.
+      error-no-data-rows: A tabela HTML não contém linhas de dados.
     title: HTML para dados
     description: Converter tabela HTML para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX.

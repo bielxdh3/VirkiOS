@@ -10839,6 +10839,8 @@ tools:
       label-paste-your-html-content: "Paste your HTML content:"
       placeholder-your-html: Your HTML here...
       error-multiple-json-blocks: Cannot convert multiple tables at once
+      error-no-table-found: No HTML table was found in the provided content.
+      error-no-data-rows: The HTML table does not contain any data rows.
     title: HTML to data
     description: Convert HTML table to JSON, YAML, CSV, SQL INSERT, XML, Markdown or XLSX
     externalAccess: "null"
