@@ -9318,6 +9318,8 @@ tools:
       label-converted-to-hex-array: "Converted to Hex array:"
       tag-digit-0-no-grouping: (Digit 0 = No grouping)
       tag-digit-0-no-row: (Digit 0 = No row)
+      message-invalid-hex-array: Enter a valid hexadecimal byte array with an even number of bytes (a multiple of 4 hex characters).
+      message-invalid-niceware-passphrase: Enter a valid Niceware passphrase made only of words from the Niceware word list.
   toon-to-json:
     texts:
       message-provided-json-is-not-valid: Provided TOON is not valid
