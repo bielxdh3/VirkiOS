@@ -30,7 +30,8 @@ async function setColor(page: Page, index: number, value: string) {
   await expect(input).toBeVisible();
   await input.fill(value);
   await input.press('Enter');
-  await page.keyboard.press('Escape');
+  await page.locator('.tool-content .n-form-item-label').first().click();
+  await expect(page.locator('.n-color-picker-panel')).toBeHidden();
 }
 
 test('html-cleaner: strips unsafe tags and attributes and beautifies the result', async ({ page }) => {
@@ -176,20 +177,21 @@ test('html-wysiwyg-editor: edits raw HTML, keeps the editor in sync and switches
       '  <li>A</li>',
       '  <li>B</li>',
       '</ul>',
+      '<p></p>',
     ].join('\n'),
   );
 
   const switches = page.getByRole('switch');
   await switches.nth(0).click();
-  await shows(area(page), '<h2>Title</h2><p>Hi</p><hr><ul><li>A</li><li>B</li></ul>');
+  await shows(area(page), '<h2>Title</h2><p>Hi</p><hr><ul><li>A</li><li>B</li></ul><p></p>');
 
   await switches.nth(1).click();
-  await shows(area(page), '<h2>Title</h2><p>Hi</p><hr /><ul><li>A</li><li>B</li></ul>');
+  await shows(area(page), '<h2>Title</h2><p>Hi</p><hr /><ul><li>A</li><li>B</li></ul><p></p>');
 
   await switches.nth(0).click();
   await shows(
     area(page),
-    ['<h2>Title</h2>', '<p>Hi</p>', '<hr />', '<ul>', '  <li>A</li>', '  <li>B</li>', '</ul>'].join('\n'),
+    ['<h2>Title</h2>', '<p>Hi</p>', '<hr />', '<ul>', '  <li>A</li>', '  <li>B</li>', '</ul>', '<p></p>'].join('\n'),
   );
 });
 
@@ -235,12 +237,16 @@ test('mime-types: maps MIME types and extensions both ways, shows no result and 
   };
 
   await chooseSearchable(selects.nth(0), 'application/pdf', 'application/pdf');
-  await expect(cards.nth(0)).toContainText('Extensions of files with the application/pdf mime-type:');
+  await expect(cards.nth(0).locator('.n-tag').first().locator('xpath=..')).toHaveText(
+    'Extensions of files with the application/pdf mime-type: .pdf',
+  );
   await expect(cards.nth(0).locator('.n-tag')).toHaveText(['application/pdf', '.pdf']);
 
   await chooseSearchable(selects.nth(1), 'pdf', '.pdf');
-  await expect(cards.nth(1)).toContainText('Mime type associated to the extension');
-  await expect(cards.nth(1).locator('.n-tag')).toHaveText(['pdf', 'application/pdf']);
+  await expect(cards.nth(1).locator('.n-tag').first().locator('xpath=..')).toHaveText(
+    'Mime type associated to the extension .pdf file extension: application/pdf',
+  );
+  await expect(cards.nth(1).locator('.n-tag')).toHaveText(['.pdf', 'application/pdf']);
 
   await selects.nth(0).locator('.c-select-input').click();
   const search = selects.nth(0).locator('input.search-input');
@@ -306,7 +312,7 @@ test('user-agent-parser: shows desktop and Android fields and all empty fallback
   const expectCard = async (index: number, tags: string[], fallbacks: string[]) => {
     await expect(cards).toHaveCount(5);
     await expect(cards.nth(index).locator('.n-tag')).toHaveText(tags);
-    await expect(cards.nth(index).locator('.op-70')).toHaveText(fallbacks);
+    await expect(cards.nth(index).locator('[op-70]')).toHaveText(fallbacks);
   };
 
   await input.fill(

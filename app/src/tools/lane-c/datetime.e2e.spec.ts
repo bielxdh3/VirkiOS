@@ -331,7 +331,7 @@ test.describe('Datetime - time-alarm', () => {
 
     const setAlarmTime = async (value: string) => {
       await timeInput.fill(value);
-      await page.locator('.n-time-picker-actions__confirm').click();
+      await page.getByText(tool['label-alarm-at'], { exact: true }).click();
       await expect(page.locator('.n-time-picker-col__item:visible')).toHaveCount(0);
       await expect(timeInput).toHaveValue(value);
     };

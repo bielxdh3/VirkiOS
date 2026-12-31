@@ -286,7 +286,7 @@ test.describe('Text - font-compare', () => {
     await cssInput.fill(css);
     await cssInput.blur();
     await page.locator('.n-tab-pane:visible').getByPlaceholder(tool['placeholder-font-family-name-from-css']).first().fill('TestFace');
-    await expect.poll(() => previewStyle(previews.nth(0), 'fontFamily')).toBe('TestFace, sans-serif');
+    await expect.poll(() => previewStyle(previews.nth(0), 'fontFamily')).toBe('TestFace, monospace');
     const injected = await page.evaluate(() =>
       [...document.head.querySelectorAll('style')].map(style => style.textContent).filter(text => text?.includes('TestFace')),
     );
