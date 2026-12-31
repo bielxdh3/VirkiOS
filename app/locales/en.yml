@@ -10825,6 +10825,9 @@ tools:
     texts:
       label-paste-your-markdown-content: "Paste your markdown content:"
       placeholder-your-markdown: Your markdown...
+      error-no-table-found: No Markdown table was found in the provided content.
+      error-multiple-tables-found: Cannot convert multiple tables at once.
+      error-no-data-rows: The Markdown table does not contain any data rows.
     title: Markdown to data
     description: Convert Markdown table to JSON, YAML, CSV, SQL INSERT, XML,
       Markdown or XLSX

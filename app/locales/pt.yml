@@ -10913,6 +10913,9 @@ tools:
     texts:
       label-paste-your-markdown-content: "Cole seu conteúdo em Markdown:"
       placeholder-your-markdown: Seu markdown...
+      error-no-table-found: Nenhuma tabela Markdown foi encontrada no conteúdo fornecido.
+      error-multiple-tables-found: Não é possível converter várias tabelas simultaneamente.
+      error-no-data-rows: A tabela Markdown não contém linhas de dados.
     title: Markdown para dados
     description: Converter tabela Markdown para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX.
