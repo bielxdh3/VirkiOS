@@ -15,9 +15,20 @@ import { useITStorage } from '@/composable/queryParams';
 
 const { t } = useI18n();
 
+function createDefaultConfig(): ResticCommandConfig {
+  return {
+    ...defaultResticCommandConfig,
+    tags: [...defaultResticCommandConfig.tags],
+    paths: [...defaultResticCommandConfig.paths],
+    includes: [...defaultResticCommandConfig.includes],
+    excludes: [...defaultResticCommandConfig.excludes],
+    extraOptions: [...defaultResticCommandConfig.extraOptions],
+  };
+}
+
 const config = useITStorage<ResticCommandConfig>(
   'restic-command-generator:config',
-  { ...defaultResticCommandConfig },
+  createDefaultConfig(),
   undefined,
   { mergeDefaults: true },
 );
@@ -91,7 +102,11 @@ const statsModeOptions = [
 
 const repositoryUri = computed(() => buildRepositoryUri(config.value));
 const credentials = computed(() => getBackendCredentials(config.value));
-const showSnapshotSelection = computed(() => supportsSnapshotSelection(config.value.operation));
+const showSnapshotSelection = computed(
+  () =>
+    supportsSnapshotSelection(config.value.operation)
+    && !(config.value.operation === 'stats' && config.value.statsAllSnapshots),
+);
 const showSnapshotFilters = computed(() => supportsSnapshotFilters(config.value.operation));
 const showNoLock = computed(() => supportsNoLock(config.value.operation));
 
@@ -131,7 +146,10 @@ const walkthrough = computed(() => [
 const warnings = computed(() => {
   const messages: string[] = [];
 
-  if (config.value.passwordMode === 'placeholder' || config.value.credentialsMode === 'placeholder') {
+  if (
+    config.value.passwordMode === 'placeholder'
+    || (config.value.credentialsMode === 'placeholder' && credentials.value.length > 0)
+  ) {
     messages.push(t('tools.restic-command-generator.texts.warning-history'));
   }
   if (config.value.operation === 'restore') {
@@ -154,7 +172,7 @@ const warnings = computed(() => {
 });
 
 function reset() {
-  config.value = { ...defaultResticCommandConfig };
+  config.value = createDefaultConfig();
 }
 </script>
 
