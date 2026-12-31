@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const DOMAIN = 'example.com';
 const DNS_REQUEST = /^https:\/\/[^/]+\/(?:resolve|dns-query)\?/;
 const PROVIDER_HOSTS = ['cloudflare-dns.com', 'dns.alidns.com', 'dns.google', 'doh.dns.sb'];
-const CONNECTIVITY_URL = 'https://example.test/favicon.ico';
+const CONNECTIVITY_URL = 'https://api.example.test/no-cors';
 
 interface FetchDiagnostic {
   phase: 'started' | 'fulfilled' | 'rejected';
@@ -37,7 +37,7 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
 
   await page.addInitScript((target) => {
     const diagnosticWindow = window as DiagnosticWindow;
-    const events = diagnosticWindow.__laneCFetchDiagnostics = [];
+    const events: FetchDiagnostic[] = diagnosticWindow.__laneCFetchDiagnostics = [];
     const nativeFetch = window.fetch.bind(window);
     window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
@@ -101,16 +101,14 @@ async function expectConnectivityOutput(
 async function expectConnectivityRequests(
   observed: string[],
   intercepted: string[],
-  unexpected: string[],
   getDiagnostics: () => Promise<FetchDiagnosticSnapshot>,
-  expected: { observed: string[]; intercepted: string[]; unexpected: string[]; fetch: string[] },
+  expected: { observed: string[]; intercepted: string[]; fetch: string[] },
 ): Promise<void> {
   const actual = async () => {
     const diagnostics = await getDiagnostics();
     return {
       observed: [...observed],
       intercepted: [...intercepted],
-      unexpected: [...unexpected],
       fetch: diagnostics.fetch.map(({ phase, url }) => `${phase} ${url}`),
     };
   };
@@ -402,20 +400,13 @@ test.describe('connectivity-test', () => {
     const observed = observeConnectivityRequests(page, appOrigin, () => observing);
     const fetchDiagnostics = await installFetchDiagnostics(page, CONNECTIVITY_URL);
     const requested: string[] = [];
-    const unexpected: string[] = [];
-    await page.route('**/*', async (route) => {
-      const url = new URL(route.request().url());
-      if (!observing || url.origin === appOrigin) {
+    await page.route(CONNECTIVITY_URL, async (route) => {
+      if (!observing) {
         await route.continue();
         return;
       }
-      if (url.href !== CONNECTIVITY_URL) {
-        unexpected.push(url.href);
-        await route.abort();
-        return;
-      }
       expect(route.request().method()).toBe('GET');
-      requested.push(url.href);
+      requested.push(route.request().url());
       await route.fulfill({
         status: 200,
         contentType: 'text/plain',
@@ -438,8 +429,8 @@ test.describe('connectivity-test', () => {
       .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
       .toBe(0);
     const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
-    await sites.fill('example.test');
-    await expect(sites).toHaveValue('example.test');
+    await sites.fill(CONNECTIVITY_URL);
+    await expect(sites).toHaveValue(CONNECTIVITY_URL);
     const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
     for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
       await rounds.click();
@@ -449,14 +440,13 @@ test.describe('connectivity-test', () => {
       await page.getByRole('button', { name: 'Test access', exact: true }).click();
       await expectConnectivityOutput(
         page,
-        'example.test: reachable, 0 ms\n\n1 of 1 sites reachable.',
+        'api.example.test: reachable, 0 ms\n\n1 of 1 sites reachable.',
         fetchDiagnostics,
       );
       const expectedRequests = Array.from({ length: totalRequests }, () => `GET ${CONNECTIVITY_URL}`);
-      await expectConnectivityRequests(observed, requested, unexpected, fetchDiagnostics, {
+      await expectConnectivityRequests(observed, requested, fetchDiagnostics, {
         observed: expectedRequests,
         intercepted: Array(totalRequests).fill(CONNECTIVITY_URL),
-        unexpected: [],
         fetch: Array.from({ length: totalRequests }, () => [
           `started ${CONNECTIVITY_URL}`,
           `fulfilled ${CONNECTIVITY_URL}`,
@@ -471,19 +461,12 @@ test.describe('connectivity-test', () => {
     const observed = observeConnectivityRequests(page, appOrigin, () => observing);
     const fetchDiagnostics = await installFetchDiagnostics(page, CONNECTIVITY_URL);
     const requested: string[] = [];
-    const unexpected: string[] = [];
-    await page.route('**/*', async (route) => {
-      const url = new URL(route.request().url());
-      if (!observing || url.origin === appOrigin) {
+    await page.route(CONNECTIVITY_URL, async (route) => {
+      if (!observing) {
         await route.continue();
         return;
       }
-      if (url.href !== CONNECTIVITY_URL) {
-        unexpected.push(url.href);
-        await route.abort();
-        return;
-      }
-      requested.push(url.href);
+      requested.push(route.request().url());
       await route.abort();
     });
     const response = await page.goto('/connectivity-test');
@@ -496,20 +479,19 @@ test.describe('connectivity-test', () => {
       .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
       .toBe(0);
     const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
-    await sites.fill('example.test');
-    await expect(sites).toHaveValue('example.test');
+    await sites.fill(CONNECTIVITY_URL);
+    await expect(sites).toHaveValue(CONNECTIVITY_URL);
     observing = true;
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
 
     await expectConnectivityOutput(
       page,
-      'example.test: no answer\n\n0 of 1 sites reachable.',
+      'api.example.test: no answer\n\n0 of 1 sites reachable.',
       fetchDiagnostics,
     );
-    await expectConnectivityRequests(observed, requested, unexpected, fetchDiagnostics, {
+    await expectConnectivityRequests(observed, requested, fetchDiagnostics, {
       observed: [`GET ${CONNECTIVITY_URL}`],
       intercepted: [CONNECTIVITY_URL],
-      unexpected: [],
       fetch: [`started ${CONNECTIVITY_URL}`, `rejected ${CONNECTIVITY_URL}`],
     });
   });
