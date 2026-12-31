@@ -2585,7 +2585,7 @@ test('BentoPDF Sign PDF explains a non-PDF input before creating a signature vie
     });
     await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
     assert.equal(await page.locator('#alert-title').innerText(), 'Invalid File');
-    assert.equal(await page.locator('#alert-message').innerText(), 'Please upload a valid PDF file.');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Please select a PDF file.');
     assert.deepEqual(downloads, [], 'invalid input must not produce a signed file');
   });
 });

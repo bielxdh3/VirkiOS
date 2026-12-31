@@ -1351,3 +1351,19 @@ for (const [file, anchor, check] of [
   }
   write(file, source);
 }
+
+const emailFile = 'src/js/logic/email-to-pdf.ts';
+let emailSource = replaceExactlyOnce(
+  emailFile,
+  read(emailFile),
+  '  const email = await parser.parse(arrayBuffer);',
+  `  const email = await parser.parse(arrayBuffer);
+  const recognizedHeaders = [
+    'from', 'sender', 'reply-to', 'to', 'cc', 'bcc', 'date', 'subject',
+    'message-id', 'in-reply-to', 'references', 'return-path', 'received', 'mime-version', 'content-type',
+  ];
+  if (!email.headers?.some((header) => recognizedHeaders.includes(header.key.toLowerCase()))) {
+    throw new Error('Invalid EML file: no valid email headers were found.');
+  }`,
+);
+write(emailFile, emailSource);
