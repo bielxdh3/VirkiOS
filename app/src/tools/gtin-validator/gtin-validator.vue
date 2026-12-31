@@ -1,43 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import {
-  calculateCheckDigitForGTIN,
-  getFormatOfGTIN,
-  getFormatOfMinifiedGTIN,
-  isValidGTIN,
-  removeGTINLeadingZerosToUpcOrGTIN13,
-} from 'gtin-validator';
+import { analyzeGtin } from './gtin-validator.service';
 import { useQueryParam } from '@/composable/queryParams';
 
 const { t } = useI18n();
 
 const input = useQueryParam({ tool: 'gtin-validator', name: 'gtin', defaultValue: '' });
 
-const results = computed(() => {
-  if (!input.value) {
-    return null;
-  }
-
-  const gtin = input.value.trim();
-  const getValueOrError = (func: () => string) => {
-    try {
-      return func();
-    } catch (e: any) {
-      return e.toString();
-    }
-  };
-  const isValid = isValidGTIN(gtin);
-  return {
-    minified: getValueOrError(() => removeGTINLeadingZerosToUpcOrGTIN13(gtin)),
-    format: getValueOrError(() => getFormatOfGTIN(gtin)),
-    minifiedFormat: getValueOrError(() => getFormatOfMinifiedGTIN(gtin)),
-    checkDigit: getValueOrError(() =>
-      isValid ? calculateCheckDigitForGTIN(gtin.slice(0, -1)) : calculateCheckDigitForGTIN(gtin),
-    ),
-    isValid,
-    message: getValueOrError(() => (isValidGTIN(gtin, 'error') ? 'ok' : 'nok')),
-  };
-});
+const results = computed(() => analyzeGtin(input.value));
 </script>
 
 <template>
@@ -52,7 +22,7 @@ const results = computed(() => {
 
     <n-card v-if="results" :title="t('tools.gtin-validator.texts.title-validation')">
       <n-alert v-if="!results.isValid" type="error" mb-2>
-        {{ results.message }}
+        {{ results.error }}
       </n-alert>
       <n-alert v-else type="success" mb-2>
         {{ t('tools.gtin-validator.texts.tag-gtin-is-valid') }}

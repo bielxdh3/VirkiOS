@@ -9277,6 +9277,11 @@ tools:
       label-minified-format: "Minified Format:"
       label-check-digit: "Check Digit:"
       tag-gtin-is-valid: GTIN is valid
+    service:
+      text:
+        invalid-characters: GTIN must contain only digits.
+        invalid-length: GTIN must have 8, 12, 13 or 14 digits.
+        invalid-check-digit: GTIN check digit is invalid.
   iana-whois-checker:
     title: Whois Checker
     description: Check whois for a domain using IANA Website

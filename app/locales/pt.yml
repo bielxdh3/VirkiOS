@@ -9248,6 +9248,11 @@ tools:
       label-minified-format: "Formato minimizado:"
       label-check-digit: "Dígito de verificação:"
       tag-gtin-is-valid: GTIN é válido
+    service:
+      text:
+        invalid-characters: O GTIN deve conter apenas dígitos.
+        invalid-length: O GTIN deve ter 8, 12, 13 ou 14 dígitos.
+        invalid-check-digit: O dígito verificador do GTIN é inválido.
   iana-whois-checker:
     title: Verificador Whois
     description: Verifique whois de um domínio usando o site da IANA
