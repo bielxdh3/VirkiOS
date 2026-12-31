@@ -193,7 +193,7 @@ test.describe('Tool - Wi-Fi QR code generator', () => {
     page,
   }) => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/wifi-qr-code-generator');
+    await page.goto('/wifi-qrcode-generator');
     const image = page.locator('img[alt="wifi-qrcode"]');
     const downloadButton = page.getByRole('button', { name: 'Download qr-code', exact: true });
     await expect(image).toHaveCount(0);
@@ -229,7 +229,7 @@ test.describe('Tool - Wi-Fi QR code generator', () => {
 
   test('writes every encryption format and all EAP options, clearing stale output while incomplete', async ({ page }) => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/wifi-qr-code-generator');
+    await page.goto('/wifi-qrcode-generator');
     const image = page.locator('img[alt="wifi-qrcode"]');
     const hidden = page.getByRole('checkbox', { name: 'Hidden SSID', exact: true });
     const anonymous = page.getByRole('checkbox', { name: 'Anonymous?', exact: true });
