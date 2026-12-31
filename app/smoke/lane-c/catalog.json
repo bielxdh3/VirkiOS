@@ -906,7 +906,14 @@
                       "expectedOutputCases":  [
                                                   "fixed example.test response -> exact reachable output for rounds 1, 3 and 5 and exact request counts",
                                                   "aborted example.test response -> exact no-answer output"
-                                              ]
+                      ],
+                      "blocker": {
+                        "reason": "Hosted Chromium reports no target request to Playwright request events or route callbacks for either connectivity case; the fixed response is therefore not delivered and the success case shows no answer.",
+                        "evidence": [
+                          "Run 52875688047 at d2c689187e205d4890af0b651433262ddebc712c: observed=[], intercepted=[], unexpected=[] in both cases.",
+                          "Run 52880593857 at ca378ea0283bbb0f9f2bef58cccd5b8cbc9a0948: observed=[], intercepted=[], unexpected=[] in both cases; core typecheck/lint/unit/build and browser acceptance passed, and the aggregate gate failed because Lane C shard 2/4 failed."
+                        ]
+                      }
                   },
                   {
                       "path":  "/convert-document",
