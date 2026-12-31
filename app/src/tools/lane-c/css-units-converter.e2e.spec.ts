@@ -13,7 +13,7 @@ test('css-units-converter: every source and target unit produces the exact conve
     const menu = page.locator('.n-base-select-menu:visible').last();
     const options = menu.locator('.n-base-select-option:visible');
     await expect(options).toHaveCount(6);
-    const option = menu.getByText(label, { exact: true });
+    const option = options.filter({ hasText: label });
     await expect(option).toHaveCount(1);
     await option.click();
     await expect(select).toHaveText(label);

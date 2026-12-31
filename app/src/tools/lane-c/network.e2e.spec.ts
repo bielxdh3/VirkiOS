@@ -446,12 +446,13 @@ test.describe('connectivity-test', () => {
     await sites.fill(CONNECTIVITY_URL);
     await expect(sites).toHaveValue(CONNECTIVITY_URL);
     const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
-    for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
+    for (const [index, [value, totalRequests]] of ([['1', 1], ['3', 4], ['5', 9]] as const).entries()) {
       await rounds.click();
       await page.getByRole('option', { name: value, exact: true }).click();
       await expect(rounds).toHaveText(value);
       observing = true;
-      await page.getByRole('button', { name: 'Test access', exact: true }).click();
+      const action = index === 0 ? 'Test access' : 'Test access again';
+      await page.getByRole('button', { name: action, exact: true }).click();
       await expectConnectivityOutput(
         page,
         'api.example.test: reachable, 0 ms\n\n1 of 1 sites reachable.',
