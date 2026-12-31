@@ -82,7 +82,7 @@ function copyAllLinks() {
           :placeholder="t('tools.social-link-sharer.texts.placeholder-choose-a-platform')"
         />
       </n-form-item>
-      <input-copy
+      <input-copyable
         :label="t('tools.social-link-sharer.texts.label-generated-share-link')"
         :value="generatedLink"
         readonly
