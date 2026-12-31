@@ -16,7 +16,7 @@ const address = useQueryParam({ tool: 'qr-contact-gen', name: 'addr', defaultVal
 const foreground = useQueryParam({ tool: 'qr-contact-gen', name: 'fg', defaultValue: '#000000ff' });
 const background = useQueryParam({ tool: 'qr-contact-gen', name: 'bg', defaultValue: '#ffffffff' });
 
-const { qrcode } = useContactQRCode({
+const { qrcode, error } = useContactQRCode({
   fullName,
   jobRole,
   phoneNumber,
@@ -84,6 +84,9 @@ const { download } = useDownloadFileFromBase64({
         </n-form>
       </div>
 
+      <div v-if="error">
+        <c-alert type="error" show-icon>{{ error }}</c-alert>
+      </div>
       <div v-if="qrcode">
         <div flex flex-col items-center gap-3>
           <img alt="contact-info-qrcode" :src="qrcode" width="200" />
