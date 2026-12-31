@@ -1,5 +1,7 @@
-import { pki } from 'node-forge';
+import forge from 'node-forge';
 import { expect, test, type Page } from '@playwright/test';
+
+const { pki } = forge;
 
 async function inspectOutput(page: Page, passphrase?: string) {
   const outputs = page.getByTestId('area-content');
@@ -28,7 +30,7 @@ async function inspectOutput(page: Page, passphrase?: string) {
       publicBits: publicKey.n.bitLength(),
       privateBits: privateKey.n.bitLength(),
       keyPairMatches: publicKey.n.compareTo(privateKey.n) === 0 && publicKey.e.compareTo(privateKey.e) === 0,
-      encryptedPrivateKey: privatePem.includes('Proc-Type: 4,ENCRYPTED'),
+      encryptedPrivateKey: privateKeyPem.includes('Proc-Type: 4,ENCRYPTED'),
     };
   }
   catch {

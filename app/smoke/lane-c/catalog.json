@@ -1229,8 +1229,9 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "ISO input -> exact output in all 16 date formats and UTC conversion; invalid text -> exact validation and cleared outputs"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/date-converter.e2e.spec.ts"
                   },
                   {
                       "path":  "/date-duration-calculator",
@@ -1344,8 +1345,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "default policy and interval -> exact DMARC TXT record",
+                                                  "reject/quarantine and quarantine/reject, both alignments, percentage, report addresses, and interval -> exact TXT records"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/dmarc-dns-generator.e2e.spec.ts"
                   },
                   {
                       "path":  "/dnsbl-checker",
