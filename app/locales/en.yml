@@ -1521,6 +1521,7 @@ tools:
     description: Convert MIME types to file extensions and vice-versa.
     texts:
       placeholder-select-your-mimetype-here-ex-application-pdf: "Select your mimetype here... (ex: application/pdf)"
+      placeholder-select-your-file-extension-here-ex-pdf: "Select your file extension here... (ex: .pdf)"
       tag-mime-type-to-extension: Mime type to extension
       tag-know-which-file-extensions-are-associated-to-a-mime-type: Know which file extensions are associated to a mime-type
       tag-extensions-of-files-with-the: Extensions of files with the

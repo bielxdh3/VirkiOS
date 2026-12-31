@@ -67,7 +67,7 @@ const mimeTypeFound = computed(() => (selectedExtension.value ? extensionToMimeT
       searchable
       my-4
       :options="extensionToMimeTypeOptions"
-      :placeholder="t('tools.mime-types.texts.placeholder-select-your-mimetype-here-ex-application-pdf')"
+      :placeholder="t('tools.mime-types.texts.placeholder-select-your-file-extension-here-ex-pdf')"
     />
 
     <div v-if="selectedExtension">
