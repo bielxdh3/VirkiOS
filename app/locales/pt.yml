@@ -4322,6 +4322,7 @@ tools:
       tag-replace-all: Substituir tudo
       tag-match-case: Caixa de fósforos
       tag-keep-linebreaks: Manter quebras de linha
+      message-invalid-regex: Expressão regular inválida.
   snowflake-id-extractor:
     title: Extrator de ID de floco de neve
     description: Extrair registro de data e hora, ID da máquina e número de

@@ -2292,9 +2292,10 @@
                       "name":  "gpt-token-encoder",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "encodes and decodes hello world as 15339 1917 for gpt-3.5-turbo-1106 and 31373 995 for gpt2, and shows a decode error for text tokens"
                                               ]
                   },
                   {
@@ -2302,9 +2303,10 @@
                       "name":  "gpt-token-estimator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows 0/0/0 with no prompt, exact 9/9/0 and 10/8/2 token counts in simple and advanced modes, and invalid messages and tools errors"
                                               ]
                   },
                   {
@@ -3243,9 +3245,10 @@
                       "name":  "keyboard-layout-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "offers all 19 layouts, converts azerty to qwerty from fr to en and qwerty to azerty from en to fr, and keeps unsupported characters"
                                               ]
                   },
                   {
@@ -3688,9 +3691,10 @@
                       "name":  "mermaid-exporter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/mermaid-exporter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "renders exact labels, updates on edited code, downloads exact SVG, PNG and JPG content, zooms, fits, pans by keyboard and toggles fullscreen, and refuses exports on syntax errors"
                                               ]
                   },
                   {
@@ -4332,9 +4336,10 @@
                       "name":  "regex-tester",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows exact match rows, captures, groups and sample, exercises all six flags, and reports an invalid regex"
                                               ]
                   },
                   {
@@ -4673,9 +4678,10 @@
                       "name":  "sed-command-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "builds exact sed commands for substitute, delete, extract and number with every flag, delimiter and file"
                                               ]
                   },
                   {
@@ -4813,9 +4819,10 @@
                       "name":  "smart-text-replacer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds, highlights, replaces one and all matches, applies match case and keep linebreaks, all three linebreak positions, split count, and shows the invalid regex error"
                                               ]
                   },
                   {
@@ -4832,9 +4839,10 @@
                       "name":  "social-link-sharer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "generates exact share links for all seven platforms and copies the all-platform list with icons and labels"
                                               ]
                   },
                   {
@@ -5507,9 +5515,10 @@
                       "name":  "unicode-formatter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "applies and toggles all 26 fonts exactly, formats a partial selection, applies and clears all four appended styles, reverses four combinations, and copies to the clipboard"
                                               ]
                   },
                   {
@@ -5748,9 +5757,10 @@
                       "name":  "whitespace-cleaner",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/whitespace-cleaner-options.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all 11 option chips toggle with exact output, the line-ending option persists, and the stats badge matches"
                                               ]
                   },
                   {
@@ -6018,9 +6028,10 @@
                       "name":  "zalgo",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "generates decorated text, follows the intensity slider from 1 to 300, copies the exact text, and cleans it back exactly"
                                               ]
                   },
                   {

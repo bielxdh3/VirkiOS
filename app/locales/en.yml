@@ -4313,6 +4313,7 @@ tools:
       tag-replace-all: Replace All
       tag-match-case: Match case
       tag-keep-linebreaks: Keep linebreaks
+      message-invalid-regex: Invalid regular expression.
   snowflake-id-extractor:
     title: Snowflake ID extractor
     description: Extract timestamp, machine ID, and sequence number from a Snowflake ID
