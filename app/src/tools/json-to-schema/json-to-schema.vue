@@ -36,7 +36,7 @@ function convertJsonToSchema(value: string) {
     case 'bigquery':
       return JSON.stringify(GenerateSchema.bigquery(object), null, 2);
     case 'clickhouse':
-      return JSON.stringify(GenerateSchema.clickhouse(tableName.value, object, 'theDateField'), null, 2);
+      return GenerateSchema.clickhouse(tableName.value, object, 'theDateField');
     default:
       return JSON.stringify(GenerateSchema.generic(object), null, 2);
   }

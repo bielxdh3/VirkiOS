@@ -3003,10 +3003,9 @@
                       "name":  "json-to-go",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["edits root, package and tags, covers plain-type and omit-empty modes, rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-java",
@@ -3049,10 +3048,9 @@
                       "name":  "json-to-php",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["covers root name, getter, setter, closing tag, optional properties, independent storage and invalid JSON"]
                   },
                   {
                       "path":  "/json-to-php-array",
@@ -3078,30 +3076,27 @@
                       "name":  "json-to-python",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["covers root name, Python versions, classes-only, pythonic names, pydantic, optional properties and invalid JSON"]
                   },
                   {
                       "path":  "/json-to-schema",
                       "name":  "json-to-schema",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["maps JSON to JSON Schema, generic, MySQL, Mongoose, BigQuery and ClickHouse formats and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-sql-ddl",
                       "name":  "json-to-sql-ddl",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-converters.e2e.spec.ts",
+                      "expectedOutputCases":  ["generates CREATE TABLE for flat and nested JSON with a custom name and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-sql-insert",
