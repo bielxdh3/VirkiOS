@@ -1769,9 +1769,11 @@
                       "name":  "ebook-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "signed-in visitor sees the exact coming-soon message and no lock",
+                                                  "anonymous visitor sees the exact Virki lock copy and POST /auth/login form returning to /ebook-converter with no tool rendered"
                                               ]
                   },
                   {
@@ -1930,9 +1932,11 @@
                       "name":  "env-variables-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all 14 reachable input and output format combinations produce exact text including trailing newlines and terminal spaces, and each input offers only its reachable outputs",
+                                                  "malformed YAML and properties inputs show their exact errors and clear the output"
                                               ]
                   },
                   {
@@ -2207,9 +2211,12 @@
                       "name":  "geo-coordinates-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all six projection sources produce the exact six-system decimal and DMS conversion table, including south/west coordinates",
+                                                  "decimal, DMS and UTM notations edit and round-trip with S/W directions and South hemisphere",
+                                                  "batch conversion skips unreadable rows, shows the table for one result, and downloads every valid row with exact CSV headers and lat/lng columns"
                                               ]
                   },
                   {
@@ -3498,9 +3505,11 @@
                       "name":  "many-units-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "best target unit and selected target unit show exact values for all four known expressions and targets",
+                                                  "malformed expression, unknown unit and mismatched measure show exact RangeErrors while the best result remains and empty expressions hide the alert"
                                               ]
                   },
                   {
@@ -5529,9 +5538,11 @@
                       "name":  "unicode-characters-to-java-entities-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "both conversion directions produce exact text with uppercase zero-padded four-digit entities, case-insensitive reverse parsing and intact non-entity backslashes",
+                                                  "copy buttons copy the exact output and are disabled for empty or whitespace-only input"
                                               ]
                   },
                   {
