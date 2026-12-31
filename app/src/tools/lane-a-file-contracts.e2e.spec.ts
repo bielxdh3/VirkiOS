@@ -1602,8 +1602,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       ? Object.values(unzipSync(new Uint8Array(bytes))).map((content) => strFromU8(content)).join('\n')
       : bytes.toString('utf8');
 
+    const generated = new Map<string, Buffer>();
     for (const output of outputs) {
       const bytes = await convertPandoc(page, testInfo, sourceName, source, output.label, `lane-a-pandoc-${output.id}.out`);
+      generated.set(output.id, bytes);
       expect(bytes.length).toBeGreaterThan(0);
       // Pandoc JSON holds one entry per word and space.
       const text = textOf(bytes, output.binary);
@@ -1628,6 +1630,72 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       const bytes = await convertPandoc(page, testInfo, 'lane-a-source.md', `# ${marker}`, 'Plain text', `lane-a-pandoc-from-${from}.txt`, { from });
       expect(bytes.toString('utf8')).toContain(marker);
     }
+
+    const paragraph = 'A short paragraph keeps its content.';
+    const textualSources: { from: string; name: string; content: string; table?: boolean; structure?: string }[] = [
+      { from: 'Markdown', name: 'lane-a-from.md', content: `# ${marker}\n\n${paragraph}` },
+      { from: 'GitHub Markdown', name: 'lane-a-from-gfm.md', content: `# ${marker}\n\n${paragraph}` },
+      { from: 'CommonMark', name: 'lane-a-from-commonmark.md', content: `# ${marker}\n\n${paragraph}` },
+      { from: 'HTML', name: 'lane-a-from.html', content: `<h1>${marker}</h1>\n<p>${paragraph}</p>` },
+      { from: 'LaTeX', name: 'lane-a-from.tex', content: `\\section{${marker}}\n\n${paragraph}\n` },
+      { from: 'reStructuredText', name: 'lane-a-from.rst', content: `${marker}\n${'='.repeat(marker.length)}\n\n${paragraph}\n` },
+      { from: 'Org mode', name: 'lane-a-from.org', content: `* ${marker}\n\n${paragraph}\n` },
+      { from: 'Textile', name: 'lane-a-from.textile', content: `h1. ${marker}\n\n${paragraph}\n` },
+      { from: 'MediaWiki', name: 'lane-a-from.wiki', content: `= ${marker} =\n\n${paragraph}\n` },
+      { from: 'Typst', name: 'lane-a-from.typ', content: `= ${marker}\n\n${paragraph}\n` },
+      { from: 'CSV table', name: 'lane-a-from.csv', content: `Lane A column,Lane A other\n${marker},Lane A cell\n`, table: true, structure: '<table' },
+      { from: 'TSV table', name: 'lane-a-from.tsv', content: `Lane A column\tLane A other\n${marker}\tLane A cell\n`, table: true, structure: '<table' },
+      {
+        from: 'DocBook',
+        name: 'lane-a-from.dbk',
+        content: `<?xml version="1.0" encoding="UTF-8"?><article><title>${marker}</title><para>${paragraph}</para></article>`,
+      },
+      {
+        from: 'OPML',
+        name: 'lane-a-from.opml',
+        content: `<?xml version="1.0" encoding="UTF-8"?><opml version="2.0"><head><title>Lane A outline</title></head><body><outline text="${marker}"><outline text="${paragraph}"/></outline></body></opml>`,
+        structure: '<h2',
+      },
+      {
+        from: 'FictionBook (FB2)',
+        name: 'lane-a-from.fb2',
+        content: `<?xml version="1.0" encoding="utf-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><body><section><title><p>${marker}</p></title><p>${paragraph}</p></section></body></FictionBook>`,
+        structure: '<h2',
+      },
+    ];
+    for (const input of textualSources) {
+      const html = (await convertPandoc(page, testInfo, input.name, input.content, 'HTML', `lane-a-pandoc-from-${input.name}.html`, { from: input.from })).toString('utf8');
+      expect(html, input.from).toContain(marker);
+      expect(html, input.from).toContain(input.table ? 'Lane A cell' : paragraph);
+      expect(html, input.from).toContain(input.structure ?? '<h1');
+    }
+
+    const generatedSources = [
+      { id: 'docx', from: 'Word (DOCX)', name: 'lane-a-from.docx' },
+      { id: 'odt', from: 'OpenDocument text (ODT)', name: 'lane-a-from.odt' },
+      { id: 'epub3', from: 'EPUB e-book', name: 'lane-a-from.epub' },
+      { id: 'rtf', from: 'Rich Text (RTF)', name: 'lane-a-from.rtf' },
+      { id: 'ipynb', from: 'Jupyter notebook', name: 'lane-a-from.ipynb' },
+      { id: 'json', from: 'Pandoc JSON', name: 'lane-a-from.json' },
+    ];
+    for (const input of generatedSources) {
+      const bytes = generated.get(input.id);
+      expect(bytes, input.id).toBeDefined();
+      const html = (await convertPandoc(page, testInfo, input.name, bytes!, 'HTML', `lane-a-pandoc-from-${input.id}.html`, { from: input.from })).toString('utf8');
+      expect(html, input.from).toContain(marker);
+      expect(html, input.from).toContain(paragraph);
+      expect(html, input.from).toContain('<h1');
+    }
+  });
+
+  test('pandoc-converter explains a file that does not match the chosen source format', async ({ page }) => {
+    test.setTimeout(180_000);
+    await openAndUpload(page, '/pandoc-converter', routeInput('lane-a-broken.docx', 'not a Word document', 'application/octet-stream'));
+    await selectOption(page, 'Convert from', 'Word (DOCX)');
+    await selectOption(page, 'Convert to', 'Plain text');
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'Pandoc could not convert this file with the formats you chose.', 120_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 
   test('video-rotate parses every angle and video-flip mirrors the marked corner', async ({ page }, testInfo) => {
