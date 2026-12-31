@@ -155,7 +155,7 @@ test.describe('Datetime - days-calculator', () => {
     await expect(result(page, tool['label-business-days'])).toHaveValue('1');
 
     await pickCSelect(page, tool['label-timezone'], 'Europe/Berlin', /^Europe\/Berlin \(/);
-    await expect(cSelect(page, tool['label-timezone'])).toContainText('Europe/Berlin (UTC+01:00/UTC+02:00)');
+    await expect(cSelect(page, tool['label-timezone'])).toContainText('Europe/Berlin (+01:00/+02:00)');
     await expect(result(page, tool['label-business-hours'])).toHaveValue('7');
 
     await pickCSelect(page, tool['label-country'], 'Japan', /^Japan$/);
@@ -192,7 +192,7 @@ test.describe('Datetime - eta-calculator', () => {
     await setNumberInput(numbers.nth(1), '5');
     await setNumberInput(numbers.nth(2), '3');
     await expect(statistic(page, tool['label-total-duration'])).toHaveText('5 hours');
-    await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 5:00 AM');
+    await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 05:00');
 
     const unitSelect = page.locator('.c-select-input');
     await setNumberInput(numbers.nth(0), '10');
@@ -224,12 +224,12 @@ test.describe('Datetime - eta-calculator', () => {
     await startedAt.blur();
     await expect(startedAt).toHaveValue('2026-01-01 06:00:00');
     await expect(statistic(page, tool['label-total-duration'])).toHaveText('5 hours');
-    await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 11:00 AM');
+    await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 11:00');
 
     await setNumberInput(numbers.nth(0), '0');
     await expect(numbers.nth(0)).toHaveValue('1');
     await expect(statistic(page, tool['label-total-duration'])).toHaveText('36 seconds');
-    await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 6:00 AM');
+    await expect(statistic(page, tool['label-it-will-end'])).toHaveText('today at 06:00');
   });
 });
 
@@ -423,7 +423,7 @@ test.describe('Datetime - timezone-converter', () => {
     await expect(page.locator('tbody tr')).toHaveCount(0);
 
     await pickCSelect(page, tool['label-timezone'], 'Europe/Paris', /^Europe\/Paris \(/, 0);
-    await expect(cSelect(page, tool['label-timezone'], 0)).toContainText('Europe/Paris (UTC+01:00/UTC+02:00)');
+    await expect(cSelect(page, tool['label-timezone'], 0)).toContainText('Europe/Paris (+01:00/+02:00)');
     await expect(offset).toHaveValue('01:00');
     await expect.poll(() => dynamicOutputs(page)).toEqual([
       '1/15/2026, 11:00:00',
@@ -462,10 +462,10 @@ test.describe('Datetime - timezone-converter', () => {
     await expect(range.nth(1)).toHaveValue('2024-07-01 01:00:00 PM');
     await expect(offset).toHaveValue('02:00');
     await expect.poll(() => dynamicOutputs(page)).toEqual([
-      '7/1/2024, 10:00:00 AM',
-      '7/1/2024, 11:00:00 AM',
-      '7/1/2024, 6:00:00 AM',
-      '7/1/2024, 7:00:00 AM',
+      '7/1/2024, 10:00:00\u202fAM',
+      '7/1/2024, 11:00:00\u202fAM',
+      '7/1/2024, 6:00:00\u202fAM',
+      '7/1/2024, 7:00:00\u202fAM',
     ]);
 
     await hourSwitch.click();
