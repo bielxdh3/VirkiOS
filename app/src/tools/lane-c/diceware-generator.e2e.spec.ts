@@ -19,8 +19,15 @@ test('diceware-generator: controlled EFF rolls produce the exact requested passp
   await expect(numberInputs).toHaveCount(2);
   await expect(numberInputs.nth(0)).toHaveValue('1');
   await expect(numberInputs.nth(1)).toHaveValue('2');
-  const languageSelect = page.locator('.tool-content .n-select');
+  const languageSelect = page.locator('.tool-content .c-select-input');
   await expect(languageSelect).toHaveCount(1);
+  await expect(languageSelect).toHaveText('English EFF');
+  await languageSelect.click();
+  const languageOption = page.locator('.c-select-dropdown:visible .c-select-dropdown-option').filter({
+    hasText: 'English EFF',
+  });
+  await expect(languageOption).toHaveCount(1);
+  await languageOption.click();
   await expect(languageSelect).toHaveText('English EFF');
 
   const output = page.locator('.diceware-display textarea');
