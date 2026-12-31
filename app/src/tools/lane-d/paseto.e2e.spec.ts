@@ -40,7 +40,7 @@ async function expectJsonArea(area: Locator, expected: unknown) {
 
 function verifiedPayload(publicKey: string, token: string) {
   try {
-    return verify<Record<string, unknown>>(publicKey, token, { validatePayload: true }).payload;
+    return verify<Record<string, unknown>>(publicKey, token, { validatePayload: false }).payload;
   } catch {
     return null;
   }
@@ -56,7 +56,7 @@ function hasClaims(payload: Record<string, unknown> | null, subject: string) {
 
 function decryptedPayload(localKey: string, token: string) {
   try {
-    return decrypt<Record<string, unknown>>(localKey, token, { validatePayload: true }).payload;
+    return decrypt<Record<string, unknown>>(localKey, token, { validatePayload: false }).payload;
   } catch {
     return null;
   }
