@@ -41,9 +41,15 @@ const { attrs: bitsValidationAttrs } = useValidation({
   ],
 });
 
+const areBitsValid = computed(() => bits.value >= 256 && bits.value <= 16384 && bits.value % 8 === 0);
+
 const [certs, refreshCerts] = computedRefreshableAsync(
-  () =>
-    withDefaultOnErrorAsync(
+  () => {
+    if (!areBitsValid.value) {
+      return Promise.resolve(emptyCerts);
+    }
+
+    return withDefaultOnErrorAsync(
       () =>
         generateKeyPair({
           bits: bits.value,
@@ -52,7 +58,8 @@ const [certs, refreshCerts] = computedRefreshableAsync(
           comment: debouncedComment.value,
         }),
       emptyCerts,
-    ),
+    );
+  },
   emptyCerts,
 );
 </script>

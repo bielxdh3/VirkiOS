@@ -1,6 +1,7 @@
 import { pki } from 'node-forge';
 import workerScript from 'node-forge/dist/prime.worker.min?url';
 import sshpk from 'sshpk';
+import { encodePuttyPrivateKey, encodePuttyPublicKey } from './putty-key';
 
 export { generateKeyPair };
 
@@ -48,6 +49,15 @@ async function generateKeyPair(
     privFormat = 'ssh-private';
   }
   const pubKey = privKey.toPublic();
+  if (config.format === 'putty') {
+    return {
+      publicKey: encodePuttyPublicKey({ publicKey: pubKey, comment: config.comment }),
+      privateKey: encodePuttyPrivateKey({ privateKey: privKey, comment: config.comment }),
+      fingerprint: pubKey.fingerprint('sha256').toString(),
+      md5Fingerprint: pubKey.fingerprint('md5').toString(),
+    };
+  }
+
   return {
     publicKey: pubKey.toString(pubFormat),
     fingerprint: pubKey.fingerprint('sha256').toString(),
