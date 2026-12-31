@@ -52,7 +52,14 @@ async function choose(page: Page, label: string, option: string) {
   const group = fieldGroup(page, label);
   await expect(group).toBeVisible();
   await group.locator('.n-base-selection').click();
-  await page.locator('.n-base-select-option:visible').getByText(option, { exact: true }).click();
+  const menu = page.locator('.n-base-select-menu:visible');
+  await expect(menu).toHaveCount(1);
+  const entry = menu.locator('.n-base-select-option:visible').getByText(option, { exact: true });
+  for (let step = 0; step < 30 && (await entry.count()) === 0; step++) {
+    await page.keyboard.press('ArrowDown');
+  }
+  await expect(entry).toHaveCount(1);
+  await entry.click();
   await expect(group.locator('.n-base-selection')).toContainText(option);
 }
 
