@@ -976,6 +976,12 @@ $(document).ready(function() {
 		} else {
 			$("input#use_new_slop").prop("checked",false);
 		}
+
+		$("input#use_new_slop").on("change", function() {
+			update();
+			update_shelf_count();
+			update_debug("18t7wz2");
+		});
 	});
 
 	function add_rem_disks(num_disks) {
@@ -1158,7 +1164,7 @@ $(document).ready(function() {
 			}
 
 			if (draid_parity + draid_data + draid_spares > draid_children) {
-				$("td#status").html("dRAID parity + data + spares must be greater than children");
+				$("td#status").html("dRAID parity + data + spares must not exceed children");
 				return;
 			}
 
