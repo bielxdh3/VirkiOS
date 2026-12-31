@@ -15,6 +15,7 @@ export function useJsonSchemaValidation({
 }) {
   const schemas = ref<SchemaStore[]>([]);
   const schema = ref<Schema | null>(null);
+  const schemaFailed = ref(false);
   const errors = ref<string[]>([]);
 
   // Offline without a configured catalog mirror there is no catalog to pick from: only custom or user-entered schemas
@@ -28,14 +29,18 @@ export function useJsonSchemaValidation({
   watch(
     [schemaUrl, schemaData].filter(isRef),
     async () => {
+      schemaFailed.value = false;
+      errors.value = [];
       if (get(schemaUrl) === '') {
         schema.value = null;
-        errors.value = [];
+        return;
       }
       if (get(schemaUrl) === 'custom') {
         try {
           schema.value = JSON.parse(get(schemaData)) as Schema;
         } catch (e: any) {
+          schema.value = null;
+          schemaFailed.value = true;
           errors.value = [`Schema parsing error:${e.toString()}`];
         }
         return;
@@ -46,6 +51,8 @@ export function useJsonSchemaValidation({
           const schemaJson = await response.json();
           schema.value = schemaJson;
         } catch (e: any) {
+          schema.value = null;
+          schemaFailed.value = true;
           errors.value = [`Schema fetching error:${e.toString()}`];
         }
       }
@@ -56,6 +63,9 @@ export function useJsonSchemaValidation({
   watch(
     [json, schema].filter(isRef),
     () => {
+      if (schemaFailed.value) {
+        return;
+      }
       const schemaValue = get(schema);
       const jsonValue = get(json);
       if (!schemaValue) {

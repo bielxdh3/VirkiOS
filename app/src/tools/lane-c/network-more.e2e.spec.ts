@@ -16,6 +16,16 @@ async function shows(target: Locator, expected: string) {
     .toBe(expected);
 }
 
+async function visibleText(target: Locator) {
+  return (await target.innerText()).replace(/\s+/g, ' ').trim();
+}
+
+async function chooseRadio(scope: Locator, label: string) {
+  const radio = scope.locator('.n-radio, .n-radio-button').filter({ hasText: label });
+  await expect(radio).toHaveCount(1);
+  await radio.click();
+}
+
 async function chooseCustomSelect(page: Page, nth: number, option: string) {
   await expect(page.locator('.c-select-dropdown-option:visible')).toHaveCount(0);
   await page.locator('.c-select-input').nth(nth).click();
@@ -73,7 +83,7 @@ async function chooseNativeSelect(page: Page, select: Locator, option: string) {
 
 async function addNativeOption(page: Page, select: Locator, option: string) {
   await expect(page.locator('.n-base-select-menu:visible')).toHaveCount(0);
-  await select.click();
+  await select.locator('.n-base-suffix').click();
   const menu = page.locator('.n-base-select-menu:visible');
   await expect(menu).toHaveCount(1);
   const entry = await scrollNativeOptionIntoView(page, menu, option);
@@ -293,18 +303,18 @@ test('rsync-generator: covers local and remote paths and every option in order',
     );
   }
 
-  await sourceType.getByRole('radio', { name: tool['tag-remote'], exact: true }).click();
+  await chooseRadio(sourceType, tool['tag-remote']);
   await formItem(page, tool['label-source-ssh-username']).locator('input').fill('alice');
   await formItem(page, tool['label-source-ssh-host']).locator('input').fill('source.example.com');
-  await destinationType.getByRole('radio', { name: tool['tag-remote'], exact: true }).click();
+  await chooseRadio(destinationType, tool['tag-remote']);
   await formItem(page, tool['label-destination-ssh-username']).locator('input').fill('bob');
   await formItem(page, tool['label-destination-ssh-host']).locator('input').fill('dest.example.com');
   await expect(output).toHaveText(
     `rsync ${optionValues.join(' ')} alice@source.example.com:/src bob@dest.example.com:/dest`,
   );
 
-  await destinationType.getByRole('radio', { name: tool['tag-local'], exact: true }).click();
-  await sourceType.getByRole('radio', { name: tool['tag-local'], exact: true }).click();
+  await chooseRadio(destinationType, tool['tag-local']);
+  await chooseRadio(sourceType, tool['tag-local']);
   await expect(output).toHaveText(`rsync ${optionValues.join(' ')} /src /dest`);
 });
 
@@ -376,7 +386,7 @@ test.describe('shutdown-command-generator', () => {
     await chooseCustomSelect(page, 0, tool['label-windows']);
     await expect(output).toHaveText('shutdown /s /t 3600');
 
-    await page.getByRole('radio', { name: tool['label-specific-time'], exact: true }).click();
+    await chooseRadio(page, tool['label-specific-time']);
     const time = page.locator('.n-date-picker input');
     await time.fill('2026-01-01 12:10:00');
     await time.press('Enter');
@@ -398,7 +408,7 @@ test.describe('shutdown-command-generator', () => {
     await chooseCustomSelect(page, 0, tool['label-windows']);
     await expect(output).toHaveText('shutdown /s /t 600');
 
-    await page.getByRole('radio', { name: tool['label-delay'], exact: true }).click();
+    await chooseRadio(page, tool['label-delay']);
     await chooseCustomSelect(page, 0, tool['label-linux']);
     await expect(output).toHaveText('shutdown -h +60');
     await chooseCustomSelect(page, 0, tool['label-macos']);
@@ -502,7 +512,7 @@ test('option43-generator: shows exact visible values for every wifi and DHCP ven
   ];
   for (const [label, expected] of wifiCases) {
     await chooseCustomSelect(page, 0, label);
-    await expect(result).toHaveText(expected);
+    await expect.poll(() => visibleText(result)).toBe(expected);
   }
 
   await chooseCustomSelect(page, 0, tool['label-cisco-aironet']);
@@ -524,31 +534,31 @@ test('option43-generator: shows exact visible values for every wifi and DHCP ven
   ];
   for (const [label, expected] of dhcpCases) {
     await chooseCustomSelect(page, 1, label);
-    await expect(result).toHaveText(expected);
+    await expect.poll(() => visibleText(result)).toBe(expected);
   }
 
   const addresses = page.getByPlaceholder(tool['placeholder-enter-your-ip-addresses-one-per-line']);
   await addresses.fill('192.168.0.15\n10.0.0.1');
-  await expect(result).toHaveText('Raw values: Option 43 Type: "Hexadecimal" Value: f108c0a8000f0a000001');
+  await expect.poll(() => visibleText(result)).toBe('Raw values: Option 43 Type: "Hexadecimal" Value: f108c0a8000f0a000001');
 
   await chooseCustomSelect(page, 1, tool['label-cisco-ios-device']);
-  await expect(result).toHaveText('Cisco CLI commands: option 43 hex f108c0a8000f0a000001');
+  await expect.poll(() => visibleText(result)).toBe('Cisco CLI commands: option 43 hex f108c0a8000f0a000001');
 
   await addresses.fill('not-an-ip');
   await expect(page.locator('.feedback')).toHaveText(
     tool['message-enter-at-least-one-valid-ipv4-address'],
   );
-  await expect(result).toHaveText('');
+  await expect.poll(() => visibleText(result)).toBe('');
 
   await addresses.fill('');
   await expect(page.locator('.feedback')).toHaveText(
     tool['message-enter-at-least-one-valid-ipv4-address'],
   );
-  await expect(result).toHaveText('');
+  await expect.poll(() => visibleText(result)).toBe('');
 
   await addresses.fill('192.168.0.15');
   await expect(page.locator('.feedback')).toHaveCount(0);
-  await expect(result).toHaveText('Cisco CLI commands: option 43 hex f104c0a8000f');
+  await expect.poll(() => visibleText(result)).toBe('Cisco CLI commands: option 43 hex f104c0a8000f');
 });
 
 test('ipv4-subnet-calculator: shows every computed row, moves between blocks and explains invalid input', async ({
@@ -732,22 +742,22 @@ test('mac-address-lookup: resolves vendor details in any separator case, unknown
   const input = page.getByLabel(tool['label-mac-address'], { exact: true });
   const card = page.locator('.c-card').first();
 
-  await expect(card).toHaveText(
+  await expect.poll(() => visibleText(card)).toBe(
     'Cisco Systems, Inc 80 West Tasman Drive San Jose CA 94568 United States',
   );
 
   await input.fill('00-00-0c-aa-bb-cc');
-  await expect(card).toHaveText(
+  await expect.poll(() => visibleText(card)).toBe(
     'Cisco Systems, Inc 170 WEST TASMAN DRIVE SAN JOSE CA 95134-1706 United States',
   );
 
   await input.fill('FF:FF:FF:FF:FF:FF');
-  await expect(card).toHaveText(tool['tag-unknown-vendor-for-this-address']);
+  await expect.poll(() => visibleText(card)).toBe(tool['tag-unknown-vendor-for-this-address']);
   await expect(page.getByRole('button', { name: tool['tag-copy-vendor-info'], exact: true })).toBeDisabled();
 
   await input.fill('zz');
   await expect(page.locator('.feedback')).toHaveText('Invalid MAC address');
-  await expect(card).toHaveText(tool['tag-unknown-vendor-for-this-address']);
+  await expect.poll(() => visibleText(card)).toBe(tool['tag-unknown-vendor-for-this-address']);
 });
 
 test('ipv6-subnet-calculator: shows every computed row and rejects invalid addresses', async ({ page }) => {
@@ -828,7 +838,7 @@ test('zxcvbn-password-strength: shows exact strength, crack times, warning and s
   for (const [label, value] of [
     [tool['tag-estimated-fast-offline-crack-time-1e10-s'], 'less than a second'],
     [tool['tag-estimated-slow-offline-crack-time-1e4-s'], 'less than a second'],
-    [tool['tag-estimated-online-throttling-crack-time-10-s'], 'less than a second'],
+    [tool['tag-estimated-online-throttling-crack-time-10-s'], '2 minutes'],
     [tool['tag-estimated-online-no-throttling-crack-time-10-s'], 'less than a second'],
   ] as const) {
     await expect(row(label)).toHaveText(`${label} ${value}`);

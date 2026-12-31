@@ -2855,10 +2855,9 @@
                       "name":  "json-editor",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-editor.e2e.spec.ts",
+                      "expectedOutputCases":  ["edits JSON, reports text-mode selection, indent, auto height, repair, download, schema validation/errors and persistence"]
                   },
                   {
                       "path":  "/json-escaper",
@@ -2883,10 +2882,9 @@
                       "name":  "json-linter",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-editor.e2e.spec.ts",
+                      "expectedOutputCases":  ["exact syntax error, auto repair/formatted output, indent, download, schema validation/errors and persistence"]
                   },
                   {
                       "path":  "/json-merger",

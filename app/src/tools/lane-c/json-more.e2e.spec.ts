@@ -71,7 +71,8 @@ test('json-viewer: formats sorted JSON, every option, both views, download, repa
     .filter({ has: page.locator('.n-form-item-label').getByText(tool['label-your-raw-json'], { exact: true }) })
     .locator('.n-form-item-feedback');
   const visiblePane = () => page.locator('.n-tab-pane:visible');
-  const output = () => visiblePane().getByTestId('area-content');
+  const output = () =>
+    visiblePane().locator('[data-test-id="area-content"], .code-block__editor .cm-content');
   const toggle = (label: string) =>
     page
       .locator('.n-form-item')
@@ -90,6 +91,11 @@ test('json-viewer: formats sorted JSON, every option, both views, download, repa
   await page.locator('.n-tabs-tab').getByText(tool['label-viewer'], { exact: true }).click();
   await expect(page.locator('.n-tabs-tab--active')).toContainText(tool['label-viewer']);
   await shows(output(), join('{', '   "foo": "bar",', '   "hello": "world"', '}'));
+  const viewerFile = await downloadText(
+    visiblePane().getByRole('button', { name: en.textareaCopyable.download, exact: true }),
+  );
+  expect(viewerFile.filename).toBe('output.json');
+  expect(viewerFile.content).toBe(file.content);
   await page
     .locator('.n-tabs-tab')
     .getByText(tool['label-prettified-version-of-your-json'], { exact: true })
@@ -145,7 +151,7 @@ test('json-sort-master: sorts keys and selected array values in both directions 
   const tool = texts('json-sort-master');
   await page.goto('/json-sort-master');
   const raw = page.locator('textarea').first();
-  const output = area(page);
+  const output = page.locator('.code-block__editor .cm-content');
 
   await raw.fill('{"b":1,"a":2}');
   await shows(output, join('{', '   "a": 2,', '   "b": 1', '}'));
@@ -296,6 +302,7 @@ test('json-patch: lists escaped paths, copies them, generates a patch and applie
   const after = page.getByLabel(tool['label-after-json'], { exact: true });
   const patchCard = () =>
     page.locator('.n-card').filter({ hasText: tool['title-generate-json-patch'] });
+  const cardOutput = (card: Locator) => card.locator('.code-block__editor .cm-content');
   await before.fill('{"a":1,"b":2,"old":true}');
   await after.fill('{"a":1,"b":3,"new":"x"}');
   await page.getByRole('button', { name: tool['tag-generate-patch'], exact: true }).click();
@@ -317,11 +324,11 @@ test('json-patch: lists escaped paths, copies them, generates a patch and applie
     '  }',
     ']',
   );
-  await shows(patchCard().getByTestId('area-content'), generated);
+  await shows(cardOutput(patchCard()), generated);
 
   await before.fill('{');
   await page.getByRole('button', { name: tool['tag-generate-patch'], exact: true }).click();
-  await shows(patchCard().getByTestId('area-content'), 'Invalid JSON');
+  await shows(cardOutput(patchCard()), 'Invalid JSON');
 
   await tab(tool['tab-apply-patch']).click();
   await expect(page.locator('.n-tabs-tab--active')).toContainText(tool['tab-apply-patch']);
@@ -331,16 +338,16 @@ test('json-patch: lists escaped paths, copies them, generates a patch and applie
   await toPatch.fill('{"a":1,"b":2,"old":true}');
   await patchInput.fill(generated);
   await page.getByRole('button', { name: tool['tag-apply-patch'], exact: true }).click();
-  await shows(applyCard().getByTestId('area-content'), join('{', '  "a": 1,', '  "b": 3,', '  "new": "x"', '}'));
+  await shows(cardOutput(applyCard()), join('{', '  "a": 1,', '  "b": 3,', '  "new": "x"', '}'));
 
   await toPatch.fill('{');
   await page.getByRole('button', { name: tool['tag-apply-patch'], exact: true }).click();
-  await shows(applyCard().getByTestId('area-content'), 'Invalid JSON or patch');
+  await shows(cardOutput(applyCard()), 'Invalid JSON or patch');
 
   await toPatch.fill('{"a":1}');
   await patchInput.fill('not-json');
   await page.getByRole('button', { name: tool['tag-apply-patch'], exact: true }).click();
-  await shows(applyCard().getByTestId('area-content'), 'Invalid JSON or patch');
+  await shows(cardOutput(applyCard()), 'Invalid JSON or patch');
 });
 
 test('jq-tester: runs jq and JSONPath expressions, reports query errors and rejects invalid JSON', async ({ page }) => {
@@ -348,7 +355,7 @@ test('jq-tester: runs jq and JSONPath expressions, reports query errors and reje
   await page.goto('/jq-tester');
   const expression = page.getByPlaceholder(tool['placeholder-put-your-jq-or-jsonpath-here']);
   const json = page.getByPlaceholder(tool['placeholder-put-your-json-here']);
-  const output = area(page);
+  const output = page.locator('.code-block__editor .cm-content');
 
   await expression.fill('.a[]');
   await json.fill('{"a":[1,2,3],"b":{"c":"x"}}');
@@ -357,13 +364,13 @@ test('jq-tester: runs jq and JSONPath expressions, reports query errors and reje
   await expression.fill('[.a[0], (.a | length)]');
   await shows(output, join('[', '  1,', '  3', ']'));
 
-  await page.getByRole('radio', { name: tool['label-jsonpath'], exact: true }).click();
+  await page.locator('.n-radio').filter({ hasText: tool['label-jsonpath'] }).click();
   await expression.fill('$.a[*]');
   await shows(output, join('[', '  1,', '  2,', '  3', ']'));
   await expression.fill('$.b.c');
   await shows(output, join('[', '  "x"', ']'));
 
-  await page.getByRole('radio', { name: tool['label-jq'], exact: true }).click();
+  await page.locator('.n-radio').filter({ hasText: tool['label-jq'] }).click();
   await expression.fill('.[');
   await expect(output).toContainText('Failed to execute JSON query');
 
@@ -372,10 +379,9 @@ test('jq-tester: runs jq and JSONPath expressions, reports query errors and reje
 });
 
 test('objgen-json: parses comments, types, arrays and nested objects, honours indent and downloads output', async ({ page }) => {
-  const tool = texts('objgen-json');
   await page.goto('/objgen-json');
   const input = page.getByTestId('input');
-  const output = area(page);
+  const output = page.locator('.n-tab-pane:visible').getByTestId('area-content');
   const model = join(
     '// Widget model',
     'name = Widget',
@@ -463,7 +469,7 @@ test('json-to-msgpack: converts JSON5 to exact hex, downloads the binary and rej
   const filename = page.getByLabel(tool['label-output-filename'], { exact: true });
   const input = page.getByLabel(tool['label-json-to-convert'], { exact: true });
   const convert = page.getByRole('button', { name: tool['tag-convert'], exact: true });
-  const binaryCard = () => page.locator('.n-card').filter({ hasText: tool['title-msgpack-binary'] });
+  const binaryCard = () => page.locator('.c-card').filter({ hasText: tool['title-msgpack-binary'] });
 
   await filename.fill('data.msgpack');
   await input.fill('{z:-2,n:300,list:[true,null,"hi"]}');

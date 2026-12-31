@@ -321,7 +321,6 @@ test.describe('Datetime - time-alarm', () => {
 
   test('keeps alarm history links wired to the alarm time and completes the countdown', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
-    await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'));
     await page.goto('/time-alarm');
 
     const timeInput = page.locator('.n-time-picker input');
@@ -331,7 +330,7 @@ test.describe('Datetime - time-alarm', () => {
 
     const setAlarmTime = async (value: string) => {
       await timeInput.fill(value);
-      await page.mouse.click(5, 5);
+      await page.getByText(tool['title-alarm'], { exact: true }).click();
       await expect(page.locator('.n-time-picker-col__item:visible')).toHaveCount(0);
       await expect(timeInput).toHaveValue(value);
     };
@@ -370,10 +369,12 @@ test.describe('Datetime - time-alarm', () => {
     await expect(page.getByRole('link', { name: '18:45:00', exact: true })).toBeVisible();
 
     await setAlarmTime('12:00:05');
+    await page.clock.pauseAt(new Date('2026-01-01T12:00:00Z'));
     await start.click();
     await page.clock.runFor(6_000);
     await expect(page.getByText(tool['title-timer-finished'], { exact: true })).toBeVisible();
     await expect(page.getByText(tool['tag-timer-ellapsed'], { exact: true })).toBeVisible();
+    await page.clock.resume();
     await page.getByRole('button', { name: tool['tag-ok'], exact: true }).click();
     await expect(page.getByText(tool['title-timer-finished'], { exact: true })).toBeHidden();
     await expect(stop).toBeDisabled();
