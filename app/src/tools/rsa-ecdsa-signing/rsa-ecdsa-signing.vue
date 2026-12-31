@@ -58,15 +58,25 @@ const [signOutput, signError] = computedCatch(
     const s = privateKey.createSign(signHashType.value as sshpk.AlgorithmHashType);
     s.update(signText.value);
     const signature = s.sign();
+    let ssh = '';
+    let sshError: string | undefined;
+    try {
+      ssh = signature.toString('ssh');
+    } catch (error) {
+      // A few hash algorithms (SHA-384 and MD5 for RSA, anything but SHA-1 for DSA) have no SSH signature encoding.
+      sshError = error instanceof Error ? error.message : String(error);
+    }
     return {
       asn1: signature.toString('asn1'),
-      ssh: signature.toString('ssh'),
+      ssh,
+      sshError,
     };
   },
   {
     defaultValue: {
       asn1: '',
       ssh: '',
+      sshError: undefined,
     },
     defaultErrorMessage: 'Unable to sign your text',
   },
@@ -149,6 +159,9 @@ const [signOutput, signError] = computedCatch(
           mt-5
         />
       </n-form-item>
+      <c-alert v-if="signOutput?.sshError && signPrivateKey !== ''" type="warning" mt-2>
+        {{ signOutput.sshError }}
+      </c-alert>
     </c-card>
 
     <c-card :title="t('tools.rsa-ecdsa-signing.texts.title-verify')">
