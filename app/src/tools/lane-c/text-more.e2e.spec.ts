@@ -243,7 +243,6 @@ test.describe('Text - smart-text-replacer', () => {
 });
 
 test.describe('Text - unicode-formatter', () => {
-  const tool = texts('unicode-formatter');
   const fonts: Array<[string, string]> = [
     ['Bold', '𝗮𝗯𝗰'],
     ['Italic', '𝘢𝘣𝘤'],

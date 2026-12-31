@@ -69,6 +69,8 @@ const { searchResult } = useFlexSearch({
     cache: true,
     resolution: 9,
     optimize: true,
+    // The default tokenizer splits letter-digit sequences and collapses repeated characters such as the zeros in "1F600", so an exact code point matched unrelated entries.
+    encoder: { numeric: false, dedupe: false },
   },
   limit,
 });

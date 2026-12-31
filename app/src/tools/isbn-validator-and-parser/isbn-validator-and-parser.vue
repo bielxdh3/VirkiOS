@@ -70,19 +70,49 @@ const normalizedISBN = computed(() => {
     normalized = normalized.substring(0, 9);
   }
   const checksum = isbnChecksum(normalized);
+  if (checksum == null) {
+    return undefined;
+  }
   return ISBN3.parse(`${normalized}${checksum}`)?.isbn13h;
 });
 
+function auditIsbn(raw: string) {
+  try {
+    return ISBN3.audit(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+type IsbnAuditClue = {
+  message: string;
+  candidate?: {
+    isbn13h?: string;
+    isbn10h?: string;
+    groupname?: string;
+  };
+  group?: {
+    name?: string;
+  };
+};
+
 const isbnAuditInfos = computed<{ isValid: boolean; clues: CKeyValueListItems }>(() => {
-  const isbn = ISBN3.audit(rawIsbn.value);
+  const isbn = auditIsbn(rawIsbn.value);
 
   const isValid = isbn?.validIsbn ?? false;
   return {
     isValid,
-    clues: Array.from(isbn?.clues ?? [], (clue) => ({
-      label: `${clue.message} (${clue.groupname})`,
-      value: clue.candidate,
-    })),
+    clues: Array.from((isbn?.clues ?? []) as unknown as IsbnAuditClue[], (clue) => {
+      const candidate = clue.candidate;
+      const groupname = candidate?.groupname ?? clue.group?.name;
+      const candidateIsbn = candidate
+        ? [candidate.isbn13h, candidate.isbn10h].filter(Boolean).join(' / ')
+        : undefined;
+      return {
+        label: groupname ? `${clue.message} (${groupname})` : clue.message,
+        value: candidateIsbn,
+      };
+    }),
   };
 });
 </script>
