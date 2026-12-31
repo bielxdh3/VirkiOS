@@ -162,7 +162,7 @@ test.describe('Text - lorem-ipsum-generator', () => {
 
 test.describe('Text - text-diff', () => {
   const tool = texts('text-diff');
-  const editors = (page: Page) => page.locator('.monaco-diff-editor .monaco-editor');
+  const editors = (page: Page) => page.locator('.monaco-diff-editor .editor > .monaco-editor');
   const diffDecorations = (page: Page) =>
     page.locator('.monaco-diff-editor .char-insert, .monaco-diff-editor .char-delete, .monaco-diff-editor .line-insert, .monaco-diff-editor .line-delete');
 
