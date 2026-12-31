@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { formatContent } from 'nginx-config-formatter';
+import { formatNginxConfig, isValidNginxConfig } from './nginx-formatter.service';
 import type { UseValidationRule } from '@/composable/validation';
 import { withDefaultOnError } from '@/utils/defaults';
 
@@ -25,22 +25,12 @@ proxy_cache_bypass $http_upgrade;
 }  
 }`;
 function transformer(value: string) {
-  return withDefaultOnError(
-    () =>
-      formatContent(value, {
-        indentStyle: 'space',
-        dontJoinCurlyBracket: false,
-        align: true,
-        trailingBlankLines: false,
-        extension: 'conf',
-      }),
-    '',
-  );
+  return withDefaultOnError(() => formatNginxConfig(value), '');
 }
 
 const rules: UseValidationRule<string>[] = [
   {
-    validator: (v: string) => v === '' || formatContent(v),
+    validator: (v: string) => v === '' || isValidNginxConfig(v),
     message: t('tools.nginx-formatter.texts.message-provided-nginx-config-is-not-valid'),
   },
 ];
