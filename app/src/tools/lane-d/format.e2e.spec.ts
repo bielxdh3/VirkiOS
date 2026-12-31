@@ -283,3 +283,140 @@ test.describe('Tool - SQL prettify', () => {
     await expect(output(page)).toHaveCount(0);
   });
 });
+
+test.describe('Tool - Stacktrace prettier', () => {
+  const stack = (page: Page) => page.locator('pre.stacktrace');
+  const input = (page: Page) => page.getByRole('textbox', { name: 'Stacktrace', exact: true });
+  const normalize = (text: string) => text.replace(/\r\n/g, '\n');
+  const expectStack = async (page: Page, expected: string) => {
+    await expect.poll(async () => normalize((await stack(page).textContent()) ?? '')).toBe(expected);
+  };
+  const expectClipboard = async (page: Page, buttonName: string, expected: string) => {
+    await expect
+      .poll(async () => {
+        await page.getByRole('button', { name: buttonName, exact: true }).click();
+        return normalize(await page.evaluate(() => navigator.clipboard.readText()));
+      })
+      .toBe(expected);
+  };
+
+  test('formats every language, copies text and markdown, toggles wrap and downloads the PNG', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/stacktrace-prettier');
+    const textbox = input(page);
+    const wrap = page.getByRole('checkbox', { name: 'Wrap lines?', exact: true });
+
+    await expect(stack(page)).toHaveText('');
+    await expect(page.getByRole('button', { name: 'Copy Formatted (Text)', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Download as PNG', exact: true })).toHaveCount(0);
+    await expect.poll(() => stack(page).evaluate(el => getComputedStyle(el).whiteSpace)).toBe('pre-wrap');
+
+    const netInput = 'System.InvalidOperationException: boom'
+      + ' at Demo.Service.Run(String name, Int32 count) in /src/Demo.cs:line 42'
+      + ' at Demo.Program.Main(String[] args) in /src/Program.cs:line 12';
+    const netExpected = [
+      'System.InvalidOperationException: boom',
+      '   at Demo.Service.Run(String name, Int32 count) in /src/Demo.cs:line 42',
+      '   at Demo.Program.Main(String[] args) in /src/Program.cs:line 12',
+    ].join('\n');
+    await textbox.fill(netInput);
+    await expectStack(page, netExpected);
+    await expect(stack(page).locator('.st-frame')).toHaveCount(2);
+    await expect(stack(page).locator('.st-type')).toHaveText(['Demo.Service', 'Demo.Program']);
+    await expect(stack(page).locator('.st-method')).toHaveText(['Run', 'Main']);
+    await expect(stack(page).locator('.st-param-type')).toHaveText(['String', 'Int32', 'String[]']);
+    await expect(stack(page).locator('.st-param-name')).toHaveText(['name', 'count', 'args']);
+    await expect(stack(page).locator('.st-file')).toHaveText(['/src/Demo.cs', '/src/Program.cs']);
+    await expect(stack(page).locator('.st-line')).toHaveText(['line 42', 'line 12']);
+
+    await expectClipboard(page, 'Copy Formatted (Text)', netExpected);
+    await expectClipboard(page, 'Copy Formatted (Markdown)', '```csharp\n' + netExpected + '\n```');
+
+    await wrap.click();
+    await expect(wrap).not.toBeChecked();
+    await expect.poll(() => stack(page).evaluate(el => getComputedStyle(el).whiteSpace)).toBe('pre');
+    await wrap.click();
+    await expect(wrap).toBeChecked();
+    await expect.poll(() => stack(page).evaluate(el => getComputedStyle(el).whiteSpace)).toBe('pre-wrap');
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download as PNG', exact: true }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('stacktrace.png');
+    const png = await readFile((await download.path())!);
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(png.readUInt32BE(16)).toBeGreaterThan(0);
+    expect(png.readUInt32BE(20)).toBeGreaterThan(0);
+
+    const jsInput = [
+      'TypeError: Cannot read properties of undefined',
+      'at Object.run (https://example.test/app.js:42:13)',
+      'at https://example.test/index.js:8:3',
+    ].join('\n');
+    await page.getByRole('radio', { name: 'Javascript', exact: true }).click();
+    await textbox.fill(jsInput);
+    await expectStack(page, jsInput);
+    await expect(stack(page).locator('.st-methodName')).toHaveText(['Object.run']);
+    await expect(stack(page).locator('.st-fileName')).toHaveText([
+      'https://example.test/app.js',
+      'https://example.test/index.js',
+    ]);
+    await expect(stack(page).locator('.st-lineNumber')).toHaveText(['42', '8']);
+    await expect(stack(page).locator('.st-column')).toHaveText(['13', '3']);
+
+    const pythonInput = [
+      'Traceback (most recent call last):',
+      'File "/app/main.py", line 12, in run',
+      'ValueError: bad input',
+    ].join('\n');
+    await page.getByRole('radio', { name: 'Python', exact: true }).click();
+    await textbox.fill(pythonInput);
+    await expectStack(page, pythonInput);
+    await expect(stack(page).locator('.st-intro')).toHaveText(['Traceback (most recent call last):']);
+    await expect(stack(page).locator('.st-fileName')).toHaveText(['/app/main.py']);
+    await expect(stack(page).locator('.st-lineNumber')).toHaveText(['12']);
+    await expect(stack(page).locator('.st-methodName')).toHaveText(['run']);
+    await expect(stack(page).locator('.st-exception')).toHaveText(['ValueError']);
+
+    const javaInput = [
+      'java.lang.IllegalStateException: failure',
+      'at com.example.Service.run(Service.java:42)',
+      'at com.example.Main.main(Main.java:12)',
+    ].join('\n');
+    await page.getByRole('radio', { name: 'Java', exact: true }).click();
+    await textbox.fill(javaInput);
+    await expectStack(page, javaInput);
+    await expect(stack(page).locator('.st-exception')).toHaveText(['java.lang.IllegalStateException']);
+    await expect(stack(page).locator('.st-methodName')).toHaveText([
+      'com.example.Service.run',
+      'com.example.Main.main',
+    ]);
+    await expect(stack(page).locator('.st-fileName')).toHaveText(['Service.java', 'Main.java']);
+    await expect(stack(page).locator('.st-lineNumber')).toHaveText(['42', '12']);
+
+    await textbox.fill('');
+    await expectStack(page, '');
+    await expect(page.getByRole('button', { name: 'Copy Formatted (Text)', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Download as PNG', exact: true })).toHaveCount(0);
+  });
+
+  test('accepts a JSON-quoted stack trace and clears the output when emptied', async ({ page }) => {
+    await page.goto('/stacktrace-prettier');
+    const jsInput = [
+      'TypeError: broken',
+      'at run (https://example.test/app.js:9:5)',
+    ].join('\n');
+    await page.getByRole('radio', { name: 'Javascript', exact: true }).click();
+    await input(page).fill(JSON.stringify(jsInput));
+    await expectStack(page, jsInput);
+    await expect(stack(page).locator('.st-methodName')).toHaveText(['run']);
+    await expect(stack(page).locator('.st-fileName')).toHaveText(['https://example.test/app.js']);
+    await expect(stack(page).locator('.st-lineNumber')).toHaveText(['9']);
+    await expect(stack(page).locator('.st-column')).toHaveText(['5']);
+
+    await input(page).fill('');
+    await expectStack(page, '');
+  });
+});
