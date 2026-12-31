@@ -14,19 +14,17 @@ async function shows(target: Locator, expected: string) {
     .toBe(expected);
 }
 
+function normalized(text: string) {
+  return text
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 0)
+    .join('\n');
+}
+
 async function showsNormalized(target: Locator, expected: string) {
-  await expect
-    .poll(
-      async () =>
-        (await target.innerText())
-          .replace(/\r/g, '')
-          .split('\n')
-          .map((line) => line.replace(/\s+/g, ' ').trim())
-          .filter((line) => line.length > 0)
-          .join('\n'),
-      { timeout: 15000 },
-    )
-    .toBe(expected);
+  await expect.poll(async () => normalized(await target.innerText()), { timeout: 15000 }).toBe(expected);
 }
 
 async function chooseCustomSelect(page: Page, nth: number, option: string) {
@@ -99,11 +97,18 @@ test('javascript-prettifier: formats JavaScript with two-space indentation and c
   await input.fill('function add(a,b){return a+b;}');
   await shows(area(page), expected);
 
+  const file = await downloadText(
+    page.getByRole('button', { name: en.textareaCopyable.download, exact: true }),
+  );
+  expect(file.filename).toBe('output.js');
+  expect(file.content).toBe(expected);
+
   await input.fill('const x={a:1,b:[2,3]};');
   await shows(area(page), join('const x = {', '  a: 1,', '  b: [2, 3]', '};'));
 
   await input.fill('');
   await shows(area(page), '');
+  await expect(page.getByRole('button', { name: en.textareaCopyable.download, exact: true })).toHaveCount(0);
 });
 
 test('json-to-protobuf: generates proto3 from JSON and renames the root message', async ({ page }) => {
@@ -166,7 +171,13 @@ test('json-to-typescript: edits the root name, applies every option and rejects 
   }
 
   await setCheckbox(page, tool['tag-verify-json-parse-results-at-runtime'], false);
-  await showsNormalized(output, join('export type Person = {', 'readonly name?: string;', '};'));
+  const finalType = join('export type Person = {', 'readonly name?: string;', '};');
+  await showsNormalized(output, finalType);
+  const file = await downloadText(
+    page.getByRole('button', { name: en.textareaCopyable.download, exact: true }),
+  );
+  expect(file.filename).toBe('output.ts');
+  expect(normalized(file.content)).toBe(finalType);
 
   await input.fill('{');
   await expect(page.locator('.feedback')).toHaveText(tool['message-provided-json-is-not-valid']);
@@ -322,6 +333,44 @@ test('k6-script-generator: every preset and manual control produces the exact sc
     await apply.click();
     await showsNormalized(output, script);
   }
+
+  await chooseNativeSelect(page, scenario, 'Stress Test');
+  await apply.click();
+  const rampUp = formItem(page, tool['label-ramp-up-duration']).locator('input');
+  const rampDown = formItem(page, tool['label-ramp-down-duration']).locator('input');
+  await rampUp.fill('3m');
+  await rampUp.blur();
+  await rampDown.fill('4m');
+  await rampDown.blur();
+  await showsNormalized(
+    output,
+    join(
+      "import http from 'k6/http'",
+      "import { sleep, check } from 'k6'",
+      'export const options = {',
+      'stages: [',
+      "{ duration: '3m', target: 200 },",
+      "{ duration: '1m', target: 200 },",
+      "{ duration: '4m', target: 0 }",
+      '],',
+      'thresholds: {',
+      '"http_req_duration": ["p(99)<1500"],',
+      '"http_req_failed": ["rate<0.05"]',
+      '},',
+      '}',
+      'export default function () {',
+      '// Step 1: GET https://test.example.com/api/health',
+      '{',
+      'const res = http.get("https://test.example.com/api/health")',
+      'check(res, {',
+      '"status is 200": r => r.status === 200,',
+      '"response < 1500ms": r => r.timings.duration < 1500',
+      '})',
+      'sleep(0)',
+      '}',
+      '}',
+    ),
+  );
 });
 
 test('k6-script-generator: manual threshold, check, step fields and invalid headers produce the exact script', async ({
@@ -386,10 +435,21 @@ test('k6-script-generator: manual threshold, check, step fields and invalid head
     .toContain('// error: SyntaxError');
   await expect
     .poll(async () => (await output.innerText()).replace(/\r/g, ''))
-    .not.toContain('const res = http.post');
+    .not.toContain('const res = http.');
+
+  await headers.fill('{"X-Token":"abc"}');
+  for (const [label, method] of [
+    [tool['label-put'], 'put'],
+    [tool['label-patch'], 'patch'],
+    [tool['label-delete'], 'delete'],
+  ] as const) {
+    await chooseNativeSelect(page, step.locator('.n-select'), label);
+    const expectedLine = `const res = http.${method}("https://example.com/items", "{\\"id\\":1}", { headers: {"X-Token":"abc"} })`;
+    await expect.poll(async () => normalized(await output.innerText())).toContain(expectedLine);
+  }
 });
 
-test('sql-prettify: formats every case and indentation option, downloads SQL and reports parse errors', async ({ page }) => {
+test('sql-prettify: formats every case, indentation style, width and tab option, downloads SQL and reports parse errors', async ({ page }) => {
   const tool = texts('sql-prettify');
   await page.goto('/sql-prettify');
   const input = page.getByPlaceholder(tool['placeholder-put-your-sql-query-here']);
@@ -415,17 +475,227 @@ test('sql-prettify: formats every case and indentation option, downloads SQL and
   const useTabs = formItem(page, tool['label-use-tabs']).locator('.n-checkbox');
   await useTabs.click();
   await expect(useTabs).toHaveAttribute('aria-checked', 'true');
-  await shows(
-    output,
-    join('SELECT', '\ta,', '\tb', 'FROM', '\tt', 'WHERE', '\tc = 1;'),
-  );
+  await shows(output, join('SELECT', '\ta,', '\tb', 'FROM', '\tt', 'WHERE', '\tc = 1;'));
   await useTabs.click();
   await expect(useTabs).toHaveAttribute('aria-checked', 'false');
   await shows(output, expected);
 
+  await input.fill(
+    'create table user (id InTeGeR primary key, first_name VarChaR(30) not null, bio teXT, is_email_verified BooL, created_timestamp timestamP);',
+  );
+  const dataTypeUpper = join(
+    'CREATE TABLE user (',
+    '  id INTEGER PRIMARY KEY,',
+    '  first_name VARCHAR(30) NOT NULL,',
+    '  bio TEXT,',
+    '  is_email_verified BOOL,',
+    '  created_timestamp TIMESTAMP',
+    ');',
+  );
+  await shows(output, dataTypeUpper);
+  await chooseCustomSelect(page, 2, tool['label-lowercase']);
+  await shows(
+    output,
+    join(
+      'CREATE TABLE user (',
+      '  id integer PRIMARY KEY,',
+      '  first_name varchar(30) NOT NULL,',
+      '  bio text,',
+      '  is_email_verified bool,',
+      '  created_timestamp timestamp',
+      ');',
+    ),
+  );
+  await chooseCustomSelect(page, 2, tool['label-preserve']);
+  await shows(
+    output,
+    join(
+      'CREATE TABLE user (',
+      '  id InTeGeR PRIMARY KEY,',
+      '  first_name VarChaR(30) NOT NULL,',
+      '  bio teXT,',
+      '  is_email_verified BooL,',
+      '  created_timestamp timestamP',
+      ');',
+    ),
+  );
+  await chooseCustomSelect(page, 2, tool['label-uppercase']);
+  await shows(output, dataTypeUpper);
+
+  await input.fill(
+    "select Concat(Trim(first_name), ' ', Trim(last_name)) as name, Max(salary) as max_pay, Cast(ssid as INT) from employee where expires_at > Now();",
+  );
+  await shows(
+    output,
+    join(
+      'SELECT',
+      "  CONCAT(TRIM(first_name), ' ', TRIM(last_name)) AS name,",
+      '  MAX(salary) AS max_pay,',
+      '  CAST(ssid AS INT)',
+      'FROM',
+      '  employee',
+      'WHERE',
+      '  expires_at > NOW();',
+    ),
+  );
+  await chooseCustomSelect(page, 3, tool['label-lowercase']);
+  await shows(
+    output,
+    join(
+      'SELECT',
+      "  concat(trim(first_name), ' ', trim(last_name)) AS name,",
+      '  max(salary) AS max_pay,',
+      '  cast(ssid AS INT)',
+      'FROM',
+      '  employee',
+      'WHERE',
+      '  expires_at > now();',
+    ),
+  );
+  await chooseCustomSelect(page, 3, tool['label-preserve']);
+  await shows(
+    output,
+    join(
+      'SELECT',
+      "  Concat(Trim(first_name), ' ', Trim(last_name)) AS name,",
+      '  Max(salary) AS max_pay,',
+      '  Cast(ssid AS INT)',
+      'FROM',
+      '  employee',
+      'WHERE',
+      '  expires_at > Now();',
+    ),
+  );
+  await chooseCustomSelect(page, 3, tool['label-uppercase']);
+
+  await input.fill(
+    'SELECT COUNT(a.column1), MAX(b.column2 + b.column3), b.column4 AS four FROM (SELECT column1, column5 FROM table1) a JOIN table2 b ON a.column5 = b.column5 WHERE column6 AND column7 GROUP BY column4',
+  );
+  const standard = join(
+    'SELECT',
+    '  COUNT(a.column1),',
+    '  MAX(b.column2 + b.column3),',
+    '  b.column4 AS four',
+    'FROM',
+    '  (',
+    '    SELECT',
+    '      column1,',
+    '      column5',
+    '    FROM',
+    '      table1',
+    '  ) a',
+    '  JOIN table2 b ON a.column5 = b.column5',
+    'WHERE',
+    '  column6',
+    '  AND column7',
+    'GROUP BY column4',
+  );
+  await shows(output, standard);
+  await chooseCustomSelect(page, 4, tool['label-tabular-left']);
+  await shows(
+    output,
+    join(
+      'SELECT    COUNT(a.column1),',
+      '          MAX(b.column2 + b.column3),',
+      '          b.column4 AS four',
+      'FROM      (',
+      '          SELECT    column1,',
+      '                    column5',
+      '          FROM      table1',
+      '          ) a',
+      'JOIN      table2 b ON a.column5 = b.column5',
+      'WHERE     column6',
+      'AND       column7',
+      'GROUP BY  column4',
+    ),
+  );
+  await chooseCustomSelect(page, 4, tool['label-tabular-right']);
+  await shows(
+    output,
+    join(
+      '   SELECT COUNT(a.column1),',
+      '          MAX(b.column2 + b.column3),',
+      '          b.column4 AS four',
+      '     FROM (',
+      '             SELECT column1,',
+      '                    column5',
+      '               FROM table1',
+      '          ) a',
+      '     JOIN table2 b ON a.column5 = b.column5',
+      '    WHERE column6',
+      '      AND column7',
+      ' GROUP BY column4',
+    ),
+  );
+  await chooseCustomSelect(page, 4, tool['label-standard']);
+  await shows(output, standard);
+
+  await input.fill('select product.price + (product.original_price * product.sales_tax) as total from product');
+  const wide = join(
+    'SELECT',
+    '  product.price + (product.original_price * product.sales_tax) AS total',
+    'FROM',
+    '  product',
+  );
+  await shows(output, wide);
+  const width = formItem(page, tool['label-expressions-width']).locator('input');
+  await setNumber(width, '40');
+  await shows(
+    output,
+    join(
+      'SELECT',
+      '  product.price + (',
+      '    product.original_price * product.sales_tax',
+      '  ) AS total',
+      'FROM',
+      '  product',
+    ),
+  );
+  await setNumber(width, '50');
+  await shows(output, wide);
+
   await input.fill('select (a from t;');
   await expect(page.locator('.c-alert')).toBeVisible();
   await expect(page.locator('.c-alert .c-alert--title')).toHaveText(tool['title-parsing-error']);
+});
+
+test('sql-prettify: applies every SQL dialect and changes bracketed identifier parsing', async ({ page }) => {
+  const tool = texts('sql-prettify');
+  await page.goto('/sql-prettify');
+  const input = page.getByPlaceholder(tool['placeholder-put-your-sql-query-here']);
+  const output = area(page);
+  const dialects = [
+    tool['label-standard-sql'],
+    tool['label-gcp-bigquery'],
+    tool['label-ibm-db2'],
+    tool['label-ibm-db2i-experimental'],
+    tool['label-apache-hive'],
+    tool['label-mariadb'],
+    tool['label-mysql'],
+    tool['label-tidb'],
+    tool['label-couchbase-n1ql'],
+    tool['label-oracle-pl-sql'],
+    tool['label-postgresql'],
+    tool['label-amazon-redshift'],
+    tool['label-singlestoredb'],
+    tool['label-snowflake'],
+    tool['label-spark'],
+    tool['label-sqlite'],
+    tool['label-sql-server-transact-sql'],
+    tool['label-trino-presto'],
+  ];
+
+  await input.fill('select a from t;');
+  for (const dialect of dialects) {
+    await chooseCustomSelect(page, 0, dialect);
+    await shows(output, join('SELECT', '  a', 'FROM', '  t;'));
+  }
+
+  await chooseCustomSelect(page, 0, tool['label-standard-sql']);
+  await input.fill('select [col] from tbl;');
+  await expect(page.locator('.c-alert .c-alert--title')).toHaveText(tool['title-parsing-error']);
+  await chooseCustomSelect(page, 0, tool['label-sql-server-transact-sql']);
+  await shows(output, join('SELECT', '  [col]', 'FROM', '  tbl;'));
 });
 
 test('string-escaper: escapes text for every target language and single-line mode', async ({ page }) => {
