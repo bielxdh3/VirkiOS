@@ -2400,10 +2400,9 @@
                       "name":  "html-cleaner",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["strips forbidden tags and attributes then beautifies the exact HTML"]
                   },
                   {
                       "path":  "/html-entities",
@@ -2419,30 +2418,27 @@
                       "name":  "html-minifier",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["removes newlines and whitespace between tags"]
                   },
                   {
                       "path":  "/html-prettifier",
                       "name":  "html-prettifier",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["indents nested elements exactly"]
                   },
                   {
                       "path":  "/html-to-data",
                       "name":  "html-to-data",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts every format, enables typed values and nestify, downloads XLSX, and reports multiple tables"]
                   },
                   {
                       "path":  "/html-to-markdown",
@@ -2478,10 +2474,9 @@
                       "name":  "html-wysiwyg-editor",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["syncs raw HTML and editor content and toggles prettify, minify and XHTML"]
                   },
                   {
                       "path":  "/htpasswd-generator",
@@ -2497,10 +2492,9 @@
                       "name":  "http-status-codes",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["lists categories, filters by name and code including WebDAV, and shows an empty search"]
                   },
                   {
                       "path":  "/https-tester",
@@ -3635,10 +3629,9 @@
                       "name":  "markdown-to-html",
                       "category":  "Markdown",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/address.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders headings, emphasis and lists and downloads exact HTML"]
                   },
                   {
                       "path":  "/markdown-to-text",
@@ -3751,10 +3744,9 @@
                       "name":  "mime-types",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["maps MIME types and extensions both ways, shows no results and renders the table"]
                   },
                   {
                       "path":  "/mongo-objectid-converter",
@@ -5044,10 +5036,9 @@
                       "name":  "svg-placeholder-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders exact SVG and base64, copies both and downloads file.svg"]
                   },
                   {
                       "path":  "/swagger-ui-tester",
@@ -5643,10 +5634,9 @@
                       "name":  "user-agent-parser",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/web-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["parses desktop and Android agents with all fields and all empty fallbacks"]
                   },
                   {
                       "path":  "/utm-url-generator",
