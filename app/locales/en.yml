@@ -3771,6 +3771,7 @@ tools:
       tag-quotted-printable-encoded-string: Quotted Printable encoded string
       tag-base64-encoded-string: Base64 encoded string
       tag-decoded-string: Decoded string
+      error-invalid-encoded-word: "Invalid encoded word. Use a valid RFC 2047 word such as =?UTF-8?Q?Hello_World?=."
   mongo-objectid-converter:
     title: MongoDB ObjectId Converter
     description: Convert between MongoDB ObjectId and internal timestamp
@@ -6818,6 +6819,7 @@ tools:
         work-interval: Work Interval
         min: min
         breaks: breaks
+        error-invalid-value: "Enter a whole number between {min} and {max}."
     ResetDropup:
       text:
         reset: RESET
@@ -8729,6 +8731,8 @@ tools:
       label-mttdl-hours: "MTTDL (hours):"
       label-mttdl-years: "MTTDL (years):"
       label-failure-probability: "Failure Probability:"
+      error-too-few-drives: "{raidLevel} requires at least {minDrives} drives."
+      error-invalid-input: Enter valid positive values for all numeric fields.
       tag-key-terms-explained: 🧠 Key Terms Explained
       tag-raid-level: RAID Level
       tag-raid-redundant-array-of-independent-disks-is-a-method-of-combining-multiple-physical-drives-into-one-logical-unit-to-improve-performance-redundancy-or-both:

@@ -3768,6 +3768,7 @@ tools:
       tag-quotted-printable-encoded-string: String codificada para impressão citada
       tag-base64-encoded-string: String codificada em Base64
       tag-decoded-string: String decodificada
+      error-invalid-encoded-word: "Palavra codificada inválida. Use uma palavra RFC 2047 válida, como =?UTF-8?Q?Hello_World?=."
   mongo-objectid-converter:
     title: Conversor MongoDB ObjectId
     description: Converter entre MongoDB ObjectId e timestamp interno
@@ -6761,6 +6762,7 @@ tools:
         work-interval: Intervalo de trabalho
         min: min
         breaks: pausas
+        error-invalid-value: "Informe um número inteiro entre {min} e {max}."
     ResetDropup:
       text:
         reset: REINICIAR
@@ -8694,6 +8696,8 @@ tools:
       label-mttdl-hours: "MTTDL (horas):"
       label-mttdl-years: "MTTDL (anos):"
       label-failure-probability: "Probabilidade de falha:"
+      error-too-few-drives: "{raidLevel} requer pelo menos {minDrives} unidades."
+      error-invalid-input: Informe valores positivos válidos para todos os campos numéricos.
       tag-key-terms-explained: 🧠 Termos-chave explicados
       tag-raid-level: Nível RAID
       tag-raid-redundant-array-of-independent-disks-is-a-method-of-combining-multiple-physical-drives-into-one-logical-unit-to-improve-performance-redundancy-or-both:
