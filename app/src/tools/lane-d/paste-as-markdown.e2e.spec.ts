@@ -52,11 +52,11 @@ test.describe('Tool - Paste as Markdown', () => {
 
     await textarea.fill('');
     await pasteInto(textarea, {
-      plainText: 'Example docs and https://example.com',
-      html: '<a href="https://example.com/docs">Example docs</a> and <a href="https://example.com">https://example.com</a>',
+      plainText: 'Example docs and Example site',
+      html: '<a href="https://example.com/docs">Example docs</a> and <a href="https://example.com/home">Example site</a>',
     });
     await expect.poll(() => textarea.inputValue())
-      .toBe('[Example docs](https://example.com/docs) and https://example.com');
+      .toBe('[Example docs](https://example.com/docs) and [Example site](https://example.com/home)');
 
     await textarea.fill('');
     await pasteInto(textarea, {
