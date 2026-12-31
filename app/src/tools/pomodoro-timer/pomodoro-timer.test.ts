@@ -20,6 +20,7 @@ describe('Pomodoro timer', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
     document.body.innerHTML = '<audio id="alarmPlayer"></audio>';
     store.replaceState(JSON.parse(JSON.stringify(initialState)));
+    store.commit('setInitialTimer');
   });
 
   afterEach(() => {
