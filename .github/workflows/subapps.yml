@@ -35,10 +35,29 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
-    name: Build and smoke-test the sub-apps
+  browser:
+    name: Lane B browser suite (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - shard: subapps
+            browser_tests: >-
+              scripts/lane-b-cyberchef.browser.mjs
+              scripts/lane-b-omni-editor.browser.mjs
+              scripts/lane-b-omni-media.browser.mjs
+              scripts/lane-b-omni-migrated-text.browser.mjs
+              scripts/lane-b-whisper.browser.mjs
+              scripts/lane-b-pdf-migrated-aliases.browser.mjs
+          - shard: bentopdf
+            browser_tests: >-
+              scripts/lane-b-bentopdf-conversions.browser.mjs
+              scripts/lane-b-bentopdf-operations.browser.mjs
+              scripts/lane-b-bentopdf-invalid.browser.mjs
+              scripts/lane-b-bentopdf-pages.browser.mjs
     env:
       COMPOSE_FILE: docker-compose.yml:.github/compose-subapps-ci.yml
       COMPOSE_BAKE: "true"
@@ -56,6 +75,7 @@ jobs:
         run: for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:8473/ && exit 0; sleep 2; done; exit 1
 
       - name: Smoke test
+        if: matrix.shard == 'subapps'
         run: sh scripts/smoke-subapps.sh http://127.0.0.1:8473
 
       - uses: pnpm/action-setup@v4
@@ -69,6 +89,7 @@ jobs:
           cache-dependency-path: app/pnpm-lock.yaml
 
       - name: Test sub-app chrome markup
+        if: matrix.shard == 'subapps'
         run: node --test apps/subapp-chrome.test.mjs
 
       - name: Install screenshot dependencies
@@ -107,16 +128,16 @@ jobs:
           fi
 
       - name: Verify lane B sub-app outputs in Chromium
-        run: node --test --test-concurrency=2 --test-force-exit scripts/lane-b-cyberchef.browser.mjs scripts/lane-b-omni-editor.browser.mjs scripts/lane-b-omni-media.browser.mjs scripts/lane-b-omni-migrated-text.browser.mjs scripts/lane-b-whisper.browser.mjs scripts/lane-b-pdf-migrated-aliases.browser.mjs scripts/lane-b-bentopdf-conversions.browser.mjs scripts/lane-b-bentopdf-operations.browser.mjs scripts/lane-b-bentopdf-invalid.browser.mjs scripts/lane-b-bentopdf-pages.browser.mjs
+        run: node --test --test-concurrency=1 --test-force-exit ${{ matrix.browser_tests }}
         working-directory: app
 
       - name: Capture desktop and mobile screenshots
-        if: always()
+        if: always() && matrix.shard == 'subapps'
         run: node scripts/capture-subapp-screenshots.mjs
         working-directory: app
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.shard == 'subapps'
         with:
           name: subapp-chrome-${{ github.sha }}
           path: app/artifacts/subapp-chrome/*.png
@@ -130,3 +151,19 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down
+
+  smoke:
+    name: Build and smoke-test the sub-apps
+    needs: browser
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every browser shard
+        env:
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          if [ "$BROWSER_RESULT" != "success" ]; then
+            echo "Browser shard result: $BROWSER_RESULT"
+            exit 1
+          fi
