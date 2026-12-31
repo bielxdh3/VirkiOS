@@ -31,7 +31,12 @@ const card = (page: Page, title: string) =>
 const formItem = (page: Page, label: string) =>
   page.locator('.n-form-item').filter({ has: page.getByText(label, { exact: true }) });
 const output = (page: Page, label: string) => formItem(page, label).getByTestId('area-content');
-const sshSignature = (hash: string) => (fixture.rsa.ssh as Record<string, string>)[hash] ?? '';
+const sshSignature = (hash: string) => {
+  if (hash === 'sha1' || hash === 'sha256' || hash === 'sha512') {
+    return fixture.rsa.ssh[hash];
+  }
+  return '';
+};
 
 async function expectOutput(page: Page, label: string, expected: string) {
   if (expected === '') {
