@@ -45,7 +45,7 @@ const output = computed(() => {
     for (const event of events.value) {
       calendar.createEvent({
         start: new Date(event.startend[0]).toUTCString(),
-        end: new Date(event.startend[0]).toUTCString(),
+        end: new Date(event.startend[1]).toUTCString(),
         summary: event.summary,
         description: event.description,
         location: event.location,
@@ -60,12 +60,17 @@ const output = computed(() => {
 });
 const outputBase64 = computed(() => Base64.encode(output.value?.ical || ''));
 const customOutputFileName = ref('');
-const outputFileName = computed(() => {
-  if (customOutputFileName.value) {
-    return customOutputFileName.value;
-  }
+const outputFileName = computed({
+  get: () => {
+    if (customOutputFileName.value) {
+      return customOutputFileName.value;
+    }
 
-  return slugify(events.value[0]?.summary || 'unamed');
+    return slugify(events.value[0]?.summary || 'unamed');
+  },
+  set: (value: string) => {
+    customOutputFileName.value = value;
+  },
 });
 const { download } = useDownloadFileFromBase64({
   source: outputBase64,
