@@ -7749,6 +7749,9 @@ tools:
           Não é possível decodificar uma estrutura com array (chave={0}). Deve
           ser expressa como uma string de comprimento fixo.
         unsupported-unsized-array-typename: "Matriz não dimensionada e não suportada: {0}"
+        invalid-hex-string: Entrada hexadecimal inválida.
+        invalid-number-token-index: Número inválido '{0}' no índice {1}
+        unsupported-type-name: "Tipo não suportado: {0}"
   floating-point-number-converter:
     texts:
       message-enter-a-number-inf-inf-or-nan: "Digite um número, inf, -inf ou nan"

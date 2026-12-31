@@ -7795,6 +7795,9 @@ tools:
           Cannot decode a struct with array (key={0}). Must be expressed as
           string with fixed length
         unsupported-unsized-array-typename: "Unsupported unsized array: {0}"
+        invalid-hex-string: Invalid hexadecimal input.
+        invalid-number-token-index: Invalid number '{0}' at index {1}
+        unsupported-type-name: "Unsupported type: {0}"
   floating-point-number-converter:
     texts:
       message-enter-a-number-inf-inf-or-nan: "Enter a number, inf, -inf or nan"
