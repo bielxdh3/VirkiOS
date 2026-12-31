@@ -28,7 +28,7 @@ export function convertFrom(source: string, lng: number, lat: number) {
     }
   }
 
-  const toLatLng = ([lat, lng]: [number, number]) => ({ lat, lng });
+  const toLatLng = ([lng, lat]: [number, number]) => ({ lat, lng });
   // Generate all systems from WGS84
   return {
     WGS84: toLatLng([wgsLng, wgsLat]),

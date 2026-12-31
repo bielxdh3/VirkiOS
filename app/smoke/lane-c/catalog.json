@@ -881,7 +881,7 @@
                       "name":  "color-wheel",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/color-wheel.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "red -> exact hex lists for all nine palette types"
@@ -901,12 +901,12 @@
                       "name":  "connectivity-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/network.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "fixed example.test response -> exact reachable output for rounds 1, 3 and 5 and exact request counts",
-                                                  "aborted example.test response -> exact no-answer output"
-                                              ]
+                                                  "fixed api.example.test/no-cors response -> exact reachable output for rounds 1, 3 and 5 and exact request counts; passed in hosted run 52911133368",
+                                                  "aborted api.example.test/no-cors response -> exact no-answer output; passed in hosted run 52911133368"
+                      ]
                   },
                   {
                       "path":  "/convert-document",
@@ -915,7 +915,6 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
                                               ]
                   },
                   {
@@ -925,7 +924,6 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
                                               ]
                   },
                   {
@@ -952,7 +950,7 @@
                       "name":  "countdown",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/countdown.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "days 1, hours 2, minutes 3, seconds 4 -> visible history entry and share URL /countdown?d=1&h=2&m=3&s=4"
@@ -988,7 +986,7 @@
                       "name":  "cron-alarm",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/cron-alarm.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "18:45 on Monday and Wednesday -> exact saved link /cron-alarm?at=18%3A45%3A00&days=1%2C3"
@@ -999,10 +997,10 @@
                       "name":  "cron-expression-builder",
                       "category":  "Default",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/cron-expression-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "minute modes -> exact *, 2,7, 5-10, and 2/5 fields in the visible cron expression"
+                                                  "all five cron fields across every, specific, range and increment modes; parsed expressions -> exact cron strings; conflicting day-of-month and weekday -> exact validation message"
                                               ]
                   },
                   {
@@ -1020,20 +1018,22 @@
                       "name":  "csr-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "512-bit RSA input, every subject field, and DNS/IP/email/URI SANs -> parsed, signed CSR plus matching public and private PEM keys",
+                                                  "private-key passphrase -> encrypted PEM that decrypts to the matching key; empty common name -> exact validation message"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/csr-generator.e2e.spec.ts"
                   },
                   {
                       "path":  "/css-gradient-generator",
                       "name":  "css-gradient-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "default and adjusted linear angle, radial mode, and adding/removing a stop -> exact CSS"
+                                                  "linear and radial modes, angle boundaries, clearing the angle retains the last valid value across reload, edited stop colors and positions, and add/remove stop -> exact CSS"
                                               ]
                   },
                   {
@@ -1041,7 +1041,7 @@
                       "name":  "css-js-prettify-minify",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/css-js-prettify-minify.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "JavaScript and CSS inputs with indent sizes 2 and 4 -> exact prettified and minified code"
@@ -1052,7 +1052,7 @@
                       "name":  "css-prettifier",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/css-prettifier.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "h1{color:red;} -> exact formatted CSS declaration"
@@ -1072,10 +1072,11 @@
                       "name":  "css-units-converter",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/css-units-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "all six source and target units -> exact conversions with default font and viewport sizes"
+                                                  "all six source and target units -> exact conversions with default font and viewport sizes",
+                                                  "custom base font size and viewport width/height -> exact pixel conversions"
                                               ]
                   },
                   {
@@ -1122,9 +1123,11 @@
                       "name":  "curl-converter",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/curl-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "default POST command -> exact Python requests program and empty warnings",
+                                                  "GET command -> exact Python requests program and empty warnings"
                                               ]
                   },
                   {
@@ -1132,7 +1135,7 @@
                       "name":  "curl-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/curl-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "all five methods, JSON and form bodies, one header, and all 19 options -> exact cURL command"
@@ -1162,7 +1165,7 @@
                       "name":  "database-builder",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/database-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "all five database dialects with every permission selected -> exact SQL"
@@ -1173,7 +1176,7 @@
                       "name":  "database-connection-string-builder",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/database-connection-string-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "four URI schemes, SQLite path, PostgreSQL peer and GSSAPI, keyword-value format -> exact strings"
@@ -1184,7 +1187,7 @@
                       "name":  "database-table-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/database-table-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "MySQL, PostgreSQL, SQLite and SQL Server -> exact schema with primary key and auto increment"
@@ -1195,7 +1198,7 @@
                       "name":  "data-faker",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/data-faker.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "two constant records -> exact JSON, YAML, SQL, CSV, TSV, Markdown, and XML output"
@@ -1224,10 +1227,11 @@
                       "name":  "date-time-converter",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "ISO input -> exact output in all 16 date formats and UTC conversion; invalid text -> exact validation and cleared outputs"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/date-converter.e2e.spec.ts"
                   },
                   {
                       "path":  "/date-duration-calculator",
@@ -1262,29 +1266,32 @@
                       "name":  "dead-pixel",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "white, black, red, green, and blue screen patterns; click, all next/previous arrows, Space, and Escape -> exact background and exit state"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/hardware-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/device-information",
                       "name":  "device-information",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "fixed 1280x720, 1x, en-GB, Europe/Paris browser context -> exact value for all 12 screen, device, and timezone fields"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/hardware-c.e2e.spec.ts"
                   },
                   {
                       "path":  "/dice-roller",
                       "name":  "dice-roller",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/dice-roller.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "1d1 notation -> exact roll string, total, minimum, maximum, and average; refresh preserves exact deterministic output"
                                               ]
                   },
                   {
@@ -1292,9 +1299,11 @@
                       "name":  "diceware-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/diceware-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "English EFF, one word, two passwords, deterministic Web Crypto output -> exact word line and refresh result",
+                                                  "all six language options with one word, two-word English EFF and count 2 -> exact abacus outputs and distinct language words"
                                               ]
                   },
                   {
@@ -1329,9 +1338,10 @@
                       "name":  "dkim-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/dkim-dns-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "domain and selector -> exact DKIM TXT from the displayed public PEM; all three RSA sizes -> matching parsed key pairs; passphrase -> encrypted private PEM that decrypts to its public key"
                                               ]
                   },
                   {
@@ -1339,10 +1349,12 @@
                       "name":  "dmarc-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "default policy and interval -> exact DMARC TXT record",
+                                                  "reject/quarantine and quarantine/reject, both alignments, percentage, report addresses, and interval -> exact TXT records"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/dmarc-dns-generator.e2e.spec.ts"
                   },
                   {
                       "path":  "/dnsbl-checker",
@@ -1641,9 +1653,10 @@
                       "name":  "dockerfile-label-generator",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/dockerfile-label-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all ten OCI fields -> exact Docker LABEL block in declaration order, with quote and backslash escaping plus an ISO created timestamp"
                                               ]
                   },
                   {
@@ -1756,9 +1769,11 @@
                       "name":  "ebook-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "signed-in visitor sees the exact coming-soon message and no lock",
+                                                  "anonymous visitor sees the exact Virki lock copy and POST /auth/login form returning to /ebook-converter with no tool rendered"
                                               ]
                   },
                   {
@@ -1917,9 +1932,11 @@
                       "name":  "env-variables-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all 14 reachable input and output format combinations produce exact text including trailing newlines and terminal spaces, and each input offers only its reachable outputs",
+                                                  "malformed YAML and properties inputs show their exact errors and clear the output"
                                               ]
                   },
                   {
@@ -2046,9 +2063,10 @@
                       "name":  "folder-structure-diagram",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/folder-structure-diagram.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "root with nested src/main.ts and README.md -\u003e exact tree output; tree input -\u003e exact indented structure"
                                               ]
                   },
                   {
@@ -2056,9 +2074,11 @@
                       "name":  "font-compare",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows both exact sample previews and changes font name, weight, style and fallback, and applies inline CSS",
+                                                  "shows exact errors for broken font URL, font file and CSS URL"
                                               ]
                   },
                   {
@@ -2193,9 +2213,12 @@
                       "name":  "geo-coordinates-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all six projection sources produce the exact six-system decimal and DMS conversion table, including south/west coordinates",
+                                                  "decimal, DMS and UTM notations edit and round-trip with S/W directions and South hemisphere",
+                                                  "batch conversion skips unreadable rows, shows the table for one result, and downloads every valid row with exact CSV headers and lat/lng columns"
                                               ]
                   },
                   {
@@ -2271,9 +2294,10 @@
                       "name":  "gpt-token-encoder",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "encodes and decodes hello world as 15339 1917 for gpt-3.5-turbo-1106 and 31373 995 for gpt2, and shows a decode error for text tokens"
                                               ]
                   },
                   {
@@ -2281,9 +2305,10 @@
                       "name":  "gpt-token-estimator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows 0/0/0 with no prompt, exact 9/9/0 and 10/8/2 token counts in simple and advanced modes, and invalid messages and tools errors"
                                               ]
                   },
                   {
@@ -2530,9 +2555,10 @@
                       "name":  "ies-lighting-guidelines",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds the exact drilling recommendation, all three welding rows, and reports no results"
                                               ]
                   },
                   {
@@ -2711,9 +2737,10 @@
                       "name":  "isbn-validator-and-parser",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows exact ISBN-13 and ISBN-10 infos, formats non-ISBN input with a clear error, and renders exact audit clues and the probably correct ISBN"
                                               ]
                   },
                   {
@@ -2721,9 +2748,10 @@
                       "name":  "iso-3166-searcher",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds Luxembourg with every country field exact, applies the max-result limit, matches United States of America, and reports no results"
                                               ]
                   },
                   {
@@ -2731,9 +2759,10 @@
                       "name":  "iso-639-searcher",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds French and German with exact ISO 639 fields, applies the max-result limit, and reports no results"
                                               ]
                   },
                   {
@@ -3222,9 +3251,10 @@
                       "name":  "keyboard-layout-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "offers all 19 layouts, converts azerty to qwerty from fr to en and qwerty to azerty from en to fr, and keeps unsupported characters"
                                               ]
                   },
                   {
@@ -3428,9 +3458,10 @@
                       "name":  "lorem-ipsum-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "generates the exact fixed sentence and HTML paragraph, accepts a second paragraph from the English vocabulary, French and Chinese sentences for the chosen language, and responds to the paragraph slider, copy and refresh"
                                               ]
                   },
                   {
@@ -3484,9 +3515,11 @@
                       "name":  "many-units-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "best target unit and selected target unit show exact values for all four known expressions and targets",
+                                                  "malformed expression, unknown unit and mismatched measure show exact RangeErrors while the best result remains and empty expressions hide the alert"
                                               ]
                   },
                   {
@@ -3638,7 +3671,7 @@
                       "name":  "math-formats-converter",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   {"input":{"expression":"x^2"},"options":{"sourceFormat":"AsciiMath","targetFormat":"Latex"},"expected":{"text":"x^{2}"}},
                                                   {"input":{"expression":"x"},"options":{"sourceFormat":"Latex","targetFormat":"Latex"},"expected":{"text":"x"}},
@@ -3665,9 +3698,10 @@
                       "name":  "mermaid-exporter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/mermaid-exporter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "renders exact labels, updates on edited code, downloads exact SVG, PNG and JPG content, zooms, fits, pans by keyboard and toggles fullscreen, and refuses exports on syntax errors"
                                               ]
                   },
                   {
@@ -3775,9 +3809,10 @@
                       "name":  "nanoid-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generator-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "default and 3x5 seeded zero bytes, exclude lookalikes with seed 40 and with numbers off, then each alphabet switch off -> exact char lines"
                                               ]
                   },
                   {
@@ -3977,9 +4012,11 @@
                       "name":  "otp-code-generator-and-validator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generator-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "ITTOOLS at fixed epoch -> exact hex secret, previous/current/next TOTP, epoch, iteration count and padded hex",
+                                                  "HOTP counter 0..9 and start counter 5 -> exact ten row values; key URI href; invalid and empty secret errors; refresh secret"
                                               ]
                   },
                   {
@@ -4019,9 +4056,11 @@
                       "name":  "passphrase-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generator-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "default output; three words, one number, capitalized, separator |, salt ! and count 2 -> two structured lines with one number 1-100",
+                                                  "impossible 100-100 length window -> exact Cannot generate message"
                                               ]
                   },
                   {
@@ -4087,9 +4126,10 @@
                       "name":  "phone-parser-and-formatter",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-running-phone.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "parses international and national US numbers with every exact detail row, changes the default country, encodes WhatsApp and SMS links, and reports invalid characters"
                                               ]
                   },
                   {
@@ -4265,9 +4305,10 @@
                       "name":  "random-numbers-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generator-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "hexadecimal and decimal modes, uppercase, denied characters, length 4 and count 2 with seeded bytes -> exact output lines"
                                               ]
                   },
                   {
@@ -4303,9 +4344,10 @@
                       "name":  "regex-tester",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows exact match rows, captures, groups and sample, exercises all six flags, and reports an invalid regex"
                                               ]
                   },
                   {
@@ -4576,9 +4618,10 @@
                       "name":  "rune-converter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "offers all six layouts and converts text and runes exactly in both directions, keeps punctuation, and copies both outputs"
                                               ]
                   },
                   {
@@ -4586,9 +4629,10 @@
                       "name":  "running-pace-calculator",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-running-phone.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "applies all ten distance presets, calculates pace, length, time and speed in km and miles, accepts bare and unit time inputs, and reports every invalid combination and unknown unit"
                                               ]
                   },
                   {
@@ -4596,9 +4640,10 @@
                       "name":  "running-planner",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-running-phone.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows exact default marathon checkpoints and a 10K split table in km and miles, covers every race preset, every checkpoint interval, and a custom distance"
                                               ]
                   },
                   {
@@ -4644,9 +4689,10 @@
                       "name":  "sed-command-generator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "builds exact sed commands for substitute, delete, extract and number with every flag, delimiter and file"
                                               ]
                   },
                   {
@@ -4784,9 +4830,10 @@
                       "name":  "smart-text-replacer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds, highlights, replaces one and all matches, applies match case and keep linebreaks, all three linebreak positions, split count, and shows the invalid regex error"
                                               ]
                   },
                   {
@@ -4803,9 +4850,10 @@
                       "name":  "social-link-sharer",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "generates exact share links for all seven platforms and copies the all-platform list with icons and labels"
                                               ]
                   },
                   {
@@ -4813,9 +4861,10 @@
                       "name":  "software-licence-compatibility",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "checks compatible and incompatible pairs, reports invalid SPDX input, shows exact MIT and Apache-2.0 details and all six filter counts"
                                               ]
                   },
                   {
@@ -5068,9 +5117,10 @@
                       "name":  "text-diff",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-extras.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows the edited text and exact change decorations and toggles trailing whitespace and word wrap options"
                                               ]
                   },
                   {
@@ -5232,9 +5282,10 @@
                       "name":  "token-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generator-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "default length 64, 5x3 count, allow ambiguous, denied A, and each alphabet switch -> exact char lines"
                                               ]
                   },
                   {
@@ -5477,9 +5528,10 @@
                       "name":  "unicode-formatter",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "applies and toggles all 26 fonts exactly, formats a partial selection, applies and clears all four appended styles, reverses four combinations, and copies to the clipboard"
                                               ]
                   },
                   {
@@ -5487,9 +5539,10 @@
                       "name":  "unicode-search",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/data-reference.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "finds exact U+1F600 and U+0041 rows from code point and raw character, applies the max-result limit, and reports no results"
                                               ]
                   },
                   {
@@ -5508,9 +5561,11 @@
                       "name":  "unicode-characters-to-java-entities-converter",
                       "category":  "Converters",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/converters-extra.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "both conversion directions produce exact text with uppercase zero-padded four-digit entities, case-insensitive reverse parsing and intact non-entity backslashes",
+                                                  "copy buttons copy the exact output and are disabled for empty or whitespace-only input"
                                               ]
                   },
                   {
@@ -5611,9 +5666,11 @@
                       "name":  "uuid-generator",
                       "category":  "Generators",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/generator-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "zero-seeded v4 and NIL exact; quantity 3; v3 and v5 exact for URL, DNS, OID and X500; uppercase and no-hyphen; invalid namespace message",
+                                                  "v1, v4, v6 and v7 version and variant formats -> exact pattern output"
                                               ]
                   },
                   {
@@ -5714,9 +5771,10 @@
                       "name":  "whitespace-cleaner",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/whitespace-cleaner-options.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "all 11 option chips toggle with exact output, the line-ending option persists, and the stats badge matches"
                                               ]
                   },
                   {
@@ -5984,9 +6042,10 @@
                       "name":  "zalgo",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/text-more.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "generates decorated text, follows the intensity slider from 1 to 300, copies the exact text, and cleans it back exactly"
                                               ]
                   },
                   {

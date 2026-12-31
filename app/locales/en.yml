@@ -4314,6 +4314,7 @@ tools:
       tag-replace-all: Replace All
       tag-match-case: Match case
       tag-keep-linebreaks: Keep linebreaks
+      message-invalid-regex: Invalid regular expression.
   snowflake-id-extractor:
     title: Snowflake ID extractor
     description: Extract timestamp, machine ID, and sequence number from a Snowflake ID
@@ -8501,6 +8502,9 @@ tools:
       label-fallback: "Fallback:"
       placeholder-fallback-font: Fallback Font
       tag-defineprops: defineProps
+      error-font-url-load-failed: Could not load a font from that URL.
+      error-font-file-load-failed: Could not read that font file.
+      error-css-url-load-failed: Could not load the stylesheet from that URL.
     text:
       by-font-name: By Font Name
       by-font-url: By Font URL

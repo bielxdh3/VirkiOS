@@ -4323,6 +4323,7 @@ tools:
       tag-replace-all: Substituir tudo
       tag-match-case: Caixa de fósforos
       tag-keep-linebreaks: Manter quebras de linha
+      message-invalid-regex: Expressão regular inválida.
   snowflake-id-extractor:
     title: Extrator de ID de floco de neve
     description: Extrair registro de data e hora, ID da máquina e número de
@@ -8463,6 +8464,9 @@ tools:
       label-fallback: "Cair pra trás:"
       placeholder-fallback-font: Fonte de reserva
       tag-defineprops: defineProps
+      error-font-url-load-failed: Não foi possível carregar uma fonte dessa URL.
+      error-font-file-load-failed: Não foi possível ler esse arquivo de fonte.
+      error-css-url-load-failed: Não foi possível carregar a folha de estilos dessa URL.
     text:
       by-font-name: Por nome da fonte
       by-font-url: Por URL da fonte

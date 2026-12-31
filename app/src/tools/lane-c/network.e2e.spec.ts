@@ -3,6 +3,152 @@ import { expect, test, type Page } from '@playwright/test';
 const DOMAIN = 'example.com';
 const DNS_REQUEST = /^https:\/\/[^/]+\/(?:resolve|dns-query)\?/;
 const PROVIDER_HOSTS = ['cloudflare-dns.com', 'dns.alidns.com', 'dns.google', 'doh.dns.sb'];
+const CONNECTIVITY_URL = 'https://api.example.test/no-cors';
+
+interface FetchDiagnostic {
+  phase: 'started' | 'fulfilled' | 'rejected';
+  url: string;
+  detail?: string;
+}
+
+type DiagnosticWindow = Window & {
+  __laneCFetchDiagnostics?: FetchDiagnostic[];
+};
+
+interface FetchDiagnosticSnapshot {
+  fetch: FetchDiagnostic[];
+  requestFailures: string[];
+  consoleErrors: string[];
+}
+
+async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<() => Promise<FetchDiagnosticSnapshot>> {
+  const requestFailures: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('requestfailed', (request) => {
+    if (request.url() === targetUrl) {
+      requestFailures.push(
+        `${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'unknown failure'}`,
+      );
+    }
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes(targetUrl)) {
+      consoleErrors.push(message.text());
+    }
+  });
+
+  await page.addInitScript((target) => {
+    const diagnosticWindow = window as DiagnosticWindow;
+    const events: FetchDiagnostic[] = diagnosticWindow.__laneCFetchDiagnostics = [];
+    const nativePerformanceNow = performance.now.bind(performance);
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
+      if (url !== target) {
+        return nativeFetch(input, init);
+      }
+
+      const startedAt = nativePerformanceNow();
+      const mode = init?.mode ?? (input instanceof Request ? input.mode : 'default');
+      events.push({ phase: 'started', url, detail: `mode=${mode}; method=${init?.method ?? 'GET'}` });
+      let result: Promise<Response>;
+      try {
+        result = nativeFetch(input, init);
+      }
+      catch (error) {
+        events.push({
+          phase: 'rejected',
+          url,
+          detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+        });
+        throw error;
+      }
+
+      return new Promise<Response>((resolve, reject) => {
+        void result.then(
+          (response) => {
+            events.push({ phase: 'fulfilled', url, detail: `${response.type}; status=${response.status}` });
+            Object.defineProperty(performance, 'now', { configurable: true, value: () => startedAt });
+            resolve(response);
+            queueMicrotask(() => {
+              Object.defineProperty(performance, 'now', { configurable: true, value: nativePerformanceNow });
+            });
+          },
+          (error: unknown) => {
+            events.push({
+              phase: 'rejected',
+              url,
+              detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+            });
+            reject(error);
+          },
+        );
+      });
+    }) as typeof window.fetch;
+  }, targetUrl);
+
+  return async () => ({
+    fetch: await page.evaluate(() =>
+      ((window as DiagnosticWindow).__laneCFetchDiagnostics ?? []).map((event) => ({ ...event })),
+    ),
+    requestFailures: [...requestFailures],
+    consoleErrors: [...consoleErrors],
+  });
+}
+
+async function expectConnectivityOutput(
+  page: Page,
+  expected: string,
+  getDiagnostics: () => Promise<FetchDiagnosticSnapshot>,
+): Promise<void> {
+  const output = page.getByRole('textbox', { name: 'Result', exact: true });
+  try {
+    await expect(output).toHaveValue(expected);
+  }
+  catch (error) {
+    const diagnostics = await getDiagnostics();
+    throw new Error([
+      error instanceof Error ? error.message : String(error),
+      `Browser fetch diagnostics: ${JSON.stringify(diagnostics)}`,
+    ].join('\n'));
+  }
+}
+
+async function expectConnectivityRequests(
+  observed: string[],
+  intercepted: string[],
+  getDiagnostics: () => Promise<FetchDiagnosticSnapshot>,
+  expected: { observed: string[]; intercepted: string[]; fetch: string[] },
+): Promise<void> {
+  const actual = async () => {
+    const diagnostics = await getDiagnostics();
+    return {
+      observed: [...observed],
+      intercepted: [...intercepted],
+      fetch: diagnostics.fetch.map(({ phase, url }) => `${phase} ${url}`),
+    };
+  };
+  try {
+    await expect.poll(actual).toEqual(expected);
+  }
+  catch (error) {
+    throw new Error([
+      error instanceof Error ? error.message : String(error),
+      `Browser network diagnostics: ${JSON.stringify(await getDiagnostics())}`,
+    ].join('\n'));
+  }
+}
+
+function observeConnectivityRequests(page: Page, appOrigin: string, isObserving: () => boolean) {
+  const observed: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (isObserving() && url.origin !== appOrigin) {
+      observed.push(`${request.method()} ${url.href}`);
+    }
+  });
+  return observed;
+}
 
 type RecordType = 'A' | 'AAAA' | 'CNAME' | 'MX' | 'NS' | 'TXT' | 'SOA' | 'CAA';
 type ResolverRecordType = Exclude<RecordType, 'SOA' | 'CAA'>;
@@ -261,46 +407,107 @@ test('asn-history: explains invalid input without sending a request', async ({ p
   expect(requestCount).toBe(0);
 });
 
-test('connectivity-test: every round option reports the exact fixed response', async ({ page }) => {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-  await page.addInitScript(() => {
-    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
+test.describe('connectivity-test', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('every round option reports the exact fixed response', async ({ page }) => {
+    const appOrigin = new URL(String(test.info().project.use.baseURL)).origin;
+    let observing = false;
+    const observed = observeConnectivityRequests(page, appOrigin, () => observing);
+    const fetchDiagnostics = await installFetchDiagnostics(page, CONNECTIVITY_URL);
+    const requested: string[] = [];
+    await page.route(CONNECTIVITY_URL, async (route) => {
+      if (!observing) {
+        await route.continue();
+        return;
+      }
+      expect(route.request().method()).toBe('GET');
+      requested.push(route.request().url());
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/plain',
+        headers: {
+          'access-control-allow-origin': '*',
+          'cross-origin-resource-policy': 'cross-origin',
+        },
+        body: 'fixed reachability response',
+      });
+    });
+    const response = await page.goto('/connectivity-test');
+    expect(response).not.toBeNull();
+    const responseHeaders = response?.headers() ?? {};
+    expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
+    expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
+    await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
+    await expect
+      .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
+      .toBe(0);
+    const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
+    await sites.fill(CONNECTIVITY_URL);
+    await expect(sites).toHaveValue(CONNECTIVITY_URL);
+    const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
+    for (const [index, [value, totalRequests]] of ([['1', 1], ['3', 4], ['5', 9]] as const).entries()) {
+      await rounds.click();
+      await page.getByRole('option', { name: value, exact: true }).click();
+      await expect(rounds).toHaveText(value);
+      observing = true;
+      const action = index === 0 ? 'Test access' : 'Test access again';
+      await page.getByRole('button', { name: action, exact: true }).click();
+      await expectConnectivityOutput(
+        page,
+        'api.example.test: reachable, 0 ms\n\n1 of 1 sites reachable.',
+        fetchDiagnostics,
+      );
+      const expectedRequests = Array.from({ length: totalRequests }, () => `GET ${CONNECTIVITY_URL}`);
+      await expectConnectivityRequests(observed, requested, fetchDiagnostics, {
+        observed: expectedRequests,
+        intercepted: Array(totalRequests).fill(CONNECTIVITY_URL),
+        fetch: Array.from({ length: totalRequests }, () => [
+          `started ${CONNECTIVITY_URL}`,
+          `fulfilled ${CONNECTIVITY_URL}`,
+        ]).flat(),
+      });
+    }
   });
 
-  const requested: string[] = [];
-  await page.route('https://example.test/favicon.ico', async (route) => {
-    expect(route.request().method()).toBe('GET');
-    requested.push(route.request().url());
-    await route.fulfill({ status: 200, contentType: 'text/plain', body: 'fixed reachability response' });
-  });
-
-  await page.goto('/connectivity-test');
-  await page
-    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
-    .fill('example.test');
-  const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
-  const output = page.getByRole('textbox', { name: 'Result', exact: true });
-  for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
-    await rounds.click();
-    await page.getByRole('option', { name: value, exact: true }).click();
-    await expect(rounds).toHaveText(value);
+  test('explains an unreachable site in the exact result', async ({ page }) => {
+    const appOrigin = new URL(String(test.info().project.use.baseURL)).origin;
+    let observing = false;
+    const observed = observeConnectivityRequests(page, appOrigin, () => observing);
+    const fetchDiagnostics = await installFetchDiagnostics(page, CONNECTIVITY_URL);
+    const requested: string[] = [];
+    await page.route(CONNECTIVITY_URL, async (route) => {
+      if (!observing) {
+        await route.continue();
+        return;
+      }
+      requested.push(route.request().url());
+      await route.abort();
+    });
+    const response = await page.goto('/connectivity-test');
+    expect(response).not.toBeNull();
+    const responseHeaders = response?.headers() ?? {};
+    expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
+    expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
+    await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
+    await expect
+      .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
+      .toBe(0);
+    const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
+    await sites.fill(CONNECTIVITY_URL);
+    await expect(sites).toHaveValue(CONNECTIVITY_URL);
+    observing = true;
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
-    await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
-    expect(requested).toHaveLength(totalRequests);
-  }
-});
 
-test('connectivity-test: explains an unreachable site in the exact result', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(globalThis, 'crossOriginIsolated', { configurable: true, value: false });
+    await expectConnectivityOutput(
+      page,
+      'api.example.test: no answer\n\n0 of 1 sites reachable.',
+      fetchDiagnostics,
+    );
+    await expectConnectivityRequests(observed, requested, fetchDiagnostics, {
+      observed: [`GET ${CONNECTIVITY_URL}`],
+      intercepted: [CONNECTIVITY_URL],
+      fetch: [`started ${CONNECTIVITY_URL}`, `rejected ${CONNECTIVITY_URL}`],
+    });
   });
-  await page.route('https://example.test/favicon.ico', async (route) => route.abort());
-
-  await page.goto('/connectivity-test');
-  await page
-    .getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true })
-    .fill('example.test');
-  await page.getByRole('button', { name: 'Test access', exact: true }).click();
-
-  await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
 });

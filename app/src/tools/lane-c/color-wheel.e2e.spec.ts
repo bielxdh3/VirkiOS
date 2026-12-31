@@ -24,14 +24,23 @@ test('color-wheel: every harmony shows its exact palette for red', async ({ page
   await pickerInput.fill('#ff0000');
   await pickerInput.press('Enter');
   await page.keyboard.press('Escape');
+  const paletteTypeTitle = page.getByText(texts['title-pick-a-palette-type'], { exact: true });
+  await expect(paletteTypeTitle).toBeVisible();
+  const paletteTitleBounds = await paletteTypeTitle.boundingBox();
+  expect(paletteTitleBounds).not.toBeNull();
+  await page.mouse.click(
+    paletteTitleBounds!.x + paletteTitleBounds!.width / 2,
+    paletteTitleBounds!.y + paletteTitleBounds!.height / 2,
+  );
+  await expect(page.locator('.n-color-picker-panel')).toBeHidden();
 
   const visibleColors = async () => {
-    const text = await page.locator('.tool-content').innerText();
-    return text.match(/#[0-9a-f]{6}/gi) ?? [];
+    const swatches = await page.locator('.tool-content div[style*="background-color"]').allInnerTexts();
+    return swatches.map((text) => text.trim()).filter((text) => /^#[0-9a-f]{6}$/i.test(text));
   };
 
   for (const palette of paletteCases) {
-    await page.locator('.tool-content .n-radio').filter({ hasText: texts[palette.label] }).click();
+    await page.getByText(texts[palette.label], { exact: true }).click();
     await expect.poll(visibleColors).toEqual([...palette.colors]);
   }
 });

@@ -114,6 +114,8 @@ function fontStyle(font: FontData) {
   };
 }
 
+const fontErrors = ref(['', '']);
+
 function injectFontCSS(cssText: string) {
   const styleTag = document.createElement('style');
   styleTag.type = 'text/css';
@@ -121,19 +123,31 @@ function injectFontCSS(cssText: string) {
   document.head.appendChild(styleTag);
 }
 
-async function loadCSSFromURL(url: string) {
+async function loadCSSFromURL(url: string, index: number) {
+  fontErrors.value[index] = '';
+  if (!url.trim()) {
+    return;
+  }
   try {
     const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
     const cssText = await response.text();
     const styleTag = document.createElement('style');
     styleTag.textContent = cssText;
     document.head.appendChild(styleTag);
   } catch (error) {
     console.error('Failed to load CSS:', error);
+    fontErrors.value[index] = t('tools.font-compare.texts.error-css-url-load-failed');
   }
 }
 
 function loadFontFromURL(url: string, index: number) {
+  fontErrors.value[index] = '';
+  if (!url.trim()) {
+    return;
+  }
   const fontName = `CustomFont${index}`;
   const font = new FontFace(fontName, `url(${url})`);
   font
@@ -146,10 +160,14 @@ function loadFontFromURL(url: string, index: number) {
         fontB.value.dynamicName = fontName;
       }
     })
-    .catch(console.error);
+    .catch((error) => {
+      console.error(error);
+      fontErrors.value[index] = t('tools.font-compare.texts.error-font-url-load-failed');
+    });
 }
 
 function handleFontUpload(file: UploadFileInfo, index: number) {
+  fontErrors.value[index] = '';
   const reader = new FileReader();
   reader.onload = () => {
     const fontName = `UploadedFont${index}`;
@@ -164,7 +182,13 @@ function handleFontUpload(file: UploadFileInfo, index: number) {
           fontB.value.dynamicName = fontName;
         }
       })
-      .catch(console.error);
+      .catch((error) => {
+        console.error(error);
+        fontErrors.value[index] = t('tools.font-compare.texts.error-font-file-load-failed');
+      });
+  };
+  reader.onerror = () => {
+    fontErrors.value[index] = t('tools.font-compare.texts.error-font-file-load-failed');
   };
   reader.readAsArrayBuffer(file!.file!);
 }
@@ -215,6 +239,9 @@ interface UploadEvents {
               @blur="loadFontFromURL(font.url, index)"
             />
             <FontControls :font="font" />
+            <c-alert v-if="fontErrors[index]" type="error" mb-2>
+              {{ fontErrors[index] }}
+            </c-alert>
             <div :style="fontStyle(font)" class="font-preview">
               {{ sampleText }}
             </div>
@@ -234,6 +261,9 @@ interface UploadEvents {
               <NButton>{{ t('tools.font-compare.texts.tag-upload-font-file') }}</NButton>
             </NUpload>
             <FontControls :font="font" />
+            <c-alert v-if="fontErrors[index]" type="error" mb-2>
+              {{ fontErrors[index] }}
+            </c-alert>
             <div :style="fontStyle(font)" class="font-preview">
               {{ sampleText }}
             </div>
@@ -270,7 +300,7 @@ interface UploadEvents {
               v-model:value="font.cssUrl"
               :placeholder="t('tools.font-compare.texts.placeholder-enter-css-url-e-g-https-example-com-fonts-css')"
               mb-1
-              @blur="loadCSSFromURL(font.cssUrl)"
+              @blur="loadCSSFromURL(font.cssUrl, index)"
             />
             <NInput
               v-model:value="font.dynamicName"
@@ -278,6 +308,9 @@ interface UploadEvents {
               mb-2
             />
             <FontControls :font="font" />
+            <c-alert v-if="fontErrors[index]" type="error" mb-2>
+              {{ fontErrors[index] }}
+            </c-alert>
             <div :style="fontStyle(font)" class="font-preview">
               {{ sampleText }}
             </div>
