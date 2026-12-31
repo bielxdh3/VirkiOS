@@ -7,6 +7,7 @@ import piexif from 'piexifjs';
 import { PDFDocument, PageSizes, StandardFonts } from 'pdf-lib';
 import { getDocument, OPS } from 'pdfjs-dist';
 import { BOY_JB2_DJVU } from './djvu-converter/fixtures';
+import { laneAPortrait } from './lane-a-fixtures';
 
 const routeInput = (name: string, content: string, mimeType: string) => ({
   name,
@@ -4396,3 +4397,291 @@ test.describe('Lane A: add audio to video, and watermark errors', () => {
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
+
+test.describe('Lane A auto-subtitles and GIF background contracts', () => {
+  const languages = [
+    { id: 'auto', option: 'Detect automatically', fixture: 'lane-a-speech.wav', mimeType: 'audio/wav', expected: 'hello world' },
+    { id: 'pt', option: 'Portuguese', fixture: 'lane-a-speech-pt.mp3', mimeType: 'audio/mpeg', expected: 'ola mundo' },
+    { id: 'en', option: 'English', fixture: 'lane-a-speech.wav', mimeType: 'audio/wav', expected: 'hello world' },
+    { id: 'es', option: 'Spanish', fixture: 'lane-a-speech-es.mp3', mimeType: 'audio/mpeg', expected: 'hola mundo' },
+    { id: 'fr', option: 'French', fixture: 'lane-a-speech-fr.mp3', mimeType: 'audio/mpeg', expected: 'bonjour a tous' },
+    { id: 'de', option: 'German', fixture: 'lane-a-speech-de.mp3', mimeType: 'audio/mpeg', expected: 'hallo welt' },
+    { id: 'it', option: 'Italian', fixture: 'lane-a-speech-it.mp3', mimeType: 'audio/mpeg', expected: 'ciao mondo' },
+  ] as const;
+  const models = [
+    { id: 'tiny', option: 'Fast' },
+    { id: 'base', option: 'More accurate' },
+  ] as const;
+  const formats = [
+    { id: 'srt', option: 'SRT' },
+    { id: 'vtt', option: 'VTT' },
+  ] as const;
+
+  for (const model of models) {
+    for (const format of formats) {
+      test(`auto-subtitles parses ${format.id.toUpperCase()} cues with the ${model.id} model for every language choice`, async ({ page }, testInfo) => {
+        test.setTimeout(1_200_000);
+        for (const [index, language] of languages.entries()) {
+          const buffer = await readFile(new URL(`./auto-subtitles/fixtures/${language.fixture}`, import.meta.url));
+          if (index === 0) {
+            await openAndUpload(page, '/auto-subtitles', { name: language.fixture, mimeType: language.mimeType, buffer });
+          }
+          else {
+            await page.locator('[data-test="remove"]').click();
+            await expect(page.locator('.vk-file')).toHaveCount(0);
+            await uploadFiles(page, '[data-test="file-input"]', { name: language.fixture, mimeType: language.mimeType, buffer });
+          }
+          await selectRadio(page, 'Subtitle format', format.option);
+          await selectRadio(page, 'Speed and accuracy', model.option);
+          await selectOption(page, 'Spoken language', language.option);
+          await expect(page.locator('[data-test="run"]')).toBeEnabled();
+          await page.locator('[data-test="run"]').click();
+          const bytes = await downloadResult(page, testInfo, `lane-a-subtitles-${model.id}-${format.id}-${language.id}.${format.id}`, 600_000);
+          const cues = format.id === 'srt' ? parseSrtCues(bytes) : parseVttCues(bytes);
+          expectTimedSubtitles(cues, language.expected);
+        }
+      });
+    }
+  }
+
+  test('auto-subtitles explains invalid audio, a recording without speech and a blocked model download', async ({ page }) => {
+    test.setTimeout(900_000);
+    await openAndUpload(page, '/auto-subtitles', routeInput('lane-a-broken-speech.mp3', 'not an audio recording', 'audio/mpeg'));
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'Virki could not read the sound of this file. It may have no audio track, or use a format the browser cannot play.', 120_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await openAndUpload(page, '/auto-subtitles', { name: 'lane-a-silence.wav', mimeType: 'audio/wav', buffer: sineWav(2, 440, 0) });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'no speech was found in this file.', 600_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await page.route('**/Xenova/whisper-tiny/**', (route) => route.abort());
+    const speech = await readFile(new URL('./auto-subtitles/fixtures/lane-a-speech.wav', import.meta.url));
+    await openAndUpload(page, '/auto-subtitles', { name: 'lane-a-speech.wav', mimeType: 'audio/wav', buffer: speech });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'the speech model could not be downloaded.', 300_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('remove-gif-background clears every frame, keeps the subject and tint order, and preserves timing', async ({ page }, testInfo) => {
+    test.setTimeout(1_500_000);
+    await page.goto('/images-to-gif');
+    const pictures = [
+      { name: 'lane-a-tint-red.png', tint: '#ff4040' },
+      { name: 'lane-a-tint-green.png', tint: '#40ff40' },
+      { name: 'lane-a-tint-blue.png', tint: '#4040ff' },
+    ];
+    const files: { name: string; mimeType: string; buffer: Buffer }[] = [];
+    for (const picture of pictures) {
+      files.push({ name: picture.name, mimeType: 'image/png', buffer: await laneAPortrait(page, { tint: picture.tint }) });
+    }
+    await uploadFiles(page, '[data-test="file-input"]', files);
+    await selectRadio(page, 'Set the timing as', 'Per picture');
+    await page.getByRole('spinbutton', { name: 'Value' }).fill('500');
+    await page.locator('[data-test="run"]').click();
+    const sourceBytes = await downloadResult(page, testInfo, 'lane-a-gif-bg-source.gif', 300_000);
+    const source = composedGifFrames(sourceBytes);
+    expect([source.width, source.height]).toEqual([384, 384]);
+    expect(source.frames.length).toBeGreaterThanOrEqual(3);
+    expect(source.frames.length).toBeLessThanOrEqual(4);
+
+    await openAndUpload(page, '/remove-gif-background', { name: 'lane-a-gif-bg-source.gif', mimeType: 'image/gif', buffer: sourceBytes });
+    await page.locator('[data-test="run"]').click();
+    const outputBytes = await downloadResult(page, testInfo, 'lane-a-gif-bg-output.gif', 1_200_000);
+    const output = composedGifFrames(outputBytes);
+    expect([output.width, output.height]).toEqual([source.width, source.height]);
+    expect(output.frames).toHaveLength(source.frames.length);
+
+    const sourceTotal = source.delays.reduce((total, delay) => total + delay, 0);
+    const outputTotal = output.delays.reduce((total, delay) => total + delay, 0);
+    expect(Math.abs(outputTotal - sourceTotal)).toBeLessThanOrEqual(Math.max(100, Math.round(sourceTotal * 0.1)));
+    const meanDelay = source.delays.reduce((total, delay) => total + (delay > 0 ? delay : 100), 0) / source.delays.length;
+    for (const delay of output.delays) {
+      expect(Math.abs(delay - meanDelay)).toBeLessThanOrEqual(60);
+    }
+
+    const backgroundPoints: [number, number][] = [[2, 2], [381, 2], [2, 381], [381, 381], [10, 190], [374, 190]];
+    const subjectPoints: [number, number][] = [[192, 190], [180, 215], [204, 215]];
+    const totalPixels = 384 * 384;
+    for (let frame = 0; frame < output.frames.length; frame += 1) {
+      const pixels = output.frames[frame]!;
+      for (const [x, y] of backgroundPoints) {
+        expect(gifPixel(pixels, output.width, x, y)[3], `frame ${frame} corner (${x},${y})`).toBe(0);
+      }
+      let opaque = 0;
+      for (let offset = 3; offset < pixels.length; offset += 4) {
+        if (pixels[offset] === 255) {
+          opaque += 1;
+        }
+      }
+      expect(opaque, `frame ${frame} opaque pixels`).toBeGreaterThan(totalPixels * 0.15);
+      expect(opaque, `frame ${frame} opaque pixels`).toBeLessThan(totalPixels * 0.7);
+      for (const [x, y] of subjectPoints) {
+        const before = gifPixel(source.frames[frame]!, source.width, x, y);
+        const after = gifPixel(pixels, output.width, x, y);
+        expect(after[3], `frame ${frame} subject (${x},${y})`).toBe(255);
+        expect(rgbaDistance(after, before), `frame ${frame} subject colour (${x},${y})`).toBeLessThan(60);
+      }
+    }
+    for (let frame = 1; frame < 3; frame += 1) {
+      const beforePrevious = gifPixel(source.frames[frame - 1]!, source.width, 192, 190);
+      const beforeCurrent = gifPixel(source.frames[frame]!, source.width, 192, 190);
+      const afterPrevious = gifPixel(output.frames[frame - 1]!, output.width, 192, 190);
+      const afterCurrent = gifPixel(output.frames[frame]!, output.width, 192, 190);
+      expect(rgbaDistance(beforePrevious, beforeCurrent)).toBeGreaterThan(30);
+      expect(rgbaDistance(afterPrevious, afterCurrent)).toBeGreaterThan(30);
+    }
+  });
+
+  test('remove-gif-background explains unreadable content, more than 120 frames and a failed model', async ({ page }, testInfo) => {
+    test.setTimeout(600_000);
+    await openAndUpload(page, '/remove-gif-background', routeInput('lane-a-broken-background.gif', 'not a GIF animation', 'image/gif'));
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'could not read this file as video or audio', 180_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await page.goto('/images-to-gif');
+    const tiny = await solidPngFixture(page, '#ff0000', 2, 2);
+    const many = Array.from({ length: 121 }, (_, index) => ({
+      name: `lane-a-many-${String(index).padStart(3, '0')}.png`,
+      mimeType: 'image/png',
+      buffer: tiny,
+    }));
+    await uploadFiles(page, '[data-test="file-input"]', many);
+    await page.locator('[data-test="run"]').click();
+    const manyGif = await downloadResult(page, testInfo, 'lane-a-many-frames.gif', 300_000);
+    expect(decodedGif(manyGif).frames.length).toBeGreaterThan(120);
+    await openAndUpload(page, '/remove-gif-background', { name: 'lane-a-many-frames.gif', mimeType: 'image/gif', buffer: manyGif });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'this GIF has more than 120 frames.', 180_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await page.goto('/images-to-gif');
+    await uploadFiles(page, '[data-test="file-input"]', [
+      { name: 'lane-a-fail-a.png', mimeType: 'image/png', buffer: await solidPngFixture(page, '#ff0000') },
+      { name: 'lane-a-fail-b.png', mimeType: 'image/png', buffer: await solidPngFixture(page, '#00ff00') },
+    ]);
+    await selectRadio(page, 'Set the timing as', 'Per picture');
+    await page.getByRole('spinbutton', { name: 'Value' }).fill('500');
+    await page.locator('[data-test="run"]').click();
+    const smallGif = await downloadResult(page, testInfo, 'lane-a-model-fail.gif', 300_000);
+    await page.route('**/briaai/RMBG-1.4/**', (route) => route.abort());
+    await openAndUpload(page, '/remove-gif-background', { name: 'lane-a-model-fail.gif', mimeType: 'image/gif', buffer: smallGif });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'something went wrong while removing the background.', 300_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+});
+
+function subtitleSeconds(clock: string, separator: ',' | '.'): number {
+  expect(clock).toMatch(separator === ',' ? /^\d{2}:\d{2}:\d{2},\d{3}$/ : /^\d{2}:\d{2}:\d{2}\.\d{3}$/);
+  const [hours, minutes, rest] = clock.split(':');
+  const [seconds, milliseconds] = rest!.split(separator);
+  return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds) + Number(milliseconds) / 1000;
+}
+
+function parseSrtCues(bytes: Buffer): { start: number; end: number; text: string }[] {
+  expect(Array.from(bytes.subarray(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+  const text = bytes.subarray(3).toString('utf8');
+  expect(text).toContain('\r\n');
+  return text.replace(/\r\n$/, '').split('\r\n\r\n').map((block, index) => {
+    const lines = block.split('\r\n');
+    expect(lines[0]).toBe(String(index + 1));
+    const times = lines[1]!.split(' --> ');
+    expect(times).toHaveLength(2);
+    return {
+      start: subtitleSeconds(times[0]!, ','),
+      end: subtitleSeconds(times[1]!, ','),
+      text: lines.slice(2).join(' '),
+    };
+  });
+}
+
+function parseVttCues(bytes: Buffer): { start: number; end: number; text: string }[] {
+  expect(Array.from(bytes.subarray(0, 3))).not.toEqual([0xef, 0xbb, 0xbf]);
+  const text = bytes.toString('utf8');
+  expect(text.startsWith('WEBVTT\n\n')).toBe(true);
+  return text.slice('WEBVTT\n\n'.length).replace(/\n$/, '').split('\n\n').map((block) => {
+    const lines = block.split('\n');
+    const times = lines[0]!.split(' --> ');
+    expect(times).toHaveLength(2);
+    return {
+      start: subtitleSeconds(times[0]!, '.'),
+      end: subtitleSeconds(times[1]!, '.'),
+      text: lines.slice(1).join(' '),
+    };
+  });
+}
+
+function normalizeSpeech(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function expectTimedSubtitles(cues: { start: number; end: number; text: string }[], expected: string) {
+  expect(cues.length).toBeGreaterThan(0);
+  let previousEnd = 0;
+  for (const cue of cues) {
+    expect(cue.start).toBeGreaterThanOrEqual(0);
+    expect(cue.end).toBeGreaterThan(cue.start);
+    expect(cue.start).toBeGreaterThanOrEqual(previousEnd - 0.001);
+    expect(cue.end).toBeLessThan(30);
+    expect(cue.text.trim()).not.toBe('');
+    previousEnd = cue.end;
+  }
+  expect(normalizeSpeech(cues.map((cue) => cue.text).join(' '))).toContain(expected);
+}
+
+function gifPixel(pixels: Uint8ClampedArray, width: number, x: number, y: number): number[] {
+  const offset = (y * width + x) * 4;
+  return Array.from(pixels.slice(offset, offset + 4));
+}
+
+function composedGifFrames(bytes: Buffer): { width: number; height: number; delays: number[]; frames: Uint8ClampedArray[] } {
+  const gif = decodedGif(bytes);
+  let canvas = new Uint8ClampedArray(gif.width * gif.height * 4);
+  let before: Uint8ClampedArray | undefined;
+  let previous: (LaneAGifFrame & { disposalType?: number }) | undefined;
+  const frames: Uint8ClampedArray[] = [];
+  const delays: number[] = [];
+  for (const frame of gif.frames as (LaneAGifFrame & { disposalType?: number })[]) {
+    if (previous?.disposalType === 2) {
+      const { left, top, width, height } = previous.dims;
+      for (let y = Math.max(0, top); y < Math.min(gif.height, top + height); y += 1) {
+        canvas.fill(0, (y * gif.width + Math.max(0, left)) * 4, (y * gif.width + Math.min(gif.width, left + width)) * 4);
+      }
+    }
+    else if (previous?.disposalType === 3 && before) {
+      canvas = new Uint8ClampedArray(before);
+    }
+    if (frame.disposalType === 3) {
+      before = new Uint8ClampedArray(canvas);
+    }
+    const { left, top, width, height } = frame.dims;
+    for (let row = 0; row < height; row += 1) {
+      for (let column = 0; column < width; column += 1) {
+        const x = left + column;
+        const y = top + row;
+        if (x < 0 || y < 0 || x >= gif.width || y >= gif.height) {
+          continue;
+        }
+        const source = (row * width + column) * 4;
+        if (frame.patch[source + 3] === 0) {
+          continue;
+        }
+        const target = (y * gif.width + x) * 4;
+        canvas.set(frame.patch.subarray(source, source + 4), target);
+      }
+    }
+    frames.push(new Uint8ClampedArray(canvas));
+    delays.push(frame.delay);
+    previous = frame;
+  }
+  return { width: gif.width, height: gif.height, delays, frames };
+}
