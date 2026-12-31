@@ -3792,7 +3792,7 @@
                       "status":  "tested",
                       "spec":  "app/src/tools/lane-c/generator-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "default and 3x5 seeded zero bytes, exclude lookalikes with seed 40, then each alphabet switch off -> exact char lines"
+                                                  "default and 3x5 seeded zero bytes, exclude lookalikes with seed 40 and with numbers off, then each alphabet switch off -> exact char lines"
                                               ]
                   },
                   {

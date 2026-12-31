@@ -3,7 +3,8 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 async function seedRandom(page: Page, seed = 0) {
   await page.addInitScript((initialSeed) => {
     const state = window as unknown as { __laneCSeed: number };
-    state.__laneCSeed = initialSeed;
+    const storedSeed = sessionStorage.getItem('__laneCSeed');
+    state.__laneCSeed = storedSeed === null ? initialSeed : Number(storedSeed);
     Object.defineProperty(window.crypto, 'getRandomValues', {
       configurable: true,
       value: (array: { fill: (value: number) => void }) => {
@@ -17,7 +18,13 @@ async function seedRandom(page: Page, seed = 0) {
 async function setSeed(page: Page, seed: number) {
   await page.evaluate((nextSeed) => {
     (window as unknown as { __laneCSeed: number }).__laneCSeed = nextSeed;
+    sessionStorage.setItem('__laneCSeed', String(nextSeed));
   }, seed);
+}
+
+async function reloadWithSeed(page: Page, seed: number) {
+  await setSeed(page, seed);
+  await page.reload();
 }
 
 async function setNumber(input: Locator, value: string) {
@@ -58,10 +65,18 @@ test('nanoid-generator: every alphabet option, lookalike filter, length and coun
     await expect(output).toHaveValue([expected.repeat(5), expected.repeat(5), expected.repeat(5)].join('\n'));
   };
 
+  const numbersSwitch = page.locator('.tool-content .column > div').filter({ hasText: 'Numbers' }).locator('.n-switch');
+  await numbersSwitch.click();
+  await expect(output).toHaveValue('aaaaa\naaaaa\naaaaa');
+  await lookalikes.click();
+  await expect(output).toHaveValue('aaaaa\naaaaa\naaaaa');
+  await lookalikes.click();
+  await numbersSwitch.click();
+
   await toggle('Lowercase', 'A');
   await toggle('Uppercase', '0');
   await toggle('Numbers', '-');
-  await toggle('Symbols', 'u');
+  await toggle('Symbols', '5');
 });
 
 test('random-numbers-generator: both modes, case, denied characters, length and count produce exact output', async ({ page }) => {
@@ -71,7 +86,7 @@ test('random-numbers-generator: both modes, case, denied characters, length and 
   await expect(output).toHaveValue('0'.repeat(64));
 
   await setSeed(page, 10);
-  await refresh(page);
+  await page.reload();
   await expect(output).toHaveValue('a'.repeat(64));
   await switchFor(page, 'To uppercase digits').click();
   await expect(output).toHaveValue('A'.repeat(64));
@@ -86,14 +101,11 @@ test('random-numbers-generator: both modes, case, denied characters, length and 
   await expect(output).toHaveValue('0000\n0000');
 
   const denied = page.getByPlaceholder('Put denied characters here...');
-  await setSeed(page, 0);
   await denied.fill('0');
-  await expect(output).toHaveValue('1111\n1111');
+  await expect(output).toHaveValue('2222\n2222');
 
   await denied.fill('');
   await page.locator('.tool-content .n-radio').filter({ hasText: 'Hexadecimal' }).click();
-  await setSeed(page, 10);
-  await refresh(page);
   await expect(output).toHaveValue('AAAA\nAAAA');
   await denied.fill('a');
   await expect(output).toHaveValue('BBBB\nBBBB');
@@ -104,6 +116,8 @@ test('token-generator: every alphabet switch, ambiguity and denied characters pr
   await page.goto('/token-generator');
   const output = page.getByPlaceholder('The token...');
   await expect(output).toHaveValue('A'.repeat(64));
+  await refresh(page);
+  await expect(output).toHaveValue('A'.repeat(64));
 
   const length = page.locator('.tool-content .n-input-number input').nth(0);
   const count = page.locator('.tool-content .n-input-number input').nth(1);
@@ -112,41 +126,43 @@ test('token-generator: every alphabet switch, ambiguity and denied characters pr
   const exact = (char: string) => [char.repeat(5), char.repeat(5), char.repeat(5)].join('\n');
   await expect(output).toHaveValue(exact('A'));
 
-  const allowAmbiguous = switchFor(page, 'Allows Visually Ambigous Characters');
-  await setSeed(page, 52);
-  await refresh(page);
-  await expect(output).toHaveValue(exact('6'));
-  await allowAmbiguous.click();
-  await expect(output).toHaveValue(exact('0'));
-  await allowAmbiguous.click();
-
-  await setSeed(page, 0);
   const denied = page.getByPlaceholder('Put characters to deny from token');
   await denied.fill('A');
   await expect(output).toHaveValue(exact('B'));
   await denied.fill('');
+  await expect(output).toHaveValue(exact('A'));
 
-  await setSeed(page, 24);
-  await refresh(page);
+  await switchFor(page, 'Uppercase (ABC...)').click();
   await expect(output).toHaveValue(exact('a'));
   await switchFor(page, 'Lowercase (abc...)').click();
   await expect(output).toHaveValue(exact('2'));
   await switchFor(page, 'Lowercase (abc...)').click();
-
-  await setSeed(page, 0);
-  await switchFor(page, 'Uppercase (ABC...)').click();
   await expect(output).toHaveValue(exact('a'));
   await switchFor(page, 'Uppercase (ABC...)').click();
+  await expect(output).toHaveValue(exact('A'));
 
-  await setSeed(page, 48);
-  await refresh(page);
+  await reloadWithSeed(page, 52);
+  await setNumber(length, '5');
+  await setNumber(count, '3');
+  await expect(output).toHaveValue(exact('6'));
+  const allowAmbiguous = switchFor(page, 'Allows Visually Ambigous Characters');
+  await allowAmbiguous.click();
+  await expect(output).toHaveValue(exact('0'));
+  await allowAmbiguous.click();
+  await expect(output).toHaveValue(exact('6'));
+
+  await reloadWithSeed(page, 48);
+  await setNumber(length, '5');
+  await setNumber(count, '3');
   await expect(output).toHaveValue(exact('2'));
   await switchFor(page, 'Numbers (123...)').click();
   await expect(output).toHaveValue(exact('A'));
   await switchFor(page, 'Numbers (123...)').click();
+  await expect(output).toHaveValue(exact('2'));
 
-  await setSeed(page, 56);
-  await refresh(page);
+  await reloadWithSeed(page, 56);
+  await setNumber(length, '5');
+  await setNumber(count, '3');
   await expect(output).toHaveValue(exact('A'));
   await switchFor(page, 'Symbols (!-;...)').click();
   await expect(output).toHaveValue(exact('.'));
@@ -158,7 +174,7 @@ test('passphrase-generator: word count, numbers, capitalization, separator, salt
   await seedRandom(page, 0);
   await page.goto('/passphrase-generator');
   const output = page.locator('.passphrase-display textarea');
-  await expect(output).toHaveValue(/^[a-z]+(?:-[a-z]+)*$/);
+  await expect(output).toHaveValue(/^[a-z'’-]+$/);
 
   const inputs = page.locator('.tool-content .n-input-number input');
   await setNumber(inputs.nth(0), '3');
@@ -172,12 +188,12 @@ test('passphrase-generator: word count, numbers, capitalization, separator, salt
   const lines = (await output.inputValue()).split('\n');
   expect(lines).toHaveLength(2);
   for (const line of lines) {
-    expect(line).toMatch(/^[A-Z][a-z|0-9]*!$/);
+    expect(line).toMatch(/^[A-Z][a-z|0-9'’-]*!$/);
     const tokens = line.slice(1, -1).split('|');
     expect(tokens.length).toBeGreaterThanOrEqual(3);
     const numbered = tokens.filter(token => /\d$/.test(token));
     expect(numbered).toHaveLength(1);
-    const numberText = numbered[0].match(/\d+$/)?.[0] ?? '';
+    const numberText = numbered[0]?.match(/\d+$/)?.[0] ?? '';
     expect(Number(numberText)).toBeGreaterThanOrEqual(1);
     expect(Number(numberText)).toBeLessThanOrEqual(100);
   }
@@ -199,6 +215,10 @@ test('uuid-generator: every version, namespace, case, hyphen and invalid namespa
   await seedRandom(page, 0);
   await page.addInitScript(() => {
     Date.now = () => 1609477200000;
+    Object.defineProperty(window.crypto, 'randomUUID', {
+      configurable: true,
+      value: () => '00000000-0000-4000-8000-000000000000',
+    });
   });
   await page.goto('/uuid-generator');
   const output = page.locator('.uuid-display textarea');

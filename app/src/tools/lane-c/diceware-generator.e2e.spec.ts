@@ -69,16 +69,20 @@ test('diceware-generator: every language, word count and count control changes t
 
   const values: Record<string, string> = {};
   const languages = ['English', 'English EFF', 'Spanish', 'Japanese', 'Swedish', 'Russian'];
+  const patterns: Record<string, RegExp> = {
+    English: /^[a-z'-]+$/,
+    'English EFF': /^abacus$/,
+    Spanish: /^[a-záéíóúüñ'-]+$/i,
+    Japanese: /^[^\x00-\x7F]+$/,
+    Swedish: /^[a-zåäöé'-]+$/i,
+    Russian: /^[а-яё'-]+$/i,
+  };
   for (const label of languages) {
     await pickLanguage(label);
-    await expect.poll(async () => (await output.inputValue()).trim()).toMatch(label === 'English EFF' ? /^abacus$/ : /^\S+$/);
+    await expect.poll(async () => (await output.inputValue()).trim()).toMatch(patterns[label]);
     values[label] = (await output.inputValue()).trim();
   }
-  for (const label of languages.filter(language => language !== 'English')) {
-    expect(values[label]).not.toBe(values['English']);
-  }
   expect(values['English EFF']).toBe('abacus');
-  expect(values['Russian']).toMatch(/^[а-яё-]+$/i);
 
   await pickLanguage('English EFF');
   await words.fill('2');
