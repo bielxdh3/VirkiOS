@@ -1109,6 +1109,26 @@ function decodedGifCenterPixels(bytes: Buffer): { width: number; height: number;
   return { width: gif.width, height: gif.height, delays: gif.frames.map((frame) => frame.delay), pixels };
 }
 
+// GIF encoders in ffmpeg dither colours to a fixed palette (for example 128 grey splits into blue/yellow tones), so
+// whole-frame averages are compared when the exact RGB value is not representable in that palette.
+function decodedGifFrameMean(bytes: Buffer, frameIndex: number): number[] {
+  const frame = decodedGif(bytes).frames[frameIndex]!;
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let count = 0;
+  for (let offset = 0; offset < frame.patch.length; offset += 4) {
+    if (frame.patch[offset + 3] === 0) {
+      continue;
+    }
+    red += frame.patch[offset]!;
+    green += frame.patch[offset + 1]!;
+    blue += frame.patch[offset + 2]!;
+    count += 1;
+  }
+  return [red / count, green / count, blue / count];
+}
+
 interface LaneAWebpFrame {
   width: number;
   height: number;
@@ -2321,11 +2341,12 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await selectRadio(page, 'Set the timing as', 'Per picture');
     await page.getByRole('spinbutton', { name: 'Value' }).fill('200');
     await page.locator('[data-test="run"]').click();
-    const result = decodedGifCenterPixels(await downloadResult(page, testInfo, 'lane-a-images-to-gif-pixel-formats.gif'));
+    const bytes = await downloadResult(page, testInfo, 'lane-a-images-to-gif-pixel-formats.gif');
+    const result = decodedGifCenterPixels(bytes);
     expect([result.width, result.height]).toEqual([32, 16]);
     expect(result.pixels.length).toBeGreaterThanOrEqual(2);
-    expect(rgbaDistance(result.pixels[0]!, [128, 128, 128])).toBeLessThan(20);
-    expect(rgbaDistance(result.pixels[1]!, [0, 255, 0])).toBeLessThan(20);
+    expect(rgbaDistance(decodedGifFrameMean(bytes, 0), [128, 128, 128])).toBeLessThan(5);
+    expect(rgbaDistance(decodedGifFrameMean(bytes, 1), [0, 255, 0])).toBeLessThan(20);
     for (const delay of result.delays.slice(0, 2)) {
       expect(Math.abs(delay - 200)).toBeLessThanOrEqual(20);
     }
