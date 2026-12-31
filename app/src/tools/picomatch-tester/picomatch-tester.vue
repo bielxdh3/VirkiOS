@@ -22,13 +22,16 @@ const options = useITStorage('pico:opts', {
   strictSlashes: false,
 });
 
-const regex = computed(() => {
+const patternResult = computed(() => {
   try {
-    return picomatch.makeRe(pattern.value, options.value);
+    return { regex: picomatch.makeRe(pattern.value, options.value), error: '' };
   } catch (e: any) {
-    return e.toString();
+    return { regex: null, error: e?.message ?? String(e) };
   }
 });
+
+const regex = computed(() => patternResult.value.regex);
+const patternError = computed(() => patternResult.value.error);
 
 const matcher = computed(() => {
   try {
@@ -40,30 +43,39 @@ const matcher = computed(() => {
 
 const batchLines = computed(() => batchInput.value.split(/\r?\n/).filter((l) => l.trim().length > 0));
 
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function highlightDiff(line: string) {
   if (!matcher.value) {
-    return line;
+    return escapeHtml(line);
   }
   const re = regex.value;
   if (!re) {
-    return line;
+    return escapeHtml(line);
   }
 
   const m = line.match(re);
   if (!m) {
-    return `<span class="no-match">${line}</span>`;
+    return `<span class="no-match">${escapeHtml(line)}</span>`;
   }
 
   const match = m[0];
   const idx = line.indexOf(match);
   if (idx === -1) {
-    return line;
+    return escapeHtml(line);
   }
 
   return (
-    `<span class="pre">${line.slice(0, idx)}</span>` +
-    `<span class="hit">${match}</span>` +
-    `<span class="post">${line.slice(idx + match.length)}</span>`
+    `<span class="pre">${escapeHtml(line.slice(0, idx))}</span>` +
+    `<span class="hit">${escapeHtml(match)}</span>` +
+    `<span class="post">${escapeHtml(line.slice(idx + match.length))}</span>`
   );
 }
 
@@ -85,6 +97,10 @@ const batchResults = computed(() =>
           :placeholder="t('tools.picomatch-tester.texts.placeholder-enter-a-glob-pattern-like-js')"
         />
       </NFormItem>
+
+      <NAlert v-if="patternError" type="error" :bordered="false" mb-2>
+        Invalid pattern: {{ patternError }}
+      </NAlert>
 
       <NFormItem :label="t('tools.picomatch-tester.texts.label-options')">
         <n-space justify="center">
@@ -120,7 +136,7 @@ const batchResults = computed(() =>
         />
       </NFormItem>
 
-      <div class="pico-batch-results">
+      <div v-if="!patternError" class="pico-batch-results">
         <div v-for="(r, i) in batchResults" :key="i" class="batch-line">
           <NAlert :type="r.isMatch ? 'success' : 'error'" :bordered="false">
             <div class="diff-line" v-html="r.html" />
