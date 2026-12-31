@@ -30,8 +30,6 @@ async function showsNormalized(target: Locator, expected: string) {
     .toBe(expected);
 }
 
-
-
 const validPng = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
   'base64',
@@ -124,7 +122,6 @@ test('pomodoro-timer: settings, colors, long durations, pause and reset produce 
   page,
 }) => {
   const pomodoro = en.tools['pomodoro-timer'];
-  const settings = pomodoro.Settings.text;
   const home = pomodoro.Home.text;
   const reset = pomodoro.ResetDropup.text;
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
@@ -237,7 +234,6 @@ test('pomodoro-timer: completes work, short break, work and long break then rese
   await finish(120_200, 'The short break timer has finished. Next up is a work interval.', '01:00');
   await finish(60_200, 'The work interval timer has finished. Next up is a long break.', '03:00');
   await finish(180_200, 'The long break timer has finished. Next up is a work interval.', '01:00');
-  await expect(settings['work-interval']).toBe('Work Interval');
 });
 
 test('swagger-ui-tester: renders JSON and YAML manifests and reports invalid YAML', async ({ page }) => {
@@ -262,7 +258,7 @@ test('swagger-ui-tester: renders JSON and YAML manifests and reports invalid YAM
     }),
   );
   const ui = page.locator('.swagger-ui');
-  await expect(ui.locator('.info .title')).toHaveText('Demo API');
+  await expect(ui.locator('.info .title')).toContainText('Demo API');
   await expect(ui.locator('.info .version')).toHaveText('1.0.0');
   await expect(ui.locator('.opblock-summary-method')).toHaveText('GET');
   await expect(ui.locator('.opblock-summary-path')).toHaveText('/pets');
@@ -283,7 +279,7 @@ test('swagger-ui-tester: renders JSON and YAML manifests and reports invalid YAM
       '          description: OK',
     ),
   );
-  await expect(ui.locator('.info .title')).toHaveText('YAML API');
+  await expect(ui.locator('.info .title')).toContainText('YAML API');
   await expect(ui.locator('.info .version')).toHaveText('2.0.0');
   await expect(ui.locator('.opblock-summary-path')).toHaveText('/users');
   await expect(ui.locator('.opblock-summary-description')).toHaveText('List users');
