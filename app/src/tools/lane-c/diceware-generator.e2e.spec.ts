@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test';
+
+test('diceware-generator: controlled EFF rolls produce the exact requested passphrases', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('diceware-generator:words', '1');
+    localStorage.setItem('diceware-generator:count', '2');
+    localStorage.setItem('diceware-generator:lang', 'en-eff');
+    Object.defineProperty(window.crypto, 'getRandomValues', {
+      configurable: true,
+      value: (bytes: Uint8Array) => {
+        bytes.fill(0);
+        return bytes;
+      },
+    });
+  });
+  await page.goto('/diceware-generator');
+
+  const numberInputs = page.locator('.tool-content .n-input-number input');
+  await expect(numberInputs).toHaveCount(2);
+  await expect(numberInputs.nth(0)).toHaveValue('1');
+  await expect(numberInputs.nth(1)).toHaveValue('2');
+  await expect(page.getByText('English EFF', { exact: true })).toBeVisible();
+
+  const output = page.locator('.diceware-display textarea');
+  await expect(output).toHaveValue('abacus\nabacus');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(output).toHaveValue('abacus\nabacus');
+});

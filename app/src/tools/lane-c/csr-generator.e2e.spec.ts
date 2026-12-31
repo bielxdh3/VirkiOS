@@ -17,6 +17,14 @@ async function inspectOutput(page: Page, passphrase?: string) {
     if (!privateKey) {
       return null;
     }
+    let wrongPassphraseRejected = false;
+    if (passphrase) {
+      try {
+        wrongPassphraseRejected = !pki.decryptRsaPrivateKey(privateKeyPem, `${passphrase}-wrong`);
+      } catch {
+        wrongPassphraseRejected = true;
+      }
+    }
     const extensionRequest = csr.attributes.find((attribute) => attribute.name === 'extensionRequest') as
       | { extensions?: Array<{ name: string; altNames?: Array<{ type: number; value?: string; ip?: string }> }> }
       | undefined;
@@ -34,7 +42,7 @@ async function inspectOutput(page: Page, passphrase?: string) {
       publicBits: publicKey.n.bitLength(),
       privateBits: privateKey.n.bitLength(),
       keyPairMatches: publicKey.n.compareTo(privateKey.n) === 0 && publicKey.e.compareTo(privateKey.e) === 0,
-      encryptedPrivateKey: privateKeyPem.includes('Proc-Type: 4,ENCRYPTED'),
+      encryptedPrivateKey: wrongPassphraseRejected,
     };
   }
   catch {

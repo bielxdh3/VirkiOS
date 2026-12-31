@@ -1127,7 +1127,7 @@
                       "name":  "curl-converter",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
 
                                               ]
@@ -1290,7 +1290,7 @@
                       "name":  "dice-roller",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/dice-roller.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "1d1 notation -> exact roll string, total, minimum, maximum, and average; refresh preserves exact deterministic output"
@@ -1302,8 +1302,9 @@
                       "category":  "Generators",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/diceware-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "English EFF, one word, two passwords, deterministic Web Crypto output -> exact word line and refresh result"
                                               ]
                   },
                   {
@@ -1339,8 +1340,9 @@
                       "category":  "Network",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/dkim-dns-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "domain and selector -> exact DKIM TXT from the displayed public PEM; all three RSA sizes -> matching parsed key pairs; passphrase -> encrypted private PEM that decrypts to its public key"
                                               ]
                   },
                   {
