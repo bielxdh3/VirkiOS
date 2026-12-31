@@ -31,17 +31,34 @@ async function generateIcon(file: File) {
   });
 }
 
+const error = ref('');
 const previews = ref<Array<{ size: number; dataUrl: string }>>([]);
 const headTags = ref('');
 const zipBlob = ref<Blob | null>(null);
 const canDownload = ref(false);
 
 function handleUpload({ file }: { file: UploadFileInfo }) {
+  error.value = '';
+  previews.value = [];
+  headTags.value = '';
+  zipBlob.value = null;
+  canDownload.value = false;
+  const invalidPng = t('tools.favicon-generator.texts.invalid-png-file');
   const reader = new FileReader();
+  reader.onerror = () => {
+    error.value = invalidPng;
+  };
   reader.onload = () => {
     const img = new Image();
-    img.onload = () => {
-      generateAssets(img, file.file!);
+    img.onload = async () => {
+      try {
+        await generateAssets(img, file.file!);
+      } catch {
+        error.value = invalidPng;
+      }
+    };
+    img.onerror = () => {
+      error.value = invalidPng;
     };
     img.src = reader.result as string;
   };
@@ -134,6 +151,10 @@ function downloadZip() {
         </NButton>
       </NUpload>
     </n-space>
+
+    <c-alert v-if="error" type="error" mt-2>
+      {{ error }}
+    </c-alert>
 
     <n-card v-if="previews.length" :title="t('tools.favicon-generator.texts.title-️-previews')" mt-2>
       <div style="display: flex; gap: 16px; flex-wrap: wrap">
