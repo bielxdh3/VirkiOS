@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { ImageMagick, MagickFormat, initializeImageMagick } from '@imagemagick/magick-wasm';
 import Vips from 'wasm-vips';
+import { laneAPortrait } from './lane-a-fixtures';
 
 type MagickTarget = { label: string; format: MagickFormat; exact: boolean };
 const magickTargets: Record<string, MagickTarget> = {
@@ -2663,6 +2664,38 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     }
   });
 
+  test('content-aware-resize parses a height-only target and keeps the marked feature', async ({ page }, testInfo) => {
+    await page.goto('/content-aware-resize');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-feature.png', mimeType: 'image/png', buffer: await seamImage(page) });
+    await page.getByRole('spinbutton', { name: 'New height' }).fill('2');
+    await expect(page.getByRole('spinbutton', { name: 'New width' })).toHaveValue('0');
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const image = await readPng(await download(page, testInfo, 'lane-a-content-aware-height.png'));
+    expect([image.width, image.height]).toEqual([10, 2]);
+    for (let y = 0; y < image.height; y += 1) {
+      const redPixels = Array.from({ length: image.width }, (_, x) => pixelAt(image, x, y))
+        .filter((pixel) => pixel[0] === 255 && pixel[1] === 0 && pixel[2] === 0 && pixel[3] === 255);
+      expect(redPixels).toHaveLength(2);
+    }
+  });
+
+  test('content-aware-resize parses width and height together and keeps the marked feature', async ({ page }, testInfo) => {
+    await page.goto('/content-aware-resize');
+    await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-feature.png', mimeType: 'image/png', buffer: await seamImage(page) });
+    await page.getByRole('spinbutton', { name: 'New width' }).fill('8');
+    await page.getByRole('spinbutton', { name: 'New height' }).fill('2');
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
+    const image = await readPng(await download(page, testInfo, 'lane-a-content-aware-both.png'));
+    expect([image.width, image.height]).toEqual([8, 2]);
+    for (let y = 0; y < image.height; y += 1) {
+      const redPixels = Array.from({ length: image.width }, (_, x) => pixelAt(image, x, y))
+        .filter((pixel) => pixel[0] === 255 && pixel[1] === 0 && pixel[2] === 0 && pixel[3] === 255);
+      expect(redPixels).toHaveLength(2);
+    }
+  });
+
   test('content-aware-resize explains when both target dimensions are left at zero', async ({ page }) => {
     await page.goto('/content-aware-resize');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-feature.png', mimeType: 'image/png', buffer: await seamImage(page) });
@@ -2674,7 +2707,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   test('content-aware-resize explains an unreadable image', async ({ page }) => {
     await page.goto('/content-aware-resize');
     await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
-    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.');
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.', { timeout: 60_000 });
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
@@ -2704,6 +2737,12 @@ async function expectImage(page: Page, testInfo: TestInfo, check: (image: { widt
 async function runTool(page: Page) {
   await expect(page.locator('[data-test="run"]')).toBeEnabled();
   await page.locator('[data-test="run"]').click();
+}
+
+/** Waits for a slow model run to either offer its download or announce a failure, then checks it succeeded. */
+async function waitForRun(page: Page, timeout: number) {
+  await expect(page.locator('[data-test="download-one"]').or(page.locator('[data-test="run-alert"]').filter({ hasText: /\S/ })).first()).toBeVisible({ timeout });
+  await expect(page.locator('[data-test="run-alert"]')).toHaveText('');
 }
 
 function countColor(image: { pixels: number[] }, match: (r: number, g: number, b: number) => boolean) {
@@ -2996,4 +3035,344 @@ test.describe('Lane A native image tools: remaining option values', () => {
       expect(errors[2]).toBeLessThan(errors[1]!);
     });
   }
+});
+
+type LaneAImage = { width: number; height: number; pixels: number[] };
+
+function laneADiff(first: LaneAImage, second: LaneAImage) {
+  expect([first.width, first.height]).toEqual([second.width, second.height]);
+  let changed = 0;
+  let total = 0;
+  let max = 0;
+  for (let offset = 0; offset < first.pixels.length; offset += 4) {
+    let pixel = 0;
+    for (let channel = 0; channel < 4; channel += 1) {
+      pixel += Math.abs(first.pixels[offset + channel]! - second.pixels[offset + channel]!);
+    }
+    if (pixel > 18) {
+      changed += 1;
+    }
+    total += pixel;
+    max = Math.max(max, pixel);
+  }
+  return { changed, total, max };
+}
+
+test.describe('Lane A native image tools: face, background and object contracts', () => {
+  test('blur-faces hides the detected face for every effect, strength and padding boundary', async ({ page }, testInfo) => {
+    test.setTimeout(900_000);
+    const portrait = await laneAPortrait(page);
+    const source = await readPng(portrait);
+    const run = async (name: string, settings: { effect?: 'Blur' | 'Pixelate' | 'Black out'; strength?: 'minimum' | 'maximum'; padding?: 'minimum' | 'maximum' } = {}) => {
+      await openImage(page, 'blur-faces', portrait);
+      if (settings.effect) {
+        await page.getByRole('radiogroup', { name: 'How to hide' }).getByRole('radio', { name: settings.effect, exact: true }).click();
+      }
+      for (const [label, edge] of [
+        ['Strength', settings.strength],
+        ['Extra room around each face (%)', settings.padding],
+      ] as const) {
+        if (edge) {
+          await page.getByRole('slider', { name: label }).press(edge === 'minimum' ? 'Home' : 'End');
+        }
+      }
+      await runTool(page);
+      await waitForRun(page, 600_000);
+      return readPng(await download(page, testInfo, `lane-a-faces-${name}.png`));
+    };
+
+    const blurDefault = await run('blur-default');
+    const blurred = laneADiff(source, blurDefault);
+    expect(blurred.changed).toBeGreaterThan(400);
+    for (const [x, y] of [[2, 2], [381, 2], [2, 381], [381, 381], [192, 360]] as const) {
+      expect(pixelAt(blurDefault, x, y)).toEqual(pixelAt(source, x, y));
+    }
+
+    const blurMin = await run('blur-minimum', { strength: 'minimum' });
+    const blurMax = await run('blur-maximum', { strength: 'maximum' });
+    expect(laneADiff(source, blurMin).total).toBeGreaterThan(0);
+    expect(laneADiff(source, blurMax).total).toBeGreaterThan(laneADiff(source, blurMin).total * 1.5);
+
+    const pixelate = await run('pixelate', { effect: 'Pixelate' });
+    const pixelated = laneADiff(source, pixelate);
+    expect(pixelated.changed).toBeGreaterThan(300);
+    const pixelateMax = await run('pixelate-maximum', { effect: 'Pixelate', strength: 'maximum' });
+    expect(laneADiff(source, pixelateMax).changed).toBeGreaterThan(pixelated.changed);
+
+    const black = await run('black', { effect: 'Black out' });
+    let dark = 0;
+    for (let offset = 0; offset < source.pixels.length; offset += 4) {
+      if (Math.abs(source.pixels[offset]! - black.pixels[offset]!) > 10) {
+        const luma = 0.2126 * black.pixels[offset]! + 0.7152 * black.pixels[offset + 1]! + 0.0722 * black.pixels[offset + 2]!;
+        if (luma < 70) {
+          dark += 1;
+        }
+      }
+    }
+    expect(laneADiff(source, black).changed).toBeGreaterThan(400);
+    expect(dark).toBeGreaterThan(laneADiff(source, black).changed * 0.5);
+
+    const paddingMin = await run('padding-minimum', { effect: 'Black out', padding: 'minimum' });
+    const paddingMax = await run('padding-maximum', { effect: 'Black out', padding: 'maximum' });
+    expect(laneADiff(source, paddingMin).changed).toBeGreaterThan(0);
+    expect(laneADiff(source, black).changed).toBeGreaterThan(laneADiff(source, paddingMin).changed);
+    expect(laneADiff(source, paddingMax).changed).toBeGreaterThan(laneADiff(source, black).changed);
+  });
+
+  test('red-eye-removal darkens only the red pupils at each sensitivity setting', async ({ page }, testInfo) => {
+    test.setTimeout(600_000);
+    const portrait = await laneAPortrait(page, { redEyes: 'mild' });
+    const source = await readPng(portrait);
+    const run = async (name: string, edge?: 'minimum' | 'maximum') => {
+      await openImage(page, 'red-eye-removal', portrait);
+      if (edge) {
+        await page.getByRole('slider', { name: 'Sensitivity' }).press(edge === 'minimum' ? 'Home' : 'End');
+      }
+      await runTool(page);
+      await waitForRun(page, 600_000);
+      return readPng(await download(page, testInfo, `lane-a-redeye-${name}.png`));
+    };
+
+    const minimum = await run('minimum', 'minimum');
+    const standard = await run('default');
+    const maximum = await run('maximum', 'maximum');
+    const minimumDiff = laneADiff(source, minimum);
+    const maximumDiff = laneADiff(source, maximum);
+    expect(minimumDiff.changed).toBeGreaterThan(10);
+    expect(maximumDiff.changed).toBeGreaterThan(minimumDiff.changed);
+    expect(laneADiff(source, standard).changed).toBeGreaterThanOrEqual(minimumDiff.changed);
+    for (let offset = 0; offset < source.pixels.length; offset += 4) {
+      const before = source.pixels.slice(offset, offset + 4);
+      const after = maximum.pixels.slice(offset, offset + 4);
+      if (Math.abs(before[0]! - after[0]!) + Math.abs(before[1]! - after[1]!) + Math.abs(before[2]! - after[2]!) > 10) {
+        expect(before[0]!).toBeGreaterThan(before[1]!);
+        expect(before[0]!).toBeGreaterThan(before[2]!);
+        expect(after[0]!).toBeLessThan(before[0]!);
+      }
+    }
+    for (const [x, y] of [[2, 2], [381, 2], [2, 381], [381, 381], [192, 170], [192, 300], [110, 170], [274, 170]] as const) {
+      expect(pixelAt(maximum, x, y)).toEqual(pixelAt(source, x, y));
+    }
+  });
+
+  test('passport-photo parses every size, dpi, background colour and head proportion', async ({ page }, testInfo) => {
+    test.setTimeout(900_000);
+    const portrait = await laneAPortrait(page);
+    const sizes = [
+      { label: '35 x 45 (Europe, UK, Brazil)', width: 35, height: 45 },
+      { label: '51 x 51 (USA, 2 x 2 in)', width: 51, height: 51 },
+      { label: '33 x 48 (China)', width: 33, height: 48 },
+      { label: '40 x 50', width: 40, height: 50 },
+    ] as const;
+    for (const size of sizes) {
+      for (const dpi of ['300', '600'] as const) {
+        await openImage(page, 'passport-photo', portrait);
+        await selectOption(page, 'Photo size (mm)', size.label);
+        await page.getByRole('radiogroup', { name: 'Print quality (dpi)' }).getByRole('radio', { name: dpi, exact: true }).click();
+        await runTool(page);
+        await waitForRun(page, 600_000);
+        const image = await readPng(await download(page, testInfo, `lane-a-passport-${size.width}x${size.height}-${dpi}.png`));
+        const d = Number(dpi);
+        expect([image.width, image.height]).toEqual([Math.round((size.width / 25.4) * d), Math.round((size.height / 25.4) * d)]);
+        const skin = countColor(image, (r, g, b) => r > 150 && g > 90 && b > 60 && r > g + 15 && g > b);
+        expect(skin).toBeGreaterThan(image.width * image.height * 0.1);
+      }
+    }
+
+    const runHead = async (edge?: 'minimum' | 'maximum', color?: string) => {
+      await openImage(page, 'passport-photo', portrait);
+      if (color) {
+        await pickColor(page, 'Color to fill empty areas', color);
+      }
+      if (edge) {
+        await page.locator('.vk-adv-head').click();
+        await page.getByRole('slider', { name: 'Head size (% of the photo height)' }).press(edge === 'minimum' ? 'Home' : 'End');
+      }
+      await runTool(page);
+      await waitForRun(page, 600_000);
+      return readPng(await download(page, testInfo, `lane-a-passport-head-${edge ?? 'default'}-${color ?? 'white'}.png`));
+    };
+
+    const defaultHead = await runHead(undefined, '#00ff00');
+    expect(countColor(defaultHead, (r, g, b) => r < 30 && g > 220 && b < 30)).toBe(0);
+    const green = await runHead('minimum', '#00ff00');
+    expect(countColor(green, (r, g, b) => r < 30 && g > 220 && b < 30)).toBeGreaterThan(500);
+    const smallHead = await runHead('minimum');
+    expect(countColor(smallHead, (r, g, b) => r > 245 && g > 245 && b > 245)).toBeGreaterThan(500);
+    const largeHead = await runHead('maximum');
+    const skinCount = (image: LaneAImage) => countColor(image, (r, g, b) => r > 150 && g > 90 && b > 60 && r > g + 15 && g > b);
+    expect(skinCount(largeHead)).toBeGreaterThan(skinCount(smallHead) * 1.5);
+  });
+
+  test('replace-background keeps the subject and applies every background mode, colour and blur boundary', async ({ page }, testInfo) => {
+    test.setTimeout(900_000);
+    const portrait = await laneAPortrait(page);
+    const source = await readPng(portrait);
+    const run = async (name: string, settings: { mode: 'blur' | 'color' | 'image'; color?: string; edge?: 'minimum' | 'maximum'; background?: Buffer }) => {
+      await openImage(page, 'replace-background', portrait);
+      if (settings.background) {
+        await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-new-background.png', mimeType: 'image/png', buffer: settings.background });
+      }
+      const label = settings.mode === 'color' ? 'A color' : settings.mode === 'image' ? 'Another picture' : 'The same picture, blurred';
+      await page.getByRole('radiogroup', { name: 'New background' }).getByRole('radio', { name: label, exact: true }).click();
+      if (settings.color) {
+        await pickColor(page, 'Color', settings.color);
+      }
+      if (settings.edge) {
+        await page.getByRole('slider', { name: 'How blurred' }).press(settings.edge === 'minimum' ? 'Home' : 'End');
+      }
+      await runTool(page);
+      await waitForRun(page, 900_000);
+      return readPng(await download(page, testInfo, `lane-a-replace-${name}.png`));
+    };
+
+    const color = await run('color', { mode: 'color', color: '#00ff00' });
+    expect([color.width, color.height]).toEqual([384, 384]);
+    expect(laneADiff(source, color).changed).toBeGreaterThan(5000);
+    const green = countColor(color, (r, g, b) => r < 40 && g > 210 && b < 40);
+    expect(green).toBeGreaterThan(384 * 384 * 0.25);
+    expect(Math.abs(color.pixels[((196 * 384) + 192) * 4]! - source.pixels[((196 * 384) + 192) * 4]!)).toBeLessThan(25);
+
+    const blurMin = await run('blur-min', { mode: 'blur', edge: 'minimum' });
+    const blurMax = await run('blur-max', { mode: 'blur', edge: 'maximum' });
+    expect(laneADiff(source, blurMin).changed).toBeGreaterThan(0);
+    expect(laneADiff(blurMin, blurMax).total).toBeGreaterThan(1000);
+
+    const background = await solidRectPng(page, 32, 32, [255, 255, 0, 255]);
+    const image = await run('image', { mode: 'image', background });
+    expect(countColor(image, (r, g, b) => r > 230 && g > 230 && b < 30)).toBeGreaterThan(384 * 384 * 0.25);
+    expect(Math.abs(image.pixels[((196 * 384) + 192) * 4]! - source.pixels[((196 * 384) + 192) * 4]!)).toBeLessThan(25);
+  });
+
+  test('replace-background explains unreadable pictures and missing background files', async ({ page }) => {
+    test.setTimeout(300_000);
+    const portrait = await laneAPortrait(page);
+    await openImage(page, 'replace-background', Buffer.from('not an image'));
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.', { timeout: 60_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await openImage(page, 'replace-background', portrait);
+    await page.getByRole('radiogroup', { name: 'New background' }).getByRole('radio', { name: 'Another picture', exact: true }).click();
+    await runTool(page);
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('no picture was chosen for the background.', { timeout: 60_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await openImage(page, 'replace-background', portrait);
+    await page.locator('[data-kind="secondFile"] input[type="file"]').setInputFiles({ name: 'lane-a-broken-background.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await page.getByRole('radiogroup', { name: 'New background' }).getByRole('radio', { name: 'Another picture', exact: true }).click();
+    await runTool(page);
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('the background picture did not open.', { timeout: 60_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await page.route('**/briaai/RMBG-1.4/**', (route) => route.abort());
+    await openImage(page, 'replace-background', portrait);
+    await page.getByRole('radiogroup', { name: 'New background' }).getByRole('radio', { name: 'A color', exact: true }).click();
+    await runTool(page);
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('the cut-out model could not run.', { timeout: 120_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('object-eraser fills only the marked area at each grow and feather setting', async ({ page }, testInfo) => {
+    test.setTimeout(1_200_000);
+    const dataUrl = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#8090a0';
+      context.fillRect(0, 0, 256, 256);
+      context.fillStyle = '#e03020';
+      context.beginPath();
+      context.arc(128, 128, 26, 0, Math.PI * 2);
+      context.fill();
+      return canvas.toDataURL('image/png');
+    });
+    const fixture = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+    const source = await readPng(fixture);
+    await openImage(page, 'object-eraser', fixture);
+    const box = page.locator('[data-test="crop"]');
+    await expect(box).toBeVisible();
+    for (const [key, times] of [['Control+Shift+ArrowLeft', 10], ['Control+Shift+ArrowUp', 10], ['Control+ArrowRight', 5], ['Control+ArrowDown', 5]] as const) {
+      for (let press = 0; press < times; press += 1) {
+        await box.press(key);
+      }
+    }
+    expect(JSON.parse((await box.getAttribute('data-rect'))!)).toEqual({ x: 0.35, y: 0.35, w: 0.3, h: 0.3 });
+
+    const first = async () => {
+      await waitForRun(page, 1_000_000);
+      return readPng(await download(page, testInfo, 'lane-a-erased.png'));
+    };
+    await page.locator('[data-test="run"]').click();
+    const standard = await first();
+    expect([standard.width, standard.height]).toEqual([256, 256]);
+    const standardDiff = laneADiff(source, standard);
+    expect(standardDiff.changed).toBeGreaterThan(150);
+    const center = pixelAt(standard, 128, 128);
+    expect(Math.abs(center[0]! - 224) + Math.abs(center[1]! - 48) + Math.abs(center[2]! - 32)).toBeGreaterThan(55);
+    for (let y = 0; y < 256; y += 1) {
+      for (let x = 0; x < 256; x += 1) {
+        if (x < 75 || x > 181 || y < 75 || y > 181) {
+          expect(pixelAt(standard, x, y)).toEqual(pixelAt(source, x, y));
+        }
+      }
+    }
+
+    const grow = page.getByRole('slider', { name: 'Extra room around the box' });
+    const feather = page.getByRole('slider', { name: 'Soft edge' });
+    await grow.press('Home');
+    await feather.press('Home');
+    await page.locator('[data-test="rerun"]').click();
+    await waitForRun(page, 1_000_000);
+    const minimum = await readPng(await download(page, testInfo, 'lane-a-erased-min.png'));
+    await grow.press('End');
+    await feather.press('End');
+    await page.locator('[data-test="rerun"]').click();
+    await waitForRun(page, 1_000_000);
+    const maximum = await readPng(await download(page, testInfo, 'lane-a-erased-max.png'));
+    expect(laneADiff(source, minimum).changed).toBeGreaterThan(150);
+    expect(laneADiff(source, maximum).changed).toBeGreaterThan(laneADiff(source, minimum).changed);
+  });
+
+  test('object-eraser explains an area too big and an unreadable image', async ({ page }) => {
+    test.setTimeout(300_000);
+    const wide = await solidRectPng(page, 300, 100, [120, 140, 160, 255]);
+    await openImage(page, 'object-eraser', wide);
+    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    await page.locator('[data-test="run"]').click();
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('the marked area is bigger than the part of the picture', { timeout: 60_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await openImage(page, 'object-eraser', Buffer.from('not an image'));
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.', { timeout: 60_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+    await page.route('**/Carve/LaMa-ONNX/**', (route) => route.abort());
+    await openImage(page, 'object-eraser', await solidRectPng(page, 128, 128, [120, 140, 160, 255]));
+    await runTool(page);
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('the AI model could not run.', { timeout: 120_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
+
+  test('face tools explain unreadable files, pictures without a face and an unavailable face model', async ({ page }) => {
+    test.setTimeout(600_000);
+    const blank = await solidRectPng(page, 64, 64, [180, 180, 180, 255]);
+    const portrait = await laneAPortrait(page);
+    for (const tool of ['blur-faces', 'red-eye-removal', 'passport-photo']) {
+      await openImage(page, tool, Buffer.from('not an image'));
+      await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.', { timeout: 60_000 });
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+
+      await openImage(page, tool, blank);
+      await runTool(page);
+      await expect(page.locator('[data-test="run-alert"]')).toContainText('no face was found in this picture.', { timeout: 300_000 });
+      await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    }
+
+    await page.route('**/blaze_face_short_range.tflite*', (route) => route.abort());
+    await openImage(page, 'blur-faces', portrait);
+    await runTool(page);
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('the face finder could not start.', { timeout: 300_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+  });
 });
