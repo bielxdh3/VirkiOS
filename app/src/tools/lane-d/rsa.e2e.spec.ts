@@ -107,6 +107,15 @@ const card = (page: Page, title: string) =>
   page.locator('.c-card').filter({ has: page.locator('.c-card-title', { hasText: title }) }).first();
 const output = (card: Locator) => card.getByTestId('area-content');
 
+async function expectEmpty(card: Locator) {
+  await expect
+    .poll(async () => {
+      const locator = output(card);
+      return (await locator.count()) === 0 ? '' : (await locator.allInnerTexts()).join('').trim();
+    })
+    .toBe('');
+}
+
 async function chooseScheme(page: Page, card: Locator, label: string) {
   await card.locator('.c-select-input').click();
   const option = page.locator('.c-select-dropdown-option:visible').getByText(label, { exact: true });
@@ -144,6 +153,7 @@ test.describe('Tool - RSA encryption', () => {
     for (const scheme of schemes) {
       const plaintext = `${fixture.text} ${scheme.name}`;
       await encrypt.getByLabel('Target public key:', { exact: true }).fill('');
+      await expectEmpty(encrypt);
       await chooseScheme(page, encrypt, scheme.label);
       await chooseScheme(page, decrypt, scheme.label);
       await encrypt.getByLabel('Your text:', { exact: true }).fill(plaintext);
@@ -169,7 +179,7 @@ test.describe('Tool - RSA encryption', () => {
     await encrypt.getByLabel('Target public key:', { exact: true }).fill('not a public key');
     await encrypt.getByLabel('Your text:', { exact: true }).fill(fixture.text);
     await expect(encrypt.locator('.c-alert')).toContainText('Error while encrypting');
-    await expect.poll(async () => (await output(encrypt).innerText()).trim()).toBe('');
+    await expectEmpty(encrypt);
     await encrypt.getByLabel('Target public key:', { exact: true }).fill(fixture.publicKey);
     await expect.poll(async () => (await output(encrypt).innerText()).trim()).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
     await expect(encrypt.locator('.c-alert')).toHaveCount(0);
@@ -180,7 +190,7 @@ test.describe('Tool - RSA encryption', () => {
     await expect(password).toHaveAttribute('type', 'password');
     await password.fill('wrong passphrase');
     await expect(decrypt.locator('.c-alert')).toContainText('Error while decrypting');
-    await expect.poll(async () => (await output(decrypt).innerText()).trim()).toBe('');
+    await expectEmpty(decrypt);
 
     await password.fill('correct horse');
     await expectOutput(decrypt, fixture.text);
@@ -188,12 +198,12 @@ test.describe('Tool - RSA encryption', () => {
 
     await decrypt.getByLabel('Your private key:', { exact: true }).fill('not a private key');
     await expect(decrypt.locator('.c-alert')).toContainText('Error while decrypting');
-    await expect.poll(async () => (await output(decrypt).innerText()).trim()).toBe('');
+    await expectEmpty(decrypt);
 
     await decrypt.getByLabel('Your private key:', { exact: true }).fill(fixture.privateKey);
     await decrypt.getByLabel('Your PGP Message to decrypt:', { exact: true }).fill('not base64 at all!');
     await expect(decrypt.locator('.c-alert')).toContainText('Error while decrypting');
-    await expect.poll(async () => (await output(decrypt).innerText()).trim()).toBe('');
+    await expectEmpty(decrypt);
 
     await decrypt.getByLabel('Your PGP Message to decrypt:', { exact: true }).fill(fixture.ciphertexts.pkcs1);
     await expectOutput(decrypt, fixture.text);
