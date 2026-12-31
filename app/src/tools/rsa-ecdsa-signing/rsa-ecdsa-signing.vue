@@ -58,6 +58,10 @@ const [signOutput, signError] = computedCatch(
     const s = privateKey.createSign(signHashType.value as sshpk.AlgorithmHashType);
     s.update(signText.value);
     const signature = s.sign();
+    // sshpk rejects RSA hashes without an SSH encoding even when asked for ASN.1; its RSA part is already the ASN.1 bytes.
+    const asn1 = signature.type === 'rsa'
+      ? signature.part.sig.data.toString('base64')
+      : signature.toString('asn1');
     let ssh = '';
     let sshError: string | undefined;
     try {
@@ -67,7 +71,7 @@ const [signOutput, signError] = computedCatch(
       sshError = error instanceof Error ? error.message : String(error);
     }
     return {
-      asn1: signature.toString('asn1'),
+      asn1,
       ssh,
       sshError,
     };
