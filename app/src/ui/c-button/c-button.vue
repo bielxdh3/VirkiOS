@@ -29,9 +29,11 @@ const emits = defineEmits(['click']);
 const { variant, disabled, round, circle, href, type, to, size: sizeName } = toRefs(props);
 
 function handleClick(event: MouseEvent) {
-  if (!disabled.value) {
-    emits('click', event);
+  if (disabled.value) {
+    event.preventDefault();
+    return;
   }
+  emits('click', event);
 }
 
 const theme = useTheme();
@@ -52,6 +54,8 @@ const size = computed(() => theme.value.size[sizeName.value]);
   <component
     :is="tag"
     :href="href ?? to"
+    :disabled="tag === 'button' ? disabled : undefined"
+    :aria-disabled="tag !== 'button' && disabled ? 'true' : undefined"
     class="c-button"
     :class="{ disabled, round, circle }"
     :to="to"
