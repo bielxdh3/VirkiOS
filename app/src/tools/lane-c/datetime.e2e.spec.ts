@@ -331,9 +331,8 @@ test.describe('Datetime - time-alarm', () => {
 
     const setAlarmTime = async (value: string) => {
       await timeInput.fill(value);
-      await timeInput.press('Enter');
-      await timeInput.blur();
-      await page.getByText(tool['label-alarm-at'], { exact: true }).click();
+      await page.locator('.n-time-picker-actions__confirm').click();
+      await expect(page.locator('.n-time-picker-col__item:visible')).toHaveCount(0);
       await expect(timeInput).toHaveValue(value);
     };
 
@@ -466,10 +465,10 @@ test.describe('Datetime - timezone-converter', () => {
     await expect(range.nth(1)).toHaveValue('2024-07-01 01:00:00 PM');
     await expect(offset).toHaveValue('02:00');
     await expect.poll(() => dynamicOutputs(page)).toEqual([
-      '7/1/2024, 10:00:00\u202fAM',
-      '7/1/2024, 11:00:00\u202fAM',
-      '7/1/2024, 6:00:00\u202fAM',
-      '7/1/2024, 7:00:00\u202fAM',
+      '7/1/2024, 10:00:00 AM',
+      '7/1/2024, 11:00:00 AM',
+      '7/1/2024, 6:00:00 AM',
+      '7/1/2024, 7:00:00 AM',
     ]);
 
     await hourSwitch.click();

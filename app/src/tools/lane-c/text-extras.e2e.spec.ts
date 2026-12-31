@@ -281,7 +281,8 @@ test.describe('Text - font-compare', () => {
 
     await page.getByText(tabs['by-inline-css'], { exact: true }).click();
     const css = '@font-face { font-family: "TestFace"; src: local("Arial"); }';
-    const cssInput = page.locator('.n-tab-pane:visible').getByPlaceholder(tool['placeholder-paste-font-face-css-here']).first();
+    const cssPlaceholder = tool['placeholder-paste-font-face-css-here'].replaceAll("{'@'}", '@');
+    const cssInput = page.locator('.n-tab-pane:visible').getByPlaceholder(cssPlaceholder).first();
     await cssInput.fill(css);
     await cssInput.blur();
     await page.locator('.n-tab-pane:visible').getByPlaceholder(tool['placeholder-font-family-name-from-css']).first().fill('TestFace');
