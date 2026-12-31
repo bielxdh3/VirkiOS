@@ -16,7 +16,7 @@ const parsingResult = ref<{
   type: 'assertion';
   raw: string;
   profile: {
-    claims?: any[];
+    claims?: Record<string, any>;
     audience?: string;
     issuer?: string;
     assertionId?: string;
@@ -46,6 +46,16 @@ function inflateBase64(str: string) {
 
 function looksLikeXml(str: string) {
   return str.trim().startsWith('<');
+}
+
+function extractNotBefore(xml: string) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  for (const element of Array.from(doc.getElementsByTagName('*'))) {
+    if (element.localName === 'Conditions') {
+      return element.getAttribute('NotBefore') ?? undefined;
+    }
+  }
+  return undefined;
 }
 
 async function validate(rawAssertion: string) {
@@ -82,8 +92,12 @@ async function detect() {
 
     let xml = raw;
 
-    if (isBase64(raw)) {
-      xml = Base64.decode(raw);
+    if (!looksLikeXml(xml)) {
+      if (!isBase64(raw)) {
+        error.value = 'Input is not valid Base64 or DEFLATE or XML.';
+        return;
+      }
+      xml = Base64.decode(raw.trim());
       if (!looksLikeXml(xml)) {
         try {
           xml = inflateBase64(raw);
@@ -92,18 +106,16 @@ async function detect() {
           return;
         }
       }
-    } else {
-      error.value = 'Input is not valid Base64 or DEFLATE or XML.';
-      return;
     }
 
     const parsedProfile = await saml.parse(xml);
     const validationResult = await validate(xml);
+    const baseProfile = validationResult.profile ?? parsedProfile;
 
     parsingResult.value = {
       type: 'assertion',
       raw: xml,
-      profile: validationResult.profile ?? parsedProfile,
+      profile: { ...baseProfile, notBefore: baseProfile.notBefore ?? extractNotBefore(xml) },
       validation: { ok: validationResult.ok, error: validationResult.error ?? null },
     };
   } catch (e: any) {
