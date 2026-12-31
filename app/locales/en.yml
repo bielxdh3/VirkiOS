@@ -10573,6 +10573,8 @@ tools:
     description: Generate xomplex JSON from TOML like syntax
     externalAccess: "null"
     texts:
+      label-indent-size: "Indent size:"
+      message-provided-objgen-definition-is-not-valid: Provided ObjGen definition is not valid.
       input-label-objgen-json-definition: ObjGen JSON definition
       input-placeholder-put-your-objgen-json-definition-here: Put your ObjGen JSON definition here...
       output-label-generated-json: Generated JSON

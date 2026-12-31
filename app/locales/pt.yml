@@ -10629,6 +10629,8 @@ tools:
     description: Gere JSON xomplex a partir de sintaxe semelhante a TOML.
     externalAccess: nulo
     texts:
+      label-indent-size: "Tamanho da indentação:"
+      message-provided-objgen-definition-is-not-valid: Definição ObjGen fornecida não é válida.
       input-label-objgen-json-definition: Definição JSON do ObjGen
       input-placeholder-put-your-objgen-json-definition-here: Insira aqui sua definição JSON do ObjGen...
       output-label-generated-json: JSON gerado
