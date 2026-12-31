@@ -53,7 +53,7 @@ test.beforeAll(async () => {
   cert.validity.notAfter = new Date(Date.now() + 86_400_000);
   cert.setSubject([{ name: 'commonName', value: 'idp.example.test' }]);
   cert.setIssuer([{ name: 'commonName', value: 'idp.example.test' }]);
-  cert.sign(forgePrivate, md.sha256());
+  cert.sign(forgePrivate, md.sha256.create());
   const certPem = pki.certificateToPem(cert);
   const certBody = certPem.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s+/g, '');
   const thumbprint = createHash('sha1').update(Buffer.from(certBody, 'base64')).digest('hex');

@@ -18,6 +18,7 @@ async function inspectCertificate(page: Page, passphrase?: string) {
       return null;
     }
     const certPublicKey = certificate.publicKey as forge.pki.rsa.PublicKey;
+    const verifyCertificate = certificate.verify as unknown as (key: forge.pki.rsa.PublicKey) => boolean;
     const computedFingerprint =
       md.sha1
         .create()
@@ -45,7 +46,7 @@ async function inspectCertificate(page: Page, passphrase?: string) {
       }) ?? [];
     return {
       selfSigned: certificate.isIssuer(certificate),
-      signatureValid: (certificate.verify as (key: forge.pki.rsa.PublicKey) => boolean)(certPublicKey),
+      signatureValid: verifyCertificate(certPublicKey),
       subject: certificate.subject.attributes.map(({ name, value }) => ({ name, value })),
       issuer: certificate.issuer.attributes.map(({ name, value }) => ({ name, value })),
       validityDays: Math.round(

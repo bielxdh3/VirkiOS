@@ -54,7 +54,7 @@ const [certs, refreshCerts] = computedRefreshableAsync(
         generateKeyPair({
           bits: bits.value,
           password: debouncedPassword.value,
-          format: format.value as sshpk.PrivateKeyFormatType,
+          format: format.value as sshpk.PrivateKeyFormatType | 'putty',
           comment: debouncedComment.value,
         }),
       emptyCerts,

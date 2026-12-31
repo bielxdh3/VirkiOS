@@ -22,7 +22,7 @@ async function generateKeyPair(
   config: {
     bits?: number;
     password?: string;
-    format?: sshpk.PrivateKeyFormatType;
+    format?: sshpk.PrivateKeyFormatType | 'putty';
     comment?: string;
   } = {},
 ) {
@@ -43,19 +43,21 @@ async function generateKeyPair(
 
   const privKey = sshpk.parsePrivateKey(privateUnencryptedKeyPem);
   privKey.comment = config?.comment;
-  const pubFormat = config.format ?? 'ssh';
-  let privFormat = config.format ?? 'ssh';
-  if (privFormat === 'ssh') {
-    privFormat = 'ssh-private';
-  }
   const pubKey = privKey.toPublic();
-  if (config.format === 'putty') {
+  const format = config.format ?? 'ssh';
+  if (format === 'putty') {
     return {
       publicKey: encodePuttyPublicKey({ publicKey: pubKey, comment: config.comment }),
       privateKey: encodePuttyPrivateKey({ privateKey: privKey, comment: config.comment }),
       fingerprint: pubKey.fingerprint('sha256').toString(),
       md5Fingerprint: pubKey.fingerprint('md5').toString(),
     };
+  }
+
+  const pubFormat: sshpk.KeyFormatType = format;
+  let privFormat: sshpk.PrivateKeyFormatType = format;
+  if (privFormat === 'ssh') {
+    privFormat = 'ssh-private';
   }
 
   return {
