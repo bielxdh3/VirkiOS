@@ -2709,10 +2709,9 @@
                       "name":  "ipv6-subnet-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows every computed IPv6 row for masked and full addresses and rejects invalid input"]
                   },
                   {
                       "path":  "/ipv6-ula-generator",
@@ -6060,10 +6059,9 @@
                       "name":  "zxcvbn-password-strength",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows exact strength, progress, all four crack times, warning and suggestions"]
                   }
               ]
 }

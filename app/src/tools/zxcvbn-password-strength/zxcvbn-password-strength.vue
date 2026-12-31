@@ -77,7 +77,7 @@ const suggestions = computed(() => result.value.feedback.suggestions);
       </div>
       <div mt-1>
         <span>{{ t('tools.zxcvbn-password-strength.texts.tag-estimated-online-throttling-crack-time-10-s') }}</span>
-        {{ result.crackTimesDisplay.onlineNoThrottling10PerSecond }}
+        {{ result.crackTimesDisplay.onlineThrottling100PerHour }}
       </div>
       <div mt-1>
         <span>{{ t('tools.zxcvbn-password-strength.texts.tag-estimated-online-no-throttling-crack-time-10-s') }}</span>

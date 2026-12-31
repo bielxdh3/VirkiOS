@@ -749,3 +749,111 @@ test('mac-address-lookup: resolves vendor details in any separator case, unknown
   await expect(page.locator('.feedback')).toHaveText('Invalid MAC address');
   await expect(card).toHaveText(tool['tag-unknown-vendor-for-this-address']);
 });
+
+test('ipv6-subnet-calculator: shows every computed row and rejects invalid addresses', async ({ page }) => {
+  const tool = texts('ipv6-subnet-calculator');
+  await page.goto('/ipv6-subnet-calculator');
+  const input = page.getByLabel(tool['label-an-ipv6-address-with-or-without-mask'], { exact: true });
+  const rows = page.locator('tbody tr');
+  const actualRows = () =>
+    rows.evaluateAll((rowElements) =>
+      rowElements.map((row) =>
+        Array.from(row.querySelectorAll('td')).map((cell) => (cell.textContent ?? '').trim()),
+      ),
+    );
+
+  const expectedRows = [
+    [tool['label-full-address'], '2001:0db8:0000:85a3:0000:0000:ac1f:8001'],
+    [tool['label-short-address'], '2001:db8:0:85a3::ac1f:8001'],
+    [
+      tool['label-address-as-binary'],
+      '00100000:00000001:00001101:10111000:00000000:00000000:10000101:10100011:00000000:00000000:00000000:00000000:10101100:00011111:10000000:00000001',
+    ],
+    [tool['label-address-as-integer'], '42540766411283223938465490632011907073'],
+    [tool['label-address-as-decimal'], '08193:03512:00000:34211:00000:00000:44063:32769'],
+    [tool['label-address-as-hex'], '20010db8000085a300000000ac1f8001'],
+    [tool['label-network-mask-size'], '32'],
+    [tool['label-network-mask'], 'ffff:ffff:0000:0000:0000:0000:0000:0000'],
+    [tool['label-network-mask-as-integer'], '340282366841710300949110269838224261120'],
+    [
+      tool['label-network-mask-as-binary'],
+      '11111111:11111111:11111111:11111111:00000000:00000000:00000000:00000000:00000000:00000000:00000000:00000000:00000000:00000000:00000000:00000000',
+    ],
+    [tool['label-total-ip-addresses'], '79228162514264337593543950336'],
+    [tool['label-total-networks'], '4294967296'],
+    [tool['label-first-address'], '2001:db8::'],
+    [tool['label-last-address'], '2001:db8:ffff:ffff:ffff:ffff:ffff:ffff'],
+    [tool['label-scope'], 'Global'],
+    [tool['label-6to4-properties'], '{"prefix":"2001","gateway":"13.184.0.0"}'],
+    [
+      tool['label-teredo-properties'],
+      '{"prefix":"2001:0db8","server4":"0.0.133.163","client4":"83.224.127.254","flags":"0000000000000000","coneNat":false,"microsoft":{"reserved":false,"universalLocal":false,"groupIndividual":false,"nonce":"0"},"udpPort":"65535"}',
+    ],
+    [tool['label-arpa'], '8.b.d.0.1.0.0.2.ip6.arpa.'],
+    [tool['label-microsoft-unc-transcription'], '2001-db8-0-85a3--ac1f-8001.ipv6-literal.net'],
+    [tool['label-type'], 'Documentation'],
+  ];
+  await expect.poll(actualRows).toEqual(expectedRows);
+
+  await input.fill('2001:db8::1');
+  await expect(rows).toHaveCount(20);
+  await expect(rows.nth(0).locator('td').nth(1)).toHaveText('2001:0db8:0000:0000:0000:0000:0000:0001');
+  await expect(rows.nth(10).locator('td').nth(1)).toHaveText('1');
+  await expect(rows.nth(11).locator('td').nth(1)).toHaveText('');
+  await expect(rows.nth(17).locator('td').nth(1)).toHaveText(
+    '1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa.',
+  );
+
+  await input.fill('not-an-ipv6');
+  await expect(page.locator('.feedback')).toHaveText(
+    tool['message-we-cannot-parse-this-address-check-the-format'],
+  );
+  await expect(page.locator('table')).toHaveCount(0);
+});
+
+test('zxcvbn-password-strength: shows exact strength, crack times, warning and suggestions', async ({ page }) => {
+  const tool = texts('zxcvbn-password-strength');
+  await page.goto('/zxcvbn-password-strength');
+  const input = page.getByPlaceholder(tool['placeholder-enter-your-password'], { exact: true });
+  const row = (label: string) => page.getByText(label, { exact: true }).locator('..');
+
+  await expect(page.locator('.n-progress')).toHaveCount(0);
+  await expect(page.locator('.n-tag')).toHaveCount(0);
+
+  await input.fill('password');
+  const progress = page.getByRole('progressbar');
+  await expect(progress).toHaveAttribute('aria-valuenow', '0');
+  await expect(progress).toContainText('0%');
+  await expect(page.locator('.n-tag')).toHaveText('Very Weak');
+  for (const [label, value] of [
+    [tool['tag-estimated-fast-offline-crack-time-1e10-s'], 'less than a second'],
+    [tool['tag-estimated-slow-offline-crack-time-1e4-s'], 'less than a second'],
+    [tool['tag-estimated-online-throttling-crack-time-10-s'], 'less than a second'],
+    [tool['tag-estimated-online-no-throttling-crack-time-10-s'], 'less than a second'],
+  ] as const) {
+    await expect(row(label)).toHaveText(`${label} ${value}`);
+  }
+  await expect(page.locator('.n-alert-body__title')).toHaveText(['Warning', 'Suggestions']);
+  await expect(page.locator('.n-alert-body__content')).toHaveText([
+    'This is a heavily used password.',
+    'Add more words that are less common.',
+  ]);
+
+  await input.fill('fwqxhvlcs');
+  await expect(progress).toHaveAttribute('aria-valuenow', '75');
+  await expect(progress).toContainText('75%');
+  await expect(page.locator('.n-tag')).toHaveText('Strong');
+  for (const [label, value] of [
+    [tool['tag-estimated-fast-offline-crack-time-1e10-s'], 'less than a second'],
+    [tool['tag-estimated-slow-offline-crack-time-1e4-s'], '1 day'],
+    [tool['tag-estimated-online-throttling-crack-time-10-s'], 'centuries'],
+    [tool['tag-estimated-online-no-throttling-crack-time-10-s'], '3 years'],
+  ] as const) {
+    await expect(row(label)).toHaveText(`${label} ${value}`);
+  }
+  await expect(page.locator('.n-alert')).toHaveCount(0);
+
+  await input.fill('');
+  await expect(page.locator('.n-progress')).toHaveCount(0);
+  await expect(page.locator('.n-tag')).toHaveCount(0);
+});
