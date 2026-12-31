@@ -159,7 +159,7 @@ const decryptedToken = computedAsync(async () => {
         </n-form-item>
       </n-space>
 
-      <c-card v-if="decryptedToken" :title="t('tools.paseto-encryption.texts.title-decoded-paserk')" mb-2>
+      <c-card v-if="decryptedToken && token.trim()" :title="t('tools.paseto-encryption.texts.title-decoded-paserk')" mb-2>
         <n-form-item v-if="decryptedToken.payload" :label="t('tools.paseto-encryption.texts.label-payload')">
           <textarea-copyable :value="JSON.stringify(decryptedToken.payload, null, 2)" word-wrap />
         </n-form-item>
