@@ -15,6 +15,10 @@ const routeInput = (name: string, content: string, mimeType: string) => ({
   buffer: Buffer.from(content, 'utf8'),
 });
 
+// 32 x 16 solid pictures: one 1-component greyscale JPEG and one 3-component colour JPEG, same size and encoder.
+const GRAY_JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/wAALCAAQACABAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/ACiiiiiiiv/Z', 'base64');
+const COLOR_JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAIBAQEBAQIBAQECAgICAgQDAgICAgUEBAMEBgUGBgYFBgYGBwkIBgcJBwYGCAsICQoKCgoKBggLDAsKDAkKCgr/2wBDAQICAgICAgUDAwUKBwYHCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgr/wAARCAAQACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD1iiiiv8rz/FMKKKKAP//Z', 'base64');
+
 // Decoded sound alone does not prove which container came out.
 function expectAudioContainer(bytes: Buffer, extension: string) {
   const ascii = bytes.subarray(0, 4).toString('latin1');
@@ -2305,6 +2309,46 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       expect(rgbaDistance(result.pixels[frame]!, pictures[frame]!.expected)).toBeLessThan(20);
       expect(Math.abs(result.delays[frame]! - 200)).toBeLessThanOrEqual(20);
     }
+  });
+
+  test('images-to-gif keeps every picture when same-size JPEGs decode to different pixel formats', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    await page.goto('/images-to-gif');
+    await uploadFiles(page, '[data-test="file-input"]', [
+      { name: 'lane-a-grey.jpg', mimeType: 'image/jpeg', buffer: GRAY_JPEG },
+      { name: 'lane-a-colour.jpg', mimeType: 'image/jpeg', buffer: COLOR_JPEG },
+    ]);
+    await selectRadio(page, 'Set the timing as', 'Per picture');
+    await page.getByRole('spinbutton', { name: 'Value' }).fill('200');
+    await page.locator('[data-test="run"]').click();
+    const result = decodedGifCenterPixels(await downloadResult(page, testInfo, 'lane-a-images-to-gif-pixel-formats.gif'));
+    expect([result.width, result.height]).toEqual([32, 16]);
+    expect(result.pixels.length).toBeGreaterThanOrEqual(2);
+    expect(rgbaDistance(result.pixels[0]!, [128, 128, 128])).toBeLessThan(20);
+    expect(rgbaDistance(result.pixels[1]!, [0, 255, 0])).toBeLessThan(20);
+    for (const delay of result.delays.slice(0, 2)) {
+      expect(Math.abs(delay - 200)).toBeLessThanOrEqual(20);
+    }
+  });
+
+  test('images-to-gif measures an EXIF-rotated photo the way the decoder sees it', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const exif = piexif.load(COLOR_JPEG.toString('latin1'));
+    exif['0th'][piexif.ImageIFD.Orientation] = 6;
+    const rotated = Buffer.from(piexif.insert(piexif.dump(exif), COLOR_JPEG.toString('latin1')), 'latin1');
+    await page.goto('/images-to-gif');
+    await uploadFiles(page, '[data-test="file-input"]', [
+      { name: 'lane-a-rotated.jpg', mimeType: 'image/jpeg', buffer: rotated },
+      { name: 'lane-a-second.png', mimeType: 'image/png', buffer: await solidPngFixture(page, '#0000ff', 32, 16) },
+    ]);
+    await selectRadio(page, 'Set the timing as', 'Per picture');
+    await page.getByRole('spinbutton', { name: 'Value' }).fill('200');
+    await page.locator('[data-test="run"]').click();
+    const result = decodedGifCenterPixels(await downloadResult(page, testInfo, 'lane-a-images-to-gif-exif-orientation.gif'));
+    expect([result.width, result.height]).toEqual([32, 16]);
+    expect(result.pixels.length).toBeGreaterThanOrEqual(2);
+    expect(rgbaDistance(result.pixels[0]!, [0, 255, 0])).toBeLessThan(20);
+    expect(rgbaDistance(result.pixels[1]!, [0, 0, 255])).toBeLessThan(20);
   });
 
   test('images-to-gif explains unreadable picture content and offers no output', async ({ page }) => {

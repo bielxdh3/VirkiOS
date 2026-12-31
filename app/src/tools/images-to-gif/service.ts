@@ -14,8 +14,6 @@ interface Picture {
   format: string | undefined;
   width?: number;
   height?: number;
-  /** PNG bit depth and colour type: two PNGs can still decode to different pixel formats. */
-  pngKind?: string;
 }
 
 async function pictureSize(data: Uint8Array): Promise<{ width: number; height: number } | undefined> {
@@ -23,7 +21,7 @@ async function pictureSize(data: Uint8Array): Promise<{ width: number; height: n
     return undefined;
   }
   try {
-    const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]));
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]), { imageOrientation: 'none' });
     const size = { width: bitmap.width, height: bitmap.height };
     bitmap.close();
     return size;
@@ -57,31 +55,26 @@ export function imagesToGif(
         format,
         width: size?.width,
         height: size?.height,
-        pngKind: format === 'png' && data.length > 25 ? `${data[24]}:${data[25]}` : undefined,
       });
       await ffmpeg.writeFile(inputName, data);
     }
 
-    // A filter graph resets setpts on every resolution or pixel-format change, dropping frames, so every picture is
-    // normalized to the first one's size and a single RGBA PNG pixel format before the concat demuxer reads them.
+    // A filter graph resets setpts on every resolution or pixel-format change, dropping frames. Two files with the same
+    // size and encoder can still decode to different pixel formats (greyscale or 4:4:4 JPEG, WebP alpha, PNG tRNS),
+    // so with more than one picture every one is normalized to the first one's size and a single RGBA PNG format.
     const first = pictures[0]!;
-    const uniform = first.width !== undefined
-      && pictures.every((p) => p.width === first.width && p.height === first.height && p.format === first.format
-        && (first.format !== 'png' || p.pngKind === first.pngKind));
+    const normalizeAll = pictures.length > 1 && first.width !== undefined && first.height !== undefined;
     const mixed = new Set(pictures.map((picture) => picture.format).filter(Boolean)).size > 1;
     for (const picture of pictures) {
-      if (uniform) {
-        fileNames.push(picture.name);
-      }
-      else if (first.width !== undefined && first.height !== undefined) {
+      if (normalizeAll) {
         const converted = tempFile('.png');
         const fit = `scale=${first.width}:${first.height}:force_original_aspect_ratio=decrease,pad=${first.width}:${first.height}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=rgba`;
-        await execEveryInput(ffmpeg, ['-i', picture.name, '-frames:v', '1', '-vf', fit, converted]);
+        await execEveryInput(ffmpeg, ['-noautorotate', '-i', picture.name, '-frames:v', '1', '-vf', fit, converted]);
         fileNames.push(converted);
       }
       else if (mixed && picture.format !== 'png') {
         const converted = tempFile('.png');
-        await execEveryInput(ffmpeg, ['-i', picture.name, '-frames:v', '1', converted]);
+        await execEveryInput(ffmpeg, ['-noautorotate', '-i', picture.name, '-frames:v', '1', converted]);
         fileNames.push(converted);
       }
       else {
