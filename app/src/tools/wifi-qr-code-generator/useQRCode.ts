@@ -116,6 +116,7 @@ export function useWifiQRCode({
   const text = ref('');
   const qrcode = ref('');
   const encryption = ref<WifiEncryption>('WPA');
+  let requestId = 0;
 
   watch(
     [
@@ -133,6 +134,7 @@ export function useWifiQRCode({
     async () => {
       // @see https://github.com/zxing/zxing/wiki/Barcode-Contents#wi-fi-network-config-android-ios-11
       // This is the full spec, there's quite a bit of logic to generate the string embeddedin the QR code.
+      const currentRequestId = ++requestId;
       const qrText = getQrCodeText({
         ssid: get(ssid),
         password: get(password),
@@ -144,7 +146,7 @@ export function useWifiQRCode({
         eapPhase2Method: get(eapPhase2Method),
       });
       if (qrText) {
-        qrcode.value = await QRCode.toDataURL(get(qrText).trim(), {
+        const dataUrl = await QRCode.toDataURL(qrText.trim(), {
           color: {
             dark: get(foreground),
             light: get(background),
@@ -153,7 +155,14 @@ export function useWifiQRCode({
           errorCorrectionLevel: 'M',
           ...options,
         });
+        if (currentRequestId !== requestId) {
+          return;
+        }
+        qrcode.value = dataUrl;
         text.value = qrText;
+      } else {
+        qrcode.value = '';
+        text.value = '';
       }
     },
     { immediate: true },
