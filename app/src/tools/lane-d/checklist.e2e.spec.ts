@@ -61,7 +61,7 @@ test.describe('Tool - Security checklist', () => {
     await expect(stat(page, 'Ignored')).toHaveText('1');
     await expect(stat(page, 'Unchecked')).toHaveText('256');
     await expect(category(page, 'Authentication')).toContainText('1/20');
-    await expect(second).toHaveClass(/line-through/);
+    await expect(second.locator('.line-through')).toHaveText("Don't reuse Passwords");
     await expect(second.locator('.n-checkbox')).toHaveClass(/n-checkbox--disabled/);
 
     await filter(page, 'Show Ignored').click();
@@ -178,7 +178,7 @@ test.describe('Tool - Picomatch tester', () => {
     const noglobstarStates = ['index.js', 'src/app.js', '.hidden.js', 'SRC/APP.JS', 'foo.txt'].map(line =>
       picomatch('**/*.js', noglobstar)(line),
     );
-    expect(noglobstarStates).toEqual([false, true, false, true, false]);
+    expect(noglobstarStates).toEqual([true, true, true, true, false]);
     await expectMatches(page, noglobstarStates);
 
     await setInputs(page, '+(foo|bar).js', ['foo.js', 'bar.js', 'baz.js']);

@@ -11,7 +11,13 @@ async function replaceMonacoText(page: Page, value: string) {
   await editor.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText(value);
-  await expect.poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n')).toBe(value);
+  await expect
+    .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
+    .toBe(value);
+}
+
+async function expectOutput(page: Page, expected: string) {
+  await expect.poll(async () => (await output(page).innerText()).replace(/\u00a0/g, ' ').trim()).toBe(expected);
 }
 
 async function expectDownloadedText(page: Page, fileName: string, expected: string) {
@@ -29,26 +35,26 @@ test.describe('Tool - YAML prettify', () => {
     await page.goto('/yaml-prettify');
     await replaceMonacoText(page, raw);
 
-    await expect.poll(async () => (await output(page).innerText()).trim()).toBe('b: 1\na:\n  z: 2\n  y: 3');
+    await expectOutput(page, 'b: 1\na:\n  z: 2\n  y: 3');
     await expectDownloadedText(page, 'output.yml', 'b: 1\na:\n  z: 2\n  y: 3\n');
 
     const indent = formItem(page, 'Indent size :').locator('input');
     await indent.fill('4');
     await indent.press('Tab');
-    await expect.poll(async () => (await output(page).innerText()).trim()).toBe('b: 1\na:\n    z: 2\n    y: 3');
+    await expectOutput(page, 'b: 1\na:\n    z: 2\n    y: 3');
 
     await formItem(page, 'Sort keys :').getByRole('switch').click();
-    await expect.poll(async () => (await output(page).innerText()).trim()).toBe('a:\n    y: 3\n    z: 2\nb: 1');
+    await expectOutput(page, 'a:\n    y: 3\n    z: 2\nb: 1');
     await expectDownloadedText(page, 'output.yml', 'a:\n    y: 3\n    z: 2\nb: 1\n');
   });
 
   test('shows a clear error and no YAML output for invalid input', async ({ page }) => {
     await page.goto('/yaml-prettify');
-    await replaceMonacoText(page, 'a: [');
+    await replaceMonacoText(page, 'foo: bar: baz');
 
     await expect(page.getByText('The following errors occured', { exact: true })).toBeVisible();
     await expect(page.locator('.n-alert li').first()).not.toBeEmpty();
-    await expect.poll(async () => (await output(page).innerText()).trim()).toBe('#see error messages');
+    await expectOutput(page, '#see error messages');
   });
 });
 

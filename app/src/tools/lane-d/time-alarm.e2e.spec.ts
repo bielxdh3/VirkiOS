@@ -6,7 +6,7 @@ test('time-alarm: starts, stops, toggles fullscreen, finishes and restores histo
 
   const timeInput = page.locator('.tool-content .n-time-picker input').first();
   await expect(timeInput).toHaveValue('11:00:05');
-  await expect(page.getByText(/Alarm at:/)).toContainText('Jan 01 2026 11:00:05');
+  await expect(page.locator('p').filter({ hasText: /Alarm at:/ })).toContainText('Jan 01 2026 11:00:05');
   await expect(page.getByText('History', { exact: true })).toHaveCount(0);
 
   const start = page.getByRole('button', { name: 'Start', exact: true });

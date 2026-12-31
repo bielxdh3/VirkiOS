@@ -357,7 +357,7 @@ test.describe('Tool - URL builder', () => {
 
   test('parses every scalar and array parameter type and regenerates the exact URL', async ({ page }) => {
     await page.goto('/url-builder');
-    const loadUrl = page.getByRole('textbox', { name: 'Load Url:', exact: true });
+    const loadUrl = page.getByPlaceholder('Paste URL to parse', { exact: true });
     await loadUrl.fill(
       'https://example.test/path?s=hello&n=42&b=true&d=2024-02-29&dt=2024-02-29T12:34:56Z'
         + '&nums[]=1&nums[]=2&words[]=x&words[]=y&bools[]=true&bools[]=false'
@@ -365,7 +365,7 @@ test.describe('Tool - URL builder', () => {
     );
     await page.getByRole('button', { name: 'Parse', exact: true }).click();
 
-    await expect(page.getByRole('textbox', { name: 'Base URL:', exact: true })).toHaveValue(
+    await expect(page.getByPlaceholder('Base URL', { exact: true })).toHaveValue(
       'https://example.test/path',
     );
     await expect
@@ -377,7 +377,7 @@ test.describe('Tool - URL builder', () => {
           + '&datetimes%5B%5D=2024-02-29T12%3A34%3A56.000Z&datetimes%5B%5D=2024-03-01T01%3A02%3A03.000Z',
       );
 
-    const baseUrl = page.getByRole('textbox', { name: 'Base URL:', exact: true });
+    const baseUrl = page.getByPlaceholder('Base URL', { exact: true });
     await baseUrl.fill('https://other.test:8443/base');
     await expect.poll(async () => (await output(page).innerText()).trim()).toContain('https://other.test:8443/base?s=hello');
 
@@ -387,7 +387,7 @@ test.describe('Tool - URL builder', () => {
 
   test('shows a clear error for an invalid base URL and hides nothing when empty', async ({ page }) => {
     await page.goto('/url-builder');
-    const baseUrl = page.getByRole('textbox', { name: 'Base URL:', exact: true });
+    const baseUrl = page.getByPlaceholder('Base URL', { exact: true });
     await expect(output(page)).toHaveCount(0);
 
     await baseUrl.fill('https://direct.test/x');
