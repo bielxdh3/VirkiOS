@@ -2970,6 +2970,7 @@ tools:
       label-heading: "Heading:"
       label-speed: "Speed:"
       label-accuracy: "Accuracy:"
+      invalid-coordinates: "Enter valid coordinates: latitude must be between -90 and 90 and longitude between -180 and 180."
   gpt-token-estimator:
     title: GPT Token Estimator
     description: OpenAI GPT Token Estimator

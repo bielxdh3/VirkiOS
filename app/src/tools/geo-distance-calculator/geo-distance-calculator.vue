@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import haversine from 'haversine';
 import SpanCopyable from '@/components/SpanCopyable.vue';
+import { calculateGeoDistances } from './geo-distance-calculator.service';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
 
 const { t } = useI18n();
@@ -17,15 +17,23 @@ const end = computed(() => ({ latitude: latitude2.value, longitude: longitude2.v
 
 const { coords: userCoords } = useGeolocation();
 
-const distanceKM = computed(() => haversine(start.value, end.value, { unit: 'km' }));
-const distanceMeter = computed(() => haversine(start.value, end.value, { unit: 'meter' }));
-const distanceMile = computed(() => haversine(start.value, end.value, { unit: 'mile' }));
-const distanceNMI = computed(() => haversine(start.value, end.value, { unit: 'nmi' }));
+const distances = computed(() => calculateGeoDistances(start.value, end.value));
+const distanceValue = (key: 'km' | 'mile' | 'meter' | 'nmi') =>
+  computed(() => (distances.value ? distances.value[key].toString() : ''));
+
+const distanceKM = distanceValue('km');
+const distanceMile = distanceValue('mile');
+const distanceMeter = distanceValue('meter');
+const distanceNMI = distanceValue('nmi');
 </script>
 
 <template>
   <div>
     <c-card :title="t('tools.geo-distance-calculator.texts.title-distance-computer')" mb-2>
+      <n-alert v-if="!distances" type="error" mb-4>
+        {{ t('tools.geo-distance-calculator.texts.invalid-coordinates') }}
+      </n-alert>
+
       <n-form-item :label="t('tools.geo-distance-calculator.texts.label-geolocation-1-latitude-longitude')">
         <n-space justify="space-between">
           <n-input-number-i18n
@@ -66,28 +74,28 @@ const distanceNMI = computed(() => haversine(start.value, end.value, { unit: 'nm
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceKM.toString()" />
+        <SpanCopyable :value="distanceKM" />
       </n-form-item>
       <n-form-item
         :label="t('tools.geo-distance-calculator.texts.label-distance-mile')"
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceMile.toString()" />
+        <SpanCopyable :value="distanceMile" />
       </n-form-item>
       <n-form-item
         :label="t('tools.geo-distance-calculator.texts.label-distance-meter')"
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceMeter.toString()" />
+        <SpanCopyable :value="distanceMeter" />
       </n-form-item>
       <n-form-item
         :label="t('tools.geo-distance-calculator.texts.label-distance-nmi')"
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceNMI.toString()" />
+        <SpanCopyable :value="distanceNMI" />
       </n-form-item>
     </c-card>
 
