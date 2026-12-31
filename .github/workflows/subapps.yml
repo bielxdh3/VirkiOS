@@ -61,6 +61,7 @@ jobs:
     env:
       COMPOSE_FILE: docker-compose.yml:.github/compose-subapps-ci.yml
       COMPOSE_BAKE: "true"
+      SUBAPPS_CACHE_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
 
