@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { calculateMttdl } from './mttdl-calculator.service';
 
 const { t } = useI18n();
 const form = ref({
@@ -24,78 +25,26 @@ const raidOptions = [
   { label: t('tools.mttdl-calculator.texts.label-raid-50'), value: 'RAID 50' },
 ];
 
-function basicMTTDL(raidLevel: string, numDrives: number, mtbf: number, rebuildTime: number) {
-  const λ = 1 / mtbf;
-  switch (raidLevel) {
-    case 'RAID 0':
-      return mtbf / numDrives;
-    case 'RAID 1':
-      return mtbf / (numDrives * (numDrives - 1));
-    case 'RAID 5':
-      return mtbf / (numDrives * (numDrives - 1) * λ * rebuildTime);
-    case 'RAID 6':
-      return mtbf / (numDrives * (numDrives - 1) * (numDrives - 2) * λ * rebuildTime);
-    case 'RAID 10':
-      return mtbf / (numDrives / 2);
-    default:
-      return 0;
+const result = computed(() => calculateMttdl(form.value));
+const errorMessage = computed(() => {
+  if (!result.value.error) {
+    return '';
   }
-}
-
-function getMTTDL({
-  raidLevel,
-  numDrives,
-  mtbf,
-  rebuildTime,
-  ber,
-  driveCapacityTB,
-}: {
-  raidLevel: string;
-  numDrives: number;
-  mtbf: number;
-  rebuildTime: number;
-  ber: number;
-  driveCapacityTB: number;
-}) {
-  const λ = 1 / mtbf;
-  const bitsPerDrive = driveCapacityTB * 1e12 * 8;
-  const unrecoverableReadProb = 1 - (1 - 10 ** ber) ** bitsPerDrive;
-  const groupSize = 5;
-  const numGroups = Math.floor(numDrives / groupSize);
-
-  switch (raidLevel) {
-    case 'RAID-Z1':
-      return mtbf / (numDrives * (numDrives - 1) * λ * rebuildTime * unrecoverableReadProb);
-    case 'RAID-Z2':
-      return mtbf / (numDrives * (numDrives - 1) * (numDrives - 2) * λ * rebuildTime * unrecoverableReadProb);
-    case 'RAID-Z3':
-      return (
-        mtbf /
-        (numDrives * (numDrives - 1) * (numDrives - 2) * (numDrives - 3) * λ * rebuildTime * unrecoverableReadProb)
-      );
-    case 'RAID 50':
-      return mtbf / (numGroups * groupSize * (groupSize - 1) * λ * rebuildTime);
-    default:
-      return basicMTTDL(raidLevel, numDrives, mtbf, rebuildTime);
+  if (result.value.error === 'too-few-drives') {
+    return t('tools.mttdl-calculator.texts.error-too-few-drives', {
+      raidLevel: form.value.raidLevel,
+      minDrives: result.value.minDrives,
+    });
   }
-}
-
-const computedMTTDL = computed(() => {
-  const hours = getMTTDL(form.value);
-  return {
-    hours,
-    years: hours / 8760,
-  };
+  return t('tools.mttdl-calculator.texts.error-invalid-input');
 });
-
-function simulateFailureProbability(mttdl: number, years: number) {
-  const hours = years * 365.25 * 24;
-  return 1 - Math.exp(-hours / mttdl);
-}
-
-const failureProbability = computed(() =>
-  simulateFailureProbability(computedMTTDL.value.hours, form.value.yearsToSimulate),
-);
+const computedMTTDL = computed(() => {
+  const value = result.value;
+  if (value.error) {
+    return { hours: 0, years: 0, failureProbability: 0 };
+  }
+  return value;
+});
 </script>
 
 <template>
@@ -130,16 +79,20 @@ const failureProbability = computed(() =>
         <NInputNumber v-model:value="form.yearsToSimulate" :min="1" />
       </NFormItem>
 
+      <n-alert v-if="result.error" type="error" mb-3>
+        {{ errorMessage }}
+      </n-alert>
+
       <NDivider />
 
-      <NFormItem :label="t('tools.mttdl-calculator.texts.label-mttdl-hours')">
+      <NFormItem v-if="!result.error" :label="t('tools.mttdl-calculator.texts.label-mttdl-hours')">
         <input-copyable :value="computedMTTDL.hours.toFixed(2)" />
       </NFormItem>
-      <NFormItem :label="t('tools.mttdl-calculator.texts.label-mttdl-years')">
+      <NFormItem v-if="!result.error" :label="t('tools.mttdl-calculator.texts.label-mttdl-years')">
         <input-copyable :value="computedMTTDL.years.toFixed(2)" />
       </NFormItem>
-      <NFormItem :label="t('tools.mttdl-calculator.texts.label-failure-probability')">
-        <input-copyable :value="`${(failureProbability * 100).toFixed(4)}%`" />
+      <NFormItem v-if="!result.error" :label="t('tools.mttdl-calculator.texts.label-failure-probability')">
+        <input-copyable :value="`${(computedMTTDL.failureProbability * 100).toFixed(4)}%`" />
       </NFormItem>
 
       <NDivider />
