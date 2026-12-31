@@ -3012,6 +3012,10 @@ tools:
       tag-zlib-compressed-string: Zlib compressed string
       tag-deflate-compressed-string: Deflate compressed string
       tag-decompressed-string: Decompressed string
+    service:
+      text:
+        invalid-base64-string: Invalid base64 string
+        invalid-compressed-data: Invalid compressed data
   har-sanitizer:
     title: HAR Sanitizer
     description: HAR Files Sanitizer

@@ -3011,6 +3011,10 @@ tools:
       tag-zlib-compressed-string: String compactada Zlib
       tag-deflate-compressed-string: Desinflar corda comprimida
       tag-decompressed-string: String descompactada
+    service:
+      text:
+        invalid-base64-string: String base64 inválida
+        invalid-compressed-data: Dados compactados inválidos
   har-sanitizer:
     title: HAS Sanitizante
     description: Sanitizador de arquivos HAR

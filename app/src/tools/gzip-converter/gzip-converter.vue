@@ -1,29 +1,29 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import * as fflate from 'fflate';
-import { Base64 } from 'js-base64';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
-import { withDefaultOnError } from '@/utils/defaults';
+import { compressText, decompressText } from './gzip-converter.service';
 
 const { t } = useI18n();
 
 const compressedInput = ref('');
-const decompressedOutput = computed(() =>
-  withDefaultOnError(() => {
-    const compressedBuf = Base64.toUint8Array(compressedInput.value);
-    return fflate.strFromU8(fflate.decompressSync(compressedBuf));
-  }, '# invalid compressed base64 string'),
-);
+const decompression = computed(() => {
+  try {
+    return { output: decompressText(compressedInput.value), error: '' };
+  }
+  catch (e: any) {
+    return { output: '', error: e.message };
+  }
+});
 
 const rawInput = ref('');
 const compressedGzipOutput = computed(() =>
-  withDefaultOnError(() => Base64.fromUint8Array(fflate.gzipSync(fflate.strToU8(rawInput.value))), ''),
+  rawInput.value ? compressText(rawInput.value, 'gzip') : '',
 );
 const compressedDeflateOutput = computed(() =>
-  withDefaultOnError(() => Base64.fromUint8Array(fflate.deflateSync(fflate.strToU8(rawInput.value))), ''),
+  rawInput.value ? compressText(rawInput.value, 'deflate') : '',
 );
 const compressedZlibOutput = computed(() =>
-  withDefaultOnError(() => Base64.fromUint8Array(fflate.zlibSync(fflate.strToU8(rawInput.value))), ''),
+  rawInput.value ? compressText(rawInput.value, 'zlib') : '',
 );
 </script>
 
@@ -90,10 +90,14 @@ const compressedZlibOutput = computed(() =>
         mb-5
       />
 
+      <n-alert v-if="decompression.error" type="error" mb-4>
+        {{ decompression.error }}
+      </n-alert>
+
       <div>
         <h3>{{ t('tools.gzip-converter.texts.tag-decompressed-string') }}</h3>
         <TextareaCopyable
-          v-model:value="decompressedOutput"
+          :value="decompression.output"
           :word-wrap="true"
           multiline
           :placeholder="t('tools.gzip-converter.texts.placeholder-the-decompressed-string-will-be-here')"
