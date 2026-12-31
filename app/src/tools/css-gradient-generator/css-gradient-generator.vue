@@ -27,6 +27,12 @@ function addStop() {
 function removeStop(index: number) {
   colorStops.value.splice(index, 1);
 }
+
+function updateAngle(value: number | null) {
+  if (value !== null) {
+    angle.value = value;
+  }
+}
 </script>
 
 <template>
@@ -49,7 +55,7 @@ function removeStop(index: number) {
           :label="t('tools.css-gradient-generator.texts.label-angle-degrees')"
         >
           <NSlider v-model:value="angle" :min="0" :max="360" :step="1" mr-1 />
-          <n-input-number v-model:value="angle" />
+          <n-input-number :value="angle" @update:value="updateAngle" />
         </NFormItem>
       </n-space>
 

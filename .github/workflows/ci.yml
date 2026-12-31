@@ -332,6 +332,7 @@ jobs:
           key: virkios-dist-${{ runner.os }}-${{ github.sha }}
 
       - name: Build on a cache miss
+        id: build
         if: steps.build_cache.outputs.cache-hit != 'true'
         run: pnpm build
 

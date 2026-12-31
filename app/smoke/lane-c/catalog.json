@@ -1030,7 +1030,7 @@
                       "name":  "css-gradient-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "failing",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "linear and radial modes, angle boundaries, clearing the angle retains the last valid value across reload, edited stop colors and positions, and add/remove stop -> exact CSS"
