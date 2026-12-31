@@ -2056,7 +2056,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
         }
         return count;
       };
-      expect([image.width, image.height]).toEqual([128, 128]);
+      expect([image.width, image.height]).toEqual([640, 360]);
       expect(countWhite(position.band === 'top' ? 0 : position.band === 'middle' ? 40 : 96, position.band === 'top' ? 32 : position.band === 'middle' ? 88 : 128)).toBeGreaterThan(0);
       if (position.band === 'top') {
         expect(countWhite(40, 88)).toBe(0);
@@ -2076,7 +2076,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
   test('text-overlay scales its lettering from the minimum through the default to the maximum font size', async ({ page }, testInfo) => {
     const whitePixelsFor = async (label: string, edge?: 'Home' | 'End') => {
       await page.goto('/text-overlay');
-      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-text.png', mimeType: 'image/png', buffer: await solidRectPng(page, 128, 128, [32, 32, 32, 255]) });
+      await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-text.png', mimeType: 'image/png', buffer: await solidRectPng(page, 640, 360, [32, 32, 32, 255]) });
       await page.getByRole('textbox', { name: 'Text' }).fill('Lane A');
       if (edge) {
         await page.getByRole('slider', { name: 'Text size (% of the width)' }).press(edge);
@@ -2084,7 +2084,7 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
       }
       await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
       const image = await readPng(await download(page, testInfo, `lane-a-text-size-${label}.png`));
-      expect([image.width, image.height]).toEqual([128, 128]);
+      expect([image.width, image.height]).toEqual([640, 360]);
       let whitePixels = 0;
       for (let index = 0; index < image.pixels.length; index += 4) {
         if (image.pixels[index]! > 230 && image.pixels[index + 1]! > 230 && image.pixels[index + 2]! > 230) {
