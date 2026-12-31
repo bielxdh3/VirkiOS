@@ -48,8 +48,11 @@ test('csr-generator: issued PEM blocks parse to the exact subject and matching R
   await expect(outputs).toHaveCount(3);
 
   const bits = page.getByRole('spinbutton', { name: 'RSA Bits:', exact: true });
+  await expect(bits).toHaveAttribute('aria-valuemin', '256');
+  await expect(bits).toHaveAttribute('aria-valuemax', '16384');
   await bits.fill('512');
   await bits.press('Enter');
+  await expect(bits).toHaveAttribute('aria-valuenow', '512');
   const commonName = page.getByRole('textbox', { name: 'Common Name/Domain Name:', exact: true });
   await commonName.fill('ci.example.test');
   await page.getByRole('textbox', { name: 'Country:', exact: true }).fill('US');

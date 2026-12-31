@@ -914,8 +914,10 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/curl-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "default POST command -> exact Python requests program and empty warnings",
+                                                  "GET command -> exact Python requests program and empty warnings"
                                               ]
                   },
                   {
@@ -999,7 +1001,7 @@
                       "name":  "cron-expression-builder",
                       "category":  "Default",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/cron-expression-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "all five cron fields across every, specific, range and increment modes; parsed expressions -> exact cron strings; conflicting day-of-month and weekday -> exact validation message"
@@ -1032,7 +1034,7 @@
                       "name":  "css-gradient-generator",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "linear and radial modes, angle boundaries, edited stop colors and positions, and add/remove stop -> exact CSS"
@@ -1227,7 +1229,7 @@
                       "name":  "date-time-converter",
                       "category":  "Datetime",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "ISO input -> exact output in all 16 date formats and UTC conversion; invalid text -> exact validation and cleared outputs"
                                               ],
@@ -1266,7 +1268,7 @@
                       "name":  "dead-pixel",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "white, black, red, green, and blue screen patterns; click, all next/previous arrows, Space, and Escape -> exact background and exit state"
                                               ],
@@ -1277,7 +1279,7 @@
                       "name":  "device-information",
                       "category":  "Web",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "fixed 1280x720, 1x, en-GB, Europe/Paris browser context -> exact value for all 12 screen, device, and timezone fields"
                                               ],
@@ -1289,8 +1291,9 @@
                       "category":  "Gaming",
                       "template":  null,
                       "status":  "not-tested",
+                      "spec":  "app/src/tools/lane-c/dice-roller.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "1d1 notation -> exact roll string, total, minimum, maximum, and average; refresh preserves exact deterministic output"
                                               ]
                   },
                   {
