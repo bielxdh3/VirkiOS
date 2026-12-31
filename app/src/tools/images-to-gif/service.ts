@@ -9,6 +9,30 @@ import type { FFmpegOptions } from '../_omni-utils/video-run';
 const SIGNATURES = { png: 0x89, jpeg: 0xFF, webp: 0x52 };
 const formatOf = (data: Uint8Array) => Object.entries(SIGNATURES).find(([, first]) => data[0] === first)?.[0];
 
+interface Picture {
+  name: string;
+  format: string | undefined;
+  width?: number;
+  height?: number;
+  /** PNG bit depth and colour type: two PNGs can still decode to different pixel formats. */
+  pngKind?: string;
+}
+
+async function pictureSize(data: Uint8Array): Promise<{ width: number; height: number } | undefined> {
+  if (typeof createImageBitmap !== 'function') {
+    return undefined;
+  }
+  try {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]));
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  }
+  catch {
+    return undefined;
+  }
+}
+
 export function imagesToGif(
   input: File[],
   { frameRateMode, frameRateValue }: { frameRateMode: 'fps' | 'delay'; frameRateValue: number },
@@ -21,25 +45,47 @@ export function imagesToGif(
 
     const durationSeconds = frameRateMode === 'fps' ? 1 / frameRateValue : frameRateValue / 1000;
 
-    const pictures: { name: string; format: string | undefined }[] = [];
+    const pictures: Picture[] = [];
     for (const file of input) {
       const inputName = tempFile(`.${getFileExtension(file.name) || 'jpg'}`);
       const data = await fetchFile(file);
       assertWhole(file.name, data);
-      pictures.push({ name: inputName, format: formatOf(data) });
+      const format = formatOf(data);
+      const size = await pictureSize(data);
+      pictures.push({
+        name: inputName,
+        format,
+        width: size?.width,
+        height: size?.height,
+        pngKind: format === 'png' && data.length > 25 ? `${data[24]}:${data[25]}` : undefined,
+      });
       await ffmpeg.writeFile(inputName, data);
     }
 
-    // The concat demuxer reads every picture with the first one's decoder: a mixed set has to become all PNG first.
+    // A filter graph resets setpts on every resolution or pixel-format change, dropping frames, so every picture is
+    // normalized to the first one's size and a single RGBA PNG pixel format before the concat demuxer reads them.
+    const first = pictures[0]!;
+    const uniform = first.width !== undefined
+      && pictures.every((p) => p.width === first.width && p.height === first.height && p.format === first.format
+        && (first.format !== 'png' || p.pngKind === first.pngKind));
     const mixed = new Set(pictures.map((picture) => picture.format).filter(Boolean)).size > 1;
-    for (const { name, format } of pictures) {
-      if (mixed && format !== 'png') {
+    for (const picture of pictures) {
+      if (uniform) {
+        fileNames.push(picture.name);
+      }
+      else if (first.width !== undefined && first.height !== undefined) {
         const converted = tempFile('.png');
-        await execEveryInput(ffmpeg, ['-i', name, '-frames:v', '1', converted]);
+        const fit = `scale=${first.width}:${first.height}:force_original_aspect_ratio=decrease,pad=${first.width}:${first.height}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=rgba`;
+        await execEveryInput(ffmpeg, ['-i', picture.name, '-frames:v', '1', '-vf', fit, converted]);
+        fileNames.push(converted);
+      }
+      else if (mixed && picture.format !== 'png') {
+        const converted = tempFile('.png');
+        await execEveryInput(ffmpeg, ['-i', picture.name, '-frames:v', '1', converted]);
         fileNames.push(converted);
       }
       else {
-        fileNames.push(name);
+        fileNames.push(picture.name);
       }
     }
 

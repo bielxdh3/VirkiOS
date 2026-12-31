@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { ModelDownloadError, loadRecognizer } from './whisper';
+import { ModelDownloadError, hasSignal, loadRecognizer } from './whisper';
+
+describe('whisper silence guard', () => {
+  it('does not treat digital silence as speech', () => {
+    expect(hasSignal(new Float32Array(16000))).toBe(false);
+    expect(hasSignal(new Float32Array([0, 0, 0.00005, 0]))).toBe(false);
+  });
+
+  it('keeps a recorded signal for the model', () => {
+    const audio = new Float32Array(16000);
+    audio[100] = 0.01;
+    expect(hasSignal(audio)).toBe(true);
+  });
+});
 
 describe('whisper model loading (found in review)', () => {
   it('says "model download" only when loading the model failed, and tries again next time', async () => {

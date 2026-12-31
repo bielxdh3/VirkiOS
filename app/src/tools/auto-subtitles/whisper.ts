@@ -59,11 +59,24 @@ export function loadRecognizer(model: WhisperModel, onProgress?: (fraction: numb
   return recognizers.get(model)!;
 }
 
+/** True when the decoded sound has any audible level at all: digital silence makes Whisper invent captions. */
+export function hasSignal(audio: Float32Array): boolean {
+  for (let i = 0; i < audio.length; i++) {
+    if (Math.abs(audio[i]!) > 1e-4) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function transcribe(
   file: File,
   { model, language, onModelProgress }: { model: WhisperModel; language: string; onModelProgress?: (fraction: number) => void },
 ): Promise<Segment[]> {
   const audio = await decodeAudio(file);
+  if (!hasSignal(audio)) {
+    return [];
+  }
   const recognize = await loadRecognizer(model, onModelProgress);
   const result = await recognize(audio, {
     return_timestamps: true,

@@ -33,8 +33,10 @@ async function selectRadio(page: Page, group: string, option: string) {
 }
 
 async function selectOption(page: Page, group: string, option: string) {
-  await page.getByRole('combobox', { name: group }).click();
-  await page.getByRole('option', { name: option, exact: true }).click();
+  const combo = page.getByRole('combobox', { name: group });
+  await combo.click();
+  const listId = await combo.getAttribute('aria-controls');
+  await page.locator(`#${listId}`).getByRole('option', { name: option, exact: true }).click();
 }
 
 async function downloadResult(page: Page, testInfo: TestInfo, name: string, timeout?: number): Promise<Buffer> {
@@ -2280,6 +2282,31 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
   });
 
+  test('images-to-gif keeps every picture when a later picture has a different size', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    const pictures = [
+      { name: 'lane-a-mixed-red.png', color: '#ff0000', expected: [255, 0, 0], width: 32, height: 16 },
+      { name: 'lane-a-mixed-green.png', color: '#00ff00', expected: [0, 255, 0], width: 64, height: 32 },
+      { name: 'lane-a-mixed-blue.png', color: '#0000ff', expected: [0, 0, 255], width: 48, height: 24 },
+    ];
+    const files: { name: string; mimeType: string; buffer: Buffer }[] = [];
+    for (const picture of pictures) {
+      files.push({ name: picture.name, mimeType: 'image/png', buffer: await solidPngFixture(page, picture.color, picture.width, picture.height) });
+    }
+    await page.goto('/images-to-gif');
+    await uploadFiles(page, '[data-test="file-input"]', files);
+    await selectRadio(page, 'Set the timing as', 'Per picture');
+    await page.getByRole('spinbutton', { name: 'Value' }).fill('200');
+    await page.locator('[data-test="run"]').click();
+    const result = decodedGifCenterPixels(await downloadResult(page, testInfo, 'lane-a-images-to-gif-mixed-sizes.gif'));
+    expect([result.width, result.height]).toEqual([32, 16]);
+    expect(result.pixels.length).toBeGreaterThanOrEqual(3);
+    for (let frame = 0; frame < 3; frame += 1) {
+      expect(rgbaDistance(result.pixels[frame]!, pictures[frame]!.expected)).toBeLessThan(20);
+      expect(Math.abs(result.delays[frame]! - 200)).toBeLessThanOrEqual(20);
+    }
+  });
+
   test('images-to-gif explains unreadable picture content and offers no output', async ({ page }) => {
     await page.goto('/images-to-gif');
     await uploadFiles(page, '[data-test="file-input"]', [
@@ -2564,14 +2591,20 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
       const pixelOffset = 4 * (Math.floor(raster.height / 2) * raster.width + Math.floor(raster.width / 2));
       expect(raster.pixels[pixelOffset]!).toBeGreaterThan(raster.pixels[pixelOffset + 1]! + 50);
       expect(raster.pixels[pixelOffset]!).toBeGreaterThan(raster.pixels[pixelOffset + 2]! + 50);
+      if (settings.lossless) {
+        expect(Array.from(raster.pixels.slice(pixelOffset, pixelOffset + 3))).toEqual(source.pixels[0]!.slice(0, 3));
+      }
       return bytes;
     };
 
     const defaultWebp = await convert('lane-a-gif-webp-default', {});
-    await convert('lane-a-gif-webp-quality-min', { quality: 'min' });
-    await convert('lane-a-gif-webp-quality-max', { quality: 'max' });
-    await convert('lane-a-gif-webp-lossless', { lossless: true });
+    const qualityMin = await convert('lane-a-gif-webp-quality-min', { quality: 'min' });
+    const qualityMax = await convert('lane-a-gif-webp-quality-max', { quality: 'max' });
+    const lossless = await convert('lane-a-gif-webp-lossless', { lossless: true });
     await convert('lane-a-gif-webp-size-min', { size: 'min' });
+    expect(qualityMin.length).toBeLessThan(defaultWebp.length);
+    expect(qualityMin.length).toBeLessThan(qualityMax.length);
+    expect(lossless.length).not.toBe(qualityMax.length);
 
     await openAndUpload(page, '/gif-webp-converter', { name: 'lane-a-animated.webp', mimeType: 'image/webp', buffer: defaultWebp });
     await page.locator('[data-test="run"]').click();

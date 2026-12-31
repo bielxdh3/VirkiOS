@@ -2073,28 +2073,34 @@ test.describe('Lane A native image tools: parsed text and image outputs', () => 
     });
   }
 
-  for (const size of [
-    { label: 'minimum', edge: 'Home' as const },
-    { label: 'default', edge: 'default' as const },
-    { label: 'maximum', edge: 'End' as const },
-  ]) {
-    test(`text-overlay parses its ${size.label} font size`, async ({ page }, testInfo) => {
+  test('text-overlay scales its lettering from the minimum through the default to the maximum font size', async ({ page }, testInfo) => {
+    const whitePixelsFor = async (label: string, edge?: 'Home' | 'End') => {
       await page.goto('/text-overlay');
       await page.locator('[data-test="file-input"]').setInputFiles({ name: 'lane-a-text.png', mimeType: 'image/png', buffer: await solidRectPng(page, 128, 128, [32, 32, 32, 255]) });
       await page.getByRole('textbox', { name: 'Text' }).fill('Lane A');
-      if (size.edge !== 'default') {
-        await page.getByRole('slider', { name: 'Text size (% of the width)' }).press(size.edge);
+      if (edge) {
+        await page.getByRole('slider', { name: 'Text size (% of the width)' }).press(edge);
+        await expect(page.locator('[data-test="run-status"]')).not.toContainText('Result ready');
       }
       await expect(page.locator('[data-test="run-status"]')).toContainText('Result ready');
-      const image = await readPng(await download(page, testInfo, `lane-a-text-size-${size.label}.png`));
-      const whitePixels = image.pixels.filter((value, index) => index % 4 === 0 && value > 230).length;
+      const image = await readPng(await download(page, testInfo, `lane-a-text-size-${label}.png`));
       expect([image.width, image.height]).toEqual([128, 128]);
-      expect(whitePixels).toBeGreaterThan(0);
-      if (size.label === 'maximum') {
-        expect(whitePixels).toBeGreaterThan(20);
+      let whitePixels = 0;
+      for (let index = 0; index < image.pixels.length; index += 4) {
+        if (image.pixels[index]! > 230 && image.pixels[index + 1]! > 230 && image.pixels[index + 2]! > 230) {
+          whitePixels += 1;
+        }
       }
-    });
-  }
+      return whitePixels;
+    };
+    const minimum = await whitePixelsFor('minimum', 'Home');
+    const fallback = await whitePixelsFor('default');
+    const maximum = await whitePixelsFor('maximum', 'End');
+    expect(minimum).toBeGreaterThan(0);
+    expect(fallback).toBeGreaterThan(minimum);
+    expect(maximum).toBeGreaterThan(fallback);
+    expect(maximum).toBeGreaterThan(20);
+  });
 
   test('text-overlay paints the optional background box', async ({ page }, testInfo) => {
     await page.goto('/text-overlay');
