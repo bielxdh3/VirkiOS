@@ -10,9 +10,11 @@ test('css-units-converter: every source and target unit produces the exact conve
   const chooseUnit = async (index: number, label: string) => {
     const select = selects.nth(index);
     await select.click();
-    const options = page.locator('.n-base-select-option:visible');
+    const menu = page.locator('.n-base-select-menu:visible').last();
+    const options = menu.getByRole('option');
     await expect(options).toHaveCount(6);
-    const option = options.filter({ hasText: label });
+    const option = menu.getByRole('option', { name: label, exact: true });
+    await expect(option).toHaveCount(1);
     await option.click();
     await expect(select).toHaveText(label);
   };
@@ -45,4 +47,40 @@ test('css-units-converter: every source and target unit produces the exact conve
     await value.press('Enter');
     await expect(result).toHaveText(expected);
   }
+
+  await chooseUnit(0, 'Ems (em)');
+  await chooseUnit(1, 'Pixels (px)');
+  await value.fill('2');
+  await value.press('Enter');
+  const baseFont = page
+    .locator('.tool-content .n-form-item')
+    .filter({ hasText: 'Base Font Size (px)' })
+    .locator('input');
+  await baseFont.fill('20');
+  await baseFont.press('Enter');
+  await expect(result).toHaveText('2em = 40.00px (for base font size of 20px)');
+
+  await chooseUnit(0, 'Viewport Width (vw)');
+  await chooseUnit(1, 'Pixels (px)');
+  await value.fill('10');
+  await value.press('Enter');
+  const viewportWidth = page
+    .locator('.tool-content .n-form-item')
+    .filter({ hasText: 'Viewport Width (px)' })
+    .locator('input');
+  const viewportHeight = page
+    .locator('.tool-content .n-form-item')
+    .filter({ hasText: 'Viewport Height (px)' })
+    .locator('input');
+  await viewportWidth.fill('1200');
+  await viewportWidth.press('Enter');
+  await expect(result).toHaveText('10vw = 120.00px (for viewport of 1200x900)');
+
+  await chooseUnit(0, 'Viewport Height (vh)');
+  await chooseUnit(1, 'Pixels (px)');
+  await value.fill('10');
+  await value.press('Enter');
+  await viewportHeight.fill('800');
+  await viewportHeight.press('Enter');
+  await expect(result).toHaveText('10vh = 80.00px (for viewport of 1200x800)');
 });

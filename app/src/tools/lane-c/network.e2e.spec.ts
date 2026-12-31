@@ -11,7 +11,11 @@ interface FetchDiagnostic {
   detail?: string;
 }
 
-type DiagnosticWindow = Window & { __laneCFetchDiagnostics?: FetchDiagnostic[] };
+type DiagnosticWindow = Window & {
+  __laneCFetchDiagnostics?: FetchDiagnostic[];
+  __laneCFrozenPerformanceNow?: boolean;
+  __laneCRestorePerformanceNow?: () => void;
+};
 
 interface FetchDiagnosticSnapshot {
   fetch: FetchDiagnostic[];
@@ -38,6 +42,10 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
   await page.addInitScript((target) => {
     const diagnosticWindow = window as DiagnosticWindow;
     const events: FetchDiagnostic[] = diagnosticWindow.__laneCFetchDiagnostics = [];
+    const nativePerformanceNow = performance.now.bind(performance);
+    diagnosticWindow.__laneCRestorePerformanceNow = () => {
+      Object.defineProperty(performance, 'now', { configurable: true, value: nativePerformanceNow });
+    };
     const nativeFetch = window.fetch.bind(window);
     window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input;
@@ -46,6 +54,10 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
       }
 
       const mode = init?.mode ?? (input instanceof Request ? input.mode : 'default');
+      const restorePerformanceNow = diagnosticWindow.__laneCFrozenPerformanceNow
+        ? diagnosticWindow.__laneCRestorePerformanceNow
+        : undefined;
+      diagnosticWindow.__laneCFrozenPerformanceNow = false;
       events.push({ phase: 'started', url, detail: `mode=${mode}; method=${init?.method ?? 'GET'}` });
       let result: Promise<Response>;
       try {
@@ -57,15 +69,28 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
           url,
           detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
         });
+        if (restorePerformanceNow) {
+          queueMicrotask(restorePerformanceNow);
+        }
         throw error;
       }
       void result.then(
-        (response) => events.push({ phase: 'fulfilled', url, detail: `${response.type}; status=${response.status}` }),
-        (error: unknown) => events.push({
-          phase: 'rejected',
-          url,
-          detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
-        }),
+        (response) => {
+          events.push({ phase: 'fulfilled', url, detail: `${response.type}; status=${response.status}` });
+          if (restorePerformanceNow) {
+            queueMicrotask(restorePerformanceNow);
+          }
+        },
+        (error: unknown) => {
+          events.push({
+            phase: 'rejected',
+            url,
+            detail: error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+          });
+          if (restorePerformanceNow) {
+            queueMicrotask(restorePerformanceNow);
+          }
+        },
       );
       return result;
     }) as typeof window.fetch;
@@ -77,6 +102,20 @@ async function installFetchDiagnostics(page: Page, targetUrl: string): Promise<(
     ),
     requestFailures: [...requestFailures],
     consoleErrors: [...consoleErrors],
+  });
+}
+
+async function freezeConnectivityDurationForNextRun(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>('[data-test="run"]');
+    if (!button) {
+      throw new Error('Connectivity run button is missing.');
+    }
+    const diagnosticWindow = window as DiagnosticWindow;
+    button.addEventListener('click', () => {
+      diagnosticWindow.__laneCFrozenPerformanceNow = true;
+      Object.defineProperty(performance, 'now', { configurable: true, value: () => 0 });
+    }, { capture: true, once: true });
   });
 }
 
@@ -432,14 +471,12 @@ test.describe('connectivity-test', () => {
     await sites.fill(CONNECTIVITY_URL);
     await expect(sites).toHaveValue(CONNECTIVITY_URL);
     const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
-    await page.evaluate(() => {
-      Object.defineProperty(performance, 'now', { configurable: true, value: () => 0 });
-    });
     for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
       await rounds.click();
       await page.getByRole('option', { name: value, exact: true }).click();
       await expect(rounds).toHaveText(value);
       observing = true;
+      await freezeConnectivityDurationForNextRun(page);
       await page.getByRole('button', { name: 'Test access', exact: true }).click();
       await expectConnectivityOutput(
         page,
