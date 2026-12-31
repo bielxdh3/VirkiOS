@@ -2344,11 +2344,15 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     await selectRadio(page, 'Set the timing as', 'Per picture');
     await page.getByRole('spinbutton', { name: 'Value' }).fill('200');
     await page.locator('[data-test="run"]').click();
-    const result = decodedGifCenterPixels(await downloadResult(page, testInfo, 'lane-a-images-to-gif-exif-orientation.gif'));
-    expect([result.width, result.height]).toEqual([32, 16]);
+    const bytes = await downloadResult(page, testInfo, 'lane-a-images-to-gif-exif-orientation.gif');
+    const result = decodedGifCenterPixels(bytes);
+    expect([result.width, result.height]).toEqual([16, 32]);
     expect(result.pixels.length).toBeGreaterThanOrEqual(2);
     expect(rgbaDistance(result.pixels[0]!, [0, 255, 0])).toBeLessThan(20);
     expect(rgbaDistance(result.pixels[1]!, [0, 0, 255])).toBeLessThan(20);
+    const firstFrame = decodedGif(bytes).frames[0]!;
+    const corner = gifPixel(firstFrame.patch, firstFrame.dims.width, 1 - firstFrame.dims.left, 1 - firstFrame.dims.top);
+    expect(rgbaDistance(corner, [0, 255, 0])).toBeLessThan(20);
   });
 
   test('images-to-gif explains unreadable picture content and offers no output', async ({ page }) => {

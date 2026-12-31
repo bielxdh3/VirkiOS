@@ -12,22 +12,41 @@ const formatOf = (data: Uint8Array) => Object.entries(SIGNATURES).find(([, first
 interface Picture {
   name: string;
   format: string | undefined;
-  width?: number;
-  height?: number;
+  normalized: boolean;
 }
 
-async function pictureSize(data: Uint8Array): Promise<{ width: number; height: number } | undefined> {
-  if (typeof createImageBitmap !== 'function') {
+async function browserPicture(data: Uint8Array, target?: { width: number; height: number }): Promise<{ width: number; height: number; png?: Uint8Array } | undefined> {
+  if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') {
     return undefined;
   }
+  let bitmap: ImageBitmap;
   try {
-    const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]), { imageOrientation: 'none' });
-    const size = { width: bitmap.width, height: bitmap.height };
-    bitmap.close();
-    return size;
+    bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]));
   }
   catch {
     return undefined;
+  }
+  try {
+    const width = target?.width ?? bitmap.width;
+    const height = target?.height ?? bitmap.height;
+    const scale = Math.min(width / bitmap.width, height / bitmap.height);
+    const drawWidth = Math.max(1, Math.round(bitmap.width * scale));
+    const drawHeight = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext('2d');
+    if (!context) {
+      return { width, height };
+    }
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, Math.floor((width - drawWidth) / 2), Math.floor((height - drawHeight) / 2), drawWidth, drawHeight);
+    const png = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+    return { width, height, png };
+  }
+  catch {
+    return { width: bitmap.width, height: bitmap.height };
+  }
+  finally {
+    bitmap.close();
   }
 }
 
@@ -37,42 +56,41 @@ export function imagesToGif(
   run?: FFmpegOptions,
 ): Promise<File> {
   return runFFmpegTask(async ({ ffmpeg, tempFile }) => {
-    const fileNames: string[] = [];
     const listName = tempFile('.txt');
     const outputName = tempFile('.gif');
 
     const durationSeconds = frameRateMode === 'fps' ? 1 / frameRateValue : frameRateValue / 1000;
 
+    // A filter graph resets setpts on every resolution or pixel-format change, dropping frames. Two files with the same
+    // size and encoder can still decode to different pixel formats (greyscale or 4:4:4 JPEG, WebP alpha, PNG tRNS),
+    // and EXIF rotation can make the shown size differ from the decoded size. The browser therefore draws every
+    // picture onto an RGBA canvas of the first picture's shown size and encodes a PNG, giving ffmpeg uniform inputs.
     const pictures: Picture[] = [];
+    let target: { width: number; height: number } | undefined;
     for (const file of input) {
-      const inputName = tempFile(`.${getFileExtension(file.name) || 'jpg'}`);
       const data = await fetchFile(file);
       assertWhole(file.name, data);
       const format = formatOf(data);
-      const size = await pictureSize(data);
-      pictures.push({
-        name: inputName,
-        format,
-        width: size?.width,
-        height: size?.height,
-      });
+      const browser = await browserPicture(data, target);
+      if (browser) {
+        target ??= { width: browser.width, height: browser.height };
+        if (browser.png) {
+          const converted = tempFile('.png');
+          await ffmpeg.writeFile(converted, browser.png);
+          pictures.push({ name: converted, format, normalized: true });
+          continue;
+        }
+      }
+      const inputName = tempFile(`.${getFileExtension(file.name) || 'jpg'}`);
       await ffmpeg.writeFile(inputName, data);
+      pictures.push({ name: inputName, format, normalized: false });
     }
 
-    // A filter graph resets setpts on every resolution or pixel-format change, dropping frames. Two files with the same
-    // size and encoder can still decode to different pixel formats (greyscale or 4:4:4 JPEG, WebP alpha, PNG tRNS),
-    // so with more than one picture every one is normalized to the first one's size and a single RGBA PNG format.
-    const first = pictures[0]!;
-    const normalizeAll = pictures.length > 1 && first.width !== undefined && first.height !== undefined;
+    // Unit tests and old browsers without canvas decoding fall back to ffmpeg, converting mixed formats to PNG.
     const mixed = new Set(pictures.map((picture) => picture.format).filter(Boolean)).size > 1;
+    const fileNames: string[] = [];
     for (const picture of pictures) {
-      if (normalizeAll) {
-        const converted = tempFile('.png');
-        const fit = `scale=${first.width}:${first.height}:force_original_aspect_ratio=decrease,pad=${first.width}:${first.height}:(ow-iw)/2:(oh-ih)/2:color=black@0,format=rgba`;
-        await execEveryInput(ffmpeg, ['-noautorotate', '-i', picture.name, '-frames:v', '1', '-vf', fit, converted]);
-        fileNames.push(converted);
-      }
-      else if (mixed && picture.format !== 'png') {
+      if (!picture.normalized && mixed && picture.format !== 'png') {
         const converted = tempFile('.png');
         await execEveryInput(ffmpeg, ['-noautorotate', '-i', picture.name, '-frames:v', '1', converted]);
         fileNames.push(converted);
