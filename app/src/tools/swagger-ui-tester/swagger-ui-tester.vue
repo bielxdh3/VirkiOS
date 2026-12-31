@@ -9,21 +9,48 @@ const { t } = useI18n();
 
 const errorMessage = ref('');
 const manifestText = ref('');
-const swaggerContainer = ref(null);
+const swaggerContainer = ref<HTMLElement | null>(null);
+
+function parseManifest(text: string) {
+  if (!text.trim()) {
+    throw new Error('Manifest is empty.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = json5.parse(text);
+  } catch {
+    parsed = yaml.parse(text);
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Manifest must be a JSON or YAML object.');
+  }
+
+  const manifest = parsed as Record<string, unknown>;
+  if (typeof manifest.openapi !== 'string' && typeof manifest.swagger !== 'string') {
+    throw new Error('Manifest must include an openapi or swagger version.');
+  }
+
+  return manifest;
+}
 
 function renderSwagger() {
+  errorMessage.value = '';
+  const host = swaggerContainer.value;
+  if (host) {
+    host.replaceChildren();
+  }
   try {
-    errorMessage.value = '';
-    let parsed: any;
-    try {
-      parsed = json5.parse(manifestText.value);
-    } catch {
-      parsed = yaml.parse(manifestText.value);
+    const parsed = parseManifest(manifestText.value);
+    if (!host) {
+      throw new Error('Swagger UI container is not available.');
     }
-
+    const root = document.createElement('div');
+    host.appendChild(root);
     SwaggerUIBundle({
       spec: parsed,
-      domNode: swaggerContainer.value,
+      domNode: root,
     });
   } catch (e: any) {
     errorMessage.value = e.toString();
