@@ -2837,10 +2837,9 @@
                       "name":  "jq-tester",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["runs jq and JSONPath expressions, reports query errors and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-diff",
@@ -2912,10 +2911,9 @@
                       "name":  "json-patch",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["lists escaped JSON paths, copies them, generates and applies patches with invalid input errors"]
                   },
                   {
                       "path":  "/jsonpath-memo",
@@ -2933,10 +2931,9 @@
                       "name":  "json-viewer",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["sorts keys, changes indent, unescapes JSON strings and Unicode, repairs JSON, validates custom schema, shows both views and downloads output"]
                   },
                   {
                       "path":  "/json-query",
@@ -2961,10 +2958,9 @@
                       "name":  "json-sort-master",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["sorts keys and selected array values in both directions with default and query indent, rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-string-converter",
@@ -2980,10 +2976,9 @@
                       "name":  "json-to-csharp",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["reflects every checkbox in exact C# output, handles every JSON type, root arrays, downloads output and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-csv",
@@ -3036,10 +3031,9 @@
                       "name":  "json-to-msgpack",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts JSON5 to exact MessagePack hex, downloads the binary and rejects invalid input"]
                   },
                   {
                       "path":  "/json-to-object",
@@ -3065,10 +3059,9 @@
                       "name":  "json-to-php-array",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts JSON5 objects, arrays, empty values and null to exact PHP array output and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-protobuf",
@@ -3953,10 +3946,9 @@
                       "name":  "objgen-json",
                       "category":  "JSON",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/json-more.e2e.spec.ts",
+                      "expectedOutputCases":  ["parses comments, types, arrays and nested objects, honours query indent and downloads output"]
                   },
                   {
                       "path":  "/og-meta-generator",
