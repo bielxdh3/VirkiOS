@@ -20,9 +20,7 @@ function startTitleAlarm(str, delay) {
 function stopTitleAlarm() {
   if (titleInterval) {
     clearInterval(titleInterval);
-  } else {
-    // eslint-disable-next-line no-alert
-    alert('Error:  something went wrong when trying to stop the title alarm.');
+    titleInterval = null;
   }
   document.title = 'Pomodoro Timer - IT Tools';
 }
@@ -88,11 +86,12 @@ function onTimerFinished(state, alarmPlayer) {
     alarmPlayer.play();
   }
 
+  state.isTimerInProgress = false;
   stopTimer(state);
 }
 
 function setupNextTimerMode(state) {
-  if (state.progress.length === state.shortBreakCount * 2 + 2) {
+  if (state.progress.length === state.shortBreakCount * 2 + 3) {
     startOver(state);
   } else {
     const timerMode = state.progress[state.progress.length - 1];

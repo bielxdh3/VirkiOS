@@ -63,9 +63,9 @@ export default createStore({
     },
     timerResetCurrent(state) {
       stopTimer(state);
+      state.isTimerInProgress = false;
       const currentMode = state.progress[state.progress.length - 1];
       this.commit('updateTimeSetting', { propName: currentMode, propValue: state[currentMode] });
-      setupNextTimerMode(state);
       state.isResetDropupVisible = false;
     },
     timerResetAll(state) {
