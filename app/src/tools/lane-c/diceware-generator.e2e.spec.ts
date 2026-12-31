@@ -19,7 +19,9 @@ test('diceware-generator: controlled EFF rolls produce the exact requested passp
   await expect(numberInputs).toHaveCount(2);
   await expect(numberInputs.nth(0)).toHaveValue('1');
   await expect(numberInputs.nth(1)).toHaveValue('2');
-  await expect(page.getByText('English EFF', { exact: true })).toBeVisible();
+  const languageSelect = page.locator('.tool-content .n-select');
+  await expect(languageSelect).toHaveCount(1);
+  await expect(languageSelect).toHaveText('English EFF');
 
   const output = page.locator('.diceware-display textarea');
   await expect(output).toHaveValue('abacus\nabacus');

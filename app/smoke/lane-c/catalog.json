@@ -914,10 +914,7 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "not-tested",
-                      "spec":  "app/src/tools/lane-c/curl-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "default POST command -> exact Python requests program and empty warnings",
-                                                  "GET command -> exact Python requests program and empty warnings"
                                               ]
                   },
                   {
@@ -1022,7 +1019,7 @@
                       "name":  "csr-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
                                                   "512-bit RSA input, every subject field, and DNS/IP/email/URI SANs -> parsed, signed CSR plus matching public and private PEM keys",
                                                   "private-key passphrase -> encrypted PEM that decrypts to the matching key; empty common name -> exact validation message"
@@ -1128,8 +1125,10 @@
                       "category":  "Development",
                       "template":  null,
                       "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/curl-converter.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "default POST command -> exact Python requests program and empty warnings",
+                                                  "GET command -> exact Python requests program and empty warnings"
                                               ]
                   },
                   {
@@ -1339,7 +1338,7 @@
                       "name":  "dkim-dns-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/dkim-dns-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
                                                   "domain and selector -> exact DKIM TXT from the displayed public PEM; all three RSA sizes -> matching parsed key pairs; passphrase -> encrypted private PEM that decrypts to its public key"
