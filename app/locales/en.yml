@@ -9555,6 +9555,8 @@ tools:
       label-unordered: Unordered (-, *, +)
       label-ordered-1-2-3: Ordered (1., 2., 3.)
       label-language: "Language:"
+      label-seed: "Seed:"
+      placeholder-seed: Seed
       label-blocks: "Blocks:"
       label-sentences-per-paragraph: "Sentences per paragraph:"
       title-styles: Styles

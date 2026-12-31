@@ -9532,6 +9532,8 @@ tools:
       label-unordered: Não ordenado (-, *, +)
       label-ordered-1-2-3: Ordenado (1., 2., 3.)
       label-language: "Linguagem:"
+      label-seed: "Semente:"
+      placeholder-seed: Semente
       label-blocks: "Blocos:"
       label-sentences-per-paragraph: "Número de frases por parágrafo:"
       title-styles: Estilos

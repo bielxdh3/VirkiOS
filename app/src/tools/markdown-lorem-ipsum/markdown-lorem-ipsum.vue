@@ -38,7 +38,9 @@ const ui = ref<GeneratorConfig>({
 const markdown = ref('');
 
 function generate() {
-  ui.value.seedStr = `seed-${Math.random().toString(36).slice(2)}`;
+  if (!ui.value.seedStr.trim()) {
+    ui.value.seedStr = `seed-${Math.random().toString(36).slice(2)}`;
+  }
   markdown.value = generateMarkdown(ui.value);
 }
 
@@ -59,6 +61,13 @@ onMounted(generate);
 <template>
   <div>
     <n-form :model="ui" label-placement="left">
+      <c-input-text
+        v-model:value="ui.seedStr"
+        :label="t('tools.markdown-lorem-ipsum.texts.label-seed')"
+        :placeholder="t('tools.markdown-lorem-ipsum.texts.placeholder-seed')"
+        mb-2
+      />
+
       <n-space justify="center">
         <c-select
           v-model:value="ui.language"
