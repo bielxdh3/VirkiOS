@@ -21,7 +21,7 @@ const expectedFormats = [
 
 test('date-converter: ISO input produces every exact date format, timezone conversion, and invalid feedback', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('date-time-converter:timezones', JSON.stringify([{ name: 'UTC' }]));
+    localStorage.setItem('date-time-converter:timezones', JSON.stringify([{ name: 'America/New_York' }]));
   });
   await page.goto('/date-converter');
 
@@ -32,7 +32,7 @@ test('date-converter: ISO input produces every exact date format, timezone conve
   for (const [formatName, expected] of expectedFormats) {
     await expect(page.getByTestId(formatName)).toHaveValue(expected);
   }
-  await expect(page.locator('.n-dynamic-input input[readonly]').first()).toHaveValue('2023-04-12T21:10:24Z');
+  await expect(page.locator('.n-dynamic-input input[readonly]').first()).toHaveValue('2023-04-12T17:10:24-04:00');
 
   await dateInput.fill('not a date');
   await expect(page.getByText('This date is invalid for this format', { exact: true })).toBeVisible();

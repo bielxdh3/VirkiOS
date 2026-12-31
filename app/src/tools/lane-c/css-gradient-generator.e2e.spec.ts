@@ -36,15 +36,15 @@ test('css-gradient-generator: type, angle boundaries, and editable color stops s
   await page.getByRole('button', { name: 'Add Color Stop', exact: true }).click();
   await expect(output).toHaveText('linear-gradient(360deg, #00ff00FF 0%, #ffffff 50%, #0000ff 100%)');
 
-  await setStopColor(page, 1, '#ffff00');
-  await setStopPosition(page, 1, '25');
+  await setStopColor(page, 2, '#ffff00');
+  await setStopPosition(page, 2, '25');
   await expect(output).toHaveText('linear-gradient(360deg, #00ff00FF 0%, #ffff00FF 25%, #0000ff 100%)');
-  await setStopPosition(page, 2, '75');
+  await setStopPosition(page, 1, '75');
   await expect(output).toHaveText('linear-gradient(360deg, #00ff00FF 0%, #ffff00FF 25%, #0000ff 75%)');
 
   await page.getByText('Radial', { exact: true }).click();
   await expect(output).toHaveText('radial-gradient(#00ff00FF 0%, #ffff00FF 25%, #0000ff 75%)');
-  await page.getByRole('button', { name: 'Remove', exact: true }).nth(1).click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).nth(2).click();
   await expect(output).toHaveText('radial-gradient(#00ff00FF 0%, #0000ff 75%)');
 
   await page.getByText('Linear', { exact: true }).click();

@@ -91,6 +91,10 @@ const iframeHTML = `
         e.preventDefault();
         prev();
         break;
+      case "Escape":
+        e.preventDefault();
+        void window.parent.document.exitFullscreen();
+        break;
     }
   });
 })();

@@ -9,7 +9,10 @@ test.use({
 
 test('device-information: reports every screen, browser, and timezone value exactly', async ({ page }) => {
   await page.goto('/device-information');
-  await expect(page).toHaveViewportSize({ width: 1280, height: 720 });
+  expect(await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))).toEqual({
+    width: 1280,
+    height: 720,
+  });
 
   const browser = await page.evaluate(() => ({
     screenSize: `${window.screen.availWidth} x ${window.screen.availHeight}`,
@@ -75,7 +78,7 @@ test('dead-pixel: every color and next/previous input advances the full-screen p
   await body.press('ArrowUp');
   await expect.poll(background).toBe('rgb(0, 255, 0)');
 
-  await page.keyboard.press('Escape');
+  await body.press('Escape');
   await expect(iframe).toHaveCount(0);
   await expect(start).toBeVisible();
 });
