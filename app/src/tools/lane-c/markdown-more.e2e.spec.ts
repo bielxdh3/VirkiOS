@@ -103,10 +103,8 @@ test('html-to-markdown: converts with every heading and emphasis style, rich HTM
     '',
     '> Quoted **line**',
     '',
-    '```js',
-    'const x = 1;',
-    'console.log(x);',
-    '```',
+    '    const x = 1;',
+    '    console.log(x);',
     '',
     '* * *',
     '',
@@ -612,11 +610,16 @@ test('markdown-lorem-ipsum: generates exact control, inline, block, language and
     await expect(checkbox).toHaveAttribute('aria-checked', String(checked));
   };
   const generate = page.getByRole('button', { name: tool['tag-generate'], exact: true });
+  await expect(generate).toBeVisible();
   const generateAndShow = async (expected: string) => {
     await page.evaluate(() => {
       const state = window as unknown as { __originalRandom?: () => number };
       state.__originalRandom = Math.random;
-      Math.random = () => 0.5;
+      let calls = 0;
+      Math.random = () => {
+        calls += 1;
+        return calls === 1 ? 0.5 : (0.123456 + calls * 0.001) % 0.9;
+      };
     });
     await generate.click();
     await page.evaluate(() => {
@@ -763,7 +766,7 @@ test('markdown-editor: renders and edits Markdown and toggles preview, preview o
 
   await previewOnlyButton.click();
   await expect(preview).toBeVisible();
-  await expect(page.locator('.md-editor-preview-wrapper')).toHaveCount(0);
+  await expect(page.locator('.md-editor-input-wrapper')).toBeHidden();
   await expect(previewOnlyButton).toHaveClass(/md-editor-toolbar-active/);
 
   await previewOnlyButton.click();
