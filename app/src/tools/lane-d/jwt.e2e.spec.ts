@@ -3,23 +3,23 @@ import { type Page, expect, test } from '@playwright/test';
 const fixture = {
   "text": {
     "secret": "text-secret-key",
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.qJK9hklOUM9U9__Fmnpjg1SWGfMv7l8VrBtpwa_PX3k"
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjQxMDI0NDQ4MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.Vy7HYYvOZKOwP8-mGP8uwTbvWSsqmWVvC4o9ccog-yg"
   },
   "base64": {
     "secret": "c3VwZXItc2VjcmV0LWtleQ==",
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.2GqVESVtyYip8kJYRBFlGx9Qbq0j8czSPi6-Tui2r2s"
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjQxMDI0NDQ4MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.w7WupkO6RWef_M6fpyfrPgSby9kDVzlr1z9kjritLgQ"
   },
   "hex": {
     "secret": "00112233445566778899aabbccddeeff",
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.HvC8qzuner5PxfvSXYAkkHiNLuheaupSIm_DgTZYq4c"
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjQxMDI0NDQ4MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.ndxUOGmQVdFmmUiIMzSMvpBfZn7b42CL3xdG9vOg02k"
   },
   "jwk": {
     "secret": "{\"kty\": \"oct\", \"k\": \"andrLXNlY3JldC1rZXk\"}",
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.n-yc-M1_VY7xQRxZmm_IriCWkqctT34BWiusZY6QZ8c"
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjQxMDI0NDQ4MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.qQdV0oBd7y6WesY_dspUrajexEO36WdXgtaizUIuN8c"
   },
   "pem": {
-    "secret": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0D0+BN+cu4EMS7MX11xW\nfj48hV6J91lUVSOxY0S23HoNOo0dbOaNBtXYANuLBWOwn1PNOxoH800xGt466lpn\nIqGnhEm1Ll4Uxbu8yQ1Cp9GQwZQ1yH+407SjXFgIpYQ0aby5/CmtpqZTtHy8M97r\nUaYwVTuWIiAXoztDX3ezXufAM5v071QxSa757D4bVTCyraE1A8gyECD5Gvc2FGze\neVcW1SZ7/RwMplS/xd75k8kyL7KrGItlsjKgGAqk65lkLRxsYUHsCssdzDZPsu9q\nQtHDe23hXgV16FiZg8TYwUdyeTlyN+cBUqwwdcjvXtUX1BuCdj4zksPeHUbUJnKu\nywIDAQAB\n-----END PUBLIC KEY-----\n",
-    "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDM2MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.nMi7VY6spzvvpan69hU3ggSDWE6h8nOVwkLrlX2-tSvvotEVNvr1CdBjf1rXLe8SxBCsQncPccLgOrcmUNxIXm4hSqLoB1simqKtx01CoQmTAZAWKUB7qIJX_Uy_N1oN9fjcG_8jHdMuwESYtrU_wprR6xqWQXw6f9tj3Bnfh2z6APA03LNz39XowPeir2UBrx__cPG0xRcdnc5Sy5_aQkXp87r-8ZbS0LR8cxF5x-KAT5gQowjpeVE2SbFRLNhFHYfqZ1Ab4o0D4kdzzo-OoCHdmDS7GIFzTClj_S43QlcXcvZzgFBqexAtADz-i-trKBcsq3UVWXd3zl_MewViTw"
+    "secret": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAncfGbSuXjmYyC35ivxKO\nuvdxn3sncr6y/UFu7uno4a3BP5+N4q/IGuePaAJ2ZnWguonqRt97On4iRKH1uZ0T\npqlftSUPHun0CyUR1/x7dd8sXT22U55VgDBpBguTDrSOh+2+IMFEqsJlHVLuA0W+\nKuSuUMeuDGEMGoA/+ZyMRG+iJQ/TH6kQReMn/Dw24d4VYPia4FaieCQspgz9oqqN\n2GuecQj0hu7NaQ9YcQYKyM3zMB1g19tUuhCYfVM9WGJ8/VbdFaGgdCebVmdYAzZ2\nwSCLSS+ZwolBJMjnE9gmJAgRcRgobaHnCF1NxCaa5m65guGa0L0EmOtGtG1Nw5Ti\nPwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbGljZSIsIm5hbWUiOiJBbGljZSBFeGFtcGxlIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjQxMDI0NDQ4MDAsImFkbWluIjp0cnVlLCJyb2xlcyI6WyJhZG1pbiIsInVzZXIiXSwicHJvZmlsZSI6eyJjaXR5IjoiUGFyaXMiLCJ6aXAiOiI3NTAwMSJ9fQ.JLkwIyf4lSdg2bfARQPFNnM7anLW-tS4dO_j7L9jbxpU54F0udVVK_9bJOT9NLKhcTXyvZRP4qbhcEqgUdjbDBHKUTERAzF75-w-qHuX6Vq-hPCTMQnCPk0Q9Rfxp2KMA9VFHKzMAOGM15pYhzpSK9lg4wluB9ReKN8EVkBC-1ykgNHDcVlxpLY86_u9Z8tgZaAEXt6yxmaHxuumOMX5Dsh1-Qd-xdICqbSRuz9d3z4KDFSNl5mZIiqJzO4VfTqgt9DF5LI-pydNYOCGGUm4qf1IzWbNnGCAJNDXPXipLlpIWiKaxe471m5DFmqHPoGQuvnj3nMZzTGWEW9P0E_3XA"
   },
   "defaultSecret": "your-256-bit-secret"
 } as const;
@@ -66,10 +66,11 @@ test.describe('Tool - JWT parser', () => {
       'alice',
       'Alice Example',
       '1700000000',
-      '1700003600',
+      '4102444800',
       'admin',
       'admin,user',
       '2023',
+      '2100',
       'Paris',
     ]) {
       await expect(page.locator('table')).toContainText(text);
