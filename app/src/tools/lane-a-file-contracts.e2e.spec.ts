@@ -4451,16 +4451,18 @@ test.describe('Lane A auto-subtitles and GIF background contracts', () => {
     await expectAnnouncedError(page, 'Virki could not read the sound of this file. It may have no audio track, or use a format the browser cannot play.', 120_000);
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
 
-    await openAndUpload(page, '/auto-subtitles', { name: 'lane-a-silence.wav', mimeType: 'audio/wav', buffer: sineWav(2, 440, 0) });
-    await page.locator('[data-test="run"]').click();
-    await expectAnnouncedError(page, 'no speech was found in this file.', 600_000);
-    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
-
+    // Before any model file is stored in the browser cache, so the blocked download cannot be served from it.
     await page.route('**/Xenova/whisper-tiny/**', (route) => route.abort());
     const speech = await readFile(new URL('./auto-subtitles/fixtures/lane-a-speech.wav', import.meta.url));
     await openAndUpload(page, '/auto-subtitles', { name: 'lane-a-speech.wav', mimeType: 'audio/wav', buffer: speech });
     await page.locator('[data-test="run"]').click();
     await expectAnnouncedError(page, 'the speech model could not be downloaded.', 300_000);
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    await page.unroute('**/Xenova/whisper-tiny/**');
+
+    await openAndUpload(page, '/auto-subtitles', { name: 'lane-a-silence.wav', mimeType: 'audio/wav', buffer: sineWav(2, 440, 0) });
+    await page.locator('[data-test="run"]').click();
+    await expectAnnouncedError(page, 'no speech was found in this file.', 600_000);
     await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 

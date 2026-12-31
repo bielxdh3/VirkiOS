@@ -3358,6 +3358,14 @@ test.describe('Lane A native image tools: face, background and object contracts'
     test.setTimeout(600_000);
     const blank = await solidRectPng(page, 64, 64, [180, 180, 180, 255]);
     const portrait = await laneAPortrait(page);
+    // Before the model is fetched once, so a browser cache cannot hide the failed download.
+    await page.route('**/blaze_face_short_range.tflite*', (route) => route.abort());
+    await openImage(page, 'blur-faces', portrait);
+    await runTool(page);
+    await expect(page.locator('[data-test="run-alert"]')).toContainText('the face finder could not start.', { timeout: 300_000 });
+    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
+    await page.unroute('**/blaze_face_short_range.tflite*');
+
     for (const tool of ['blur-faces', 'red-eye-removal', 'passport-photo']) {
       await openImage(page, tool, Buffer.from('not an image'));
       await expect(page.locator('[data-test="run-alert"]')).toContainText('this file did not open as an image.', { timeout: 60_000 });
@@ -3368,11 +3376,5 @@ test.describe('Lane A native image tools: face, background and object contracts'
       await expect(page.locator('[data-test="run-alert"]')).toContainText('no face was found in this picture.', { timeout: 300_000 });
       await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
     }
-
-    await page.route('**/blaze_face_short_range.tflite*', (route) => route.abort());
-    await openImage(page, 'blur-faces', portrait);
-    await runTool(page);
-    await expect(page.locator('[data-test="run-alert"]')).toContainText('the face finder could not start.', { timeout: 300_000 });
-    await expect(page.locator('[data-test="download-one"]')).toHaveCount(0);
   });
 });
