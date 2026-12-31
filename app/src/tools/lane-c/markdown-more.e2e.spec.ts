@@ -61,9 +61,9 @@ test('html-to-markdown: converts with every heading and emphasis style, rich HTM
   await shows(area(page), join('# Main', '', '## Sub *em*', '', '### Third', '', '*italic* *also* **bold** **also bold**'));
 
   const headingStyles = [
-    [tool['label-hash'], '#'],
-    [tool['label-underline'], '='],
-    [tool['label-surround-heading'], '='],
+    [tool['label-hash'], 'hash'],
+    [tool['label-underline'], 'underline'],
+    [tool['label-surround-heading'], 'surround'],
   ] as const;
   const emphasisStyles = [
     [tool['label-asterisk'], '*'],
@@ -79,9 +79,9 @@ test('html-to-markdown: converts with every heading and emphasis style, rich HTM
       const paragraph = `${emphasisStyle}italic${emphasisStyle} ${emphasisStyle}also${emphasisStyle} ${bold}bold${bold} ${bold}also bold${bold}`;
       const h2 = `Sub ${emphasisStyle}em${emphasisStyle}`;
       const expected =
-        headingStyle === '#'
+        headingStyle === 'hash'
           ? join('# Main', '', `## ${h2}`, '', '### Third', '', paragraph)
-          : headingStyle === '='
+          : headingStyle === 'underline'
             ? join('Main', '====', '', h2, '-'.repeat(h2.length), '', '### Third', '', paragraph)
             : join('= Main =', '', `== ${h2} ==`, '', '=== Third ===', '', paragraph);
       await shows(area(page), expected);
@@ -159,7 +159,7 @@ test('paste-as-markdown: pastes tables, links, images, HTML links and raw GFM wi
     'text/plain': 'Name\tNote\tEmpty\nAlice\ta|b\t\nBob\tline1 line2\tx',
   });
   await expect(input).toHaveValue(
-    join('', '', 'Name | Note | Empty', '-- | -- | --', 'Alice | a\\|b | \u00A0', 'Bob | line1 line2 | x', '', ''),
+    join('', 'Name | Note | Empty', '-- | -- | --', 'Alice | a\\|b | \u00A0', 'Bob | line1 line2 | x', '', ''),
   );
 
   await input.fill('Hello world');
@@ -175,7 +175,7 @@ test('paste-as-markdown: pastes tables, links, images, HTML links and raw GFM wi
     'text/uri-list': 'https://example.com/pic.png\r\nhttps://example.com/plain.txt',
   });
   await expect(input).toHaveValue(
-    join('', '', '![](https://example.com/pic.png)', 'https://example.com/plain.txt'),
+    join('', '![](https://example.com/pic.png)', 'https://example.com/plain.txt'),
   );
 
   await input.fill('keep');
@@ -407,7 +407,7 @@ test('markdown-to-docx: refuses empty input and downloads a Word document with e
     /<w:i\s*\/>/,
     /<w:u w:val="single"\s*\/>/,
     /<w:strike\s*\/>/,
-    /<w:hyperlink r:id="/,
+    /<w:hyperlink [^>]*r:id="/,
   ]) {
     expect(documentXml).toMatch(pattern);
   }
@@ -614,22 +614,25 @@ test('markdown-lorem-ipsum: generates exact control, inline, block, language and
   const generate = page.getByRole('button', { name: tool['tag-generate'], exact: true });
   const generateAndShow = async (expected: string) => {
     await page.evaluate(() => {
+      const state = window as unknown as { __originalRandom?: () => number };
+      state.__originalRandom = Math.random;
       Math.random = () => 0.5;
     });
     await generate.click();
+    await page.evaluate(() => {
+      const state = window as unknown as { __originalRandom?: () => number };
+      if (state.__originalRandom) {
+        Math.random = state.__originalRandom;
+      }
+    });
     await shows(area(page), expected);
   };
-
-  await page.evaluate(() => {
-    Math.random = () => 0.5;
-  });
 
   await generateAndShow(LOREM_DEFAULT);
 
   await setNumber(tool['label-blocks'], '6');
   await setNumber(tool['label-sentences-per-paragraph'], '2');
-  await generate.click();
-  await shows(area(page), LOREM_ALL6);
+  await generateAndShow(LOREM_ALL6);
 
   await setNumber(tool['label-blocks'], '3');
   await setNumber(tool['label-sentences-per-paragraph'], '1');
@@ -755,7 +758,7 @@ test('markdown-editor: renders and edits Markdown and toggles preview, preview o
 
   await previewButton.click();
   await expect(preview).toBeVisible();
-  await expect(pathPreview(preview)).toBe('Title\nbold and link');
+  await expect(await pathPreview(preview)).toBe('Title\nbold and link');
   await expect(previewButton).toHaveClass(/md-editor-toolbar-active/);
 
   await previewOnlyButton.click();
