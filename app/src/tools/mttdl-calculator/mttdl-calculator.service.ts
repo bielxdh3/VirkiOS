@@ -20,10 +20,13 @@ export const mttdlMinimumDrives: Record<string, number> = {
   'RAID 50': 10,
 };
 
-export type MttdlResult
-  = | { error: 'invalid-input' }
-    | { error: 'too-few-drives'; minDrives: number }
-    | { hours: number; years: number; failureProbability: number };
+export interface MttdlResult {
+  error?: 'invalid-input' | 'too-few-drives';
+  minDrives?: number;
+  hours?: number;
+  years?: number;
+  failureProbability?: number;
+}
 
 function basicMTTDL(raidLevel: string, numDrives: number, mtbf: number, rebuildTime: number) {
   const λ = 1 / mtbf;

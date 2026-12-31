@@ -28,11 +28,9 @@ describe('calculateMttdl', () => {
     for (const [raidLevel, [hours, years, probability]] of Object.entries(expected)) {
       const result = calculateMttdl({ ...baseInput, raidLevel });
       expect(result.error).toBeUndefined();
-      if (!result.error) {
-        expect(result.hours.toFixed(2)).toBe(hours);
-        expect(result.years.toFixed(2)).toBe(years);
-        expect(`${(result.failureProbability * 100).toFixed(4)}%`).toBe(probability);
-      }
+      expect((result.hours ?? Number.NaN).toFixed(2)).toBe(hours);
+      expect((result.years ?? Number.NaN).toFixed(2)).toBe(years);
+      expect(`${((result.failureProbability ?? Number.NaN) * 100).toFixed(4)}%`).toBe(probability);
     }
   });
 

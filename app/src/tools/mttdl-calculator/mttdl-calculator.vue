@@ -27,23 +27,29 @@ const raidOptions = [
 
 const result = computed(() => calculateMttdl(form.value));
 const errorMessage = computed(() => {
-  if (!result.value.error) {
+  const value = result.value;
+  if (!value.error) {
     return '';
   }
-  if (result.value.error === 'too-few-drives') {
+  if (value.error === 'too-few-drives') {
     return t('tools.mttdl-calculator.texts.error-too-few-drives', {
       raidLevel: form.value.raidLevel,
-      minDrives: result.value.minDrives,
+      minDrives: value.minDrives ?? 0,
     });
   }
   return t('tools.mttdl-calculator.texts.error-invalid-input');
 });
 const computedMTTDL = computed(() => {
   const value = result.value;
-  if (value.error) {
+  if (
+    value.error
+    || value.hours === undefined
+    || value.years === undefined
+    || value.failureProbability === undefined
+  ) {
     return { hours: 0, years: 0, failureProbability: 0 };
   }
-  return value;
+  return { hours: value.hours, years: value.years, failureProbability: value.failureProbability };
 });
 </script>
 
