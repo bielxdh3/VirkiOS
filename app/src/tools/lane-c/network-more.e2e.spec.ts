@@ -20,7 +20,7 @@ async function visibleText(target: Locator) {
   return (await target.innerText()).replace(/\s+/g, ' ').trim();
 }
 
-async function chooseRadio(scope: Locator, label: string) {
+async function chooseRadio(scope: Locator | Page, label: string) {
   const radio = scope.locator('.n-radio, .n-radio-button').filter({ hasText: label });
   await expect(radio).toHaveCount(1);
   await radio.click();
