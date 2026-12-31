@@ -689,6 +689,18 @@ async function mediaVideo(page, bytes, mimeType = 'video/mp4', seconds = 0.2, po
           video.onerror = () => reject(new Error('Chromium could not seek the video output.'));
         });
       }
+      await video.play();
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          video.pause();
+          reject(new Error('Chromium did not present a decoded video frame.'));
+        }, 10_000);
+        video.requestVideoFrameCallback(() => {
+          clearTimeout(timeout);
+          resolve();
+        });
+      });
+      video.pause();
       const canvas = document.createElement('canvas');
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
