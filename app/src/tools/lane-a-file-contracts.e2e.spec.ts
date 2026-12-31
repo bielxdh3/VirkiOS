@@ -36,15 +36,19 @@ async function selectOption(page: Page, group: string, option: string) {
   await page.getByRole('option', { name: option, exact: true }).click();
 }
 
-async function downloadResult(page: Page, testInfo: TestInfo, name: string): Promise<Buffer> {
+async function downloadResult(page: Page, testInfo: TestInfo, name: string, timeout?: number): Promise<Buffer> {
   const downloadButton = page.locator('[data-test="download-one"]');
+  const alert = page.locator('[data-test="run-alert"]');
   try {
-    await expect(downloadButton).toBeVisible();
+    await expect(downloadButton.or(alert.filter({ hasText: /\S/ })).first()).toBeVisible(timeout === undefined ? undefined : { timeout });
+    if (!(await downloadButton.isVisible().catch(() => false)) || (await alert.innerText().catch(() => '')).trim()) {
+      throw new Error(`run alert: ${(await alert.innerText().catch(() => '')).trim() || '(empty)'}`);
+    }
   }
   catch (error) {
-    const alert = await page.locator('[data-test="run-alert"]').innerText().catch(() => 'unavailable');
+    const alertText = await alert.innerText().catch(() => 'unavailable');
     throw new Error(
-      `Tool route ${page.url()} did not produce ${name}. Run alert: ${alert || '(empty)'}. Page: ${(await page.locator('.app-root').innerText().catch(() => 'unavailable')).slice(0, 1_500)}`,
+      `Tool route ${page.url()} did not produce ${name}. Run alert: ${alertText || '(empty)'}. Page: ${(await page.locator('.app-root').innerText().catch(() => 'unavailable')).slice(0, 1_500)}`,
       { cause: error },
     );
   }
@@ -85,6 +89,11 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
   page.on('request', onRequest);
   page.on('requestfinished', onRequestDone);
   page.on('requestfailed', onRequestDone);
+  let navigatedSinceUpload = false;
+  const onNavigated = () => {
+    navigatedSinceUpload = true;
+  };
+  page.on('framenavigated', onNavigated);
   try {
     await page.goto(route);
     const fileInput = page.locator('[data-test="file-input"]');
@@ -107,10 +116,24 @@ async function openAndUpload(page: Page, route: string, file: { name: string; mi
         { cause: error },
       );
     }
-    await fileInput.setInputFiles(file);
-    await expect(page.locator('[data-test="run"]')).toBeEnabled();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      navigatedSinceUpload = false;
+      await fileInput.setInputFiles(file);
+      try {
+        await expect(page.locator('[data-test="run"]')).toBeEnabled({ timeout: attempt === 0 ? 10_000 : 30_000 });
+        return;
+      }
+      catch (error) {
+        if (!navigatedSinceUpload || attempt === 2) {
+          throw error;
+        }
+        // A late service-worker claim or chunk reload can replace the document and drop the uploaded file.
+        await expect(page.locator('.app-root')).toBeVisible();
+      }
+    }
   }
   finally {
+    page.off('framenavigated', onNavigated);
     page.off('pageerror', onPageError);
     page.off('console', onConsole);
     page.off('requestfailed', onRequestFailed);
@@ -249,13 +272,16 @@ async function convertPandoc(
   page: Page,
   testInfo: TestInfo,
   inputName: string,
-  content: string,
+  content: string | Buffer,
   output: string,
   filename: string,
   settings: { from?: string; standalone?: boolean; noWrap?: boolean } = {},
 ): Promise<Buffer> {
   const mimeType = inputName.toLowerCase().endsWith('.html') ? 'text/html' : 'text/markdown';
-  await openAndUpload(page, '/pandoc-converter', routeInput(inputName, content, mimeType));
+  const input = typeof content === 'string'
+    ? routeInput(inputName, content, mimeType)
+    : { name: inputName, mimeType: 'application/octet-stream', buffer: content };
+  await openAndUpload(page, '/pandoc-converter', input);
   if (settings.from) {
     await selectOption(page, 'Convert from', settings.from);
   }
@@ -649,7 +675,25 @@ async function decodedVideo(page: Page, bytes: Buffer): Promise<{ width: number;
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const context = canvas.getContext('2d')!;
-    context.drawImage(await createImageBitmap(video), 0, 0);
+    let frame: ImageBitmap | undefined;
+    for (let attempt = 0; attempt < 40 && !frame; attempt += 1) {
+      if (video.readyState >= 2) {
+        try {
+          frame = await createImageBitmap(video);
+        }
+        catch (_) {
+          // The decoder can still be handing over the frame right after `seeked`.
+        }
+      }
+      if (!frame) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+    if (!frame) {
+      throw new Error('The browser did not decode a video frame in time');
+    }
+    context.drawImage(frame, 0, 0);
+    frame.close();
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     const points = [[5, 5], [canvas.width - 5, 5], [5, canvas.height - 5], [canvas.width - 5, canvas.height - 5]];
     const corners = points.map(([x, y]) => {
@@ -688,7 +732,25 @@ async function decodedVideoCornerFrames(page: Page, bytes: Buffer, seconds: numb
       video.currentTime = time;
       await seeked;
       // Drawing the element right after `seeked` can paint nothing yet; a bitmap holds the decoded frame.
-      context.drawImage(await createImageBitmap(video), 0, 0);
+      let frame: ImageBitmap | undefined;
+      for (let attempt = 0; attempt < 40 && !frame; attempt += 1) {
+        if (video.readyState >= 2) {
+          try {
+            frame = await createImageBitmap(video);
+          }
+          catch (_) {
+            // The decoder can still be handing over the frame right after `seeked`.
+          }
+        }
+        if (!frame) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      if (!frame) {
+        throw new Error('The browser did not decode a video frame in time');
+      }
+      context.drawImage(frame, 0, 0);
+      frame.close();
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       frames.push(points.map(([x, y]) => {
         const start = (y * canvas.width + x) * 4;
@@ -746,7 +808,25 @@ async function decodedVideoPointSamples(page: Page, bytes: Buffer, seconds: numb
       const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
       video.currentTime = time;
       await seeked;
-      context.drawImage(await createImageBitmap(video), 0, 0);
+      let frame: ImageBitmap | undefined;
+      for (let attempt = 0; attempt < 40 && !frame; attempt += 1) {
+        if (video.readyState >= 2) {
+          try {
+            frame = await createImageBitmap(video);
+          }
+          catch (_) {
+            // The decoder can still be handing over the frame right after `seeked`.
+          }
+        }
+        if (!frame) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      if (!frame) {
+        throw new Error('The browser did not decode a video frame in time');
+      }
+      context.drawImage(frame, 0, 0);
+      frame.close();
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       samples.push(locations.map(([x, y]) => {
         const start = (y * canvas.width + x) * 4;
@@ -783,7 +863,25 @@ async function decodedVideoRedCentroids(page: Page, bytes: Buffer, seconds: numb
       const seeked = new Promise<void>((resolve) => video.addEventListener('seeked', () => resolve(), { once: true }));
       video.currentTime = time;
       await seeked;
-      context.drawImage(await createImageBitmap(video), 0, 0);
+      let frame: ImageBitmap | undefined;
+      for (let attempt = 0; attempt < 40 && !frame; attempt += 1) {
+        if (video.readyState >= 2) {
+          try {
+            frame = await createImageBitmap(video);
+          }
+          catch (_) {
+            // The decoder can still be handing over the frame right after `seeked`.
+          }
+        }
+        if (!frame) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      }
+      if (!frame) {
+        throw new Error('The browser did not decode a video frame in time');
+      }
+      context.drawImage(frame, 0, 0);
+      frame.close();
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       let xTotal = 0;
       let yTotal = 0;
@@ -934,8 +1032,8 @@ async function pdfImagePlacement(bytes: Buffer, pageNumber = 1): Promise<[number
   }
 }
 
-async function expectAnnouncedError(page: Page, message: string) {
-  await expect(page.locator('[data-test="run-alert"]')).toContainText(message);
+async function expectAnnouncedError(page: Page, message: string, timeout?: number) {
+  await expect(page.locator('[data-test="run-alert"]')).toContainText(message, timeout === undefined ? undefined : { timeout });
 }
 
 async function pngSamples(page: Page, bytes: Buffer, points: [number, number][]): Promise<number[][]> {
