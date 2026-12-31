@@ -461,7 +461,37 @@ async function createFixtures(context) {
   const odsBody = `<office:spreadsheet><table:table table:name="Fixture"><table:table-column table:style-name="WideColumn"/><table:table-column table:style-name="NarrowColumn"/><table:table-row><table:table-cell office:value-type="string"><text:p>Marker</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>Quantity</text:p></table:table-cell></table:table-row><table:table-row><table:table-cell office:value-type="string"><text:p>${dataSentinel}</text:p></table:table-cell><table:table-cell office:value-type="string"><text:p>42</text:p></table:table-cell></table:table-row></table:table></office:spreadsheet>`;
   const odpBody = `<office:presentation><draw:page draw:name="Slide1" draw:style-name="dp1"><draw:frame draw:name="Fixture" svg:x="2cm" svg:y="2cm" svg:width="10cm" svg:height="2cm"><draw:text-box><text:p>${dataSentinel}</text:p></draw:text-box></draw:frame></draw:page></office:presentation>`;
   const fb2 = `<?xml version="1.0" encoding="UTF-8"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><description><title-info><book-title>Fixture</book-title><lang>en</lang></title-info></description><body><section><p>${dataSentinel}</p></section></body></FictionBook>`;
-  const eml = `From: fixture@example.test\r\nTo: reader@example.test\r\nSubject: BentoPDF conversion fixture\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${dataSentinel}\r\n`;
+  const emailMessage = await readFile(new URL('./fixtures/lane-b/email-sent-fixture.msg', import.meta.url));
+  const emailSubject = 'Email conversion options fixture';
+  const emailCc = 'copy@example.test';
+  const emailBcc = 'blind@example.test';
+  const emailAttachmentName = 'email-attachment-27c4.txt';
+  const emailAttachmentText = 'EMAIL_ATTACHMENT_CONTENT_27C4';
+  const emailBoundary = 'BENTOEMAIL27C4';
+  const eml = [
+    'From: sender@example.test',
+    'To: reader@example.test',
+    `Cc: ${emailCc}`,
+    `Bcc: ${emailBcc}`,
+    `Subject: ${emailSubject}`,
+    'Date: Wed, 21 Oct 2015 07:28:00 +0000',
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/mixed; boundary="${emailBoundary}"`,
+    '',
+    `--${emailBoundary}`,
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: 8bit',
+    '',
+    dataSentinel,
+    `--${emailBoundary}`,
+    `Content-Type: text/plain; name="${emailAttachmentName}"`,
+    `Content-Disposition: attachment; filename="${emailAttachmentName}"`,
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(emailAttachmentText, 'utf8').toString('base64'),
+    `--${emailBoundary}--`,
+    '',
+  ].join('\r\n');
   const csv = `Name,Quantity\n${dataSentinel},7\n`;
   const json = JSON.stringify({ marker: dataSentinel, quantity: 7 }, null, 2);
   const rtf = `{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}\\f0\\fs24 ${dataSentinel}\\par}`;
@@ -481,6 +511,12 @@ async function createFixtures(context) {
     rtf: file('fixture.rtf', 'application/rtf', Buffer.from(rtf)),
     xml: file('fixture.xml', 'application/xml', Buffer.from(xml)),
     eml: file('fixture.eml', 'message/rfc822', Buffer.from(eml)),
+    emailMessage: file('email-sent-fixture.msg', 'application/vnd.ms-outlook', emailMessage),
+    emailSubject,
+    emailCc,
+    emailBcc,
+    emailAttachmentName,
+    emailAttachmentText,
     fb2: file('fixture.fb2', 'application/xml', Buffer.from(fb2)),
     epub: file('fixture.epub', 'application/epub+zip', await epubFixture()),
     cbz: file('fixture.cbz', 'application/vnd.comicbook+zip', await cbzFixture(images.png)),
@@ -612,6 +648,22 @@ async function inspectPdf(bytes) {
   } finally {
     await document.destroy();
   }
+}
+
+async function inspectPdfAttachments(bytes) {
+  const document = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
+  try {
+    return Object.values((await document.getAttachments()) ?? {});
+  } finally {
+    await document.destroy();
+  }
+}
+
+async function assertEmailPdfAttachment(bytes, expectedFilename, expectedContent) {
+  const attachments = await inspectPdfAttachments(bytes);
+  assert.equal(attachments.length, 1, 'the converted PDF should contain the source email attachment');
+  assert.equal(attachments[0].filename, expectedFilename, 'the embedded attachment should keep its source filename');
+  assert.deepEqual(Buffer.from(attachments[0].content), Buffer.from(expectedContent), 'the embedded attachment bytes should be preserved');
 }
 
 function parsePpm(bytes) {
@@ -1070,6 +1122,108 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
           const pdfs = entries.filter(([name]) => name.toLowerCase().endsWith('.pdf'));
           assert.equal(pdfs.length, 1, 'JSON to PDF should produce one PDF for the CPDFJSON fixture');
           await assertPdfText(await pdfs[0][1].async('nodebuffer'), pdfSentinel);
+        });
+      });
+    });
+
+    await suite.test('Email to PDF honors every page size and visible content option', async (group) => {
+      const pageSizes = [
+        { label: 'A4', value: 'a4', width: 595.28, height: 841.89 },
+        { label: 'Letter', value: 'letter', width: 612, height: 792 },
+        { label: 'Legal', value: 'legal', width: 612, height: 1008 },
+      ];
+      for (const size of pageSizes) {
+        await group.test(`${size.label} preserves the parsed email content`, { timeout: 360_000 }, async () => {
+          await withToolPage(context, '/pdf/email-to-pdf', async (page) => {
+            await upload(page, '#file-input', fixtures.eml);
+            await page.locator('#page-size').selectOption(size.value);
+            const download = await downloadFrom(page, '#process-btn');
+            assert.equal(download.filename, 'fixture.pdf');
+            const parsed = await assertPdfText(download.bytes, dataSentinel);
+            assert.ok(Math.abs(parsed.pages[0].width - size.width) < 1, `${size.label} should set the exact PDF page width`);
+            assert.ok(Math.abs(parsed.pages[0].height - size.height) < 1, `${size.label} should set the exact PDF page height`);
+            const text = parsed.pages.map((pdfPage) => pdfPage.text).join(' ');
+            assert.ok(text.includes(fixtures.emailSubject), 'the PDF should preserve the email subject');
+            assert.ok(text.includes(fixtures.emailCc), 'the enabled header should include the CC recipient');
+            assert.ok(text.includes(fixtures.emailBcc), 'the enabled header should include the BCC recipient');
+            assert.ok(text.includes(fixtures.emailAttachmentName), 'the enabled attachment list should include its filename');
+            await assertEmailPdfAttachment(download.bytes, fixtures.emailAttachmentName, fixtures.emailAttachmentText);
+          });
+        });
+      }
+
+      await group.test('hiding CC and BCC removes both recipient lines', { timeout: 360_000 }, async () => {
+        await withToolPage(context, '/pdf/email-to-pdf', async (page) => {
+          await upload(page, '#file-input', fixtures.eml);
+          await page.locator('#include-cc-bcc').uncheck();
+          const download = await downloadFrom(page, '#process-btn');
+          const parsed = await assertPdfText(download.bytes, dataSentinel);
+          const text = parsed.pages.map((pdfPage) => pdfPage.text).join(' ');
+          assert.ok(!text.includes(fixtures.emailCc), 'the disabled CC recipient should be absent from the PDF text');
+          assert.ok(!text.includes(fixtures.emailBcc), 'the disabled BCC recipient should be absent from the PDF text');
+          assert.ok(text.includes(fixtures.emailAttachmentName), 'the independent attachment-list option should stay enabled');
+          await assertEmailPdfAttachment(download.bytes, fixtures.emailAttachmentName, fixtures.emailAttachmentText);
+        });
+      });
+
+      await group.test('hiding the attachment list keeps the email body and embedded file', { timeout: 360_000 }, async () => {
+        await withToolPage(context, '/pdf/email-to-pdf', async (page) => {
+          await upload(page, '#file-input', fixtures.eml);
+          await page.locator('#include-attachments').uncheck();
+          const download = await downloadFrom(page, '#process-btn');
+          const parsed = await assertPdfText(download.bytes, dataSentinel);
+          const text = parsed.pages.map((pdfPage) => pdfPage.text).join(' ');
+          assert.ok(text.includes(fixtures.emailCc), 'the independent CC/BCC option should stay enabled');
+          assert.ok(text.includes(fixtures.emailBcc), 'the independent CC/BCC option should stay enabled');
+          assert.ok(!text.includes(fixtures.emailAttachmentName), 'the disabled attachment list should omit its filename');
+          assert.ok(!text.includes('Attachments (1)'), 'the disabled attachment list should omit its heading');
+          await assertEmailPdfAttachment(download.bytes, fixtures.emailAttachmentName, fixtures.emailAttachmentText);
+        });
+      });
+    });
+
+    await suite.test('Email to PDF parses MSG and packs multiple EML and MSG outputs', async (group) => {
+      await group.test('a single MSG downloads a parsed PDF', { timeout: 360_000 }, async () => {
+        await withToolPage(context, '/pdf/email-to-pdf', async (page) => {
+          await upload(page, '#file-input', fixtures.emailMessage);
+          await page.locator('#page-size').selectOption('letter');
+          const download = await downloadFrom(page, '#process-btn');
+          assert.equal(download.filename, 'email-sent-fixture.pdf');
+          const parsed = await assertPdfText(download.bytes, 'Test mail');
+          const text = parsed.pages.map((pdfPage) => pdfPage.text).join(' ');
+          assert.ok(text.includes('Sent time'), 'the converted MSG should preserve its subject');
+          assert.ok(text.includes('xmailuser@xmailserver.test'), 'the converted MSG should preserve its sender');
+          assert.ok(Math.abs(parsed.pages[0].width - 612) < 1, 'the MSG should use the selected Letter page width');
+          assert.ok(Math.abs(parsed.pages[0].height - 792) < 1, 'the MSG should use the selected Letter page height');
+        });
+      });
+
+      await group.test('a mixed EML and MSG batch downloads one parsed PDF per file', { timeout: 360_000 }, async () => {
+        await withToolPage(context, '/pdf/email-to-pdf', async (page) => {
+          const email = file('email-options.eml', fixtures.eml.mimeType, fixtures.eml.buffer);
+          const message = file('email-sent.msg', fixtures.emailMessage.mimeType, fixtures.emailMessage.buffer);
+          await upload(page, '#file-input', [email, message]);
+          await page.locator('#page-size').selectOption('legal');
+          const download = await downloadFrom(page, '#process-btn');
+          assert.equal(download.filename, 'emails-converted.zip');
+          const entries = await zipFiles(download.bytes);
+          assert.deepEqual(entries.map(([name]) => name).sort(), ['email-options.pdf', 'email-sent.pdf']);
+
+          const emailPdf = await entries.find(([name]) => name === 'email-options.pdf')[1].async('nodebuffer');
+          const emailParsed = await assertPdfText(emailPdf, dataSentinel);
+          const emailText = emailParsed.pages.map((pdfPage) => pdfPage.text).join(' ');
+          assert.ok(emailText.includes(fixtures.emailCc), 'the batch EML PDF should preserve CC');
+          assert.ok(emailText.includes(fixtures.emailBcc), 'the batch EML PDF should preserve BCC');
+          assert.ok(Math.abs(emailParsed.pages[0].width - 612) < 1, 'the batch EML should use the selected Legal page width');
+          assert.ok(Math.abs(emailParsed.pages[0].height - 1008) < 1, 'the batch EML should use the selected Legal page height');
+          await assertEmailPdfAttachment(emailPdf, fixtures.emailAttachmentName, fixtures.emailAttachmentText);
+
+          const messagePdf = await entries.find(([name]) => name === 'email-sent.pdf')[1].async('nodebuffer');
+          const messageParsed = await assertPdfText(messagePdf, 'Test mail');
+          const messageText = messageParsed.pages.map((pdfPage) => pdfPage.text).join(' ');
+          assert.ok(messageText.includes('Sent time'), 'the batch MSG PDF should preserve its subject');
+          assert.ok(Math.abs(messageParsed.pages[0].width - 612) < 1, 'the batch MSG should use the selected Legal page width');
+          assert.ok(Math.abs(messageParsed.pages[0].height - 1008) < 1, 'the batch MSG should use the selected Legal page height');
         });
       });
     });
