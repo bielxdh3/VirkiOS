@@ -45,7 +45,7 @@ async function inspectCertificate(page: Page, passphrase?: string) {
       }) ?? [];
     return {
       selfSigned: certificate.isIssuer(certificate),
-      signatureValid: certificate.verify(certPublicKey),
+      signatureValid: (certificate.verify as (key: forge.pki.rsa.PublicKey) => boolean)(certPublicKey),
       subject: certificate.subject.attributes.map(({ name, value }) => ({ name, value })),
       issuer: certificate.issuer.attributes.map(({ name, value }) => ({ name, value })),
       validityDays: Math.round(
