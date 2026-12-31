@@ -15,11 +15,20 @@ watch(
 );
 
 const markdown = ref('Sample _formatted_ *text*');
+
+function saveMarkdown(content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'document.md';
+  link.click();
+  URL.revokeObjectURL(url);
+}
 </script>
 
 <template>
   <div>
-    <MdEditor v-model="markdown" :theme="theme" language="en-US" />
+    <MdEditor v-model="markdown" :theme="theme" language="en-US" :on-save="saveMarkdown" />
   </div>
 </template>
 
