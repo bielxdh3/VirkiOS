@@ -24,6 +24,28 @@ function sortObjectKeys<T>(obj: T): T {
     ) as T;
 }
 
+function unescapeUnicodeDeep(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return unescapeUnicodeJSON(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map(unescapeUnicodeDeep);
+  }
+  if (value !== null && typeof value === 'object') {
+    const prototype = Object.getPrototypeOf(value);
+    // Big numbers are Decimal instances with their own serialization; only walk plain JSON objects.
+    if (prototype === Object.prototype || prototype === null) {
+      return Object.fromEntries(
+        Object.entries(value).map(([key, nestedValue]) => [
+          unescapeUnicodeJSON(key),
+          unescapeUnicodeDeep(nestedValue),
+        ]),
+      );
+    }
+  }
+  return value;
+}
+
 function unescapeUnicodeJSON(str: string) {
   return str.replace(/\\u([\dA-Fa-f]{4})/g, (match, grp) => String.fromCharCode(Number.parseInt(grp, 16)));
 }
@@ -81,7 +103,8 @@ function formatJson({
     unwrappedJson = unescapeJson(unwrappedJson);
   }
   const jsonString = get(repairJson) ? jsonrepair(unwrappedJson) : unwrappedJson;
-  const parsedObject = JSON.parseBigNum(get(unescapeUnicode) ? unescapeUnicodeJSON(jsonString) : jsonString);
+  const parsedObject = JSON.parseBigNum(jsonString);
+  const unescapedObject = get(unescapeUnicode) ? unescapeUnicodeDeep(parsedObject) : parsedObject;
 
-  return JSON.stringify(get(sortKeys) ? sortObjectKeys(parsedObject) : parsedObject, null, get(indentSize));
+  return JSON.stringify(get(sortKeys) ? sortObjectKeys(unescapedObject) : unescapedObject, null, get(indentSize));
 }
