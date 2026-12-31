@@ -6,6 +6,7 @@ import TextareaCopyable from '@/components/TextareaCopyable.vue';
 import { useValidation } from '@/composable/validation';
 import { computedRefreshableAsync } from '@/composable/computedRefreshable';
 import { useITStorage } from '@/composable/queryParams';
+import { isValidPgpRsaBits } from './pgp-keygen.service';
 
 const { t } = useI18n();
 
@@ -38,16 +39,19 @@ const formats = isWindowSecureContext()
     ]
   : ['p256', 'p384', 'p521', 'brainpoolP256r1', 'brainpoolP384r1', 'brainpoolP512r1', 'secp256k1'];
 
-const { attrs: bitsValidationAttrs } = useValidation({
+const bitsValidation = useValidation({
   source: bits,
+  watch: [format],
   rules: [
     {
-      message: 'Bits should be 256 <= bits <= 16384 and be a multiple of 8',
-      validator: (value) => value >= 256 && value <= 16384 && value % 8 === 0,
+      message: t('tools.pgp-keygen.texts.message-bits-should-be-2048-bits-16384-and-be-a-multiple-of-8'),
+      validator: (value) => format.value !== 'rsa' || isValidPgpRsaBits(value),
     },
   ],
 });
+const { attrs: bitsValidationAttrs } = bitsValidation;
 
+const emptyCerts = { privateKey: '', publicKey: '', revocationCertificate: '', error: '' };
 const [certs, refreshCerts] = computedRefreshableAsync(
   async () => {
     const formatValue = format.value;
@@ -56,8 +60,12 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     const email = useremail.value;
     const rsaBits = bits.value;
 
+    if (formatValue === 'rsa' && !isValidPgpRsaBits(rsaBits)) {
+      return emptyCerts;
+    }
+
     try {
-      if (format.value === 'rsa') {
+      if (formatValue === 'rsa') {
         const { privateKey, publicKey } = await openpgp.generateKey({
           type: 'rsa', // Type of the key
           rsaBits, // RSA key size (defaults to 4096 bits)
@@ -66,22 +74,22 @@ const [certs, refreshCerts] = computedRefreshableAsync(
           format: 'armored',
         });
 
-        return { privateKey, publicKey, revocationCertificate: '' };
+        return { privateKey, publicKey, revocationCertificate: '', error: '' };
       }
 
       const { privateKey, publicKey, revocationCertificate } = await openpgp.generateKey({
-        type: format.value === 'curve448' ? 'curve448' : 'ecc', // Type of the key, defaults to ECC
+        type: formatValue === 'curve448' ? 'curve448' : 'ecc', // Type of the key, defaults to ECC
         curve: formatValue as openpgp.EllipticCurveName, // ECC curve name, defaults to curve25519
         userIDs: [{ name, email }], // you can pass multiple user IDs
         passphrase, // protects the private key
         format: 'armored',
       });
-      return { privateKey, publicKey, revocationCertificate };
+      return { privateKey, publicKey, revocationCertificate, error: '' };
     } catch (e: any) {
-      return { privateKey: `#${e.toString()}`, publicKey: `#${e.toString()}`, revocationCertificate: '' };
+      return { ...emptyCerts, error: e instanceof Error ? e.message : e.toString() };
     }
   },
-  { privateKey: '', publicKey: '', revocationCertificate: '' },
+  emptyCerts,
 );
 </script>
 
@@ -111,7 +119,7 @@ const [certs, refreshCerts] = computedRefreshableAsync(
             v-bind="bitsValidationAttrs as any"
             label-placement="left"
           >
-            <n-input-number-i18n v-model:value="bits" min="256" max="16384" step="8" />
+            <n-input-number-i18n v-model:value="bits" :min="2048" :max="16384" step="8" />
           </n-form-item>
         </div>
       </div>
@@ -149,19 +157,29 @@ const [certs, refreshCerts] = computedRefreshableAsync(
       </div>
     </div>
 
-    <div>
+    <c-alert
+      v-if="certs?.error"
+      type="error"
+      mt-4
+      mb-4
+      :title="t('tools.pgp-keygen.texts.title-error-while-generating-key-pair')"
+    >
+      {{ certs.error }}
+    </c-alert>
+
+    <div v-if="certs && !certs.error && (format !== 'rsa' || bitsValidation.isValid)">
       <h3>{{ t('tools.pgp-keygen.texts.tag-public-key') }}</h3>
-      <TextareaCopyable :value="certs?.publicKey || ''" :word-wrap="true" />
+      <TextareaCopyable :value="certs.publicKey" :word-wrap="true" />
     </div>
 
-    <div>
+    <div v-if="certs && !certs.error && (format !== 'rsa' || bitsValidation.isValid)">
       <h3>{{ t('tools.pgp-keygen.texts.tag-private-key') }}</h3>
-      <TextareaCopyable :value="certs?.privateKey || ''" :word-wrap="true" />
+      <TextareaCopyable :value="certs.privateKey" :word-wrap="true" />
     </div>
 
-    <div>
+    <div v-if="certs && !certs.error && (format !== 'rsa' || bitsValidation.isValid)">
       <h3>{{ t('tools.pgp-keygen.texts.tag-revocation-certificate') }}</h3>
-      <TextareaCopyable :value="certs?.revocationCertificate || ''" :word-wrap="true" />
+      <TextareaCopyable :value="certs.revocationCertificate" :word-wrap="true" />
     </div>
   </div>
 </template>

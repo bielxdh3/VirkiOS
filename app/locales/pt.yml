@@ -5436,7 +5436,8 @@ tools:
     title: Gerador de chaves PGP
     description: Gere novas chaves PGP privadas e públicas aleatórias (com ou sem senha).
     texts:
-      message-bits-should-be-256-bits-16384-and-be-a-multiple-of-8: Os bits devem ser 256 &lt;= bits &lt;= 16384 e ser um múltiplo de 8
+      message-bits-should-be-2048-bits-16384-and-be-a-multiple-of-8: Os bits devem ser 2048 &lt;= bits &lt;= 16384 e ser um múltiplo de 8
+      title-error-while-generating-key-pair: Erro ao gerar o par de chaves
       label-format: "Formatar:"
       placeholder-select-a-key-format: Selecione um formato de chave
       label-rsa-bits: "Bits RSA:"

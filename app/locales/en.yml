@@ -5413,7 +5413,8 @@ tools:
     description: Generate new random PGP private and public keys (with or without
       passphrase).
     texts:
-      message-bits-should-be-256-bits-16384-and-be-a-multiple-of-8: Bits should be 256 <= bits <= 16384 and be a multiple of 8
+      message-bits-should-be-2048-bits-16384-and-be-a-multiple-of-8: Bits should be 2048 <= bits <= 16384 and be a multiple of 8
+      title-error-while-generating-key-pair: Error while generating key pair
       label-format: "Format:"
       placeholder-select-a-key-format: Select a key format
       label-rsa-bits: "RSA Bits :"
