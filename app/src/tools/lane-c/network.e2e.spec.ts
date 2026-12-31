@@ -5,11 +5,11 @@ const DNS_REQUEST = /^https:\/\/[^/]+\/(?:resolve|dns-query)\?/;
 const PROVIDER_HOSTS = ['cloudflare-dns.com', 'dns.alidns.com', 'dns.google', 'doh.dns.sb'];
 const CONNECTIVITY_URL = 'https://example.test/favicon.ico';
 
-function observeConnectivityRequests(page: Page, appOrigin: string) {
+function observeConnectivityRequests(page: Page, appOrigin: string, isObserving: () => boolean) {
   const observed: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.origin !== appOrigin) {
+    if (isObserving() && url.origin !== appOrigin) {
       observed.push(`${request.method()} ${url.href}`);
     }
   });
@@ -277,27 +277,14 @@ test.describe('connectivity-test', () => {
   test.use({ serviceWorkers: 'block' });
 
   test('every round option reports the exact fixed response', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-
-    const response = await page.goto('/connectivity-test');
-    expect(response).not.toBeNull();
-    const responseHeaders = response?.headers() ?? {};
-    expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
-    expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
-    await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
-    await expect
-      .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
-      .toBe(0);
-    const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
-    await sites.fill('example.test');
-    await expect(sites).toHaveValue('example.test');
     const appOrigin = new URL(String(test.info().project.use.baseURL)).origin;
-    const observed = observeConnectivityRequests(page, appOrigin);
+    let observing = false;
+    const observed = observeConnectivityRequests(page, appOrigin, () => observing);
     const requested: string[] = [];
     const unexpected: string[] = [];
-    await page.context().route('**/*', async (route) => {
+    await page.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === appOrigin) {
+      if (!observing || url.origin === appOrigin) {
         await route.continue();
         return;
       }
@@ -318,22 +305,8 @@ test.describe('connectivity-test', () => {
         body: 'fixed reachability response',
       });
     });
-    const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
-    const output = page.getByRole('textbox', { name: 'Result', exact: true });
-    for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
-      await rounds.click();
-      await page.getByRole('option', { name: value, exact: true }).click();
-      await expect(rounds).toHaveText(value);
-      await page.getByRole('button', { name: 'Test access', exact: true }).click();
-      await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
-      const expectedRequests = Array.from({ length: totalRequests }, () => `GET ${CONNECTIVITY_URL}`);
-      await expect
-        .poll(() => ({ observed: [...observed], intercepted: [...requested], unexpected: [...unexpected] }))
-        .toEqual({ observed: expectedRequests, intercepted: Array(totalRequests).fill(CONNECTIVITY_URL), unexpected: [] });
-    }
-  });
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
 
-  test('explains an unreachable site in the exact result', async ({ page }) => {
     const response = await page.goto('/connectivity-test');
     expect(response).not.toBeNull();
     const responseHeaders = response?.headers() ?? {};
@@ -346,13 +319,31 @@ test.describe('connectivity-test', () => {
     const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
     await sites.fill('example.test');
     await expect(sites).toHaveValue('example.test');
+    const rounds = page.getByRole('combobox', { name: 'Rounds', exact: true });
+    const output = page.getByRole('textbox', { name: 'Result', exact: true });
+    for (const [value, totalRequests] of [['1', 1], ['3', 4], ['5', 9]] as const) {
+      await rounds.click();
+      await page.getByRole('option', { name: value, exact: true }).click();
+      await expect(rounds).toHaveText(value);
+      observing = true;
+      await page.getByRole('button', { name: 'Test access', exact: true }).click();
+      await expect(output).toHaveValue('example.test: reachable, 0 ms\n\n1 of 1 sites reachable.');
+      const expectedRequests = Array.from({ length: totalRequests }, () => `GET ${CONNECTIVITY_URL}`);
+      await expect
+        .poll(() => ({ observed: [...observed], intercepted: [...requested], unexpected: [...unexpected] }))
+        .toEqual({ observed: expectedRequests, intercepted: Array(totalRequests).fill(CONNECTIVITY_URL), unexpected: [] });
+    }
+  });
+
+  test('explains an unreachable site in the exact result', async ({ page }) => {
     const appOrigin = new URL(String(test.info().project.use.baseURL)).origin;
-    const observed = observeConnectivityRequests(page, appOrigin);
+    let observing = false;
+    const observed = observeConnectivityRequests(page, appOrigin, () => observing);
     const requested: string[] = [];
     const unexpected: string[] = [];
-    await page.context().route('**/*', async (route) => {
+    await page.route('**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.origin === appOrigin) {
+      if (!observing || url.origin === appOrigin) {
         await route.continue();
         return;
       }
@@ -364,6 +355,19 @@ test.describe('connectivity-test', () => {
       requested.push(url.href);
       await route.abort();
     });
+    const response = await page.goto('/connectivity-test');
+    expect(response).not.toBeNull();
+    const responseHeaders = response?.headers() ?? {};
+    expect(responseHeaders).not.toHaveProperty('cross-origin-embedder-policy');
+    expect(responseHeaders).not.toHaveProperty('cross-origin-opener-policy');
+    await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(false);
+    await expect
+      .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length))
+      .toBe(0);
+    const sites = page.getByRole('textbox', { name: 'Sites, one per line (empty for the default list)', exact: true });
+    await sites.fill('example.test');
+    await expect(sites).toHaveValue('example.test');
+    observing = true;
     await page.getByRole('button', { name: 'Test access', exact: true }).click();
 
     await expect(page.getByRole('textbox', { name: 'Result', exact: true })).toHaveValue('example.test: no answer\n\n0 of 1 sites reachable.');
