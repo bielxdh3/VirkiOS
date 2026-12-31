@@ -2574,6 +2574,22 @@ test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', 
   }
 });
 
+test('BentoPDF Sign PDF explains a non-PDF input before creating a signature viewer', { timeout }, async () => {
+  const downloads = [];
+  await withPage('/pdf/sign-pdf', async (page) => {
+    page.on('download', (download) => downloads.push(download.suggestedFilename()));
+    await page.locator('#file-input').setInputFiles({
+      name: 'lane-b-not-a-pdf.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('this is not a PDF'),
+    });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Invalid File');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Please upload a valid PDF file.');
+    assert.deepEqual(downloads, [], 'invalid input must not produce a signed file');
+  });
+});
+
 test('BentoPDF Digital Signature rejects an incorrect PFX password and writes visible signatures on each page option', { timeout: 1_200_000 }, async () => {
   const source = await createPdf({
     markers: ['DIGITAL SIGNATURE PAGE ONE', 'DIGITAL SIGNATURE PAGE TWO'],

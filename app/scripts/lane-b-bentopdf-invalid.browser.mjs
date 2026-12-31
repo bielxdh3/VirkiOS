@@ -53,6 +53,7 @@ const invalidCases = [
   ['/pdf/pdf-to-pdfa', 'bad.pdf', 'application/pdf'],
   ['/pdf/jpg-to-pdf', 'bad.jpg', 'image/jpeg'],
   ['/pdf/cbz-to-pdf', 'bad.cbz', 'application/vnd.comicbook+zip'],
+  ['/pdf/email-to-pdf', 'bad.eml', 'message/rfc822'],
   ['/pdf/word-to-pdf', 'bad.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   ['/pdf/powerpoint-to-pdf', 'bad.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
 ];
