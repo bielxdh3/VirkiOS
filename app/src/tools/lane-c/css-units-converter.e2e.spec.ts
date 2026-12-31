@@ -10,12 +10,15 @@ test('css-units-converter: every source and target unit produces the exact conve
   const chooseUnit = async (index: number, label: string) => {
     const select = selects.nth(index);
     await select.click();
-    const menu = page.locator('.n-base-select-menu:visible').last();
+    const visibleMenus = page.locator('.n-base-select-menu:visible');
+    await expect(visibleMenus).toHaveCount(1);
+    const menu = visibleMenus.first();
     const options = menu.locator('.n-base-select-option:visible');
     await expect(options).toHaveCount(6);
     const option = options.filter({ hasText: label });
     await expect(option).toHaveCount(1);
     await option.click();
+    await expect(menu).toBeHidden();
     await expect(select).toHaveText(label);
   };
 

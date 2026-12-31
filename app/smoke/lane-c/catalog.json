@@ -901,22 +901,12 @@
                       "name":  "connectivity-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "spec":  "app/src/tools/lane-c/network.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "fixed api.example.test/no-cors response -> exact reachable output for rounds 1, 3 and 5 and exact request counts",
-                                                  "aborted api.example.test/no-cors response -> exact no-answer output"
-                      ],
-                      "blocker": {
-                        "reason": "The known api.example.test/no-cors route is intercepted and fulfilled. The latest run exposed a page-wide performance.now freeze that timed out Playwright's click and a CSS Units option selector matching two visible Pixels options; both test fixtures need scoped fixes before this route counts as tested.",
-                        "evidence": [
-                          "Run 52875688047 at d2c689187e205d4890af0b651433262ddebc712c: observed=[], intercepted=[], unexpected=[] in both cases.",
-                          "Run 52880593857 at ca378ea0283bbb0f9f2bef58cccd5b8cbc9a0948: observed=[], intercepted=[], unexpected=[] in both cases; core typecheck/lint/unit/build and browser acceptance passed, and the aggregate gate failed because Lane C shard 2/4 failed.",
-                          "Run 52892150601 at 77f0fb335bdb0efa521b6073df15d6820d916185: the page fetch wrapper recorded mode=no-cors and TypeError: Failed to fetch, while Playwright requestFailed and target console-error events remained empty. The same run's Typecheck failed because the diagnostic event array inferred never[].",
-                          "Run 52895155911 at e71a100c54543b28a10f3cda0f53be5ba67b4ba0: the request was observed and intercepted; fetch fulfilled as opaque, but the UI showed 11-35 ms while the exact fixture expected 0 ms. Core typecheck/lint/unit/build and shards 1/3/4 passed.",
-                          "Run 52899059929 at 5e3c32c977af1ef2e499f88b62681783c85abccb: CSS Units had a strict-mode error because two visible options matched Pixels (px); connectivity timed out at locator.click after freezing performance.now page-wide. Core typecheck passed and aggregate gate failed only because shard 2/4 failed."
-                        ]
-                      }
+                                                  "fixed api.example.test/no-cors response -> exact reachable output for rounds 1, 3 and 5 and exact request counts; passed in hosted run 52911133368",
+                                                  "aborted api.example.test/no-cors response -> exact no-answer output; passed in hosted run 52911133368"
+                      ]
                   },
                   {
                       "path":  "/convert-document",
@@ -1012,7 +1002,7 @@
                       "status":  "not-tested",
                       "spec":  "app/src/tools/lane-c/cron-expression-builder.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "minute modes -> exact *, 2,7, 5-10, and 2/5 fields in the visible cron expression"
+                                                  "all five cron fields across every, specific, range and increment modes; parsed expressions -> exact cron strings; conflicting day-of-month and weekday -> exact validation message"
                                               ]
                   },
                   {
@@ -1032,8 +1022,10 @@
                       "template":  null,
                       "status":  "not-tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "512-bit RSA input and named subject/SAN fields -> parsed, signed CSR plus matching public and private PEM keys",
+                                                  "private-key passphrase -> encrypted PEM that decrypts to the matching key; empty common name -> exact validation message"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/csr-generator.e2e.spec.ts"
                   },
                   {
                       "path":  "/css-gradient-generator",
@@ -1043,7 +1035,7 @@
                       "status":  "not-tested",
                       "spec":  "app/src/tools/lane-c/css-gradient-generator.e2e.spec.ts",
                       "expectedOutputCases":  [
-                                                  "default and adjusted linear angle, radial mode, and adding/removing a stop -> exact CSS"
+                                                  "linear and radial modes, angle boundaries, edited stop colors and positions, and add/remove stop -> exact CSS"
                                               ]
                   },
                   {
