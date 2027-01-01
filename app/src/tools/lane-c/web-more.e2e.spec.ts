@@ -151,7 +151,7 @@ test('html-to-data: converts every format, types values, nests columns and rejec
 
   await input.fill(`${table}${table}`);
   await convert.click();
-  await expect(page.locator('.c-alert')).toHaveText('Error: Cannot convert multiple tables at once');
+  await expect(page.locator('.c-alert')).toHaveText('Cannot convert multiple tables at once');
 });
 
 test('html-wysiwyg-editor: edits raw HTML, keeps the editor in sync and switches prettify, minify and xhtml', async ({

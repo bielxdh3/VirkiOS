@@ -329,7 +329,7 @@ test('markdown-to-data: converts every format, types values, nests columns, down
 
   await input.fill(`${table}\n\n${table}`);
   await convert.click();
-  await expect(page.locator('.c-alert')).toHaveText('Error: Cannot convert multiple tables at once');
+  await expect(page.locator('.c-alert')).toHaveText('Cannot convert multiple tables at once.');
 });
 
 test('markdown-to-docx: refuses empty input and downloads a Word document with exact text, styles, links, lists and tables', async ({
@@ -609,25 +609,12 @@ test('markdown-lorem-ipsum: generates exact control, inline, block, language and
     }
     await expect(checkbox).toHaveAttribute('aria-checked', String(checked));
   };
+  const seedInput = page.getByPlaceholder(tool['placeholder-seed'], { exact: true });
+  await seedInput.fill('seed-i');
   const generate = page.getByRole('button', { name: tool['tag-generate'], exact: true });
   await expect(generate).toBeVisible();
   const generateAndShow = async (expected: string) => {
-    await page.evaluate(() => {
-      const state = window as unknown as { __originalRandom?: () => number };
-      state.__originalRandom = Math.random;
-      let calls = 0;
-      Math.random = () => {
-        calls += 1;
-        return calls === 1 ? 0.5 : (0.123456 + calls * 0.001) % 0.9;
-      };
-    });
     await generate.click();
-    await page.evaluate(() => {
-      const state = window as unknown as { __originalRandom?: () => number };
-      if (state.__originalRandom) {
-        Math.random = state.__originalRandom;
-      }
-    });
     await shows(area(page), expected);
   };
 

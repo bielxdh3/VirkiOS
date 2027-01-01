@@ -362,7 +362,7 @@ test.describe('shutdown-command-generator', () => {
     await expectToggle(force, 'shutdown /s /f /t 3600', 'shutdown /s /t 3600');
     await expectToggle(reboot, 'shutdown /r /t 3600', 'shutdown /s /t 3600');
     await setCheckbox(force, true);
-    await expectToggle(logoff, 'shutdown /l /f /t 3600', 'shutdown /s /f /t 3600');
+    await expectToggle(logoff, 'shutdown /l /f', 'shutdown /s /f /t 3600');
     await setCheckbox(force, false);
     await setCheckbox(reboot, false);
     await expectToggle(cancel, 'shutdown /a', 'shutdown /s /t 3600');
@@ -370,7 +370,7 @@ test.describe('shutdown-command-generator', () => {
 
     await chooseCustomSelect(page, 0, tool['label-linux']);
     await expect(output).toHaveText('shutdown -h +60');
-    await expectToggle(force, 'shutdown -h +60 now', 'shutdown -h +60');
+    await expectToggle(force, 'sleep 3600 && systemctl poweroff --force', 'shutdown -h +60');
     await expectToggle(reboot, 'shutdown -r +60', 'shutdown -h +60');
     await expectToggle(logoff, 'logout', 'shutdown -h +60');
     await expectToggle(cancel, 'shutdown -c', 'shutdown -h +60');
