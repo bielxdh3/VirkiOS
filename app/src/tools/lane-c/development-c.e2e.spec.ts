@@ -392,6 +392,10 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
     await expect(page.getByPlaceholder(pageType.placeholder)).toBeVisible();
     await shows(output, siteOutput(pageType.value, 'summary_large_image'));
   }
+
+  await chooseNativeSelect(page, pageTypeSelect, pageTypes[7]!.label);
+  await expect(page.getByPlaceholder(pageTypes[7]!.placeholder)).toBeVisible();
+  await shows(output, siteOutput('video.movie', 'summary_large_image'));
 });
 
 test('js-unobfuscator: deobfuscates code, unpacks and downloads bundles, and reports parse errors', async ({ page }) => {

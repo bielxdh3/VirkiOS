@@ -666,11 +666,9 @@ test.describe('tcp-udp-port-tester', () => {
 
     const allowedPorts = [21, 22, 25, 53, 80, 110, 143, 443, 465, 587, 993, 995, 8080, 8443];
     for (const port of allowedPorts) {
-      if (port !== 443) {
-        await portInput.fill(String(port));
-        await portInput.blur();
-        await expect(portInput).toHaveValue(String(port));
-      }
+      await portInput.fill(String(port));
+      await portInput.blur();
+      await expect(portInput).toHaveValue(String(port));
       await check.click();
       const expectedStatus = statuses[port] ?? 'open';
       const label = t[`status-${expectedStatus}`];
@@ -680,7 +678,7 @@ test.describe('tcp-udp-port-tester', () => {
       await expect(status).toHaveText(`example.com:${port}: ${label}`);
     }
     expect(requests.map((request) => request.body)).toEqual(allowedPorts.map((port) => ({ host: 'example.com', port })));
-    await expect(page.locator('.n-alert--error-type')).toHaveCount(0);
+    await expect(page.locator('.n-alert')).toHaveCount(1);
 
     await hostInput.fill('203.0.113.5');
     await portInput.fill('22');
@@ -712,10 +710,13 @@ test.describe('tcp-udp-port-tester', () => {
     const check = page.getByRole('button', { name: t['tag-check-port'], exact: true });
     const status = page.locator('[role=status].sr-only');
 
+    const errorAlert = (text: string) => page.locator('.n-alert').filter({ hasText: text });
+
     await portInput.fill('81');
     await portInput.blur();
     await check.click();
-    await expect(page.locator('.n-alert--error-type')).toHaveText(t['port-not-allowed']);
+    await expect(errorAlert(t['port-not-allowed'])).toHaveText(t['port-not-allowed']);
+    await expect(page.locator('.n-alert')).toHaveCount(2);
     await expect(status).toHaveText(t['port-not-allowed']);
     await expect(page.locator('.n-card')).toHaveCount(0);
     expect(requests).toEqual([]);
@@ -723,12 +724,12 @@ test.describe('tcp-udp-port-tester', () => {
     await portInput.fill('443');
     await portInput.blur();
     await check.click();
-    await expect(page.locator('.n-alert--error-type')).toHaveText(serverErrors['blocked-address']);
+    await expect(errorAlert(serverErrors['blocked-address'])).toHaveText(serverErrors['blocked-address']);
     await expect(status).toHaveText(serverErrors['blocked-address']);
 
     mode = 'invalid-input';
     await check.click();
-    await expect(page.locator('.n-alert--error-type')).toHaveText(serverErrors['invalid-input']);
+    await expect(errorAlert(serverErrors['invalid-input'])).toHaveText(serverErrors['invalid-input']);
     await expect(status).toHaveText(serverErrors['invalid-input']);
     expect(requests).toHaveLength(2);
 
