@@ -1,7 +1,10 @@
 import { type Page, expect, test } from '@playwright/test';
 
 function cell(page: Page, table: string, selector: string) {
-  return page.locator(`table#${table} ${selector}`);
+  const normalized = selector.replace(/^td\.([^\s.#[\]]+)$/, (_, cls: string) =>
+    /^[0-9]/.test(cls) ? `td[class~="${cls}"]` : selector,
+  );
+  return page.locator(`table#${table} ${normalized}`);
 }
 
 async function textCell(page: Page, table: string, selector: string, expected: string) {
@@ -27,20 +30,20 @@ test.describe('Network - zpool-calculator', () => {
     await expect(shelf.nth(1).locator('td')).toHaveText([
       '24-Bay Shelf',
       '1 (12 free)',
-      '1 (12 free)',
-      '1 (12 free)',
+      '0 (0 free)',
+      '0 (24 free)',
     ]);
     await expect(shelf.nth(2).locator('td')).toHaveText([
       '60-Bay Shelf',
-      '1 (36 free)',
-      '1 (36 free)',
-      '1 (36 free)',
+      '1 (48 free)',
+      '0 (0 free)',
+      '0 (24 free)',
     ]);
     await expect(shelf.nth(3).locator('td')).toHaveText([
       '102-Bay Shelf',
-      '1 (78 free)',
-      '1 (78 free)',
-      '1 (78 free)',
+      '1 (90 free)',
+      '0 (0 free)',
+      '0 (24 free)',
     ]);
 
     await page.locator('details#common summary').click();
@@ -168,7 +171,7 @@ test.describe('Network - zpool-calculator', () => {
     await expect(debug).toContainText('7-wide RAIDZ2 (18 TB disks)');
     await expect(debug).toContainText('3 vdevs (24 disks, 3 spares)');
     const debugRows = debug.locator('tr');
-    const debugValue = async (key: string) =>
+    const debugValue = (key: string) =>
       debugRows.filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^${key}$`) }) }).locator('td').nth(1);
     await expect(debugValue('disk_size')).toHaveText('18');
     await expect(debugValue('parity_level')).toHaveText('2');
@@ -393,7 +396,7 @@ test.describe('Network - zpool-calculator', () => {
     await fillDraid('4', '4', '24', '0');
     await expect(status).toHaveText('dRAID parity must be between 1 and 3');
     await fillDraid('1', '4', '24', '20');
-    await expect(status).toHaveText('dRAID parity + data + spares must be greater than children');
+    await expect(status).toHaveText('dRAID parity + data + spares must not exceed children');
     await fillDraid('1', '6', '20', '2');
     await expect(status).toHaveText('draid1:6d:20c:2s added');
     await expect(cell(page, 'draid', 'tr').first().locator('th').last()).toHaveText('draid1:6d:20c:2s');

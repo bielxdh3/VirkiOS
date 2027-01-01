@@ -337,7 +337,7 @@ const finalUrl = computed(() => {
             />
 
             <NSelect
-              v-model:value="value.type"
+              :value="value.type"
               :options="[
                 { label: t('tools.url-builder.texts.label-string'), value: 'string' },
                 { label: t('tools.url-builder.texts.label-number'), value: 'number' },
@@ -362,7 +362,7 @@ const finalUrl = computed(() => {
 
             <NSelect
               v-if="value.type === 'array'"
-              v-model:value="value.elementType"
+              :value="value.elementType"
               :options="[
                 { label: t('tools.url-builder.texts.label-string'), value: 'string' },
                 { label: t('tools.url-builder.texts.label-number'), value: 'number' },

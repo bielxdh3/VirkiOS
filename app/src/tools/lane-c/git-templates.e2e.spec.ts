@@ -32,7 +32,7 @@ test.describe('Development - gitignore-generator', () => {
 
     const button = page.getByRole('button', { name: tool['tag-generate'], exact: true });
     await button.click();
-    const output = page.getByTestId('area-content');
+    const output = page.getByTestId('area-content').first();
     await expect
       .poll(async () => (await output.innerText()).replace(/\r/g, '').trim().split('\n')[0], { timeout: 45000 })
       .toMatch(
@@ -61,7 +61,7 @@ test.describe('Development - gitattributes-generator', () => {
     await expect(generate).toBeEnabled();
     await generate.click();
 
-    const output = page.getByTestId('area-content');
+    const output = page.getByTestId('area-content').first();
     const header =
       /^# === \.gitattributes for Python \((https:\/\/raw\.githubusercontent\.com\/alexkaratarakis\/gitattributes\/(master|[0-9a-f]{40})\/Python\.gitattributes)\) ===$/;
     await expect

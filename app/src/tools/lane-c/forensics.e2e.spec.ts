@@ -223,14 +223,21 @@ test('hex-converter: decodes and encodes every numeric format and struct mode wi
   await expect.poll(() => areaText(encodedOutput)).toBe('010203');
 
   await hex.fill('zz');
-  await expect.poll(() => areaText(decodedOutput)).toBe('Error: unexpected character');
+  await expect.poll(() => areaText(decodedOutput)).toBe('Error: Invalid hexadecimal input.');
+  await numbers.fill('1 nope 3');
+  await expect.poll(() => areaText(encodedOutput)).toBe("Error: Invalid number 'nope' at index 1");
   await hex.fill('');
   await numbers.fill('');
+  await setNumberField(page, tool['label-group-by'], '1');
 
   await page.locator('.n-radio').filter({ hasText: tool['label-c-c-typed-struct'] }).click();
   await expect(outputs).toHaveCount(2);
   const structHex = page.getByRole('textbox', { name: tool['label-hex-data-to-decode'], exact: true });
   const structJson = page.getByRole('textbox', { name: tool['label-struct-json-to-encode'], exact: true });
+  const structDefinition = page.getByRole('textbox', {
+    name: tool['label-c-c-like-struct-definition'],
+    exact: true,
+  });
   await structHex.fill('0100000002000000');
   await expect.poll(async () => (await areaText(outputs.nth(0))).trim()).toBe(
     JSON.stringify({ x: 1, y: 2 }, null, 2),
@@ -239,6 +246,21 @@ test('hex-converter: decodes and encodes every numeric format and struct mode wi
   await expect.poll(() => areaText(outputs.nth(1))).toBe('04 03 02 01 02 00 00 00');
   await structJson.fill('{');
   await expect.poll(() => areaText(outputs.nth(1))).toContain('SyntaxError');
+
+  await structJson.fill('{"x": 1}');
+  await structDefinition.fill('{ x: }');
+  await expect(page.locator('.feedback')).toHaveText(tool['message-struct-definition-is-not-a-valid-json']);
+  await expect.poll(() => areaText(outputs.nth(0))).toContain('Error:');
+  await structDefinition.fill('{ x: "nope" }');
+  await expect(page.locator('.feedback')).toHaveCount(0);
+  await expect.poll(() => areaText(outputs.nth(0))).toBe('Error: Unsupported type: nope');
+  await expect.poll(() => areaText(outputs.nth(1))).toBe('Error: Unsupported type: nope');
+  await structDefinition.fill('{ x: "uint8[]" }');
+  await expect.poll(() => areaText(outputs.nth(0))).toBe('Error: Unsupported unsized array: uint8[]');
+  await expect.poll(() => areaText(outputs.nth(1))).toBe('Error: Unsupported unsized array: uint8[]');
+  await structDefinition.fill('{ x: "int32" }');
+  await structHex.fill('zz');
+  await expect.poll(() => areaText(outputs.nth(0))).toBe('Error: Invalid hexadecimal input.');
 });
 
 test('keycode-info: reports exact key data, all layouts, scancodes and modifiers', async ({ page }) => {
@@ -389,8 +411,17 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
   await page.goto('/resistor-calculator');
   const pane = () => page.locator('.n-tab-pane:visible');
   const convert = () => pane().getByRole('button', { name: tool['tag-convert'], exact: true });
+  const openTab = async (label: string) => {
+    await page.locator('.n-tabs-tab').getByText(label, { exact: true }).click();
+    await expect(page.locator('.n-tabs-tab--active')).toContainText(label);
+    await expect(page.locator('.n-tab-pane:visible')).toHaveCount(1);
+  };
   const chooseBandCount = async (option: string) => {
-    await chooseNSelect(pane().locator('.n-select'), option);
+    const select = pane()
+      .locator('.n-form-item')
+      .filter({ has: page.getByText(tool['label-band-count'], { exact: true }) })
+      .locator('.n-select');
+    await chooseNSelect(select, option);
   };
   const tags = () => pane().locator('.n-tag');
 
@@ -405,6 +436,15 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
   await expect(pane().locator('svg circle')).toHaveCount(1);
   await expect(pane().locator('svg rect')).toHaveCount(4);
   await pane().locator('.n-radio-button').filter({ hasText: tool['tag-axial'] }).click();
+
+  await bandsInput.fill('red, violet, red, white');
+  await convert().click();
+  await expect(page.getByText(/Invalid band order/)).toBeVisible();
+  await expect(tags()).toHaveCount(0);
+  await bandsInput.fill('gold, violet, red, gold');
+  await convert().click();
+  await expect(page.getByText(/Invalid band order/)).toBeVisible();
+  await expect(tags()).toHaveCount(0);
 
   await chooseBandCount(tool['label-5-band']);
   await bandsInput.fill('red, violet, black, brown, gold');
@@ -431,7 +471,7 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
   await convert().click();
   await expect(page.getByText(/Conversion failed/)).toBeVisible();
 
-  await page.locator('.n-tabs-tab').getByText(meta.text['notation-bands'], { exact: true }).click();
+  await openTab(meta.text['notation-bands']);
   const notationInput = pane().getByPlaceholder(tool['placeholder-e-g-2k7ω-5-or-2k7-5'], { exact: true });
   await chooseBandCount(tool['label-4-band']);
   await notationInput.fill('2k7Ω ±5%');
@@ -453,7 +493,7 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
   await convert().click();
   await expect(pane().getByText('Invalid notation format: Error: Invalid string', { exact: true })).toBeVisible();
 
-  await page.locator('.n-tabs-tab').getByText(meta.text['number-notation'], { exact: true }).click();
+  await openTab(meta.text['number-notation']);
   const numberInput = pane().locator('.n-input-number input');
   await numberInput.fill('2700');
   await numberInput.press('Enter');
@@ -475,7 +515,7 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
   await convert().click();
   await expect(pane().getByText('Please enter a valid positive number.', { exact: true })).toBeVisible();
 
-  await page.locator('.n-tabs-tab').getByText(meta.text['notation-number'], { exact: true }).click();
+  await openTab(meta.text['notation-number']);
   const notationNumberInput = pane().getByPlaceholder(tool['placeholder-e-g-2k7ω-5-or-2k7-5'], { exact: true });
   await notationNumberInput.fill('4k7');
   await convert().click();

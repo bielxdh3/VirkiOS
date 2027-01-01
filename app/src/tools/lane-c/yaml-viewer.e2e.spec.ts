@@ -22,9 +22,11 @@ async function expectOutput(page: Page, expected: string) {
 async function replaceMonacoText(page: Page, value: string) {
   const editor = page.locator('.monaco-editor');
   await expect(editor.locator('.view-lines')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), value);
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Control+V');
   await expect
     .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
     .toBe(value);

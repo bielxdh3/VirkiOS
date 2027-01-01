@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import PodletJS from 'podletjs';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
+import { assertValidDockerCompose } from '@/utils/docker-compose';
 
 const { t } = useI18n();
 
@@ -51,6 +52,10 @@ const generator = new PodletJS();
 
 const conversionResult = computed(() => {
   try {
+    assertValidDockerCompose(
+      form.value.compose,
+      t('tools.docker-compose-to-quadlets.texts.message-invalid-docker-compose'),
+    );
     return {
       quadlets: generator.composeToQuadlet(form.value.compose.trim(), {
         unit: form.value.unit,

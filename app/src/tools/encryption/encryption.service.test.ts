@@ -36,7 +36,7 @@ describe('encryption', () => {
         'Chacha-Chacha20',
         'Chacha-XChacha20',
         'Chacha-Chacha8',
-        'Chacha-Chacha12 ',
+        'Chacha-Chacha12',
       ]);
     });
   });

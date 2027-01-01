@@ -10,7 +10,11 @@ const formItem = (page: Page, label: string) =>
     has: page.locator('.n-form-item-label').getByText(label, { exact: true }),
   });
 
-const textInput = (page: Page, label: string) => formItem(page, label).locator('input');
+const textInput = (page: Page, label: string) =>
+  page
+    .locator('.c-input-text')
+    .filter({ has: page.locator('label').getByText(label, { exact: true }) })
+    .locator('input');
 
 async function setNumber(page: Page, label: string, value: string) {
   const input = formItem(page, label).locator('.n-input-number input');
@@ -189,7 +193,7 @@ test.describe('Network - wireguard-config-generator', () => {
             `# Name = Client ${index + 1}`,
             `PublicKey = (${KEY})`,
             `# PrivateKey = (${KEY})`,
-            `AllowedIPs = 10\\.0\\.0\\.${index + 2}/32`,
+            `AllowedIPs = 192\\.168\\.50\\.${index + 2}/32`,
             `PresharedKey = (${KEY})$`,
           ].join('\\n'),
         ),
@@ -201,7 +205,7 @@ test.describe('Network - wireguard-config-generator', () => {
         [
           '[Interface]',
           `# Name = Client ${index + 1}`,
-          `Address = 10.0.0.${index + 2}/24`,
+          `Address = 192.168.50.${index + 2}/24`,
           `PrivateKey = ${peerPrivate}`,
           '',
           '',

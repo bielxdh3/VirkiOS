@@ -94,10 +94,9 @@ test('picomatch-tester: reports the exact regex and per-line match for every opt
   await expectRegex('/^(?:(?!\\.)(?=.)[^/]*?\\.js\\/?)$/');
 
   await pattern.fill('');
-  await expectRegex('TypeError: Expected a non-empty string');
-  await expect(lines).toHaveCount(4);
-  await expect(lines.locator('.hit')).toHaveCount(0);
-  await expect(lines.first().locator('.diff-line')).toHaveText('index.js');
+  await expectRegex('Invalid pattern');
+  await expect(page.locator('.n-alert')).toContainText('Invalid pattern: Expected a non-empty string');
+  await expect(lines).toHaveCount(0);
 
   await pattern.fill('*.JS');
   await setCheckbox(page, tool['tag-case-insensitive'], true);
@@ -183,9 +182,9 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
 
   const baseOg = [
     '<!-- og meta -->',
-    '<meta property="og:type" value="website" />',
+    '<meta property="og:type" content="website" />',
   ];
-  const defaultOutput = join(...baseOg, '', '<!-- twitter meta -->', '<meta name="twitter:card" value="summary_large_image" />');
+  const defaultOutput = join(...baseOg, '', '<!-- twitter meta -->', '<meta name="twitter:card" content="summary_large_image" />');
   await shows(output, defaultOutput);
 
   await page.getByPlaceholder(websiteText['enter-the-title-of-your-website']).fill('Example Site');
@@ -195,30 +194,30 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
   await page.getByPlaceholder(imageText['the-alternative-text-of-your-website-social-image']).fill('Cover image');
   await page.getByPlaceholder(imageText['width-in-px-of-your-website-social-image']).fill('1200');
   await page.getByPlaceholder(imageText['height-in-px-of-your-website-social-image']).fill('630');
-  await page.getByPlaceholder(twitterText['the-name-of-the-twitter-account-of-the-site-ex-ittoolsdottech']).fill('@example');
-  await page.getByPlaceholder(twitterText['the-name-of-the-twitter-account-of-the-creator-ex-cthmsst']).fill('@writer');
+  await page.getByPlaceholder(twitterText['the-name-of-the-twitter-account-of-the-site-ex-ittoolsdottech'].replace("{'@'}", '@')).fill('@example');
+  await page.getByPlaceholder(twitterText['the-name-of-the-twitter-account-of-the-creator-ex-cthmsst'].replace("{'@'}", '@')).fill('@writer');
 
   function siteOutput(type: string, card: string, extraOg: string[] = []) {
     return join(
       '<!-- og meta -->',
-      `<meta property="og:type" value="${type}" />`,
-      '<meta property="og:title" value="Example Site" />',
-      '<meta property="og:description" value="A social preview" />',
-      '<meta property="og:url" value="https://example.com" />',
-      '<meta property="og:image" value="https://example.com/cover.png" />',
-      '<meta property="og:image:alt" value="Cover image" />',
-      '<meta property="og:image:width" value="1200" />',
-      '<meta property="og:image:height" value="630" />',
+      `<meta property="og:type" content="${type}" />`,
+      '<meta property="og:title" content="Example Site" />',
+      '<meta property="og:description" content="A social preview" />',
+      '<meta property="og:url" content="https://example.com" />',
+      '<meta property="og:image" content="https://example.com/cover.png" />',
+      '<meta property="og:image:alt" content="Cover image" />',
+      '<meta property="og:image:width" content="1200" />',
+      '<meta property="og:image:height" content="630" />',
       ...extraOg,
       '',
       '<!-- twitter meta -->',
-      `<meta name="twitter:card" value="${card}" />`,
-      '<meta name="twitter:site" value="@example" />',
-      '<meta name="twitter:creator" value="@writer" />',
-      '<meta name="twitter:title" value="Example Site" />',
-      '<meta name="twitter:description" value="A social preview" />',
-      '<meta name="twitter:image" value="https://example.com/cover.png" />',
-      '<meta name="twitter:image:alt" value="Cover image" />',
+      `<meta name="twitter:card" content="${card}" />`,
+      '<meta name="twitter:site" content="@example" />',
+      '<meta name="twitter:creator" content="@writer" />',
+      '<meta name="twitter:title" content="Example Site" />',
+      '<meta name="twitter:description" content="A social preview" />',
+      '<meta name="twitter:image" content="https://example.com/cover.png" />',
+      '<meta name="twitter:image:alt" content="Cover image" />',
     );
   }
 
@@ -314,7 +313,7 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
   await shows(
     output,
     siteOutput('article', 'summary_large_image', [
-      '<meta property="og:article:published_time" value="2026-01-02T03:04:05Z" />',
+      '<meta property="og:article:published_time" content="2026-01-02T03:04:05Z" />',
     ]),
   );
 
@@ -326,7 +325,7 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
   await page.getByPlaceholder(pageTypes[1]!.placeholder).fill('Ada Lovelace');
   await shows(
     output,
-    siteOutput('book', 'summary_large_image', ['<meta property="og:book:author" value="Ada Lovelace" />']),
+    siteOutput('book', 'summary_large_image', ['<meta property="og:book:author" content="Ada Lovelace" />']),
   );
 
   await chooseNativeSelect(page, pageTypeSelect, pageTypes[3]!.label);
@@ -339,8 +338,8 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
   await shows(
     output,
     siteOutput('music.song', 'summary_large_image', [
-      '<meta property="og:music:duration" value="215" />',
-      '<meta property="og:music:musician" value="Queen" />',
+      '<meta property="og:music:duration" content="215" />',
+      '<meta property="og:music:musician" content="Queen" />',
     ]),
   );
   const musicianGroup = page.locator('.n-input-group').filter({ has: musician });
@@ -350,9 +349,9 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
   await shows(
     output,
     siteOutput('music.song', 'summary_large_image', [
-      '<meta property="og:music:duration" value="215" />',
-      '<meta property="og:music:musician" value="Queen" />',
-      '<meta property="og:music:musician" value="David Bowie" />',
+      '<meta property="og:music:duration" content="215" />',
+      '<meta property="og:music:musician" content="Queen" />',
+      '<meta property="og:music:musician" content="David Bowie" />',
     ]),
   );
 

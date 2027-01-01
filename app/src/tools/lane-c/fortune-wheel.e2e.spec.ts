@@ -49,11 +49,13 @@ test.describe('Gaming - fortune-wheel', () => {
     await expect(wheelTitle(page, 3)).toBeVisible();
     await expect.poll(() => optionTexts(page)).toEqual(['Alpha', 'Beta', 'Gamma']);
     await expect(page.locator('svg.wheel path')).toHaveCount(3);
-    await expect.poll(async () => (await page.locator('.segment-text').allInnerTexts()).map((t) => t.trim())).toEqual([
-      'Alpha',
-      'Beta',
-      'Gamma',
-    ]);
+    await expect
+      .poll(async () =>
+        (await page.locator('.segment-text').evaluateAll((elements) =>
+          elements.map((element) => (element.textContent ?? '').trim()),
+        )),
+      )
+      .toEqual(['Alpha', 'Beta', 'Gamma']);
 
     await expect(optionItem(page, 'Alpha').locator(`button[title="${tool['title-move-up']}"]`)).toBeDisabled();
     await expect(optionItem(page, 'Gamma').locator(`button[title="${tool['title-move-down']}"]`)).toBeDisabled();

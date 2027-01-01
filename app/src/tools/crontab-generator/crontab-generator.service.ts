@@ -1,8 +1,15 @@
 import { CronExpressionParser } from 'cron-parser';
 import cronstrue from 'cronstrue';
-import EventCronParser from 'event-cron-parser';
+import EventCronParserImport from 'event-cron-parser';
+import type EventCronParserType from 'event-cron-parser';
 
 export type CronType = 'standard' | 'aws';
+
+// Some browser bundlers expose the CommonJS default export as the module namespace object.
+const EventCronParser: typeof EventCronParserType =
+  typeof EventCronParserImport === 'function'
+    ? EventCronParserImport
+    : (EventCronParserImport as unknown as { default: typeof EventCronParserType }).default;
 
 // AWS EventBridge requires a '?' in exactly one of the two day fields, and standard cron gives it no
 // meaning. cron-parser v4 rejected those expressions outright, which is how they used to be routed

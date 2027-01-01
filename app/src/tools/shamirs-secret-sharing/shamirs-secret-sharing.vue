@@ -24,6 +24,7 @@ const secretModes = [
 function splitSecret() {
   if (!secret.value) {
     shares.value = [];
+    sharesError.value = '';
     return;
   }
 
@@ -46,7 +47,7 @@ function recombineSecret() {
     const buffers = recombineInput.value.split('\n').map((hex) => {
       const buf = Buffer.from(hex, 'hex');
       if (buf.length === 0) {
-        throw new Error(`Cannot convert "${secret.value}" to ${secretMode.value}`);
+        throw new Error(`Cannot convert "${hex}" to hexadecimal`);
       }
       return buf;
     });

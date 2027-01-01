@@ -72,7 +72,7 @@ const [decryptOutput, decryptError] = computedCatchAsync(
       verificationKeys: publicKey, // optional
       decryptionKeys: privateKey,
     });
-    if (signatures.length > 0) {
+    if (publicKey && signatures.length > 0) {
       try {
         await signatures[0].verified; // throws on invalid signature
       } catch (e: any) {
@@ -89,7 +89,7 @@ const [decryptOutput, decryptError] = computedCatchAsync(
   },
   {
     defaultValue: { decryptedText: '', signatureError: '' },
-    defaultErrorMessage: 'Unable to encrypt your text',
+    defaultErrorMessage: 'Unable to decrypt your text',
   },
 );
 
@@ -244,7 +244,7 @@ function isWindowSecureContext() {
       </c-alert>
 
       <c-alert
-        v-if="decryptOutput?.signatureError !== ''"
+        v-if="decryptOutput?.signatureError"
         type="error"
         mt-3
         :title="t('tools.pgp-encryption.texts.title-signature-verification')"

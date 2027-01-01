@@ -1,5 +1,5 @@
 import { type Schema, Validator } from 'jsonschema';
-import { isRef, onBeforeMount, ref, watch } from 'vue';
+import { computed, isRef, onBeforeMount, ref, watch } from 'vue';
 import { type MaybeRef, get } from '@vueuse/core';
 import { type SchemaStore, fetchSchemaCatalog, resolveSchemaCatalogUrl } from './schema-catalog';
 import { toolsSettings } from '@/tools-settings';
@@ -15,8 +15,9 @@ export function useJsonSchemaValidation({
 }) {
   const schemas = ref<SchemaStore[]>([]);
   const schema = ref<Schema | null>(null);
-  const schemaFailed = ref(false);
-  const errors = ref<string[]>([]);
+  const schemaErrors = ref<string[]>([]);
+  const validationErrors = ref<string[]>([]);
+  const errors = computed(() => [...schemaErrors.value, ...validationErrors.value]);
 
   // Offline without a configured catalog mirror there is no catalog to pick from: only custom or user-entered schemas
   const catalogUrl = resolveSchemaCatalogUrl(toolsSettings);
@@ -29,31 +30,26 @@ export function useJsonSchemaValidation({
   watch(
     [schemaUrl, schemaData].filter(isRef),
     async () => {
-      schemaFailed.value = false;
-      errors.value = [];
+      schemaErrors.value = [];
+      schema.value = null;
       if (get(schemaUrl) === '') {
-        schema.value = null;
+        validationErrors.value = [];
         return;
       }
       if (get(schemaUrl) === 'custom') {
         try {
           schema.value = JSON.parse(get(schemaData)) as Schema;
         } catch (e: any) {
-          schema.value = null;
-          schemaFailed.value = true;
-          errors.value = [`Schema parsing error:${e.toString()}`];
+          schemaErrors.value = [`Schema parsing error:${e.toString()}`];
         }
         return;
       }
       if (get(schemaUrl)) {
         try {
           const response = await fetch(get(schemaUrl));
-          const schemaJson = await response.json();
-          schema.value = schemaJson;
+          schema.value = (await response.json()) as Schema;
         } catch (e: any) {
-          schema.value = null;
-          schemaFailed.value = true;
-          errors.value = [`Schema fetching error:${e.toString()}`];
+          schemaErrors.value = [`Schema fetching error:${e.toString()}`];
         }
       }
     },
@@ -63,25 +59,18 @@ export function useJsonSchemaValidation({
   watch(
     [json, schema].filter(isRef),
     () => {
-      if (schemaFailed.value) {
-        return;
-      }
       const schemaValue = get(schema);
       const jsonValue = get(json);
-      if (!schemaValue) {
-        errors.value = [];
-        return;
-      }
-      if (!jsonValue) {
-        errors.value = [];
+      if (!schemaValue || !jsonValue) {
+        validationErrors.value = [];
         return;
       }
       try {
         const validator = new Validator();
         const validationResult = validator.validate(JSON.parseBigNum(jsonValue), schemaValue);
-        errors.value = validationResult.errors.map((error) => error.stack ?? '');
+        validationErrors.value = validationResult.errors.map((error) => error.stack ?? '');
       } catch (e: any) {
-        errors.value = [`JSON validation error:${e.toString()}`];
+        validationErrors.value = [`JSON validation error:${e.toString()}`];
       }
     },
     { immediate: true },

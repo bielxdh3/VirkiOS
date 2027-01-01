@@ -76,7 +76,7 @@ export const algos = {
   'Chacha-Chacha20': getNobleCipher(chacha20, 'manual', 12),
   'Chacha-XChacha20': getNobleCipher(xchacha20, 'manual', 24),
   'Chacha-Chacha8': getNobleCipher(chacha8, 'manual', 12),
-  'Chacha-Chacha12 ': getNobleCipher(chacha12, 'manual', 12),
+  'Chacha-Chacha12': getNobleCipher(chacha12, 'manual', 12),
 };
 
 export type KeyEncoding = 'Text' | 'Hex';

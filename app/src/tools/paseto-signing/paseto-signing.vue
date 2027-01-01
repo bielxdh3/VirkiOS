@@ -168,7 +168,7 @@ const verifiedToken = computedAsync(async () => {
         </n-form-item>
       </n-space>
 
-      <c-card v-if="verifiedToken" :title="t('tools.paseto-signing.texts.title-verification-result')" mb-2>
+      <c-card v-if="verifiedToken && token.trim()" :title="t('tools.paseto-signing.texts.title-verification-result')" mb-2>
         <n-form-item v-if="verifiedToken.payload" :label="t('tools.paseto-signing.texts.label-payload')">
           <textarea-copyable :value="JSON.stringify(verifiedToken.payload, null, 2)" word-wrap />
         </n-form-item>

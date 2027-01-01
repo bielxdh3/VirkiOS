@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import decomposerize from 'decomposerize';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
+import { assertValidDockerCompose } from '@/utils/docker-compose';
 
 const { t } = useI18n();
 
@@ -33,6 +34,10 @@ services:
 
 const conversionResult = computed(() => {
   try {
+    assertValidDockerCompose(
+      dockerCompose.value,
+      t('tools.docker-compose-to-docker-run-converter.texts.message-invalid-docker-compose'),
+    );
     const config = {
       detach: detachOption.value,
       rm: removeOption.value,

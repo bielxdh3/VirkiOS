@@ -69,9 +69,7 @@ test.describe('Network - iptables-generator', () => {
       ['label-udp', 'label-forward', 'iptables -A FORWARD -p udp -s 10.0.0.1 -d 10.0.0.2 -j REJECT'],
       ['label-ip', 'label-prerouting', 'iptables -A PREROUTING -p ip -s 10.0.0.1 -d 10.0.0.2 -j REJECT'],
     ] as const) {
-      if (protocolKey !== 'label-ip') {
-        await chooseNSelect(select(page, tool['label-protocol']), tool[protocolKey]);
-      }
+      await chooseNSelect(select(page, tool['label-protocol']), tool[protocolKey]);
       await chooseNSelect(select(page, tool['label-chain']), tool[chainKey]);
       await setNumberField(page, tool['label-rule-order'], '');
       await shows(output, expected);
@@ -112,6 +110,7 @@ test.describe('Network - ufw-generator', () => {
     await shows(output, 'ufw deny out 80:443 proto udp');
 
     await chooseNSelect(select(page, tool['label-action']), tool['label-reject']);
+    await chooseNSelect(select(page, tool['label-direction']), tool['label-incoming']);
     await chooseNSelect(select(page, tool['label-protocol']), tool['label-any']);
     await textInput(page, tool['label-port']).fill('8080');
     await textInput(page, tool['label-port-to-range']).fill('');
@@ -294,9 +293,9 @@ test.describe('Network - htaccess-generator', () => {
     const ipRules = page.locator('.n-dynamic-input').nth(2);
     await addRow(ipRules);
     await chooseNSelect(ipRules.locator('.n-select').nth(0), tool['label-block']);
-    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).fill('192.168.1.5');
+    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).last().fill('192.168.1.5');
     await addRow(ipRules);
-    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).fill('10.0.0.0/8');
+    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).last().fill('10.0.0.0/8');
 
     await input(page, tool['label-default-directory-page']).fill('index.html');
     await switchControl(page, tool['label-prevent-directory-listing']).click();

@@ -1,4 +1,5 @@
 import { pack, unpack } from 'byte-data';
+import hexArray from 'hex-array';
 
 import { translate as t } from '@/plugins/i18n.plugin';
 
@@ -6,6 +7,28 @@ export type Conversion = 'dec' | 'bin' | 'hex' | 'char';
 
 export function cleanHex(hex: string): string {
   return hex.replace(/\\x|0x/g, '');
+}
+
+export function parseHexString(hex: string): Uint8Array {
+  try {
+    return hexArray.fromString(cleanHex(hex));
+  } catch {
+    throw new Error(t('tools.hex-converter.service.text.invalid-hex-string'));
+  }
+}
+
+export function parseNumberList(input: string): number[] {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return [];
+  }
+  return trimmed.split(/\s+/).map((token, index) => {
+    const value = Number(token);
+    if (!Number.isFinite(value)) {
+      throw new Error(t('tools.hex-converter.service.text.invalid-number-token-index', [token, index]));
+    }
+    return value;
+  });
 }
 
 export function decodeNumber(n: number, bits: number, conv: Conversion) {
@@ -69,11 +92,17 @@ interface CoderOption {
 }
 
 export function getCoderFromTypeName(typeName: string): CoderOption {
+  if (typeof typeName !== 'string') {
+    throw new Error(t('tools.hex-converter.service.text.unsupported-type-name', [String(typeName)]));
+  }
   if (typeName.includes('[]')) {
     throw new Error(t('tools.hex-converter.service.text.unsupported-unsized-array-typename', [typeName]));
   }
   const [, prefix, baseTypeName, bigEndian, arraySize] =
     /^((?:0x|0b)?)(u?int\d+|w?char|half|float|double)(be)?(?:\[(\d+)\])?$/.exec(typeName) || [];
+  if (!baseTypeName || !/^(?:u?int\d+|w?char|half|float|double)$/.test(baseTypeName)) {
+    throw new Error(t('tools.hex-converter.service.text.unsupported-type-name', [typeName]));
+  }
   let conv = 'dec';
   if (prefix === '0x') {
     conv = 'hex';

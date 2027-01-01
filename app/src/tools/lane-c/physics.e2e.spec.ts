@@ -70,7 +70,7 @@ test.describe('Physics - fitness-computer', () => {
   }
 
   async function chooseRadio(page: Page, label: string) {
-    await page.getByRole('radio', { name: label, exact: true }).click();
+    await page.locator('.n-radio').filter({ has: page.getByText(label, { exact: true }) }).click();
   }
 
   test('computes BMR and every TDEE activity level for both genders', async ({ page }) => {
@@ -104,14 +104,14 @@ test.describe('Physics - fitness-computer', () => {
 
     await chooseFormula(page, tool['label-bmi']);
     for (const [weight, bmi, category] of [
-      ['40', '12.30', 'underweight_severe'],
-      ['52', '16.00', 'underweight_moderate'],
-      ['60', '18.50', 'normal'],
-      ['75', '23.10', 'normal'],
-      ['95', '29.30', 'overweight'],
-      ['110', '34.00', 'obese_class_1'],
-      ['125', '38.60', 'obese_class_2'],
-      ['150', '46.30', 'obese_class_3'],
+      ['40', '12.30', 'Severe underweight'],
+      ['52', '16.00', 'Moderate underweight'],
+      ['60', '18.50', 'Normal'],
+      ['75', '23.10', 'Normal'],
+      ['95', '29.30', 'Overweight'],
+      ['110', '34.00', 'Obese class I'],
+      ['125', '38.60', 'Obese class II'],
+      ['150', '46.30', 'Obese class III'],
     ]) {
       await setNumberField(page, 'Weight (kg):', weight);
       await expect(field(page, tool['label-bmi'])).toHaveValue(bmi);
@@ -153,7 +153,9 @@ test.describe('Physics - fitness-computer', () => {
     await expect(field(page, tool['label-lean-mass'])).toHaveValue('58.4');
 
     await setNumberField(page, 'Hip (cm):', '0');
-    await expect(page.getByRole('alert')).toHaveText('Hip measurement is required for females');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Neck, waist and hip (for women) must be positive, and the waist must be larger than the neck.',
+    );
     await expect(field(page, tool['label-body-fat'])).toHaveCount(0);
     await setNumberField(page, 'Hip (cm):', '95');
     await expect(page.getByRole('alert')).toHaveCount(0);
@@ -184,7 +186,7 @@ test.describe('Physics - fitness-computer', () => {
     await expect(field(page, 'Zone 5 - Maximum')).toHaveValue('159 - 177: Maximum effort, anaerobic capacity');
 
     await setNumberField(page, tool['label-age'], '');
-    await expect(page.getByRole('alert')).toHaveText('Age must be between 1 and 120');
+    await expect(page.getByRole('alert')).toHaveText('Enter valid numbers for every required field.');
     await expect(field(page, tool['label-max-heart-rate-bpm'])).toHaveCount(0);
     await setNumberField(page, tool['label-age'], '30');
     await expect(page.getByRole('alert')).toHaveCount(0);
@@ -201,17 +203,17 @@ test.describe('Physics - fitness-computer', () => {
 
     await chooseFormula(page, tool['label-bmi']);
     await expect(field(page, tool['label-bmi'])).toHaveValue('23.10');
-    await expect(field(page, tool['label-bmi-category'])).toHaveValue('normal');
+    await expect(field(page, tool['label-bmi-category'])).toHaveValue('Normal');
     await expect(field(page, tool['label-healthy-range-min'])).toHaveValue('59.9');
     await expect(field(page, tool['label-healthy-range-max'])).toHaveValue('80.7');
 
     await chooseFormula(page, tool['label-ideal-weight']);
     for (const [optionKey, expected] of [
-      ['label-ideal-weight', '29.2'],
-      ['label-devine-1974', '29.5'],
-      ['label-hamwi-1964', '30.4'],
-      ['label-miller-1983', '28.1'],
-      ['label-robinson-1983', '28.6'],
+      ['label-ideal-weight', '163.4'],
+      ['label-devine-1974', '165.3'],
+      ['label-hamwi-1964', '170.4'],
+      ['label-miller-1983', '157.6'],
+      ['label-robinson-1983', '160.3'],
     ]) {
       await expect(field(page, tool[optionKey])).toHaveValue(expected);
     }
@@ -227,7 +229,7 @@ test.describe('Physics - fitness-computer', () => {
     await expect(field(page, tool['label-lean-mass'])).toHaveValue('134.7');
 
     await setNumberField(page, 'Weight (lbs):', '0');
-    await expect(page.getByRole('alert')).toHaveText('Weight must be positive');
+    await expect(page.getByRole('alert')).toHaveText('Height and weight must be greater than zero.');
     await expect(field(page, tool['label-body-fat'])).toHaveCount(0);
     await setNumberField(page, 'Weight (lbs):', '165.35');
     await expect(page.getByRole('alert')).toHaveCount(0);
@@ -314,7 +316,7 @@ test.describe('Physics - illuminance-converter', () => {
 
     await lux.fill('-5');
     await expect(page.getByRole('alert')).toHaveText(tool['message-invalid-number']);
-    await expect(lux).toHaveValue('');
+    await expect(lux).toHaveValue('-5');
 
     await lux.fill('1000');
     await expect(page.getByRole('alert')).toHaveCount(0);

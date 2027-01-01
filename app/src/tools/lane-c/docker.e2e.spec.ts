@@ -21,9 +21,11 @@ async function shows(target: Locator, expected: string) {
 async function replaceMonacoText(page: Page, index: number, value: string) {
   const editor = page.locator('.monaco-editor').nth(index);
   await expect(editor.locator('.view-lines')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), value);
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Control+V');
   await expect
     .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
     .toBe(value);
@@ -126,7 +128,7 @@ async function downloadText(button: Locator) {
 
 async function addTag(page: Page, index: number, value: string) {
   const group = page.locator('.tool-content .n-dynamic-tags').nth(index);
-  await group.getByRole('button').click();
+  await group.locator('.n-button').click();
   const input = group.locator('input');
   await expect(input).toHaveCount(1);
   await input.fill(value);
@@ -697,27 +699,24 @@ test('k8s-rbac-generator: renders role and binding YAML and updates every rule, 
   const binding = () => activeOutput(bindingTab);
 
   await expect
-    .poll(async () =>
-      parsedText({
-        role: await role(),
-        binding: await binding(),
-      }),
-    )
+    .poll(async () => parsedText(await role()))
     .toBe(
       parsedText({
-        role: {
-          apiVersion: 'rbac.authorization.k8s.io/v1',
-          kind: 'Role',
-          metadata: { name: 'example-role', namespace: 'default' },
-          rules: [{ apiGroups: ['*'], resources: ['*'], verbs: ['get', 'list'] }],
-        },
-        binding: {
-          apiVersion: 'rbac.authorization.k8s.io/v1',
-          kind: 'RoleBinding',
-          metadata: { name: 'example-role-binding', namespace: 'default' },
-          subjects: [{ kind: 'User', name: 'alice' }],
-          roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'Role', name: 'example-role' },
-        },
+        apiVersion: 'rbac.authorization.k8s.io/v1',
+        kind: 'Role',
+        metadata: { name: 'example-role', namespace: 'default' },
+        rules: [{ apiGroups: ['*'], resources: ['*'], verbs: ['get', 'list'] }],
+      }),
+    );
+  await expect
+    .poll(async () => parsedText(await binding()))
+    .toBe(
+      parsedText({
+        apiVersion: 'rbac.authorization.k8s.io/v1',
+        kind: 'RoleBinding',
+        metadata: { name: 'example-role-binding', namespace: 'default' },
+        subjects: [{ kind: 'User', name: 'alice' }],
+        roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'Role', name: 'example-role' },
       }),
     );
 
@@ -888,17 +887,23 @@ test('docker-image-downloader: downloads a real archive for every platform and o
   const serverUrl = `http://127.0.0.1:${address.port}`;
 
   try {
+    await page.route('**/tools-filter.json', (route) => route.fulfill({ json: {} }));
     await page.goto('/docker-image-downloader');
     const button = page.getByRole('button', { name: tool['tag-download-image'], exact: true });
     const errorAlert = page.locator('.n-alert').filter({ hasText: tool['title-error'] });
     const field = (label: string) => formItem(page, label).locator('input');
 
     await button.click();
-    await expect(errorAlert).toContainText('Image name is required.');
+    await expect(errorAlert).toContainText(tool['message-image-name-required']);
 
     await page.locator('details summary').click();
     await field(tool['label-docker-image-download-service-url']).fill(serverUrl);
     await field(tool['label-docker-image']).fill('nginx:latest');
+
+    await field(tool['label-docker-image-download-service-url']).fill('localhost:3000');
+    await button.click();
+    await expect(errorAlert).toContainText(tool['message-invalid-server-url']);
+    await field(tool['label-docker-image-download-service-url']).fill(serverUrl);
 
     const platformSelect = formItem(page, tool['label-platform']).locator('.n-select');
     const platforms = [
@@ -947,7 +952,8 @@ test('docker-image-downloader: downloads a real archive for every platform and o
     await button.click();
     await expect(errorAlert).toBeVisible();
     await expect(errorAlert).not.toContainText('registry mirror failed');
-    await expect(errorAlert).not.toContainText('Image name is required.');
+    await expect(errorAlert).not.toContainText(tool['message-image-name-required']);
+    await expect(errorAlert).not.toContainText(tool['message-invalid-server-url']);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import * as _ from 'es-toolkit/compat';
 import { useI18n } from 'vue-i18n';
+import * as _ from 'es-toolkit/compat';
 import {
   convertFlameToLux,
   convertFootCandlesToLux,
@@ -72,10 +72,7 @@ function update(key: IlluminanceScale) {
   }
 
   invalidInput.value = false;
-
-  const { toLux } = units[key];
-
-  const luxs = toLux(value) ?? 0;
+  const luxs = units[key].toLux(value) ?? 0;
 
   Object.entries(units)
     .filter(([unitKey]) => unitKey !== key)

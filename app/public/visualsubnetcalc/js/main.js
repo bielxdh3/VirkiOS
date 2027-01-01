@@ -629,7 +629,7 @@ $('#copySourceAndMirror').on('click', function() {
     let addressFirst = ip2int(sourceData.network);
     let addressLast = subnet_last_address(addressFirst, parseInt(sourceData.netsize));
     let usableFirst = subnet_usable_first(addressFirst, parseInt(sourceData.netsize), operatingMode);
-    let usableLast = subnet_usable_last(addressFirst, parseInt(sourceData.netsize));
+    let usableLast = subnet_usable_last(addressFirst, parseInt(sourceData.netsize), operatingMode);
     let sourceParentHosts = 1 + usableLast - usableFirst;
     let sourceParentRange = int2ip(addressFirst) + ' - ' + int2ip(addressLast);
     if (parseInt(sourceData.netsize) >= 32) {
@@ -688,7 +688,7 @@ $('#copySourceAndMirror').on('click', function() {
     let mirrorAddressFirst = ip2int(mirrorData.network);
     let mirrorAddressLast = subnet_last_address(mirrorAddressFirst, parseInt(mirrorData.netsize));
     let mirrorUsableFirst = subnet_usable_first(mirrorAddressFirst, parseInt(mirrorData.netsize), operatingMode);
-    let mirrorUsableLast = subnet_usable_last(mirrorAddressFirst, parseInt(mirrorData.netsize));
+    let mirrorUsableLast = subnet_usable_last(mirrorAddressFirst, parseInt(mirrorData.netsize), operatingMode);
     let mirrorParentHosts = 1 + mirrorUsableLast - mirrorUsableFirst;
     let mirrorParentRange = int2ip(mirrorAddressFirst) + ' - ' + int2ip(mirrorAddressLast);
     if (parseInt(mirrorData.netsize) >= 32) {
@@ -990,7 +990,7 @@ function generateMirrorData(sourceData, mirrorBase, mirrorLabel) {
         let cidr = parseInt(sourceCidr);
         let addressLast = subnet_last_address(mirrorInt, cidr);
         let usableFirst = subnet_usable_first(mirrorInt, cidr, operatingMode);
-        let usableLast = subnet_usable_last(mirrorInt, cidr);
+        let usableLast = subnet_usable_last(mirrorInt, cidr, operatingMode);
         let hosts = 1 + usableLast - usableFirst;
 
         let range = int2ip(mirrorInt) + ' - ' + int2ip(addressLast);
@@ -1274,7 +1274,7 @@ function addRow(network, netSize, colspan, note, notesWidth, color, operatingMod
     let addressFirst = ip2int(network)
     let addressLast = subnet_last_address(addressFirst, netSize)
     let usableFirst = subnet_usable_first(addressFirst, netSize, operatingMode)
-    let usableLast = subnet_usable_last(addressFirst, netSize)
+    let usableLast = subnet_usable_last(addressFirst, netSize, operatingMode)
     let hostCount = 1 + usableLast - usableFirst
 
     // Determine address type for Type column
@@ -1726,19 +1726,19 @@ function switchMode(operatingMode) {
 
             switch (operatingMode) {
                 case 'AWS':
-                    var validate_error_message = 'AWS Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'AWS Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 case 'AZURE':
-                    var validate_error_message = 'Azure Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'Azure Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 case 'GCP':
-                    var validate_error_message = 'GCP Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'GCP Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 case 'OCI':
-                    var validate_error_message = 'OCI Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'OCI Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 default:
-                    var validate_error_message = 'Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
             }
 
@@ -1858,7 +1858,7 @@ $( document ).ready(function() {
             },
             netsize: {
                 required: 'Please enter a network size',
-                pattern: 'Smallest size is /32'
+                pattern: 'Network size must be between /0 and /32'
             }
         },
         errorPlacement: function(error, element) {

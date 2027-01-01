@@ -314,7 +314,7 @@ test('stacktrace-prettier: formats four languages, copies text and Markdown, and
   ] as const;
 
   for (const [label, language, trace] of cases) {
-    await page.locator('.n-radio').filter({ hasText: label }).click();
+    await page.locator('.n-radio').filter({ has: page.getByText(label, { exact: true }) }).click();
     await input.fill(trace);
     await showsNormalized(
       pre,

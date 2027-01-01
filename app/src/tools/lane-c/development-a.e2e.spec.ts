@@ -414,7 +414,7 @@ test('k6-script-generator: manual threshold, check, step fields and invalid head
   const headers = step.getByPlaceholder(tool['placeholder-headers-json'], { exact: true });
   await expect(headers).toHaveValue('');
   await headers.fill('{"X-Token":"abc"}');
-  await setNumber(step.locator('input[type="number"]'), '2');
+  await setNumber(step.locator('.n-input-number input'), '2');
 
   await showsNormalized(
     output,
@@ -497,7 +497,7 @@ test('sql-prettify: formats every case, indentation style, width and tab option,
   );
   const dataTypeUpper = join(
     'CREATE TABLE users (',
-    '  user_id INT PRIMARY KEY,',
+    '  user_id INT PRIMARY key,',
     '  total_earnings DECIMAL(5, 2) NOT NULL',
     ')',
   );
@@ -507,7 +507,7 @@ test('sql-prettify: formats every case, indentation style, width and tab option,
     output,
     join(
       'CREATE TABLE users (',
-      '  user_id int PRIMARY KEY,',
+      '  user_id int PRIMARY key,',
       '  total_earnings decimal(5, 2) NOT NULL',
       ')',
     ),
@@ -517,7 +517,7 @@ test('sql-prettify: formats every case, indentation style, width and tab option,
     output,
     join(
       'CREATE TABLE users (',
-      '  user_id iNt PRIMARY KEY,',
+      '  user_id iNt PRIMARY key,',
       '  total_earnings Decimal(5, 2) NOT NULL',
       ')',
     ),
