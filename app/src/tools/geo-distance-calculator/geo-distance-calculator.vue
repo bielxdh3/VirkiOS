@@ -46,10 +46,6 @@ const distanceNMI = distanceValue('nmi');
 <template>
   <div>
     <c-card :title="t('tools.geo-distance-calculator.texts.title-distance-computer')" mb-2>
-      <n-alert v-if="!distances" type="error" mb-4>
-        {{ t('tools.geo-distance-calculator.texts.invalid-coordinates') }}
-      </n-alert>
-
       <n-form-item :label="t('tools.geo-distance-calculator.texts.label-geolocation-1-latitude-longitude')">
         <n-space justify="space-between">
           <n-input-number-i18n

@@ -16,6 +16,8 @@ const { t } = useI18n();
 const options = useLocalStorage<{ label: string; value: string }[]>('gitattr-gen:opts2', []);
 const selected = ref<string[]>([]);
 const output = ref<string>('');
+const error = ref<string>('');
+const loading = ref(false);
 // Where each template in `output` came from: the live branch, or the snapshot commit when the snapshot was used
 const outputUrls = ref<string[]>([]);
 
@@ -55,18 +57,32 @@ async function loadOptions() {
 }
 
 async function generateOutput() {
-  let gitattributes = '';
-  const urls: string[] = [];
-  for (const lang of selected.value) {
-    const { content, url, snapshot } = await loadTemplate(source, lang, { offline: isOfflineMode });
-    if (snapshot) {
-      snapshotDate.value = snapshotDay(snapshot);
-    }
-    urls.push(url);
-    gitattributes += `${gitattributes ? '\n\n' : ''}# === .gitattributes for ${lang} (${url}) ===\n\n${content}`;
+  if (!selected.value.length) {
+    return;
   }
-  output.value = gitattributes;
-  outputUrls.value = urls;
+
+  error.value = '';
+  loading.value = true;
+  try {
+    let gitattributes = '';
+    const urls: string[] = [];
+    for (const lang of selected.value) {
+      const { content, url, snapshot } = await loadTemplate(source, lang, { offline: isOfflineMode });
+      if (snapshot) {
+        snapshotDate.value = snapshotDay(snapshot);
+      }
+      urls.push(url);
+      gitattributes += `${gitattributes ? '\n\n' : ''}# === .gitattributes for ${lang} (${url}) ===\n\n${content}`;
+    }
+    output.value = gitattributes;
+    outputUrls.value = urls;
+  } catch {
+    output.value = '';
+    outputUrls.value = [];
+    error.value = t('tools.gitattributes-generator.texts.error-loading-templates');
+  } finally {
+    loading.value = false;
+  }
 }
 
 // Multi-command generation, downloading the same files as the generated preview
@@ -101,10 +117,13 @@ onMounted(loadOptions);
       {{ t('tools.gitattributes-generator.texts.snapshot-used', [snapshotDate]) }}
     </n-p>
     <n-space justify="center" mb-2>
-      <NButton type="primary" :disabled="!selected.length" @click="generateOutput">
+      <NButton type="primary" :loading="loading" :disabled="!selected.length || loading" @click="generateOutput">
         {{ t('tools.gitattributes-generator.texts.tag-fetch-generate') }}
       </NButton>
     </n-space>
+    <n-alert v-if="error" type="error" mb-2>
+      {{ error }}
+    </n-alert>
     <c-card v-if="output" :title="t('tools.gitattributes-generator.texts.title-preview')" mb-2>
       <textarea-copyable :value="output" language="bash" download-file-name=".gitattributes" />
     </c-card>
