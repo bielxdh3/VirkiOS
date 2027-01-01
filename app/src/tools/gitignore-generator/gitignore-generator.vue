@@ -69,8 +69,9 @@ async function generateGitignore() {
       gitignores += `${gitignores ? '\n\n' : ''}# === .gitignore for ${lang} (${url}) ===\n\n${content}`;
     }
     output.value = gitignores;
-  } catch (err: any) {
-    error.value = err.toString();
+  } catch {
+    output.value = '';
+    error.value = t('tools.gitignore-generator.texts.error-loading-templates');
   } finally {
     loading.value = false;
   }
@@ -88,7 +89,6 @@ onMounted(loadOptions);
       filterable
       :placeholder="t('tools.gitignore-generator.texts.placeholder-select-templates-e-g-node-python-vue')"
       style="width: 100%"
-      :disable="!options"
     />
     <n-p v-if="snapshotDate" mt-1 op-70>
       {{ t('tools.gitignore-generator.texts.snapshot-used', [snapshotDate]) }}
@@ -99,12 +99,16 @@ onMounted(loadOptions);
         type="primary"
         style="margin-top: 12px"
         :loading="loading"
-        :disable="!options"
+        :disabled="!selected.length || loading"
         @click="generateGitignore"
       >
         {{ t('tools.gitignore-generator.texts.tag-generate') }}
       </NButton>
     </n-space>
+
+    <n-alert v-if="error" type="error" mt-2>
+      {{ error }}
+    </n-alert>
 
     <c-card v-if="output" :title="t('tools.gitignore-generator.texts.title-gitignore')" mt-2>
       <textarea-copyable :value="output" language="bash" download-file-name=".gitignore" />

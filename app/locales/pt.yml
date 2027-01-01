@@ -9493,6 +9493,7 @@ tools:
       title-gitignore: .gitignore
       tag-generate: Gerar
       snapshot-used: Usando o snapshot do modelo agrupado de {0}.
+      error-loading-templates: Não foi possível carregar os modelos selecionados. Verifique sua conexão e tente novamente.
     externalAccess: Seu navegador acessa a API do GitHub para obter os modelos
       .gitignore, então o GitHub recebe seu endereço IP. Nenhum arquivo é enviado.
       Se o GitHub estiver indisponível, a ferramenta usa um snapshot incluído.
@@ -9778,6 +9779,7 @@ tools:
       title-preview: Pré-visualização
       tag-fetch-generate: Buscar e gerar
       snapshot-used: Usando o snapshot do modelo agrupado de {0}.
+      error-loading-templates: Não foi possível carregar os modelos selecionados. Verifique sua conexão e tente novamente.
     externalAccess: Esta ferramenta baixa arquivos .gitattributes de
       https://github.com/gitattributes/gitattributes usando a API do GitHub.
   html-to-xhtml:

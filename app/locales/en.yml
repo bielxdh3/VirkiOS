@@ -9518,6 +9518,7 @@ tools:
       title-gitignore: .gitignore
       tag-generate: Generate
       snapshot-used: Using the bundled template snapshot from {0}.
+      error-loading-templates: Could not load the selected templates. Check your connection or try again.
     externalAccess: Your browser calls GitHub's API for .gitignore templates, so
       GitHub receives your IP address. No files are sent. If GitHub is unavailable,
       the tool uses a bundled snapshot.
@@ -9774,6 +9775,7 @@ tools:
       title-preview: Preview
       tag-fetch-generate: Fetch & Generate
       snapshot-used: Using the bundled template snapshot from {0}.
+      error-loading-templates: Could not load the selected templates. Check your connection or try again.
     externalAccess: This tool downloads .gitattributes templates from
       https://github.com/gitattributes/gitattributes using the GitHub API, and
       falls back to a bundled snapshot when GitHub is unreachable.
