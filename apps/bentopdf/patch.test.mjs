@@ -193,8 +193,12 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   );
   assert.ok(
     addStamps.includes("import { showAlert } from '../ui.js';")
-      && addStamps.includes("loadPdfWithPasswordPrompt(file).catch((): null => {\n    showAlert('Invalid File', 'Please upload a valid PDF file.');"),
-    'Add Stamps must explain a non-PDF file instead of leaving an unhandled rejection',
+      && addStamps.includes('function showInvalidPdfAlert()')
+      && addStamps.includes("document.addEventListener('change', (event: Event) =>")
+      && addStamps.includes("input.id !== 'pdfFile'")
+      && addStamps.includes('event.stopImmediatePropagation();')
+      && addStamps.includes("showAlert('Invalid File', 'Please upload a valid PDF file.');"),
+    'Add Stamps must report non-PDF input before the upstream picker handler drops it',
   );
 
   const annotationViewer = readFileSync(path.join(sourceRoot, 'public/pdfjs-annotation-viewer/web/viewer.html'), 'utf8');

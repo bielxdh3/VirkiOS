@@ -473,16 +473,45 @@ addStampsSource = replaceExactlyOnce(
   const result = await loadPdfWithPasswordPrompt(file);
   if (!result) return;`,
   `async function onPdfSelected(file: File) {
-  if (file.type !== 'application/pdf') {
-    showAlert('Invalid File', 'Please upload a valid PDF file.');
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!isPdf) {
+    showInvalidPdfAlert();
     return;
   }
+  document.getElementById('save-stamped-btn')?.classList.remove('hidden');
   const result = await loadPdfWithPasswordPrompt(file).catch((): null => {
-    showAlert('Invalid File', 'Please upload a valid PDF file.');
+    showInvalidPdfAlert();
     return null;
   });
   if (!result) return;`,
 );
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `async function onPdfSelected(file: File) {`,
+  `function showInvalidPdfAlert() {
+  document.getElementById('save-stamped-btn')?.classList.add('hidden');
+  showAlert('Invalid File', 'Please upload a valid PDF file.');
+}
+
+async function onPdfSelected(file: File) {`,
+);
+addStampsSource += `
+
+document.addEventListener('change', (event: Event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || input.id !== 'pdfFile') return;
+  const file = input.files?.[0];
+  if (!file) return;
+  const isPdf = file.type === 'application/pdf' || /\\.pdf$/i.test(file.name);
+  if (isPdf) {
+    document.getElementById('save-stamped-btn')?.classList.remove('hidden');
+    return;
+  }
+  event.stopImmediatePropagation();
+  showInvalidPdfAlert();
+}, true);
+`;
 write(addStampsFile, addStampsSource);
 
 // Allow the annotation viewer's exact bootstrap script without enabling inline scripts globally.
