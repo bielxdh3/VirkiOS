@@ -2705,6 +2705,7 @@ tools:
       tag-expand-ports: Expandir Portas
       tag-expand-volumes: Expandir volumes
       tag-download-converted-docker-compose-yml: Baixe docker-compose.yml convertido
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-compose-to-docker-run-converter:
     title: Conversor Docker Compose para Docker Run
     description: Transforma o Docker Compose filt em comando(s) docker run!
@@ -2716,12 +2717,14 @@ tools:
       tag-long-arguments: Argumentos longos
       tag-multiline: Multilinhas
       tag-equal-sep: --arg=valor
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-compose-to-kubernetes:
     title: Docker Compose para Kubernetes
     description: Manifestos do Docker Compose para Kubernetes
     texts:
       label-paste-your-docker-compose-file-content: "Cole o conteúdo do seu arquivo Docker Compose:"
       title-the-following-errors-occured: Ocorreram os seguintes erros
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-compose-validator:
     title: Validador do Docker Compose
     description: Validar arquivos do Docker Compose em relação ao esquema CommonSpec
@@ -2729,7 +2732,6 @@ tools:
       label-paste-your-docker-compose-file-content: "Cole o conteúdo do seu arquivo Docker Compose:"
       title-the-following-errors-occured: Ocorreram os seguintes erros
       tag-see-docker-compose-help: Veja a ajuda do Docker Compose
-      tag-: )
       tag-validation-successful: Validação bem-sucedida!
   docker-memo:
     title: Folha de dicas do Docker
@@ -8212,6 +8214,7 @@ tools:
       label-restart-policy: "Política de reinicialização:"
       label-wantedby: "Procurado por:"
       label-typical-storage-location: "Local típico de armazenamento:"
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-run-to-quadlets:
     title: Docker corre para Quadlets
     description: Converter comandos docker run em Podman Quadlets
@@ -10015,6 +10018,12 @@ tools:
         o serviço de download de imagens Docker por conta própria. Veja:"
       tag-docker-image-download-service-install: Instalação do serviço de download de imagens Docker
       tag-download-image: Baixar imagem
+      message-image-name-required: O nome da imagem é obrigatório.
+      message-invalid-server-url: O URL do Docker Image Download Service deve começar com http:// ou https://
+      message-server-error: Erro do servidor
+      message-unknown-error: Erro desconhecido
+      title-download-started: Download iniciado
+      message-downloading: "Baixando {filename}"
   epub-to-markdown:
     title: Epub para Markdown
     description: Converter um arquivo EPUB em conteúdo Markdown completo.

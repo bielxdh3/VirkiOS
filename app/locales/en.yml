@@ -2706,6 +2706,7 @@ tools:
       tag-expand-ports: Expand Ports
       tag-expand-volumes: Expand Volumes
       tag-download-converted-docker-compose-yml: Download converted docker-compose.yml
+      message-invalid-docker-compose: Invalid Docker Compose file
   docker-compose-to-docker-run-converter:
     title: Docker Compose to Docker run converter
     description: Turns Docker Compose filt to docker run command(s)!
@@ -2717,12 +2718,14 @@ tools:
       tag-long-arguments: Long Arguments
       tag-multiline: Multiline
       tag-equal-sep: --arg=value
+      message-invalid-docker-compose: Invalid Docker Compose file
   docker-compose-to-kubernetes:
     title: Docker compose to kubernetes
     description: Docker Compose to Kubernetes manifests
     texts:
       label-paste-your-docker-compose-file-content: "Paste your Docker Compose file content:"
       title-the-following-errors-occured: The following errors occured
+      message-invalid-docker-compose: Invalid Docker Compose file
   docker-compose-validator:
     title: Docker Compose Validator
     description: Validate Docker Compose files against CommonSpec schema
@@ -2730,7 +2733,6 @@ tools:
       label-paste-your-docker-compose-file-content: "Paste your Docker Compose file content:"
       title-the-following-errors-occured: The following errors occured
       tag-see-docker-compose-help: See Docker Compose help
-      tag-: )
       tag-validation-successful: Validation successful!
   docker-memo:
     title: Docker Cheatsheet
@@ -8241,7 +8243,7 @@ tools:
     title: Docker Compose to Quadlets
     description: Convert Docker compose file content to Podman Quadlets
     texts:
-      label-no: no
+      label-no: "No"
       label-always: always
       label-on-failure: on-failure
       label-paste-your-docker-compose-file-content-here: "Paste your Docker Compose file content here:"
@@ -8252,11 +8254,12 @@ tools:
       label-restart-policy: "Restart Policy:"
       label-wantedby: "WantedBy:"
       label-typical-storage-location: "Typical storage location:"
+      message-invalid-docker-compose: Invalid Docker Compose file
   docker-run-to-quadlets:
     title: Docker run to Quadlets
     description: Convert docker run commands to Podman Quadlets
     texts:
-      label-no: no
+      label-no: "No"
       label-always: always
       label-on-failure: on-failure
       label-your-docker-run-command-s: "Your docker run command(s):"
@@ -10000,6 +10003,12 @@ tools:
       tag-you-must-self-host-docker-image-download-service-see: "You must self host Docker Image Download Service. See:"
       tag-docker-image-download-service-install: Docker Image Download Service install
       tag-download-image: Download Image
+      message-image-name-required: Image name is required.
+      message-invalid-server-url: Docker Image Download Service Url must start with http:// or https://
+      message-server-error: Server error
+      message-unknown-error: Unknown error
+      title-download-started: Download started
+      message-downloading: "Downloading {filename}"
   epub-to-markdown:
     title: Epub to Markdown
     description: Convert an EPUB file to full markdown content

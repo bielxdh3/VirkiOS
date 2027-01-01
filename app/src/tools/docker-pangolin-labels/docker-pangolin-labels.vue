@@ -24,7 +24,15 @@ function convertComposeToBlueprint() {
 
   try {
     const compose = yaml.parse(composeInput.value) as any;
-    if (!compose?.services) {
+    if (
+      !compose ||
+      typeof compose !== 'object' ||
+      Array.isArray(compose) ||
+      !compose.services ||
+      typeof compose.services !== 'object' ||
+      Array.isArray(compose.services) ||
+      Object.keys(compose.services).length === 0
+    ) {
       throw new Error('Invalid docker-compose.yml');
     }
 
@@ -46,7 +54,7 @@ function convertBlueprintToLabels() {
 
   try {
     const blueprint = yaml.parse(blueprintInput.value) as any;
-    if (!blueprint || typeof blueprint !== 'object') {
+    if (!blueprint || typeof blueprint !== 'object' || Array.isArray(blueprint)) {
       throw new Error(t('tools.docker-pangolin-labels.texts.invalid-blueprint-yaml'));
     }
 
@@ -78,10 +86,6 @@ function convertBlueprintToLabels() {
             {{ t('tools.docker-pangolin-labels.texts.tag-extract-pangolin-blueprint') }}
           </n-button>
         </n-space>
-
-        <n-alert v-if="error" type="error" :show-icon="true">
-          {{ error }}
-        </n-alert>
 
         <textarea-copyable
           v-if="blueprintOutput"
@@ -131,5 +135,9 @@ function convertBlueprintToLabels() {
         />
       </n-tab-pane>
     </n-tabs>
+
+    <n-alert v-if="error" type="error" :show-icon="true" mt-2>
+      {{ error }}
+    </n-alert>
   </div>
 </template>
