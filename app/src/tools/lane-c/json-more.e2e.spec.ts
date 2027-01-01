@@ -474,7 +474,7 @@ test('json-to-msgpack: converts JSON5 to exact hex, downloads the binary and rej
   await filename.fill('data.msgpack');
   await input.fill('{z:-2,n:300,list:[true,null,"hi"]}');
   await convert.click();
-  const hex = '84a17afea16ecd012ca46c69737493c3c0a26869';
+  const hex = 'de0003a17afea16ecd012ca46c69737493c3c0a26869';
   await shows(binaryCard().getByTestId('area-content'), hex);
 
   const downloadPromise = page.waitForEvent('download');

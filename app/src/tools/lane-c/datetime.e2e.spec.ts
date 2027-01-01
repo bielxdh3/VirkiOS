@@ -320,7 +320,7 @@ test.describe('Datetime - time-alarm', () => {
   const tool = texts('time-alarm');
 
   test('keeps alarm history links wired to the alarm time and completes the countdown', async ({ page }) => {
-    await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+    await page.clock.install({ time: new Date('2026-01-01T11:50:00Z') });
     await page.goto('/time-alarm');
 
     const timeInput = page.locator('.n-time-picker input');

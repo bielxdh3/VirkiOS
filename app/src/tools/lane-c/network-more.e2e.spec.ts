@@ -218,14 +218,16 @@ test('fstab-generator: builds a line for every filesystem type and clears output
   await shows(area(page), '');
 });
 
-test('fstab-generator: offers every mount option and the reserved NFS, CIFS and tmpfs options', async ({ page }) => {
-  let { fsType, fsOptions } = await openFstab(page);
+test('fstab-generator: offers every standard mount option', async ({ page }) => {
+  const { fsOptions } = await openFstab(page);
   for (const option of fstabOptions) {
     await addNativeOption(page, fsOptions, fstabOptionLabel(option));
   }
   await shows(area(page), `/dev/sda1 /mnt/data auto ${fstabOptions.map((option) => option[1]).join(',')} 0 0`);
+});
 
-  ({ fsType, fsOptions } = await openFstab(page));
+test('fstab-generator: offers the reserved NFS, CIFS and tmpfs options', async ({ page }) => {
+  let { fsType, fsOptions } = await openFstab(page);
   await chooseNativeSelect(page, fsType, 'nfs');
   const nfsOptions: string[] = [];
   for (const [label, value] of [

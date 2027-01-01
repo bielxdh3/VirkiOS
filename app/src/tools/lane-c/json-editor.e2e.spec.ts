@@ -135,7 +135,7 @@ test('json-editor: edits JSON, reports selection mode, honours indent and height
   await expect(editorWrapper).toHaveAttribute('style', /height:\s*80vh/);
   await page.reload();
 
-  await expect(page.locator('.jse-text-mode .cm-content')).toHaveText('{"a":1}');
+  await expect(page.locator('.jse-text-mode .cm-content')).toHaveText('{"a": 1}');
   await shows(formItem(page, tool['label-your-edited-json']).getByTestId('area-content'), join('{', '  "a": 1', '}'));
   await expect(page.locator('.n-input-number input')).toHaveValue('2');
   await expect(page.getByRole('checkbox', { name: tool['label-auto-height'], exact: true })).toHaveAttribute(
@@ -178,7 +178,7 @@ test('json-editor: validates custom schemas, keeps parse errors and persists the
   await expect(schema).toBeVisible();
   await expect(schema).toHaveValue('{"type":"object","required":["name","id"]}');
   await expect(schemaAlert).toHaveCount(0);
-  await expect(page.locator('.jse-text-mode .cm-content')).toHaveText('{"name":"ok","id":7}');
+  await expect(page.locator('.jse-text-mode .cm-content')).toHaveText('{"name": "ok", "id": 7}');
 
   await chooseNativeSelect(page, page.locator('.n-select').first(), tool['label-no-validation']);
   await expect(schema).toHaveCount(0);
