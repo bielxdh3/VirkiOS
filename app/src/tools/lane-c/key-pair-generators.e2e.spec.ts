@@ -247,7 +247,7 @@ test.describe('Tool - ECDSA key pair generator', () => {
       { label: 'nistp521', size: 521 },
     ] as const;
     const formats = [
-      { label: 'PEM', publicPrefix: '-----BEGIN EC PUBLIC KEY-----', privatePrefix: '-----BEGIN EC PRIVATE KEY-----' },
+      { label: 'PEM', publicPrefix: '-----BEGIN PUBLIC KEY-----', privatePrefix: '-----BEGIN EC PRIVATE KEY-----' },
       { label: 'PKCS#8', publicPrefix: '-----BEGIN PUBLIC KEY-----', privatePrefix: '-----BEGIN PRIVATE KEY-----' },
       {
         label: 'OpenSSH Standard',

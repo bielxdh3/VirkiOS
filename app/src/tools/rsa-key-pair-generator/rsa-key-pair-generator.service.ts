@@ -37,7 +37,9 @@ async function generateKeyPair(
       publicKey: publicKeyPEM,
       fingerprint: publicKey ? parsedPubicKey.fingerprint('sha256').toString() : '',
       md5Fingerprint: publicKey ? parsedPubicKey.fingerprint('md5').toString() : '',
-      privateKey: config?.password ? pki.encryptRsaPrivateKey(privateKey, config?.password) : privateUnencryptedKeyPem,
+      privateKey: config?.password
+        ? pki.encryptRsaPrivateKey(privateKey, config.password, { legacy: true, algorithm: 'aes256' })
+        : privateUnencryptedKeyPem,
     };
   }
 
