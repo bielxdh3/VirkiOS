@@ -40,6 +40,33 @@ async function expectDownloadMatchesVisibleSource(
   expect(downloadedBytes).toEqual(Buffer.from(visibleBytes));
 }
 
+async function exerciseDeviceOptions(page: Page, select: Locator) {
+  const root = select.locator('..');
+  const menu = root.locator('.c-select-dropdown:visible');
+  await select.click();
+  await expect(menu).toHaveCount(1);
+  const options = menu.locator('.c-select-dropdown-option');
+  await expect.poll(async () => options.count(), { timeout: 15_000 }).toBeGreaterThan(0);
+  const offeredLabels = (await options.allTextContents()).map((label) => label.trim());
+  expect(offeredLabels.length).toBeGreaterThan(0);
+  expect(new Set(offeredLabels).size).toBe(offeredLabels.length);
+  for (const label of offeredLabels) {
+    expect(label.length).toBeGreaterThan(0);
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  for (const [index, label] of offeredLabels.entries()) {
+    await select.click();
+    await expect(menu).toHaveCount(1);
+    await options.nth(index).click();
+    await expect(menu).toHaveCount(0);
+    await expect(select).toContainText(label);
+    await expect(root.locator('.placeholder')).toHaveCount(0);
+  }
+}
+
 async function sampleQuadrantPixels(media: Locator): Promise<number[][]> {
   return media.evaluate((element) => {
     const source = element as HTMLImageElement | HTMLVideoElement;
@@ -100,9 +127,9 @@ test('camera recorder captures fixture pixels in its screenshot and recorded vid
 
   const deviceSelectors = page.locator('.c-select-input');
   await expect(deviceSelectors).toHaveCount(2);
-  await deviceSelectors.first().click();
-  await expect(page.locator('.c-select-dropdown-option:visible')).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  for (let index = 0; index < 2; index++) {
+    await exerciseDeviceOptions(page, deviceSelectors.nth(index));
+  }
 
   await page.getByRole('button', { name: 'Start webcam', exact: true }).click();
   const preview = page.locator('video').first();
