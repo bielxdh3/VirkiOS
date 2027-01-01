@@ -136,7 +136,7 @@ test.describe('Tool - SAML parser', () => {
     await expect(editors).toHaveCount(2);
     await expect(editors.nth(0)).toContainText('"issuer": "https://idp.example.test"');
     await expect(editors.nth(0)).toContainText('"audience": "https://sp.example.test/acs"');
-    await expect(editors.nth(1)).toContainText('<Assertion');
+    await expect(editors.nth(1)).toContainText(/<(?:[A-Za-z_][\w.-]*:)?Assertion\b/);
     await expect(editors.nth(1)).toContainText('https://sp.example.test/acs');
   }
 

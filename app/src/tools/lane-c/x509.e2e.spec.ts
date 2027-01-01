@@ -47,8 +47,8 @@ async function inspectCertificate(page: Page, passphrase?: string) {
     return {
       selfSigned: certificate.isIssuer(certificate),
       signatureValid,
-      subject: certificate.subject.attributes.map(({ name, value }: { name: string; value: string }) => ({ name, value })),
-      issuer: certificate.issuer.attributes.map(({ name, value }: { name: string; value: string }) => ({ name, value })),
+      subject: certificate.subject.attributes.map((attribute) => ({ name: attribute.name ?? '', value: attribute.value })),
+      issuer: certificate.issuer.attributes.map((attribute) => ({ name: attribute.name ?? '', value: attribute.value })),
       validityDays: Math.round(
         (certificate.validity.notAfter.getTime() - certificate.validity.notBefore.getTime()) / 86_400_000,
       ),

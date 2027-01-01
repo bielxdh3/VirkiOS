@@ -13,16 +13,16 @@ const metadata = ref<{ type: string; [k: string]: any }>({
 });
 
 watch(
-  () => ref(metadata.value.type),
-  (_ignored, prevSection) => {
-    const section = ogSchemas[prevSection.value];
+  () => metadata.value.type,
+  (_type, prevType) => {
+    const section = ogSchemas[prevType];
 
     if (!section) {
       return;
     }
 
-    section.elements.forEach(({ key }) => {
-      metadata.value[key] = '';
+    section.elements.forEach(({ key, type }) => {
+      metadata.value[key] = type === 'input-multiple' ? [''] : '';
     });
   },
 );
