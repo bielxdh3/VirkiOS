@@ -11324,6 +11324,7 @@ tools:
       placeholder-value: valor
       title-generated-url: URL gerada
       tag-parse: Analisar
+      message-invalid-url: URL inválido
   json-patch:
     texts:
       text-json-paths-copied-to-clipboard: Caminhos JSON copiados para a área de transferência!

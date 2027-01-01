@@ -46,7 +46,7 @@ function convertBlueprintToLabels() {
 
   try {
     const blueprint = yaml.parse(blueprintInput.value) as any;
-    if (!blueprint || typeof blueprint !== 'object') {
+    if (!blueprint || typeof blueprint !== 'object' || Array.isArray(blueprint)) {
       throw new Error(t('tools.docker-pangolin-labels.texts.invalid-blueprint-yaml'));
     }
 

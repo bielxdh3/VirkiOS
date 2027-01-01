@@ -53,8 +53,89 @@ const validColors = [
   'silver',
 ];
 
+const bandDigitByColor: Record<string, number> = {
+  black: 0,
+  brown: 1,
+  red: 2,
+  orange: 3,
+  yellow: 4,
+  green: 5,
+  blue: 6,
+  violet: 7,
+  gray: 8,
+  white: 9,
+};
+
+const bandToleranceByColor: Record<string, number> = {
+  brown: 1,
+  red: 2,
+  green: 0.5,
+  blue: 0.25,
+  violet: 0.1,
+  gray: 0.05,
+  gold: 5,
+  silver: 10,
+};
+
 function validateBands(bands: string[], count: number) {
   return bands.length === count && bands.every((b) => validColors.includes(b));
+}
+
+function sixBandsToNotation(bands: string[]) {
+  const digits = bands.slice(0, 3).map((color) => bandDigitByColor[color]);
+  const multiplier =
+    bandDigitByColor[bands[3]] ?? (bands[3] === 'gold' ? -1 : bands[3] === 'silver' ? -2 : undefined);
+  const tolerance = bandToleranceByColor[bands[4]];
+
+  if (digits.some((digit) => digit === undefined) || multiplier === undefined || tolerance === undefined) {
+    throw new Error('Invalid 6-band color order');
+  }
+
+  const [first, second, third] = digits as [number, number, number];
+  const value = (first * 100 + second * 10 + third) * Math.pow(10, multiplier);
+  return [valueToNotation(value), tolerance] as const;
+}
+
+const digitColors = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'gray', 'white'];
+const toleranceColors: Record<number, string> = {
+  0.05: 'gray',
+  0.1: 'violet',
+  0.25: 'blue',
+  0.5: 'green',
+  1: 'brown',
+  2: 'red',
+  5: 'gold',
+  10: 'silver',
+};
+
+function sixBandsFromNotation(notation: string, tolerance: number) {
+  const value = notationToValue(notation);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error('Invalid resistor value');
+  }
+
+  let exponent = Math.floor(Math.log10(value)) - 2;
+  let normalized = Math.round(value / Math.pow(10, exponent));
+  if (normalized >= 1000) {
+    normalized = Math.round(normalized / 10);
+    exponent += 1;
+  }
+  if (normalized < 100) {
+    normalized = Math.round(normalized * 10);
+    exponent -= 1;
+  }
+  if (exponent < -2 || exponent > 9) {
+    throw new Error('Resistor value out of range for 6 bands');
+  }
+
+  const toleranceColor = toleranceColors[tolerance];
+  if (!toleranceColor) {
+    throw new Error('Invalid tolerance');
+  }
+
+  const multiplierColor = exponent >= 0 ? digitColors[exponent] : exponent === -1 ? 'gold' : 'silver';
+  const digits = String(normalized).padStart(3, '0').split('').map(Number);
+  return [...digits.map((digit) => digitColors[digit]), multiplierColor, toleranceColor, 'black'];
 }
 
 function convertBandsToNotation() {
@@ -69,7 +150,13 @@ function convertBandsToNotation() {
   }
 
   try {
-    const [notation, tolerance] = bandsToNotation(bands, bands.length);
+    const [notation, tolerance] =
+      bandCount.value === 6
+        ? sixBandsToNotation(bands)
+        : bandsToNotation(
+            bands.map((color) => (color === 'gray' ? 'grey' : color)),
+            bands.length,
+          );
     bandsResult.value = `${notation}Ω ±${tolerance}%`;
     bandPreview.value = bands;
   } catch (e: any) {
@@ -87,7 +174,11 @@ function convertNotationToBands() {
       .replace(/\s+/g, ' ')
       .trim()
       .split(' ');
-    const bands = notationToBands([notation, Number(tolerance) || 1], notationBandCount.value);
+    const parsedTolerance = Number(tolerance) || 1;
+    const bands =
+      notationBandCount.value === 6
+        ? sixBandsFromNotation(notation, parsedTolerance)
+        : notationToBands([notation, parsedTolerance], notationBandCount.value);
     notationBandsResult.value = bands;
   } catch (e: any) {
     notationError.value = `Invalid notation format: ${e.toString()}`;
