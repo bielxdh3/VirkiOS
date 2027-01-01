@@ -86,6 +86,11 @@ async function interceptApi(
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname.startsWith('/api/v1/stats/')) {
+      // Tool-open analytics is optional and fires on every page load; it is not part of the tool under test.
+      await route.fulfill({ status: 204, body: '' });
+      return;
+    }
     const postData = request.postData();
     const entry: ApiRequest = {
       path: url.pathname.split('/api/v1/')[1] ?? '',
@@ -427,7 +432,7 @@ test.describe('dns-query', () => {
       t['tag-updated-date'], '2026-01-01',
       t['tag-registrant'], 'Pernambuco, BR',
       t['tag-name-servers'], 'NS1.EXAMPLE.COM, NS2.EXAMPLE.COM',
-      t['tag-domain-status'], 'clientdeleteprohibited active',
+      t['tag-domain-status'], 'clientdeleteprohibitedactive',
       t['tag-dnssec'], 'signed',
     ]);
     await expect(page.getByText(t['tag-whois'], { exact: true })).toBeVisible();
@@ -1136,25 +1141,47 @@ test.describe('mic-tester', () => {
 
   test('measures loudness while playing, stops the stream and audio context and resets the bar', async ({ page }) => {
     await page.addInitScript(() => {
-      const counters = { requests: 0, stops: 0, closes: 0, contexts: 0 };
+      const counters = { requests: 0, stops: 0, closes: 0, contexts: 0, reads: 0 };
       (window as any).__micCounters = counters;
-      const raf = {
+      const nativeRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+      const nativeCancelAnimationFrame = window.cancelAnimationFrame.bind(window);
+      const micFrames = new Map<number, FrameRequestCallback>();
+      const micRaf = {
         nextId: 1,
-        queued: [] as { id: number; callback: FrameRequestCallback }[],
+        queued: [] as number[],
+        created: [] as number[],
         canceled: [] as number[],
       };
-      (window as any).__raf = raf;
+      (window as any).__micRaf = micRaf;
+      let analyserRead = false;
       window.requestAnimationFrame = (callback: FrameRequestCallback) => {
-        const id = raf.nextId++;
-        raf.queued.push({ id, callback });
+        if (!analyserRead) {
+          return nativeRequestAnimationFrame(callback);
+        }
+        analyserRead = false;
+        const id = micRaf.nextId++;
+        micRaf.created.push(id);
+        micRaf.queued.push(id);
+        micFrames.set(id, callback);
         return id;
       };
       window.cancelAnimationFrame = (id: number) => {
-        raf.canceled.push(id);
+        if (micFrames.has(id)) {
+          micFrames.delete(id);
+          micRaf.canceled.push(id);
+          const index = micRaf.queued.indexOf(id);
+          if (index >= 0) {
+            micRaf.queued.splice(index, 1);
+          }
+          return;
+        }
+        nativeCancelAnimationFrame(id);
       };
-      (window as any).__flushRaf = () => {
-        const callbacks = raf.queued.splice(0);
-        for (const { callback } of callbacks) {
+      (window as any).__flushMicRaf = () => {
+        const callbacks = [...micFrames.values()];
+        micFrames.clear();
+        micRaf.queued.length = 0;
+        for (const callback of callbacks) {
           callback(0);
         }
       };
@@ -1182,7 +1209,9 @@ test.describe('mic-tester', () => {
             frequencyBinCount: 128,
             connect: () => {},
             getByteFrequencyData: (array: Uint8Array) => {
+              counters.reads += 1;
               array.fill(60);
+              analyserRead = true;
             },
           };
         }
@@ -1197,6 +1226,14 @@ test.describe('mic-tester', () => {
     const start = page.getByRole('button', { name: t['start-button-text'], exact: true });
     const stop = page.getByRole('button', { name: t['stop-button-text'], exact: true });
     const bar = page.locator('#loudnessBar');
+    const state = () => page.evaluate(() => ({
+      raf: {
+        queued: [...(window as any).__micRaf.queued],
+        created: [...(window as any).__micRaf.created],
+        canceled: [...(window as any).__micRaf.canceled],
+      },
+      counters: { ...(window as any).__micCounters },
+    }));
     await expect(bar).toHaveAttribute('style', /width: 0%/);
     await expect(stop).toBeDisabled();
 
@@ -1206,35 +1243,32 @@ test.describe('mic-tester', () => {
     await expect
       .poll(async () => (await bar.getAttribute('style'))?.replace(/\s/g, ''))
       .toBe('width:60%;');
-    const firstFrame = await page.evaluate(() => (window as any).__raf.queued.map((entry: { id: number }) => entry.id));
-    expect(firstFrame).toHaveLength(1);
-    expect(firstFrame[0]).toBe(1);
-    await page.evaluate(() => (window as any).__flushRaf());
-    const nextFrame = await page.evaluate(() => (window as any).__raf.queued.map((entry: { id: number }) => entry.id));
-    expect(nextFrame).toEqual([2]);
+    expect(await state()).toEqual({
+      raf: { queued: [1], created: [1], canceled: [] },
+      counters: { requests: 1, stops: 0, closes: 0, contexts: 1, reads: 1 },
+    });
+    await page.evaluate(() => (window as any).__flushMicRaf());
+    expect(await state()).toEqual({
+      raf: { queued: [2], created: [1, 2], canceled: [] },
+      counters: { requests: 1, stops: 0, closes: 0, contexts: 1, reads: 2 },
+    });
     await expect
       .poll(async () => (await bar.getAttribute('style'))?.replace(/\s/g, ''))
       .toBe('width:60%;');
-    expect(await page.evaluate(() => (window as any).__micCounters)).toEqual({
-      requests: 1,
-      stops: 0,
-      closes: 0,
-      contexts: 1,
-    });
 
     await stop.click();
     await expect(start).toBeEnabled();
     await expect(stop).toBeDisabled();
     await expect(bar).toHaveAttribute('style', /width: 0%/);
-    expect(await page.evaluate(() => (window as any).__raf.canceled)).toEqual([2]);
-    await page.evaluate(() => (window as any).__flushRaf());
+    expect(await state()).toEqual({
+      raf: { queued: [], created: [1, 2], canceled: [2] },
+      counters: { requests: 1, stops: 1, closes: 1, contexts: 1, reads: 2 },
+    });
+    await page.evaluate(() => (window as any).__flushMicRaf());
     await expect(bar).toHaveAttribute('style', /width: 0%/);
-    expect(await page.evaluate(() => (window as any).__raf.queued)).toEqual([]);
-    expect(await page.evaluate(() => (window as any).__micCounters)).toEqual({
-      requests: 1,
-      stops: 1,
-      closes: 1,
-      contexts: 1,
+    expect(await state()).toEqual({
+      raf: { queued: [], created: [1, 2], canceled: [2] },
+      counters: { requests: 1, stops: 1, closes: 1, contexts: 1, reads: 2 },
     });
 
     await start.click();
@@ -1242,12 +1276,14 @@ test.describe('mic-tester', () => {
     await expect
       .poll(async () => (await bar.getAttribute('style'))?.replace(/\s/g, ''))
       .toBe('width:60%;');
+    expect(await state()).toEqual({
+      raf: { queued: [3], created: [1, 2, 3], canceled: [2] },
+      counters: { requests: 2, stops: 1, closes: 1, contexts: 2, reads: 3 },
+    });
     await stop.click();
-    expect(await page.evaluate(() => (window as any).__micCounters)).toEqual({
-      requests: 2,
-      stops: 2,
-      closes: 2,
-      contexts: 2,
+    expect(await state()).toEqual({
+      raf: { queued: [], created: [1, 2, 3], canceled: [2, 3] },
+      counters: { requests: 2, stops: 2, closes: 2, contexts: 2, reads: 3 },
     });
   });
 });

@@ -35,12 +35,14 @@ const currencyApiUrl = computed(() => currencyApiMirrorUrl || currencyApiUrlForD
 const convertedCurrencies = computedAsync<Record<string, number>>(async () => {
   const currentCurrencyValue = currentCurrency.value;
   const amountValue = amount.value;
-  const otherCurrenciesValues = otherCurrencies.value;
+  // Read the target codes before awaiting the rates: reactivity tracking stops at the await, so a nested
+  // v-model change on value.name would otherwise leave the converted amount stale until the list changes.
+  const targetCurrencies = otherCurrencies.value.map((targetCurrency) => targetCurrency.name);
 
   const rates = await fetchCurrencyRates(currencyApiUrl.value, currentCurrencyValue);
   let result = {};
-  for (const targetCurrency of otherCurrenciesValues) {
-    result = { ...result, [targetCurrency.name]: convertWithRates(rates, amountValue, targetCurrency.name) };
+  for (const targetCurrency of targetCurrencies) {
+    result = { ...result, [targetCurrency]: convertWithRates(rates, amountValue, targetCurrency) };
   }
   return result;
 });

@@ -310,7 +310,8 @@ test.describe('dns-queries', () => {
     current = [];
     await nameInput.fill('empty.example');
     await chooseType(page, 'A: Address record');
-    await expect.poll(() => new URL(page.url()).searchParams.get('type')).toBe('A');
+    // The record type default is A, so returning to it drops the query parameter.
+    await expect.poll(() => new URL(page.url()).searchParams.get('type')).toBeNull();
     await send.click();
     await expect.poll(() => outputLines(page)).toEqual([]);
     await expect(page.getByTestId('area-content')).toHaveCount(0);
@@ -352,7 +353,9 @@ test.describe('dns-queries', () => {
         current = [{ type: answer.type, ttl, rdata: answer.rdata }];
         const label = `${option.value}: ${option.label}`;
         await chooseType(page, label);
-        await expect.poll(() => new URL(page.url()).searchParams.get('type')).toBe(option.value);
+        // A is the default, so the route drops the parameter for it and keeps every other value.
+        const expectedType = option.value === 'A' ? null : option.value;
+        await expect.poll(() => new URL(page.url()).searchParams.get('type')).toBe(expectedType);
         const before = requests.length;
         await send.click();
         await expect.poll(() => requests.length).toBe(before + 1);
