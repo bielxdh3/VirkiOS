@@ -732,9 +732,11 @@ test('markdown-editor: renders and edits Markdown and toggles preview, preview o
   await expect(htmlPreviewButton).not.toHaveClass(/md-editor-toolbar-active/);
 
   const editor = page.locator('.md-editor-input-wrapper .cm-content');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), '# Title\n\n**bold** and [link](https://example.com)');
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText('# Title\n\n**bold** and [link](https://example.com)');
+  await page.keyboard.press('Control+V');
   await expect.poll(async () => (await preview.locator('h1').count())).toBe(1);
   await expect(preview.locator('h1')).toHaveText('Title');
   await expect(preview.locator('strong')).toHaveText('bold');
@@ -799,9 +801,11 @@ test('markdown-diff: edits both sides with exact decorations and renders exact p
   const replaceSide = async (side: number, value: string) => {
     const editor = editors.nth(side);
     await expect(editor.locator('.view-lines')).toBeVisible();
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.evaluate((text) => navigator.clipboard.writeText(text), value);
     await editor.click();
     await page.keyboard.press('Control+A');
-    await page.keyboard.insertText(value);
+    await page.keyboard.press('Control+V');
     await expect
       .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
       .toBe(value);
