@@ -313,11 +313,23 @@ addStampsSource = replaceExactlyOnce(
 
         const root = doc.querySelector(`,
   `        }
+        if (!doc.getElementById('add-stamps-extension-disabled')) {
+          const style = doc.createElement('style');
+          style.id = 'add-stamps-extension-disabled';
+          style.textContent =
+            '.PdfjsAnnotationExtension_painter_wrapper, .CustomToolbar, .CustomPopbar, .CustomAnnotationMenu, .CustomComment { display: none !important; }';
+          doc.head.appendChild(style);
+        }
         if (app?.initializedPromise) {
           await app.initializedPromise;
         }
         const stampToolbar = doc.getElementById('editorModeButtons');
-        const stampObserver = stampToolbar ? new MutationObserver(exposeStampTool) : null;
+        const stampObserver = stampToolbar
+          ? new MutationObserver(() => {
+              exposeStampTool();
+              activateStampTool();
+            })
+          : null;
         stampObserver?.observe(stampToolbar, {
           attributes: true,
           attributeFilter: ['class', 'disabled', 'hidden', 'style'],
@@ -337,6 +349,115 @@ addStampsSource = replaceExactlyOnce(
               ) as HTMLButtonElement | null;
               stampBtn?.click();`,
   `              setTimeout(activateStampTool, 0);`,
+);
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `      const win = viewerIframe.contentWindow as
+        | (Window & {
+            pdfjsAnnotationExtensionInstance?: {
+              exportPdf?: () => Promise<void>;
+            };
+          })
+        | null;
+      const extensionInstance = win?.pdfjsAnnotationExtensionInstance;
+
+      if (
+        extensionInstance &&
+        typeof extensionInstance.exportPdf === 'function'
+      ) {`,
+  `      const win = viewerIframe.contentWindow as
+        | (Window & {
+            PDFViewerApplication?: {
+              pdfDocument?: {
+                annotationStorage?: {
+                  getAll?: () => Record<string, unknown> | null;
+                  remove?: (key: string) => void;
+                  setValue?: (key: string, value: unknown) => void;
+                };
+                saveDocument?: () => Promise<Uint8Array | ArrayBuffer>;
+              };
+            };
+            pdfjsAnnotationExtensionInstance?: {
+              exportPdf?: () => Promise<void>;
+            };
+          })
+        | null;
+      const extensionInstance = win?.pdfjsAnnotationExtensionInstance;
+      const pdfDocument = win?.PDFViewerApplication?.pdfDocument;
+      const annotationStorage = pdfDocument?.annotationStorage;
+      const storedAnnotations = annotationStorage?.getAll?.() ?? {};
+      const extensionPlaceholderKeys: string[] = [];
+      let builtInAnnotationCount = 0;
+      for (const [key, value] of Object.entries(storedAnnotations)) {
+        if (!value || typeof value !== 'object') continue;
+        if (typeof (value as { serialize?: unknown }).serialize === 'function') {
+          builtInAnnotationCount += 1;
+          continue;
+        }
+        if ((value as { deleted?: unknown }).deleted === true) {
+          extensionPlaceholderKeys.push(key);
+        }
+      }
+
+      if (
+        builtInAnnotationCount > 0 &&
+        pdfDocument &&
+        typeof pdfDocument.saveDocument === 'function'
+      ) {
+        const removedPlaceholders = extensionPlaceholderKeys.map((key) => [
+          key,
+          storedAnnotations[key],
+        ] as const);
+        for (const key of extensionPlaceholderKeys) {
+          annotationStorage?.remove?.(key);
+        }
+        const restorePlaceholders = () => {
+          for (const [key, value] of removedPlaceholders) {
+            annotationStorage?.setValue?.(key, value);
+          }
+        };
+        try {
+          const result = pdfDocument.saveDocument();
+          if (result && typeof result.then === 'function') {
+            result
+              .then((bytes) => {
+                const blob = new Blob([bytes as BlobPart], {
+                  type: 'application/pdf',
+                });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = selectedFile
+                  ? selectedFile.name.replace(/\\.pdf$/i, '') + '-stamped.pdf'
+                  : 'stamped.pdf';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                setTimeout(() => resetState(), 500);
+              })
+              .catch((err: unknown) => {
+                restorePlaceholders();
+                console.error(
+                  'Error while exporting stamped PDF with PDF.js:',
+                  err
+                );
+              });
+          } else {
+            restorePlaceholders();
+          }
+        } catch (err) {
+          restorePlaceholders();
+          console.error('Error while exporting stamped PDF with PDF.js:', err);
+        }
+        return;
+      }
+
+      if (
+        extensionInstance &&
+        typeof extensionInstance.exportPdf === 'function'
+      ) {`,
 );
 write(addStampsFile, addStampsSource);
 

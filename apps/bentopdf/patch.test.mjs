@@ -142,7 +142,7 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   const addStamps = readFileSync(path.join(sourceRoot, 'src/js/logic/add-stamps.ts'), 'utf8');
   const addStampsListener = addStamps.indexOf("eventBus._on('annotationeditoruimanager'");
   const addStampsInitialized = addStamps.indexOf('await app.initializedPromise');
-  const addStampsObserver = addStamps.indexOf('new MutationObserver(exposeStampTool)');
+  const addStampsObserver = addStamps.indexOf('new MutationObserver(() => {');
   assert.ok(
     addStamps.includes("doc.getElementById('editorStamp') as HTMLButtonElement | null;")
       && !addStamps.includes("'editorStampButton'")
@@ -161,6 +161,7 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && addStamps.includes("const stampToolbar = doc.getElementById('editorModeButtons');")
       && !addStamps.includes('?? doc.documentElement')
       && addStampsObserver > addStampsInitialized
+      && /new MutationObserver\(\(\) => \{\s+exposeStampTool\(\);\s+activateStampTool\(\);/.test(addStamps)
       && addStamps.includes('stampObserver?.observe(stampToolbar, {')
       && addStamps.includes("attributeFilter: ['class', 'disabled', 'hidden', 'style'],"),
     'Add Stamps must observe only its initialized toolbar and write DOM only when a control changes, so its observer cannot feed itself',
@@ -175,6 +176,20 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     addStamps.includes('activateStampTool();')
       && !addStamps.includes('pdfViewer?.pagesPromise'),
     'Add Stamps must select the real PDF.js stamp control without awaiting a stuck page promise',
+  );
+  assert.ok(
+    addStamps.includes('.PdfjsAnnotationExtension_painter_wrapper, .CustomToolbar,')
+      && addStamps.includes('style.id = \'add-stamps-extension-disabled\';'),
+    'Add Stamps must hide the annotation extension overlay and toolbar so the built-in stamp editor receives pointer events',
+  );
+  assert.ok(
+    addStamps.includes('annotationStorage?.getAll?.()')
+      && addStamps.includes("typeof (value as { serialize?: unknown }).serialize === 'function'")
+      && addStamps.includes('annotationStorage?.remove?.(key)')
+      && addStamps.includes('annotationStorage?.setValue?.(key, value)')
+      && addStamps.includes('pdfDocument.saveDocument()')
+      && addStamps.includes("-stamped.pdf"),
+    'Add Stamps must export built-in PDF.js editor stamps through saveDocument after stripping annotation-extension placeholders',
   );
 
   const annotationViewer = readFileSync(path.join(sourceRoot, 'public/pdfjs-annotation-viewer/web/viewer.html'), 'utf8');
