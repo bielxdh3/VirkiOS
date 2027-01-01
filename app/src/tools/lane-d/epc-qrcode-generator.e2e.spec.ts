@@ -12,7 +12,7 @@ const downloadButton = (page: Page) => page.getByRole('button', { name: 'Downloa
 const copyButton = (page: Page) => page.getByRole('button', { name: 'Copy QRCode text', exact: true });
 
 function textInput(page: Page, label: string) {
-  return page.getByRole('textbox', { name: label, exact: true });
+  return formItem(page, label).locator('input').first();
 }
 
 function numberInput(page: Page, label: string) {

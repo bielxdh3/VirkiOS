@@ -5,9 +5,12 @@ import { format as formatSQL } from 'sql-formatter';
 const output = (page: Page) => page.getByTestId('area-content');
 
 async function chooseCSelect(page: Page, label: string, option: string) {
-  const trigger = page.getByText(label, { exact: true }).locator('..').locator('.c-select-input');
+  const select = page.getByText(label, { exact: true }).locator('..');
+  const trigger = select.locator('.c-select-input');
   await trigger.click();
-  await page.locator('.c-select-dropdown-option:visible').getByText(option, { exact: true }).click();
+  const entry = select.locator('.c-select-dropdown-option:visible').getByText(option, { exact: true });
+  await expect(entry).toHaveCount(1);
+  await entry.click();
   await expect(trigger).toContainText(option);
 }
 

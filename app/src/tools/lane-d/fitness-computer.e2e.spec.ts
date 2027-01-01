@@ -44,7 +44,9 @@ async function chooseActivity(page: Page, label: string) {
 }
 
 async function chooseRadio(page: Page, label: string) {
-  await page.locator('.n-radio').filter({ hasText: label }).click();
+  const radio = page.locator('.n-radio').filter({ has: page.getByText(label, { exact: true }) });
+  await expect(radio).toHaveCount(1);
+  await radio.click();
 }
 
 async function expectResult(page: Page, label: string, value: string) {

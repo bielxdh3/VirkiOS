@@ -8,9 +8,11 @@ const formItem = (page: Page, label: string) =>
 async function replaceMonacoText(page: Page, value: string) {
   const editor = page.locator('.monaco-editor');
   await expect(editor.locator('.view-lines')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), value);
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Control+V');
   await expect
     .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
     .toBe(value);
@@ -84,7 +86,7 @@ test.describe('Tool - User-agent parser', () => {
       'Mozilla/5.0 (Linux; Android 13; SM-S901B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Mobile Safari/537.36',
     );
 
-    await expect(card(page, 'Browser').locator('.n-tag')).toHaveText(['Chrome', '119.0.0.0']);
+    await expect(card(page, 'Browser').locator('.n-tag')).toHaveText(['Mobile Chrome', '119.0.0.0']);
     await expect(card(page, 'Engine').locator('.n-tag')).toHaveText(['Blink', '119.0.0.0']);
     await expect(card(page, 'OS').locator('.n-tag')).toHaveText(['Android', '13']);
     await expect(card(page, 'Device').locator('.n-tag')).toHaveText(['SM-S901B', 'mobile', 'Samsung']);

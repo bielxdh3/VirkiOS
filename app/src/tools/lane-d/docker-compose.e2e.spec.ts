@@ -11,9 +11,11 @@ const area = (page: Page, nth = 0) => page.getByTestId('area-content').nth(nth);
 async function replaceMonacoText(page: Page, value: string, index = 0) {
   const editor = page.locator('.monaco-editor').nth(index);
   await expect(editor.locator('.view-lines')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), value);
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Control+V');
   await expect
     .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
     .toBe(value);
@@ -35,7 +37,7 @@ async function chooseNative(page: Page, option: string, nth = 0) {
 
 async function addTag(page: Page, index: number, value: string) {
   const group = page.locator('.tool-content .n-dynamic-tags').nth(index);
-  await group.getByRole('button').click();
+  await group.locator('.n-button').click();
   const input = group.locator('input');
   await expect(input).toHaveCount(1);
   await input.fill(value);

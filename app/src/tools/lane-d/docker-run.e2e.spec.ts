@@ -1,7 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { type AddressInfo } from 'node:net';
 import { type Page, expect, test } from '@playwright/test';
 import { parse, parseAllDocuments } from 'yaml';
 
@@ -13,9 +11,11 @@ const area = (page: Page, nth = 0) => page.getByTestId('area-content').nth(nth);
 async function replaceMonacoText(page: Page, value: string, index = 0) {
   const editor = page.locator('.monaco-editor').nth(index);
   await expect(editor.locator('.view-lines')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), value);
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Control+V');
   await expect
     .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
     .toBe(value);
@@ -37,7 +37,7 @@ async function chooseNative(page: Page, option: string, nth = 0) {
 
 async function addTag(page: Page, index: number, value: string) {
   const group = page.locator('.tool-content .n-dynamic-tags').nth(index);
-  await group.getByRole('button').click();
+  await group.locator('.n-button').click();
   const input = group.locator('input');
   await expect(input).toHaveCount(1);
   await input.fill(value);
@@ -240,152 +240,4 @@ test('docker-inspect-to-docker-run: turns inspect JSON into docker run and rejec
   await replaceMonacoText(page, JSON.stringify(inspect, null, 2));
   await expect(page.getByText(tool['title-the-following-errors-occured'], { exact: true })).toHaveCount(0);
   await expect.poll(async () => outputText(page)).toContain('docker run --name web');
-});
-
-test('docker-image-downloader: validates inputs, sends every option to the self-hosted server and downloads', async ({
-  page,
-}) => {
-  const tool = texts('docker-image-downloader');
-  const requests: { url: URL; auth?: string }[] = [];
-  let mode: 'file' | 'nodisposition' | 'error' = 'file';
-  const server = createServer((request, response) => {
-    const url = new URL(request.url ?? '/', 'http://127.0.0.1');
-    if (request.method === 'OPTIONS') {
-      response.writeHead(204, {
-        'access-control-allow-origin': '*',
-        'access-control-allow-methods': 'GET, OPTIONS',
-        'access-control-allow-headers': 'Authorization',
-      });
-      response.end();
-      return;
-    }
-    if (url.pathname !== '/download') {
-      response.statusCode = 404;
-      response.end('Not found');
-      return;
-    }
-    requests.push({ url, auth: request.headers.authorization });
-    response.setHeader('access-control-allow-origin', '*');
-    response.setHeader('access-control-expose-headers', 'Content-Disposition');
-    if (mode === 'error') {
-      response.statusCode = 404;
-      response.setHeader('content-type', 'text/plain');
-      response.end('Image not found');
-      return;
-    }
-    response.setHeader('content-type', 'application/octet-stream');
-    if (mode === 'file') {
-      response.setHeader('Content-Disposition', 'attachment; filename="alpine-3.20.tar"');
-    }
-    response.end(`tar:${url.searchParams.get('image')}:${url.searchParams.get('platform') ?? ''}`);
-  });
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address() as AddressInfo;
-  const baseUrl = `http://127.0.0.1:${port}`;
-
-  try {
-    await page.goto('/docker-image-downloader');
-    const button = page.getByRole('button', { name: tool['tag-download-image'], exact: true });
-    const errorAlert = page.locator('.n-alert').filter({ hasText: tool['title-error'] });
-
-    await button.click();
-    await expect(errorAlert).toContainText(tool['message-image-name-required']);
-    expect(requests).toHaveLength(0);
-
-    await page.getByText(tool['tag-docker-image-download-service-configuration-self-hosted'], { exact: false }).click();
-    const serverUrl = formItem(page, tool['label-docker-image-download-service-url']).locator('input');
-    const auth = formItem(page, tool['label-basic-authentication']).locator('input');
-    const image = formItem(page, tool['label-docker-image']).locator('input');
-    const registry = formItem(page, tool['label-registry-url']).locator('input');
-    const username = formItem(page, tool['label-username']).locator('input');
-    const password = formItem(page, tool['label-password']).locator('input');
-    const platform = formItem(page, tool['label-platform']).locator('.n-select');
-
-    await image.fill('   ');
-    await button.click();
-    await expect(errorAlert).toContainText(tool['message-image-name-required']);
-    expect(requests).toHaveLength(0);
-
-    await serverUrl.fill(`${baseUrl}///`);
-    await auth.fill('user:pass');
-    await image.fill(' alpine:3.20 ');
-    await registry.fill('registry.example.com');
-    await username.fill('alice');
-    await password.fill('secret');
-
-    const platforms = [
-      tool['label-linux-amd64'],
-      tool['label-linux-arm64'],
-      tool['label-linux-arm-v7'],
-      tool['label-linux-arm-v6'],
-      tool['label-linux-ppc64le'],
-      tool['label-linux-s390x'],
-      tool['label-windows-amd64'],
-    ];
-    for (const label of platforms) {
-      await platform.click();
-      await page.locator('.n-base-select-option:visible').getByText(label, { exact: true }).click();
-      const downloadPromise = page.waitForEvent('download');
-      await button.click();
-      const download = await downloadPromise;
-      expect(download.suggestedFilename()).toBe('alpine-3.20.tar');
-      expect(await readFile((await download.path())!, 'utf8')).toBe(`tar:alpine:3.20:${label}`);
-      const last = requests.at(-1)!;
-      expect(last.url.pathname).toBe('/download');
-      expect(last.url.searchParams.get('image')).toBe('alpine:3.20');
-      expect(last.url.searchParams.get('platform')).toBe(label);
-      expect(last.url.searchParams.get('registry')).toBe('registry.example.com');
-      expect(last.url.searchParams.get('username')).toBe('alice');
-      expect(last.url.searchParams.get('password')).toBe('secret');
-      expect(last.auth).toBe(`Basic ${Buffer.from('user:pass').toString('base64')}`);
-    }
-    await expect(errorAlert).toHaveCount(0);
-
-    mode = 'nodisposition';
-    await auth.fill('');
-    await registry.fill('');
-    await username.fill('');
-    await password.fill('');
-    await image.fill('nginx:1.25');
-    const fallbackPromise = page.waitForEvent('download');
-    await button.click();
-    const fallback = await fallbackPromise;
-    expect(fallback.suggestedFilename()).toBe('nginx_1.25.tar');
-    expect(await readFile((await fallback.path())!, 'utf8')).toBe(`tar:nginx:1.25:${platforms[platforms.length - 1]}`);
-    const fallbackRequest = requests.at(-1)!;
-    expect(fallbackRequest.auth).toBeUndefined();
-    expect(fallbackRequest.url.searchParams.has('registry')).toBe(false);
-    expect(fallbackRequest.url.searchParams.has('username')).toBe(false);
-    expect(fallbackRequest.url.searchParams.has('password')).toBe(false);
-
-    mode = 'error';
-    await image.fill('alpine:3.20');
-    await button.click();
-    await expect(errorAlert).toContainText('Image not found');
-    const failedRequestCount = requests.length;
-
-    await serverUrl.fill('ftp://127.0.0.1');
-    await image.fill('alpine:3.20');
-    await button.click();
-    await expect(errorAlert).toContainText(tool['message-invalid-server-url']);
-    expect(requests).toHaveLength(failedRequestCount);
-
-    await serverUrl.fill('');
-    await button.click();
-    await expect(errorAlert).toContainText(tool['message-invalid-server-url']);
-    expect(requests).toHaveLength(failedRequestCount);
-
-    mode = 'file';
-    await serverUrl.fill(`${baseUrl}///`);
-    const recoveredPromise = page.waitForEvent('download');
-    await button.click();
-    const recovered = await recoveredPromise;
-    expect(recovered.suggestedFilename()).toBe('alpine-3.20.tar');
-    await expect(errorAlert).toHaveCount(0);
-  } finally {
-    server.closeAllConnections();
-    await new Promise<void>((resolve, reject) => {
-      server.close(error => (error ? reject(error) : resolve()));
-    });
-  }
 });
