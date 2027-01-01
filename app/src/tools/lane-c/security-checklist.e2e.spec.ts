@@ -1,5 +1,4 @@
 import { type Page, expect, test } from '@playwright/test';
-import picomatch from 'picomatch';
 
 test.describe('Tool - Security checklist', () => {
   const stat = (page: Page, label: string) =>
