@@ -28,8 +28,15 @@ async function chooseCustomSelect(page: Page, nth: number, option: string) {
 async function chooseNSelect(select: Locator, option: string) {
   const page = select.page();
   await expect(page.locator('.n-base-select-menu:visible')).toHaveCount(0);
-  await select.click();
+  const trigger = select.locator('.n-base-selection');
+  await trigger.click();
   const menu = page.locator('.n-base-select-menu:visible');
+  try {
+    await menu.waitFor({ state: 'visible', timeout: 2000 });
+  } catch {
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+  }
   await expect(menu).toHaveCount(1);
   const entry = menu.locator('.n-base-select-option:visible').getByText(option, { exact: true });
   if ((await entry.count()) === 0) {

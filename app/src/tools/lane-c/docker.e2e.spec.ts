@@ -684,8 +684,12 @@ test('k8s-rbac-generator: renders role and binding YAML and updates every rule, 
 }) => {
   const tool = texts('k8s-rbac-generator');
   await page.goto('/k8s-rbac-generator');
-  const roleTab = page.locator('.n-tabs-tab').getByText(tool['tab-role-yaml'], { exact: true });
-  const bindingTab = page.locator('.n-tabs-tab').getByText(tool['tab-rolebinding-yaml'], { exact: true });
+  const tab = (label: string) =>
+    page.locator('.n-tabs-tab').filter({
+      has: page.locator('.n-tabs-tab__label').getByText(label, { exact: true }),
+    });
+  const roleTab = tab(tool['tab-role-yaml']);
+  const bindingTab = tab(tool['tab-rolebinding-yaml']);
   const activeOutput = async (tab: Locator) => {
     if (!((await tab.getAttribute('class')) ?? '').includes('n-tabs-tab--active')) {
       await tab.click();
@@ -693,7 +697,7 @@ test('k8s-rbac-generator: renders role and binding YAML and updates every rule, 
     await expect(tab).toHaveClass(/n-tabs-tab--active/);
     const output = page.locator('.n-tab-pane:visible [data-test-id="area-content"]');
     await expect(output).toHaveCount(1);
-    return parse((await output.innerText()).replace(/\r/g, ''));
+    return parse((await output.innerText()).replace(/\u00a0/g, ' ').replace(/\r/g, '').trim());
   };
   const role = () => activeOutput(roleTab);
   const binding = () => activeOutput(bindingTab);

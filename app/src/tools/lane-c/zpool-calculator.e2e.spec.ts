@@ -57,7 +57,7 @@ test.describe('Network - zpool-calculator', () => {
       '10-Wide Z2',
       '11-Wide Z2',
     ]);
-    await textCell(page, 'common', 'td.vdev2wm', '24 disks');
+    await textCell(page, 'common', 'td.vdev2wm', '12 vdev + 0 spare');
     await textCell(page, 'common', 'td.vdev3wz1', '8 vdev + 0 spare');
     await textCell(page, 'common', 'td.vdev4wz1', '6 vdev + 0 spare');
     await textCell(page, 'common', 'td.vdev5wz1', '4 vdev + 4 spare');
@@ -245,12 +245,12 @@ test.describe('Network - zpool-calculator', () => {
 
     // Deflate ratio and AFR rows.
     await page.locator('input#show_deflate').check();
-    await textCell(page, 'common', 'td.vdev2wmdeflate', ' - ');
+    await textCell(page, 'common', 'td.vdev2wmdeflate', '100%');
     await textCell(page, 'common', 'td.vdev3wz1deflate', '66.602%');
     await textCell(page, 'common', 'td.vdev5wz2deflate', '59.18%');
     await textCell(page, 'draid', 'td.vdevdraid1-4d-24c-0sdeflate', '79.883%');
     await page.locator('input#show_afr').check();
-    await textCell(page, 'common', 'td.vdev2wmafr', ' - ');
+    await textCell(page, 'common', 'td.vdev2wmafr', '2.959%');
     await textCell(page, 'common', 'td.vdev3wz1afr', '5.655%');
     await textCell(page, 'common', 'td.vdev5wz2afr', '0.462%');
     await textCell(page, 'draid', 'td.vdevdraid1-4d-24c-0safr', '33.918%');

@@ -73,18 +73,26 @@ test.describe('Development - gitattributes-generator', () => {
     expect(text).toContain('*.pyc    binary export-ignore');
     const url = text.split('\n')[0].match(header)![1];
 
-    const visibleAreas = page.locator('.n-tabs [data-testid="area-content"]:visible');
+    const visibleAreas = page.locator('.n-tabs [data-test-id="area-content"]:visible');
+    const tab = (label: string) =>
+      page.locator('.n-tabs-tab').filter({
+        has: page.locator('.n-tabs-tab__label').getByText(label, { exact: true }),
+      });
 
-    await page.getByRole('tab', { name: 'Curl', exact: true }).click();
+    await tab('Curl').click();
+    await expect(tab('Curl')).toHaveClass(/n-tabs-tab--active/);
     await shows(visibleAreas, `curl ${url} > .gitattributes`);
 
-    await page.getByRole('tab', { name: 'Wget', exact: true }).click();
+    await tab('Wget').click();
+    await expect(tab('Wget')).toHaveClass(/n-tabs-tab--active/);
     await shows(visibleAreas, `wget ${url} -O .gitattributes`);
 
-    await page.getByRole('tab', { name: 'PowerShell', exact: true }).click();
+    await tab('PowerShell').click();
+    await expect(tab('PowerShell')).toHaveClass(/n-tabs-tab--active/);
     await shows(visibleAreas, `Invoke-WebRequest ${url} -OutFile .gitattributes`);
 
-    await page.getByRole('tab', { name: 'Windows CMD', exact: true }).click();
+    await tab('Windows CMD').click();
+    await expect(tab('Windows CMD')).toHaveClass(/n-tabs-tab--active/);
     await shows(
       visibleAreas,
       `powershell -Command "Invoke-WebRequest ${url} -OutFile .gitattributes"`,

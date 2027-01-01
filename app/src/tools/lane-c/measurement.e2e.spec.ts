@@ -14,7 +14,7 @@ async function setCoordinate(page: Page, groupLabel: string, index: number, valu
   const input = formItem(page, groupLabel).locator('.n-input-number input').nth(index);
   await input.fill(value);
   await input.blur();
-  await expect(input).toHaveValue(value);
+  await expect(input).toHaveValue(String(Number(value)));
 }
 
 async function expectDistance(page: Page, label: string, expected: string) {
@@ -53,7 +53,7 @@ test.describe('Measurement - geo-distance-calculator', () => {
     await expectDistance(page, tool['label-distance-nmi'], '185.50193809028144');
 
     await setCoordinate(page, tool['label-geolocation-1-latitude-longitude'], 0, '40.7128');
-    await setCoordinate(page, tool['label-geolocation-1-latitude-longitude'], 1, '-74.006');
+    await setCoordinate(page, tool['label-geolocation-1-latitude-longitude'], 1, '-74.0060');
     await setCoordinate(page, tool['label-geolocation-2-latitude-longitude'], 0, '34.0522');
     await setCoordinate(page, tool['label-geolocation-2-latitude-longitude'], 1, '-118.2437');
     await expectDistance(page, tool['label-distance-km'], '3935.746254609723');

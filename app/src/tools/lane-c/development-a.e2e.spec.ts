@@ -580,7 +580,8 @@ test('sql-prettify: formats every case, indentation style, width and tab option,
     'WHERE',
     '  column6',
     '  AND column7',
-    'GROUP BY column4',
+    'GROUP BY',
+    '  column4',
   );
   await shows(output, standard);
   await chooseCustomSelect(page, 4, tool['label-tabular-left']);

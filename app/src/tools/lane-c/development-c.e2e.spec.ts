@@ -194,8 +194,13 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
   await page.getByPlaceholder(imageText['the-alternative-text-of-your-website-social-image']).fill('Cover image');
   await page.getByPlaceholder(imageText['width-in-px-of-your-website-social-image']).fill('1200');
   await page.getByPlaceholder(imageText['height-in-px-of-your-website-social-image']).fill('630');
-  await page.getByPlaceholder(twitterText['the-name-of-the-twitter-account-of-the-site-ex-ittoolsdottech'].replace("{'@'}", '@')).fill('@example');
-  await page.getByPlaceholder(twitterText['the-name-of-the-twitter-account-of-the-creator-ex-cthmsst'].replace("{'@'}", '@')).fill('@writer');
+  const placeholder = (text: string) => text.replaceAll("{'@'}", '@').replaceAll("{':'}", ':');
+  await page
+    .getByPlaceholder(placeholder(twitterText['the-name-of-the-twitter-account-of-the-site-ex-ittoolsdottech']))
+    .fill('@example');
+  await page
+    .getByPlaceholder(placeholder(twitterText['the-name-of-the-twitter-account-of-the-creator-ex-cthmsst']))
+    .fill('@writer');
 
   function siteOutput(type: string, card: string, extraOg: string[] = []) {
     return join(
