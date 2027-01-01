@@ -6,6 +6,7 @@ import 'image-compare-viewer/dist/image-compare-viewer.min.css';
 
 const { t } = useI18n();
 
+const error = ref('');
 const leftUrl = ref('');
 const rightUrl = ref('');
 const leftImage = ref<string | null>(null);
@@ -14,17 +15,28 @@ const viewerContainer = ref<HTMLDivElement | null>(null);
 let viewerInstance = null;
 
 function loadFromUrl() {
-  leftImage.value = leftUrl.value;
-  rightImage.value = rightUrl.value;
+  if (!leftUrl.value.trim() || !rightUrl.value.trim()) {
+    error.value = t('tools.image-comparer.texts.error-both-image-urls-required');
+    viewerInstance = null;
+    if (viewerContainer.value) {
+      viewerContainer.value.innerHTML = '';
+    }
+    return;
+  }
+  error.value = '';
+  leftImage.value = leftUrl.value.trim();
+  rightImage.value = rightUrl.value.trim();
   renderViewer();
 }
 
 function handleLeftUpload({ file }: { file: UploadFileInfo }) {
+  error.value = '';
   leftImage.value = URL.createObjectURL(file.file!);
   renderViewer();
 }
 
 function handleRightUpload({ file }: { file: UploadFileInfo }) {
+  error.value = '';
   rightImage.value = URL.createObjectURL(file.file!);
   renderViewer();
 }
@@ -94,6 +106,10 @@ function renderViewer() {
         </NForm>
       </NTabPane>
     </NTabs>
+
+    <c-alert v-if="error" mt-1>
+      {{ error }}
+    </c-alert>
 
     <div ref="viewerContainer" mt-1 />
   </NCard>
