@@ -154,7 +154,7 @@ describe('htaccess generator', () => {
       cacheType: 'private',
       mustRevalidate: true,
       preventViewingHtaccess: false,
-    }))).toContain('Header set Cache-Control "private, proxy-revalidate, max-age=10800"');
+    }))).toContain('Header set Cache-Control "private, proxy-revalidate, max-age=180"');
   });
 
   it('omits the hotlink rule until all three inputs are complete and enables rewriting for it', () => {
