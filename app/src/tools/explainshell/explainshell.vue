@@ -13,10 +13,29 @@ const explainshellUrl = fixedExplainshellUrl
   ? ref(fixedExplainshellUrl)
   : useITStorage('explainchain:url', 'https://explainshell.com');
 
+const normalizedExplainshellUrl = computed(() => explainshellUrl.value.trim().replace(/\/+$/, ''));
+const isExplainshellUrlValid = computed(() => {
+  try {
+    return ['http:', 'https:'].includes(new URL(normalizedExplainshellUrl.value).protocol);
+  } catch {
+    return false;
+  }
+});
+const trimmedCommand = computed(() => command.value.trim());
+const showCommandError = computed(() => command.value !== '' && trimmedCommand.value === '');
+const canExplain = computed(() => trimmedCommand.value !== '' && isExplainshellUrlValid.value);
 const iframeUrl = ref('');
+
+watch([command, normalizedExplainshellUrl], () => {
+  iframeUrl.value = '';
+});
+
 function openExplain() {
-  const encoded = encodeURIComponent(command.value.trim());
-  iframeUrl.value = `${explainshellUrl.value}/explain?cmd=${encoded}`;
+  if (!canExplain.value) {
+    return;
+  }
+  const encoded = encodeURIComponent(trimmedCommand.value);
+  iframeUrl.value = `${normalizedExplainshellUrl.value}/explain?cmd=${encoded}`;
 }
 </script>
 
@@ -52,8 +71,15 @@ function openExplain() {
       />
     </n-form-item>
 
+    <c-alert v-if="showCommandError" type="error" mb-2>
+      {{ t('tools.explainshell.texts.tag-command-required') }}
+    </c-alert>
+    <c-alert v-if="!isExplainshellUrlValid" type="error" mb-2>
+      {{ t('tools.explainshell.texts.tag-invalid-url') }}
+    </c-alert>
+
     <n-space justify="center">
-      <n-button type="primary" :disabled="!command" @click="openExplain">
+      <n-button type="primary" :disabled="!canExplain" @click="openExplain">
         {{ t('tools.explainshell.texts.tag-explain') }}
       </n-button>
     </n-space>

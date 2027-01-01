@@ -10053,6 +10053,8 @@ tools:
       tag-local-explain-shell-docker-install: Local Explain Shell docker install
       tag-explain: Explicar
       tag-enter-a-shell-command-to-explain: Digite um comando do shell para explicar
+      tag-command-required: Digite um comando do shell não vazio
+      tag-invalid-url: O URL do Explain Shell deve começar com http:// ou https://
   frequency-converter:
     title: Conversor de Frequência
     description: Converter valores entre unidades de frequência
