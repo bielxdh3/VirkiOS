@@ -436,10 +436,52 @@ async function withPage(route, action) {
   const context = await browser.newContext({ acceptDownloads: true, serviceWorkers: 'block' });
   await context.addInitScript(() => {
     window.localStorage.setItem('locale', 'en');
+    window.__laneBUnhandledRejections = [];
+    window.addEventListener('unhandledrejection', (event) => {
+      const reason = event.reason;
+      if (reason && typeof reason === 'object') {
+        window.__laneBUnhandledRejections.push({
+          name: typeof reason.name === 'string' ? reason.name : '',
+          message: typeof reason.message === 'string' ? reason.message : '',
+          code: reason.code ?? reason.reason?.code ?? null,
+          reason: reason.reason ?? null,
+        });
+      } else {
+        window.__laneBUnhandledRejections.push({ message: String(reason) });
+      }
+    });
+    window.__laneBWorkerErrors = [];
+    if (typeof window.Worker === 'function') {
+      const NativeWorker = window.Worker;
+      window.Worker = new Proxy(NativeWorker, {
+        construct(Target, args) {
+          const worker = new Target(...args);
+          worker.addEventListener('error', (event) => {
+            window.__laneBWorkerErrors.push({
+              message: event.message,
+              filename: event.filename,
+              lineno: event.lineno,
+              colno: event.colno,
+            });
+          });
+          worker.addEventListener('messageerror', () => {
+            window.__laneBWorkerErrors.push({ message: 'messageerror' });
+          });
+          return worker;
+        },
+      });
+    }
   });
   const page = await context.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      consoleErrors.push(message.text());
+      if (consoleErrors.length > 40) consoleErrors.shift();
+    }
+  });
 
   try {
     const response = await page.goto(`${baseUrl}${route}`, {
@@ -447,7 +489,56 @@ async function withPage(route, action) {
       timeout,
     });
     assert.equal(response?.status(), 200, `${route} should load successfully`);
-    const result = await action(page);
+    let result;
+    try {
+      result = await action(page);
+    } catch (error) {
+      let diagnostics = null;
+      try {
+        if (!page.isClosed()) {
+          diagnostics = await Promise.race([
+            page.evaluate(() => {
+              const searchInput = document.querySelector('#embed-pdf-container input[placeholder="Search"]');
+              let searchSidebarText = null;
+              if (searchInput) {
+                let root = searchInput;
+                for (let depth = 0; depth < 8 && root.parentElement; depth += 1) {
+                  root = root.parentElement;
+                  const text = (root.innerText ?? '').trim();
+                  if (text.includes('results found')) {
+                    searchSidebarText = text.slice(0, 1200);
+                    break;
+                  }
+                }
+                if (searchSidebarText === null) {
+                  searchSidebarText = (searchInput.parentElement?.parentElement?.parentElement?.innerText ?? '').slice(0, 1200);
+                }
+              }
+              const searchTexts = [...new Set(
+                [...document.querySelectorAll('#embed-pdf-container *')]
+                  .filter((node) => node.children.length === 0 && typeof node.textContent === 'string' && /results found|^Page \d+$/.test(node.textContent.trim()))
+                  .map((node) => node.textContent.trim()),
+              )].slice(0, 20);
+              return {
+                unhandledRejections: window.__laneBUnhandledRejections ?? [],
+                workerErrors: window.__laneBWorkerErrors ?? [],
+                searchInputValue: searchInput?.value ?? null,
+                searchSidebarText,
+                searchTexts,
+              };
+            }),
+            new Promise((resolve) => setTimeout(() => resolve({ error: 'diagnostic evaluation exceeded 5s' }), 5_000)),
+          ]);
+        }
+      } catch (diagnosticError) {
+        diagnostics = { error: diagnosticError instanceof Error ? diagnosticError.message : String(diagnosticError) };
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(
+        `${message}\nFailure details: ${JSON.stringify({ consoleErrors, pageErrors, diagnostics })}`,
+        { cause: error },
+      );
+    }
     assert.deepEqual(pageErrors, [], `${route} should finish without uncaught browser errors`);
     return result;
   } finally {
@@ -578,6 +669,9 @@ async function waitForEditorReady(page) {
   }, null, { timeout: 180_000 });
   await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
   await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+  await page.locator(
+    '#embed-pdf-container [data-viewer-surface] [data-page-index="0"][data-document-id]',
+  ).first().waitFor({ state: 'visible', timeout: 60_000 });
 }
 
 function pdfPointToClient(box, pageSize, point) {
@@ -588,6 +682,7 @@ function pdfPointToClient(box, pageSize, point) {
 }
 
 async function dragPdf(page, surface, pageSize, from, to, steps = 8) {
+  await surface.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center' }));
   const box = await surface.boundingBox();
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const start = pdfPointToClient(box, pageSize, from);
@@ -599,6 +694,7 @@ async function dragPdf(page, surface, pageSize, from, to, steps = 8) {
 }
 
 async function clickPdf(page, surface, pageSize, point) {
+  await surface.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center' }));
   const box = await surface.boundingBox();
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const target = pdfPointToClient(box, pageSize, point);
@@ -3964,7 +4060,8 @@ test('BentoPDF Compare PDFs names the exact changed page and fixture text differ
     assert.equal(await page.locator('#summary-modified-count').innerText(), '1', 'only the page two marker word should be modified');
     assert.equal(await page.locator('#summary-added-count').innerText(), '0', 'the fixture difference should not be reported as a pure addition');
     assert.equal(await page.locator('#summary-removed-count').innerText(), '0', 'the fixture difference should not be reported as a pure deletion');
-    assert.ok(Number(await page.locator('#category-count-text').innerText()) >= 1, 'the fixture difference should be classified as text');
+    assert.equal(await page.locator('#category-count-header-footer').innerText(), '1', 'the top-zone fixture marker difference should be classified as header or footer');
+    assert.equal(await page.locator('#category-count-text').innerText(), '0', 'the top-zone fixture marker difference should not be classified as body text');
     await page.locator('#compare-search-input').fill('THREE');
     assert.match(await page.locator('#compare-change-list').innerText(), /Replaced "TWO" with "THREE"/);
     await page.locator('#compare-search-input').fill('NO SUCH CHANGE');
