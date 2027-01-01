@@ -24,6 +24,30 @@ async function chooseNativeSelect(page: Page, select: Locator, option: string) {
   const menu = page.locator('.n-base-select-menu:visible');
   await expect(menu).toHaveCount(1);
   const entry = menu.locator('.n-base-select-option:visible').getByText(option, { exact: true });
+  if ((await entry.count()) === 0) {
+    const list = menu.locator('.v-vl');
+    if ((await list.count()) > 0) {
+      await list.evaluate((element) => {
+        (element as HTMLElement).scrollTop = 0;
+      });
+      await page.waitForTimeout(100);
+      for (;;) {
+        if ((await entry.count()) > 0) {
+          break;
+        }
+        const moved = await list.evaluate((element) => {
+          const target = element as HTMLElement;
+          const before = target.scrollTop;
+          target.scrollTop += Math.max(target.clientHeight, 40);
+          return target.scrollTop !== before;
+        });
+        if (!moved) {
+          break;
+        }
+        await page.waitForTimeout(50);
+      }
+    }
+  }
   await expect(entry).toHaveCount(1);
   await entry.click();
   await expect(menu).toBeHidden();

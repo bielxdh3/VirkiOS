@@ -2,11 +2,13 @@
 import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
 import { ref } from 'vue';
-import saml from '@boxyhq/saml20';
+import samlDefault from '@boxyhq/saml20';
 import { sha1 } from '@noble/hashes/sha1';
 import { bytesToHex } from '@noble/hashes/utils';
 import { inflate } from 'pako';
 import { Base64 } from 'js-base64';
+
+const saml = (samlDefault as unknown as { default?: typeof samlDefault }).default ?? samlDefault;
 
 const input = ref('');
 const thumbprint = ref('');

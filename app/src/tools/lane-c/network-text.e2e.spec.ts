@@ -45,11 +45,29 @@ async function setOption(page: Page, tool: string, key: string, value: string | 
     expect(listId).toBeTruthy();
     const list = page.locator(`[id="${listId}"]`);
     await expect(list).toBeVisible();
-    const selectedOption = list.getByRole('option', { name: option.values[value as string], exact: true });
-    await expect(selectedOption).toBeVisible();
-    await selectedOption.click();
+    const optionLabel = option.values[value as string];
+    const optionIds = await list.locator('[role=option]').evaluateAll((elements) =>
+      elements.map((element) => element.id),
+    );
+    const targetIndex = await list.locator('[role=option]').evaluateAll(
+      (elements, wanted) => elements.findIndex((element) => element.textContent?.trim() === wanted),
+      optionLabel,
+    );
+    expect(targetIndex).toBeGreaterThanOrEqual(0);
+    await expect(combobox).toHaveAttribute('aria-activedescendant', /-opt-\d+$/);
+    const activeId = await combobox.getAttribute('aria-activedescendant');
+    const currentIndex = optionIds.indexOf(activeId as string);
+    expect(currentIndex).toBeGreaterThanOrEqual(0);
+    const steps = (targetIndex - currentIndex + optionIds.length) % optionIds.length;
+    for (let step = 0; step < steps; step += 1) {
+      await page.keyboard.press('ArrowDown');
+    }
+    if (steps > 0) {
+      await expect(combobox).toHaveAttribute('aria-activedescendant', optionIds[targetIndex]);
+    }
+    await page.keyboard.press('Enter');
     await expect(combobox).toHaveAttribute('aria-expanded', 'false');
-    await expect(combobox).toContainText(option.values[value as string]);
+    await expect(combobox).toContainText(optionLabel);
   }
   else {
     const input = field.locator('input, textarea').first();
@@ -123,7 +141,7 @@ test.describe('dns-tester', () => {
       SRV: { number: 33, name: 'example.com', input: 'example.com', data: '10 5 443 svc.example.com.', formatted: 'SRV 10 5 443 svc.example.com. (TTL 300)' },
       DS: { number: 43, name: 'example.com', input: 'example.com', data: '12345 13 2 ABCDEF', formatted: 'DS 12345 13 2 ABCDEF (TTL 300)' },
       DNSKEY: { number: 48, name: 'example.com', input: 'example.com', data: '257 3 13 AwEAAQ==', formatted: 'DNSKEY 257 3 13 AwEAAQ== (TTL 300)' },
-      PTR: { number: 12, name: '4.4.8.8.in-addr.arpa', input: '8.8.4.8', data: 'host.example.com.', formatted: 'PTR host.example.com. (TTL 300)' },
+      PTR: { number: 12, name: '8.4.8.8.in-addr.arpa', input: '8.8.4.8', data: 'host.example.com.', formatted: 'PTR host.example.com. (TTL 300)' },
     };
     const requests: string[] = [];
     let expectedRequest: { name: string; type: string } | null = null;
@@ -1073,7 +1091,7 @@ test.describe('webrtc-leak-test', () => {
       const stats = { created: [] as string[], closed: [] as string[] };
       (window as any).__webrtcStats = stats;
       let nextId = 1;
-      const makeConnection = (config: RTCConfiguration) => {
+      function makeConnection(config: RTCConfiguration) {
         const urls = config.iceServers?.[0]?.urls;
         const server = String(Array.isArray(urls) ? urls[0] : urls).replace(/^stun:/, '');
         const scenario = fixtures[server];
@@ -1104,7 +1122,7 @@ test.describe('webrtc-leak-test', () => {
           },
         };
         return pc;
-      };
+      }
       Object.defineProperty(window, 'RTCPeerConnection', { configurable: true, value: makeConnection });
     }, scenarios);
 

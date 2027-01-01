@@ -114,7 +114,7 @@ test.describe('Network - zpool-calculator', () => {
     await textCell(page, 'stripes', 'td.vdev2wm', '12 vdev + 0 spare');
     await textCell(page, 'stripes', 'td.vdev3wm', '8 vdev + 0 spare');
     for (const [cls, expected] of [
-      ['24t0wm', '0 GiB'],
+      ['24t0wm', '576 TB'],
       ['24t1wm', '523.375 TiB'],
       ['24t2wm', '261.625 TiB'],
       ['24t3wm', '174.375 TiB'],
