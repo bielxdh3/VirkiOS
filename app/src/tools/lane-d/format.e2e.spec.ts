@@ -168,7 +168,9 @@ test.describe('Tool - SQL prettify', () => {
   }
 
   async function expectOutput(page: Page, text: string) {
-    await expect.poll(async () => (await output(page).innerText()).replace(/\r/g, '').trim()).toBe(text);
+    await expect
+      .poll(async () => (await output(page).innerText()).replace(/\r/g, '').replace(/\n+$/, ''))
+      .toBe(text);
   }
 
   async function expectDownload(page: Page, text: string) {
@@ -184,7 +186,7 @@ test.describe('Tool - SQL prettify', () => {
   }) => {
     await page.goto('/sql-prettify');
     await expect
-      .poll(async () => (await output(page).innerText()).replace(/\r/g, '').trim())
+      .poll(async () => (await output(page).innerText()).replace(/\r/g, '').replace(/\n+$/, ''))
       .toBe('SELECT\n  field1,\n  field2,\n  field3\nFROM\n  my_table\nWHERE\n  my_condition;');
 
     await sqlInput(page).fill(defaultQuery);
@@ -291,6 +293,8 @@ test.describe('Tool - Stacktrace prettier', () => {
   const stack = (page: Page) => page.locator('pre.stacktrace');
   const input = (page: Page) => page.getByRole('textbox', { name: 'Stacktrace', exact: true });
   const normalize = (text: string) => text.replace(/\r\n/g, '\n');
+  const chooseLanguage = (page: Page, label: string) =>
+    page.locator('.n-radio').filter({ has: page.getByText(label, { exact: true }) }).click();
   const expectStack = async (page: Page, expected: string) => {
     await expect.poll(async () => normalize((await stack(page).textContent()) ?? '')).toBe(expected);
   };
@@ -358,7 +362,7 @@ test.describe('Tool - Stacktrace prettier', () => {
       'at Object.run (https://example.test/app.js:42:13)',
       'at https://example.test/index.js:8:3',
     ].join('\n');
-    await page.getByRole('radio', { name: 'Javascript', exact: true }).click();
+    await chooseLanguage(page, 'Javascript');
     await textbox.fill(jsInput);
     await expectStack(page, jsInput);
     await expect(stack(page).locator('.st-methodName')).toHaveText(['Object.run']);
@@ -374,7 +378,7 @@ test.describe('Tool - Stacktrace prettier', () => {
       'File "/app/main.py", line 12, in run',
       'ValueError: bad input',
     ].join('\n');
-    await page.getByRole('radio', { name: 'Python', exact: true }).click();
+    await chooseLanguage(page, 'Python');
     await textbox.fill(pythonInput);
     await expectStack(page, pythonInput);
     await expect(stack(page).locator('.st-intro')).toHaveText(['Traceback (most recent call last):']);
@@ -388,7 +392,7 @@ test.describe('Tool - Stacktrace prettier', () => {
       'at com.example.Service.run(Service.java:42)',
       'at com.example.Main.main(Main.java:12)',
     ].join('\n');
-    await page.getByRole('radio', { name: 'Java', exact: true }).click();
+    await chooseLanguage(page, 'Java');
     await textbox.fill(javaInput);
     await expectStack(page, javaInput);
     await expect(stack(page).locator('.st-exception')).toHaveText(['java.lang.IllegalStateException']);
@@ -411,7 +415,7 @@ test.describe('Tool - Stacktrace prettier', () => {
       'TypeError: broken',
       'at run (https://example.test/app.js:9:5)',
     ].join('\n');
-    await page.getByRole('radio', { name: 'Javascript', exact: true }).click();
+    await chooseLanguage(page, 'Javascript');
     await input(page).fill(JSON.stringify(jsInput));
     await expectStack(page, jsInput);
     await expect(stack(page).locator('.st-methodName')).toHaveText(['run']);
