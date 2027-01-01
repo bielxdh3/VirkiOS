@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { createWebSocketClient, formatWebSocketError } from './websocket-tester.service';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
@@ -10,38 +11,84 @@ const token = useQueryParamOrStorage({ name: 'token', storageName: 'ws-tester:to
 const logs = ref<string[]>([]);
 const message = ref('');
 const connected = ref(false);
+const connecting = ref(false);
 let wsc: WebSocket | null = null;
 
 function send() {
+  if (!wsc || wsc.readyState !== WebSocket.OPEN) {
+    return;
+  }
   logs.value.push(`Sent: ${message.value}`);
-  wsc?.send(message.value);
+  wsc.send(message.value);
 }
+
+function closeSocket() {
+  const socket = wsc;
+  wsc = null;
+  connected.value = false;
+  connecting.value = false;
+  if (!socket) {
+    return;
+  }
+  socket.onopen = null;
+  socket.onclose = null;
+  socket.onmessage = null;
+  socket.onerror = null;
+  socket.close();
+}
+
 function connect() {
+  if (connecting.value) {
+    return;
+  }
+  closeSocket();
+  connecting.value = true;
+  let socket: WebSocket | null = null;
   try {
-    wsc = createWebSocketClient({
+    socket = createWebSocketClient({
       url: url.value,
       token: token.value,
       open() {
+        if (socket !== wsc) {
+          return;
+        }
         logs.value.push('WebSocket Connection opened');
         connected.value = true;
+        connecting.value = false;
       },
       close() {
+        if (socket !== wsc) {
+          return;
+        }
+        wsc = null;
         connected.value = false;
+        connecting.value = false;
         logs.value.push('WebSocket Connection closed');
       },
       message(data: any) {
+        if (socket !== wsc) {
+          return;
+        }
         logs.value.push(`Received: ${JSON.stringify(data)}`);
       },
       error(err: unknown) {
+        if (socket !== wsc) {
+          return;
+        }
+        connecting.value = false;
         logs.value.push(`Error: ${formatWebSocketError(err)}`);
       },
     });
+    wsc = socket;
   } catch (err) {
     // an invalid url throws before the socket exists, so it never reaches the error handler above
     wsc = null;
+    connecting.value = false;
     logs.value.push(`Error: ${formatWebSocketError(err)}`);
   }
 }
+
+onBeforeUnmount(closeSocket);
 </script>
 
 <template>
@@ -60,7 +107,7 @@ function connect() {
         raw-text
       />
       <div v-if="!connected" mt-5 flex justify-center>
-        <c-button @click="connect()">
+        <c-button :disabled="connecting" @click="connect()">
           {{ t('tools.websocket-tester.texts.tag-connect') }}
         </c-button>
       </div>
