@@ -206,6 +206,20 @@ async function solidPngFixture(page: Page, colour: string, width = 32, height = 
   return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
+async function transparentPngFixture(page: Page, colour: string, width = 32, height = 16): Promise<Buffer> {
+  const dataUrl = await page.evaluate(({ imageWidth, imageHeight, fill }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = imageWidth;
+    canvas.height = imageHeight;
+    const context = canvas.getContext('2d')!;
+    context.clearRect(0, 0, imageWidth, imageHeight);
+    context.fillStyle = fill;
+    context.fillRect(imageWidth / 4, imageHeight / 4, imageWidth / 2, imageHeight / 2);
+    return canvas.toDataURL('image/png');
+  }, { imageWidth: width, imageHeight: height, fill: colour });
+  return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+}
+
 async function metadataJpegFixture(page: Page): Promise<{ bytes: Buffer; originalDataUrl: string }> {
   const originalDataUrl = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -2352,7 +2366,29 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     }
   });
 
-  test('images-to-gif measures an EXIF-rotated photo the way the decoder sees it', async ({ page }, testInfo) => {
+  test('images-to-gif flattens transparent pictures onto black and keeps both frames', async ({ page }, testInfo) => {
+    test.setTimeout(300_000);
+    await page.goto('/images-to-gif');
+    await uploadFiles(page, '[data-test="file-input"]', [
+      { name: 'lane-a-opaque.png', mimeType: 'image/png', buffer: await solidPngFixture(page, '#ff0000') },
+      { name: 'lane-a-transparent.png', mimeType: 'image/png', buffer: await transparentPngFixture(page, '#00ff00') },
+    ]);
+    await selectRadio(page, 'Set the timing as', 'Per picture');
+    await page.getByRole('spinbutton', { name: 'Value' }).fill('200');
+    await page.locator('[data-test="run"]').click();
+    const bytes = await downloadResult(page, testInfo, 'lane-a-images-to-gif-transparent.gif');
+    const result = decodedGifCenterPixels(bytes);
+    expect([result.width, result.height]).toEqual([32, 16]);
+    expect(result.pixels.length).toBeGreaterThanOrEqual(2);
+    expect(rgbaDistance(result.pixels[0]!, [255, 0, 0])).toBeLessThan(20);
+    expect(rgbaDistance(result.pixels[1]!, [0, 255, 0])).toBeLessThan(20);
+    const frames = composedGifFrames(bytes);
+    for (const [x, y] of [[1, 1], [frames.width - 2, 1], [1, frames.height - 2], [frames.width - 2, frames.height - 2]]) {
+      expect(rgbaDistance(gifPixel(frames.frames[1]!, frames.width, x!, y!), [0, 0, 0])).toBeLessThan(5);
+    }
+  });
+
+  test('images-to-gif applies EXIF orientation and pads other pictures with black', async ({ page }, testInfo) => {
     test.setTimeout(300_000);
     const exif = piexif.load(COLOR_JPEG.toString('latin1'));
     exif['0th'][piexif.ImageIFD.Orientation] = 6;
@@ -2374,6 +2410,10 @@ test.describe('Lane A native file tools: real browser content contracts', () => 
     const firstFrame = decodedGif(bytes).frames[0]!;
     const corner = gifPixel(firstFrame.patch, firstFrame.dims.width, 1 - firstFrame.dims.left, 1 - firstFrame.dims.top);
     expect(rgbaDistance(corner, [0, 255, 0])).toBeLessThan(20);
+    const frames = composedGifFrames(bytes);
+    for (const [x, y] of [[1, 1], [frames.width - 2, 1], [1, frames.height - 2], [frames.width - 2, frames.height - 2]]) {
+      expect(rgbaDistance(gifPixel(frames.frames[1]!, frames.width, x!, y!), [0, 0, 0])).toBeLessThan(5);
+    }
   });
 
   test('images-to-gif explains unreadable picture content and offers no output', async ({ page }) => {

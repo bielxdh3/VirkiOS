@@ -37,6 +37,10 @@ async function browserPicture(data: Uint8Array, target?: { width: number; height
     if (!context) {
       return { width, height };
     }
+    // GIF output is opaque (ffmpeg's fixed palette discards alpha), so letterbox borders and transparent areas are
+    // declared black here instead of depending on whatever RGB sits under transparent canvas pixels.
+    context.fillStyle = '#000000';
+    context.fillRect(0, 0, width, height);
     context.imageSmoothingQuality = 'high';
     context.drawImage(bitmap, Math.floor((width - drawWidth) / 2), Math.floor((height - drawHeight) / 2), drawWidth, drawHeight);
     const png = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
@@ -64,7 +68,8 @@ export function imagesToGif(
     // A filter graph resets setpts on every resolution or pixel-format change, dropping frames. Two files with the same
     // size and encoder can still decode to different pixel formats (greyscale or 4:4:4 JPEG, WebP alpha, PNG tRNS),
     // and EXIF rotation can make the shown size differ from the decoded size. The browser therefore draws every
-    // picture onto an RGBA canvas of the first picture's shown size and encodes a PNG, giving ffmpeg uniform inputs.
+    // picture onto an opaque black RGBA canvas of the first picture's shown size and encodes a PNG, giving ffmpeg
+    // uniform inputs.
     const pictures: Picture[] = [];
     let target: { width: number; height: number } | undefined;
     for (const file of input) {
@@ -77,7 +82,9 @@ export function imagesToGif(
         if (browser.png) {
           const converted = tempFile('.png');
           await ffmpeg.writeFile(converted, browser.png);
-          pictures.push({ name: converted, format, normalized: true });
+          // The browser writes PNG even when only one picture failed canvas decoding, so a raw fallback picture
+          // must be converted when its original format differs from the normalized PNG containers.
+          pictures.push({ name: converted, format: 'png', normalized: true });
           continue;
         }
       }
@@ -88,9 +95,10 @@ export function imagesToGif(
 
     // Unit tests and old browsers without canvas decoding fall back to ffmpeg, converting mixed formats to PNG.
     const mixed = new Set(pictures.map((picture) => picture.format).filter(Boolean)).size > 1;
+    const hasNormalized = pictures.some((picture) => picture.normalized);
     const fileNames: string[] = [];
     for (const picture of pictures) {
-      if (!picture.normalized && mixed && picture.format !== 'png') {
+      if (!picture.normalized && (mixed || hasNormalized) && picture.format !== 'png') {
         const converted = tempFile('.png');
         await execEveryInput(ffmpeg, ['-noautorotate', '-i', picture.name, '-frames:v', '1', converted]);
         fileNames.push(converted);
