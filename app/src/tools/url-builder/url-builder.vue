@@ -122,6 +122,7 @@ const loadUrl = useQueryParamOrStorage({
 });
 const baseUrl = ref('');
 const params = ref<ParamInstance[]>([]);
+const parseError = ref('');
 
 function createParam(): ParamInstance {
   return {
@@ -183,6 +184,13 @@ function inferType(value: string): BaseType {
   return 'string';
 }
 
+function formatLocalDate(timestamp: number) {
+  const date = new Date(timestamp);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 function convertValue(raw: string, type: BaseType) {
   switch (type) {
     case 'boolean':
@@ -190,7 +198,7 @@ function convertValue(raw: string, type: BaseType) {
     case 'number':
       return Number(raw);
     case 'date':
-      return new Date(raw).getTime();
+      return new Date(`${raw}T00:00:00`).getTime();
     case 'datetime':
       return new Date(raw).getTime();
     default:
@@ -199,6 +207,7 @@ function convertValue(raw: string, type: BaseType) {
 }
 
 function parseInitialUrl() {
+  parseError.value = '';
   const urlString = loadUrl.value;
   try {
     const url = new URL(urlString);
@@ -242,7 +251,9 @@ function parseInitialUrl() {
 
     params.value = parsed;
   } catch (e) {
-    console.error('Invalid URL', e);
+    parseError.value = t('tools.url-builder.texts.message-invalid-url');
+    baseUrl.value = '';
+    params.value = [];
   }
 }
 
@@ -264,7 +275,7 @@ const finalUrl = computed(() => {
               encoded = item ? 'true' : 'false';
               break;
             case 'date':
-              encoded = new Date(item).toISOString().split('T')[0];
+              encoded = formatLocalDate(item);
               break;
             case 'datetime':
               encoded = new Date(item).toISOString();
@@ -283,7 +294,7 @@ const finalUrl = computed(() => {
           url.searchParams.set(p.key, p.value ? 'true' : 'false');
           break;
         case 'date':
-          url.searchParams.set(p.key, new Date(p.value).toISOString().split('T')[0]);
+          url.searchParams.set(p.key, formatLocalDate(p.value));
           break;
         case 'datetime':
           url.searchParams.set(p.key, new Date(p.value).toISOString());
@@ -294,8 +305,8 @@ const finalUrl = computed(() => {
     });
 
     return url.toString();
-  } catch (e: any) {
-    return e.toString();
+  } catch {
+    return t('tools.url-builder.texts.message-invalid-url');
   }
 });
 </script>
@@ -306,6 +317,8 @@ const finalUrl = computed(() => {
       <NInput v-model:value="loadUrl" :placeholder="t('tools.url-builder.texts.placeholder-paste-url-to-parse')" mr-1 />
       <NButton @click="parseInitialUrl()">{{ t('tools.url-builder.texts.tag-parse') }}</NButton>
     </NFormItem>
+
+    <n-alert v-if="parseError" type="error" role="alert" mb-2>{{ parseError }}</n-alert>
 
     <n-divider style="margin-top: 8px" />
 

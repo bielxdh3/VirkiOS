@@ -1008,10 +1008,9 @@
                       "name":  "crontab-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/crontab-generator.e2e.spec.ts",
+                      "expectedOutputCases":  ["cron schedule descriptions, next five execution times across expressions, preset expressions, timezone selection, flags, AWS credentials radio and invalid-expression errors"]
                   },
                   {
                       "path":  "/csr-generator",
@@ -1586,10 +1585,9 @@
                       "name":  "docker-compose-converter",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts all five compose versions and indent sizes, expands ports and volumes, downloads yaml and reports invalid input"]
                   },
                   {
                       "path":  "/docker-compose-memo",
@@ -1605,10 +1603,9 @@
                       "name":  "docker-compose-to-docker-run-converter",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders docker run commands for detach, rm, long args, equals separator and multiline, and rejects bad YAML"]
                   },
                   {
                       "path":  "/docker-compose-to-env-file",
@@ -1624,30 +1621,27 @@
                       "name":  "docker-compose-to-kubernetes",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts compose services to kubernetes yaml and reports invalid input"]
                   },
                   {
                       "path":  "/docker-compose-to-quadlets",
                       "name":  "docker-compose-to-quadlets",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds quadlets for every unit, service and install option and reports invalid compose"]
                   },
                   {
                       "path":  "/docker-compose-validator",
                       "name":  "docker-compose-validator",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["accepts valid compose yaml and lists schema errors for invalid input"]
                   },
                   {
                       "path":  "/dockerfile-label-generator",
@@ -1674,20 +1668,18 @@
                       "name":  "docker-image-downloader",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["requires an image name and reports a failed service connection"]
                   },
                   {
                       "path":  "/docker-inspect-to-docker-run",
                       "name":  "docker-inspect-to-docker-run",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts docker inspect json to a run command and reports invalid JSON"]
                   },
                   {
                       "path":  "/docker-memo",
@@ -1703,40 +1695,36 @@
                       "name":  "docker-pangolin-labels",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["extracts a blueprint from labels, converts array and object labels and reports invalid yaml"]
                   },
                   {
                       "path":  "/docker-run-to-docker-compose-converter",
                       "name":  "docker-run-to-docker-compose-converter",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts run commands in all three formats, merges existing compose, changes indent, downloads and reports errors"]
                   },
                   {
                       "path":  "/docker-run-to-kubernetes",
                       "name":  "docker-run-to-kubernetes",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["converts docker run to kubernetes yaml and reports invalid input"]
                   },
                   {
                       "path":  "/docker-run-to-quadlets",
                       "name":  "docker-run-to-quadlets",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds a quadlet for every unit, service and install option"]
                   },
                   {
                       "path":  "/docker-swarm-memo",
@@ -1945,9 +1933,10 @@
                       "name":  "epc-qrcode-generator",
                       "category":  "Barcodes",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/barcodes.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "validates fields, copies the exact SEPA payload for V1 and V2, renders and downloads a PNG QR code, and rejects a too-long beneficiary"
                                               ]
                   },
                   {
@@ -2017,10 +2006,9 @@
                       "name":  "favicon-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-b.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds every favicon preview, head tag, manifest, ICO header and ZIP then clears output on invalid PNG"]
                   },
                   {
                       "path":  "/find-incomplete-csv-records",
@@ -2045,10 +2033,9 @@
                       "name":  "fitness-computer",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/physics.e2e.spec.ts",
+                      "expectedOutputCases":  ["BMR, every TDEE activity level for both genders, BMI categories, ideal-weight formulas, US Navy and BMI body-fat, heart-rate zones, US unit conversion and invalid hip, age and weight errors"]
                   },
                   {
                       "path":  "/floating-point-converter",
@@ -2132,10 +2119,9 @@
                       "name":  "fortune-wheel",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/fortune-wheel.e2e.spec.ts",
+                      "expectedOutputCases":  ["add, enter, reorder, remove and clear every option with matching wheel segments, and spin result for default and remove-winner modes"]
                   },
                   {
                       "path":  "/fraction-decimal-converter",
@@ -2226,30 +2212,27 @@
                       "name":  "geo-distance-calculator",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/measurement.e2e.spec.ts",
+                      "expectedOutputCases":  ["zero default, Paris-London and New York-Los Angeles in km, mile, meter and nmi, invalid coordinate error with unknown position values and geolocation display"]
                   },
                   {
                       "path":  "/gitattributes-generator",
                       "name":  "gitattributes-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/git-templates.e2e.spec.ts",
+                      "expectedOutputCases":  [".gitattributes content with source URL header and snapshot fallback, download command tabs and disabled generate state"]
                   },
                   {
                       "path":  "/gitignore-generator",
                       "name":  "gitignore-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/git-templates.e2e.spec.ts",
+                      "expectedOutputCases":  ["multi-template .gitignore content with source URL headers and snapshot fallback, and every download command tab"]
                   },
                   {
                       "path":  "/git-memo",
@@ -2316,9 +2299,10 @@
                       "name":  "gtin-validator",
                       "category":  "Barcodes",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/barcodes.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "shows exact GTIN-13 format, minification to GTIN-12 and check digit, and rejects an invalid check digit"
                                               ]
                   },
                   {
@@ -2326,9 +2310,10 @@
                       "name":  "gzip-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "compresses UTF-8 text into valid gzip, zlib and raw deflate bytes and decompresses all three back exactly, with an invalid base64 error"
                                               ]
                   },
                   {
@@ -2355,9 +2340,10 @@
                       "name":  "hex-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "decodes and encodes decimal, binary, hexadecimal, char, UTF-8, signed, floating point, big endian, uppercase, grouping and row breaks plus struct mode with errors"
                                               ]
                   },
                   {
@@ -2388,10 +2374,9 @@
                       "name":  "htaccess-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["every rewrite, cache, auth, hotlink, error document, IP and directory option in exact .htaccess output"]
                   },
                   {
                       "path":  "/html-cleaner",
@@ -2560,10 +2545,9 @@
                       "name":  "illuminance-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/physics.e2e.spec.ts",
+                      "expectedOutputCases":  ["initial values, each source unit converted to all five units, and empty or negative invalid-number errors with recovery"]
                   },
                   {
                       "path":  "/image-comparer",
@@ -2654,10 +2638,9 @@
                       "name":  "iptables-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["append and insert iptables commands for every action, protocol, chain, source and destination port and rule order"]
                   },
                   {
                       "path":  "/ipv4-address-converter",
@@ -2779,10 +2762,9 @@
                       "name":  "javascript-prettifier",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-a.e2e.spec.ts",
+                      "expectedOutputCases":  ["formats JavaScript with two-space indentation, downloads output.js and hides download for empty input"]
                   },
                   {
                       "path":  "/javascript-to-json",
@@ -3064,10 +3046,9 @@
                       "name":  "json-to-protobuf",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-a.e2e.spec.ts",
+                      "expectedOutputCases":  ["generates a protobuf schema from JSON, renames the root message and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-python",
@@ -3137,10 +3118,9 @@
                       "name":  "json-to-typescript",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-a.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders interfaces, types, every option combination, output.ts download and rejects invalid JSON"]
                   },
                   {
                       "path":  "/json-to-xml",
@@ -3168,10 +3148,9 @@
                       "name":  "js-unobfuscator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-c.e2e.spec.ts",
+                      "expectedOutputCases":  ["deobfuscates code, unpacks and downloads Browserify bundles, and reports parse errors"]
                   },
                   {
                       "path":  "/jwt-generator",
@@ -3198,10 +3177,9 @@
                       "name":  "k6-script-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-a.e2e.spec.ts",
+                      "expectedOutputCases":  ["builds exact scripts for every preset, stress ramp fields, manual thresholds/checks/steps, all HTTP methods and invalid headers"]
                   },
                   {
                       "path":  "/k8s-memo",
@@ -3217,10 +3195,9 @@
                       "name":  "k8s-rbac-generator",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders exact role and binding yaml and updates role, cluster, rule, subject and resource options"]
                   },
                   {
                       "path":  "/keyboard-layout-converter",
@@ -3284,9 +3261,10 @@
                       "name":  "keycode-info",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "reports exact key, keycode, code, scancode hex and decimal, location and modifiers for all seven layouts"
                                               ]
                   },
                   {
@@ -3424,10 +3402,9 @@
                       "name":  "logrotate-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["default logrotate config and every option for each selected frequency"]
                   },
                   {
                       "path":  "/lorem-ipsum-generator",
@@ -3656,9 +3633,10 @@
                       "name":  "matter-qr-code-decoder",
                       "category":  "Barcodes",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/barcodes.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "decodes the Matter test payload into all ten exact fields, accepts lowercase prefix and whitespace, and rejects malformed payloads"
                                               ]
                   },
                   {
@@ -3677,9 +3655,10 @@
                       "name":  "meta-tag-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-c.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "renders every metadata tag, twitter card and page schema with exact order and escaping, and ignores incomplete optional fields"
                                               ]
                   },
                   {
@@ -3706,9 +3685,10 @@
                       "name":  "mime-converter",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "encodes and decodes exact RFC 2047 quoted-printable and base64 encoded words and keeps malformed input visible"
                                               ]
                   },
                   {
@@ -3746,10 +3726,9 @@
                       "name":  "mttdl-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["MTTDL hours, years and failure probability for every RAID level and input set"]
                   },
                   {
                       "path":  "/multi-link-downloader",
@@ -3796,10 +3775,9 @@
                       "name":  "nginx-formatter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["nested nginx block formatting with exact indentation and column alignment"]
                   },
                   {
                       "path":  "/nginx-memo",
@@ -3825,9 +3803,10 @@
                       "name":  "nmap-command-builder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "builds exact commands for all nineteen presets and every custom switch option and reports a missing target"
                                               ]
                   },
                   {
@@ -3948,10 +3927,9 @@
                       "name":  "meta-tag-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-c.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders every OG and Twitter tag, card type and page schema"]
                   },
                   {
                       "path":  "/online-wiktionary",
@@ -4110,10 +4088,9 @@
                       "name":  "picomatch-tester",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-c.e2e.spec.ts",
+                      "expectedOutputCases":  ["shows exact generated regex and per-line matches for every option, and reports empty patterns"]
                   },
                   {
                       "path":  "/pin-code-generator",
@@ -4139,10 +4116,9 @@
                       "name":  "pomodoro-timer",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-b.e2e.spec.ts",
+                      "expectedOutputCases":  ["settings, colors, long durations, completion transitions, pause, reset, about text and timer state"]
                   },
                   {
                       "path":  "/port-numbers",
@@ -4218,9 +4194,10 @@
                       "name":  "qr-contact-info-generator",
                       "category":  "Barcodes",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/barcodes.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "updates the vCard QR image for every field and both colors and downloads the exact PNG file"
                                               ]
                   },
                   {
@@ -4377,9 +4354,10 @@
                       "name":  "resistor-calculator",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "converts 4, 5 and 6 band colors, notation to bands, number to notation with all tolerances, notation to number, axial and radial previews, and reports invalid bands and notation"
                                               ]
                   },
                   {
@@ -4387,10 +4365,9 @@
                       "name":  "restic-command-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/restic-command-generator.e2e.spec.ts",
+                      "expectedOutputCases":  ["default script, output formats, warnings, every repository backend and credential mode, every operation, option and filter, global options, walkthrough steps and environment prompt"]
                   },
                   {
                       "path":  "/reverse-text",
@@ -4938,10 +4915,9 @@
                       "name":  "sql-prettify",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-a.e2e.spec.ts",
+                      "expectedOutputCases":  ["formats every keyword/data type/function case, indentation style, expression width, tab option and dialect; downloads output.sql and reports parse errors"]
                   },
                   {
                       "path":  "/ssh-key-converter",
@@ -4957,20 +4933,18 @@
                       "name":  "stacktrace-prettier",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-b.e2e.spec.ts",
+                      "expectedOutputCases":  ["formats all stacktrace languages, copies text and Markdown, toggles wrap and downloads PNG"]
                   },
                   {
                       "path":  "/string-escaper",
                       "name":  "string-escaper",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-a.e2e.spec.ts",
+                      "expectedOutputCases":  ["escapes every target language and single-line mode"]
                   },
                   {
                       "path":  "/string-obfuscator",
@@ -5012,10 +4986,9 @@
                       "name":  "swagger-ui-tester",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/development-b.e2e.spec.ts",
+                      "expectedOutputCases":  ["renders JSON and YAML manifests with exact operation metadata and reports invalid YAML"]
                   },
                   {
                       "path":  "/swap-csv-columns",
@@ -5357,10 +5330,9 @@
                       "name":  "traefik-compose-maker",
                       "category":  "Docker",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/docker.e2e.spec.ts",
+                      "expectedOutputCases":  ["generates exact compose entries for every field, toggle and port"]
                   },
                   {
                       "path":  "/translator",
@@ -5386,11 +5358,9 @@
                       "name":  "trigo-viewer",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-                                                  {"input":{"equation":"sin(x)","domainMinimum":"0","domainMaximum":"360"},"options":{"action":"Reset Zoom"},"expected":{"positivePeakGreenPixelsMinimum":6,"negativeTroughGreenPixelsMinimum":6}}
-                                              ],
-                      "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts",
+                      "expectedOutputCases":  ["sine extrema across 0-360, linear equation quadrants, and invalid equation or domain errors remove the stale curve"]
                   },
                   {
                       "path":  "/truncate-clock-time",
@@ -5471,10 +5441,9 @@
                       "name":  "ufw-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["every action, direction and protocol rule plus missing-port error"]
                   },
                   {
                       "path":  "/ulid-generator",
@@ -5535,9 +5504,10 @@
                       "name":  "url-builder",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/forensics.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "parses all inferred scalar and array parameter types, adds a parameter, rebuilds exact URLs and reports an invalid base URL"
                                               ]
                   },
                   {
@@ -5657,10 +5627,9 @@
                       "name":  "visual-subnet-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/visual-subnet-calculator.e2e.spec.ts",
+                      "expectedOutputCases":  ["default subnet table, additional columns, split/join with notes and colors, theme switches, all cloud modes and minimum size warnings, form validation, v1/v2 import export, invalid import error, table text and HTML clipboard, share URL reopen, gap overlap and aligned analysis, auto-allocation padding alignment sorting and errors, mirror validation copy and replace"]
                   },
                   {
                       "path":  "/voltage-0-10v-converter",
@@ -5743,9 +5712,10 @@
                       "name":  "wifi-qr-code-generator",
                       "category":  "Barcodes",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/barcodes.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "copies exact WIFI strings for WPA, WPA3, WPA2/WPA3, WEP, no-password and WPA2-EAP with every EAP and phase-two option, hidden and anonymous flags, both colors, and downloads a PNG"
                                               ]
                   },
                   {
@@ -5753,10 +5723,9 @@
                       "name":  "wireguard-config-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/wireguard-config-generator.e2e.spec.ts",
+                      "expectedOutputCases":  ["default prefill, multi-client server and client configs with and without PSK, every config field, input config parse errors, derived public keys and generated peer blocks"]
                   },
                   {
                       "path":  "/wpa-psk-generator",
@@ -5906,10 +5875,9 @@
                       "name":  "yaml-viewer",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/yaml-viewer.e2e.spec.ts",
+                      "expectedOutputCases":  ["unsorted and sorted keys with indent sizes 1-10, invalid YAML output and recovery, custom JSON schema line errors, schema parsing error and no-validation reset"]
                   },
                   {
                       "path":  "/yaml-to-json-converter",
@@ -5993,10 +5961,9 @@
                       "name":  "youtube-thumbnail",
                       "category":  "YouTube",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/youtube-thumbnail.e2e.spec.ts",
+                      "expectedOutputCases":  ["video ID extraction from every supported URL shape, five thumbnail qualities with open and download URLs, invalid URL warning and empty-input reset"]
                   },
                   {
                       "path":  "/zalgo",
@@ -6023,10 +5990,9 @@
                       "name":  "zpool-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/zpool-calculator.e2e.spec.ts",
+                      "expectedOutputCases":  ["every disk size and vdev layout table, shelf counts, hover debug values, all table display modes, decimal and byte formats, deflate and AFR rows, slop recordsize ashift swap draid options, custom disks and vdev layouts and validation errors"]
                   },
                   {
                       "path":  "/zpool-memo",

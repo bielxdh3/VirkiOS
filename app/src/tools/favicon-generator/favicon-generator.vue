@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { UploadFileInfo } from 'naive-ui';
 import JSZip from 'jszip';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import { Transform, decodeImage, encodeIcoImages } from 'image-in-browser';
 
 const { t } = useI18n();
@@ -36,30 +36,45 @@ const previews = ref<Array<{ size: number; dataUrl: string }>>([]);
 const headTags = ref('');
 const zipBlob = ref<Blob | null>(null);
 const canDownload = ref(false);
+let activeUpload = 0;
 
-function handleUpload({ file }: { file: UploadFileInfo }) {
+function handleUpload({ file, onFinish, onError }: UploadCustomRequestOptions) {
+  const uploadId = ++activeUpload;
+  const isCurrent = () => uploadId === activeUpload;
   error.value = '';
   previews.value = [];
   headTags.value = '';
   zipBlob.value = null;
   canDownload.value = false;
   const invalidPng = t('tools.favicon-generator.texts.invalid-png-file');
-  const reader = new FileReader();
-  reader.onerror = () => {
+  const fail = () => {
+    if (!isCurrent()) {
+      return;
+    }
     error.value = invalidPng;
+    onError();
   };
+  const reader = new FileReader();
+  reader.onerror = fail;
   reader.onload = () => {
+    if (!isCurrent()) {
+      return;
+    }
     const img = new Image();
     img.onload = async () => {
+      if (!isCurrent()) {
+        return;
+      }
       try {
         await generateAssets(img, file.file!);
+        if (isCurrent()) {
+          onFinish();
+        }
       } catch {
-        error.value = invalidPng;
+        fail();
       }
     };
-    img.onerror = () => {
-      error.value = invalidPng;
-    };
+    img.onerror = fail;
     img.src = reader.result as string;
   };
   reader.readAsDataURL(file.file!);
@@ -116,10 +131,8 @@ async function generateAssets(img: HTMLImageElement, file: File) {
   zip.file('head-tags.html', tags.join('\n'));
   headTags.value = tags.join('\n');
 
-  zip.generateAsync({ type: 'blob' }).then((blob) => {
-    zipBlob.value = blob;
-    canDownload.value = true;
-  });
+  zipBlob.value = await zip.generateAsync({ type: 'blob' });
+  canDownload.value = true;
 }
 
 function downloadURL(data: string, fileName: string) {

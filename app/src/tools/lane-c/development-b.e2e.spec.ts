@@ -228,6 +228,8 @@ test('pomodoro-timer: completes work, short break, work and long break then rese
     await expect(counter).toHaveText('00:00');
     await page.getByRole('button', { name: pomodoro.FinishedPopup.text.ok, exact: true }).click();
     await expect(counter).toHaveText(next);
+    await page.clock.runFor(1_000);
+    await expect(page.getByText(pomodoro.FinishedPopup.text['timer-finished'], { exact: true })).toBeHidden();
   };
 
   await finish(60_200, 'The work interval timer has finished. Next up is a short break.', '02:00');
@@ -259,7 +261,7 @@ test('swagger-ui-tester: renders JSON and YAML manifests and reports invalid YAM
   );
   const ui = page.locator('.swagger-ui');
   await expect(ui.locator('.info .title')).toContainText('Demo API');
-  await expect(ui.locator('.info .version')).toHaveText('1.0.0');
+  await expect(ui.locator('.info .version').first()).toHaveText('1.0.0');
   await expect(ui.locator('.opblock-summary-method')).toHaveText('GET');
   await expect(ui.locator('.opblock-summary-path')).toHaveText('/pets');
   await expect(ui.locator('.opblock-summary-description')).toHaveText('List pets');
@@ -280,7 +282,7 @@ test('swagger-ui-tester: renders JSON and YAML manifests and reports invalid YAM
     ),
   );
   await expect(ui.locator('.info .title')).toContainText('YAML API');
-  await expect(ui.locator('.info .version')).toHaveText('2.0.0');
+  await expect(ui.locator('.info .version').first()).toHaveText('2.0.0');
   await expect(ui.locator('.opblock-summary-path')).toHaveText('/users');
   await expect(ui.locator('.opblock-summary-description')).toHaveText('List users');
 
@@ -314,7 +316,14 @@ test('stacktrace-prettier: formats four languages, copies text and Markdown, and
   for (const [label, language, trace] of cases) {
     await page.locator('.n-radio').filter({ hasText: label }).click();
     await input.fill(trace);
-    await showsNormalized(pre, trace);
+    await showsNormalized(
+      pre,
+      trace
+        .replace(/\r/g, '')
+        .split('\n')
+        .map((line) => line.replace(/\s+/g, ' ').trim())
+        .join('\n'),
+    );
     const visibleTrace = await pre.innerText();
     await page.getByRole('button', { name: tool['tag-copy-formatted-text'], exact: true }).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(visibleTrace);

@@ -9,7 +9,7 @@ const c = new URLSearchParams(window.location.search).get('c');
 const parentUrl = encodeURIComponent(window.location.origin + window.location.pathname);
 let iframeSrc = `${base}visualsubnetcalc/calc.html#html=calc.html&parent=${parentUrl}`;
 if (c) {
-  iframeSrc += `&c=${c}`;
+  iframeSrc += `&c=${encodeURIComponent(c)}`;
 }
 
 // Apply theme to iframe document

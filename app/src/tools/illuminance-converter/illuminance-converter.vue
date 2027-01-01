@@ -62,9 +62,8 @@ const units = reactive<
 });
 
 function update(key: IlluminanceScale) {
-  const { ref: value, toLux } = units[key];
-
-  if (value === null || !Number.isFinite(value)) {
+  const value = units[key].ref;
+  if (value === null || !Number.isFinite(value) || value < 0) {
     invalidInput.value = true;
     Object.values(units).forEach((unit) => {
       unit.ref = null;
@@ -73,7 +72,7 @@ function update(key: IlluminanceScale) {
   }
 
   invalidInput.value = false;
-  const luxs = toLux(value) ?? 0;
+  const luxs = units[key].toLux(value) ?? 0;
 
   Object.entries(units)
     .filter(([unitKey]) => unitKey !== key)
@@ -88,7 +87,7 @@ update('lux');
 <template>
   <div>
     <n-alert v-if="invalidInput" type="error" role="alert" mb-3>
-      {{ t('tools.UnitsConverter.texts.message-invalid-number') }}
+      {{ t('tools.illuminance-converter.texts.message-invalid-number') }}
     </n-alert>
     <n-input-group v-for="[key, { title, unit }] in Object.entries(units)" :key="key" mb-3 w-full>
       <n-input-group-label style="width: 100px">

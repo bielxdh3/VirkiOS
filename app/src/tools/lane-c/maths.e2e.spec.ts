@@ -341,4 +341,108 @@ test.describe('Tool - Trigonometric/equation curve visualizer', () => {
     await expect.poll(async () => (await extremaPixels()).positivePeak).toBeGreaterThan(5);
     await expect.poll(async () => (await extremaPixels()).negativeTrough).toBeGreaterThan(5);
   });
+
+  test('plots a linear equation through the expected quadrants', async ({ page }) => {
+    await page.goto('/trigo-viewer');
+    await page.getByRole('textbox', { name: 'Equation in term of x:', exact: true }).fill('x/180');
+    const canvas = page.locator('canvas');
+    const quadrantPixels = async () =>
+      canvas.evaluate((element) => {
+        const canvasElement = element as HTMLCanvasElement;
+        const context = canvasElement.getContext('2d');
+        if (!context) {
+          return { bottomLeft: 0, topRight: 0 };
+        }
+        const { width, height } = canvasElement;
+        const pixels = context.getImageData(0, 0, width, height).data;
+        let bottomLeft = 0;
+        let topRight = 0;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            const offset = (y * width + x) * 4;
+            const red = pixels[offset];
+            const green = pixels[offset + 1];
+            const blue = pixels[offset + 2];
+            if (red < 110 && green > 130 && blue > 100 && green > red * 1.6 && green > blue * 1.1) {
+              if (x < width * 0.25 && y > height * 0.65) {
+                bottomLeft++;
+              }
+              if (x > width * 0.75 && y < height * 0.35) {
+                topRight++;
+              }
+            }
+          }
+        }
+        return { bottomLeft, topRight };
+      });
+
+    await expect.poll(async () => (await quadrantPixels()).bottomLeft).toBeGreaterThan(2);
+    await expect.poll(async () => (await quadrantPixels()).topRight).toBeGreaterThan(2);
+  });
+
+  test('shows clear equation and domain errors and removes the stale curve', async ({ page }) => {
+    await page.goto('/trigo-viewer');
+    const equation = page.getByRole('textbox', { name: 'Equation in term of x:', exact: true });
+    const domain = page.locator('.n-input-number input');
+    const greenPixels = async () =>
+      page.locator('canvas').evaluate((element) => {
+        const canvasElement = element as HTMLCanvasElement;
+        const context = canvasElement.getContext('2d');
+        if (!context) {
+          return 0;
+        }
+        const { width, height } = canvasElement;
+        const pixels = context.getImageData(0, 0, width, height).data;
+        let count = 0;
+        for (let y = 0; y < height; y++) {
+          if (y < height * 0.2 || y > height * 0.8) {
+            continue;
+          }
+          for (let x = 0; x < width; x++) {
+            const offset = (y * width + x) * 4;
+            const red = pixels[offset];
+            const green = pixels[offset + 1];
+            const blue = pixels[offset + 2];
+            if (red < 110 && green > 130 && blue > 100 && green > red * 1.6 && green > blue * 1.1) {
+              count++;
+            }
+          }
+        }
+        return count;
+      });
+
+    await expect.poll(greenPixels).toBeGreaterThan(5);
+    await equation.fill('sin(');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Enter a valid equation in terms of x that produces real values.',
+    );
+    await expect.poll(greenPixels).toBe(0);
+
+    await equation.fill('');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Enter a valid equation in terms of x that produces real values.',
+    );
+    await expect.poll(greenPixels).toBe(0);
+
+    await equation.fill('x/180');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect.poll(greenPixels).toBeGreaterThan(5);
+
+    await domain.nth(0).fill('180');
+    await domain.nth(0).blur();
+    await expect(page.getByRole('alert')).toHaveText('Enter a valid domain with the minimum less than the maximum.');
+    await expect.poll(greenPixels).toBe(0);
+
+    await domain.nth(1).fill('-180');
+    await domain.nth(1).blur();
+    await expect(page.getByRole('alert')).toHaveText('Enter a valid domain with the minimum less than the maximum.');
+    await expect.poll(greenPixels).toBe(0);
+
+    await domain.nth(0).fill('-180');
+    await domain.nth(0).blur();
+    await domain.nth(1).fill('180');
+    await domain.nth(1).blur();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect.poll(greenPixels).toBeGreaterThan(5);
+  });
 });
