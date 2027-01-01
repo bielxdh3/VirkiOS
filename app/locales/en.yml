@@ -8585,6 +8585,7 @@ tools:
       tag-compare: Compare
       tag-upload-left: Upload Left
       tag-upload-right: Upload Right
+      error-both-image-urls-required: Enter both image URLs.
     text:
       compare-by-url: Compare by URL
       compare-by-upload: Compare by Upload

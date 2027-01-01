@@ -8548,6 +8548,7 @@ tools:
       tag-compare: Comparar
       tag-upload-left: Carregar à esquerda
       tag-upload-right: Carregar direito
+      error-both-image-urls-required: Informe as duas URLs de imagem.
     text:
       compare-by-url: Comparar por URL
       compare-by-upload: Comparar por Upload
