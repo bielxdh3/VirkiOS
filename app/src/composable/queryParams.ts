@@ -2,6 +2,7 @@ import { useRouteQuery } from '@vueuse/router';
 import { type MaybeRef, computed } from 'vue';
 import { type RemovableRef, type StorageLike, type UseStorageOptions, get, useStorage } from '@vueuse/core';
 import { getCurrentInstance } from 'vue';
+import { useRoute } from 'vue-router';
 
 export { useQueryParam, useQueryParamOrStorage, useITStorage, getITToolsSetting };
 
@@ -65,6 +66,7 @@ function useQueryParamOrStorage<T>({
 
   const defaultValueOrSetting = getITToolsSetting(`${storageName.split(':')[0]}:${name}`, defaultValue);
 
+  const route = useRoute();
   const storageRef = useStorage(storageName, defaultValueOrSetting);
   const proxyDefaultValue = transformer.toQuery(defaultValueOrSetting as never);
   const proxy = useRouteQuery(name, proxyDefaultValue);
@@ -80,10 +82,11 @@ function useQueryParamOrStorage<T>({
     { deep: true },
   );
 
+  const queryValue = route.query[name];
+  const hasQueryValue = queryValue !== undefined && queryValue !== null && queryValue !== '';
+
   r.value = (
-    proxy.value && proxy.value !== proxyDefaultValue
-      ? (transformer.fromQuery(proxy.value) as unknown as T)
-      : (storageRef.value as T)
+    hasQueryValue ? (transformer.fromQuery(proxy.value) as unknown as T) : (storageRef.value as T)
   ) as never;
 
   return r;

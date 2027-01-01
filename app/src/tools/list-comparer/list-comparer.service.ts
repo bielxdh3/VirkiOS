@@ -1,4 +1,3 @@
-import intersect from 'fast_array_intersect';
 import diff from 'arr-diff';
 
 export function compareLists({
@@ -14,19 +13,17 @@ export function compareLists({
   ignoreCase?: boolean;
   trimItems?: boolean;
 }) {
-  const splitSep = separator ? `${separator}|` : '';
-  const splitRegExp = new RegExp(`(?:${splitSep}\\n)`, 'g');
-
   const prepareList = (list: string) => {
     const text = ignoreCase ? (list ?? '').toLowerCase() : (list ?? '');
-    return text.split(splitRegExp).map((item) => (trimItems ? item.trim() : item));
+    // The separator is literal text, not a regular expression.
+    const items = text.split('\n').flatMap((line) => (separator ? line.split(separator) : [line]));
+    return items.map((item) => (trimItems ? item.trim() : item));
   };
-
   const list1Arr = prepareList(list1);
   const list2Arr = prepareList(list2);
 
   return {
-    same: [...new Set(intersect([list1Arr, list2Arr]))],
+    same: [...new Set(list2Arr.filter((item) => list1Arr.includes(item)))],
     list2Not1: [...new Set(diff(list2Arr, list1Arr))],
     list1Not2: [...new Set(diff(list1Arr, list2Arr))],
   };

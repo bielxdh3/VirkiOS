@@ -9,7 +9,7 @@ const c = new URLSearchParams(window.location.search).get('c');
 const parentUrl = encodeURIComponent(window.location.origin + window.location.pathname);
 let iframeSrc = `${base}visualsubnetcalc/calc.html#html=calc.html&parent=${parentUrl}`;
 if (c) {
-  iframeSrc += `&c=${c}`;
+  iframeSrc += `&c=${encodeURIComponent(c)}`;
 }
 
 // Apply theme to iframe document
@@ -47,6 +47,6 @@ onMounted(() => {
 
 <template>
   <div>
-    <iframe ref="iframeRef" :src="iframeSrc" style="width: 100%; height: 95vh" />
+    <iframe ref="iframeRef" :src="iframeSrc" style="width: 100%; height: calc(100dvh - 230px); min-height: 480px" />
   </div>
 </template>

@@ -6,30 +6,43 @@ import { bytesToPassphrase, passphraseToBytes } from 'niceware';
 const { t } = useI18n();
 
 const textInput = ref('');
-const nicewareOutput = computed(() => {
+const nicewareResult = computed(() => {
+  if (textInput.value.replace(/\s/g, '') === '') {
+    return { value: '', error: false };
+  }
   try {
-    return bytesToPassphrase(hexArray.fromString(textInput.value)).join(' ');
-  } catch (e: any) {
-    return e.toString();
+    return { value: bytesToPassphrase(hexArray.fromString(textInput.value)).join(' '), error: false };
+  } catch {
+    return { value: '', error: true };
   }
 });
+const nicewareOutput = computed(() => nicewareResult.value.value);
+const hexInputError = computed(() => nicewareResult.value.error);
 
 const uppercase = ref(false);
 const grouping = ref(0);
 const rowlength = ref(0);
 
 const nicewareInput = ref('');
-const textOutput = computed(() => {
+const hexResult = computed(() => {
+  if (nicewareInput.value.trim() === '') {
+    return { value: '', error: false };
+  }
   try {
-    return hexArray.toString(passphraseToBytes(nicewareInput.value.split(/\s+/)), {
-      uppercase: uppercase.value,
-      grouping: grouping.value,
-      rowlength: rowlength.value,
-    });
-  } catch (e: any) {
-    return e.toString();
+    return {
+      value: hexArray.toString(passphraseToBytes(nicewareInput.value.trim().split(/\s+/)), {
+        uppercase: uppercase.value,
+        grouping: grouping.value,
+        rowlength: rowlength.value,
+      }),
+      error: false,
+    };
+  } catch {
+    return { value: '', error: true };
   }
 });
+const textOutput = computed(() => hexResult.value.value);
+const passphraseInputError = computed(() => hexResult.value.error);
 </script>
 
 <template>
@@ -44,7 +57,13 @@ const textOutput = computed(() => {
       mb-5
     />
 
-    <n-form-item :label="t('tools.niceware-bytes-to-passphrase.texts.label-converted-niceware-passphrase')">
+    <c-alert v-if="hexInputError" type="error" mb-2>
+      {{ t('tools.niceware-bytes-to-passphrase.texts.message-invalid-hex-array') }}
+    </c-alert>
+    <n-form-item
+      v-if="!hexInputError"
+      :label="t('tools.niceware-bytes-to-passphrase.texts.label-converted-niceware-passphrase')"
+    >
       <textarea-copyable :value="nicewareOutput" />
     </n-form-item>
   </c-card>
@@ -72,7 +91,13 @@ const textOutput = computed(() => {
       mb-5
     />
 
-    <n-form-item :label="t('tools.niceware-bytes-to-passphrase.texts.label-converted-to-hex-array')">
+    <c-alert v-if="passphraseInputError" type="error" mb-2>
+      {{ t('tools.niceware-bytes-to-passphrase.texts.message-invalid-niceware-passphrase') }}
+    </c-alert>
+    <n-form-item
+      v-if="!passphraseInputError"
+      :label="t('tools.niceware-bytes-to-passphrase.texts.label-converted-to-hex-array')"
+    >
       <textarea-copyable :value="textOutput" />
     </n-form-item>
   </c-card>

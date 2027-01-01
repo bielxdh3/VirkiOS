@@ -37,14 +37,16 @@ const rules = {
 
       const errors = getFriendlyErrors(errorCodes);
 
-      return new Error(errors.join(', ') || 'Invalid IBAN');
+      return new Error(errors.join(', ') || t('tools.epc-qrcode-generator.texts.error-invalid-iban'));
     },
   },
   beneficiary: {
-    required: true,
     validator: (_: any, value: string) => {
+      if (!value?.trim()) {
+        return new Error(t('tools.epc-qrcode-generator.texts.error-beneficiary-required'));
+      }
       if (value.length > 70) {
-        return new Error('Beneficiary name must be ≤ 70 characters');
+        return new Error(t('tools.epc-qrcode-generator.texts.error-beneficiary-too-long'));
       }
       return true;
     },
@@ -58,14 +60,14 @@ const rules = {
         return true;
       }
 
-      return new Error('Invalid or empty BIC');
+      return new Error(t('tools.epc-qrcode-generator.texts.error-invalid-bic'));
     },
   },
   amount: {
     required: true,
-    validator: (_: any, value: number) => {
-      if (value <= 0) {
-        return new Error('Amount must be greater than 0');
+    validator: (_: any, value: number | null) => {
+      if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+        return new Error(t('tools.epc-qrcode-generator.texts.error-amount-positive'));
       }
       return true;
     },
@@ -73,7 +75,7 @@ const rules = {
   reference: {
     validator: (_: any, value: string) => {
       if (value.length > 35) {
-        return new Error('Reference must be ≤ 35 characters');
+        return new Error(t('tools.epc-qrcode-generator.texts.error-reference-too-long'));
       }
       return true;
     },
@@ -81,7 +83,16 @@ const rules = {
   remittance: {
     validator: (_: any, value: string) => {
       if (value.length > 140) {
-        return new Error('Remittance must be ≤ 140 characters');
+        return new Error(t('tools.epc-qrcode-generator.texts.error-remittance-too-long'));
+      }
+      return true;
+    },
+  },
+  size: {
+    required: true,
+    validator: (_: any, value: number | null) => {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 128 || value > 2048) {
+        return new Error(t('tools.epc-qrcode-generator.texts.error-qr-size-range'));
       }
       return true;
     },
@@ -89,7 +100,7 @@ const rules = {
 };
 
 const epcPayload = computed(() => {
-  const amt = amount.value != null ? amount.value.toFixed(2) : '';
+  const amt = typeof amount.value === 'number' && Number.isFinite(amount.value) ? amount.value.toFixed(2) : '';
   return [
     'BCD',
     version.value,
@@ -105,13 +116,18 @@ const epcPayload = computed(() => {
   ].join('\n');
 });
 
+watch([epcPayload, foreground, background, size], () => {
+  qrcode.value = '';
+  errorMessage.value = '';
+});
+
 const generateQr = () => {
   errorMessage.value = '';
   qrcode.value = '';
 
   formRef.value?.validate(async (errors) => {
     if (errors) {
-      errorMessage.value = 'Please fix validation errors.';
+      errorMessage.value = t('tools.epc-qrcode-generator.texts.error-fix-validation-errors');
       return;
     }
 
@@ -119,14 +135,14 @@ const generateQr = () => {
       qrcode.value = await QRCode.toDataURL(epcPayload.value, {
         errorCorrectionLevel: 'M',
         margin: 2,
-        width: size.value,
+        width: size.value ?? undefined,
         color: {
           dark: foreground.value,
           light: background.value,
         },
       });
     } catch (e) {
-      errorMessage.value = 'Failed to generate QR code.';
+      errorMessage.value = t('tools.epc-qrcode-generator.texts.error-generate-qr');
     }
   });
 };
@@ -147,6 +163,7 @@ const { copy } = useCopy({ source: epcPayload, text: t('tools.epc-qrcode-generat
         reference,
         remittance,
         version,
+        size,
       }"
       :rules="rules"
       label-width="150"
@@ -210,7 +227,7 @@ const { copy } = useCopy({ source: epcPayload, text: t('tools.epc-qrcode-generat
       </NSpace>
     </NForm>
 
-    <NAlert v-if="errorMessage" type="error">{{ errorMessage }}</NAlert>
+    <NAlert v-if="errorMessage" type="error" role="alert" mt-2>{{ errorMessage }}</NAlert>
 
     <div v-if="qrcode" mb-2>
       <div flex flex-col items-center gap-3>

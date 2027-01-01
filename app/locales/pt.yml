@@ -1238,6 +1238,7 @@ tools:
     description: Calcula um código de autenticação de mensagem baseado em hash
       (HMAC) usando uma chave secreta e sua função de hash favorita.
     texts:
+      message-the-secret-key-must-be-hexadecimal: A chave secreta precisa ser hexadecimal.
       label-plain-text: Texto simples
       label-hexadecimal-text: Texto hexadecimal
       label-binary-base-2: Binário (base 2)
@@ -1536,6 +1537,7 @@ tools:
     description: Converta tipos MIME em extensões de arquivo e vice-versa.
     texts:
       placeholder-select-your-mimetype-here-ex-application-pdf: "Selecione seu tipo MIME aqui... (ex: application/pdf)"
+      placeholder-select-your-file-extension-here-ex-pdf: "Selecione a extensão do arquivo aqui... (ex: .pdf)"
       tag-mime-type-to-extension: Tipo MIME para extensão
       tag-know-which-file-extensions-are-associated-to-a-mime-type: Saiba quais extensões de arquivo estão associadas a um tipo MIME
       tag-extensions-of-files-with-the: Extensões de arquivos com o
@@ -1643,7 +1645,7 @@ tools:
     title: YAML para TOML
     description: Analise e converta YAML em TOML.
     texts:
-      message-provided-json-is-not-valid: O JSON fornecido não é válido.
+      message-provided-yaml-is-not-valid: O YAML fornecido não é válido.
       input-label-your-yaml: Seu YAML
       input-placeholder-paste-your-yaml-here: Cole seu YAML aqui...
       output-label-toml-from-your-yaml: TOML do seu YAML
@@ -2056,6 +2058,7 @@ tools:
     uuidhexlower: Notação HEX (inferior)
     uuidversion: Versão RFC
     input:
+      invalid: "Este não é um UUID válido."
       label: Sua contribuição
       placeholder: Seu UUID com/sem hífen
   ad-ldap-searcher:
@@ -2463,6 +2466,7 @@ tools:
     description: Converter unidades de armazenamento ou transferência de dados
       (bytes, bibytes, bits, kilobytes...)
     texts:
+      message-invalid-number: Número inválido
       label-bytes-b: Bytes (B)
       label-bits-bit: Bits (bit)
       label-bibytes-ib: Bibytes (iB)
@@ -2506,6 +2510,7 @@ tools:
     title: Calculadora de taxa de transferência de dados
     description: Calcular tempos de transferência de dados, taxas e quantidade de dados
     texts:
+      message-invalid-number: Número inválido
       label-bytes-b: Bytes (B)
       label-bibytes-ib: Bibytes (iB)
       label-kilobytes-kb: Quilobytes (KB)
@@ -2700,6 +2705,7 @@ tools:
       tag-expand-ports: Expandir Portas
       tag-expand-volumes: Expandir volumes
       tag-download-converted-docker-compose-yml: Baixe docker-compose.yml convertido
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-compose-to-docker-run-converter:
     title: Conversor Docker Compose para Docker Run
     description: Transforma o Docker Compose filt em comando(s) docker run!
@@ -2711,12 +2717,14 @@ tools:
       tag-long-arguments: Argumentos longos
       tag-multiline: Multilinhas
       tag-equal-sep: --arg=valor
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-compose-to-kubernetes:
     title: Docker Compose para Kubernetes
     description: Manifestos do Docker Compose para Kubernetes
     texts:
       label-paste-your-docker-compose-file-content: "Cole o conteúdo do seu arquivo Docker Compose:"
       title-the-following-errors-occured: Ocorreram os seguintes erros
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-compose-validator:
     title: Validador do Docker Compose
     description: Validar arquivos do Docker Compose em relação ao esquema CommonSpec
@@ -2724,7 +2732,6 @@ tools:
       label-paste-your-docker-compose-file-content: "Cole o conteúdo do seu arquivo Docker Compose:"
       title-the-following-errors-occured: Ocorreram os seguintes erros
       tag-see-docker-compose-help: Veja a ajuda do Docker Compose
-      tag-: )
       tag-validation-successful: Validação bem-sucedida!
   docker-memo:
     title: Folha de dicas do Docker
@@ -2953,6 +2960,7 @@ tools:
       placeholder-latitude: Latitude...
       placeholder-longitude: Longitude...
       label-geolocation-2-latitude-longitude: "Geolocalização 2 (latitude, longitude):"
+      message-invalid-coordinates: "Insira coordenadas válidas: a latitude deve estar entre -90 e 90 e a longitude entre -180 e 180."
       label-distance-km: "Distância (km):"
       label-distance-mile: "Distância (milhas):"
       label-distance-meter: "Distância (metros):"
@@ -2964,6 +2972,7 @@ tools:
       label-heading: "Cabeçalho:"
       label-speed: "Velocidade:"
       label-accuracy: "Precisão:"
+      invalid-coordinates: "Informe coordenadas válidas: a latitude deve estar entre -90 e 90 e a longitude entre -180 e 180."
   gpt-token-estimator:
     title: Estimador de Token GPT
     description: Estimador de Tokens OpenAI GPT
@@ -3006,6 +3015,10 @@ tools:
       tag-zlib-compressed-string: String compactada Zlib
       tag-deflate-compressed-string: Desinflar corda comprimida
       tag-decompressed-string: String descompactada
+    service:
+      text:
+        invalid-base64-string: String base64 inválida
+        invalid-compressed-data: Dados compactados inválidos
   har-sanitizer:
     title: HAS Sanitizante
     description: Sanitizador de arquivos HAR
@@ -3024,7 +3037,7 @@ tools:
       label-kb: kB
       label-mb: MB
       label-gb: GB
-      label-tb: tuberculose
+      label-tb: TB
       label-pb: PB
       label-kib: KiB
       label-mib: MiB
@@ -3118,6 +3131,8 @@ tools:
   illuminance-converter:
     title: Conversor de iluminância
     description: Conversor de unidades de iluminância (Lux, Foot Candles, Nox, Phot, Flame)
+    texts:
+      message-invalid-number: Insira um número válido.
   image-converter:
     title: Conversor de formatos de imagem
     description: Converter imagens de um formato para outro
@@ -3764,6 +3779,7 @@ tools:
       tag-quotted-printable-encoded-string: String codificada para impressão citada
       tag-base64-encoded-string: String codificada em Base64
       tag-decoded-string: String decodificada
+      error-invalid-encoded-word: "Palavra codificada inválida. Use uma palavra RFC 2047 válida, como =?UTF-8?Q?Hello_World?=."
   mongo-objectid-converter:
     title: Conversor MongoDB ObjectId
     description: Converter entre MongoDB ObjectId e timestamp interno
@@ -3850,6 +3866,7 @@ tools:
       label-ip-address-es-one-per-line: "Endereço(s) IP (um por linha):"
       placeholder-enter-your-ip-addresses-one-per-line: Digite seus endereços IP (um por linha)
       title-option-43-result: Resultado da Opção 43
+      message-enter-at-least-one-valid-ipv4-address: Digite endereços IPv4 válidos, um por linha.
   outlook-parser:
     title: Analisador MSG do Outlook
     description: Analisar arquivos MSG do Outlook
@@ -4112,7 +4129,7 @@ tools:
     description: Converter valores entre unidades de pressão
     texts:
       label-pascal: Pascal
-      label-pettapascal: pettapascal
+      label-pettapascal: petapascal
       label-terapascal: terapascal
       label-gigapascal: gigapascal
       label-megapascal: megapascal
@@ -4319,11 +4336,13 @@ tools:
       tag-replace-all: Substituir tudo
       tag-match-case: Caixa de fósforos
       tag-keep-linebreaks: Manter quebras de linha
+      message-invalid-regex: Expressão regular inválida.
   snowflake-id-extractor:
     title: Extrator de ID de floco de neve
     description: Extrair registro de data e hora, ID da máquina e número de
       sequência de um ID do Snowflake
     texts:
+      message-the-snowflake-id-and-the-epoch-must-be-whole-numbers: O ID Snowflake e a época precisam ser números inteiros.
       label-snowflake-id: ID do floco de neve
       placeholder-put-snowflake-id-here-eg-1263785187301658678: "Coloque o ID do Snowflake aqui (ex.: 1263785187301658678)"
       label-epoch: Época
@@ -4450,6 +4469,8 @@ tools:
     description: Rastreador de anúncios limpos, UTM, Facebook e outros parâmetros de
       provedores de anúncios de uma URL
     texts:
+      message-invalid-url: Isto não é um endereço web. Inclua o começo, como https://.
+      message-cannot-clean: Não foi possível limpar este endereço. Use-o como está ou remova os trechos de rastreamento à mão.
       title-clean-url: URL limpa
       placeholder-put-your-url-here: Coloque sua URL aqui...
       label-url-to-clean: URL para limpar
@@ -4617,6 +4638,7 @@ tools:
     description: Gerador de chaves pré-compartilhadas WPA para converter uma senha
       WPA e SSID para a chave pré-compartilhada (&quot;bruta&quot;) de 256 bits
     texts:
+      message-passphrase-must-be-8-to-63-characters-long: A frase-senha precisa ter de 8 a 63 caracteres.
       message-ssid-must-not-be-empty: O SSID não deve estar vazio.
       title-wifi-infos: Informações sobre Wi-Fi
       label-ssid: SSID
@@ -4629,6 +4651,7 @@ tools:
     title: Decodificador X-VR-SpamCause
     description: Decodificar cabeçalho X-VR-SPAMCAUSE em e-mails OVH
     texts:
+      message-incomplete: "O valor está incompleto: ele precisa ter um número par de caracteres."
       label-encoded-x-vr-spamcause: "X-VR-SPAMCAUSE codificado:"
       placeholder-your-x-vr-spamcause-header-value: O valor do seu cabeçalho X-VR-SPAMCAUSE...
       label-decoded: Decodificado
@@ -4835,6 +4858,7 @@ tools:
       title-result: Resultado
       label-bmi: "IMC:"
       label-category: "Categoria:"
+      message-weight-and-height-must-be-greater-than-zero: O peso e a altura devem ser maiores que zero
   citation-generator:
     title: Gerador de citações
     description: Gerar citação de artigos/livros em formato MLA ou APA
@@ -5180,6 +5204,8 @@ tools:
       title-other-settings: Outras configurações
       label-block-bots: Bots de bloco
       label-prevent-viewing-of-htaccess-file: Impedir a visualização do arquivo .htaccess
+      error-invalid-domain-name: Digite um nome de domínio válido sem protocolo, caminho ou www inicial.
+      error-invalid-cache-duration: Digite uma duração de cache maior que zero segundos.
       title-generated-htaccess-file: Arquivo .htaccess gerado
   html-minifier:
     title: Minificador de HTML
@@ -5211,6 +5237,9 @@ tools:
       label-destination-port: "Porto de destino:"
       label-chain: "Corrente:"
       label-rule-order: "Posição de inserção (vazio = adicionar ao final):"
+      error-invalid-ip: Informe um endereço IPv4 ou IPv6 ou intervalo CIDR válido.
+      error-invalid-port: As portas devem ser números inteiros de 1 a 65535.
+      error-invalid-rule-order: A posição de inserção deve ser um número inteiro positivo.
       title-generated-iptables-command: Comando iptables gerado
       tag-expression: Expressão
       tag-meaning: Significado
@@ -5422,7 +5451,8 @@ tools:
     title: Gerador de chaves PGP
     description: Gere novas chaves PGP privadas e públicas aleatórias (com ou sem senha).
     texts:
-      message-bits-should-be-256-bits-16384-and-be-a-multiple-of-8: Os bits devem ser 256 &lt;= bits &lt;= 16384 e ser um múltiplo de 8
+      message-bits-should-be-2048-bits-16384-and-be-a-multiple-of-8: Os bits devem ser 2048 &lt;= bits &lt;= 16384 e ser um múltiplo de 8
+      title-error-while-generating-key-pair: Erro ao gerar o par de chaves
       label-format: "Formatar:"
       placeholder-select-a-key-format: Selecione um formato de chave
       label-rsa-bits: "Bits RSA:"
@@ -5705,6 +5735,7 @@ tools:
       tag-next: Próximo
   unicode-characters-to-java-entities-converter:
     texts:
+      message-invalid-entity: Cada \u precisa ser seguido de 4 dígitos hexadecimais.
       title-unicode-characters-to-java-entities: Caracteres Unicode para entidades Java
       placeholder-e-g-hello-avengers: por exemplo &#39;Olá Vingadores&#39;
       label-enter-unicode-characters-to-convert-to-java-entities: Insira caracteres Unicode para converter em entidades Java
@@ -5832,7 +5863,6 @@ tools:
     texts:
       label-uppercase: Maiúsculas
       label-lowercase: Minúsculas
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Endereços MAC copiados para a área de transferência
       label-mac-address-prefix: "Prefixo do endereço MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: Defina um prefixo, por exemplo 64:16:7F
@@ -5850,7 +5880,7 @@ tools:
     texts:
       label-mb: Megabytes (MB)
       label-gb: Gigabytes (GB)
-      label-tb: tuberculose
+      label-tb: TB
       label-pb: Petabytes (PB)
       label-raid-0-stripe: RAID 0 (faixa)
       label-raid-1-mirror: RAID 1 (espelho)
@@ -5925,12 +5955,12 @@ tools:
           O RAID 5 utiliza striping em nível de bloco com paridade. Isso permite
           tolerância a falhas com uma redução de armazenamento equivalente a uma
           unidade para as informações de paridade.
-        raid-1-requires-at-least-1-disk: RAID 1 requer pelo menos 1 disco
+        raid-1-requires-at-least-1-disk: RAID 1 requer pelo menos 2 discos
         raid-1-consists-of-an-exact-copy-of-the-data-mirror-across-two-or-more-disks-the-array-will-operate-as-long-as-at-least-one-drive-is-operational:
           O RAID 1 consiste em uma cópia exata dos dados (espelho) em dois ou
           mais discos. O array funcionará enquanto pelo menos um disco estiver
           operacional.
-        raid-0-requires-at-least-1-disk: RAID 0 requer pelo menos 1 disco
+        raid-0-requires-at-least-1-disk: RAID 0 requer pelo menos 2 discos
         raid-0-splits-data-evenly-across-2-or-more-disks-without-redunancy-or-fault-tolerance-creating-one-large-storage-space:
           O RAID 0 divide os dados uniformemente em 2 ou mais discos, sem
           redundância ou tolerância a falhas, criando um grande espaço de
@@ -6749,6 +6779,7 @@ tools:
         work-interval: Intervalo de trabalho
         min: min
         breaks: pausas
+        error-invalid-value: "Informe um número inteiro entre {min} e {max}."
     ResetDropup:
       text:
         reset: REINICIAR
@@ -7731,8 +7762,12 @@ tools:
           Não é possível decodificar uma estrutura com array (chave={0}). Deve
           ser expressa como uma string de comprimento fixo.
         unsupported-unsized-array-typename: "Matriz não dimensionada e não suportada: {0}"
+        invalid-hex-string: Entrada hexadecimal inválida.
+        invalid-number-token-index: Número inválido '{0}' no índice {1}
+        unsupported-type-name: "Tipo não suportado: {0}"
   floating-point-number-converter:
     texts:
+      message-enter-a-number-inf-inf-or-nan: "Digite um número, inf, -inf ou nan"
       label-32-bit-single-precision: 32 bits (precisão simples)
       label-64-bit-double-precision: 64 bits (precisão dupla)
       title-decimal-to-binary: Decimal para Binário
@@ -7844,6 +7879,8 @@ tools:
       tag-pass-all: Passar (+todos)
       tag-redirect: Redirecionar
       tag-exists: Existe
+      label-exists-domain-spec: "Domínio para o mecanismo Exists:"
+      label-redirect-domain: "Domínio de redirecionamento:"
       label-include-domains: "Incluir domínios:"
       label-allowed-ipv6s: "IPv6s permitidos:"
       label-allowed-ipv4s: "IPv4s permitidos:"
@@ -8183,6 +8220,7 @@ tools:
       label-restart-policy: "Política de reinicialização:"
       label-wantedby: "Procurado por:"
       label-typical-storage-location: "Local típico de armazenamento:"
+      message-invalid-docker-compose: Arquivo Docker Compose inválido
   docker-run-to-quadlets:
     title: Docker corre para Quadlets
     description: Converter comandos docker run em Podman Quadlets
@@ -8450,6 +8488,9 @@ tools:
       label-fallback: "Cair pra trás:"
       placeholder-fallback-font: Fonte de reserva
       tag-defineprops: defineProps
+      error-font-url-load-failed: Não foi possível carregar uma fonte dessa URL.
+      error-font-file-load-failed: Não foi possível ler esse arquivo de fonte.
+      error-css-url-load-failed: Não foi possível carregar a folha de estilos dessa URL.
     text:
       by-font-name: Por nome da fonte
       by-font-url: Por URL da fonte
@@ -8510,6 +8551,7 @@ tools:
       tag-compare: Comparar
       tag-upload-left: Carregar à esquerda
       tag-upload-right: Carregar direito
+      error-both-image-urls-required: Informe as duas URLs de imagem.
     text:
       compare-by-url: Comparar por URL
       compare-by-upload: Comparar por Upload
@@ -8586,6 +8628,10 @@ tools:
       preRotate: Script a ser executado antes de rotacionar cada arquivo.
       postRotate: Script a ser executado após rotacionar cada arquivo.
       lastAction: Script a ser executado após o término da rotação.
+      error-path-required: O caminho ou padrão do log é obrigatório.
+      error-rotate-count: A contagem de rotação deve ser um número inteiro não negativo.
+      error-start-number: O número inicial deve ser um número inteiro não negativo.
+      error-shred-cycles: Os ciclos de destruição devem ser um número inteiro positivo.
   mailto-generator:
     title: Gerador de Mailto
     description: "Gerar um link mailto: href"
@@ -8676,6 +8722,8 @@ tools:
       label-mttdl-hours: "MTTDL (horas):"
       label-mttdl-years: "MTTDL (anos):"
       label-failure-probability: "Probabilidade de falha:"
+      error-too-few-drives: "{raidLevel} requer pelo menos {minDrives} unidades."
+      error-invalid-input: Informe valores positivos válidos para todos os campos numéricos.
       tag-key-terms-explained: 🧠 Termos-chave explicados
       tag-raid-level: Nível RAID
       tag-raid-redundant-array-of-independent-disks-is-a-method-of-combining-multiple-physical-drives-into-one-logical-unit-to-improve-performance-redundancy-or-both:
@@ -8981,6 +9029,7 @@ tools:
       saturday: Sábado
       year: Ano
       weekday: Dia da semana
+      no-such-date: Essa data não existe nos anos escolhidos.
   wireguard-config-generator:
     title: Gerador de configuração Wireguard
     description: Gerar arquivos de configuração do servidor e dos clientes Wireguard
@@ -9114,7 +9163,7 @@ tools:
       title-suggestions: Sugestões
       tag-estimated-fast-offline-crack-time-1e10-s: "Tempo estimado de crack rápido offline (1e10/s):"
       tag-estimated-slow-offline-crack-time-1e4-s: "Tempo estimado de crack lento offline (1e4/s):"
-      tag-estimated-online-throttling-crack-time-10-s: "Tempo estimado de interrupção da limitação on-line (10/s):"
+      tag-estimated-online-throttling-crack-time-10-s: "Tempo estimado de interrupção da limitação on-line (100/hora):"
       tag-estimated-online-no-throttling-crack-time-10-s: "Tempo estimado de crack sem limitação on-line (10/s):"
   credit-card-checker:
     title: Verificador de cartão de crédito
@@ -9214,6 +9263,11 @@ tools:
       label-minified-format: "Formato minimizado:"
       label-check-digit: "Dígito de verificação:"
       tag-gtin-is-valid: GTIN é válido
+    service:
+      text:
+        invalid-characters: O GTIN deve conter apenas dígitos.
+        invalid-length: O GTIN deve ter 8, 12, 13 ou 14 dígitos.
+        invalid-check-digit: O dígito verificador do GTIN é inválido.
   iana-whois-checker:
     title: Verificador Whois
     description: Verifique whois de um domínio usando o site da IANA
@@ -9270,6 +9324,8 @@ tools:
       label-converted-to-hex-array: "Convertido para matriz Hex:"
       tag-digit-0-no-grouping: (Dígito 0 = Sem agrupamento)
       tag-digit-0-no-row: (Dígito 0 = Nenhuma linha)
+      message-invalid-hex-array: Digite um array de bytes hexadecimal válido com um número par de bytes (um múltiplo de 4 caracteres hexadecimais).
+      message-invalid-niceware-passphrase: Digite uma frase-senha Niceware válida composta apenas por palavras da lista de palavras do Niceware.
   toon-to-json:
     texts:
       message-provided-json-is-not-valid: Desde que TOON não seja válido
@@ -9302,6 +9358,7 @@ tools:
       placeholder-enter-password: Digite a senha
       label-salt-hex: "Sal (hex):"
       placeholder-optional-hex-salt: Sal hexadecimal opcional
+      error-invalid-hex-salt: "O sal deve ser uma string hexadecimal válida."
       label-iterations: "Iterações:"
       label-memory-kib: "Memória (KiB):"
       label-parallelism: "Paralelismo:"
@@ -9450,6 +9507,7 @@ tools:
       title-gitignore: .gitignore
       tag-generate: Gerar
       snapshot-used: Usando o snapshot do modelo agrupado de {0}.
+      error-loading-templates: Não foi possível carregar os modelos selecionados. Verifique sua conexão e tente novamente.
     externalAccess: Seu navegador acessa a API do GitHub para obter os modelos
       .gitignore, então o GitHub recebe seu endereço IP. Nenhum arquivo é enviado.
       Se o GitHub estiver indisponível, a ferramenta usa um snapshot incluído.
@@ -9504,6 +9562,8 @@ tools:
       label-unordered: Não ordenado (-, *, +)
       label-ordered-1-2-3: Ordenado (1., 2., 3.)
       label-language: "Linguagem:"
+      label-seed: "Semente:"
+      placeholder-seed: Semente
       label-blocks: "Blocos:"
       label-sentences-per-paragraph: "Número de frases por parágrafo:"
       title-styles: Estilos
@@ -9733,6 +9793,7 @@ tools:
       title-preview: Pré-visualização
       tag-fetch-generate: Buscar e gerar
       snapshot-used: Usando o snapshot do modelo agrupado de {0}.
+      error-loading-templates: Não foi possível carregar os modelos selecionados. Verifique sua conexão e tente novamente.
     externalAccess: Esta ferramenta baixa arquivos .gitattributes de
       https://github.com/gitattributes/gitattributes usando a API do GitHub.
   html-to-xhtml:
@@ -9806,6 +9867,8 @@ tools:
       text-value: Valor
       placeholder-enter-equation-in-terms-of-x-e-g-sin-x-cos-2-x: Insira a equação em termos de x (por exemplo, sen(x) + cos(2*x))
       label-equation-in-term-of-x: "Equação em função de x:"
+      message-invalid-equation: "Insira uma equação válida em função de x que produza valores reais."
+      message-invalid-domain: "Insira um domínio válido com o mínimo menor que o máximo."
       label-domain: "Domínio:"
       tag-reset-zoom: Redefinir zoom
   zellij-memo:
@@ -9828,6 +9891,7 @@ tools:
   UnitsConverter:
     texts:
       exclude-si-prefixes: Excluir prefixos SI
+      message-invalid-number: Insira um número válido.
     text:
       si-converter: Acesse o Conversor de Prefixos SI
   geo-coordinates-converter:
@@ -9967,6 +10031,12 @@ tools:
         o serviço de download de imagens Docker por conta própria. Veja:"
       tag-docker-image-download-service-install: Instalação do serviço de download de imagens Docker
       tag-download-image: Baixar imagem
+      message-image-name-required: O nome da imagem é obrigatório.
+      message-invalid-server-url: O URL do Docker Image Download Service deve começar com http:// ou https://
+      message-server-error: Erro do servidor
+      message-unknown-error: Erro desconhecido
+      title-download-started: Download iniciado
+      message-downloading: "Baixando {filename}"
   epub-to-markdown:
     title: Epub para Markdown
     description: Converter um arquivo EPUB em conteúdo Markdown completo.
@@ -10005,6 +10075,8 @@ tools:
       tag-local-explain-shell-docker-install: Local Explain Shell docker install
       tag-explain: Explicar
       tag-enter-a-shell-command-to-explain: Digite um comando do shell para explicar
+      tag-command-required: Digite um comando do shell não vazio
+      tag-invalid-url: O URL do Explain Shell deve começar com http:// ou https://
   frequency-converter:
     title: Conversor de Frequência
     description: Converter valores entre unidades de frequência
@@ -10502,6 +10574,14 @@ tools:
       label-bmr-kcal-day: "Taxa metabólica basal (kcal/dia):"
       label-tdee-calories-kcal-day: "Gasto Energético Diário Total (GET)/Calorias (kcal/dia):"
       label-bmi-category: "Categoria de IMC:"
+      label-bmi-category-underweight-severe: Desnutrição grave
+      label-bmi-category-underweight-moderate: Desnutrição moderada
+      label-bmi-category-underweight-mild: Desnutrição leve
+      label-bmi-category-normal: Normal
+      label-bmi-category-overweight: Sobrepeso
+      label-bmi-category-obese-class-1: Obesidade grau I
+      label-bmi-category-obese-class-2: Obesidade grau II
+      label-bmi-category-obese-class-3: Obesidade grau III
       label-healthy-range-min: "Faixa saudável (mín.):"
       label-healthy-range-max: "Faixa saudável (máxima):"
       label-devine-1974: "— (Torna-se 1974):"
@@ -10512,6 +10592,10 @@ tools:
       label-fat-mass: "Massa gorda:"
       label-lean-mass: "Massa magra:"
       label-max-heart-rate-bpm: "Frequência cardíaca máxima (bpm):"
+      invalid-numbers: Informe números válidos em todos os campos obrigatórios.
+      invalid-height-weight: A altura e o peso devem ser maiores que zero.
+      invalid-age: A idade deve estar entre 1 e 120.
+      invalid-body-fat-measurements: Pescoço, cintura e quadril (para mulheres) devem ser positivos, e a cintura deve ser maior que o pescoço.
       tag-metric-kg-cm: Sistema métrico (kg, cm)
       tag-us-lbs-inches: EUA (libras, polegadas)
       tag-male: Macho
@@ -10600,6 +10684,8 @@ tools:
     description: Gere JSON xomplex a partir de sintaxe semelhante a TOML.
     externalAccess: nulo
     texts:
+      label-indent-size: "Tamanho da indentação:"
+      message-provided-objgen-definition-is-not-valid: Definição ObjGen fornecida não é válida.
       input-label-objgen-json-definition: Definição JSON do ObjGen
       input-placeholder-put-your-objgen-json-definition-here: Insira aqui sua definição JSON do ObjGen...
       output-label-generated-json: JSON gerado
@@ -10671,6 +10757,8 @@ tools:
     description: Gerar linhas de comando UFW
     externalAccess: nulo
     texts:
+      range-needs-protocol: Um intervalo de portas exige TCP ou UDP.
+      invalid-port: As portas devem ser números inteiros de 1 a 65535, e o intervalo deve ser crescente.
       label-allow: Permitir
       label-deny: Negar
       label-reject: Rejeitar
@@ -10880,6 +10968,9 @@ tools:
     texts:
       label-paste-your-markdown-content: "Cole seu conteúdo em Markdown:"
       placeholder-your-markdown: Seu markdown...
+      error-no-table-found: Nenhuma tabela Markdown foi encontrada no conteúdo fornecido.
+      error-multiple-tables-found: Não é possível converter várias tabelas simultaneamente.
+      error-no-data-rows: A tabela Markdown não contém linhas de dados.
     title: Markdown para dados
     description: Converter tabela Markdown para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX.
@@ -10889,6 +10980,8 @@ tools:
       label-paste-your-html-content: "Cole seu conteúdo HTML:"
       placeholder-your-html: Seu HTML aqui...
       error-multiple-json-blocks: Não é possível converter várias tabelas simultaneamente.
+      error-no-table-found: Nenhuma tabela HTML foi encontrada no conteúdo fornecido.
+      error-no-data-rows: A tabela HTML não contém linhas de dados.
     title: HTML para dados
     description: Converter tabela HTML para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX.
@@ -11139,6 +11232,7 @@ tools:
     description: Crie tabelas Markdown com a aparência do GitHub usando um editor visual.
     externalAccess: nulo
     texts:
+      error-no-markdown-table: Nenhuma tabela Markdown com ao menos uma linha foi encontrada
       label-left: Esquerda
       label-center: Centro
       label-right: Certo
@@ -11305,6 +11399,7 @@ tools:
       placeholder-value: valor
       title-generated-url: URL gerada
       tag-parse: Analisar
+      message-invalid-url: URL inválido
   json-patch:
     texts:
       text-json-paths-copied-to-clipboard: Caminhos JSON copiados para a área de transferência!
@@ -11601,6 +11696,16 @@ tools:
       tag-generate-qr: Gerar QR
       tag-download-qrcode: Baixar QRCode
       tag-copy-qrcode-text: Copiar texto do código QR
+      error-invalid-iban: IBAN inválido
+      error-beneficiary-required: O nome do beneficiário é obrigatório.
+      error-beneficiary-too-long: O nome do beneficiário deve ter no máximo 70 caracteres.
+      error-invalid-bic: BIC inválido ou vazio.
+      error-amount-positive: O valor deve ser maior que zero.
+      error-reference-too-long: A referência de pagamento deve ter no máximo 35 caracteres.
+      error-remittance-too-long: O propósito deve ter no máximo 140 caracteres.
+      error-qr-size-range: O tamanho do QR deve estar entre 128 e 2048.
+      error-fix-validation-errors: Corrija os erros de validação.
+      error-generate-qr: Falha ao gerar o código QR.
   url-redirection-checker:
     title: Verificador de redirecionamento de URL
     description: Verifique se um URL redireciona para outro URL.

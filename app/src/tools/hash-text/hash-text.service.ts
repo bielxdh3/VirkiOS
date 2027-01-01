@@ -7,7 +7,6 @@ import {
   MD5,
   RIPEMD160,
   SHA1,
-  SHA3,
   SHA224,
   SHA256,
   SHA384,
@@ -17,6 +16,12 @@ import {
   Utf16BE,
   Utf16LE,
 } from 'crypto-es';
+import { sha3_512 } from '@noble/hashes/sha3';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
+
+function sha3_512Nist(value: string) {
+  return Hex.parse(bytesToHex(sha3_512(utf8ToBytes(value))));
+}
 
 export const encodings = {
   Hex,
@@ -38,7 +43,7 @@ export const algos = {
   SHA224,
   SHA512,
   SHA384,
-  SHA3,
+  SHA3: sha3_512Nist,
   RIPEMD160,
 } as const;
 

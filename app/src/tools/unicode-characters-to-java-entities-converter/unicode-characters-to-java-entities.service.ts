@@ -57,4 +57,7 @@ function parseJavaEntitiesToUnicode(source: string): string {
   return result;
 }
 
-export { parseUnicodeToJavaEntities, parseJavaEntitiesToUnicode };
+// A \u that is not followed by four hex digits would otherwise vanish or turn into a NUL character.
+const hasInvalidEntity = (source: string) => /(?<!\\)(?:\\\\)*\\u(?![\da-f]{4})/i.test(source);
+
+export { parseUnicodeToJavaEntities, parseJavaEntitiesToUnicode, hasInvalidEntity };

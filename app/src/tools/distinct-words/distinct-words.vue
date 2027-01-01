@@ -10,7 +10,7 @@ const inputText = ref('');
 const sortedWordCounts = computed(() => {
   // Remove punctuation, extract words, count occurrences
   const cleanedText = inputText.value.replace(/\p{P}+\s|\s\p{P}+|\p{P}+$|^\p{P}+|\s+/gu, ' ').trim(); // Remove punctuation
-  const wordCountObj = countBy(cleanedText.split(' ') || []);
+  const wordCountObj = countBy(cleanedText.split(' ').filter(Boolean));
 
   // Convert to array and sort by count descending
   return orderBy(Object.entries(wordCountObj), ([, count]) => count, 'desc');

@@ -25,7 +25,7 @@ const units = reactive<
     {
       title: string;
       unit: string;
-      ref: number;
+      ref: number | null;
       toKelvin: (v: number) => number;
       fromKelvin: (v: number) => number;
       min?: number;
@@ -93,8 +93,17 @@ const units = reactive<
   },
 });
 
+const invalidInput = ref(false);
+
 function update(key: TemperatureScale) {
   const { ref: value, toKelvin } = units[key];
+  invalidInput.value = value === null;
+  if (value === null) {
+    Object.values(units).forEach((unit) => {
+      unit.ref = null;
+    });
+    return;
+  }
 
   let kelvins = toKelvin(value) ?? 0;
 
@@ -123,6 +132,9 @@ update('kelvin');
 
 <template>
   <div>
+    <n-alert v-if="invalidInput" type="error" role="alert" mb-3>
+      {{ $t('tools.UnitsConverter.texts.message-invalid-number') }}
+    </n-alert>
     <n-input-group v-for="[key, { title, unit }] in Object.entries(units)" :key="key" mb-3 w-full>
       <n-input-group-label style="width: 100px">
         {{ title }}

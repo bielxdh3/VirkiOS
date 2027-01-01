@@ -35,7 +35,7 @@ const toleranceOptions = [
 ];
 
 const notationToNumberInput = ref('');
-const notationToNumberResult = ref(0);
+const notationToNumberResult = ref<number | null>(null);
 const notationToNumberError = ref('');
 
 const validColors = [
@@ -48,13 +48,104 @@ const validColors = [
   'blue',
   'violet',
   'gray',
+  'grey',
   'white',
   'gold',
   'silver',
 ];
+const validToleranceBands = ['brown', 'red', 'yellow', 'green', 'blue', 'violet', 'grey', 'gold', 'silver'];
+
+function normalizeBandColor(color: string) {
+  return color === 'gray' ? 'grey' : color;
+}
+
+const bandDigitByColor: Record<string, number> = {
+  black: 0,
+  brown: 1,
+  red: 2,
+  orange: 3,
+  yellow: 4,
+  green: 5,
+  blue: 6,
+  violet: 7,
+  gray: 8,
+  white: 9,
+};
+
+const bandToleranceByColor: Record<string, number> = {
+  brown: 1,
+  red: 2,
+  green: 0.5,
+  blue: 0.25,
+  violet: 0.1,
+  gray: 0.05,
+  gold: 5,
+  silver: 10,
+};
 
 function validateBands(bands: string[], count: number) {
   return bands.length === count && bands.every((b) => validColors.includes(b));
+}
+
+function valueToDisplayNotation(value: number) {
+  return valueToNotation(value).replace('m', 'M');
+}
+
+function sixBandsToNotation(bands: string[]) {
+  const digits = bands.slice(0, 3).map((color) => bandDigitByColor[color]);
+  const multiplier =
+    bandDigitByColor[bands[3]] ?? (bands[3] === 'gold' ? -1 : bands[3] === 'silver' ? -2 : undefined);
+  const tolerance = bandToleranceByColor[bands[4]];
+
+  if (digits.some((digit) => digit === undefined) || multiplier === undefined || tolerance === undefined) {
+    throw new Error('Invalid 6-band color order');
+  }
+
+  const [first, second, third] = digits as [number, number, number];
+  const value = (first * 100 + second * 10 + third) * Math.pow(10, multiplier);
+  return [valueToDisplayNotation(value), tolerance] as const;
+}
+
+const digitColors = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'gray', 'white'];
+const toleranceColorByValue: Record<number, string> = {
+  0.05: 'gray',
+  0.1: 'violet',
+  0.25: 'blue',
+  0.5: 'green',
+  1: 'brown',
+  2: 'red',
+  5: 'gold',
+  10: 'silver',
+};
+
+function sixBandsFromNotation(notation: string, tolerance: number) {
+  const value = notationToValue(notation);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error('Invalid resistor value');
+  }
+
+  let exponent = Math.floor(Math.log10(value)) - 2;
+  let normalized = Math.round(value / Math.pow(10, exponent));
+  if (normalized >= 1000) {
+    normalized = Math.round(normalized / 10);
+    exponent += 1;
+  }
+  if (normalized < 100) {
+    normalized = Math.round(normalized * 10);
+    exponent -= 1;
+  }
+  if (exponent < -2 || exponent > 9) {
+    throw new Error('Resistor value out of range for 6 bands');
+  }
+
+  const toleranceColor = toleranceColorByValue[tolerance];
+  if (!toleranceColor) {
+    throw new Error('Invalid tolerance');
+  }
+
+  const multiplierColor = exponent >= 0 ? digitColors[exponent] : exponent === -1 ? 'gold' : 'silver';
+  const digits = String(normalized).padStart(3, '0').split('').map(Number);
+  return [...digits.map((digit) => digitColors[digit]), multiplierColor, toleranceColor, 'black'];
 }
 
 function convertBandsToNotation() {
@@ -67,10 +158,29 @@ function convertBandsToNotation() {
     bandsError.value = `Please enter exactly ${bandCount.value} valid color bands (${validColors.join(', ')}).`;
     return;
   }
+  const normalizedBands = bands.map(normalizeBandColor);
+  if (bandCount.value !== 6) {
+    const invalidPosition = normalizedBands.findIndex((color, index) => {
+      if (index === normalizedBands.length - 1) {
+        return !validToleranceBands.includes(color);
+      }
+      if (index === normalizedBands.length - 2) {
+        return false;
+      }
+      return color === 'gold' || color === 'silver';
+    });
+    if (invalidPosition !== -1) {
+      bandsError.value = `Invalid band order: the last band must be a tolerance color (${validToleranceBands.join(', ')}), and gold or silver cannot be used as digit bands.`;
+      return;
+    }
+  }
 
   try {
-    const [notation, tolerance] = bandsToNotation(bands, bands.length);
-    bandsResult.value = `${notation}Ω ±${tolerance}%`;
+    const [notation, tolerance] =
+      bandCount.value === 6
+        ? sixBandsToNotation(bands)
+        : bandsToNotation(normalizedBands, normalizedBands.length);
+    bandsResult.value = `${notation.replace('m', 'M')}Ω ±${tolerance}%`;
     bandPreview.value = bands;
   } catch (e: any) {
     bandsError.value = `Conversion failed. Check band order and values: ${e.toString()}`;
@@ -87,7 +197,11 @@ function convertNotationToBands() {
       .replace(/\s+/g, ' ')
       .trim()
       .split(' ');
-    const bands = notationToBands([notation, Number(tolerance) || 1], notationBandCount.value);
+    const parsedTolerance = Number(tolerance) || 1;
+    const bands =
+      notationBandCount.value === 6
+        ? sixBandsFromNotation(notation, parsedTolerance)
+        : notationToBands([notation, parsedTolerance], notationBandCount.value);
     notationBandsResult.value = bands;
   } catch (e: any) {
     notationError.value = `Invalid notation format: ${e.toString()}`;
@@ -104,7 +218,7 @@ function convertNumberToNotation() {
   }
 
   try {
-    numberNotationResult.value = `${valueToNotation(numberInput.value)}Ω ±${tolerance.value}%`;
+    numberNotationResult.value = `${valueToDisplayNotation(numberInput.value)}Ω ±${tolerance.value}%`;
   } catch (e: any) {
     numberError.value = `Conversion failed: ${e.toString()}`;
   }
@@ -112,10 +226,15 @@ function convertNumberToNotation() {
 
 function convertNotationToNumber() {
   notationToNumberError.value = '';
-  notationToNumberResult.value = 0;
+  notationToNumberResult.value = null;
 
   try {
-    notationToNumberResult.value = notationToValue(notationToNumberInput.value);
+    const notation = notationToNumberInput.value
+      .replace(/[Ω±%]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')[0] ?? '';
+    notationToNumberResult.value = notationToValue(notation);
   } catch (e: any) {
     notationToNumberError.value = `Invalid notation format: ${e.toString()}`;
   }
@@ -132,6 +251,7 @@ function getColorHex(color: string) {
     blue: '#0000FF',
     violet: '#8A2BE2',
     gray: '#808080',
+    grey: '#808080',
     white: '#FFFFFF',
     gold: '#FFD700',
     silver: '#C0C0C0',
@@ -145,13 +265,9 @@ function getColorHex(color: string) {
     <n-tabs type="line" animated>
       <!-- Bands → Notation -->
       <n-tab-pane name="bands-to-notation" :tab="t('tools.resistor-calculator.text.bands-notation')">
-        <n-select
-          v-model:value="bandCount"
-          mb-1
-          :options="bandOptions"
-          :label="t('tools.resistor-calculator.texts.label-band-count')"
-          style="margin-bottom: 10px"
-        />
+        <n-form-item :label="t('tools.resistor-calculator.texts.label-band-count')" label-placement="left" mb-1>
+          <n-select v-model:value="bandCount" :options="bandOptions" style="margin-bottom: 10px" />
+        </n-form-item>
         <n-input
           v-model:value="bandsInput"
           :placeholder="t('tools.resistor-calculator.texts.placeholder-e-g-red-violet-brown-gold')"
@@ -233,13 +349,9 @@ function getColorHex(color: string) {
           :placeholder="t('tools.resistor-calculator.texts.placeholder-e-g-2k7ω-5-or-2k7-5')"
           mb-2
         />
-        <n-select
-          v-model:value="notationBandCount"
-          mb-1
-          :options="bandOptions"
-          :label="t('tools.resistor-calculator.texts.label-band-count')"
-          style="margin-bottom: 10px"
-        />
+        <n-form-item :label="t('tools.resistor-calculator.texts.label-band-count')" label-placement="left" mb-1>
+          <n-select v-model:value="notationBandCount" :options="bandOptions" style="margin-bottom: 10px" />
+        </n-form-item>
         <n-space justify="center" mb-1>
           <n-button @click="convertNotationToBands">
             {{ t('tools.resistor-calculator.texts.tag-convert') }}
@@ -316,12 +428,9 @@ function getColorHex(color: string) {
           :placeholder="t('tools.resistor-calculator.texts.placeholder-e-g-2700')"
           mb-1
         />
-        <n-select
-          v-model:value="tolerance"
-          :options="toleranceOptions"
-          :label="t('tools.resistor-calculator.texts.label-tolerance')"
-          mb-1
-        />
+        <n-form-item :label="t('tools.resistor-calculator.texts.label-tolerance')" label-placement="left" mb-1>
+          <n-select v-model:value="tolerance" :options="toleranceOptions" />
+        </n-form-item>
         <n-space justify="center" mb-1>
           <n-button @click="convertNumberToNotation">
             {{ t('tools.resistor-calculator.texts.tag-convert') }}

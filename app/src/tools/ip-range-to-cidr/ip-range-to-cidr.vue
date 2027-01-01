@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/no-side-effects-in-computed-properties -->
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { mergeCidr, parseCidr } from 'cidr-tools';
+import { parseCidr } from 'cidr-tools';
 import { isIP, isIPv6 } from 'is-ip';
 import { Exchange } from '@vicons/tabler';
 import { stringifyIp } from 'ip-bigint';
@@ -40,14 +40,18 @@ const result = computed(() => {
     }
 
     const version = isIPv6(rawStartAddress.value) ? 6 : 4;
-    const ipRangeLength = endIp - startIp + 1n;
-    const allIps = new BigInt64Array(Number(ipRangeLength));
-    let iterIp = startIp;
-    for (let i = 0; i < ipRangeLength; i++) {
-      allIps[i] = iterIp++;
+    // Take the largest aligned block that fits, so that no address is ever listed one by one.
+    const bits = version === 6 ? 128n : 32n;
+    const blocks: string[] = [];
+    for (let ip = startIp; ip <= endIp; ) {
+      let hostBits = 0n;
+      while (hostBits < bits && ip % (2n << hostBits) === 0n && ip + (2n << hostBits) - 1n <= endIp) {
+        hostBits++;
+      }
+      blocks.push(`${stringifyIp({ number: ip, version })}/${bits - hostBits}`);
+      ip += 1n << hostBits;
     }
-
-    return mergeCidr(Array.from(allIps, (ip) => stringifyIp({ number: ip, version })));
+    return blocks;
   } catch (e) {
     return [];
   }

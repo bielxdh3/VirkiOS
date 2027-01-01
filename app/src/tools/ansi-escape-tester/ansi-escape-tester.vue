@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { NButton, NCheckbox, NCheckboxGroup, NInput } from 'naive-ui';
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
@@ -54,12 +54,26 @@ const outputEscapeSequence = computed(() => {
 });
 
 let term: Terminal;
+let terminalWriteQueue: Promise<void> = Promise.resolve();
 function writeTermAndScrollBottom(text: string) {
   if (!term) {
     return;
   }
-  term.writeln(text);
-  term.scrollToBottom();
+  terminalWriteQueue = terminalWriteQueue.then(
+    () =>
+      new Promise<void>((resolve) => {
+        term.writeln(text, () => {
+          term.scrollToBottom();
+          resolve();
+        });
+      }),
+  );
+}
+function clearTerminal() {
+  if (!term) {
+    return;
+  }
+  terminalWriteQueue = terminalWriteQueue.then(() => term.reset());
 }
 onMounted(() => {
   term = new Terminal({
@@ -71,7 +85,19 @@ onMounted(() => {
 
 watch(outputEscapeSequence, (seq) => writeTermAndScrollBottom(seq), { immediate: true });
 
-const escapeSequenceToTest = useQueryParam({ tool: 'ansi', name: 'seq', defaultValue: '' });
+const escapeSequenceQuery = useQueryParam({ tool: 'ansi', name: 'seq', defaultValue: '' });
+const escapeSequenceToTest = ref(escapeSequenceQuery.value);
+function testEscapeSequence() {
+  writeTermAndScrollBottom(escapeSequenceToTest.value);
+}
+watch(escapeSequenceToTest, (value) => {
+  escapeSequenceQuery.value = value;
+});
+watch(escapeSequenceQuery, (value) => {
+  if (value !== escapeSequenceToTest.value) {
+    escapeSequenceToTest.value = value;
+  }
+});
 </script>
 
 <template>
@@ -140,10 +166,10 @@ const escapeSequenceToTest = useQueryParam({ tool: 'ansi', name: 'seq', defaultV
           v-model:value="escapeSequenceToTest"
           :placeholder="t('tools.ansi-escape-tester.texts.placeholder-enter-ansi-escape-sequence')"
         />
-        <NButton type="primary" ml-1 @click="term?.writeln(escapeSequenceToTest)">
+        <NButton type="primary" ml-1 @click="testEscapeSequence">
           {{ t('tools.ansi-escape-tester.texts.tag-test') }}
         </NButton>
-        <NButton type="primary" ml-1 @click="term?.clear()">
+        <NButton type="primary" ml-1 @click="clearTerminal">
           {{ t('tools.ansi-escape-tester.texts.tag-clear') }}
         </NButton>
       </n-form-item>

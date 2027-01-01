@@ -1,11 +1,10 @@
 <script lang="ts" setup>
 import { useI18n } from 'vue-i18n';
 import * as XLSX from 'xlsx';
-import { JsonLayout, MarkdownTable2Json } from 'mdt2json';
-
 import { objectArrayToData } from '@/utils/objectarray.export';
 import type { ExportFormat } from '@/utils/objectarray.export';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
+import { MarkdownTableError, convertMarkdownTableToData } from './markdown-to-data.service';
 
 const { t } = useI18n();
 
@@ -30,19 +29,22 @@ const formats = [
   { label: t('tools.csv-to-data.texts.label-xlsx'), value: 'xlsx' },
 ];
 
+function errorMessage(error: MarkdownTableError) {
+  if (error.code === 'no-table') {
+    return t('tools.markdown-to-data.texts.error-no-table-found');
+  }
+  if (error.code === 'multiple-tables') {
+    return t('tools.markdown-to-data.texts.error-multiple-tables-found');
+  }
+  return t('tools.markdown-to-data.texts.error-no-data-rows');
+}
+
 async function convertContent() {
   const mdContentValue = mdContent.value;
   error.value = '';
   convertedData.value = '';
   try {
-    const transpiler = new MarkdownTable2Json({ markdownString: mdContentValue, layout: JsonLayout.AoS, minify: true });
-    const output_markdown = transpiler.transform();
-    if ([...(output_markdown?.match(/```json/g) || [])].length > 1) {
-      throw new Error(t('tools.html-to-data.texts.error-multiple-json-blocks'));
-    }
-    const output_first_codeblock = output_markdown?.match(/```json\n(.*?)\n```/s)?.[1] || '[]';
-    const data = JSON.parse(output_first_codeblock);
-
+    const data = convertMarkdownTableToData(mdContentValue, { typedValues: typedValues.value });
     const outFormat = selectedFormat.value;
     if (outFormat === 'xlsx') {
       convertedData.value = '';
@@ -54,7 +56,7 @@ async function convertContent() {
       });
     }
   } catch (e: any) {
-    error.value = e.toString();
+    error.value = e instanceof MarkdownTableError ? errorMessage(e) : e.toString();
     return null;
   }
 }

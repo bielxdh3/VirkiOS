@@ -40,6 +40,14 @@ function limit() {
 
 let ready: Promise<void> | null = null;
 
+const WASM_HEADER = [0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00] as const;
+
+function assertWasmHeader(bytes: Uint8Array) {
+  if (bytes.length < WASM_HEADER.length || WASM_HEADER.some((byte, index) => bytes[index] !== byte)) {
+    throw new Error('Invalid ImageMagick WebAssembly binary');
+  }
+}
+
 export interface MagickOptions {
   outputFormat: MagickOutput;
   /** 1 to 100; used by the formats that compress with loss (JPG, WebP). */
@@ -51,10 +59,21 @@ export interface MagickOptions {
 /** Returns the converted image, or `'same'` when the file already is in the chosen format. */
 export async function convertWithMagick(file: File, { outputFormat, quality = 90, wasm }: MagickOptions): Promise<File | 'same'> {
   // A failed start (a flaky network, an old chunk after an update) must not poison every later file.
-  ready ??= initializeImageMagick(wasm instanceof Uint8Array ? wasm : wasm instanceof URL ? wasm : new URL(wasm, globalThis.location?.href ?? 'http://localhost/')).then(limit).catch((error) => {
-    ready = null;
-    throw error;
-  });
+  ready ??= Promise.resolve()
+    .then(() => {
+      if (wasm instanceof Uint8Array) {
+        assertWasmHeader(wasm);
+      }
+      if (wasm instanceof Uint8Array || wasm instanceof URL) {
+        return initializeImageMagick(wasm);
+      }
+      return initializeImageMagick(new URL(wasm, globalThis.location?.href ?? 'http://localhost/'));
+    })
+    .then(limit)
+    .catch((error) => {
+      ready = null;
+      throw error;
+    });
   await ready;
   const bytes = new Uint8Array(await file.arrayBuffer());
   const target = OUTPUT_FORMATS[outputFormat];

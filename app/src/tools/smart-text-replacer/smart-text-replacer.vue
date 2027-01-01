@@ -19,12 +19,29 @@ const currentActiveIndex = ref(0);
 // Tracks the total number of matches found to cycle through them.
 const totalMatches = ref(0);
 
+const regexError = computed(() => {
+  for (const pattern of [addLineBreakRegex.value, findWhat.value]) {
+    if (!pattern) {
+      continue;
+    }
+    try {
+      new RegExp(pattern);
+    } catch {
+      return t('tools.smart-text-replacer.texts.message-invalid-regex');
+    }
+  }
+  return '';
+});
+
 const highlightedText = computed(() => {
   const findWhatValue = findWhat.value;
   let strValue = str.value;
 
   if (!strValue) {
     return strValue;
+  }
+  if (regexError.value) {
+    return '';
   }
 
   if (!keepLineBreaks.value) {
@@ -202,6 +219,9 @@ const { copy } = useCopy({ source: highlightedText });
         <n-input-number-i18n v-model:value="splitEveryCharacterCounts" :min="0" />
       </n-form-item>
     </div>
+    <n-alert v-if="regexError" type="error" role="alert" mt-4>
+      {{ regexError }}
+    </n-alert>
     <c-card v-if="highlightedText" mt-60px flex items-center gap-5px font-mono>
       <!-- //NOSONAR -->
       <div flex-1 break-anywhere text-wrap style="white-space: pre-wrap" v-html="highlightedText" />

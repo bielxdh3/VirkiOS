@@ -2,9 +2,9 @@
 import { useI18n } from 'vue-i18n';
 import * as XLSX from 'xlsx';
 import TurndownService from 'turndown';
-import { JsonLayout, MarkdownTable2Json } from 'mdt2json';
 import { gfm as addGFM } from '@guyplusplus/turndown-plugin-gfm';
 
+import { MarkdownTableError, convertMarkdownTableToData } from '@/tools/markdown-to-data/markdown-to-data.service';
 import { objectArrayToData } from '@/utils/objectarray.export';
 import type { ExportFormat } from '@/utils/objectarray.export';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
@@ -42,17 +42,7 @@ async function convertContent() {
   convertedData.value = '';
   try {
     const markdownContent = turndownService.turndown(htmlContentValue);
-    const transpiler = new MarkdownTable2Json({
-      markdownString: markdownContent,
-      layout: JsonLayout.AoS,
-      minify: true,
-    });
-    const output_markdown = transpiler.transform();
-    if ([...(output_markdown?.match(/```json/g) || [])].length > 1) {
-      throw new Error(t('tools.html-to-data.texts.error-multiple-json-blocks'));
-    }
-    const output_first_codeblock = output_markdown?.match(/```json\n(.*?)\n```/s)?.[1] || '[]';
-    const data = JSON.parse(output_first_codeblock);
+    const data = convertMarkdownTableToData(markdownContent, { typedValues: typedValues.value });
     const outFormat = selectedFormat.value;
     if (outFormat === 'xlsx') {
       convertedData.value = '';
@@ -64,6 +54,16 @@ async function convertContent() {
       });
     }
   } catch (e: any) {
+    convertedData.value = '';
+    if (e instanceof MarkdownTableError) {
+      error.value =
+        e.code === 'no-table'
+          ? t('tools.html-to-data.texts.error-no-table-found')
+          : e.code === 'multiple-tables'
+            ? t('tools.html-to-data.texts.error-multiple-json-blocks')
+            : t('tools.html-to-data.texts.error-no-data-rows');
+      return null;
+    }
     error.value = e.toString();
     return null;
   }

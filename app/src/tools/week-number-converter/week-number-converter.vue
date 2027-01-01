@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { getISOWeek, getWeek, getWeekOfMonth } from 'date-fns';
+import { format, getISOWeek, getWeek, getWeekOfMonth, isValid, parseISO } from 'date-fns';
 import { getFirstMondayFromISOWeek, getFirstMondayFromMonthWeek } from './week-number-converter.service';
 import { useQueryParam } from '@/composable/queryParams';
-import { withDefaultOnError } from '@/utils/defaults';
 
 const { t } = useI18n();
 
 const now = new Date();
 
 function toISODateString(d: Date) {
-  return d.toISOString().substring(0, 10);
+  // The local day: `toISOString` gives the UTC one, which is the day before east of Greenwich.
+  return format(d, 'yyyy-MM-dd');
 }
 
 const inputDateString = useQueryParam({ tool: 'week-num-conv', name: 'date', defaultValue: toISODateString(now) });
 const inputDate = computed({
   get() {
-    return withDefaultOnError(() => new Date(inputDateString.value).getTime(), now.getTime());
+    const day = parseISO(inputDateString.value);
+    return isValid(day) ? day.getTime() : now.getTime();
   },
   set(newDate) {
     inputDateString.value = toISODateString(new Date(newDate));

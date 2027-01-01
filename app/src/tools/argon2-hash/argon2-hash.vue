@@ -31,7 +31,10 @@ const error = ref('');
 
 // Helpers
 function hexToBytes(hex: string): Uint8Array {
-  const clean = hex.trim().replace(/^0x/, '');
+  const clean = hex.trim().replace(/^0x/i, '');
+  if (!/^(?:[0-9a-f]{2})+$/i.test(clean)) {
+    throw new Error(t('tools.argon2-hash.texts.error-invalid-hex-salt'));
+  }
   const bytes = new Uint8Array(clean.length / 2);
   for (let i = 0; i < clean.length; i += 2) {
     bytes[i / 2] = Number.parseInt(clean.slice(i, i + 2), 16);
@@ -41,6 +44,7 @@ function hexToBytes(hex: string): Uint8Array {
 
 async function generateHash() {
   error.value = '';
+  result.value = '';
   try {
     const saltBytes = salt.value ? hexToBytes(salt.value) : crypto?.getRandomValues(new Uint8Array(16));
     const options = {

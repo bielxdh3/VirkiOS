@@ -156,7 +156,7 @@ const computedCommand = computed(() => {
   }
 
   // Timing
-  if (timing.value !== null) {
+  if (timing.value !== null && !cmd.includes(`-T${timing.value}`)) {
     cmd.push(`-T${timing.value}`);
   }
 

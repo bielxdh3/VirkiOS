@@ -1,50 +1,37 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import type { ActivityLevel, Gender } from '@finegym/fitness-calc';
 import {
-  type ActivityLevel,
-  type Gender,
-  calculateBMI,
-  calculateBMR,
-  calculateBodyFat,
-  calculateHeartRateZones,
-  calculateIdealWeight,
-  calculateTDEE,
-  cmToInches,
-  inchesToCm,
-  kgToLbs,
-  lbsToKg,
-} from '@finegym/fitness-calc';
+  type FitnessFormula,
+  type FitnessInputs,
+  calculateFitness,
+  convertMeasurement,
+  convertWeight,
+} from './fitness-computer.service';
 
 const { t } = useI18n();
 
 const unitSystem = ref<'metric' | 'us'>('metric');
 
 const gender = ref<Gender>('male');
-const age = ref(30);
+const age = ref<number | null>(30);
 
-const heightInput = ref(180);
-const weightInput = ref(75);
-const neckInput = ref(40);
-const waistInput = ref(80);
-const hipInput = ref(95);
+const heightInput = ref<number | null>(180);
+const weightInput = ref<number | null>(75);
+const neckInput = ref<number | null>(40);
+const waistInput = ref<number | null>(80);
+const hipInput = ref<number | null>(95);
 
 watch(unitSystem, (newValue) => {
-  if (newValue === 'us') {
-    heightInput.value = cmToInches(heightInput.value);
-    waistInput.value = cmToInches(waistInput.value);
-    hipInput.value = cmToInches(hipInput.value);
-    neckInput.value = cmToInches(neckInput.value);
-    weightInput.value = kgToLbs(weightInput.value);
-  } else {
-    heightInput.value = inchesToCm(heightInput.value);
-    waistInput.value = inchesToCm(waistInput.value);
-    hipInput.value = inchesToCm(hipInput.value);
-    neckInput.value = inchesToCm(neckInput.value);
-    weightInput.value = lbsToKg(weightInput.value);
-  }
+  const toUs = newValue === 'us';
+  heightInput.value = convertMeasurement(heightInput.value, toUs);
+  waistInput.value = convertMeasurement(waistInput.value, toUs);
+  hipInput.value = convertMeasurement(hipInput.value, toUs);
+  neckInput.value = convertMeasurement(neckInput.value, toUs);
+  weightInput.value = convertWeight(weightInput.value, toUs);
 });
 
-const formula = ref<'bmr' | 'tdee' | 'bmi' | 'idealWeight' | 'bodyFatUS' | 'bodyFatBMI' | 'maxHR'>('bmr');
+const formula = ref<FitnessFormula>('bmr');
 
 const formulaOptions = [
   { label: t('tools.fitness-computer.texts.label-bmr'), value: 'bmr' },
@@ -56,90 +43,26 @@ const formulaOptions = [
   { label: t('tools.fitness-computer.texts.label-max-heart-rate'), value: 'maxHR' },
 ];
 
-const height = computed(() => (unitSystem.value === 'metric' ? heightInput.value : inchesToCm(heightInput.value)));
-
-const weight = computed(() => (unitSystem.value === 'metric' ? weightInput.value : lbsToKg(weightInput.value)));
-
-const neck = computed(() => (unitSystem.value === 'metric' ? neckInput.value : inchesToCm(neckInput.value)));
-
-const waist = computed(() => (unitSystem.value === 'metric' ? waistInput.value : inchesToCm(waistInput.value)));
-
-const hip = computed(() => (unitSystem.value === 'metric' ? hipInput.value : inchesToCm(hipInput.value)));
-
 const activity = ref<ActivityLevel>('moderate');
 
-const bmr = computed(() => calculateBMR(weight.value, height.value, age.value, gender.value));
+const inputs = computed<FitnessInputs>(() => ({
+  unitSystem: unitSystem.value,
+  formula: formula.value,
+  gender: gender.value,
+  activity: activity.value,
+  age: age.value,
+  height: heightInput.value,
+  weight: weightInput.value,
+  neck: neckInput.value,
+  waist: waistInput.value,
+  hip: hipInput.value,
+}));
 
-const tdee = computed(() => calculateTDEE(weight.value, height.value, age.value, gender.value, activity.value));
-
-const bmi = computed(() => calculateBMI(weight.value, height.value));
-
-const idealWeight = computed(() => {
-  const metric = calculateIdealWeight(height.value, gender.value);
-  if (unitSystem.value === 'metric') {
-    return metric;
-  }
-
-  return {
-    robinson: cmToInches(metric.robinson),
-    miller: cmToInches(metric.miller),
-    devine: cmToInches(metric.devine),
-    hamwi: cmToInches(metric.hamwi),
-    average: cmToInches(metric.average),
-  };
-});
-
-const bodyFatUSNavy = computed(() => {
-  const metric = calculateBodyFat(
-    gender.value,
-    weight.value,
-    {
-      waistCm: waist.value,
-      neckCm: neck.value,
-      heightCm: height.value,
-      hipCm: hip.value,
-    },
-    'us_navy',
-  );
-
-  if (unitSystem.value === 'metric') {
-    return metric;
-  }
-
-  return {
-    bodyFatPercentage: metric.bodyFatPercentage,
-    fatMass: kgToLbs(metric.fatMass),
-    leanMass: kgToLbs(metric.leanMass),
-    method: metric.method,
-  };
-});
-
-const bodyFatBMI = computed(() => {
-  const metric = calculateBodyFat(
-    gender.value,
-    weight.value,
-    {
-      waistCm: waist.value,
-      neckCm: neck.value,
-      heightCm: height.value,
-      hipCm: hip.value,
-    },
-    'bmi_derived',
-  );
-
-  if (unitSystem.value === 'metric') {
-    return metric;
-  }
-
-  return {
-    bodyFatPercentage: metric.bodyFatPercentage,
-    fatMass: kgToLbs(metric.fatMass),
-    leanMass: kgToLbs(metric.leanMass),
-    method: metric.method,
-  };
-});
-
-const maxHR = computed(() => calculateHeartRateZones(age.value));
+const computation = computed(() => calculateFitness(inputs.value));
+const bmi = computed(() => computation.value.bmi);
+const idealWeight = computed(() => computation.value.idealWeight);
+const bodyFat = computed(() => computation.value.bodyFat);
+const maxHR = computed(() => computation.value.maxHR);
 </script>
 
 <template>
@@ -176,11 +99,11 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
       </n-form-item>
 
       <n-form-item :label="unitSystem === 'metric' ? 'Height (cm):' : 'Height (in):'">
-        <n-input-number v-model:value="heightInput" min="0" />
+        <n-input-number v-model:value="heightInput" :min="0" />
       </n-form-item>
 
       <n-form-item :label="unitSystem === 'metric' ? 'Weight (kg):' : 'Weight (lbs):'">
-        <n-input-number v-model:value="weightInput" min="0" />
+        <n-input-number v-model:value="weightInput" :min="0" />
       </n-form-item>
 
       <n-card
@@ -189,15 +112,15 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
         mb-2
       >
         <n-form-item :label="unitSystem === 'metric' ? 'Neck (cm):' : 'Neck (in):'" label-width="110px">
-          <n-input-number v-model:value="neckInput" min="0" />
+          <n-input-number v-model:value="neckInput" :min="0" />
         </n-form-item>
 
         <n-form-item :label="unitSystem === 'metric' ? 'Waist (cm):' : 'Waist (in):'" label-width="110px">
-          <n-input-number v-model:value="waistInput" min="0" />
+          <n-input-number v-model:value="waistInput" :min="0" />
         </n-form-item>
 
         <n-form-item v-if="gender === 'female'" :label="unitSystem === 'metric' ? 'Hip (cm):' : 'Hip (in):'">
-          <n-input-number v-model:value="hipInput" min="0" />
+          <n-input-number v-model:value="hipInput" :min="0" />
         </n-form-item>
       </n-card>
 
@@ -227,28 +150,32 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
       </template>
     </n-form>
 
+    <n-alert v-if="computation.error" type="error" role="alert" mb-2>
+      {{ computation.error }}
+    </n-alert>
+
     <n-card :title="t('tools.fitness-computer.texts.title-results')">
-      <template v-if="formula === 'bmr'">
+      <template v-if="formula === 'bmr' && computation.bmr !== undefined">
         <input-copyable
-          :value="bmr.bmr"
+          :value="computation.bmr"
           :label="t('tools.fitness-computer.texts.label-bmr-kcal-day')"
           label-position="left"
           mb-1
         />
       </template>
 
-      <template v-if="formula === 'tdee'">
+      <template v-if="formula === 'tdee' && computation.tdee !== undefined">
         <input-copyable
-          :value="tdee.tdee"
+          :value="computation.tdee"
           :label="t('tools.fitness-computer.texts.label-tdee-calories-kcal-day')"
           label-position="left"
           mb-1
         />
       </template>
 
-      <template v-if="formula === 'bmi'">
+      <template v-if="formula === 'bmi' && bmi">
         <input-copyable
-          :value="bmi.bmi.toFixed(2)"
+          :value="bmi.value.toFixed(2)"
           :label="t('tools.fitness-computer.texts.label-bmi')"
           label-position="left"
           label-width="150px"
@@ -262,14 +189,14 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
           mb-1
         />
         <input-copyable
-          :value="bmi.healthyWeightRange.min"
+          :value="bmi.healthyMin"
           :label="t('tools.fitness-computer.texts.label-healthy-range-min')"
           label-position="left"
           label-width="150px"
           mb-1
         />
         <input-copyable
-          :value="bmi.healthyWeightRange.max"
+          :value="bmi.healthyMax"
           :label="t('tools.fitness-computer.texts.label-healthy-range-max')"
           label-position="left"
           label-width="150px"
@@ -277,7 +204,7 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
         />
       </template>
 
-      <template v-if="formula === 'idealWeight'">
+      <template v-if="formula === 'idealWeight' && idealWeight">
         <input-copyable
           :value="idealWeight.average.toFixed(1)"
           :label="t('tools.fitness-computer.texts.label-ideal-weight')"
@@ -315,23 +242,23 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
         />
       </template>
 
-      <template v-if="formula === 'bodyFatUS'">
+      <template v-if="(formula === 'bodyFatUS' || formula === 'bodyFatBMI') && bodyFat">
         <input-copyable
-          :value="bodyFatUSNavy.bodyFatPercentage.toFixed(1)"
+          :value="bodyFat.percentage.toFixed(1)"
           :label="t('tools.fitness-computer.texts.label-body-fat')"
           label-position="left"
           label-width="120px"
           mb-1
         />
         <input-copyable
-          :value="bodyFatUSNavy.fatMass.toFixed(1)"
+          :value="bodyFat.fatMass.toFixed(1)"
           :label="t('tools.fitness-computer.texts.label-fat-mass')"
           label-position="left"
           label-width="120px"
           mb-1
         />
         <input-copyable
-          :value="bodyFatUSNavy.leanMass.toFixed(1)"
+          :value="bodyFat.leanMass.toFixed(1)"
           :label="t('tools.fitness-computer.texts.label-lean-mass')"
           label-position="left"
           label-width="120px"
@@ -339,31 +266,7 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
         />
       </template>
 
-      <template v-if="formula === 'bodyFatBMI'">
-        <input-copyable
-          :value="bodyFatBMI.bodyFatPercentage.toFixed(1)"
-          :label="t('tools.fitness-computer.texts.label-body-fat')"
-          label-position="left"
-          label-width="120px"
-          mb-1
-        />
-        <input-copyable
-          :value="bodyFatBMI.fatMass.toFixed(1)"
-          :label="t('tools.fitness-computer.texts.label-fat-mass')"
-          label-position="left"
-          label-width="120px"
-          mb-1
-        />
-        <input-copyable
-          :value="bodyFatBMI.leanMass.toFixed(1)"
-          :label="t('tools.fitness-computer.texts.label-lean-mass')"
-          label-position="left"
-          label-width="120px"
-          mb-1
-        />
-      </template>
-
-      <template v-if="formula === 'maxHR'">
+      <template v-if="formula === 'maxHR' && maxHR">
         <input-copyable
           :value="maxHR.maxHeartRate"
           :label="t('tools.fitness-computer.texts.label-max-heart-rate-bpm')"
@@ -374,7 +277,7 @@ const maxHR = computed(() => calculateHeartRateZones(age.value));
         <input-copyable
           v-for="(zone, index) in maxHR.zones"
           :key="index"
-          :value="`${zone.min} - ${zone.max}: ${zone.description}`"
+          :value="zone.text"
           :label="zone.name"
           label-position="left"
           label-width="160px"

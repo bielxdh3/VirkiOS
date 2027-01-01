@@ -198,7 +198,7 @@ describe('chmod-calculator', () => {
             flags: { setuid: false, setgid: false, stickybit: true },
           },
         }),
-      ).to.eql('--x-w-r-t');
+      ).to.eql('--x-w-r-T');
 
       expect(
         computeChmodSymbolicRepresentation({
@@ -209,7 +209,7 @@ describe('chmod-calculator', () => {
             flags: { setuid: false, setgid: true, stickybit: true },
           },
         }),
-      ).to.eql('--x-wsr-t');
+      ).to.eql('--x-wSr-T');
 
       expect(
         computeChmodSymbolicRepresentation({
@@ -220,7 +220,7 @@ describe('chmod-calculator', () => {
             flags: { setuid: true, setgid: true, stickybit: true },
           },
         }),
-      ).to.eql('--s-wsr-t');
+      ).to.eql('--s-wSr-T');
 
       expect(
         computeChmodSymbolicRepresentation({

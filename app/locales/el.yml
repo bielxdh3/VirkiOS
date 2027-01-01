@@ -5214,7 +5214,6 @@ tools:
     texts:
       label-uppercase: Κεφαλαία γράμματα
       label-lowercase: Πεζά γράμματα
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: Οι διευθύνσεις MAC αντιγράφηκαν στο πρόχειρο
       label-mac-address-prefix: "Πρόθεμα διεύθυνσης MAC:"
       placeholder-set-a-prefix-e-g-64-16-7f: Ορίστε ένα πρόθεμα, π.χ. 64:16:7F

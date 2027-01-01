@@ -1,8 +1,94 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatVancouverCitation } from './citation-generator.service'; // adjust path as needed
+import { formatApaCitation, formatMlaCitation, formatVancouverCitation } from './citation-generator.service'; // adjust path as needed
+
+describe('formatApaCitation', () => {
+  it('uses all initials for a single author', () => {
+    expect(
+      formatApaCitation({
+        authors: [{ first: 'John Michael', last: 'Doe' }],
+        year: '2021',
+        title: 'Title',
+        publisher: 'Publisher',
+      }),
+    ).toBe('Doe, J. M. (2021). Title. Publisher.');
+  });
+
+  it('joins two authors with a comma and ampersand', () => {
+    expect(
+      formatApaCitation({
+        authors: [
+          { first: 'John', last: 'Doe' },
+          { first: 'Jane', last: 'Smith' },
+        ],
+        year: '2021',
+        title: 'Title',
+        publisher: 'Publisher',
+      }),
+    ).toBe('Doe, J., & Smith, J. (2021). Title. Publisher.');
+  });
+
+  it('joins three or more authors with a comma and ampersand before the last', () => {
+    expect(
+      formatApaCitation({
+        authors: [
+          { first: 'John', last: 'Doe' },
+          { first: 'Jane', last: 'Smith' },
+          { first: 'Robert', last: 'Roe' },
+        ],
+        year: '2021',
+        title: 'Title',
+        publisher: 'Publisher',
+      }),
+    ).toBe('Doe, J., Smith, J., & Roe, R. (2021). Title. Publisher.');
+  });
+
+  it('keeps an organization author without initials', () => {
+    expect(
+      formatApaCitation({
+        authors: [{ last: 'UNESCO' }],
+        year: '2021',
+        title: 'Title',
+        publisher: 'Publisher',
+      }),
+    ).toBe('UNESCO. (2021). Title. Publisher.');
+  });
+});
+
+describe('formatMlaCitation', () => {
+  it('does not add a second terminal period to a title inside quotes', () => {
+    const entry = {
+      authors: [{ first: 'Jane', last: 'Doe' }],
+      year: '2021',
+      title: 'Title.',
+      publisher: 'Publisher.',
+    };
+
+    expect(formatMlaCitation(entry)).toBe('Doe, Jane. (2021). "Title." Publisher.');
+  });
+});
 
 describe('formatVancouverCitation', () => {
+  it('does not duplicate a period in a title that already has terminal punctuation', () => {
+    const entry = {
+      authors: [{ first: 'Jane', last: 'Doe' }],
+      year: '2021',
+      title: 'Title.',
+    };
+
+    expect(formatVancouverCitation(entry)).toBe('Doe J. Title. 2021.');
+  });
+
+  it('does not duplicate terminal punctuation for an organization author', () => {
+    const entry = {
+      authors: [{ last: 'Acme Inc.' }],
+      year: '2021',
+      title: 'Title',
+    };
+
+    expect(formatVancouverCitation(entry)).toBe('Acme Inc. Title. 2021.');
+  });
+
   it('formats a single author with initials', () => {
     const entry = {
       authors: [{ first: 'John', last: 'Doe' }],

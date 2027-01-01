@@ -83,7 +83,7 @@ const decodeInput = useQueryParam({ tool: 'url-encoder', name: 'decode', default
 const decodeOutput = computed(() => withDefaultOnError(() => decodeURIComponent(decodeInput.value), ''));
 
 const decodeValidation = useValidation({
-  source: encodeInput,
+  source: decodeInput,
   rules: [
     {
       validator: (value) => isNotThrowing(() => decodeURIComponent(value)),

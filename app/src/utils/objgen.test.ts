@@ -241,5 +241,20 @@ person
 
       expect(JSON.parse(ObjGen2Json(model))).to.deep.eq(complex);
     });
+
+    it('should keep property names that match object prototype members', () => {
+      expect(ObjGen2Json('constructor = value\n__proto__ = proto\ntoString = text')).toBe(
+        '{\n  "constructor": "value",\n  "__proto__": "proto",\n  "toString": "text"\n}',
+      );
+
+      expect(ObjGen2Json('parent\n  constructor = value\n  __proto__ = proto\n  toString = text')).toBe(
+        '{\n  "parent": {\n    "constructor": "value",\n    "__proto__": "proto",\n    "toString": "text"\n  }\n}',
+      );
+    });
+
+    it('should reject definitions without a property name', () => {
+      expect(() => ObjGen2Json('= value')).toThrow('Property name is required');
+      expect(() => ObjGen2Json('parent\n  = value')).toThrow('Property name is required');
+    });
   });
 });

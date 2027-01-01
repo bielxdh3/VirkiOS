@@ -7,6 +7,7 @@ import {
   convertBinaryToDecimal,
   convertDecimalToBinary,
 } from './floating-point-number-converter.model';
+import { useValidation } from '@/composable/validation';
 import { getErrorMessageIfThrows } from '@/utils/error';
 
 const { t } = useI18n();
@@ -19,6 +20,21 @@ const actualValue = ref();
 const binaryInput = ref('01000010001010011010111000010100');
 const decimalPrecision = ref('32');
 const showTrailingZeros = ref(false);
+
+// `parseFloat` stops at the first character it cannot read, so `12abc` would silently become 12.
+function isNumberText(value: string) {
+  const text = value.replace(/\s/g, '');
+  return /^(?:nan|[+-]?inf(?:inity)?)$/i.test(text) || /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text);
+}
+const decimalValidation = useValidation({
+  source: decimalInput,
+  rules: [
+    {
+      message: t('tools.floating-point-number-converter.texts.message-enter-a-number-inf-inf-or-nan'),
+      validator: (value) => isNumberText(value),
+    },
+  ],
+});
 
 function errorlessBinaryToDecimalConversion(...args: Parameters<typeof convertBinaryToDecimal>) {
   try {
@@ -48,6 +64,7 @@ const binaryToDecimalError = computed(() =>
       label-position="left"
       label-width="210px"
       label-align="right"
+      :validation="decimalValidation"
       mb-2
     />
 
@@ -75,7 +92,7 @@ const binaryToDecimalError = computed(() =>
     <InputCopyable
       :label="t('tools.floating-point-number-converter.texts.label-binary-number')"
       :placeholder="t('tools.floating-point-number-converter.texts.placeholder-binary-number')"
-      :value="binaryOutput = convertDecimalToBinary({ value: decimalInput, bitCount })"
+      :value="binaryOutput = isNumberText(decimalInput) ? convertDecimalToBinary({ value: decimalInput, bitCount }) : ''"
       readonly
       label-position="left"
       label-width="210px"
@@ -86,7 +103,7 @@ const binaryToDecimalError = computed(() =>
     <InputCopyable
       :label="t('tools.floating-point-number-converter.texts.label-hexadecimal-representation')"
       :placeholder="t('tools.floating-point-number-converter.texts.placeholder-hexadecimal-representation')"
-      :value="convertBase({ value: binaryOutput, fromBase: 2, toBase: 16 })"
+      :value="binaryOutput ? convertBase({ value: binaryOutput, fromBase: 2, toBase: 16 }) : ''"
       readonly
       label-position="left"
       label-width="210px"
@@ -114,7 +131,7 @@ const binaryToDecimalError = computed(() =>
     <InputCopyable
       :label="t('tools.floating-point-number-converter.texts.label-error-due-to-conversion')"
       :placeholder="t('tools.floating-point-number-converter.texts.placeholder-error-due-to-conversion')"
-      :value="calcErrorDueToConversion({ decimalInput, actualValue })"
+      :value="actualValue ? calcErrorDueToConversion({ decimalInput, actualValue }) : ''"
       readonly
       label-position="left"
       label-width="210px"

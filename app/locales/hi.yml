@@ -5166,7 +5166,6 @@ tools:
     texts:
       label-uppercase: अपरकेस
       label-lowercase: छोटे
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC पते क्लिपबोर्ड पर कॉपी हो गए हैं
       label-mac-address-prefix: "मैक एड्रेस प्रीफ़िक्स:"
       placeholder-set-a-prefix-e-g-64-16-7f: एक उपसर्ग सेट करें, उदाहरण के लिए 64:16:7F

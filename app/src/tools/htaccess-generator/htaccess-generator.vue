@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import {
+  HTACCESS_DURATION_MULTIPLIERS,
+  generateHtaccess,
+  getHtaccessValidationErrors,
+  type HtaccessFormData,
+} from './htaccess-generator.service';
 
 const { t } = useI18n();
-const formData = ref({
+const formData = ref<HtaccessFormData>({
   domainName: '',
-  redirects: [] as { key: string; value: string }[],
+  redirects: [],
   cacheExtensions: '',
   cacheDuration: 60,
-  cacheDurationMultiple: '60',
+  cacheDurationMultiple: HTACCESS_DURATION_MULTIPLIERS.minutes,
   cacheType: 'public',
   mustRevalidate: false,
   protectedFile: '',
@@ -15,153 +21,30 @@ const formData = ref({
   referrer: '',
   hotlinkExtensions: '',
   nohotlinkImageHref: '',
-  errorPages: [] as { key: string; value: string }[],
-  ipRules: [] as { key: string; value: string }[],
+  errorPages: [],
+  ipRules: [],
   blockBots: false,
   defaultPage: '',
   preventDirectoryListing: false,
   preventViewingHtaccess: true,
 });
 
-const htaccessContent = computed(() => {
-  let content = '';
+const validationErrors = computed(() => getHtaccessValidationErrors(formData.value));
+const validationMessages = computed(() =>
+  validationErrors.value.map((error) => t(`tools.htaccess-generator.texts.error-${error}`)),
+);
+const htaccessContent = computed(() =>
+  validationMessages.value.length > 0 ? '' : generateHtaccess(formData.value),
+);
 
-  if (formData.value.domainName) {
-    content += `Options +FollowSymLinks\nRewriteEngine On\nRewriteCond %{HTTP_HOST} ^${formData.value.domainName}[nc]\nRewriteRule ^(.*)$ https://www.${formData.value.domainName}/$1 [R=301,nc]\n\n`;
-  }
-
-  formData.value.redirects.forEach(({ key, value }) => {
-    if (!key || !value) {
-      return;
-    }
-    content += `Redirect 301 ${key} ${value}\n`;
-  });
-
-  if (formData.value.cacheExtensions) {
-    content += `<FilesMatch "\\.(${formData.value.cacheExtensions.split(',').join('|')})$">\nHeader set Cache-Control "${formData.value.cacheType}${formData.value.mustRevalidate ? ', proxy-revalidate' : ''}, max-age=${formData.value.cacheDuration * Number(formData.value.cacheDurationMultiple)}"\n</FilesMatch>\n\n`;
-  }
-
-  if (formData.value.protectedFile && formData.value.htpasswdPath) {
-    content += `<Files "${formData.value.protectedFile}">\nAuthType Basic\nAuthName "Restricted"\nAuthUserFile ${formData.value.htpasswdPath}\nRequire valid-user\n</Files>\n\n`;
-  }
-
-  if (formData.value.referrer && formData.value.hotlinkExtensions) {
-    content += `RewriteCond %{HTTP_REFERER} !^$\nRewriteCond %{HTTP_REFERER} !^https?://(www\.)?${formData.value.referrer}/.*$ [NC]\nRewriteRule \\.(${formData.value.hotlinkExtensions.split(',').join('|')})$ ${formData.value.nohotlinkImageHref}[R=302,L]\n\n`;
-  }
-
-  formData.value.errorPages.forEach(({ key, value }) => {
-    if (!key || !value) {
-      return;
-    }
-    content += `ErrorDocument ${key} ${value}\n`;
-  });
-
-  formData.value.ipRules.forEach(({ key, value }) => {
-    if (!key || !value) {
-      return;
-    }
-    content += `${key === 'Block' ? 'Deny' : 'Allow'} from ${value}\n`;
-  });
-
-  if (formData.value.blockBots) {
-    content += `//Block bad bots
-RewriteEngine On 
-RewriteCond %{HTTP_USER_AGENT} ^BlackWidow [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Bot\\ mailto:craftbot@yahoo.com [OR]
-RewriteCond %{HTTP_USER_AGENT} ^ChinaClaw [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Custo [OR]
-RewriteCond %{HTTP_USER_AGENT} ^DISCo [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Download\\ Demon [OR]
-RewriteCond %{HTTP_USER_AGENT} ^eCatch [OR]
-RewriteCond %{HTTP_USER_AGENT} ^EirGrabber [OR]
-RewriteCond %{HTTP_USER_AGENT} ^EmailSiphon [OR]
-RewriteCond %{HTTP_USER_AGENT} ^EmailWolf [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Express\\ WebPictures [OR]
-RewriteCond %{HTTP_USER_AGENT} ^ExtractorPro [OR]
-RewriteCond %{HTTP_USER_AGENT} ^EyeNetIE [OR]
-RewriteCond %{HTTP_USER_AGENT} ^FlashGet [OR]
-RewriteCond %{HTTP_USER_AGENT} ^GetRight [OR]
-RewriteCond %{HTTP_USER_AGENT} ^GetWeb! [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Go!Zilla [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Go-Ahead-Got-It [OR]
-RewriteCond %{HTTP_USER_AGENT} ^GrabNet [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Grafula [OR]
-RewriteCond %{HTTP_USER_AGENT} ^HMView [OR]
-RewriteCond %{HTTP_USER_AGENT} HTTrack [NC,OR]
-RewriteCond %{HTTP_USER_AGENT} ^Image\\ Stripper [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Image\\ Sucker [OR]
-RewriteCond %{HTTP_USER_AGENT} Indy\\ Library [NC,OR]
-RewriteCond %{HTTP_USER_AGENT} ^InterGET [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Internet\\ Ninja [OR]
-RewriteCond %{HTTP_USER_AGENT} ^JetCar [OR]
-RewriteCond %{HTTP_USER_AGENT} ^JOC\\ Web\\ Spider [OR]
-RewriteCond %{HTTP_USER_AGENT} ^larbin [OR]
-RewriteCond %{HTTP_USER_AGENT} ^LeechFTP [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Mass\\ Downloader [OR]
-RewriteCond %{HTTP_USER_AGENT} ^MIDown\\ tool [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Mister\\ PiX [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Navroad [OR]
-RewriteCond %{HTTP_USER_AGENT} ^NearSite [OR]
-RewriteCond %{HTTP_USER_AGENT} ^NetAnts [OR]
-RewriteCond %{HTTP_USER_AGENT} ^NetSpider [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Net\\ Vampire [OR]
-RewriteCond %{HTTP_USER_AGENT} ^NetZIP [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Octopus [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Offline\\ Explorer [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Offline\\ Navigator [OR]
-RewriteCond %{HTTP_USER_AGENT} ^PageGrabber [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Papa\\ Foto [OR]
-RewriteCond %{HTTP_USER_AGENT} ^pavuk [OR]
-RewriteCond %{HTTP_USER_AGENT} ^pcBrowser [OR]
-RewriteCond %{HTTP_USER_AGENT} ^RealDownload [OR]
-RewriteCond %{HTTP_USER_AGENT} ^ReGet [OR]
-RewriteCond %{HTTP_USER_AGENT} ^SiteSnagger [OR]
-RewriteCond %{HTTP_USER_AGENT} ^SmartDownload [OR]
-RewriteCond %{HTTP_USER_AGENT} ^SuperBot [OR]
-RewriteCond %{HTTP_USER_AGENT} ^SuperHTTP [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Surfbot [OR]
-RewriteCond %{HTTP_USER_AGENT} ^tAkeOut [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Teleport\\ Pro [OR]
-RewriteCond %{HTTP_USER_AGENT} ^VoidEYE [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Web\\ Image\\ Collector [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Web\\ Sucker [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebAuto [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebCopier [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebFetch [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebGo\\ IS [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebLeacher [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebReaper [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebSauger [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Website\\ eXtractor [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Website\\ Quester [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebStripper [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebWhacker [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WebZIP [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Wget [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Widow [OR]
-RewriteCond %{HTTP_USER_AGENT} ^WWWOFFLE [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Xaldon\\ WebSpider [OR]
-RewriteCond %{HTTP_USER_AGENT} ^Zeus
-RewriteRule ^.* - [F,L]\n\n`;
-  }
-
-  if (formData.value.defaultPage) {
-    content += `DirectoryIndex ${formData.value.defaultPage}\n\n`;
-  }
-
-  if (formData.value.preventDirectoryListing) {
-    content += 'Options All -Indexes\n\n';
-  }
-
-  if (formData.value.preventViewingHtaccess) {
-    content += `<Files .htaccess>
-order allow,deny
-deny from all
-</Files>\n\n`;
-  }
-
-  return content;
-});
+const cacheDurationOptions = computed(() => [
+  { label: t('tools.htaccess-generator.texts.label-seconds'), value: HTACCESS_DURATION_MULTIPLIERS.seconds },
+  { label: t('tools.htaccess-generator.texts.label-minutes'), value: HTACCESS_DURATION_MULTIPLIERS.minutes },
+  { label: t('tools.htaccess-generator.texts.label-hours'), value: HTACCESS_DURATION_MULTIPLIERS.hours },
+  { label: t('tools.htaccess-generator.texts.label-days'), value: HTACCESS_DURATION_MULTIPLIERS.days },
+  { label: t('tools.htaccess-generator.texts.label-weeks'), value: HTACCESS_DURATION_MULTIPLIERS.weeks },
+  { label: t('tools.htaccess-generator.texts.label-months'), value: HTACCESS_DURATION_MULTIPLIERS.months },
+]);
 
 function onCreateIpRule() {
   return {
@@ -203,14 +86,7 @@ function onCreateIpRule() {
           <n-input-number-i18n v-model:value="formData.cacheDuration" mr-1 />
           <NSelect
             v-model:value="formData.cacheDurationMultiple"
-            :options="[
-              { label: t('tools.htaccess-generator.texts.label-seconds'), value: '1' },
-              { label: t('tools.htaccess-generator.texts.label-minutes'), value: '60' },
-              { label: t('tools.htaccess-generator.texts.label-hours'), value: '3600' },
-              { label: t('tools.htaccess-generator.texts.label-days'), value: '86400' },
-              { label: t('tools.htaccess-generator.texts.label-weeks'), value: '36288000' },
-              { label: t('tools.htaccess-generator.texts.label-months'), value: '160704000' },
-            ]"
+            :options="cacheDurationOptions"
           />
         </NFormItem>
         <NFormItem :label="t('tools.htaccess-generator.texts.label-cache-type')">
@@ -320,7 +196,17 @@ function onCreateIpRule() {
       </c-card>
     </NForm>
 
-    <c-card :title="t('tools.htaccess-generator.texts.title-generated-htaccess-file')" mt-2>
+    <c-alert v-if="validationMessages.length > 0" type="error" mt-2>
+      <div v-for="message of validationMessages" :key="message">
+        {{ message }}
+      </div>
+    </c-alert>
+
+    <c-card
+      v-if="validationMessages.length === 0"
+      :title="t('tools.htaccess-generator.texts.title-generated-htaccess-file')"
+      mt-2
+    >
       <textarea-copyable :value="htaccessContent" download-file-name=".htaccess" />
     </c-card>
   </NCard>

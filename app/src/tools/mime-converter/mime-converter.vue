@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import libmime from 'libmime';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
-import { withDefaultOnError } from '@/utils/defaults';
 import { useQueryParam } from '@/composable/queryParams';
+import { decodeMimeWords, encodeMimeWord } from './mime-converter.service';
 
 const { t } = useI18n();
 
 const encodedInput = useQueryParam({ tool: 'mime-conv', name: 'decode', defaultValue: '' });
-const decodedOutput = computed(() =>
-  withDefaultOnError(() => libmime.decodeWords(encodedInput.value), '# invalid encoded value'),
+const decodeResult = computed(() => decodeMimeWords(encodedInput.value));
+const decodedOutput = computed(() => decodeResult.value.value);
+const decodeError = computed(() =>
+  decodeResult.value.error ? t('tools.mime-converter.texts.error-invalid-encoded-word') : '',
 );
 
 const rawInput = useQueryParam({ tool: 'mime-conv', name: 'encode', defaultValue: '' });
-const encodedQOutput = computed(() => withDefaultOnError(() => libmime.encodeWord(rawInput.value, 'Q'), ''));
-const encodedBOutput = computed(() => withDefaultOnError(() => libmime.encodeWord(rawInput.value, 'B'), ''));
+const encodedQOutput = computed(() => encodeMimeWord(rawInput.value, 'Q'));
+const encodedBOutput = computed(() => encodeMimeWord(rawInput.value, 'B'));
 </script>
 
 <template>
@@ -67,8 +68,12 @@ const encodedBOutput = computed(() => withDefaultOnError(() => libmime.encodeWor
 
       <div>
         <h3>{{ t('tools.mime-converter.texts.tag-decoded-string') }}</h3>
+        <c-alert v-if="decodeError" type="error" mb-5>
+          {{ decodeError }}
+        </c-alert>
         <TextareaCopyable
-          v-model:value="decodedOutput"
+          v-else
+          :value="decodedOutput"
           :placeholder="t('tools.mime-converter.texts.placeholder-the-decoded-string-will-be-here')"
           mb-5
         />

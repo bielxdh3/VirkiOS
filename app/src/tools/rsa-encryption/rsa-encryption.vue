@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { md, pki } from 'node-forge';
-import { Base64 } from 'js-base64';
+import { md, pki, util } from 'node-forge';
 import { computedCatchAsync } from '@/composable/computed/catchedComputed';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
 
@@ -50,7 +49,7 @@ const [cryptOutput, cryptError] = computedCatchAsync(
         },
       });
     }
-    return Base64.encode(encrypted || '');
+    return util.encode64(encrypted || '');
   },
   {
     defaultValue: '',
@@ -66,7 +65,7 @@ const [decryptOutput, decryptError] = computedCatchAsync(
   async () => {
     const privateKeyPEM = decryptPrivateKey.value;
     const passphrase = decryptPrivateKeyPassphrase.value;
-    const encrypted = Base64.decode(decryptInput.value);
+    const encrypted = util.decode64(decryptInput.value);
     const scheme = decryptScheme.value;
 
     const privateKey = pki.decryptRsaPrivateKey(privateKeyPEM, passphrase);

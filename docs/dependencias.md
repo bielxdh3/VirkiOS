@@ -1,6 +1,6 @@
 # Inventário de dependências diretas do portal (`app/`)
 
-Escopo: as **391 dependências diretas de execução** (`dependencies`) de `app/package.json`, com a versão **resolvida em `app/pnpm-lock.yaml`** e a licença declarada no registro npm para essa versão (`https://registry.npmjs.org/<pacote>/<versão>`, campo `license`). Isso é um inventário **de primeiro nível**: dependências transitivas e as 76 `devDependencies` (ferramentas de build e teste, que não vão para a imagem servida) não estão listadas.
+Escopo: as **390 dependências diretas de execução** (`dependencies`) de `app/package.json`, com a versão **resolvida em `app/pnpm-lock.yaml`** e a licença declarada no registro npm para essa versão (`https://registry.npmjs.org/<pacote>/<versão>`, campo `license`). Isso é um inventário **de primeiro nível**: dependências transitivas e as 76 `devDependencies` (ferramentas de build e teste, que não vão para a imagem servida) não estão listadas.
 
 Limites desta lista:
 
@@ -13,7 +13,7 @@ Limites desta lista:
 
 | Licença declarada | Pacotes |
 |---|---|
-| MIT | 279 |
+| MIT | 278 |
 | OFL-1.1 | 24 |
 | Apache-2.0 | 21 |
 | ISC | 21 |
@@ -251,7 +251,6 @@ Não é parecer jurídico: são os pontos em que a licença declarada é copylef
 | `fanger` | `0.3.1` | 0.3.1 | MIT |
 | `fast-json-patch` | `^3.1.1` | 3.1.1 | MIT |
 | `fast-xml-parser` | `^5.12.1` | 5.12.1 | MIT |
-| `fast_array_intersect` | `^1.1.0` | 1.1.0 | MIT |
 | `fflate` | `^0.8.3` | 0.8.3 | MIT |
 | `figlet` | `^1.13.0` | 1.13.0 | MIT |
 | `figue` | `^1.2.0` | 1.2.0 | MIT |

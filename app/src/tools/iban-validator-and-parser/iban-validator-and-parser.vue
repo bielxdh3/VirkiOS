@@ -71,7 +71,7 @@ const ibansInfo = computed<IbanInfo[]>(() => {
         },
         {
           label: t('tools.phone-parser-and-formatter.texts.label-country'),
-          value: `${country?.name} / ${country?.officialName}`,
+          value: country ? `${country.name} / ${country.officialName}` : undefined,
         },
         {
           label: t('tools.iban-validator-and-parser.texts.bank-identifier'),

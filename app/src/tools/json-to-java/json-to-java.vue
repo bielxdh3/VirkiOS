@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import JSON5 from 'json5';
 import { convert } from './json-to-java.service';
 import type { UseValidationRule } from '@/composable/validation';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
@@ -10,12 +9,17 @@ const { t } = useI18n();
 const jsonInput = ref('');
 const classInput = ref('Result');
 const javaOutput = computed(() => {
-  return jsonInput.value ? convert(classInput.value, jsonInput.value) : '';
+  try {
+    return jsonInput.value ? convert(classInput.value, jsonInput.value) : '';
+  }
+  catch {
+    return '';
+  }
 });
 
 const rules: UseValidationRule<string>[] = [
   {
-    validator: (v: string) => v === '' || JSON5.parse(v),
+    validator: (v: string) => v === '' || JSON.parse(v),
     message: t('tools.json-to-java.texts.message-provided-json-is-not-valid'),
   },
 ];

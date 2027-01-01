@@ -4,7 +4,7 @@
  * The portal is isolated everywhere (WASM threads for ffmpeg and LibreOffice need it). Isolation makes the browser drop the
  * answer of any `no-cors` request to a site that sends no Cross-Origin-Resource-Policy header, so tests that only ask
  * "does this site answer?" (adblock test, site connectivity test) would see every site as blocked. Those routes are served
- * without COOP/COEP (nginx.conf, vite dev server) and the service worker lets them through to the network.
+ * without COOP/COEP (nginx.conf, Vite dev and preview servers) and the service worker lets them through to the network.
  *
  * Headers belong to a full document load, so moving between an open route and any other route has to reload the page.
  *

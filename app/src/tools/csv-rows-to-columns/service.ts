@@ -1,6 +1,8 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), MIT License, Copyright (c) 2024 Ibrahima Gaye Coulibaly.
 // Origin: src/pages/tools/csv/csv-rows-to-columns/service.ts
 
+import { escapeCsvField, splitCsvLine } from '../_omni-utils/csv';
+
 function compute(rows: string[][], columnCount: number): string[][] {
   const result: string[][] = [];
   for (let i = 0; i < rows.length; i++) {
@@ -26,7 +28,8 @@ export function csvRowsToColumns(
 
   const rows = input
     .split('\n')
-    .map((row) => row.split(','))
+    // Virki: quote-aware, so a comma inside quotes stays in its cell.
+    .map((row) => splitCsvLine(row, ',', '"', false))
     .filter(
       (row) =>
         !(row.length === 1 && row[0].trim() === '') &&
@@ -41,5 +44,7 @@ export function csvRowsToColumns(
     }
   }
   const result = compute(rows, columnCount);
-  return result.join('\n');
+  return result
+    .map((row) => row.map((cell) => (/[",]/.test(cell) ? escapeCsvField(cell, ',') : cell)).join(','))
+    .join('\n');
 }

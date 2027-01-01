@@ -43,7 +43,7 @@ async function convertMarkdownToDocx() {
       mb-2
     />
     <n-space justify="center" mb-2>
-      <c-button @click="convertMarkdownToDocx">
+      <c-button :disabled="!inputMarkdown.trim()" @click="convertMarkdownToDocx">
         {{ t('tools.markdown-to-docx.texts.tag-convert-to-docx-word') }}
       </c-button>
     </n-space>

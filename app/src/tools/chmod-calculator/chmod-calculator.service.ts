@@ -38,15 +38,16 @@ function computeChmodSymbolicRepresentation({ permissions }: { permissions: Perm
   const permissionValue = { read: 'r', write: 'w', execute: 'x' };
   const specialFlagPermission = 'execute';
 
+  const getCharacter = (key: string, isPermSet: boolean, specialFlag: null | 's' | 't') => {
+    if (key === specialFlagPermission && specialFlag) {
+      // A special bit without execute is shown as a capital letter, as `ls` does.
+      return isPermSet ? specialFlag : specialFlag.toUpperCase();
+    }
+    return isPermSet ? _.get(permissionValue, key, '') : '-';
+  };
+
   const getGroupPermissionValue = (permission: GroupPermissions, specialFlag: null | 's' | 't') =>
-    _.reduce(
-      permission,
-      (acc, isPermSet, key) =>
-        acc +
-        ((key === specialFlagPermission ? specialFlag : undefined) ||
-          (isPermSet ? _.get(permissionValue, key, '') : '-')),
-      '',
-    );
+    _.reduce(permission, (acc, isPermSet, key) => acc + getCharacter(key, isPermSet, specialFlag), '');
 
   return [
     getGroupPermissionValue(permissions.owner, permissions.flags?.setuid ? 's' : null),
@@ -86,7 +87,7 @@ function computePermissionsFromChmodOctalRepresentation(octalPermissions: string
 }
 
 function computePermissionsFromChmodSymbolicRepresentation(symbolicPermissions: string): Permissions {
-  const formatRegex = /^[-dlbcsp]?([r-])([w-])([xs-])([r-])([w-])([xs-])([r-])([w-])([xt-])$/;
+  const formatRegex = /^[-dlbcsp]?([r-])([w-])([xsS-])([r-])([w-])([xsS-])([r-])([w-])([xtT-])$/;
   if (!symbolicPermissions || !symbolicPermissions.match(formatRegex)) {
     throw new Error(
       t(
@@ -98,13 +99,14 @@ function computePermissionsFromChmodSymbolicRepresentation(symbolicPermissions: 
 
   const [_, rOwner, wOwner, xOwner, rGroup, wGroup, xGroup, rAll, wAll, xAll] =
     formatRegex.exec(symbolicPermissions) || [];
-  const getOctal = (flag: string, flagLetter: string, flagValue: number) => (flag === flagLetter ? flagValue : 0);
-  const owner =
-    getOctal(rOwner, 'r', 4) + getOctal(wOwner, 'w', 2) + getOctal(xOwner, 'x', 1) + getOctal(xOwner, 's', 1);
-  const groups =
-    getOctal(rGroup, 'r', 4) + getOctal(wGroup, 'w', 2) + getOctal(xGroup, 'x', 1) + getOctal(xGroup, 's', 1);
-  const all = getOctal(rAll, 'r', 4) + getOctal(wAll, 'w', 2) + getOctal(xAll, 'x', 1) + getOctal(xAll, 't', 1);
-  const flags = getOctal(xOwner, 's', 4) + getOctal(xGroup, 's', 2) + getOctal(xAll, 't', 1);
+  const getOctal = (flag: string, flagLetters: string, flagValue: number) =>
+    flagLetters.includes(flag) ? flagValue : 0;
+
+  const owner = getOctal(rOwner, 'r', 4) + getOctal(wOwner, 'w', 2) + getOctal(xOwner, 'xs', 1);
+  const groups = getOctal(rGroup, 'r', 4) + getOctal(wGroup, 'w', 2) + getOctal(xGroup, 'xs', 1);
+  const all = getOctal(rAll, 'r', 4) + getOctal(wAll, 'w', 2) + getOctal(xAll, 'xt', 1);
+  const flags = getOctal(xOwner, 'sS', 4) + getOctal(xGroup, 'sS', 2) + getOctal(xAll, 'tT', 1);
+
   const octalString = `${flags > 0 ? flags : ''}${owner}${groups}${all}`;
 
   return computePermissionsFromChmodOctalRepresentation(octalString);

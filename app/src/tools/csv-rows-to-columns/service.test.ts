@@ -12,6 +12,16 @@ describe('csvRowsToColumns', () => {
     expect(result).toBe('a,1,x\nb,2,y\nc,3,z');
   });
 
+  it('keeps a quote inside an unquoted cell and splits the following delimiter', () => {
+    const result = csvRowsToColumns('a,6" pipe,b', false, '', '#');
+    expect(result).toBe('a\n"6"" pipe"\nb');
+  });
+
+  it('keeps commas inside a properly quoted cell', () => {
+    const result = csvRowsToColumns('a,"6, pipe",b', false, '', '#');
+    expect(result).toBe('a\n"6, pipe"\nb');
+  });
+
   it('should fill empty values with custom filler', () => {
     const input = 'a,b\n1\nx,y,z';
     const result = csvRowsToColumns(input, false, 'FILL', '#');

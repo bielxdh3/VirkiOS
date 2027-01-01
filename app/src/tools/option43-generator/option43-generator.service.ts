@@ -29,19 +29,23 @@ function IPCharCounter(ip_addr: string, ret: string) {
   }
 }
 
+const ipv4Regex =
+  /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+
+function parseIPRows(ip_addr: string) {
+  return ip_addr
+    .split(/\r?\n/)
+    .map((row) => row.trim())
+    .filter((row) => row.length > 0);
+}
+
+export function isValidOption43Input(ip_addr: string) {
+  const rows = parseIPRows(ip_addr);
+  return rows.length > 0 && rows.every((row) => ipv4Regex.test(row));
+}
+
 function splitIPs(ip_addr: string) {
-  const validIPs = [];
-  const rows = ip_addr.split('\n');
-  for (let n = 0, l = rows.length; n < l; n++) {
-    if (
-      /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/.test(
-        rows[n],
-      )
-    ) {
-      validIPs.push(rows[n]);
-    }
-  }
-  return validIPs;
+  return parseIPRows(ip_addr).filter((row) => ipv4Regex.test(row));
 }
 
 function IPNumberCounter(ip_addr: string[]) {
@@ -60,6 +64,14 @@ function renderSettings(
 ) {
   let output;
   switch (dhcp_vendor) {
+    case 'linux_01': {
+      const typeLabel = option43_type === 'ip' ? 'IP-address' : option43_type === 'hex' ? 'Hexadecimal' : 'String';
+      const option60 =
+        typeof option60_value !== 'undefined'
+          ? `<br /> You also <b>need</b>:<br />Option 60 (String): "${option60_value}".`
+          : '';
+      return `Linux:<br />Option 43 (${typeLabel}): ${option43_subtype}${option43_value}${option60}`;
+    }
     case 'cisco_01':
       // option code [instance number] {ascii string | hex string | ip-address} // no quotation marks in option 43!
       output = '<p>Cisco CLI commands:</p><div class="cli"><p>option ';
@@ -157,8 +169,15 @@ function renderSettings(
   }
 }
 
+export function hasValidIPs(ip_addr: string) {
+  return isValidOption43Input(ip_addr);
+}
+
 export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vendor: string) {
   const ip_addr_array = splitIPs(ip_addr);
+  if (ip_addr_array.length === 0) {
+    return '';
+  }
   const ip_addr_hexDigit = IPToHexDigit(ip_addr_array.join(',')); // Ruckus, comma separation
   const ip_addr_hexNumber = IPToHexNumber(ip_addr_array.join('.')); // valid for Cisco, no separation
   const ip_addr_hexNumber_first = IPToHexNumber(ip_addr_array[0]);
@@ -190,6 +209,7 @@ export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vend
         diff_number,
       );
     case 'ruckus_01':
+    case 'ruckus_03':
       option43_type = 'hex';
       option43_subtype = '06';
       option43_value = IPCharCounter(ip_addr_array.join(','), 'hex') + ip_addr_hexDigit;
@@ -225,7 +245,7 @@ export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vend
       );
     case 'aruba_01':
       option43_type = 'ip';
-      option43_value = ip_addr;
+      option43_value = ip_addr_array.join(' ');
       option60_type = 'ascii';
       option60_value = 'ArubaAP';
       return renderSettings(
@@ -290,7 +310,7 @@ export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vend
     case 'cambium_01':
       option43_type = 'ascii';
       // option43_subtype = "01";
-      option43_value = `"https://${ip_addr[0]}"`;
+      option43_value = `"https://${ip_addr_array[0]}"`;
       // option60_type = "ascii";
       // option60_value = "Ruckus CPE";
       // vendor_link = "https://docs.commscope.com/bundle/zd-10.2-userguide/page/GUID-D5CF7FE0-D73F-4B4B-95C8-08CAB5B235D5.html";
@@ -304,8 +324,6 @@ export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vend
         vendor_link,
         diff_number,
       );
-    case 'linux_01':
-      return `Linux:<br />Option 43 (IP-address): ${ip_addr}<br /> You also <b>need</b>:<br />Option 60 (String): "ArubaAP".`;
     case 'netgear_01':
       option43_type = 'hex';
       option43_subtype = '0204';

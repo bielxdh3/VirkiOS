@@ -14,37 +14,75 @@ interface IContactQRCodeOptions {
   options?: QRCodeToDataURLOptions;
 }
 
+function escapeVCardText(value: string) {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
 // Computed vCard to ensure reactivity works correctly
 function useVCard(options: IContactQRCodeOptions) {
   return computed(() => {
-    return `BEGIN:VCARD
-VERSION:3.0
-${get(options.fullName) ? `FN:${get(options.fullName)}` : ''}
-${get(options.jobRole) ? `TITLE:${get(options.jobRole)}` : ''}
-${get(options.phoneNumber) ? `TEL:${get(options.phoneNumber)}` : ''}
-${get(options.email) ? `EMAIL:${get(options.email)}` : ''}
-${get(options.website) ? `URL:${get(options.website)}` : ''}
-${get(options.address) ? `ADR:${get(options.address)}` : ''}
-END:VCARD`.trim();
+    const fields = [
+      ['FN', get(options.fullName), true],
+      ['TITLE', get(options.jobRole), true],
+      ['TEL', get(options.phoneNumber), false],
+      ['EMAIL', get(options.email), false],
+      ['URL', get(options.website), false],
+      ['ADR', get(options.address), true],
+    ] as const;
+    const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
+    for (const [property, rawValue, escape] of fields) {
+      const value = rawValue.trim();
+      if (value) {
+        lines.push(`${property}:${escape ? escapeVCardText(value) : value}`);
+      }
+    }
+    if (lines.length === 2) {
+      return '';
+    }
+    lines.push('END:VCARD');
+    return lines.join('\n');
   });
 }
 
 export function useContactQRCode(options: IContactQRCodeOptions) {
   const qrcode = ref('');
+  const error = ref('');
   const vCardText = useVCard(options); // Computed property for reactivity
+  let renderId = 0;
 
   watchEffect(async () => {
-    if (vCardText.value) {
-      qrcode.value = await QRCode.toDataURL(vCardText.value, {
-        color: {
-          dark: get(options.color.foreground),
-          light: get(options.color.background),
-        },
+    const text = vCardText.value;
+    const dark = get(options.color.foreground);
+    const light = get(options.color.background);
+    const id = ++renderId;
+
+    if (!text) {
+      qrcode.value = '';
+      error.value = '';
+      return;
+    }
+
+    try {
+      const dataUrl = await QRCode.toDataURL(text, {
+        color: { dark, light },
         errorCorrectionLevel: 'M',
         ...options.options,
       });
+      if (id === renderId) {
+        qrcode.value = dataUrl;
+        error.value = '';
+      }
+    } catch (e) {
+      if (id === renderId) {
+        qrcode.value = '';
+        error.value = `Failed to generate QR code: ${e instanceof Error ? e.message : String(e)}`;
+      }
     }
   });
 
-  return { qrcode };
+  return { qrcode, error };
 }

@@ -23,6 +23,9 @@ const regexValidation = useValidation({
 });
 
 const duplicatedLines = computed(() => {
+  if (!regexValidation.isValid) {
+    return '';
+  }
   const clean = new RegExp(cleaningRegex.value, 'g');
   const lines = input.value.split('\n');
   return _.uniq(

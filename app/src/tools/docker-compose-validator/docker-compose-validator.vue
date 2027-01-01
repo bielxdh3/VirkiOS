@@ -56,11 +56,7 @@ const MONACO_EDITOR_OPTIONS = {
     <div v-if="errors.length > 0">
       <n-alert :title="t('tools.docker-compose-validator.texts.title-the-following-errors-occured')" type="error" mt-5>
         <ul>
-          <li v-for="(message, index) of errors" :key="index">
-            {{ message.message }} (<n-a v-if="message.helpLink" target="_blank" rel="noreferer noopener">
-              {{ t('tools.docker-compose-validator.texts.tag-see-docker-compose-help') }} </n-a
-            >{{ t('tools.docker-compose-validator.texts.tag-') }}
-          </li>
+          <li v-for="(message, index) of errors" :key="index">{{ message.message }}<template v-if="message.helpLink">{{ ' ' }}(<n-a :href="message.helpLink" target="_blank" rel="noreferer noopener">{{ t('tools.docker-compose-validator.texts.tag-see-docker-compose-help') }}</n-a>)</template></li>
         </ul>
       </n-alert>
     </div>

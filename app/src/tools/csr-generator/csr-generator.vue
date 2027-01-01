@@ -70,12 +70,14 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div mb-2>
       <n-form-item
         :label="t('tools.csr-generator.texts.label-common-name-domain-name')"
+        :label-props="{ 'for': 'csr-generator-common-name' }"
         label-placement="top"
         :feedback="commonNameValidation.message"
         :validation-status="commonNameValidation.status"
       >
         <n-input
           v-model:value="commonName"
+          :input-props="{ id: 'csr-generator-common-name' }"
           :placeholder="t('tools.csr-generator.texts.placeholder-common-domain-name')"
         />
       </n-form-item>
@@ -84,11 +86,13 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.csr-generator.texts.label-organization-name')"
+        :label-props="{ 'for': 'csr-generator-organization-name' }"
         label-placement="left"
         label-width="100"
       >
         <n-input
           v-model:value="organizationName"
+          :input-props="{ id: 'csr-generator-organization-name' }"
           :placeholder="t('tools.csr-generator.texts.placeholder-organization-name')"
         />
       </n-form-item>
@@ -97,44 +101,87 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.csr-generator.texts.label-organization-unit')"
+        :label-props="{ 'for': 'csr-generator-organization-unit' }"
         label-placement="left"
         label-width="100"
       >
         <n-input
           v-model:value="organizationalUnit"
+          :input-props="{ id: 'csr-generator-organization-unit' }"
           :placeholder="t('tools.csr-generator.texts.placeholder-organization-unit')"
         />
       </n-form-item>
     </div>
 
     <div>
-      <n-form-item :label="t('tools.csr-generator.texts.label-state')" label-placement="left" label-width="100">
-        <n-input v-model:value="state" :placeholder="t('tools.csr-generator.texts.placeholder-state')" />
+      <n-form-item
+        :label="t('tools.csr-generator.texts.label-state')"
+        :label-props="{ 'for': 'csr-generator-state' }"
+        label-placement="left"
+        label-width="100"
+      >
+        <n-input
+          v-model:value="state"
+          :input-props="{ id: 'csr-generator-state' }"
+          :placeholder="t('tools.csr-generator.texts.placeholder-state')"
+        />
       </n-form-item>
     </div>
 
     <div>
-      <n-form-item :label="t('tools.csr-generator.texts.label-city')" label-placement="left" label-width="100">
-        <n-input v-model:value="city" :placeholder="t('tools.csr-generator.texts.placeholder-city')" />
+      <n-form-item
+        :label="t('tools.csr-generator.texts.label-city')"
+        :label-props="{ 'for': 'csr-generator-city' }"
+        label-placement="left"
+        label-width="100"
+      >
+        <n-input
+          v-model:value="city"
+          :input-props="{ id: 'csr-generator-city' }"
+          :placeholder="t('tools.csr-generator.texts.placeholder-city')"
+        />
       </n-form-item>
     </div>
 
     <div>
-      <n-form-item :label="t('tools.csr-generator.texts.label-country')" label-placement="left" label-width="100">
-        <n-input v-model:value="country" :placeholder="t('tools.csr-generator.texts.placeholder-country')" />
+      <n-form-item
+        :label="t('tools.csr-generator.texts.label-country')"
+        :label-props="{ 'for': 'csr-generator-country' }"
+        label-placement="left"
+        label-width="100"
+      >
+        <n-input
+          v-model:value="country"
+          :input-props="{ id: 'csr-generator-country' }"
+          :placeholder="t('tools.csr-generator.texts.placeholder-country')"
+        />
       </n-form-item>
     </div>
 
     <div>
-      <n-form-item :label="t('tools.csr-generator.texts.label-contact-email')" label-placement="left" label-width="100">
-        <n-input v-model:value="contactEmail" :placeholder="t('tools.csr-generator.texts.placeholder-contact-email')" />
+      <n-form-item
+        :label="t('tools.csr-generator.texts.label-contact-email')"
+        :label-props="{ 'for': 'csr-generator-contact-email' }"
+        label-placement="left"
+        label-width="100"
+      >
+        <n-input
+          v-model:value="contactEmail"
+          :input-props="{ id: 'csr-generator-contact-email' }"
+          :placeholder="t('tools.csr-generator.texts.placeholder-contact-email')"
+        />
       </n-form-item>
     </div>
 
     <div>
-      <n-form-item :label="t('tools.csr-generator.texts.label-subject-alternative-names')" label-placement="top">
+      <n-form-item
+        :label="t('tools.csr-generator.texts.label-subject-alternative-names')"
+        :label-props="{ 'for': 'csr-generator-subject-alternative-names' }"
+        label-placement="top"
+      >
         <n-input
           v-model:value="subjectAlternativeNames"
+          :input-props="{ id: 'csr-generator-subject-alternative-names' }"
           :placeholder="t('tools.csr-generator.texts.placeholder-dns-names-emails-ip-uri')"
           type="textarea"
         />
@@ -142,9 +189,14 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     </div>
 
     <div>
-      <n-form-item :label="t('tools.csr-generator.texts.label-private-key-passphrase')" label-placement="top">
+      <n-form-item
+        :label="t('tools.csr-generator.texts.label-private-key-passphrase')"
+        :label-props="{ 'for': 'csr-generator-private-key-passphrase' }"
+        label-placement="top"
+      >
         <n-input
           v-model:value="password"
+          :input-props="{ id: 'csr-generator-private-key-passphrase' }"
           type="password"
           show-password-on="mousedown"
           :placeholder="t('tools.csr-generator.texts.placeholder-passphrase')"
@@ -155,10 +207,23 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.csr-generator.texts.label-rsa-bits')"
+        :label-props="{ 'for': 'csr-generator-rsa-bits' }"
         v-bind="bitsValidationAttrs as any"
         label-placement="left"
       >
-        <n-input-number-i18n v-model:value="bits" min="256" max="16384" step="8" />
+        <n-input-number-i18n
+          v-model:value="bits"
+          :input-props="{
+            id: 'csr-generator-rsa-bits',
+            role: 'spinbutton',
+            'aria-valuemin': '256',
+            'aria-valuemax': '16384',
+            'aria-valuenow': String(bits),
+          }"
+          min="256"
+          max="16384"
+          step="8"
+        />
       </n-form-item>
     </div>
 

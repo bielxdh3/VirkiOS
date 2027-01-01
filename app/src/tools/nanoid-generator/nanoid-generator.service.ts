@@ -20,12 +20,11 @@ export function createNanoid({
 }) {
   let alphabet = '';
 
-  if (!withLowercase && !withUppercase && !withNumbers && !excludeLookalikes && !withSymbols) {
+  if (!withLowercase && !withUppercase && !withNumbers && !withSymbols) {
+    if (excludeLookalikes) {
+      return customAlphabet(nolookalikes, length);
+    }
     return () => nanoid(length);
-  }
-
-  if (excludeLookalikes) {
-    alphabet = [nolookalikes, withSymbols ? symbols : ''].join('');
   }
 
   alphabet = [
@@ -34,6 +33,11 @@ export function createNanoid({
     withNumbers ? numbers : '',
     withSymbols ? symbols : '',
   ].join('');
+
+  if (excludeLookalikes) {
+    const allowed = `${nolookalikes}${withSymbols ? symbols : ''}`;
+    alphabet = alphabet.split('').filter((char) => allowed.includes(char)).join('');
+  }
 
   return customAlphabet(alphabet, length);
 }

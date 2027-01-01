@@ -27,18 +27,25 @@ function computedRefreshable<T>(getter: () => T, { throttle }: { throttle?: numb
 }
 
 function computedRefreshableAsync<T>(getter: () => Promise<T>, defaultValue?: T) {
-  const dirty = ref(true);
+  const refreshVersion = ref(0);
   let value: T;
+  let runId = 0;
 
-  const update = () => (dirty.value = true);
+  const update = () => {
+    refreshVersion.value += 1;
+  };
 
-  watch(getter, update);
-
+  // Reading the getter inside computedAsync lets it track every reactive dependency it touches,
+  // while the run id makes sure a slow older run cannot overwrite a newer result.
   const computedValue = computedAsync(async () => {
-    if (dirty.value) {
-      value = await getter();
-      dirty.value = false;
+    const currentRunId = ++runId;
+    const refreshAtStart = refreshVersion.value;
+    const result = await getter();
+    if (currentRunId !== runId || refreshAtStart !== refreshVersion.value) {
+      return value;
     }
+
+    value = result;
     return value;
   }, defaultValue);
 

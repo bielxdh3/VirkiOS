@@ -3,7 +3,9 @@ export function detectTypeAndEscape(val: string | null | undefined) {
     return 'NULL';
   }
   if (!Number.isNaN(Number(val)) && val.trim() !== '') {
-    return val.includes('.') ? Number.parseFloat(val) : Number.parseInt(val);
+    // Text that a number cannot hold as written (long ids, 1e3, 007) goes in unchanged.
+    const number = Number(val);
+    return String(number) === val.trim() ? number : val.trim();
   }
   return `'${val.replace(/'/g, "''")}'`;
 }

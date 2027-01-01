@@ -117,11 +117,14 @@ async function generateFromHtml() {
   error.value = '';
   isRunning.value = true;
   try {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(serverAuth.value ? { Authorization: `Basic ${Base64.encode(serverAuth.value)}` } : {}),
+    };
     const res = await fetch(`${serverHost.value}/pdf/html`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
-      ...(serverAuth.value ? { headers: { Authorization: `Basic ${Base64.encode(serverAuth.value)}` } } : {}),
     });
 
     const blob = await res.blob();
@@ -154,11 +157,14 @@ async function generateBatch() {
     const payload = { url: u, options: options.value };
 
     try {
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(serverAuth.value ? { Authorization: `Basic ${Base64.encode(serverAuth.value)}` } : {}),
+      };
       const res = await fetch(`${serverHost.value}/pdf/url`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
-        ...(serverAuth.value ? { headers: { Authorization: `Basic ${Base64.encode(serverAuth.value)}` } } : {}),
       });
 
       const blob = await res.blob();

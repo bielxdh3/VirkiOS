@@ -39,8 +39,19 @@ const platformOptions = [
 async function downloadImage() {
   error.value = null;
 
-  if (!image.value) {
-    error.value = 'Image name is required.';
+  const imageName = image.value.trim();
+  if (!imageName) {
+    error.value = t('tools.docker-image-downloader.texts.message-image-name-required');
+    return;
+  }
+
+  const serverUrl = serverHost.value.trim().replace(/\/+$/, '');
+  try {
+    if (!['http:', 'https:'].includes(new URL(serverUrl).protocol)) {
+      throw new Error();
+    }
+  } catch {
+    error.value = t('tools.docker-image-downloader.texts.message-invalid-server-url');
     return;
   }
 
@@ -48,7 +59,7 @@ async function downloadImage() {
 
   try {
     const params = new URLSearchParams();
-    params.append('image', image.value);
+    params.append('image', imageName);
 
     if (platform.value) {
       params.append('platform', platform.value);
@@ -63,7 +74,7 @@ async function downloadImage() {
       params.append('password', password.value);
     }
 
-    const url = `${serverHost.value}/download?${params.toString()}`;
+    const url = `${serverUrl}/download?${params.toString()}`;
 
     const response = await fetch(
       url,
@@ -77,12 +88,12 @@ async function downloadImage() {
 
     if (!response.ok) {
       const text = await response.text();
-      throw new Error(text || 'Server error');
+      throw new Error(text || t('tools.docker-image-downloader.texts.message-server-error'));
     }
 
     // Extract filename from Content-Disposition
     const disposition = response.headers.get('Content-Disposition');
-    const filename = disposition?.match(/filename="(.+)"/)?.[1] || `${image.value.replace(/[/:]/g, '_')}.tar`;
+    const filename = disposition?.match(/filename="(.+)"/)?.[1] || `${imageName.replace(/[/:]/g, '_')}.tar`;
 
     // Download file
     const blob = await response.blob();
@@ -92,11 +103,11 @@ async function downloadImage() {
     link.click();
 
     notification.success({
-      title: 'Download started',
-      description: `Downloading ${filename}`,
+      title: t('tools.docker-image-downloader.texts.title-download-started'),
+      description: t('tools.docker-image-downloader.texts.message-downloading', { filename }),
     });
   } catch (err: any) {
-    error.value = err.message || 'Unknown error';
+    error.value = err.message || t('tools.docker-image-downloader.texts.message-unknown-error');
     message.error(error.value!);
   } finally {
     loading.value = false;

@@ -5,6 +5,7 @@ import type { Encoding } from '../hash-text/hash-text.service';
 import type { AlgoNames, KeyEncoding } from './hmac-generator.service';
 import { algos, computeHmac } from './hmac-generator.service';
 import { useCopy } from '@/composable/copy';
+import { useValidation } from '@/composable/validation';
 
 const { t } = useI18n();
 
@@ -13,14 +14,28 @@ const secret = ref('');
 const hashFunction = ref<AlgoNames>('SHA256');
 const encoding = ref<Encoding>('Hex');
 const keyEncoding = ref<KeyEncoding>('Text');
+// `Hex.parse` reads any text as some key, which would give an HMAC of a key nobody typed.
+const secretValidation = useValidation({
+  source: secret,
+  watch: [keyEncoding],
+  rules: [
+    {
+      validator: (v) => keyEncoding.value === 'Text' || /^(?:[\da-f]{2})*$/i.test(v),
+      message: t('tools.hmac-generator.texts.message-the-secret-key-must-be-hexadecimal'),
+    },
+  ],
+});
+
 const hmac = computed(() =>
-  computeHmac({
-    plainText: plainText.value,
-    secret: secret.value,
-    hashFunction: hashFunction.value,
-    keyEncoding: keyEncoding.value,
-    encoding: encoding.value,
-  }),
+  secretValidation.isValid
+    ? computeHmac({
+        plainText: plainText.value,
+        secret: secret.value,
+        hashFunction: hashFunction.value,
+        keyEncoding: keyEncoding.value,
+        encoding: encoding.value,
+      })
+    : '',
 );
 const { copy } = useCopy({ source: hmac });
 </script>
@@ -40,6 +55,7 @@ const { copy } = useCopy({ source: hmac });
     <div flex gap-2>
       <c-input-text
         v-model:value="secret"
+        :validation="secretValidation"
         :placeholder="t('tools.hmac-generator.texts.placeholder-enter-the-secret-key')"
         :label="t('tools.hmac-generator.texts.label-secret-key')"
         raw-text

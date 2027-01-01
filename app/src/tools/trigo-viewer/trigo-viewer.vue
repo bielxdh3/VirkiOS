@@ -14,6 +14,7 @@ const chartInstance = shallowRef<Chart<'line', number[], number> | null>(null);
 
 // Equation input
 const equation = ref('sin(x)');
+const equationError = ref<string | undefined>();
 const xmin = useQueryParamOrStorage({ name: 'xmin', storageName: 'trigo-vw:xmin', defaultValue: -180 });
 const xmax = useQueryParamOrStorage({ name: 'xmax', storageName: 'trigo-vw:xmax', defaultValue: 180 });
 
@@ -21,13 +22,15 @@ const xmax = useQueryParamOrStorage({ name: 'xmax', storageName: 'trigo-vw:xmax'
 function generateData(expr: string) {
   const xValues: number[] = [];
   const yValues: number[] = [];
+  let numericPointCount = 0;
 
   for (let i = xmin.value; i <= xmax.value; i += 1) {
     const x = (i * Math.PI) / 180;
     xValues.push(i);
     try {
       const y = evaluate(expr, { x });
-      if (typeof y === 'number' && Math.abs(y) < 1e4) {
+      if (typeof y === 'number' && Number.isFinite(y) && Math.abs(y) < 1e4) {
+        numericPointCount++;
         yValues.push(y);
       } else {
         yValues.push(Number.NaN);
@@ -37,20 +40,59 @@ function generateData(expr: string) {
     }
   }
 
-  return { xValues, yValues };
+  return { xValues, yValues, numericPointCount };
+}
+
+function clearChart() {
+  if (!chartInstance.value) {
+    return;
+  }
+  chartInstance.value.data.labels = [];
+  chartInstance.value.data.datasets[0].data = [];
+  chartInstance.value.update();
 }
 
 // Initialize chart
 function initChart() {
+  const min = xmin.value;
+  const max = xmax.value;
+  if (
+    typeof min !== 'number'
+    || !Number.isFinite(min)
+    || typeof max !== 'number'
+    || !Number.isFinite(max)
+    || min < -720
+    || max > 720
+    || min >= max
+  ) {
+    equationError.value = t('tools.trigo-viewer.texts.message-invalid-domain');
+    clearChart();
+    return;
+  }
+
+  if (!equation.value.trim()) {
+    equationError.value = t('tools.trigo-viewer.texts.message-invalid-equation');
+    clearChart();
+    return;
+  }
+
+  const { xValues, yValues, numericPointCount } = generateData(equation.value);
+  if (numericPointCount === 0) {
+    equationError.value = t('tools.trigo-viewer.texts.message-invalid-equation');
+    clearChart();
+    return;
+  }
+  equationError.value = undefined;
+
   if (!canvasRef.value) {
     return;
   }
-  const { xValues, yValues } = generateData(equation.value);
 
   if (chartInstance.value) {
     const chart = chartInstance.value;
     chart.data.labels = xValues;
     chart.data.datasets[0].data = yValues;
+    chart.data.datasets[0].label = equation.value;
     chart.update();
   } else {
     chartInstance.value = new Chart(canvasRef.value, {
@@ -116,6 +158,10 @@ onMounted(() => {
       label-position="left"
       mb-1
     />
+
+    <n-alert v-if="equationError" type="error" role="alert" mb-2>
+      {{ equationError }}
+    </n-alert>
 
     <n-form-item :label="t('tools.trigo-viewer.texts.label-domain')" label-placement="left">
       <NInputNumber v-model:value="xmin" :min="-720" :max="720" :step="10" mr-1 />

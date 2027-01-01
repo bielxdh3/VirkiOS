@@ -77,7 +77,7 @@ export function parseLines(
 
 function newValueOfType(dataType: string, initialVal: any) {
   if (initialVal === null) {
-    initialVal = {};
+    initialVal = Object.create(null);
   }
 
   let val = initialVal;
@@ -110,7 +110,7 @@ function newValueOfType(dataType: string, initialVal: any) {
     }
     val = num;
   } else {
-    val = {};
+    val = Object.create(null);
   }
 
   return val;
@@ -131,9 +131,9 @@ function newArrayOfType(dataType: string, initialVal: any) {
 
 export function ObjGen2Json(val: string, options?: { numSpaces?: number }) {
   const propStack: string[] = [];
-  const arrays: Record<any, any> = {};
-  const model: Record<any, any> = {};
-  let genRoot: Record<any, any> = {};
+  const arrays: Record<any, any> = Object.create(null);
+  const model: Record<any, any> = Object.create(null);
+  let genRoot: Record<any, any> = Object.create(null);
   const keysep = '__keysep__';
 
   if (!options) {
@@ -204,12 +204,12 @@ export function ObjGen2Json(val: string, options?: { numSpaces?: number }) {
       // Create a default initial value
       if (isArray === true) {
         if (arrayIndex > 0) {
-          initialVal = {};
+          initialVal = Object.create(null);
         } else {
           initialVal = [];
         }
       } else {
-        initialVal = {};
+        initialVal = Object.create(null);
       }
     }
 
@@ -235,6 +235,9 @@ export function ObjGen2Json(val: string, options?: { numSpaces?: number }) {
     prop = prop.replace(spacesRegx, '');
     prop = rootArray ? '[]' : prop.replace(arrayRegx, '');
     prop = prop.replace(/\[.*|]/g, '');
+    if (!rootArray && prop === '') {
+      throw new Error('Property name is required');
+    }
     propStack[level] = prop;
 
     // derive prop type key
@@ -273,7 +276,7 @@ export function ObjGen2Json(val: string, options?: { numSpaces?: number }) {
         type,
         array: isArray,
         index: arrayIndex > -1 ? arrayIndex : null,
-        modelParent: parentKey.length > 0 ? model[parentKey] : null,
+        modelParent: parentKey.length > 0 && isNotUndefined(model[parentKey]) ? model[parentKey] : null,
         genParent: genRoot,
         val: initialVal,
       };
@@ -292,7 +295,7 @@ export function ObjGen2Json(val: string, options?: { numSpaces?: number }) {
           curProp.genParent.length < modelParent.index + 1 ||
           (Array.isArray(curProp.genParent[modelParent.index]) && curProp.genParent[modelParent.index].length === 0)
         ) {
-          curProp.genParent[modelParent.index] = {};
+          curProp.genParent[modelParent.index] = Object.create(null);
         }
         curProp.genParent = curProp.genParent[modelParent.index];
       } else {
@@ -301,7 +304,7 @@ export function ObjGen2Json(val: string, options?: { numSpaces?: number }) {
     }
 
     if (rootArray && level === 0 && arrayIndex > 0) {
-      genRoot[arrayIndex] = {};
+      genRoot[arrayIndex] = Object.create(null);
     }
 
     if (curProp.array && arrayIndex > 0) {

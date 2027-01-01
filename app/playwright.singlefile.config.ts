@@ -9,7 +9,9 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   forbidOnly: true,
   fullyParallel: false,
-  workers: 2,
+  // Chrome and Edge each build several 100 MB standalone files here.
+  // Serializing the projects keeps the page renderer responsive under that load.
+  workers: 1,
   retries: 0,
   reporter: 'list',
   outputDir: 'test-results/singlefile-offline',

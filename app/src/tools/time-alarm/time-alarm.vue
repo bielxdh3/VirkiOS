@@ -12,7 +12,7 @@ const history = useStorage<string[]>('timealarm:hst', []);
 
 function getTimeHref(at: string) {
   const parsedUrl = new URL(window.location.href);
-  parsedUrl.searchParams.set('at', at);
+  parsedUrl.searchParams.set('alarmAt', at);
   return parsedUrl.toString();
 }
 
@@ -22,7 +22,7 @@ const audio = ref<HTMLAudioElement | null>(null);
 
 watchEffect(() => {
   if (status.value === 'ended') {
-    audio.value?.play();
+    audio.value?.play().catch(() => {});
   }
 });
 
@@ -136,7 +136,7 @@ const isEnded = computed(() => status.value === 'ended');
 
     <n-p align="center"> Alarm at: {{ alarmAtDate }} </n-p>
 
-    <c-card v-if="history" :title="t('tools.time-alarm.texts.title-history')">
+    <c-card v-if="history.length" :title="t('tools.time-alarm.texts.title-history')">
       <div flex justify-center gap-1>
         <template v-for="(entry, index) in history" :key="index">
           {{ index > 0 ? ' / ' : '' }}

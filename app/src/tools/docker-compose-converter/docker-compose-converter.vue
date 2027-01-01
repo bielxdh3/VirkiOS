@@ -5,6 +5,7 @@ import { useDownloadFileFromBase64 } from '@/composable/downloadBase64';
 import { textToBase64 } from '@/utils/base64';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
+import { assertValidDockerCompose } from '@/utils/docker-compose';
 
 const { t } = useI18n();
 
@@ -39,6 +40,7 @@ const conversionOptions = [
 
 const conversionResult = computed(() => {
   try {
+    assertValidDockerCompose(dockerCompose.value, t('tools.docker-compose-converter.texts.message-invalid-docker-compose'));
     let convertedDockerCompose = '';
     const config = {
       expandPorts: expandPorts.value,

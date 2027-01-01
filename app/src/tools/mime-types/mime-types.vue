@@ -38,8 +38,9 @@ const mimeTypeFound = computed(() => (selectedExtension.value ? extensionToMimeT
     />
 
     <div v-if="extensionsFound.length > 0">
-      {{ t('tools.mime-types.texts.tag-extensions-of-files-with-the')
-      }}<n-tag round :bordered="false"> {{ selectedMimeType }} </n-tag>{{ t('tools.mime-types.texts.tag-mime-type') }}
+      {{ t('tools.mime-types.texts.tag-extensions-of-files-with-the') }}
+      <n-tag round :bordered="false">{{ selectedMimeType }}</n-tag>
+      {{ t('tools.mime-types.texts.tag-mime-type') }}
       <div style="margin-top: 10px">
         <n-tag
           v-for="extension of extensionsFound"
@@ -67,14 +68,12 @@ const mimeTypeFound = computed(() => (selectedExtension.value ? extensionToMimeT
       searchable
       my-4
       :options="extensionToMimeTypeOptions"
-      :placeholder="t('tools.mime-types.texts.placeholder-select-your-mimetype-here-ex-application-pdf')"
+      :placeholder="t('tools.mime-types.texts.placeholder-select-your-file-extension-here-ex-pdf')"
     />
 
     <div v-if="selectedExtension">
-      {{ t('tools.mime-types.texts.tag-mime-type-associated-to-the-extension')
-      }}<n-tag round :bordered="false">
-        {{ selectedExtension }}
-      </n-tag>
+      {{ t('tools.mime-types.texts.tag-mime-type-associated-to-the-extension') }}
+      <n-tag round :bordered="false">.{{ selectedExtension }}</n-tag>
       file extension:
       <div style="margin-top: 10px">
         <n-tag round :bordered="false" type="primary" style="margin-right: 10px">

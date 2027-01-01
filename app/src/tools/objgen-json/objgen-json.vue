@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
+import type { UseValidationRule } from '@/composable/validation';
 import { ObjGen2Json } from '@/utils/objgen';
 
 const { t } = useI18n();
@@ -43,27 +44,55 @@ person
 const indentSize = useQueryParamOrStorage({ name: 'indent', storageName: 'objgen-json:i', defaultValue: 2 });
 
 function transformer(value: string) {
+  if (value.trim() === '') {
+    return '';
+  }
+
   try {
     return ObjGen2Json(value, { numSpaces: indentSize.value });
-  } catch (e: any) {
-    return `/* ERROR: ${e.toString()} */`;
+  } catch {
+    return '';
   }
 }
+
+const rules: UseValidationRule<string>[] = [
+  {
+    validator: (value: string) => {
+      if (value.trim() === '') {
+        return true;
+      }
+      try {
+        ObjGen2Json(value, { numSpaces: indentSize.value });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    message: t('tools.objgen-json.texts.message-provided-objgen-definition-is-not-valid'),
+  },
+];
 </script>
 
 <template>
-  <details mb-1>
-    <summary>{{ t('tools.objgen-json.texts.tag-documentation') }}</summary>
-    <textarea-copyable :value="defaultValue" language="toml" />
-  </details>
+  <div>
+    <n-form-item :label="t('tools.objgen-json.texts.label-indent-size')" label-placement="left">
+      <n-input-number-i18n v-model:value="indentSize" :min="0" :max="10" />
+    </n-form-item>
 
-  <format-transformer
-    :input-label="t('tools.objgen-json.texts.input-label-objgen-json-definition')"
-    :input-default="defaultValue"
-    :input-placeholder="t('tools.objgen-json.texts.input-placeholder-put-your-objgen-json-definition-here')"
-    :output-label="t('tools.objgen-json.texts.output-label-generated-json')"
-    output-language="json"
-    :transformer="transformer"
-    download-file-name="output.json"
-  />
+    <details mb-1>
+      <summary>{{ t('tools.objgen-json.texts.tag-documentation') }}</summary>
+      <textarea-copyable :value="defaultValue" language="toml" />
+    </details>
+
+    <format-transformer
+      :input-label="t('tools.objgen-json.texts.input-label-objgen-json-definition')"
+      :input-default="defaultValue"
+      :input-placeholder="t('tools.objgen-json.texts.input-placeholder-put-your-objgen-json-definition-here')"
+      :input-validation-rules="rules"
+      :output-label="t('tools.objgen-json.texts.output-label-generated-json')"
+      output-language="json"
+      :transformer="transformer"
+      download-file-name="output.json"
+    />
+  </div>
 </template>

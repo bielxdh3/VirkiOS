@@ -18,7 +18,9 @@ function generateSentence(language: string, length: number) {
     });
   }
   if (language === 'Chinese') {
-    return chinesegen({ count: length }).text;
+    // chinesegen uses one count unit for the trailing punctuation, so a count of
+    // one yields punctuation only. Two units guarantee at least one Han character.
+    return chinesegen({ count: Math.max(length, 2) }).text;
   }
 
   if (language === 'Emoticon') {

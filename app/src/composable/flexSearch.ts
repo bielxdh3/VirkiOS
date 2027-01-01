@@ -49,6 +49,11 @@ export function useFlexSearch<Data extends Record<string, any>>({
      * @see {@link https://github.com/nextapps-de/flexsearch?tab=readme-ov-file#auto-balanced-cache-by-popularity | FlexSearch Cache Documentation}
      */
     cache?: boolean | number;
+    /**
+     * FlexSearch encoder options, for example disabling numeric token splitting
+     * or repeated-character collapsing.
+     */
+    encoder?: { numeric?: boolean; dedupe?: boolean };
   };
   limit?: MaybeRef<number>;
 }) {

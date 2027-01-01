@@ -260,7 +260,17 @@ $('#dropdown_oci').click(function() {
 });
 
 $('#importBtn').on('click', function() {
-    importConfig(JSON.parse($('#importExportArea').val()))
+    const errorBox = $('#importError');
+    const importModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('importExportModal'));
+    try {
+        importConfig(JSON.parse($('#importExportArea').val()));
+        errorBox.addClass('d-none').text('');
+        if (importModal) {
+            importModal.hide();
+        }
+    } catch (error) {
+        errorBox.removeClass('d-none').text('Invalid configuration: ' + error.message);
+    }
 })
 
 $('#bottom_nav #colors_word_open').on('click', function() {
@@ -619,7 +629,7 @@ $('#copySourceAndMirror').on('click', function() {
     let addressFirst = ip2int(sourceData.network);
     let addressLast = subnet_last_address(addressFirst, parseInt(sourceData.netsize));
     let usableFirst = subnet_usable_first(addressFirst, parseInt(sourceData.netsize), operatingMode);
-    let usableLast = subnet_usable_last(addressFirst, parseInt(sourceData.netsize));
+    let usableLast = subnet_usable_last(addressFirst, parseInt(sourceData.netsize), operatingMode);
     let sourceParentHosts = 1 + usableLast - usableFirst;
     let sourceParentRange = int2ip(addressFirst) + ' - ' + int2ip(addressLast);
     if (parseInt(sourceData.netsize) >= 32) {
@@ -678,7 +688,7 @@ $('#copySourceAndMirror').on('click', function() {
     let mirrorAddressFirst = ip2int(mirrorData.network);
     let mirrorAddressLast = subnet_last_address(mirrorAddressFirst, parseInt(mirrorData.netsize));
     let mirrorUsableFirst = subnet_usable_first(mirrorAddressFirst, parseInt(mirrorData.netsize), operatingMode);
-    let mirrorUsableLast = subnet_usable_last(mirrorAddressFirst, parseInt(mirrorData.netsize));
+    let mirrorUsableLast = subnet_usable_last(mirrorAddressFirst, parseInt(mirrorData.netsize), operatingMode);
     let mirrorParentHosts = 1 + mirrorUsableLast - mirrorUsableFirst;
     let mirrorParentRange = int2ip(mirrorAddressFirst) + ' - ' + int2ip(mirrorAddressLast);
     if (parseInt(mirrorData.netsize) >= 32) {
@@ -980,7 +990,7 @@ function generateMirrorData(sourceData, mirrorBase, mirrorLabel) {
         let cidr = parseInt(sourceCidr);
         let addressLast = subnet_last_address(mirrorInt, cidr);
         let usableFirst = subnet_usable_first(mirrorInt, cidr, operatingMode);
-        let usableLast = subnet_usable_last(mirrorInt, cidr);
+        let usableLast = subnet_usable_last(mirrorInt, cidr, operatingMode);
         let hosts = 1 + usableLast - usableFirst;
 
         let range = int2ip(mirrorInt) + ' - ' + int2ip(addressLast);
@@ -1050,58 +1060,48 @@ function generateMirrorAllocation(mirrorBase, netSize, label) {
     // Store source allocation data before replacing
     sourceAllocationData = captureTableData();
 
-    // Collect all existing subnets with their sizes
-    let subnets = [];
-    $('#calcbody tr').each(function() {
-        let subnetAddress = $(this).find('.row_address').text().trim();
-        if (subnetAddress) {
-            let [ip, cidr] = subnetAddress.split('/');
-            let note = $(this).find('.note input').val() || '';
-            subnets.push({
-                originalIp: ip,
-                cidr: parseInt(cidr),
-                note: note
-            });
-        }
-    });
+    const sourceBaseInt = ip2int($('#network').val());
+    const mirrorBaseInt = ip2int(mirrorBase);
+    const suffix = ' (' + (label || 'Mirror') + ')';
 
-    if (subnets.length === 0) {
-        show_warning_modal('<div class="alert alert-danger">No subnets found to mirror.</div>');
-        return;
+    function mapTree(tree) {
+        const mapped = {};
+        for (const key in tree) {
+            if (key === '_color') {
+                mapped._color = tree[key];
+                continue;
+            }
+            if (key.startsWith('_')) {
+                continue;
+            }
+            const [network, size] = key.split('/');
+            const offset = ip2int(network) - sourceBaseInt;
+            const mirrorKey = int2ip(mirrorBaseInt + offset) + '/' + size;
+            const children = tree[key];
+            if (has_network_sub_keys(children)) {
+                if (children._color) {
+                    mapped._color = children._color;
+                }
+                mapped[mirrorKey] = mapTree(children);
+            } else {
+                const leaf = {};
+                const note = children._note || '';
+                leaf._note = note ? note + suffix : suffix.trim();
+                if (children._color) {
+                    leaf._color = children._color;
+                }
+                mapped[mirrorKey] = leaf;
+            }
+        }
+        return mapped;
     }
 
-    // Calculate mirror subnets
-    let mirrorSubnets = [];
-    let originalBase = ip2int($('#network').val());
-    let mirrorBaseInt = ip2int(mirrorBase);
-
-    subnets.forEach(subnet => {
-        let originalInt = ip2int(subnet.originalIp);
-        let offset = originalInt - originalBase;
-        let mirrorInt = mirrorBaseInt + offset;
-        let mirrorIp = int2ip(mirrorInt);
-
-        mirrorSubnets.push({
-            network: mirrorIp + '/' + subnet.cidr,
-            note: subnet.note + (label ? ' (' + label + ')' : ' (Mirror)')
-        });
-    });
-
-    // Create allocation text for auto-allocation
-    let allocationText = mirrorSubnets.map(s => s.network + ',' + s.note).join('\n');
-
-    // Clear current table and run auto-allocation with mirror
+    subnetMap = sortIPCIDRs(mapTree(subnetMap));
     $('#network').val(mirrorBase);
     $('#netsize').val(netSize);
-    $('#autoAllocateInput').val(allocationText);
-
-    // Trigger calculation
-    $('#btn_go').click();
-
-    // After a short delay, trigger auto-allocation
-    setTimeout(function() {
-        $('#autoAllocate').click();
-    }, 500);
+    maxNetSize = parseInt(netSize, 10);
+    renderTable(operatingMode);
+    updateBrowserHistory();
 }
 
 // Keyboard navigation for notes field
@@ -1274,7 +1274,7 @@ function addRow(network, netSize, colspan, note, notesWidth, color, operatingMod
     let addressFirst = ip2int(network)
     let addressLast = subnet_last_address(addressFirst, netSize)
     let usableFirst = subnet_usable_first(addressFirst, netSize, operatingMode)
-    let usableLast = subnet_usable_last(addressFirst, netSize)
+    let usableLast = subnet_usable_last(addressFirst, netSize, operatingMode)
     let hostCount = 1 + usableLast - usableFirst
 
     // Determine address type for Type column
@@ -1726,19 +1726,19 @@ function switchMode(operatingMode) {
 
             switch (operatingMode) {
                 case 'AWS':
-                    var validate_error_message = 'AWS Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'AWS Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 case 'AZURE':
-                    var validate_error_message = 'Azure Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'Azure Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 case 'GCP':
-                    var validate_error_message = 'GCP Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'GCP Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 case 'OCI':
-                    var validate_error_message = 'OCI Mode - Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'OCI Mode - Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
                 default:
-                    var validate_error_message = 'Smallest size is /' + minSubnetSizes[operatingMode]
+                    var validate_error_message = 'Network size must be between /0 and /' + minSubnetSizes[operatingMode]
                     break;
             }
 
@@ -1858,7 +1858,7 @@ $( document ).ready(function() {
             },
             netsize: {
                 required: 'Please enter a network size',
-                pattern: 'Smallest size is /32'
+                pattern: 'Network size must be between /0 and /32'
             }
         },
         errorPlacement: function(error, element) {
@@ -1933,7 +1933,7 @@ function getConfigUrl() {
     }
     renameKey(defaultExport, 'subnets', 's')
     //console.log(JSON.stringify(defaultExport))
-    return (vscParentUrl || window.location.origin + '/' + vscHtmlFileName) + '?c=' + urlVersion + LZString.compressToEncodedURIComponent(JSON.stringify(defaultExport))
+    return (vscParentUrl || window.location.origin + '/' + vscHtmlFileName) + '?c=' + encodeURIComponent(urlVersion + LZString.compressToEncodedURIComponent(JSON.stringify(defaultExport)))
 }
 
 function updateBrowserHistory() {
@@ -2072,10 +2072,27 @@ function renameKey(obj, oldKey, newKey) {
 }
 
 function importConfig(text) {
+    if (!text || typeof text !== 'object' || Array.isArray(text)) {
+        throw new Error('Configuration must be a JSON object');
+    }
+    let subnetNet;
+    let subnetSize;
     if (text['config_version'] === '1') {
-        var [subnetNet, subnetSize] = Object.keys(text['subnets'])[0].split('/')
+        if (!text['subnets'] || typeof text['subnets'] !== 'object' || Array.isArray(text['subnets']) || Object.keys(text['subnets']).length === 0) {
+            throw new Error('Configuration must include subnets');
+        }
+        [subnetNet, subnetSize] = Object.keys(text['subnets'])[0].split('/');
+        expandKeys(text['subnets']);
     } else if (text['config_version'] === '2') {
-        var [subnetNet, subnetSize] = text['base_network'].split('/')
+        if (typeof text['base_network'] !== 'string' || !text['base_network'].includes('/')) {
+            throw new Error('Configuration must include base_network');
+        }
+        if (!text['subnets'] || typeof text['subnets'] !== 'object' || Array.isArray(text['subnets'])) {
+            throw new Error('Configuration must include subnets');
+        }
+        [subnetNet, subnetSize] = text['base_network'].split('/');
+    } else {
+        throw new Error('Unsupported config_version');
     }
     $('#network').val(subnetNet)
     $('#netsize').val(subnetSize)

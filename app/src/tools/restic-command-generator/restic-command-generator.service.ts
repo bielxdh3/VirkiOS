@@ -232,7 +232,7 @@ const READ_ONLY_OPERATIONS: ResticOperation[] = [
 const FILTERABLE_OPERATIONS: ResticOperation[] = ['restore', 'dump', 'mount', 'snapshots', 'ls', 'find', 'stats'];
 
 // Commands that take a snapshot ID as positional argument.
-const SNAPSHOT_OPERATIONS: ResticOperation[] = ['restore', 'dump', 'mount', 'ls', 'find', 'diff', 'stats'];
+const SNAPSHOT_OPERATIONS: ResticOperation[] = ['restore', 'dump', 'ls', 'find', 'diff', 'stats'];
 
 // Characters a POSIX shell passes through untouched, so simple values stay readable.
 const SAFE_ARGUMENT_RE = /^[\w~@%+=:,./-]+$/;

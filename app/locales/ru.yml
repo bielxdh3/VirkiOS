@@ -1245,7 +1245,6 @@ tools:
     texts:
       label-uppercase: Заглавные буквы
       label-lowercase: Строчные буквы
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC-адреса скопированы в буфер обмена
       label-mac-address-prefix: "Префикс MAC-адреса:"
       placeholder-set-a-prefix-e-g-64-16-7f: Установите префикс, например 64:16:7F

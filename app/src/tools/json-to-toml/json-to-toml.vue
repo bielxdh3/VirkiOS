@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import JSON5 from 'json5';
 import { withDefaultOnError } from '../../utils/defaults';
 import type { UseValidationRule } from '@/composable/validation';
+import { isNotThrowing } from '@/utils/boolean';
 
 const { t } = useI18n();
 
@@ -15,7 +16,8 @@ const transformer = (value: string) =>
 
 const rules: UseValidationRule<string>[] = [
   {
-    validator: (v: string) => v === '' || JSON5.parse(v),
+    // A valid JSON value can still have no TOML form, such as a top-level list.
+    validator: (v: string) => v.trim() === '' || isNotThrowing(() => convertJsonToToml(v)),
     message: t('tools.json-to-toml.texts.message-provided-json-is-not-valid'),
   },
 ];

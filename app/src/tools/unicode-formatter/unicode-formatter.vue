@@ -26,10 +26,13 @@ const formattedText = ref(
   'Type your text here and 𝗳𝗼𝗿𝗺𝗮𝘁 it by highlighting the text you want to format and clicking one of the buttons above. Click "More fonts" to show more Unicode fonts. The eraser button will convert your selection back to normal text.',
 );
 
-const { copy: copyFormattedText } = useCopy({
-  source: formattedText,
+const { copy: copyText } = useCopy({
   text: t('tools.unicode-formatter.texts.text-formatted-text-copied-to-the-clipboard'),
 });
+
+function copyFormattedText() {
+  copyText(textArea.value?.value ?? formattedText.value);
+}
 </script>
 
 <template>

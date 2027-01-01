@@ -10,14 +10,6 @@ const ssid = useQueryParam({ tool: 'wpa-psk-gen', name: 'ssid', defaultValue: ''
 const passphrase = ref('');
 
 const wpaPSKRawKey = ref('');
-function computeRawKey() {
-  try {
-    wpaPSKRawKey.value = generateWpaPskRawKey(ssid.value, passphrase.value)?.psk;
-  } catch (e: any) {
-    wpaPSKRawKey.value = e.toString();
-  }
-}
-
 const ssidValidation = useValidation({
   source: ssid,
   rules: [
@@ -27,6 +19,28 @@ const ssidValidation = useValidation({
     },
   ],
 });
+// IEEE 802.11i: a WPA passphrase is 8 to 63 characters long.
+const passphraseValidation = useValidation({
+  source: passphrase,
+  rules: [
+    {
+      validator: (v) => v.length >= 8 && v.length <= 63,
+      message: t('tools.wpa-psk-generator.texts.message-passphrase-must-be-8-to-63-characters-long'),
+    },
+  ],
+});
+
+function computeRawKey() {
+  if (!ssidValidation.isValid || !passphraseValidation.isValid) {
+    wpaPSKRawKey.value = '';
+    return;
+  }
+  try {
+    wpaPSKRawKey.value = generateWpaPskRawKey(ssid.value, passphrase.value)?.psk;
+  } catch (e: any) {
+    wpaPSKRawKey.value = e.toString();
+  }
+}
 </script>
 
 <template>
@@ -43,6 +57,7 @@ const ssidValidation = useValidation({
 
       <c-input-text
         v-model:value="passphrase"
+        :validation="passphraseValidation"
         :label="t('tools.wpa-psk-generator.texts.label-passphrase')"
         label-position="left"
         :placeholder="t('tools.wpa-psk-generator.texts.placeholder-put-your-passphrase-here')"

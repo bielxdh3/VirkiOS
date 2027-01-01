@@ -33,7 +33,7 @@ test.describe('Tool - Whitespace cleaner', () => {
   });
 
   test('Has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('Whitespace Cleaner - IT Tools');
+    await expect(page).toHaveTitle('Whitespace Cleaner - Virki OS');
   });
 
   test('U1 updates the output on input with no button press', async ({ page }) => {

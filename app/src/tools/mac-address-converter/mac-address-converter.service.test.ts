@@ -29,6 +29,6 @@ describe('mac-address-converter', () => {
     expect(convertMacToEUI64CISCO(macValue, true)).to.equal('020a.95ff.fe9d.6816');
     expect(convertMacToEUI64CISCO(macValue, false)).to.equal('000a.95ff.fe9d.6816');
     expect(convertMacToNumber(macValue)).to.equal(45459793942);
-    expect(convertMacToLinkLocalIPv6(macValue)).to.equal(':fe80::20a:95ff:fe9d:6816');
+    expect(convertMacToLinkLocalIPv6(macValue)).to.equal('fe80::20a:95ff:fe9d:6816');
   });
 });

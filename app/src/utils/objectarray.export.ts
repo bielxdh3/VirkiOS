@@ -5,6 +5,10 @@ import { nestifyObject } from 'nestify-anything';
 export type ExportFormat = 'json' | 'yaml' | 'sql' | 'csv' | 'tsv' | 'csv_semicolon' | 'markdown' | 'xml';
 
 function escapeSQL(value: any) {
+  // join() writes a null as nothing, which leaves a hole in the statement.
+  if (value === null || value === undefined) {
+    return 'NULL';
+  }
   return typeof value === 'string' ? `'${value.replace(/'/g, "''")}'` : value;
 }
 

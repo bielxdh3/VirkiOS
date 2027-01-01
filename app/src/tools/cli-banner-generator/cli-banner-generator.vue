@@ -84,6 +84,7 @@ const generatedBanner = computed(() => {
           <n-input
             v-model:value="borderChar"
             maxlength="1"
+            :input-props="{ 'aria-label': t('tools.cli-banner-generator.texts.label-border-char') }"
             :placeholder="t('tools.cli-banner-generator.texts.placeholder-')"
           />
         </n-form-item>
@@ -98,6 +99,7 @@ const generatedBanner = computed(() => {
           v-model:value="bannerText"
           type="textarea"
           :rows="8"
+          :input-props="{ 'aria-label': t('tools.cli-banner-generator.texts.label-banner-text') }"
           :placeholder="t('tools.cli-banner-generator.texts.placeholder-enter-motd-banner-text-here')"
         />
       </n-form-item>

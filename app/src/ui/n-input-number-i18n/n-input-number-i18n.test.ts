@@ -39,4 +39,9 @@ describe('CInputNumberI18N', () => {
     expect(parseNumber('1.111.1225,12')).to.equal(11111225.12);
     expect(parseNumber('1.111.122')).to.equal(1111122);
   });
+
+  it('Refuses text without any digit instead of reading it as zero', () => {
+    expect(parseNumber('abc')).toBeNaN();
+    expect(parseNumber('-')).toBeNaN();
+  });
 });

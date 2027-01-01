@@ -295,9 +295,14 @@ export function parse9F6E_FFI(hex: string): string[] {
 }
 
 export function parseEmvData(tlvData: string, kernel: string) {
+  const cleanHex = tlvData.replace(/\s+/g, '');
+  if (!/^(?:[0-9a-f]{2})+$/i.test(cleanHex)) {
+    throw new Error('Invalid EMV TLV data');
+  }
+
   let parsed: EmvTag[] = [];
-  emv.describeKernel(tlvData, kernel, (data) => (parsed = data));
-  if (!parsed) {
+  emv.describeKernel(cleanHex, kernel, (data) => (parsed = data));
+  if (!parsed?.length) {
     throw new Error('Invalid EMV TLV data');
   }
 

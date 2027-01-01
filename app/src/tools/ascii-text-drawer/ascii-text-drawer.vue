@@ -18,7 +18,23 @@ figlet.defaults({ fontPath: `${base}figlet-fonts` });
 
 const languagesOptions = languages.map((lang) => ({ value: lang.id, label: lang.name }));
 
-watchEffect(async () => {
+function containsNonAsciiCharacters(value: string): boolean {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0);
+    if (codePoint !== undefined && codePoint > 0x7f) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+watchEffect(async (onCleanup) => {
+  let stale = false;
+  onCleanup(() => {
+    stale = true;
+  });
+
   const inputValue = input.value;
   const languageValue = language.value;
   const fontValue = font.value;
@@ -41,12 +57,24 @@ watchEffect(async () => {
       }),
     );
 
+    if (stale) {
+      return;
+    }
+
+    if (inputValue.trim() && containsNonAsciiCharacters(inputValue) && !rawOutput.trim()) {
+      throw new Error(t('tools.ascii-text-drawer.error'));
+    }
+
     output.value = printToLanguage(rawOutput, languageValue);
     errored.value = false;
   } catch (e: any) {
-    errored.value = true;
+    if (!stale) {
+      errored.value = true;
+    }
   }
-  processing.value = false;
+  if (!stale) {
+    processing.value = false;
+  }
 });
 
 const fonts = [
