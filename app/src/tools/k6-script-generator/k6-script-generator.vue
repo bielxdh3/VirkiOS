@@ -252,6 +252,9 @@ ${stepsBlock.value}
             </NSpace>
           </template>
 
+          <template #create-button-default>
+            {{ t('tools.k6-script-generator.texts.tag-add-threshold') }}
+          </template>
           <template #action>
             <NButton type="primary" ghost @click="thresholds.push({ metric: '', rule: '' })">{{
               t('tools.k6-script-generator.texts.tag-add-threshold')
@@ -280,6 +283,9 @@ ${stepsBlock.value}
             </NSpace>
           </template>
 
+          <template #create-button-default>
+            {{ t('tools.k6-script-generator.texts.tag-add-check') }}
+          </template>
           <template #action>
             <NButton type="primary" ghost @click="checks.push({ name: '', expr: '' })">{{
               t('tools.k6-script-generator.texts.tag-add-check')
@@ -347,6 +353,9 @@ ${stepsBlock.value}
             </NCard>
           </template>
 
+          <template #create-button-default>
+            {{ t('tools.k6-script-generator.texts.tag-add-step') }}
+          </template>
           <template #action>
             <NButton
               type="primary"

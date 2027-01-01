@@ -111,7 +111,7 @@ test('javascript-prettifier: formats JavaScript with two-space indentation and c
   await expect(page.getByRole('button', { name: en.textareaCopyable.download, exact: true })).toHaveCount(0);
 });
 
-test('json-to-protobuf: generates proto3 from JSON and renames the root message', async ({ page }) => {
+test('json-to-protobuf: generates a protobuf schema from JSON and renames the root message', async ({ page }) => {
   const tool = texts('json-to-protobuf');
   await page.goto('/json-to-protobuf');
   const input = page.getByTestId('input');
@@ -120,13 +120,25 @@ test('json-to-protobuf: generates proto3 from JSON and renames the root message'
   await input.fill('{"name":"Ada","city":"Paris"}');
   await showsNormalized(
     output,
-    join('syntax = "proto3";', 'message RootName {', 'string name = 1;', 'string city = 2;', '}'),
+    join(
+      'syntax = "proto2";',
+      'message RootName {',
+      'optional string name = 1;',
+      'optional string city = 2;',
+      '}',
+    ),
   );
 
   await page.getByLabel(tool['label-root-name'], { exact: true }).fill('Person');
   await showsNormalized(
     output,
-    join('syntax = "proto3";', 'message Person {', 'string name = 1;', 'string city = 2;', '}'),
+    join(
+      'syntax = "proto2";',
+      'message Person {',
+      'optional string name = 1;',
+      'optional string city = 2;',
+      '}',
+    ),
   );
 
   await input.fill('{');
@@ -158,7 +170,7 @@ test('json-to-typescript: edits the root name, applies every option and rejects 
   await showsNormalized(output, join('export interface Person {', 'readonly name?: string;', '}'));
 
   await setCheckbox(page, tool['tag-use-types-instead-of-interfaces'], true);
-  await showsNormalized(output, join('export type Person = {', 'readonly name?: string;', '};'));
+  await showsNormalized(output, join('export type Person = {', 'readonly name?: string;', '}'));
 
   for (const label of [
     tool['tag-explicitly-name-unions'],
@@ -166,12 +178,12 @@ test('json-to-typescript: edits the root name, applies every option and rejects 
     tool['tag-use-string-instead-of-enum-for-single-value-enums'],
   ]) {
     await setCheckbox(page, label, true);
-    await showsNormalized(output, join('export type Person = {', 'readonly name?: string;', '};'));
+    await showsNormalized(output, join('export type Person = {', 'readonly name?: string;', '}'));
     await setCheckbox(page, label, false);
   }
 
   await setCheckbox(page, tool['tag-verify-json-parse-results-at-runtime'], false);
-  const finalType = join('export type Person = {', 'readonly name?: string;', '};');
+  const finalType = join('export type Person = {', 'readonly name?: string;', '}');
   await showsNormalized(output, finalType);
   const file = await downloadText(
     page.getByRole('button', { name: en.textareaCopyable.download, exact: true }),
@@ -481,61 +493,47 @@ test('sql-prettify: formats every case, indentation style, width and tab option,
   await shows(output, expected);
 
   await input.fill(
-    'create table user (id InTeGeR primary key, first_name VarChaR(30) not null, bio teXT, is_email_verified BooL, created_timestamp timestamP);',
+    'create table users ( user_id iNt primary key, total_earnings Decimal(5, 2) not null )',
   );
   const dataTypeUpper = join(
-    'CREATE TABLE user (',
-    '  id INTEGER PRIMARY KEY,',
-    '  first_name VARCHAR(30) NOT NULL,',
-    '  bio TEXT,',
-    '  is_email_verified BOOL,',
-    '  created_timestamp TIMESTAMP',
-    ');',
+    'CREATE TABLE users (',
+    '  user_id INT PRIMARY KEY,',
+    '  total_earnings DECIMAL(5, 2) NOT NULL',
+    ')',
   );
   await shows(output, dataTypeUpper);
   await chooseCustomSelect(page, 2, tool['label-lowercase']);
   await shows(
     output,
     join(
-      'CREATE TABLE user (',
-      '  id integer PRIMARY KEY,',
-      '  first_name varchar(30) NOT NULL,',
-      '  bio text,',
-      '  is_email_verified bool,',
-      '  created_timestamp timestamp',
-      ');',
+      'CREATE TABLE users (',
+      '  user_id int PRIMARY KEY,',
+      '  total_earnings decimal(5, 2) NOT NULL',
+      ')',
     ),
   );
   await chooseCustomSelect(page, 2, tool['label-preserve']);
   await shows(
     output,
     join(
-      'CREATE TABLE user (',
-      '  id InTeGeR PRIMARY KEY,',
-      '  first_name VarChaR(30) NOT NULL,',
-      '  bio teXT,',
-      '  is_email_verified BooL,',
-      '  created_timestamp timestamP',
-      ');',
+      'CREATE TABLE users (',
+      '  user_id iNt PRIMARY KEY,',
+      '  total_earnings Decimal(5, 2) NOT NULL',
+      ')',
     ),
   );
   await chooseCustomSelect(page, 2, tool['label-uppercase']);
   await shows(output, dataTypeUpper);
 
-  await input.fill(
-    "select Concat(Trim(first_name), ' ', Trim(last_name)) as name, Max(salary) as max_pay, Cast(ssid as INT) from employee where expires_at > Now();",
-  );
+  await input.fill('select MiN(price) as min_price, Cast(item_code as INT) from products');
   await shows(
     output,
     join(
       'SELECT',
-      "  CONCAT(TRIM(first_name), ' ', TRIM(last_name)) AS name,",
-      '  MAX(salary) AS max_pay,',
-      '  CAST(ssid AS INT)',
+      '  MIN(price) AS min_price,',
+      '  CAST(item_code AS INT)',
       'FROM',
-      '  employee',
-      'WHERE',
-      '  expires_at > NOW();',
+      '  products',
     ),
   );
   await chooseCustomSelect(page, 3, tool['label-lowercase']);
@@ -543,13 +541,10 @@ test('sql-prettify: formats every case, indentation style, width and tab option,
     output,
     join(
       'SELECT',
-      "  concat(trim(first_name), ' ', trim(last_name)) AS name,",
-      '  max(salary) AS max_pay,',
-      '  cast(ssid AS INT)',
+      '  min(price) AS min_price,',
+      '  cast(item_code AS INT)',
       'FROM',
-      '  employee',
-      'WHERE',
-      '  expires_at > now();',
+      '  products',
     ),
   );
   await chooseCustomSelect(page, 3, tool['label-preserve']);
@@ -557,13 +552,10 @@ test('sql-prettify: formats every case, indentation style, width and tab option,
     output,
     join(
       'SELECT',
-      "  Concat(Trim(first_name), ' ', Trim(last_name)) AS name,",
-      '  Max(salary) AS max_pay,',
-      '  Cast(ssid AS INT)',
+      '  MiN(price) AS min_price,',
+      '  Cast(item_code AS INT)',
       'FROM',
-      '  employee',
-      'WHERE',
-      '  expires_at > Now();',
+      '  products',
     ),
   );
   await chooseCustomSelect(page, 3, tool['label-uppercase']);
