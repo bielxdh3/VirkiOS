@@ -529,7 +529,7 @@ test('option43-generator: shows exact visible values for every wifi and DHCP ven
       tool['label-juniper-srx-device'],
       'Juniper SRX CLI commands: set access address-assignment pool AP_DHCP_POOL family inet dhcp-attributes option 43 byte-stream "0xf1 0x04 0xc0 0xa8 0x00 0x0f"',
     ],
-    [tool['label-linux-dhcpd'], 'Raw values: Option 43 Type: "Hexadecimal" Value: f104c0a8000f'],
+    [tool['label-linux-dhcpd'], 'Linux: Option 43 (Hexadecimal): f104c0a8000f'],
     [tool['label-ruckus-smartcellgateway'], 'Raw values: Option 43 Type: "Hexadecimal" Value: f104c0a8000f'],
     [tool['label-lancom'], 'Raw values: Option 43 Type: "Hexadecimal" Value: f104c0a8000f'],
     [tool['label-fortinet'], 'Raw values: Option 43 Type: "Hexadecimal" Value: f104c0a8000f'],
