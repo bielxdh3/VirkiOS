@@ -149,7 +149,19 @@ test.describe('Tool - Crontab generator', () => {
     ]);
 
     await toggle(page, 'Verbose');
-    await expect(description(page)).toHaveText('Between 11:00 and 22:00, Monday through Friday');
+    await expect(description(page)).toHaveText('Every hour, between 11:00 and 22:00, Monday through Friday');
+
+    await expressionInput(page).fill('*/10 * ? * * 2027');
+    await expect(description(page)).toHaveText('Every 10 minutes, only in 2027');
+    await expectExecutions(page, [
+      '2027-01-01T00:00:00.000Z',
+      '2027-01-01T00:10:00.000Z',
+      '2027-01-01T00:20:00.000Z',
+      '2027-01-01T00:30:00.000Z',
+      '2027-01-01T00:40:00.000Z',
+    ]);
+    await toggle(page, 'Verbose');
+    await expect(description(page)).toHaveText('Every 10 minutes, every hour, every day, only in 2027');
 
     await expressionInput(page).fill('not a cron');
     await expect(page.locator('.c-input-text.error .feedback')).toHaveText('This cron is invalid');
