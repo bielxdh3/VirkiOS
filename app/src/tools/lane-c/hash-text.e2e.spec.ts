@@ -107,7 +107,7 @@ test.describe('Tool - Hash text', () => {
       ['argon2id', argon2id],
     ] as const) {
       await expect(inputLocator).toHaveValue(
-        new RegExp(`^\\$${algorithm}\\\\$v=19\\\\$m=128,t=4,p=1\\\\$[A-Za-z0-9+/]{22}\\\\$[A-Za-z0-9+/]{22}$`),
+        new RegExp(`^\\$${algorithm}\\$v=19\\$m=128,t=4,p=1\\$[A-Za-z0-9+/]{22}\\$[A-Za-z0-9+/]{22}$`),
       );
     }
 

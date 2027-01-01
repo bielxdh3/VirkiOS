@@ -106,7 +106,7 @@ test.describe('Tool - Niceware bytes to passphrase', () => {
     await setNumber(page, 'Split as row by', 0);
     await expectOutputText(passphraseOutput(page), '0000FFFF');
 
-    await passphraseInput(page).fill('biomaterial nope');
+    await passphraseInput(page).fill('biomaterial zzzznope');
     await expect(passphraseError).toBeVisible();
     await expect(passphraseOutputFormItem(page)).toHaveCount(0);
 
