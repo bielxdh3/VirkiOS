@@ -11671,6 +11671,16 @@ tools:
       tag-generate-qr: Gerar QR
       tag-download-qrcode: Baixar QRCode
       tag-copy-qrcode-text: Copiar texto do código QR
+      error-invalid-iban: IBAN inválido
+      error-beneficiary-required: O nome do beneficiário é obrigatório.
+      error-beneficiary-too-long: O nome do beneficiário deve ter no máximo 70 caracteres.
+      error-invalid-bic: BIC inválido ou vazio.
+      error-amount-positive: O valor deve ser maior que zero.
+      error-reference-too-long: A referência de pagamento deve ter no máximo 35 caracteres.
+      error-remittance-too-long: O propósito deve ter no máximo 140 caracteres.
+      error-qr-size-range: O tamanho do QR deve estar entre 128 e 2048.
+      error-fix-validation-errors: Corrija os erros de validação.
+      error-generate-qr: Falha ao gerar o código QR.
   url-redirection-checker:
     title: Verificador de redirecionamento de URL
     description: Verifique se um URL redireciona para outro URL.
