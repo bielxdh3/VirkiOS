@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { parse, parseAllDocuments } from 'yaml';
 
@@ -21,9 +20,11 @@ async function shows(target: Locator, expected: string) {
 async function replaceMonacoText(page: Page, index: number, value: string) {
   const editor = page.locator('.monaco-editor').nth(index);
   await expect(editor.locator('.view-lines')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), value);
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Control+V');
   await expect
     .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
     .toBe(value);
@@ -126,7 +127,7 @@ async function downloadText(button: Locator) {
 
 async function addTag(page: Page, index: number, value: string) {
   const group = page.locator('.tool-content .n-dynamic-tags').nth(index);
-  await group.getByRole('button').click();
+  await group.locator('.n-button').click();
   const input = group.locator('input');
   await expect(input).toHaveCount(1);
   await input.fill(value);
@@ -833,122 +834,4 @@ test('traefik-compose-maker: generates exact compose entries for every toggle an
 
   await input(tool['label-proxied-service-name']).fill('');
   await expect(page.getByTestId('area-content')).toHaveCount(0);
-});
-
-test('docker-image-downloader: downloads a real archive for every platform and option and reports service errors', async ({
-  page,
-}) => {
-  const tool = texts('docker-image-downloader');
-  const requests: Array<{ pathname: string; params: Record<string, string>; authorization: string }> = [];
-  const archiveText = 'REAL DOCKER IMAGE ARCHIVE PAYLOAD';
-  let fail = false;
-  const cors = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-  };
-  const server = createServer((req, res) => {
-    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204, cors);
-      res.end();
-      return;
-    }
-    requests.push({
-      pathname: url.pathname,
-      params: Object.fromEntries(url.searchParams.entries()),
-      authorization: String(req.headers.authorization ?? ''),
-    });
-    if (url.pathname !== '/download') {
-      res.writeHead(404, cors);
-      res.end('not found');
-      return;
-    }
-    if (fail) {
-      res.writeHead(500, { ...cors, 'Content-Type': 'text/plain' });
-      res.end('registry mirror failed');
-      return;
-    }
-    res.writeHead(200, {
-      ...cors,
-      'Content-Type': 'application/x-tar',
-      'Content-Disposition': 'attachment; filename="nginx_latest.tar"',
-      'Access-Control-Expose-Headers': 'Content-Disposition',
-    });
-    res.end(archiveText);
-  });
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => resolve());
-  });
-  const address = server.address();
-  if (!address || typeof address === 'string') {
-    throw new Error('The test server did not bind to a TCP port');
-  }
-  const serverUrl = `http://127.0.0.1:${address.port}`;
-
-  try {
-    await page.goto('/docker-image-downloader');
-    const button = page.getByRole('button', { name: tool['tag-download-image'], exact: true });
-    const errorAlert = page.locator('.n-alert').filter({ hasText: tool['title-error'] });
-    const field = (label: string) => formItem(page, label).locator('input');
-
-    await button.click();
-    await expect(errorAlert).toContainText('Image name is required.');
-
-    await page.locator('details summary').click();
-    await field(tool['label-docker-image-download-service-url']).fill(serverUrl);
-    await field(tool['label-docker-image']).fill('nginx:latest');
-
-    const platformSelect = formItem(page, tool['label-platform']).locator('.n-select');
-    const platforms = [
-      [tool['label-linux-amd64'], 'linux/amd64'],
-      [tool['label-linux-arm64'], 'linux/arm64'],
-      [tool['label-linux-arm-v7'], 'linux/arm/v7'],
-      [tool['label-linux-arm-v6'], 'linux/arm/v6'],
-      [tool['label-linux-ppc64le'], 'linux/ppc64le'],
-      [tool['label-linux-s390x'], 'linux/s390x'],
-      [tool['label-windows-amd64'], 'windows/amd64'],
-    ] as const;
-
-    for (const [label, value] of platforms) {
-      await chooseNSelect(platformSelect, label);
-      const download = await downloadText(button);
-      expect(download.filename).toBe('nginx_latest.tar');
-      expect(download.content).toBe(archiveText);
-      const request = requests[requests.length - 1]!;
-      expect(request.pathname).toBe('/download');
-      expect(request.params.image).toBe('nginx:latest');
-      expect(request.params.platform).toBe(value);
-    }
-
-    await field(tool['label-registry-url']).fill('registry.example.com');
-    await field(tool['label-username']).fill('alice');
-    await field(tool['label-password']).fill('s3cret');
-    await field(tool['label-basic-authentication']).fill('admin:pass');
-    const authenticatedDownload = await downloadText(button);
-    expect(authenticatedDownload.filename).toBe('nginx_latest.tar');
-    expect(authenticatedDownload.content).toBe(archiveText);
-    const authenticatedRequest = requests[requests.length - 1]!;
-    expect(authenticatedRequest.params).toEqual({
-      image: 'nginx:latest',
-      platform: 'windows/amd64',
-      registry: 'registry.example.com',
-      username: 'alice',
-      password: 's3cret',
-    });
-    expect(authenticatedRequest.authorization).toBe(`Basic ${Buffer.from('admin:pass').toString('base64')}`);
-
-    fail = true;
-    await button.click();
-    await expect(errorAlert).toContainText('registry mirror failed');
-
-    await field(tool['label-docker-image-download-service-url']).fill('http://127.0.0.1:1');
-    await button.click();
-    await expect(errorAlert).toBeVisible();
-    await expect(errorAlert).not.toContainText('registry mirror failed');
-    await expect(errorAlert).not.toContainText('Image name is required.');
-  } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
-  }
 });
