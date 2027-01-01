@@ -1,5 +1,5 @@
 import { type MaybeRef, get } from '@vueuse/core';
-import { type Ref, computed, ref } from 'vue';
+import { type MaybeRefOrGetter, type Ref, computed, ref, toValue, watch } from 'vue';
 import FlexSearch from 'flexsearch';
 
 // Define key types to match Fuse.js format
@@ -14,7 +14,7 @@ export function useFlexSearch<Data extends Record<string, any>>({
   limit = -1,
 }: {
   search: MaybeRef<string>;
-  data: Data[];
+  data: MaybeRefOrGetter<Data[]>;
   options?: {
     keys: SearchKey[];
     /**
@@ -89,13 +89,16 @@ export function useFlexSearch<Data extends Record<string, any>>({
     }),
   }));
 
-  // Initialize indices with data
-  const initializeIndices = async () => {
+  // A newer build bumps this so a rebuild that was still running stops adding stale entries.
+  let buildVersion = 0;
+
+  // Initialize indices with a snapshot of the data
+  const initializeIndices = async (items: Data[], version: number) => {
     dataMap.value.clear();
     indices.forEach(({ index }) => index.clear());
 
     // Pre-calculate all the values to avoid repeated nested property access
-    const itemData = data.map((item, idx) => {
+    const itemData = items.map((item, idx) => {
       const itemKey = getItemKey(item, idx);
       const values = new Map<string, string>();
 
@@ -116,6 +119,9 @@ export function useFlexSearch<Data extends Record<string, any>>({
 
     // Process indices sequentially to avoid event loop flooding
     for (const { key, index } of indices) {
+      if (version !== buildVersion) {
+        return;
+      }
       // Filter items that have values for this key upfront
       const itemsForThisKey = itemData
         .map(({ itemKey, values }) => ({ itemKey, value: values.get(key) }))
@@ -129,12 +135,17 @@ export function useFlexSearch<Data extends Record<string, any>>({
         // Use requestAnimationFrame for better performance
         await new Promise<void>((resolve) => {
           requestAnimationFrame(() => {
-            chunk.forEach(({ itemKey, value }) => {
-              index.add(itemKey, value!);
-            });
+            if (version === buildVersion) {
+              chunk.forEach(({ itemKey, value }) => {
+                index.add(itemKey, value!);
+              });
+            }
             resolve();
           });
         });
+        if (version !== buildVersion) {
+          return;
+        }
       }
     }
   };
@@ -142,14 +153,25 @@ export function useFlexSearch<Data extends Record<string, any>>({
   // Bumped when indexing finishes so results recompute for queries typed earlier.
   const indexVersion = ref(0);
 
-  // Initialize on creation
-  initializeIndices()
-    .then(() => {
-      indexVersion.value++;
-    })
-    .catch((error) => {
-      console.error('Search indexing failed', error);
-    });
+  const buildIndices = (items: Data[]) => {
+    const version = ++buildVersion;
+    initializeIndices(items, version)
+      .then(() => {
+        if (version === buildVersion) {
+          indexVersion.value++;
+        }
+      })
+      .catch((error) => {
+        console.error('Search indexing failed', error);
+      });
+  };
+
+  // Rebuild whenever a reactive data source (a ref, computed or getter) changes. Plain arrays never fire.
+  watch(
+    () => toValue(data),
+    (items) => buildIndices(items ?? []),
+    { immediate: true },
+  );
 
   // Function to search across all indices with weight consideration
   const searchAllIndices = (query: string, searchLimit: number) => {
@@ -289,7 +311,8 @@ export function useFlexSearch<Data extends Record<string, any>>({
 
     // Handle empty query case
     if (!query && !filterEmpty) {
-      return searchLimit > 0 ? data.slice(0, searchLimit) : data;
+      const items = toValue(data) ?? [];
+      return searchLimit > 0 ? items.slice(0, searchLimit) : items;
     }
 
     if (!query) {

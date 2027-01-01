@@ -75,7 +75,7 @@ whenever(
 onClickOutside(elementRef, close);
 whenever(keys.escape, close);
 
-watch(value, (newValue) => {
+watch([value, options], ([newValue]) => {
   const option = options.value.find((option: CSelectOption<T>) => option.value === newValue);
   if (option) {
     selectedOption.value = option;
@@ -84,7 +84,7 @@ watch(value, (newValue) => {
 
 const { searchResult: filteredOptions } = useFlexSearch<CSelectOption<T>>({
   search: searchQuery,
-  data: options.value,
+  data: options,
   options: {
     keys: ['label'],
     shouldSort: false,
