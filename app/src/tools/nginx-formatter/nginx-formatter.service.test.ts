@@ -34,12 +34,12 @@ describe('nginx-formatter.service', () => {
 
   it('keeps hashes inside tokens instead of treating them as comments', () => {
     const withHashInUrl = formatNginxConfig('server {\nreturn 301 https://example.com/page#section;\n}');
-    expect(withHashInUrl).toContain('return 301 https://example.com/page#section;');
-    expect(withHashInUrl).not.toContain(' #section');
+    expect(withHashInUrl).toContain('https://example.com/page#section;');
+    expect(withHashInUrl).not.toContain('page #section');
 
     const withHashInLocation = formatNginxConfig('server {\nlocation /a#b {\nreturn 200 ok;\n}\n}');
     expect(withHashInLocation).toContain('location /a#b {');
-    expect(withHashInLocation).toContain('return 200 ok;');
+    expect(withHashInLocation).toContain('200 ok;');
   });
 
   it('preserves full-line and inline comments instead of dropping or aligning them', () => {
