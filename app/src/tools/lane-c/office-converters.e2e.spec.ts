@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
+import { JSDOM } from 'jsdom';
 import JSZip from 'jszip';
 import { extractText, getDocumentProxy } from 'unpdf';
 import * as XLSX from 'xlsx';
@@ -116,8 +117,9 @@ function assertRtf(bytes: Buffer, markers: string[]) {
 function assertHtml(bytes: Buffer, markers: string[]) {
   const raw = bytes.toString('utf8');
   expect(raw).toMatch(/<html/i);
-  const visible = raw.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script\s*>/gi, ' ');
-  expectMarkers(xmlText(visible), markers);
+  const document = new JSDOM(raw).window.document;
+  document.querySelectorAll('style, script').forEach((element) => element.remove());
+  expectMarkers(squash(document.documentElement.textContent ?? ''), markers);
 }
 
 test('HTML output checks ignore script text before a spaced closing tag', () => {

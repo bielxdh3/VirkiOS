@@ -974,8 +974,8 @@ test.describe('dns-leak-test', () => {
         await fulfillJson(route, { '8.8.8.8': [], '9.9.9.9': ['x'], '1.1.1.1': ['y'] });
         return;
       }
-      if (host.endsWith('-1.ipleak.net')) {
-        if (!/^[a-z0-9]{40}-1\.ipleak\.net$/.test(host) || url.pathname !== '/dnsdetection/') {
+      if (/^[a-z0-9]{40}-1\.ipleak\.net$/.test(url.hostname)) {
+        if (url.pathname !== '/dnsdetection/') {
           shapeErrors.push(`ipleak url: ${request.url()}`);
         }
         await fulfillJson(route, { ip: { '1.1.1.1': 2, '2.2.2.2': 5 } });
