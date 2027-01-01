@@ -19,7 +19,13 @@ async function replaceMonacoText(page: Page, value: string, index = 0) {
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Control+V');
   await expect
-    .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
+    .poll(async () => {
+      await page.evaluate((sentinel) => navigator.clipboard.writeText(sentinel), `${value} [stale clipboard]`);
+      await editor.click();
+      await page.keyboard.press('Control+A');
+      await page.keyboard.press('Control+C');
+      return await page.evaluate(() => navigator.clipboard.readText());
+    })
     .toBe(value);
 }
 
@@ -188,12 +194,12 @@ test('docker-run-to-quadlets: converts a command, applies every option and repor
   }
 
   await input.fill('echo hello');
-  await expect(page.locator('.n-alert')).toBeVisible();
-  await expect(page.locator('.n-alert')).toContainText('must have at least a valid docker/podman');
+  await expect(page.locator('.c-alert')).toBeVisible();
+  await expect(page.locator('.c-alert')).toContainText('must have at least a valid docker/podman');
   await expect(area(page)).toHaveCount(0);
 
   await input.fill(command);
-  await expect(page.locator('.n-alert')).toHaveCount(0);
+  await expect(page.locator('.c-alert')).toHaveCount(0);
   await expect.poll(async () => outputText(page)).toContain('Image=nginx:alpine');
 });
 
@@ -286,6 +292,7 @@ test('docker-image-downloader: validates inputs, sends every option to the self-
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
+    await page.route('**/tools-filter.json', route => route.fulfill({ json: {} }));
     await page.goto('/docker-image-downloader');
     const button = page.getByRole('button', { name: tool['tag-download-image'], exact: true });
     const errorAlert = page.locator('.n-alert').filter({ hasText: tool['title-error'] });
