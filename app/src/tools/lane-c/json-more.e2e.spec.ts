@@ -493,7 +493,7 @@ test('json-to-msgpack: converts JSON5 to exact hex, downloads the binary and rej
   await expect(downloadButton).toBeDisabled();
   await convert.click();
   await expect(binaryCard()).toHaveCount(0);
-  await expect(page.locator('.n-alert')).toContainText('JSON5');
+  await expect(page.locator('.c-alert')).toContainText('JSON5');
 });
 
 test('json-to-csharp: reflects every checkbox in exact C# output and downloads the selected output', async ({ page }) => {

@@ -69,9 +69,11 @@ async function replaceJsonEditorText(page: Page, value: string) {
 async function replaceMonacoText(page: Page, value: string) {
   const editor = page.locator('.monaco-editor');
   await expect(editor.locator('.view-lines')).toBeVisible();
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), value);
   await editor.click();
   await page.keyboard.press('Control+A');
-  await page.keyboard.insertText(value);
+  await page.keyboard.press('Control+V');
   await expect.poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n')).toBe(value);
 }
 
@@ -178,7 +180,7 @@ test('json-editor: validates custom schemas, keeps parse errors and persists the
   await expect(schema).toBeVisible();
   await expect(schema).toHaveValue('{"type":"object","required":["name","id"]}');
   await expect(schemaAlert).toHaveCount(0);
-  await expect(page.locator('.jse-text-mode .cm-content')).toHaveText('{"name": "ok", "id": 7}');
+  await expect(page.locator('.jse-text-mode .cm-content')).toHaveText('{"name":"ok","id":7}');
 
   await chooseNativeSelect(page, page.locator('.n-select').first(), tool['label-no-validation']);
   await expect(schema).toHaveCount(0);
