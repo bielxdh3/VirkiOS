@@ -309,7 +309,7 @@ volumes:
   const db = await text(dbCard);
   expect(db).toContain('Image=postgres:15');
   expect(db).toContain('Volume=db_data:/var/lib/postgresql/data');
-  await expect(webCard.getByDisplayValue('/etc/containers/systemd/web.container')).toBeVisible();
+  await expect(webCard.locator('input')).toHaveValue('/etc/containers/systemd/web.container');
 
   const downloadPromise = page.waitForEvent('download');
   await webCard.getByRole('button', { name: 'Download', exact: true }).click();
