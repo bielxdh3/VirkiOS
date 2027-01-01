@@ -328,7 +328,7 @@ test('k6-script-generator: every preset and manual control produces the exact sc
     ],
   };
 
-  for (const [value, [label, script]] of Object.entries(expected)) {
+  for (const [, [label, script]] of Object.entries(expected)) {
     await chooseNativeSelect(page, scenario, label);
     await apply.click();
     await showsNormalized(output, script);
