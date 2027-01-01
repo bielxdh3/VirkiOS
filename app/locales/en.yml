@@ -10494,6 +10494,14 @@ tools:
       label-bmr-kcal-day: "BMR (kcal/day):"
       label-tdee-calories-kcal-day: "TDEE/Calories (kcal/day):"
       label-bmi-category: "BMI Category:"
+      label-bmi-category-underweight-severe: Severe underweight
+      label-bmi-category-underweight-moderate: Moderate underweight
+      label-bmi-category-underweight-mild: Mild underweight
+      label-bmi-category-normal: Normal
+      label-bmi-category-overweight: Overweight
+      label-bmi-category-obese-class-1: Obese class I
+      label-bmi-category-obese-class-2: Obese class II
+      label-bmi-category-obese-class-3: Obese class III
       label-healthy-range-min: "Healthy Range (min):"
       label-healthy-range-max: "Healthy Range (max):"
       label-devine-1974: "— (Devine 1974):"
@@ -10504,6 +10512,10 @@ tools:
       label-fat-mass: "Fat Mass:"
       label-lean-mass: "Lean Mass:"
       label-max-heart-rate-bpm: "Max Heart Rate (bpm):"
+      invalid-numbers: Enter valid numbers for every required field.
+      invalid-height-weight: Height and weight must be greater than zero.
+      invalid-age: Age must be between 1 and 120.
+      invalid-body-fat-measurements: Neck, waist and hip (for women) must be positive, and the waist must be larger than the neck.
       tag-metric-kg-cm: Metric (kg, cm)
       tag-us-lbs-inches: US (lbs, inches)
       tag-male: Male

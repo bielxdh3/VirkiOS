@@ -10550,6 +10550,14 @@ tools:
       label-bmr-kcal-day: "Taxa metabólica basal (kcal/dia):"
       label-tdee-calories-kcal-day: "Gasto Energético Diário Total (GET)/Calorias (kcal/dia):"
       label-bmi-category: "Categoria de IMC:"
+      label-bmi-category-underweight-severe: Desnutrição grave
+      label-bmi-category-underweight-moderate: Desnutrição moderada
+      label-bmi-category-underweight-mild: Desnutrição leve
+      label-bmi-category-normal: Normal
+      label-bmi-category-overweight: Sobrepeso
+      label-bmi-category-obese-class-1: Obesidade grau I
+      label-bmi-category-obese-class-2: Obesidade grau II
+      label-bmi-category-obese-class-3: Obesidade grau III
       label-healthy-range-min: "Faixa saudável (mín.):"
       label-healthy-range-max: "Faixa saudável (máxima):"
       label-devine-1974: "— (Torna-se 1974):"
@@ -10560,6 +10568,10 @@ tools:
       label-fat-mass: "Massa gorda:"
       label-lean-mass: "Massa magra:"
       label-max-heart-rate-bpm: "Frequência cardíaca máxima (bpm):"
+      invalid-numbers: Informe números válidos em todos os campos obrigatórios.
+      invalid-height-weight: A altura e o peso devem ser maiores que zero.
+      invalid-age: A idade deve estar entre 1 e 120.
+      invalid-body-fat-measurements: Pescoço, cintura e quadril (para mulheres) devem ser positivos, e a cintura deve ser maior que o pescoço.
       tag-metric-kg-cm: Sistema métrico (kg, cm)
       tag-us-lbs-inches: EUA (libras, polegadas)
       tag-male: Macho
