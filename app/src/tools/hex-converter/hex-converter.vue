@@ -33,7 +33,8 @@ const decodedOutput = computed(() => {
   }
   try {
     const buffer = parseHexString(hexInput.value);
-    if (decodeAs.value === 'utf8') {
+    const format = decodeAs.value;
+    if (format === 'utf8') {
       return unpackString(buffer);
     } else {
       return unpackArray(
@@ -48,7 +49,7 @@ const decodedOutput = computed(() => {
         buffer.length,
         true,
       )
-        .map((n) => decodeNumber(n, bits.value, decodeAs.value))
+        .map((n) => decodeNumber(n, bits.value, format))
         .join(' ');
     }
   } catch (e: any) {
