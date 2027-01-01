@@ -1021,6 +1021,13 @@ test.describe('dns-leak-test', () => {
     });
   }
 
+  test('does not intercept an unrelated hostname with the ipleak suffix', async ({ page }) => {
+    const url = `https://attacker-${'a'.repeat(40)}-1.ipleak.net/dnsdetection/`;
+    await installLeakRoutes(page);
+    await expect(page.goto(url)).rejects.toThrow();
+    expect(shapeErrors).toEqual([`unexpected request: ${url}`]);
+  });
+
   test('shows every provider, retries one answer and summarises owners', async ({ page }) => {
     failMyipstack = false;
     await installLeakRoutes(page);
