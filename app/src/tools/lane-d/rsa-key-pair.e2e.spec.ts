@@ -55,7 +55,7 @@ function sshString(value: Buffer) {
   return Buffer.concat([length, value]);
 }
 
-function readPpk(text: string) {
+function readPpk(text: string, includePrivate = false) {
   const lines = text.split(/\r?\n/);
   const header = (name: string) => {
     const line = lines.find((candidate) => candidate.startsWith(`${name}: `));
@@ -75,8 +75,8 @@ function readPpk(text: string) {
     encryption: header('Encryption'),
     comment: header('Comment'),
     publicBlob: readBlob('Public'),
-    privateBlob: readBlob('Private'),
-    mac: header('Private-MAC'),
+    privateBlob: includePrivate ? readBlob('Private') : Buffer.alloc(0),
+    mac: includePrivate ? header('Private-MAC') : '',
   };
 }
 
@@ -144,7 +144,7 @@ test.describe('Tool - RSA key pair generator', () => {
 
       if (item.label === 'PuTTY') {
         const publicPpk = readPpk(publicKey);
-        const privatePpk = readPpk(privateKey);
+        const privatePpk = readPpk(privateKey, true);
         expect(publicPpk.algorithm).toBe('ssh-rsa');
         expect(privatePpk.algorithm).toBe('ssh-rsa');
         expect(publicPpk.encryption).toBe('none');

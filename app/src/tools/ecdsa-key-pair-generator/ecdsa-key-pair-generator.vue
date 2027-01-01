@@ -36,8 +36,8 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     withDefaultOnErrorAsync(
       () =>
         generateKeyPair({
-          password: debouncedPassword.value,
-          format: format.value as sshpk.PrivateKeyFormatType,
+          password: supportsPassphrase.value ? debouncedPassword.value : '',
+          format: format.value as sshpk.PrivateKeyFormatType | 'putty',
           curve: curve.value as sshpk.CurveType,
           comment: debouncedComment.value,
         }),
@@ -99,11 +99,6 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <h3>{{ t('tools.ecdsa-key-pair-generator.texts.tag-public-key') }}</h3>
       <TextareaCopyable :value="certs.publicKey" :word-wrap="true" />
-    </div>
-
-    <div>
-      <h3>{{ t('tools.ecdsa-key-pair-generator.texts.tag-private-key') }}</h3>
-      <TextareaCopyable :value="certs.privateKey" />
     </div>
 
     <div>

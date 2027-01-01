@@ -1,7 +1,7 @@
 import { pki } from 'node-forge';
 import workerScript from 'node-forge/dist/prime.worker.min?url';
 import sshpk from 'sshpk';
-import { encodePuttyPrivateKey, encodePuttyPublicKey } from './putty-key';
+import { encodePuttyPrivateKey, encodePuttyPublicKey } from '@/utils/putty-key';
 
 export { generateKeyPair };
 
