@@ -17,7 +17,13 @@ async function replaceMonacoText(page: Page, value: string, index = 0) {
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Control+V');
   await expect
-    .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
+    .poll(async () => {
+      await page.evaluate((sentinel) => navigator.clipboard.writeText(sentinel), `${value} [stale clipboard]`);
+      await editor.click();
+      await page.keyboard.press('Control+A');
+      await page.keyboard.press('Control+C');
+      return await page.evaluate(() => navigator.clipboard.readText());
+    })
     .toBe(value);
 }
 
@@ -364,19 +370,24 @@ test('docker-compose-validator: accepts valid compose and explains schema and YA
 
   await replaceMonacoText(page, 'services:\n  web:\n    image: nginx:1.25\n    unknown-option: true\n');
   const errorTitle = page.getByText(tool['title-the-following-errors-occured'], { exact: true });
+  const errorItem = page.locator('.n-alert li').first();
   await expect(errorTitle).toBeVisible();
-  await expect(page.locator('.n-alert li').first()).toContainText("'unknown-option' is unknown");
+  await expect(errorItem).toContainText("'unknown-option' is unknown");
   const helpLink = page.getByRole('link', { name: tool['tag-see-docker-compose-help'], exact: true });
   await expect(helpLink).toBeVisible();
+  await expect(helpLink).toHaveText(tool['tag-see-docker-compose-help']);
   await expect(helpLink).toHaveAttribute('href', /docs\.docker\.com\/compose\/compose-file/u);
-  await expect(page.locator('.n-alert li').first()).toContainText('See Docker Compose help');
-  await expect(page.locator('.n-alert li').first()).not.toContainText(' )');
+  await expect
+    .poll(async () => (await errorItem.textContent())?.trim())
+    .toBe(
+      "Line 4(/services/web/unknown-option): 'unknown-option' is unknown for '/services/web/unknown-option' (See Docker Compose help)",
+    );
   await expect(page.getByText(tool['tag-validation-successful'], { exact: true })).toHaveCount(0);
 
   await replaceMonacoText(page, 'foo: bar: baz');
   await expect(errorTitle).toBeVisible();
-  await expect(page.locator('.n-alert li').first()).toContainText('YamlSyntaxError');
-  await expect(page.locator('.n-alert li').first()).not.toContainText('(See Docker Compose help)');
+  await expect(errorItem).toContainText('YamlSyntaxError');
+  await expect(errorItem).not.toContainText('(See Docker Compose help)');
 
   await replaceMonacoText(page, 'services:\n  web:\n    image: nginx:1.25\n');
   await expect(errorTitle).toHaveCount(0);
