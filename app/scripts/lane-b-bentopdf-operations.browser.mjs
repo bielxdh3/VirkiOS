@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
+import { deflateSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import forge from 'node-forge';
@@ -88,6 +89,111 @@ async function createPdf({
   }
 
   return Buffer.from(await document.save());
+}
+
+const pngCrcTable = Array.from({ length: 256 }, (_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit += 1) value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
+  return value >>> 0;
+});
+
+function pngCrc(buffer) {
+  let crc = 0xffffffff;
+  for (const byte of buffer) crc = pngCrcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const name = Buffer.from(type, 'ascii');
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(pngCrc(Buffer.concat([name, data])));
+  return Buffer.concat([length, name, data, crc]);
+}
+
+function createQuadrantPng(size = 64) {
+  const raw = Buffer.alloc((size * 3 + 1) * size);
+  const colors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]];
+  for (let y = 0; y < size; y += 1) {
+    const row = y * (size * 3 + 1);
+    raw[row] = 0;
+    for (let x = 0; x < size; x += 1) {
+      const color = colors[(y < size / 2 ? 0 : 2) + (x < size / 2 ? 0 : 1)];
+      const offset = row + 1 + x * 3;
+      raw[offset] = color[0];
+      raw[offset + 1] = color[1];
+      raw[offset + 2] = color[2];
+    }
+  }
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header[8] = 8;
+  header[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+async function createCatalogFixture({
+  markers = ['LANE B PAGE ONE', 'LANE B PAGE TWO'],
+  tableRows = [['alpha', '1'], ['beta', '2']],
+  title = 'LANE B FIXTURE',
+  includeImage = true,
+} = {}) {
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const image = includeImage ? await document.embedPng(createQuadrantPng()) : null;
+  markers.forEach((marker, index) => {
+    const page = document.addPage([300, 400]);
+    page.drawText(marker, { x: 12, y: 370, size: 11, font, color: rgb(0, 0, 0) });
+    if (index === 0) {
+      tableRows.forEach((row, rowIndex) => row.forEach((cell, columnIndex) => {
+        page.drawText(String(cell), {
+          x: 12 + columnIndex * 80,
+          y: 340 - rowIndex * 16,
+          size: 10,
+          font,
+          color: rgb(0, 0, 0),
+        });
+      }));
+      if (image) page.drawImage(image, { x: 220, y: 20, width: 64, height: 64 });
+    }
+  });
+  document.setTitle(title);
+  document.setAuthor('VirkiOS hosted browser test');
+  document.setSubject('LANE B catalog fixture');
+  document.setKeywords(['lane-b', 'fixture']);
+  document.setCreator('VirkiOS hosted browser test');
+  document.setProducer('VirkiOS synthetic fixture');
+  return Buffer.from(await document.save({ useObjectStreams: false }));
+}
+
+function assertRegionPixel(raster, { xStart, xEnd, yStart, yEnd }, expected, tolerance, label, minimumMatches = 1) {
+  let matches = 0;
+  let closest = null;
+  let closestDistance = Infinity;
+  for (let y = yStart; y < yEnd; y += 1) {
+    for (let x = xStart; x < xEnd; x += 1) {
+      const offset = (y * raster.width + x) * 3;
+      const pixel = [raster.pixels[offset], raster.pixels[offset + 1], raster.pixels[offset + 2]];
+      const distance = Math.max(...pixel.map((channel, index) => Math.abs(channel - expected[index])));
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closest = pixel;
+      }
+      if (distance <= tolerance) matches += 1;
+    }
+  }
+  assert.ok(
+    matches >= minimumMatches,
+    `${label} should contain at least ${minimumMatches} pixel(s) near RGB ${expected.join(',')} (tolerance ${tolerance}); got ${matches}, closest ${closest?.join(',')}`,
+  );
+  return matches;
 }
 
 async function createDeskewScanPdf(page) {
@@ -217,6 +323,36 @@ async function createOcrPdf(page, text) {
   const pdfPage = document.addPage([720, 180]);
   const image = await document.embedPng(Buffer.from(scan));
   pdfPage.drawImage(image, { x: 30, y: 30, width: 660, height: 110 });
+  return Buffer.from(await document.save());
+}
+
+async function createOcrPagesPdf(page, texts) {
+  const scans = await page.evaluate(async (markers) => {
+    const results = [];
+    for (const marker of markers) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 200;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas 2D is unavailable while creating the OCR fixture.');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#000000';
+      context.font = 'bold 76px Arial';
+      context.textBaseline = 'middle';
+      context.fillText(marker, 40, 100);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Chromium could not encode the OCR fixture image.');
+      results.push([...new Uint8Array(await blob.arrayBuffer())]);
+    }
+    return results;
+  }, texts);
+  const document = await PDFDocument.create();
+  for (const scan of scans) {
+    const pdfPage = document.addPage([720, 180]);
+    const image = await document.embedPng(Buffer.from(scan));
+    pdfPage.drawImage(image, { x: 30, y: 30, width: 660, height: 110 });
+  }
   return Buffer.from(await document.save());
 }
 
@@ -434,6 +570,77 @@ async function uploadMany(page, files, inputId = 'file-input') {
   );
 }
 
+async function waitForEditorReady(page) {
+  await page.locator('#embed-pdf-wrapper:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+  await page.waitForFunction(() => {
+    const entries = [...document.querySelectorAll('#file-display-area > div')];
+    return entries.length > 0 && entries.every((entry) => !entry.hasAttribute('data-pending-name'));
+  }, null, { timeout: 180_000 });
+  await page.locator('#download-edited-pdf:not(.hidden)').waitFor({ state: 'visible', timeout: 120_000 });
+  await page.getByRole('button', { name: 'Search', exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+}
+
+function pdfPointToClient(box, pageSize, point) {
+  return {
+    x: box.x + (point.x / pageSize.width) * box.width,
+    y: box.y + (1 - point.y / pageSize.height) * box.height,
+  };
+}
+
+async function dragPdf(page, surface, pageSize, from, to, steps = 8) {
+  const box = await surface.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
+  const start = pdfPointToClient(box, pageSize, from);
+  const end = pdfPointToClient(box, pageSize, to);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y, { steps });
+  await page.mouse.up();
+}
+
+async function clickPdf(page, surface, pageSize, point) {
+  const box = await surface.boundingBox();
+  assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
+  const target = pdfPointToClient(box, pageSize, point);
+  await page.mouse.click(target.x, target.y);
+}
+
+async function editorAnnotations(bytes) {
+  const document = await PDFDocument.load(bytes, { updateMetadata: false });
+  const annotations = [];
+  for (const page of document.getPages()) {
+    for (const reference of page.node.Annots()?.asArray() ?? []) {
+      const annotation = document.context.lookup(reference);
+      if (annotation) annotations.push(annotation);
+    }
+  }
+  return {
+    document,
+    annotations,
+    subtypes: annotations.map((annotation) => String(annotation.get(PDFName.of('Subtype')))),
+  };
+}
+
+async function createEditorLinesPdf() {
+  const pageSize = { width: 400, height: 500 };
+  const lines = [
+    ['LANE B HIGHLIGHT ME', 430],
+    ['LANE B UNDERLINE ME', 390],
+    ['LANE B STRIKEOUT ME', 350],
+    ['LANE B SQUIGGLY ME', 310],
+    ['LANE B REDACT ME', 270],
+    ['LANE B KEEP ME', 230],
+  ];
+  const document = await PDFDocument.create();
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const page = document.addPage([pageSize.width, pageSize.height]);
+  for (const [text, y] of lines) {
+    page.drawText(text, { x: 20, y, size: 16, font, color: rgb(0, 0, 0) });
+  }
+  const bytes = Buffer.from(await document.save({ useObjectStreams: false }));
+  return { bytes, pageSize, lines };
+}
+
 async function waitForProcess(page) {
   await page.locator('#process-btn').waitFor({ state: 'visible', timeout: 20_000 });
 }
@@ -639,6 +846,7 @@ async function pdfImageDraws(bytes, pageNumber = 1) {
           height: Math.hypot(c, d),
           centerX: e + (a + c) / 2,
           centerY: f + (b + d) / 2,
+          angle: (Math.atan2(b, a) * 180) / Math.PI,
         });
       }
     }
@@ -1395,6 +1603,7 @@ test('BentoPDF Add Watermark applies every text-position preset to a known PDF p
       assert.ok(draws[0].width > 0 && draws[0].height > 0, `${label} watermark image should have visible dimensions`);
       assert.ok(Math.abs(draws[0].centerX - xRatio * 300) < 2, `${position} watermark should use the selected horizontal position`);
       assert.ok(Math.abs(draws[0].centerY - (1 - yRatio) * 400) < 2, `${position} watermark should use the selected vertical position`);
+      assert.ok(Math.abs(draws[0].angle) < 0.5, `${label} watermark with a zero angle should stay upright`);
     });
   }
 });
@@ -1548,6 +1757,10 @@ test('BentoPDF Add Watermark embeds PNG watermarks in single, tiled, and flatten
     const single = await clickAndReadDownload(page);
     assert.match((await pdfPageTexts(single)).join(' '), /WATERMARK IMAGE SOURCE/);
     await hasImage(single, 1);
+    const singleDraws = await pdfImageDraws(single);
+    assert.equal(singleDraws.length, 1, 'the single PNG watermark should produce one image draw');
+    assert.ok(Math.abs(singleDraws[0].width - 10) < 1, '125 percent of an 8x8 PNG should draw a 10 point wide watermark');
+    assert.ok(Math.abs(Math.abs(singleDraws[0].angle) - 30) < 1, 'the selected 30 degree angle should rotate the PNG watermark');
     await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
     await page.locator('#alert-ok').click();
 
@@ -1563,6 +1776,9 @@ test('BentoPDF Add Watermark embeds PNG watermarks in single, tiled, and flatten
     const tiled = await clickAndReadDownload(page);
     assert.match((await pdfPageTexts(tiled)).join(' '), /WATERMARK IMAGE SOURCE/);
     await hasImage(tiled, 2);
+    const tiledDraws = await pdfImageDraws(tiled);
+    assert.ok(tiledDraws.length > 1, 'the tiled PNG watermark should produce repeated image draws');
+    assert.ok(tiledDraws.every((draw) => Math.abs(draw.width - 10) < 1 && Math.abs(Math.abs(draw.angle) - 30) < 1), 'every tiled PNG watermark should keep its selected scale and angle');
     await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
     await page.locator('#alert-ok').click();
 
@@ -1570,6 +1786,185 @@ test('BentoPDF Add Watermark embeds PNG watermarks in single, tiled, and flatten
     const flattened = await clickAndReadDownload(page);
     assert.doesNotMatch((await pdfPageTexts(flattened)).join(' '), /WATERMARK IMAGE SOURCE/);
     await hasImage(flattened, 1);
+  });
+});
+
+test('BentoPDF Add Watermark renders the exact configured text on both catalog fixture pages', { timeout: 600_000 }, async () => {
+  const fixture = await createCatalogFixture();
+  const source = await readPdf(fixture);
+  assert.equal(source.getPageCount(), 2, 'the catalog fixture should have two pages');
+  assert.equal(source.getTitle(), 'LANE B FIXTURE');
+  const sourceDraws = [await pdfImageDraws(fixture, 1), await pdfImageDraws(fixture, 2)];
+  const sourceRasters = [await rasterizePdfPage(fixture, 1), await rasterizePdfPage(fixture, 2)];
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'lane-b-watermark-catalog.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#watermark-text').fill('Add Watermark');
+    await page.locator('#font-size').fill('24');
+    await page.locator('#text-color').evaluate((input) => {
+      input.value = '#e42615';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    for (const [selector, value] of [['#opacity-text', '0.75'], ['#angle-text', '0']]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+    await page.locator('.pos-preset-btn').nth(4).click();
+    assert.equal(await page.locator('.pos-preset-btn').nth(4).getAttribute('data-pos'), '0.5,0.5');
+
+    const output = await clickAndReadDownload(page);
+    const saved = await readPdf(output);
+    assert.equal(saved.getPageCount(), 2, 'watermark output should preserve both catalog fixture pages');
+    assert.equal(saved.getTitle(), 'LANE B FIXTURE', 'watermark output should preserve the fixture title');
+    const pages = await pdfPageTexts(output);
+    assert.match(pages[0], /LANE B PAGE ONE/, 'page one should keep its marker');
+    assert.match(pages[0], /alpha\s+1/, 'page one should keep the first table row');
+    assert.match(pages[0], /beta\s+2/, 'page one should keep the second table row');
+    assert.match(pages[1], /LANE B PAGE TWO/, 'page two should keep its marker');
+
+    for (let pageNumber = 1; pageNumber <= 2; pageNumber += 1) {
+      const draws = await pdfImageDraws(output, pageNumber);
+      assert.equal(
+        draws.length,
+        sourceDraws[pageNumber - 1].length + 1,
+        `page ${pageNumber} should add one watermark image without dropping the embedded source PNG`,
+      );
+      const watermark = draws[draws.length - 1];
+      assert.ok(watermark.width > 60 && watermark.height > 15, `page ${pageNumber} watermark should span the configured text`);
+      assert.ok(Math.abs(watermark.centerX - 150) < 2, `page ${pageNumber} watermark should be centered horizontally`);
+      assert.ok(Math.abs(watermark.centerY - 200) < 2, `page ${pageNumber} watermark should be centered vertically`);
+      assert.ok(Math.abs(watermark.angle) < 0.5, `page ${pageNumber} watermark should stay upright at zero angle`);
+      const raster = await rasterizePdfPage(output, pageNumber);
+      const changed = countChangedPixels(sourceRasters[pageNumber - 1], raster, 16);
+      assert.ok(changed > 100, `page ${pageNumber} should visibly render the watermark over the source page`);
+      assertRegionPixel(
+        raster,
+        { xStart: 50, xEnd: 250, yStart: 160, yEnd: 240 },
+        [235, 92, 80],
+        35,
+        `page ${pageNumber} red watermark at 0.75 opacity`,
+        100,
+      );
+    }
+  });
+});
+
+test('BentoPDF Add Watermark explains invalid files, unreadable PDFs, and unsupported image types', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK INPUT ERROR SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await page.locator('#file-input').setInputFiles({
+      name: 'lane-b-watermark-input.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not a PDF'),
+    });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Invalid File');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Please upload a valid PDF file.');
+    assert.equal(await page.locator('#editor-panel').isVisible(), false, 'invalid input should not open the watermark editor');
+  });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'lane-b-watermark-corrupt.pdf', corruptPdf);
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 60_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Failed to load PDF file.');
+    assert.equal(await page.locator('#editor-panel').isVisible(), false, 'an unreadable PDF should not open the watermark editor');
+  });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    let downloaded = false;
+    page.on('download', () => { downloaded = true; });
+    await upload(page, 'lane-b-watermark-image-type.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#type-image-btn').click();
+    await page.locator('#image-watermark-input').setInputFiles({
+      name: 'lane-b-watermark.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from('GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00\x3b', 'binary'),
+    });
+    await page.locator('#process-btn').click();
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 20_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Error');
+    assert.match(await page.locator('#alert-message').innerText(), /Unsupported Image/);
+    await page.waitForTimeout(500);
+    assert.equal(downloaded, false, 'an unsupported image watermark should not download a PDF');
+  });
+});
+
+test('BentoPDF Add Watermark embeds JPEG image watermarks with the selected size, opacity, and position', { timeout: 300_000 }, async () => {
+  const fixture = await createPdf({ markers: ['WATERMARK JPEG SOURCE'] });
+
+  await withPage('/pdf/add-watermark', async (page) => {
+    await upload(page, 'lane-b-watermark-jpeg.pdf', fixture);
+    await waitForProcess(page);
+    await page.locator('#type-image-btn').click();
+    const jpegBase64 = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const drawing = canvas.getContext('2d');
+      if (!drawing) throw new Error('Canvas 2D is unavailable');
+      drawing.fillStyle = '#e42615';
+      drawing.fillRect(0, 0, 32, 32);
+      drawing.fillStyle = '#1584e4';
+      drawing.fillRect(32, 0, 32, 32);
+      drawing.fillStyle = '#2ba04a';
+      drawing.fillRect(0, 32, 32, 32);
+      drawing.fillStyle = '#f0c820';
+      drawing.fillRect(32, 32, 32, 32);
+      return canvas.toDataURL('image/jpeg', 0.95).split(',')[1];
+    });
+    await page.locator('#image-watermark-input').setInputFiles({
+      name: 'lane-b-watermark.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from(jpegBase64, 'base64'),
+    });
+    for (const [selector, value] of [
+      ['#image-scale', '125'],
+      ['#opacity-image', '0.5'],
+      ['#angle-image', '0'],
+    ]) {
+      await page.locator(selector).evaluate((input, nextValue) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(input, nextValue);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    }
+
+    const output = await clickAndReadDownload(page);
+    assert.match((await pdfPageTexts(output)).join(' '), /WATERMARK JPEG SOURCE/);
+    const draws = await pdfImageDraws(output);
+    assert.equal(draws.length, 1, 'the JPEG watermark should produce one image draw');
+    assert.ok(Math.abs(draws[0].width - 80) < 2, '125 percent of a 64x64 JPEG should draw an 80 point wide watermark');
+    assert.ok(Math.abs(draws[0].height - 80) < 2, '125 percent of a 64x64 JPEG should draw an 80 point tall watermark');
+    assert.ok(Math.abs(draws[0].centerX - 150) < 2, 'the JPEG watermark should use the selected horizontal position');
+    assert.ok(Math.abs(draws[0].centerY - 200) < 2, 'the JPEG watermark should use the selected vertical position');
+    assert.ok(Math.abs(draws[0].angle) < 0.5, 'a zero angle should keep the JPEG watermark upright');
+    const raster = await rasterizePdfPage(output);
+    assertRegionPixel(
+      raster,
+      { xStart: 115, xEnd: 145, yStart: 160, yEnd: 195 },
+      [242, 146, 138],
+      35,
+      'the top-left red JPEG quadrant at 0.5 opacity',
+      100,
+    );
+    assertRegionPixel(
+      raster,
+      { xStart: 155, xEnd: 185, yStart: 160, yEnd: 195 },
+      [135, 194, 242],
+      35,
+      'the top-right blue JPEG quadrant at 0.5 opacity',
+      100,
+    );
   });
 });
 
@@ -3013,6 +3408,207 @@ test('BentoPDF PDF Editor preserves source annotations and saves a comment', { t
   });
 });
 
+test('BentoPDF PDF Editor saves text markup and freehand ink annotations', { timeout: 600_000 }, async () => {
+  const { bytes, pageSize, lines } = await createEditorLinesPdf();
+  await withPage('/pdf/edit-pdf', async (page) => {
+    await upload(page, 'lane-b-editor-markup.pdf', bytes);
+    await waitForEditorReady(page);
+    await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+    const surface = page.locator(
+      '#embed-pdf-container [data-viewer-surface] [data-page-index="0"][data-document-id]',
+    ).first();
+    await surface.waitFor({ state: 'visible', timeout: 30_000 });
+    const tool = async (id) => {
+      const button = page.locator(`#embed-pdf-container [data-epdf-i="${id}"] button`);
+      await button.waitFor({ state: 'visible', timeout: 30_000 });
+      await button.click();
+    };
+    const selectLine = async (baseline) => {
+      await dragPdf(page, surface, pageSize, { x: 20, y: baseline + 13 }, { x: 300, y: baseline - 3 }, 10);
+      await page.waitForTimeout(400);
+    };
+    await tool('add-highlight');
+    await selectLine(430);
+    await tool('add-underline');
+    await selectLine(390);
+    await tool('add-strikeout');
+    await selectLine(350);
+    await tool('add-squiggly');
+    await selectLine(310);
+    await tool('add-ink');
+    await dragPdf(page, surface, pageSize, { x: 50, y: 180 }, { x: 160, y: 160 }, 12);
+    await page.waitForTimeout(1_200);
+    await tool('add-ink-highlighter');
+    await dragPdf(page, surface, pageSize, { x: 50, y: 140 }, { x: 160, y: 120 }, 12);
+    await page.waitForTimeout(1_200);
+
+    const output = await clickAndReadDownload(page, '#download-edited-pdf');
+    const { subtypes } = await editorAnnotations(output);
+    const count = (subtype) => subtypes.filter((value) => value === subtype).length;
+    assert.equal(count('/Highlight'), 1, `expected one highlight annotation; got ${JSON.stringify(subtypes)}`);
+    assert.equal(count('/Underline'), 1, `expected one underline annotation; got ${JSON.stringify(subtypes)}`);
+    assert.equal(count('/StrikeOut'), 1, `expected one strikeout annotation; got ${JSON.stringify(subtypes)}`);
+    assert.equal(count('/Squiggly'), 1, `expected one squiggly annotation; got ${JSON.stringify(subtypes)}`);
+    assert.ok(count('/Ink') >= 2, `expected pen and highlighter ink annotations; got ${JSON.stringify(subtypes)}`);
+    const text = (await pdfPageTexts(output))[0];
+    for (const [line] of lines) {
+      assert.ok(text.includes(line), `the edited PDF should retain source line ${line}; got ${JSON.stringify(text)}`);
+    }
+  });
+});
+
+test('BentoPDF PDF Editor draws shapes, inserts text, stamps an image, and applies a redaction', { timeout: 600_000 }, async () => {
+  const { bytes, pageSize } = await createEditorLinesPdf();
+  await withPage('/pdf/edit-pdf', async (page) => {
+    await upload(page, 'lane-b-editor-shapes.pdf', bytes);
+    await waitForEditorReady(page);
+    await page.getByRole('button', { name: 'Annotate', exact: true }).click();
+    const surface = page.locator(
+      '#embed-pdf-container [data-viewer-surface] [data-page-index="0"][data-document-id]',
+    ).first();
+    await surface.waitFor({ state: 'visible', timeout: 30_000 });
+    const tool = async (id) => {
+      const button = page.locator(`#embed-pdf-container [data-epdf-i="${id}"] button`);
+      await button.waitFor({ state: 'visible', timeout: 30_000 });
+      await button.click();
+    };
+
+    await tool('add-text');
+    await clickPdf(page, surface, pageSize, { x: 30, y: 100 });
+    const editor = page.locator('#embed-pdf-container [contenteditable="true"]');
+    await editor.waitFor({ state: 'visible', timeout: 30_000 });
+    await editor.fill('LANE B EDITOR TEXT');
+    await editor.evaluate((node) => node.blur());
+    await page.waitForTimeout(500);
+
+    await tool('add-stamp');
+    const chooserPromise = page.waitForEvent('filechooser', { timeout: 30_000 });
+    await clickPdf(page, surface, pageSize, { x: 180, y: 100 });
+    const chooser = await chooserPromise;
+    await chooser.setFiles({
+      name: 'lane-b-editor-stamp.png',
+      mimeType: 'image/png',
+      buffer: createQuadrantPng(16),
+    });
+    await page.waitForTimeout(1_200);
+
+    await page.getByRole('button', { name: 'Shapes', exact: true }).click();
+    await tool('add-rectangle');
+    await dragPdf(page, surface, pageSize, { x: 220, y: 195 }, { x: 280, y: 150 }, 8);
+    await page.waitForTimeout(250);
+    await tool('add-circle');
+    await dragPdf(page, surface, pageSize, { x: 300, y: 195 }, { x: 360, y: 150 }, 8);
+    await page.waitForTimeout(250);
+    await tool('add-line');
+    await dragPdf(page, surface, pageSize, { x: 220, y: 120 }, { x: 280, y: 105 }, 8);
+    await page.waitForTimeout(250);
+    await tool('add-arrow');
+    await dragPdf(page, surface, pageSize, { x: 300, y: 120 }, { x: 360, y: 105 }, 8);
+    await page.waitForTimeout(250);
+
+    await page.getByRole('button', { name: 'Redact', exact: true }).click();
+    await tool('redact');
+    await dragPdf(page, surface, pageSize, { x: 15, y: 290 }, { x: 300, y: 245 }, 8);
+    await page.waitForTimeout(500);
+
+    const downloadPromise = page.waitForEvent('download', { timeout: 120_000 });
+    await page.locator('#download-edited-pdf').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await dialog.locator('#edit-pdf-confirm-title').innerText(), 'Apply redactions?');
+    assert.match(await dialog.innerText(), /1 redaction mark/);
+    await dialog.getByRole('button', { name: 'Apply and download', exact: true }).click();
+    const download = await downloadPromise;
+    assert.equal(await download.failure(), null, 'the redacted PDF download should complete');
+    const downloadPath = await download.path();
+    assert.ok(downloadPath, 'Playwright should expose the redacted PDF download');
+    const output = await readFile(downloadPath);
+
+    const { subtypes } = await editorAnnotations(output);
+    const count = (subtype) => subtypes.filter((value) => value === subtype).length;
+    assert.ok(count('/Square') >= 1, `expected a rectangle annotation; got ${JSON.stringify(subtypes)}`);
+    assert.ok(count('/Circle') >= 1, `expected a circle annotation; got ${JSON.stringify(subtypes)}`);
+    assert.ok(count('/Line') >= 2, `expected line and arrow annotations; got ${JSON.stringify(subtypes)}`);
+    assert.ok(count('/Stamp') >= 1, `expected the inserted image stamp annotation; got ${JSON.stringify(subtypes)}`);
+    assert.equal(count('/Redact'), 0, `the applied redaction mark should be removed; got ${JSON.stringify(subtypes)}`);
+    const text = (await pdfPageTexts(output))[0];
+    assert.match(text, /LANE B HIGHLIGHT ME/, 'the source page text should remain visible');
+    assert.match(text, /LANE B KEEP ME/, 'text outside the redaction should remain visible');
+    assert.match(text, /LANE B EDITOR TEXT/, 'inserted text should be flattened into the exported page text');
+    assert.doesNotMatch(text, /LANE B REDACT ME/, 'the redacted source text should be removed from the output');
+  });
+});
+
+test('BentoPDF PDF Editor search honors both flags and switches between open document tabs', { timeout: 600_000 }, async () => {
+  const searchFixture = await createPdf({ markers: ['LANE B SEARCH ALPHA', 'LANE B SEARCH BETA'] });
+  await withPage('/pdf/edit-pdf', async (page) => {
+    await upload(page, 'lane-b-editor-search.pdf', searchFixture);
+    await waitForEditorReady(page);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    const searchInput = page.locator('#embed-pdf-container input[placeholder="Search"]');
+    await searchInput.waitFor({ state: 'visible', timeout: 30_000 });
+    await searchInput.fill('SEARCH');
+    await page.getByText('2 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByText('Page 1', { exact: true }).first().waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByText('Page 2', { exact: true }).first().waitFor({ state: 'visible', timeout: 30_000 });
+
+    await page.getByLabel('Case sensitive').check();
+    await searchInput.fill('');
+    await searchInput.fill('search');
+    await page.getByText('0 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByLabel('Case sensitive').uncheck();
+    await searchInput.fill('SEARCH');
+    await page.getByText('2 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+
+    await page.getByLabel('Whole word').check();
+    await searchInput.fill('SEARC');
+    await page.getByText('0 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    await searchInput.fill('SEARCH');
+    await page.getByText('2 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+  });
+
+  const first = await createPdf({ markers: ['LANE B TAB ONE'] });
+  const second = await createPdf({ markers: ['LANE B TAB TWO'] });
+  await withPage('/pdf/edit-pdf', async (page) => {
+    await uploadMany(page, [
+      { name: 'lane-b-tabs-one.pdf', bytes: first },
+      { name: 'lane-b-tabs-two.pdf', bytes: second },
+    ]);
+    await waitForEditorReady(page);
+    const tabs = page.locator('#embed-pdf-container [role="tab"]');
+    await page.waitForFunction(() => document.querySelectorAll('#embed-pdf-container [role="tab"]').length === 2, null, { timeout: 60_000 });
+    assert.equal(await tabs.count(), 2, 'both uploaded PDFs should open as document tabs');
+    assert.match(await tabs.nth(0).innerText(), /0_lane-b-tabs-one\.pdf/);
+    assert.match(await tabs.nth(1).innerText(), /1_lane-b-tabs-two\.pdf/);
+    assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true', 'the first uploaded PDF should start active');
+    assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'false', 'the second uploaded PDF should start inactive');
+
+    await tabs.nth(1).click();
+    await page.waitForFunction(() => {
+      const items = [...document.querySelectorAll('#embed-pdf-container [role="tab"]')];
+      return items[1]?.getAttribute('aria-selected') === 'true';
+    }, null, { timeout: 30_000 });
+    const secondExport = await clickAndReadDownload(page, '#download-edited-pdf');
+    await assertPageMarkers(secondExport, ['LANE B TAB TWO']);
+    assert.ok(!(await pdfText(secondExport)).includes('TAB ONE'), 'exporting the second tab should not include the first tab content');
+
+    const closeSecond = page
+      .getByRole('tab', { name: /1_lane-b-tabs-two\.pdf/ })
+      .getByRole('button', { name: 'Close 1_lane-b-tabs-two.pdf' });
+    await closeSecond.click();
+    await page.waitForFunction(() => {
+      const tabsNow = document.querySelectorAll('#embed-pdf-container [role="tab"]');
+      const entries = document.querySelectorAll('#file-display-area > div');
+      return tabsNow.length === 1 && entries.length === 1;
+    }, null, { timeout: 30_000 });
+    assert.equal(await tabs.count(), 1, 'closing one tab should leave the other PDF open');
+    assert.match(await tabs.nth(0).innerText(), /0_lane-b-tabs-one\.pdf/);
+    assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true', 'the remaining PDF should become active');
+    const firstExport = await clickAndReadDownload(page, '#download-edited-pdf');
+    await assertPageMarkers(firstExport, ['LANE B TAB ONE']);
+  });
+});
+
 test('BentoPDF PDF Editor explains a non-PDF file before opening the viewer', { timeout }, async () => {
   await withPage('/pdf/edit-pdf', async (page) => {
     await page.locator('#file-input').setInputFiles({
@@ -3142,6 +3738,55 @@ test('BentoPDF OCR PDF preserves exact scan text across every resolution and rec
       );
     });
   }
+});
+
+test('BentoPDF OCR PDF extracts both catalog pages into the exact text and searchable PDF', { timeout: 600_000 }, async () => {
+  const pageOne = 'LANE B OCR PAGE ONE';
+  const pageTwo = 'LANE B OCR PAGE TWO';
+  await withPage('/pdf/ocr-pdf', async (page) => {
+    const fixture = await createOcrPagesPdf(page, [pageOne, pageTwo]);
+    await upload(page, 'lane-b-ocr-two-pages.pdf', fixture);
+    await page.locator('#tool-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('.lang-checkbox[value="eng"]').setChecked(true);
+    await page.locator('#process-btn').click();
+    await page.locator('#ocr-results:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+    assert.equal(
+      (await page.locator('#ocr-text-output').inputValue()).replace(/\s+/g, ' ').trim(),
+      `${pageOne} ${pageTwo}`,
+      'OCR should extract both catalog page markers in page order',
+    );
+
+    const textOutput = await clickAndReadDownload(page, '#download-txt-btn');
+    assert.equal(
+      Buffer.from(textOutput).toString('utf8').replace(/\s+/g, ' ').trim(),
+      `${pageOne} ${pageTwo}`,
+      'the TXT download should contain both catalog page markers in page order',
+    );
+    const pdfOutput = await clickAndReadDownload(page, '#download-searchable-pdf');
+    const pdfPages = await pdfPageTexts(pdfOutput);
+    assert.equal(pdfPages.length, 2, 'the searchable PDF should keep both source scan pages');
+    assert.equal(pdfPages[0].replace(/\s+/g, ' ').trim(), pageOne, 'searchable PDF page one should extract the exact marker');
+    assert.equal(pdfPages[1].replace(/\s+/g, ' ').trim(), pageTwo, 'searchable PDF page two should extract the exact marker');
+  });
+});
+
+test('BentoPDF OCR PDF refuses to start without a selected language', { timeout: 300_000 }, async () => {
+  await withPage('/pdf/ocr-pdf', async (page) => {
+    let downloaded = false;
+    page.on('download', () => { downloaded = true; });
+    const fixture = await createOcrPdf(page, 'LANE B OCR PAGE ONE');
+    await upload(page, 'lane-b-ocr-no-language.pdf', fixture);
+    await page.locator('#tool-options:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('#tool-options details > summary').click();
+    for (const checkbox of await page.locator('.lang-checkbox').all()) await checkbox.setChecked(false);
+    assert.equal(await page.locator('.lang-checkbox:checked').count(), 0, 'the fixture should start the check with every language unchecked');
+    assert.equal(await page.locator('#selected-langs-display').innerText(), 'None', 'the UI should report that no OCR language is selected');
+    await page.waitForFunction(() => document.getElementById('process-btn')?.disabled === true);
+    assert.equal(await page.locator('#process-btn').isDisabled(), true, 'OCR must not start without a selected language');
+    assert.equal(await page.locator('#ocr-results').isVisible(), false, 'missing language selection should not show OCR results');
+    await page.waitForTimeout(500);
+    assert.equal(downloaded, false, 'missing language selection should not download an OCR output');
+  });
 });
 
 test('BentoPDF OCR PDF explains an unreadable file', { timeout }, async () => {
@@ -3281,6 +3926,49 @@ test('BentoPDF Compare PDFs identifies the exact changed text in both view modes
     assert.equal(overlayPages.length, 1, 'overlay export should contain one paired page');
     assert.ok(overlayPages[0].includes(originalText), 'overlay export should include the original text');
     assert.ok(overlayPages[0].includes(revisedText), 'overlay export should include the revised text');
+  });
+});
+
+test('BentoPDF Compare PDFs names the exact changed page and fixture text difference', { timeout: 600_000 }, async () => {
+  const originalFixture = await createCatalogFixture();
+  const revisedFixture = await createCatalogFixture({ markers: ['LANE B PAGE ONE', 'LANE B PAGE THREE'] });
+  assert.equal((await readPdf(originalFixture)).getTitle(), 'LANE B FIXTURE');
+  assert.equal((await readPdf(revisedFixture)).getTitle(), 'LANE B FIXTURE');
+
+  await withPage('/pdf/compare-pdfs', async (page) => {
+    await upload(page, 'lane-b-compare-original.pdf', originalFixture, 'file-input-1');
+    await upload(page, 'lane-b-compare-revised.pdf', revisedFixture, 'file-input-2');
+    await page.locator('#compare-viewer:not(.hidden)').waitFor({ state: 'visible', timeout: 180_000 });
+    await page.waitForFunction(() => {
+      const empty = document.querySelector('#change-list-empty');
+      const total = document.querySelector('#total-pages-display-compare')?.textContent?.trim();
+      return total === '2' && empty && !empty.classList.contains('hidden') && /No differences detected on this page/i.test(empty.textContent || '');
+    }, undefined, { timeout: 180_000 });
+    assert.equal(await page.locator('#current-page-display-compare').innerText(), '1', 'the comparison should start on page one');
+    assert.equal(await page.locator('#total-pages-display-compare').innerText(), '2', 'the catalog fixture should compare two pages');
+    assert.equal(await page.locator('#compare-change-list').isVisible(), false, 'the unchanged first fixture page should report no differences');
+
+    await page.locator('#next-page-compare').click();
+    await page.waitForFunction(() => {
+      const current = document.querySelector('#current-page-display-compare')?.textContent?.trim();
+      const list = document.querySelector('#compare-change-list');
+      const text = list?.textContent || '';
+      return current === '2'
+        && list
+        && !list.classList.contains('hidden')
+        && text.includes('Replaced "TWO" with "THREE"');
+    }, undefined, { timeout: 180_000 });
+    assert.equal(await page.locator('#current-page-display-compare').innerText(), '2', 'the changed fixture page should be page two');
+    const changes = await page.locator('#compare-change-list').innerText();
+    assert.match(changes, /Replaced "TWO" with "THREE"/, 'the change list should name the exact fixture word difference');
+    assert.equal(await page.locator('#summary-modified-count').innerText(), '1', 'only the page two marker word should be modified');
+    assert.equal(await page.locator('#summary-added-count').innerText(), '0', 'the fixture difference should not be reported as a pure addition');
+    assert.equal(await page.locator('#summary-removed-count').innerText(), '0', 'the fixture difference should not be reported as a pure deletion');
+    assert.ok(Number(await page.locator('#category-count-text').innerText()) >= 1, 'the fixture difference should be classified as text');
+    await page.locator('#compare-search-input').fill('THREE');
+    assert.match(await page.locator('#compare-change-list').innerText(), /Replaced "TWO" with "THREE"/);
+    await page.locator('#compare-search-input').fill('NO SUCH CHANGE');
+    await page.locator('#change-list-empty:not(.hidden)').waitFor({ state: 'visible' });
   });
 });
 
