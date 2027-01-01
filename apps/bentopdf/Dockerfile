@@ -87,7 +87,7 @@ ENV BASE_URL=${BASE_URL} \
     VITE_TESSERACT_CORE_URL=${WASM_ORIGIN}/pdf/wasm/ocr/core \
     VITE_TESSERACT_LANG_URL=${WASM_ORIGIN}/pdf/wasm/ocr/lang-data \
     VITE_OCR_FONT_BASE_URL=${WASM_ORIGIN}/pdf/wasm/ocr/fonts \
-    VITE_EMBEDPDF_FONTS_URL=${WASM_ORIGIN}/pdf/wasm/fonts/ \
+    VITE_EMBEDPDF_FONTS_URL=${WASM_ORIGIN}/pdf/wasm/fonts \
     DISABLE_GITHUB_STARS=true \
     COMPRESSION_MODE=o \
     NODE_OPTIONS=--max-old-space-size=3072
