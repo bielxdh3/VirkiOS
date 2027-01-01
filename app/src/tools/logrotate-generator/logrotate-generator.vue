@@ -70,7 +70,27 @@ const tooltips = {
   lastAction: t('tools.logrotate-generator.texts.lastAction'),
 };
 
+const validationError = computed(() => {
+  if (!config.value.path.trim()) {
+    return t('tools.logrotate-generator.texts.error-path-required');
+  }
+  if (!Number.isInteger(config.value.rotateCount) || config.value.rotateCount < 0) {
+    return t('tools.logrotate-generator.texts.error-rotate-count');
+  }
+  if (!Number.isInteger(config.value.startNumber) || config.value.startNumber < 0) {
+    return t('tools.logrotate-generator.texts.error-start-number');
+  }
+  if (!Number.isInteger(config.value.shredCycles) || config.value.shredCycles < 1) {
+    return t('tools.logrotate-generator.texts.error-shred-cycles');
+  }
+  return '';
+});
+
 const generatedConfig = computed(() => {
+  if (validationError.value) {
+    return `Error: ${validationError.value}`;
+  }
+
   return `
 ${config.value.path} {
   rotate ${config.value.rotateCount}
@@ -83,7 +103,7 @@ ${config.value.path} {
   start ${config.value.startNumber}
   ${config.value.extension ? `extension ${config.value.extension}` : ''}
   ${config.value.dateExt ? 'dateext' : 'nodateext'}
-  ${config.value.dateExt ? `dateformat ${config.value.dateFormat}` : ''}
+  ${config.value.dateExt && config.value.dateFormat ? `dateformat ${config.value.dateFormat}` : ''}
   ${config.value.missingOk ? 'missingok' : 'nomissingok'}
   ${config.value.compress ? 'compress' : 'nocompress'}
   ${config.value.delayCompress ? 'delaycompress' : ''}

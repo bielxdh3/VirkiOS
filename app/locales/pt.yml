@@ -8621,6 +8621,10 @@ tools:
       preRotate: Script a ser executado antes de rotacionar cada arquivo.
       postRotate: Script a ser executado após rotacionar cada arquivo.
       lastAction: Script a ser executado após o término da rotação.
+      error-path-required: O caminho ou padrão do log é obrigatório.
+      error-rotate-count: A contagem de rotação deve ser um número inteiro não negativo.
+      error-start-number: O número inicial deve ser um número inteiro não negativo.
+      error-shred-cycles: Os ciclos de destruição devem ser um número inteiro positivo.
   mailto-generator:
     title: Gerador de Mailto
     description: "Gerar um link mailto: href"

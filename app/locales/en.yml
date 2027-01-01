@@ -8658,6 +8658,10 @@ tools:
       preRotate: Script to run before rotating each file.
       postRotate: Script to run after rotating each file.
       lastAction: Script to run after rotation ends.
+      error-path-required: Log path or pattern is required.
+      error-rotate-count: Rotate count must be a non-negative whole number.
+      error-start-number: Start number must be a non-negative whole number.
+      error-shred-cycles: Shred cycles must be a positive whole number.
   mailto-generator:
     title: Mailto Generator
     description: "Generate a mailto: link href"
