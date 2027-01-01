@@ -141,14 +141,10 @@ function convertBodyFatResult(
   input: FitnessInputs,
   result: { bodyFatPercentage: number; fatMass: number; leanMass: number },
 ) {
-  if (input.unitSystem === 'metric') {
-    return result;
-  }
-
   return {
-    bodyFatPercentage: result.bodyFatPercentage,
-    fatMass: kgToLbs(result.fatMass),
-    leanMass: kgToLbs(result.leanMass),
+    percentage: result.bodyFatPercentage,
+    fatMass: input.unitSystem === 'metric' ? result.fatMass : kgToLbs(result.fatMass),
+    leanMass: input.unitSystem === 'metric' ? result.leanMass : kgToLbs(result.leanMass),
   };
 }
 
