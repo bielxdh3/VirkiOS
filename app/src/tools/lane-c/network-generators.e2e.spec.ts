@@ -335,6 +335,9 @@ test.describe('Network - htaccess-generator', () => {
       '</Files>',
     ].join('\n');
     await shows(output, expected);
+    await expect
+      .poll(async () => (await output.innerText()).replace(/\r/g, ''))
+      .toContain('RewriteCond %{HTTP_REFERER} !^https?://(www\\.)?example.com/.*$ [NC]');
 
     await switchControl(page, tool['label-block-bots']).click();
     await expect.poll(async () => (await output.innerText()).replace(/\r/g, '')).toContain('//Block bad bots');
