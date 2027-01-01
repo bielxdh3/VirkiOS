@@ -164,10 +164,6 @@ export function useWifiQRCode({
         qrcode.value = '';
         text.value = '';
       }
-      else {
-        qrcode.value = '';
-        text.value = '';
-      }
     },
     { immediate: true },
   );
