@@ -123,7 +123,7 @@ test.describe('Tool - SAML parser', () => {
     await expect(field(page, 'Audience:')).toHaveValue('https://sp.example.test/acs');
   }
 
-  async function expectValid(page: Page, notBefore: string, notOnOrAfter: string, expectedAssertionId: string) {
+  async function expectValid(page: Page, notBefore: string, notOnOrAfter: string, expectedAssertionId: string, rawXml: string) {
     await expectParsed(page, notBefore, notOnOrAfter, expectedAssertionId);
     await expect(field(page, 'Signature Validation Status:')).toHaveValue('Signature & assertion valid');
     await expect(parsedCard(page).locator('.c-alert')).toHaveCount(0);
@@ -132,13 +132,20 @@ test.describe('Tool - SAML parser', () => {
     await expect(claims).toContainText('ada@example.test');
     await expect(claims).toContainText('Ada Lovelace');
     await expect(claims).toContainText('Admin');
-    const editors = card(page, 'Raw Assertion').locator('.cm-content');
+    const rawCard = card(page, 'Raw Assertion');
+    const editors = rawCard.locator('.cm-content');
     await expect(editors).toHaveCount(2);
     await expect(editors.nth(0)).toContainText('"issuer": "https://idp.example.test"');
     await expect(editors.nth(0)).toContainText('"audience": "https://sp.example.test/acs"');
-    await expect(editors.nth(1)).toContainText(/<(?:[A-Za-z_][\w.-]*:)?Assertion\b/);
-    await expect(editors.nth(1)).toContainText('https://sp.example.test/acs');
+    const copyButtons = rawCard.getByRole('button', { name: 'Copy to clipboard', exact: true });
+    await expect(copyButtons).toHaveCount(2);
+    await copyButtons.nth(1).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(rawXml);
   }
+
+  test.beforeEach(async ({ page }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  });
 
   test('parses and validates raw XML, Base64 and DEFLATE assertions with a public key or thumbprint', async ({ page }) => {
     await page.goto('/saml-parser');
@@ -152,12 +159,12 @@ test.describe('Tool - SAML parser', () => {
 
     await publicKeyInput(page).fill(fixture.certPem);
     await detect(page, base64);
-    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId);
+    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId, fixture.validXml);
 
     await publicKeyInput(page).fill('');
     await thumbprintInput(page).fill(fixture.thumbprint);
     await detect(page, deflated);
-    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId);
+    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId, fixture.validXml);
 
     await thumbprintInput(page).fill('0000000000000000000000000000000000000000');
     await detect(page, fixture.validXml);
@@ -177,14 +184,14 @@ test.describe('Tool - SAML parser', () => {
 
     await audienceInput(page).fill('https://sp.example.test/acs');
     await detect(page, fixture.validXml);
-    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId);
+    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId, fixture.validXml);
 
     await thumbprintInput(page).fill(fixture.thumbprint);
     await detect(page, fixture.validXml);
     await expect(parsedCard(page).locator('.c-alert')).toContainText('You should provide either cert or certThumbprint, not both');
     await thumbprintInput(page).fill('');
     await detect(page, fixture.validXml);
-    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId);
+    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId, fixture.validXml);
 
     await detect(page, fixture.expiredXml);
     await expectParsed(page, fixture.expiredNotBefore, fixture.expiredNotOnOrAfter, fixture.expiredAssertionId);
@@ -194,7 +201,7 @@ test.describe('Tool - SAML parser', () => {
     await page.getByRole('switch').click();
     await expect(page.getByText('Bypass Expiration', { exact: true })).toBeVisible();
     await detect(page, fixture.expiredXml);
-    await expectValid(page, fixture.expiredNotBefore, fixture.expiredNotOnOrAfter, fixture.expiredAssertionId);
+    await expectValid(page, fixture.expiredNotBefore, fixture.expiredNotOnOrAfter, fixture.expiredAssertionId, fixture.expiredXml);
   });
 
   test('shows clear errors for empty, malformed and non-XML input and recovers on valid XML', async ({ page }) => {
@@ -215,6 +222,6 @@ test.describe('Tool - SAML parser', () => {
     await publicKeyInput(page).fill(fixture.certPem);
     await detect(page, fixture.validXml);
     await expect(page.locator('.n-alert')).toHaveCount(0);
-    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId);
+    await expectValid(page, fixture.notBefore, fixture.notOnOrAfter, fixture.assertionId, fixture.validXml);
   });
 });
