@@ -1,9 +1,12 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+
+// vite.config.ts swaps Node builtins for browser shims in tests; ask the running Node for the real ones.
+const nodeProcess = globalThis.process;
+const { spawnSync } = nodeProcess.getBuiltinModule('node:child_process') as typeof import('node:child_process');
+const { mkdtempSync, readFileSync, rmSync, writeFileSync } = nodeProcess.getBuiltinModule('node:fs') as typeof import('node:fs');
+const { tmpdir } = nodeProcess.getBuiltinModule('node:os') as typeof import('node:os');
+const { join } = nodeProcess.getBuiltinModule('node:path') as typeof import('node:path');
+const { fileURLToPath } = nodeProcess.getBuiltinModule('node:url') as typeof import('node:url');
 
 const script = fileURLToPath(new URL('../../../../apps/bentopdf/patch-libreoffice-assets.mjs', import.meta.url));
 const WORKER_FROM = 'o?d=c.documentLoadWithOptions(i,`,Password=${o}`):d=c.documentLoad(i)';
@@ -22,7 +25,7 @@ function writeAssets(dir: string) {
 }
 
 function patch(dir: string) {
-  return spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+  return spawnSync(nodeProcess.execPath, [script, dir], { encoding: 'utf8' });
 }
 
 afterEach(() => {
