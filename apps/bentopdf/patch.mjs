@@ -1349,7 +1349,7 @@ fs.copyFileSync(
 );
 const legacyLicenseRoot = path.join(sourceRoot, 'public/legacy-office-licenses');
 fs.mkdirSync(legacyLicenseRoot, { recursive: true });
-copyDirectory(path.join(legacyOfficeAssets, 'libwpd-licenses'), path.join(legacyLicenseRoot, 'libwpd'));
+copyDirectory(path.join(legacyOfficeAssets, 'libwpd-licenses'), path.join(legacyLicenseRoot, 'libwpd', 'licenses'));
 fs.copyFileSync(
   path.join(legacyOfficeAssets, 'libwpd-THIRD_PARTY_NOTICES.md'),
   path.join(legacyLicenseRoot, 'libwpd', 'THIRD_PARTY_NOTICES.md'),
