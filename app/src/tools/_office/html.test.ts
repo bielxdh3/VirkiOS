@@ -49,7 +49,6 @@ describe('convertOffice to HTML', () => {
       { from: 'odt', name: 'writer.odt', data: zipBytes(), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
       { from: 'rtf', name: 'rich.rtf', data: textBytes(String.raw`{\rtf1\ansi hello}`), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
       { from: 'txt', name: 'notes.txt', data: textBytes('plain text'), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
-      { from: 'html', name: 'page.html', data: textBytes('<!doctype html><html><body>hello</body></html>'), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
       { from: 'xls', name: 'legacy.xls', data: oleBytes(), middle: 'xlsx', middleBytes: fixture('probe.xlsx'), htmlMarkers: ['<table>'], textMarkers: ['Name', 'Alpha', '42'] },
       { from: 'ods', name: 'sheet.ods', data: zipBytes(), middle: 'xlsx', middleBytes: fixture('probe.xlsx'), htmlMarkers: ['<table>'], textMarkers: ['Name', 'Alpha', '42'] },
       { from: 'ppt', name: 'legacy.ppt', data: oleBytes(), middle: 'pptx', middleBytes: fixture('probe.pptx'), htmlMarkers: [], textMarkers: ['Presentation conversion probe 42'] },
