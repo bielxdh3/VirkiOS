@@ -174,10 +174,16 @@ const getHelpers = computed(() => {
   return standardHelpers;
 });
 
+const cronDescriptionOptions = computed(() => ({
+  ...cronstrueConfig,
+  // AWS numbers days of the week from 1 (Sunday) to 7 (Saturday), not from 0 like Unix cron.
+  dayOfWeekStartIndexZero: cronType.value === 'aws' ? false : cronstrueConfig.dayOfWeekStartIndexZero,
+}));
+
 const cronString = computed(() => {
   if (isCronValid(cron.value)) {
     try {
-      return cronstrue.toString(cron.value, cronstrueConfig);
+      return cronstrue.toString(cron.value, cronDescriptionOptions.value);
     } catch (e: any) {
       return e.toString();
     }
