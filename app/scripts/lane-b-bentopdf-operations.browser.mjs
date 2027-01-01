@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { deflateSync } from 'node:zlib';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { unzipSync } from 'fflate';
 import forge from 'node-forge';
 import { PDFDocument, PDFHexString, PDFName, PDFString, StandardFonts, rgb } from 'pdf-lib';
@@ -1085,6 +1085,38 @@ function pdfPointToClient(box, pageSize, point) {
   };
 }
 
+async function waitForStablePdfSurface(surface) {
+  let previous = null;
+  let stable = 0;
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const box = await surface.boundingBox();
+    if (box && box.width > 0 && box.height > 0) {
+      const key = [box.x, box.y, box.width, box.height].map((value) => value.toFixed(2)).join(',');
+      if (key === previous) {
+        stable += 1;
+        if (stable >= 4) return box;
+      } else {
+        previous = key;
+        stable = 0;
+      }
+    } else {
+      previous = null;
+      stable = 0;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('the PDF page surface did not settle before a pointer interaction');
+}
+
+async function dismissAnnotationSelection(page, surface, pageSize, toggleTool) {
+  const menu = page.locator('#embed-pdf-container [data-epdf-i="annotation"]:visible');
+  await menu.waitFor({ state: 'visible', timeout: 30_000 });
+  await toggleTool();
+  await clickPdf(page, surface, pageSize, { x: 370, y: 20 });
+  await menu.waitFor({ state: 'hidden', timeout: 30_000 });
+}
+
 async function dragPdf(page, surface, pageSize, from, to, steps = 8) {
   const debug = await surface.evaluate((node, info) => {
     const boxOf = () => {
@@ -1136,7 +1168,7 @@ async function dragPdf(page, surface, pageSize, from, to, steps = 8) {
   await surface.evaluate(() => new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   }));
-  const box = await surface.boundingBox();
+  const box = await waitForStablePdfSurface(surface);
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const start = pdfPointToClient(box, pageSize, from);
   const end = pdfPointToClient(box, pageSize, to);
@@ -1222,7 +1254,7 @@ async function clickPdf(page, surface, pageSize, point) {
   await surface.evaluate(() => new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   }));
-  const box = await surface.boundingBox();
+  const box = await waitForStablePdfSurface(surface);
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const target = pdfPointToClient(box, pageSize, point);
   await page.evaluate(({ index, measuredBox, clickPoint }) => {
@@ -4071,22 +4103,23 @@ test('BentoPDF PDF Editor saves text markup and freehand ink annotations', { tim
     };
     const selectLine = async (baseline) => {
       await dragPdf(page, surface, pageSize, { x: 20, y: baseline + 13 }, { x: 300, y: baseline - 3 }, 10);
-      await page.waitForTimeout(400);
     };
-    await tool('add-highlight');
-    await selectLine(430);
-    await tool('add-underline');
-    await selectLine(390);
-    await tool('add-strikeout');
-    await selectLine(350);
-    await tool('add-squiggly');
-    await selectLine(310);
-    await tool('add-ink');
-    await dragPdf(page, surface, pageSize, { x: 50, y: 180 }, { x: 160, y: 160 }, 12);
-    await page.waitForTimeout(1_200);
-    await tool('add-ink-highlighter');
-    await dragPdf(page, surface, pageSize, { x: 50, y: 140 }, { x: 160, y: 120 }, 12);
-    await page.waitForTimeout(1_200);
+    const markupLine = async (id, baseline) => {
+      await tool(id);
+      await selectLine(baseline);
+      await dismissAnnotationSelection(page, surface, pageSize, () => tool(id));
+    };
+    const drawInk = async (id, from, to) => {
+      await tool(id);
+      await dragPdf(page, surface, pageSize, from, to, 12);
+      await dismissAnnotationSelection(page, surface, pageSize, () => tool(id));
+    };
+    await markupLine('add-highlight', 430);
+    await markupLine('add-underline', 390);
+    await markupLine('add-strikeout', 350);
+    await markupLine('add-squiggly', 310);
+    await drawInk('add-ink', { x: 50, y: 180 }, { x: 160, y: 160 });
+    await drawInk('add-ink-highlighter', { x: 50, y: 140 }, { x: 160, y: 120 });
 
     const output = await clickAndReadDownload(page, '#download-edited-pdf');
     const { subtypes } = await editorAnnotations(output);
@@ -4125,32 +4158,31 @@ test('BentoPDF PDF Editor draws shapes, inserts text, stamps an image, and appli
     await editor.waitFor({ state: 'visible', timeout: 30_000 });
     await editor.fill('LANE B EDITOR TEXT');
     await editor.evaluate((node) => node.blur());
-    await page.waitForTimeout(500);
+    await tool('add-text');
+    await clickPdf(page, surface, pageSize, { x: 370, y: 20 });
+    await expect(editor).toHaveCount(0, { timeout: 30_000 });
 
     await tool('add-stamp');
     const chooserPromise = page.waitForEvent('filechooser', { timeout: 30_000 });
-    await clickPdf(page, surface, pageSize, { x: 180, y: 100 });
+    await clickPdf(page, surface, pageSize, { x: 200, y: 60 });
     const chooser = await chooserPromise;
     await chooser.setFiles({
       name: 'lane-b-editor-stamp.png',
       mimeType: 'image/png',
       buffer: createQuadrantPng(16),
     });
-    await page.waitForTimeout(1_200);
+    await dismissAnnotationSelection(page, surface, pageSize, () => tool('add-stamp'));
 
+    const drawShape = async (id, from, to) => {
+      await tool(id);
+      await dragPdf(page, surface, pageSize, from, to, 8);
+      await dismissAnnotationSelection(page, surface, pageSize, () => tool(id));
+    };
     await page.getByRole('button', { name: 'Shapes', exact: true }).click();
-    await tool('add-rectangle');
-    await dragPdf(page, surface, pageSize, { x: 220, y: 195 }, { x: 280, y: 150 }, 8);
-    await page.waitForTimeout(250);
-    await tool('add-circle');
-    await dragPdf(page, surface, pageSize, { x: 300, y: 195 }, { x: 360, y: 150 }, 8);
-    await page.waitForTimeout(250);
-    await tool('add-line');
-    await dragPdf(page, surface, pageSize, { x: 220, y: 120 }, { x: 280, y: 105 }, 8);
-    await page.waitForTimeout(250);
-    await tool('add-arrow');
-    await dragPdf(page, surface, pageSize, { x: 300, y: 120 }, { x: 360, y: 105 }, 8);
-    await page.waitForTimeout(250);
+    await drawShape('add-rectangle', { x: 220, y: 195 }, { x: 280, y: 150 });
+    await drawShape('add-circle', { x: 300, y: 195 }, { x: 360, y: 150 });
+    await drawShape('add-line', { x: 220, y: 120 }, { x: 280, y: 105 });
+    await drawShape('add-arrow', { x: 300, y: 120 }, { x: 360, y: 105 });
 
     await page.getByRole('button', { name: 'Redact', exact: true }).click();
     await tool('redact');
@@ -4222,7 +4254,7 @@ test('BentoPDF PDF Editor search honors both flags and switches between open doc
     ]);
     await waitForEditorReady(page);
     const tabs = page.locator('#embed-pdf-container [role="tab"]');
-    await page.waitForFunction(() => document.querySelectorAll('#embed-pdf-container [role="tab"]').length === 2, null, { timeout: 60_000 });
+    await expect(tabs).toHaveCount(2, { timeout: 60_000 });
     assert.equal(await tabs.count(), 2, 'both uploaded PDFs should open as document tabs');
     assert.match(await tabs.nth(0).innerText(), /0_lane-b-tabs-one\.pdf/);
     assert.match(await tabs.nth(1).innerText(), /1_lane-b-tabs-two\.pdf/);
@@ -4230,10 +4262,7 @@ test('BentoPDF PDF Editor search honors both flags and switches between open doc
     assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'false', 'the second uploaded PDF should start inactive');
 
     await tabs.nth(1).click();
-    await page.waitForFunction(() => {
-      const items = [...document.querySelectorAll('#embed-pdf-container [role="tab"]')];
-      return items[1]?.getAttribute('aria-selected') === 'true';
-    }, null, { timeout: 30_000 });
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
     const secondExport = await clickAndReadDownload(page, '#download-edited-pdf');
     await assertPageMarkers(secondExport, ['LANE B TAB TWO']);
     assert.ok(!(await pdfText(secondExport)).includes('TAB ONE'), 'exporting the second tab should not include the first tab content');
@@ -4242,11 +4271,8 @@ test('BentoPDF PDF Editor search honors both flags and switches between open doc
       .getByRole('tab', { name: /1_lane-b-tabs-two\.pdf/ })
       .getByRole('button', { name: 'Close 1_lane-b-tabs-two.pdf' });
     await closeSecond.click();
-    await page.waitForFunction(() => {
-      const tabsNow = document.querySelectorAll('#embed-pdf-container [role="tab"]');
-      const entries = document.querySelectorAll('#file-display-area > div');
-      return tabsNow.length === 1 && entries.length === 1;
-    }, null, { timeout: 30_000 });
+    await expect(tabs).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator('#file-display-area > div')).toHaveCount(1, { timeout: 30_000 });
     assert.equal(await tabs.count(), 1, 'closing one tab should leave the other PDF open');
     assert.match(await tabs.nth(0).innerText(), /0_lane-b-tabs-one\.pdf/);
     assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true', 'the remaining PDF should become active');
