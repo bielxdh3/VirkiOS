@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { parse } from 'yaml';
-import dnsRecordTypes from '../dns-queries/dns.records.types.json';
-
 const en = parse(readFileSync('locales/en.yml', 'utf8'));
+const dnsRecordTypes = JSON.parse(
+  readFileSync('src/tools/dns-queries/dns.records.types.json', 'utf8'),
+) as Array<{ value: string; label: string }>;
 const tool = en.tools['dns-queries'];
 const texts = tool.texts as Record<string, string>;
 
