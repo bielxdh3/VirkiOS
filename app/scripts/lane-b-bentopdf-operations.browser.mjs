@@ -451,11 +451,93 @@ async function withPage(route, action) {
       }
     });
     window.__laneBWorkerErrors = [];
+    window.__laneBWorkerRpc = [];
+    window.__laneBPointers = [];
+    const summarizeTarget = (node) => {
+      if (!(node instanceof Element)) return String(node?.nodeName ?? node);
+      const className = String(node.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+      const attrs = ['data-page-index', 'data-document-id', 'data-epdf-i', 'data-viewer-surface']
+        .map((name) => (node.hasAttribute(name) ? `${name}="${node.getAttribute(name)}"` : null))
+        .filter(Boolean)
+        .join(',');
+      return `${node.tagName.toLowerCase()}${className ? `.${className}` : ''}${attrs ? `[${attrs}]` : ''}`;
+    };
+    const recordPointer = (event) => {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      const pageNode = path.find((node) => node instanceof Element && node.hasAttribute('data-page-index'));
+      if (!pageNode) return;
+      if (window.__laneBPointers.length >= 60) window.__laneBPointers.shift();
+      window.__laneBPointers.push({
+        type: event.type,
+        x: Math.round(event.clientX),
+        y: Math.round(event.clientY),
+        button: event.button,
+        pointerType: event.pointerType,
+        pageIndex: pageNode.getAttribute('data-page-index'),
+        documentId: pageNode.getAttribute('data-document-id'),
+        path: path.slice(0, 5).map(summarizeTarget).join(' > '),
+      });
+    };
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave', 'click']) {
+      window.addEventListener(type, recordPointer, true);
+    }
     if (typeof window.Worker === 'function') {
+      const trackedWorkerMethods = /^(getPageGeometry|searchBatch|searchInPage|getPageGlyphs|getPageTextRects|createPageAnnotation|updatePageAnnotation|removePageAnnotation|getPageAnnotations|getAnnotationsBatch|extractText|saveAsCopy|export)/;
       const NativeWorker = window.Worker;
       window.Worker = new Proxy(NativeWorker, {
         construct(Target, args) {
           const worker = new Target(...args);
+          const pendingRpc = new Map();
+          const nativePostMessage = worker.postMessage.bind(worker);
+          worker.postMessage = (message, ...rest) => {
+            if (message && message.type === 'execute' && typeof message.method === 'string' && trackedWorkerMethods.test(message.method)) {
+              const entry = { id: message.id, method: message.method, status: 'pending' };
+              if (message.method === 'searchBatch' || message.method === 'searchInPage') {
+                entry.query = message.args?.[2];
+                entry.flags = message.args?.[3];
+                entry.pages = Array.isArray(message.args?.[1]) ? message.args[1].map((page) => page?.index) : undefined;
+              } else if (message.method === 'getPageGeometry') {
+                entry.pageIndex = message.args?.[1]?.index;
+              } else if (message.method === 'createPageAnnotation' || message.method === 'updatePageAnnotation') {
+                entry.pageIndex = message.args?.[1]?.index;
+                entry.annotationType = message.args?.[2]?.type;
+                entry.annotationIntent = message.args?.[2]?.intent ?? null;
+              }
+              if (window.__laneBWorkerRpc.length >= 80) window.__laneBWorkerRpc.shift();
+              window.__laneBWorkerRpc.push(entry);
+              pendingRpc.set(message.id, entry);
+            }
+            nativePostMessage(message, ...rest);
+          };
+          worker.addEventListener('message', (event) => {
+            const message = event.data;
+            if (!message || typeof message !== 'object') return;
+            const entry = pendingRpc.get(message.id);
+            if (!entry) return;
+            if (message.type === 'progress') {
+              entry.progress = (entry.progress ?? 0) + 1;
+              return;
+            }
+            if (message.type === 'result') {
+              entry.status = 'resolved';
+              const data = message.data;
+              if (entry.method === 'getPageGeometry') {
+                entry.runCount = data?.runs?.length ?? null;
+                entry.glyphCount = Array.isArray(data?.runs)
+                  ? data.runs.reduce((sum, run) => sum + (run?.glyphs?.length ?? 0), 0)
+                  : null;
+              } else if (entry.method === 'searchBatch' || entry.method === 'searchInPage') {
+                entry.resultPages = data && typeof data === 'object'
+                  ? Object.fromEntries(Object.entries(data).map(([page, results]) => [page, Array.isArray(results) ? results.length : results]))
+                  : data;
+              }
+              pendingRpc.delete(message.id);
+            } else if (message.type === 'error') {
+              entry.status = 'rejected';
+              entry.error = message.error ?? message.data ?? null;
+              pendingRpc.delete(message.id);
+            }
+          });
           worker.addEventListener('error', (event) => {
             window.__laneBWorkerErrors.push({
               message: event.message,
@@ -497,37 +579,163 @@ async function withPage(route, action) {
       try {
         if (!page.isClosed()) {
           diagnostics = await Promise.race([
-            page.evaluate(() => {
-              const searchInput = document.querySelector('#embed-pdf-container input[placeholder="Search"]');
-              let searchSidebarText = null;
-              if (searchInput) {
-                let root = searchInput;
-                for (let depth = 0; depth < 8 && root.parentElement; depth += 1) {
-                  root = root.parentElement;
-                  const text = (root.innerText ?? '').trim();
-                  if (text.includes('results found')) {
-                    searchSidebarText = text.slice(0, 1200);
-                    break;
-                  }
+            page.evaluate(async () => {
+              const safe = (fn) => {
+                try {
+                  return fn();
+                } catch (error) {
+                  return { error: error instanceof Error ? error.message : String(error) };
                 }
-                if (searchSidebarText === null) {
-                  searchSidebarText = (searchInput.parentElement?.parentElement?.parentElement?.innerText ?? '').slice(0, 1200);
+              };
+              const host = document.querySelector('#embed-pdf-container embedpdf-container');
+              const allNodes = [];
+              const visit = (root) => {
+                if (!root || typeof root.querySelectorAll !== 'function') return;
+                for (const node of root.querySelectorAll('*')) {
+                  allNodes.push(node);
+                  if (node.shadowRoot) visit(node.shadowRoot);
                 }
+              };
+              if (host) {
+                allNodes.push(host);
+                visit(host.shadowRoot ?? host);
               }
-              const searchTexts = [...new Set(
-                [...document.querySelectorAll('#embed-pdf-container *')]
-                  .filter((node) => node.children.length === 0 && typeof node.textContent === 'string' && /results found|^Page \d+$/.test(node.textContent.trim()))
-                  .map((node) => node.textContent.trim()),
-              )].slice(0, 20);
+              const shadowInputs = allNodes
+                .filter((node) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName))
+                .slice(0, 20)
+                .map((node) => ({
+                  tag: node.tagName.toLowerCase(),
+                  placeholder: node.getAttribute('placeholder'),
+                  type: node.getAttribute('type'),
+                  value: node.value,
+                  checked: node.type === 'checkbox' || node.type === 'radio' ? node.checked : null,
+                }));
+              const shadowResultsTexts = allNodes
+                .filter((node) => node.children.length === 0 && typeof node.textContent === 'string' && /results found|^Page \d+$/i.test(node.textContent.trim()))
+                .map((node) => node.textContent.trim())
+                .slice(0, 30);
+              const contentEditables = allNodes
+                .filter((node) => node.hasAttribute?.('contenteditable'))
+                .slice(0, 10)
+                .map((node) => {
+                  const rect = safe(() => {
+                    const box = node.getBoundingClientRect();
+                    return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) };
+                  });
+                  return {
+                    text: (node.textContent ?? '').slice(0, 80),
+                    rect,
+                  };
+                });
+              let registrySummary = null;
+              try {
+                const registry = host ? await host.registry : null;
+                if (registry) {
+                  const annotationPlugin = safe(() => registry.getPlugin('annotation'));
+                  const selectionPlugin = safe(() => registry.getPlugin('selection'));
+                  const searchPlugin = safe(() => registry.getPlugin('search'));
+                  const interactionPlugin = safe(() => registry.getPlugin('interaction-manager'));
+                  const annotationService = safe(() => annotationPlugin.provides());
+                  const selectionService = safe(() => selectionPlugin.provides());
+                  const searchService = safe(() => searchPlugin.provides());
+                  const interactionService = safe(() => interactionPlugin.provides());
+                  const core = safe(() => annotationPlugin.getCoreState().core) ?? null;
+                  const activeDocumentId = core?.activeDocumentId ?? null;
+                  const documentIds = core ? Object.keys(core.documents ?? {}) : [];
+                  const documentId = activeDocumentId ?? documentIds[0] ?? null;
+                  const annotationScope = documentId ? safe(() => annotationService.forDocument(documentId)) : null;
+                  const selectionScope = documentId ? safe(() => selectionService.forDocument(documentId)) : null;
+                  const searchScope = documentId ? safe(() => searchService.forDocument(documentId)) : null;
+                  const interactionScope = documentId ? safe(() => interactionService.forDocument(documentId)) : null;
+                  const annotationState = annotationScope ? safe(() => annotationScope.getState()) : null;
+                  const selectionState = selectionScope ? safe(() => selectionScope.getState()) : null;
+                  const searchState = searchScope ? safe(() => searchScope.getState()) : null;
+                  const selectedAnnotation = annotationScope ? safe(() => annotationScope.getSelectedAnnotation()) : null;
+                  const formattedSelection = selectionScope ? safe(() => selectionScope.getFormattedSelection()) : null;
+                  const geometrySummary = {};
+                  if (selectionState && typeof selectionState === 'object' && selectionState.geometry && typeof selectionState.geometry === 'object') {
+                    for (const [page, geometry] of Object.entries(selectionState.geometry)) {
+                      geometrySummary[page] = geometry && typeof geometry === 'object'
+                        ? {
+                          runs: Array.isArray(geometry.runs) ? geometry.runs.length : null,
+                          glyphs: Array.isArray(geometry.runs)
+                            ? geometry.runs.reduce((sum, run) => sum + (run?.glyphs?.length ?? 0), 0)
+                            : null,
+                        }
+                        : geometry;
+                    }
+                  }
+                  registrySummary = {
+                    activeDocumentId,
+                    documentIds,
+                    activeMode: interactionScope ? safe(() => interactionScope.getActiveMode()) : null,
+                    annotationTool: annotationScope ? safe(() => annotationScope.getActiveTool()?.id ?? null) : null,
+                    annotationState: annotationState && typeof annotationState === 'object'
+                      ? {
+                        activeToolId: annotationState.activeToolId ?? null,
+                        selectedUids: annotationState.selectedUids ?? null,
+                        annotations: annotationState.byUid && typeof annotationState.byUid === 'object'
+                          ? Object.entries(annotationState.byUid).map(([uid, item]) => ({
+                            uid,
+                            type: item?.object?.type ?? null,
+                            intent: item?.object?.intent ?? null,
+                            contents: item?.object?.contents ?? null,
+                            pageIndex: item?.object?.pageIndex ?? null,
+                            commitState: item?.commitState ?? null,
+                          }))
+                          : null,
+                      }
+                      : annotationState,
+                    selectedAnnotation: selectedAnnotation?.object
+                      ? {
+                        id: selectedAnnotation.object.id,
+                        type: selectedAnnotation.object.type,
+                        intent: selectedAnnotation.object.intent ?? null,
+                        contents: selectedAnnotation.object.contents ?? null,
+                      }
+                      : selectedAnnotation,
+                    selectionState: selectionState && typeof selectionState === 'object'
+                      ? {
+                        geometry: geometrySummary,
+                        rects: selectionState.rects ?? null,
+                        slices: selectionState.slices ?? null,
+                        selection: selectionState.selection ?? null,
+                        active: selectionState.active ?? null,
+                        selecting: selectionState.selecting ?? null,
+                      }
+                      : selectionState,
+                    formattedSelection: Array.isArray(formattedSelection) ? formattedSelection.length : formattedSelection,
+                    searchState: searchState && typeof searchState === 'object'
+                      ? {
+                        active: searchState.active ?? null,
+                        query: searchState.query ?? null,
+                        loading: searchState.loading ?? null,
+                        total: searchState.total ?? null,
+                        flags: searchState.flags ?? null,
+                        activeResultIndex: searchState.activeResultIndex ?? null,
+                        resultCount: Array.isArray(searchState.results) ? searchState.results.length : null,
+                        resultPages: Array.isArray(searchState.results) ? searchState.results.map((result) => result?.pageIndex ?? null) : null,
+                      }
+                      : searchState,
+                  };
+                }
+              } catch (error) {
+                registrySummary = { error: error instanceof Error ? error.message : String(error) };
+              }
               return {
                 unhandledRejections: window.__laneBUnhandledRejections ?? [],
                 workerErrors: window.__laneBWorkerErrors ?? [],
-                searchInputValue: searchInput?.value ?? null,
-                searchSidebarText,
-                searchTexts,
+                workerRpc: window.__laneBWorkerRpc ?? [],
+                pointers: window.__laneBPointers ?? [],
+                searchInputValue: shadowInputs.find((input) => input.placeholder === 'Search')?.value ?? null,
+                shadowInputs,
+                shadowResultsTexts,
+                contentEditables,
+                annotationLayerNodes: allNodes.filter((node) => node.hasAttribute?.('data-no-interaction')).length,
+                registrySummary,
               };
             }),
-            new Promise((resolve) => setTimeout(() => resolve({ error: 'diagnostic evaluation exceeded 5s' }), 5_000)),
+            new Promise((resolve) => setTimeout(() => resolve({ error: 'diagnostic evaluation exceeded 8s' }), 8_000)),
           ]);
         }
       } catch (diagnosticError) {
