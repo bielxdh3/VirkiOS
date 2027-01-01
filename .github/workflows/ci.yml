@@ -447,6 +447,33 @@ jobs:
         if: steps.build_cache.outputs.cache-hit != 'true'
         run: pnpm build
 
+      - name: Restore the LibreOffice engine cache
+        id: libreoffice_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/dist/pdf/libreoffice-wasm
+          key: libreoffice-wasm-${{ runner.os }}-f1d685b-patch1
+
+      - name: Provision the LibreOffice engine
+        run: |
+          set -euo pipefail
+          target=dist/pdf/libreoffice-wasm
+          base=https://raw.githubusercontent.com/alam00000/bentopdf/f1d685bcf607c904f0c6fb385e8048974a2bc8b0/public/libreoffice-wasm
+          mkdir -p "$target"
+          for file in browser.worker.global.js soffice.data.gz soffice.js soffice.wasm.gz soffice.worker.js; do
+            if [[ ! -s "$target/$file" ]]; then
+              curl -fL --retry 3 --retry-delay 5 --output "$target/$file" "$base/$file"
+            fi
+          done
+          node ../apps/bentopdf/patch-libreoffice-assets.mjs "$target"
+
+      - name: Save the LibreOffice engine cache
+        if: steps.libreoffice_cache.outputs.cache-hit != 'true' && matrix.shard == 1
+        uses: actions/cache/save@v4
+        with:
+          path: app/dist/pdf/libreoffice-wasm
+          key: libreoffice-wasm-${{ runner.os }}-f1d685b-patch1
+
       - name: Verify lane C tool outputs in the browser
         timeout-minutes: 30
         run: >-

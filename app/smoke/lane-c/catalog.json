@@ -913,8 +913,10 @@
                       "name":  "convert-document",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/office-converters.e2e.spec.ts",
                       "expectedOutputCases":  [
+                                                  "generates a DOC, then converts DOC, DOCX, ODT and RTF sources parsed from the real browser downloads to PDF, DOCX and ODT, reports same-format and damaged-file errors and rejects a wrong file type"
                                               ]
                   },
                   {
@@ -922,8 +924,10 @@
                       "name":  "convert-presentation",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/office-converters.e2e.spec.ts",
                       "expectedOutputCases":  [
+                                                  "generates a PPT, then converts PPT, PPTX and ODP sources parsed from the real browser downloads to PDF and PPTX, reports same-format and damaged-file errors and rejects a wrong file type"
                                               ]
                   },
                   {
@@ -931,9 +935,10 @@
                       "name":  "convert-spreadsheet",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/office-converters.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "generates an XLS, then converts XLS, XLSX, ODS and CSV sources parsed from the real browser downloads to XLSX, ODS, CSV and PDF, reports same-format and damaged-file errors and rejects a wrong file type"
                                               ]
                   },
                   {
@@ -2500,9 +2505,10 @@
                       "name":  "https-tester",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/server-api-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "checks certificate fields, HSTS active, revoked and absent results and redirect chains in every format, clears results and translates every server error"
                                               ]
                   },
                   {
@@ -3314,9 +3320,10 @@
                       "name":  "libreoffice-converter",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/office-converters.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "converts TXT, DOC, DOCX, ODT, RTF, HTML, HTM, XLS, XLSX, ODS, CSV, PPT, PPTX and ODP sources in the browser and parses every text, spreadsheet and presentation output format, reporting same-format, unsupported-pair and damaged-file errors"
                                               ]
                   },
                   {
@@ -4700,9 +4707,10 @@
                       "name":  "serial-console",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/serial-console.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "connects to listed and requested serial ports at every baud rate, renders exact read data and sent commands for LF, CR and CRLF, handles read/open/close failures and reconnects three times before giving up"
                                               ]
                   },
                                     {
@@ -4748,9 +4756,10 @@
                       "name":  "short-urls-expander",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/server-api-tools.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "posts trimmed URLs, renders expanded, failed, no redirect, blocked and HTTPS fallback rows, downloads the exact CSV and reports invalid input, rate limit, blocked and network errors"
                                               ]
                   },
                   {
@@ -4854,9 +4863,10 @@
                       "name":  "sound-tester",
                       "category":  "Forensic",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/sound-tester.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "exercises every tone, sweep, white/pink noise, left/right pan, bass, treble, stop and custom frequency control through the real Web Audio worklets and closes the context on navigation"
                                               ]
                   },
                   {
@@ -5384,9 +5394,10 @@
                       "name":  "translator",
                       "category":  "Text",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/translator.e2e.spec.ts",
                       "expectedOutputCases":  [
-
+                                                  "lists every source and target language pair, translates real text through the browser ONNX pipeline for every pair with deterministic model files, reuses models, renders exact decoded output and reports loading and inference failures"
                                               ]
                   },
                   {
