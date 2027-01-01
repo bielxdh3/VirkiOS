@@ -116,7 +116,7 @@ function assertRtf(bytes: Buffer, markers: string[]) {
 function assertHtml(bytes: Buffer, markers: string[]) {
   const raw = bytes.toString('utf8');
   expect(raw).toMatch(/<html/i);
-  const visible = raw.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ');
+  const visible = raw.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script\s*>/gi, ' ');
   expectMarkers(xmlText(visible), markers);
 }
 
