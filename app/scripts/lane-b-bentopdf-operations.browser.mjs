@@ -453,44 +453,143 @@ async function withPage(route, action) {
     window.__laneBWorkerErrors = [];
     window.__laneBWorkerRpc = [];
     window.__laneBPointers = [];
+    window.__laneBGeometry = {};
+    window.__laneBExtract = [];
+    window.__laneBCalls = [];
+    window.__laneBWorkers = [];
+    window.__laneBDoc = null;
+    window.__laneBPointerMoves = 0;
     const summarizeTarget = (node) => {
       if (!(node instanceof Element)) return String(node?.nodeName ?? node);
       const className = String(node.getAttribute('class') ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
-      const attrs = ['data-page-index', 'data-document-id', 'data-epdf-i', 'data-viewer-surface']
+      const attrs = ['data-page-index', 'data-document-id', 'data-epdf-i', 'data-viewer-surface', 'data-no-interaction']
         .map((name) => (node.hasAttribute(name) ? `${name}="${node.getAttribute(name)}"` : null))
         .filter(Boolean)
         .join(',');
       return `${node.tagName.toLowerCase()}${className ? `.${className}` : ''}${attrs ? `[${attrs}]` : ''}`;
     };
+    const summarizeRect = (node) => {
+      try {
+        const box = node.getBoundingClientRect();
+        return {
+          x: Math.round(box.x),
+          y: Math.round(box.y),
+          width: Math.round(box.width),
+          height: Math.round(box.height),
+        };
+      } catch {
+        return null;
+      }
+    };
+    const summarizeScroll = (node) => {
+      const containers = [];
+      let current = node?.parentElement ?? null;
+      while (current) {
+        const scrollTop = Math.round(current.scrollTop ?? 0);
+        const scrollLeft = Math.round(current.scrollLeft ?? 0);
+        if (scrollTop !== 0 || scrollLeft !== 0 || current.scrollHeight > current.clientHeight) {
+          containers.push({
+            node: summarizeTarget(current),
+            scrollTop,
+            scrollLeft,
+            clientHeight: current.clientHeight,
+            scrollHeight: current.scrollHeight,
+          });
+        }
+        if (current.shadowRoot?.host) current = current.shadowRoot.host;
+        else current = current.parentElement;
+      }
+      return {
+        windowX: Math.round(window.scrollX),
+        windowY: Math.round(window.scrollY),
+        containers: containers.slice(0, 6),
+      };
+    };
+    window.__laneBElementAt = (x, y) => {
+      let current = document.elementFromPoint(x, y);
+      const trail = [];
+      while (current) {
+        trail.push(summarizeTarget(current));
+        if (!current.shadowRoot) break;
+        const inner = current.shadowRoot.elementFromPoint(x, y);
+        if (!inner || inner === current) break;
+        current = inner;
+      }
+      return trail.join(' >> ');
+    };
+    let pointerMovesSinceDown = 0;
     const recordPointer = (event) => {
       const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
       const pageNode = path.find((node) => node instanceof Element && node.hasAttribute('data-page-index'));
-      if (!pageNode) return;
-      if (window.__laneBPointers.length >= 60) window.__laneBPointers.shift();
+      const surfaceNode = path.find((node) => node instanceof Element && node.hasAttribute('data-viewer-surface'));
+      if (event.type === 'pointerdown') pointerMovesSinceDown = 0;
+      if (event.type === 'pointermove') {
+        if (pointerMovesSinceDown >= 2) return;
+        pointerMovesSinceDown += 1;
+      }
+      if (window.__laneBPointers.length >= 160) window.__laneBPointers.shift();
       window.__laneBPointers.push({
         type: event.type,
         x: Math.round(event.clientX),
         y: Math.round(event.clientY),
         button: event.button,
         pointerType: event.pointerType,
-        pageIndex: pageNode.getAttribute('data-page-index'),
-        documentId: pageNode.getAttribute('data-document-id'),
-        path: path.slice(0, 5).map(summarizeTarget).join(' > '),
+        hasPageNode: Boolean(pageNode),
+        pageIndex: pageNode?.getAttribute('data-page-index') ?? null,
+        documentId: pageNode?.getAttribute('data-document-id') ?? null,
+        target: summarizeTarget(path[0] ?? event.target),
+        path: path.slice(0, 7).map(summarizeTarget).join(' > '),
+        elementAt: window.__laneBElementAt(event.clientX, event.clientY),
+        pageRect: pageNode ? summarizeRect(pageNode) : null,
+        surfaceRect: surfaceNode ? summarizeRect(surfaceNode) : null,
+        scroll: summarizeScroll(pageNode ?? surfaceNode),
       });
     };
-    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave', 'click']) {
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click', 'dblclick']) {
       window.addEventListener(type, recordPointer, true);
     }
     if (typeof window.Worker === 'function') {
-      const trackedWorkerMethods = /^(getPageGeometry|searchBatch|searchInPage|getPageGlyphs|getPageTextRects|createPageAnnotation|updatePageAnnotation|removePageAnnotation|getPageAnnotations|getAnnotationsBatch|extractText|saveAsCopy|export)/;
+      const trackedWorkerMethods = /^(getPageGeometry|getPageTextRuns|getPageTextRects|getPageGlyphs|searchBatch|searchInPage|extractText|getTextSlices|createPageAnnotation|updatePageAnnotation|removePageAnnotation|getPageAnnotations|getAnnotationsBatch|saveAsCopy|export)/;
+      window.__laneBProbe = (method, args) => new Promise((resolve) => {
+        const worker = window.__laneBWorkers[window.__laneBWorkers.length - 1];
+        if (!worker) {
+          resolve({ status: 'no-worker' });
+          return;
+        }
+        const id = `probe-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        let settled = false;
+        const onMessage = (event) => {
+          const message = event.data;
+          if (!message || message.id !== id) return;
+          if (message.type === 'progress') return;
+          settled = true;
+          worker.removeEventListener('message', onMessage);
+          resolve(message.type === 'result'
+            ? { status: 'resolved', data: message.data }
+            : { status: message.type, error: message.error ?? message.reason ?? message.data ?? null });
+        };
+        worker.addEventListener('message', onMessage);
+        setTimeout(() => {
+          if (settled) return;
+          worker.removeEventListener('message', onMessage);
+          resolve({ status: 'timeout', method });
+        }, 2_000);
+        try {
+          worker.postMessage({ id, type: 'execute', method, args });
+        } catch (error) {
+          resolve({ status: 'post-error', error: error instanceof Error ? error.message : String(error) });
+        }
+      });
       const NativeWorker = window.Worker;
       window.Worker = new Proxy(NativeWorker, {
         construct(Target, args) {
           const worker = new Target(...args);
+          window.__laneBWorkers.push(worker);
           const pendingRpc = new Map();
           const nativePostMessage = worker.postMessage.bind(worker);
           worker.postMessage = (message, ...rest) => {
             if (message && message.type === 'execute' && typeof message.method === 'string' && trackedWorkerMethods.test(message.method)) {
+              if (message.args?.[0]) window.__laneBDoc = message.args[0];
               const entry = { id: message.id, method: message.method, status: 'pending' };
               if (message.method === 'searchBatch' || message.method === 'searchInPage') {
                 entry.query = message.args?.[2];
@@ -502,8 +601,10 @@ async function withPage(route, action) {
                 entry.pageIndex = message.args?.[1]?.index;
                 entry.annotationType = message.args?.[2]?.type;
                 entry.annotationIntent = message.args?.[2]?.intent ?? null;
+              } else if (message.method === 'getTextSlices') {
+                entry.slices = message.args?.[1] ?? null;
               }
-              if (window.__laneBWorkerRpc.length >= 80) window.__laneBWorkerRpc.shift();
+              if (window.__laneBWorkerRpc.length >= 120) window.__laneBWorkerRpc.shift();
               window.__laneBWorkerRpc.push(entry);
               pendingRpc.set(message.id, entry);
             }
@@ -522,10 +623,43 @@ async function withPage(route, action) {
               entry.status = 'resolved';
               const data = message.data;
               if (entry.method === 'getPageGeometry') {
-                entry.runCount = data?.runs?.length ?? null;
-                entry.glyphCount = Array.isArray(data?.runs)
-                  ? data.runs.reduce((sum, run) => sum + (run?.glyphs?.length ?? 0), 0)
-                  : null;
+                const runs = Array.isArray(data?.runs) ? data.runs : [];
+                entry.runCount = runs.length;
+                entry.glyphCount = runs.reduce((sum, run) => sum + (run?.glyphs?.length ?? 0), 0);
+                window.__laneBGeometry[entry.pageIndex] = {
+                  runCount: entry.runCount,
+                  glyphCount: entry.glyphCount,
+                  runs: runs.map((run) => {
+                    const glyphs = Array.isArray(run?.glyphs) ? run.glyphs : [];
+                    return {
+                      rect: run?.rect ?? null,
+                      charStart: run?.charStart ?? null,
+                      fontSize: run?.fontSize ?? null,
+                      glyphCount: glyphs.length,
+                      flags: {
+                        normal: glyphs.filter((glyph) => glyph?.flags === 0).length,
+                        space: glyphs.filter((glyph) => glyph?.flags === 1).length,
+                        empty: glyphs.filter((glyph) => glyph?.flags === 2).length,
+                      },
+                      glyphs: glyphs.slice(0, glyphs.length <= 20 ? 20 : 5),
+                      lastGlyph: glyphs.at(-1) ?? null,
+                    };
+                  }),
+                };
+              } else if (entry.method === 'extractText') {
+                entry.resultLength = typeof data === 'string' ? data.length : null;
+                entry.resultText = typeof data === 'string' ? data.slice(0, 1000) : data;
+                window.__laneBExtract.push({ status: 'resolved', length: entry.resultLength, text: entry.resultText });
+              } else if (entry.method === 'getPageTextRuns') {
+                const runs = Array.isArray(data?.runs) ? data.runs : [];
+                entry.textRuns = runs.map((run) => ({
+                  text: typeof run?.text === 'string' ? run.text.slice(0, 300) : run?.text ?? null,
+                  rect: run?.rect ?? null,
+                  font: run?.font?.name ?? run?.font?.family ?? run?.font ?? null,
+                  fontSize: run?.fontSize ?? null,
+                }));
+              } else if (entry.method === 'getTextSlices') {
+                entry.sliceTexts = Array.isArray(data) ? data.map((text) => (typeof text === 'string' ? text.slice(0, 300) : text)) : data;
               } else if (entry.method === 'searchBatch' || entry.method === 'searchInPage') {
                 entry.resultPages = data && typeof data === 'object'
                   ? Object.fromEntries(Object.entries(data).map(([page, results]) => [page, Array.isArray(results) ? results.length : results]))
@@ -705,6 +839,22 @@ async function withPage(route, action) {
                       }
                       : selectionState,
                     formattedSelection: Array.isArray(formattedSelection) ? formattedSelection.length : formattedSelection,
+                    toolModes: safe(() => {
+                      const tools = annotationPlugin.state?.tools;
+                      if (!Array.isArray(tools)) return null;
+                      return tools.map((tool) => {
+                        const mode = tool.interaction?.mode ?? tool.id;
+                        return {
+                          id: tool.id,
+                          mode,
+                          textSelection: Boolean(tool.interaction?.textSelection),
+                          enabledForMode: safe(() => selectionService.isEnabledForMode(mode, documentId)),
+                        };
+                      });
+                    }),
+                    pageHandlersPresent: documentId
+                      ? safe(() => Boolean(interactionService.getHandlersForScope({ type: 'page', documentId, pageIndex: 0 })))
+                      : null,
                     searchState: searchState && typeof searchState === 'object'
                       ? {
                         active: searchState.active ?? null,
@@ -722,11 +872,57 @@ async function withPage(route, action) {
               } catch (error) {
                 registrySummary = { error: error instanceof Error ? error.message : String(error) };
               }
+              let probes = null;
+              try {
+                const doc = window.__laneBDoc;
+                if (doc && window.__laneBProbe) {
+                  const geometryPages = Object.keys(window.__laneBGeometry ?? {}).map(Number).sort((a, b) => a - b);
+                  const pages = geometryPages.length ? geometryPages : [0];
+                  const pageObjects = pages.map((index) => doc.pages?.[index] ?? { index });
+                  const extract = await window.__laneBProbe('extractText', [doc, pages]);
+                  const runs = {};
+                  for (const index of pages.slice(0, 2)) {
+                    const result = await window.__laneBProbe('getPageTextRuns', [doc, pageObjects[index] ?? { index }]);
+                    runs[index] = result.status === 'resolved' && Array.isArray(result.data?.runs)
+                      ? result.data.runs.map((run) => ({
+                        text: typeof run?.text === 'string' ? run.text.slice(0, 200) : run?.text ?? null,
+                        charIndex: run?.charIndex ?? null,
+                        charCount: run?.charCount ?? null,
+                        fontSize: run?.fontSize ?? null,
+                        rect: run?.rect ?? null,
+                      }))
+                      : { status: result.status, error: result.error ?? null };
+                  }
+                  const search = await window.__laneBProbe('searchBatch', [doc, pageObjects, 'SEARCH', 0]);
+                  probes = {
+                    extract: extract.status === 'resolved'
+                      ? {
+                        status: 'resolved',
+                        length: typeof extract.data === 'string' ? extract.data.length : null,
+                        text: typeof extract.data === 'string' ? extract.data.slice(0, 600) : extract.data ?? null,
+                      }
+                      : { status: extract.status, error: extract.error ?? null },
+                    runs,
+                    search: search.status === 'resolved' && search.data && typeof search.data === 'object'
+                      ? {
+                        status: 'resolved',
+                        resultPages: Object.fromEntries(Object.entries(search.data).map(([page, results]) => [page, Array.isArray(results) ? results.length : results])),
+                      }
+                      : { status: search.status, error: search.error ?? null },
+                  };
+                }
+              } catch (probeError) {
+                probes = { error: probeError instanceof Error ? probeError.message : String(probeError) };
+              }
               return {
                 unhandledRejections: window.__laneBUnhandledRejections ?? [],
                 workerErrors: window.__laneBWorkerErrors ?? [],
                 workerRpc: window.__laneBWorkerRpc ?? [],
                 pointers: window.__laneBPointers ?? [],
+                geometry: window.__laneBGeometry ?? {},
+                extracted: window.__laneBExtract ?? [],
+                calls: window.__laneBCalls ?? [],
+                probes,
                 searchInputValue: shadowInputs.find((input) => input.placeholder === 'Search')?.value ?? null,
                 shadowInputs,
                 shadowResultsTexts,
@@ -735,7 +931,7 @@ async function withPage(route, action) {
                 registrySummary,
               };
             }),
-            new Promise((resolve) => setTimeout(() => resolve({ error: 'diagnostic evaluation exceeded 8s' }), 8_000)),
+            new Promise((resolve) => setTimeout(() => resolve({ error: 'diagnostic evaluation exceeded 12s' }), 12_000)),
           ]);
         }
       } catch (diagnosticError) {
@@ -890,23 +1086,155 @@ function pdfPointToClient(box, pageSize, point) {
 }
 
 async function dragPdf(page, surface, pageSize, from, to, steps = 8) {
-  await surface.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center' }));
+  const debug = await surface.evaluate((node, info) => {
+    const boxOf = () => {
+      const rect = node.getBoundingClientRect();
+      return {
+        x: Math.round(rect.x * 100) / 100,
+        y: Math.round(rect.y * 100) / 100,
+        width: Math.round(rect.width * 100) / 100,
+        height: Math.round(rect.height * 100) / 100,
+      };
+    };
+    const scrolls = () => {
+      const result = [];
+      let current = node.parentElement;
+      while (current) {
+        if (current.scrollHeight > current.clientHeight || current.scrollWidth > current.clientWidth) {
+          result.push({
+            node: `${current.tagName?.toLowerCase()}.${String(current.className ?? '').split(/\s+/).slice(0, 2).join('.')}`,
+            scrollTop: Math.round(current.scrollTop),
+            scrollLeft: Math.round(current.scrollLeft),
+            scrollHeight: current.scrollHeight,
+            clientHeight: current.clientHeight,
+          });
+        }
+        if (current.shadowRoot?.host) current = current.shadowRoot.host;
+        else current = current.parentElement;
+      }
+      return result.slice(0, 5);
+    };
+    const entry = {
+      kind: 'drag',
+      from: info.from,
+      to: info.to,
+      before: boxOf(),
+      scrollBefore: scrolls(),
+      windowYBefore: Math.round(window.scrollY),
+    };
+    node.scrollIntoView({ block: 'center', inline: 'center' });
+    entry.afterScrollCall = boxOf();
+    entry.scrollAfterScrollCall = scrolls();
+    if (!Array.isArray(window.__laneBCalls)) window.__laneBCalls = [];
+    window.__laneBCalls.push(entry);
+    return window.__laneBCalls.length - 1;
+  }, { from, to });
   const box = await surface.boundingBox();
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const start = pdfPointToClient(box, pageSize, from);
   const end = pdfPointToClient(box, pageSize, to);
+  await page.evaluate(({ index, measuredBox, startPoint, endPoint }) => {
+    const entry = window.__laneBCalls?.[index];
+    if (!entry) return;
+    entry.box = measuredBox;
+    entry.start = startPoint;
+    entry.end = endPoint;
+    entry.elementAtStart = window.__laneBElementAt(startPoint.x, startPoint.y);
+    entry.elementAtEnd = window.__laneBElementAt(endPoint.x, endPoint.y);
+  }, {
+    index: debug,
+    measuredBox: { x: box.x, y: box.y, width: box.width, height: box.height },
+    startPoint: { x: Math.round(start.x * 100) / 100, y: Math.round(start.y * 100) / 100 },
+    endPoint: { x: Math.round(end.x * 100) / 100, y: Math.round(end.y * 100) / 100 },
+  });
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y, { steps });
   await page.mouse.up();
+  await surface.evaluate((node, index) => {
+    const entry = window.__laneBCalls?.[index];
+    if (!entry) return;
+    const rect = node.getBoundingClientRect();
+    entry.after = {
+      x: Math.round(rect.x * 100) / 100,
+      y: Math.round(rect.y * 100) / 100,
+      width: Math.round(rect.width * 100) / 100,
+      height: Math.round(rect.height * 100) / 100,
+    };
+    entry.windowYAfter = Math.round(window.scrollY);
+  }, debug);
 }
 
 async function clickPdf(page, surface, pageSize, point) {
-  await surface.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center' }));
+  const debug = await surface.evaluate((node, info) => {
+    const boxOf = () => {
+      const rect = node.getBoundingClientRect();
+      return {
+        x: Math.round(rect.x * 100) / 100,
+        y: Math.round(rect.y * 100) / 100,
+        width: Math.round(rect.width * 100) / 100,
+        height: Math.round(rect.height * 100) / 100,
+      };
+    };
+    const scrolls = () => {
+      const result = [];
+      let current = node.parentElement;
+      while (current) {
+        if (current.scrollHeight > current.clientHeight || current.scrollWidth > current.clientWidth) {
+          result.push({
+            node: `${current.tagName?.toLowerCase()}.${String(current.className ?? '').split(/\s+/).slice(0, 2).join('.')}`,
+            scrollTop: Math.round(current.scrollTop),
+            scrollLeft: Math.round(current.scrollLeft),
+            scrollHeight: current.scrollHeight,
+            clientHeight: current.clientHeight,
+          });
+        }
+        if (current.shadowRoot?.host) current = current.shadowRoot.host;
+        else current = current.parentElement;
+      }
+      return result.slice(0, 5);
+    };
+    const entry = {
+      kind: 'click',
+      point: info.point,
+      before: boxOf(),
+      scrollBefore: scrolls(),
+      windowYBefore: Math.round(window.scrollY),
+    };
+    node.scrollIntoView({ block: 'center', inline: 'center' });
+    entry.afterScrollCall = boxOf();
+    entry.scrollAfterScrollCall = scrolls();
+    if (!Array.isArray(window.__laneBCalls)) window.__laneBCalls = [];
+    window.__laneBCalls.push(entry);
+    return window.__laneBCalls.length - 1;
+  }, { point });
   const box = await surface.boundingBox();
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const target = pdfPointToClient(box, pageSize, point);
+  await page.evaluate(({ index, measuredBox, clickPoint }) => {
+    const entry = window.__laneBCalls?.[index];
+    if (!entry) return;
+    entry.box = measuredBox;
+    entry.target = clickPoint;
+    entry.elementAt = window.__laneBElementAt(clickPoint.x, clickPoint.y);
+  }, {
+    index: debug,
+    measuredBox: { x: box.x, y: box.y, width: box.width, height: box.height },
+    clickPoint: { x: Math.round(target.x * 100) / 100, y: Math.round(target.y * 100) / 100 },
+  });
   await page.mouse.click(target.x, target.y);
+  await surface.evaluate((node, index) => {
+    const entry = window.__laneBCalls?.[index];
+    if (!entry) return;
+    const rect = node.getBoundingClientRect();
+    entry.after = {
+      x: Math.round(rect.x * 100) / 100,
+      y: Math.round(rect.y * 100) / 100,
+      width: Math.round(rect.width * 100) / 100,
+      height: Math.round(rect.height * 100) / 100,
+    };
+    entry.windowYAfter = Math.round(window.scrollY);
+  }, debug);
 }
 
 async function editorAnnotations(bytes) {
