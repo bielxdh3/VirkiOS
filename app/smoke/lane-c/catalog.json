@@ -1008,10 +1008,9 @@
                       "name":  "crontab-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/crontab-generator.e2e.spec.ts",
+                      "expectedOutputCases":  ["cron schedule descriptions, next five execution times across expressions, preset expressions, timezone selection, flags, AWS credentials radio and invalid-expression errors"]
                   },
                   {
                       "path":  "/csr-generator",
@@ -2034,10 +2033,9 @@
                       "name":  "fitness-computer",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/physics.e2e.spec.ts",
+                      "expectedOutputCases":  ["BMR, every TDEE activity level for both genders, BMI categories, ideal-weight formulas, US Navy and BMI body-fat, heart-rate zones, US unit conversion and invalid hip, age and weight errors"]
                   },
                   {
                       "path":  "/floating-point-converter",
@@ -2121,10 +2119,9 @@
                       "name":  "fortune-wheel",
                       "category":  "Gaming",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/fortune-wheel.e2e.spec.ts",
+                      "expectedOutputCases":  ["add, enter, reorder, remove and clear every option with matching wheel segments, and spin result for default and remove-winner modes"]
                   },
                   {
                       "path":  "/fraction-decimal-converter",
@@ -2215,30 +2212,27 @@
                       "name":  "geo-distance-calculator",
                       "category":  "Measurement",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/measurement.e2e.spec.ts",
+                      "expectedOutputCases":  ["zero default, Paris-London and New York-Los Angeles in km, mile, meter and nmi, invalid coordinate error with unknown position values and geolocation display"]
                   },
                   {
                       "path":  "/gitattributes-generator",
                       "name":  "gitattributes-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/git-templates.e2e.spec.ts",
+                      "expectedOutputCases":  [".gitattributes content with source URL header and snapshot fallback, download command tabs and disabled generate state"]
                   },
                   {
                       "path":  "/gitignore-generator",
                       "name":  "gitignore-generator",
                       "category":  "Development",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/git-templates.e2e.spec.ts",
+                      "expectedOutputCases":  ["multi-template .gitignore content with source URL headers and snapshot fallback, and every download command tab"]
                   },
                   {
                       "path":  "/git-memo",
@@ -2380,10 +2374,9 @@
                       "name":  "htaccess-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["every rewrite, cache, auth, hotlink, error document, IP and directory option in exact .htaccess output"]
                   },
                   {
                       "path":  "/html-cleaner",
@@ -2552,10 +2545,9 @@
                       "name":  "illuminance-converter",
                       "category":  "Physics",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/physics.e2e.spec.ts",
+                      "expectedOutputCases":  ["initial values, each source unit converted to all five units, and empty or negative invalid-number errors with recovery"]
                   },
                   {
                       "path":  "/image-comparer",
@@ -2646,10 +2638,9 @@
                       "name":  "iptables-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["append and insert iptables commands for every action, protocol, chain, source and destination port and rule order"]
                   },
                   {
                       "path":  "/ipv4-address-converter",
@@ -3411,10 +3402,9 @@
                       "name":  "logrotate-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["default logrotate config and every option for each selected frequency"]
                   },
                   {
                       "path":  "/lorem-ipsum-generator",
@@ -3736,10 +3726,9 @@
                       "name":  "mttdl-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["MTTDL hours, years and failure probability for every RAID level and input set"]
                   },
                   {
                       "path":  "/multi-link-downloader",
@@ -3786,10 +3775,9 @@
                       "name":  "nginx-formatter",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["nested nginx block formatting with exact indentation and column alignment"]
                   },
                   {
                       "path":  "/nginx-memo",
@@ -4377,10 +4365,9 @@
                       "name":  "restic-command-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/restic-command-generator.e2e.spec.ts",
+                      "expectedOutputCases":  ["default script, output formats, warnings, every repository backend and credential mode, every operation, option and filter, global options, walkthrough steps and environment prompt"]
                   },
                   {
                       "path":  "/reverse-text",
@@ -5371,11 +5358,9 @@
                       "name":  "trigo-viewer",
                       "category":  "Maths",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-                                                  {"input":{"equation":"sin(x)","domainMinimum":"0","domainMaximum":"360"},"options":{"action":"Reset Zoom"},"expected":{"positivePeakGreenPixelsMinimum":6,"negativeTroughGreenPixelsMinimum":6}}
-                                              ],
-                      "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts"
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/maths.e2e.spec.ts",
+                      "expectedOutputCases":  ["sine extrema across 0-360, linear equation quadrants, and invalid equation or domain errors remove the stale curve"]
                   },
                   {
                       "path":  "/truncate-clock-time",
@@ -5456,10 +5441,9 @@
                       "name":  "ufw-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/network-generators.e2e.spec.ts",
+                      "expectedOutputCases":  ["every action, direction and protocol rule plus missing-port error"]
                   },
                   {
                       "path":  "/ulid-generator",
@@ -5643,10 +5627,9 @@
                       "name":  "visual-subnet-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/visual-subnet-calculator.e2e.spec.ts",
+                      "expectedOutputCases":  ["default subnet table, additional columns, split/join with notes and colors, theme switches, all cloud modes and minimum size warnings, form validation, v1/v2 import export, invalid import error, table text and HTML clipboard, share URL reopen, gap overlap and aligned analysis, auto-allocation padding alignment sorting and errors, mirror validation copy and replace"]
                   },
                   {
                       "path":  "/voltage-0-10v-converter",
@@ -5740,10 +5723,9 @@
                       "name":  "wireguard-config-generator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/wireguard-config-generator.e2e.spec.ts",
+                      "expectedOutputCases":  ["default prefill, multi-client server and client configs with and without PSK, every config field, input config parse errors, derived public keys and generated peer blocks"]
                   },
                   {
                       "path":  "/wpa-psk-generator",
@@ -5893,10 +5875,9 @@
                       "name":  "yaml-viewer",
                       "category":  "YAML",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/yaml-viewer.e2e.spec.ts",
+                      "expectedOutputCases":  ["unsorted and sorted keys with indent sizes 1-10, invalid YAML output and recovery, custom JSON schema line errors, schema parsing error and no-validation reset"]
                   },
                   {
                       "path":  "/yaml-to-json-converter",
@@ -5980,10 +5961,9 @@
                       "name":  "youtube-thumbnail",
                       "category":  "YouTube",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/youtube-thumbnail.e2e.spec.ts",
+                      "expectedOutputCases":  ["video ID extraction from every supported URL shape, five thumbnail qualities with open and download URLs, invalid URL warning and empty-input reset"]
                   },
                   {
                       "path":  "/zalgo",
@@ -6010,10 +5990,9 @@
                       "name":  "zpool-calculator",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
-                      "expectedOutputCases":  [
-
-                                              ]
+                      "status":  "tested",
+                      "spec":  "app/src/tools/lane-c/zpool-calculator.e2e.spec.ts",
+                      "expectedOutputCases":  ["every disk size and vdev layout table, shelf counts, hover debug values, all table display modes, decimal and byte formats, deflate and AFR rows, slop recordsize ashift swap draid options, custom disks and vdev layouts and validation errors"]
                   },
                   {
                       "path":  "/zpool-memo",

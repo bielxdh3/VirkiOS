@@ -38,6 +38,8 @@ export class WgConfig implements WgConfigObject {
     this.peers = init?.peers || [];
     this.preSharedKey = init?.preSharedKey;
     this.publicKey = init?.publicKey;
+    this.endpoint = init?.endpoint;
+    this.clientsAllowedIps = init?.clientsAllowedIps;
   }
 
   /** Return a string akin to a WireGuard config file from this WgConfig object */

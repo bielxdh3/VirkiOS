@@ -2957,6 +2957,7 @@ tools:
       placeholder-latitude: Latitude...
       placeholder-longitude: Longitude...
       label-geolocation-2-latitude-longitude: "Geolocation 2 (latitude, longitude):"
+      message-invalid-coordinates: "Enter valid coordinates: latitude must be between -90 and 90 and longitude between -180 and 180."
       label-distance-km: "Distance (km):"
       label-distance-mile: "Distance (mile):"
       label-distance-meter: "Distance (meter):"
@@ -3131,6 +3132,8 @@ tools:
   illuminance-converter:
     title: Illuminance Converter
     description: Illuminance units converter (Lux, Foot Candles, Nox, Phot, Flame)
+    texts:
+      message-invalid-number: Enter a non-negative number.
   image-converter:
     title: Image Formats Converter
     description: Convert images from one format to another
@@ -9819,6 +9822,8 @@ tools:
       text-value: Value
       placeholder-enter-equation-in-terms-of-x-e-g-sin-x-cos-2-x: Enter equation in terms of x (e.g. sin(x) + cos(2*x))
       label-equation-in-term-of-x: "Equation in term of x:"
+      message-invalid-equation: "Enter a valid equation in terms of x that produces real values."
+      message-invalid-domain: "Enter a valid domain with the minimum less than the maximum."
       label-domain: "Domain:"
       tag-reset-zoom: Reset Zoom
   zellij-memo:

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import * as _ from 'es-toolkit/compat';
+import { useI18n } from 'vue-i18n';
 import {
   convertFlameToLux,
   convertFootCandlesToLux,
@@ -11,12 +12,16 @@ import {
   convertPhotToLux,
 } from './illuminance-converter.service';
 
+const { t } = useI18n();
+
 type IlluminanceScale = 'lux' | 'footcandles' | 'nox' | 'phot' | 'flame';
+
+const invalidInput = ref(false);
 
 const units = reactive<
   Record<
     string | IlluminanceScale,
-    { title: string; unit: string; ref: number; toLux: (v: number) => number; fromLux: (v: number) => number }
+    { title: string; unit: string; ref: number | null; toLux: (v: number) => number; fromLux: (v: number) => number }
   >
 >({
   lux: {
@@ -57,7 +62,18 @@ const units = reactive<
 });
 
 function update(key: IlluminanceScale) {
-  const { ref: value, toLux } = units[key];
+  const value = units[key].ref;
+  if (value === null || !Number.isFinite(value) || value < 0) {
+    invalidInput.value = true;
+    Object.values(units).forEach((unit) => {
+      unit.ref = null;
+    });
+    return;
+  }
+
+  invalidInput.value = false;
+
+  const { toLux } = units[key];
 
   const luxs = toLux(value) ?? 0;
 
@@ -73,6 +89,9 @@ update('lux');
 
 <template>
   <div>
+    <n-alert v-if="invalidInput" type="error" role="alert" mb-3>
+      {{ t('tools.illuminance-converter.texts.message-invalid-number') }}
+    </n-alert>
     <n-input-group v-for="[key, { title, unit }] in Object.entries(units)" :key="key" mb-3 w-full>
       <n-input-group-label style="width: 100px">
         {{ title }}

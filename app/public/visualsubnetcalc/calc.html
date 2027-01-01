@@ -784,6 +784,11 @@
                 configuration. Or, overwrite/paste a previously exported
                 configuration into the box below and click IMPORT.
               </div>
+              <div
+                class="alert alert-danger d-none"
+                id="importError"
+                role="alert"
+              ></div>
               <div class="form-floating font-monospace">
                 <textarea
                   class="form-control pt-3"
@@ -805,7 +810,6 @@
               <button
                 type="button"
                 class="btn btn-primary"
-                data-bs-dismiss="modal"
                 id="importBtn"
               >
                 Import

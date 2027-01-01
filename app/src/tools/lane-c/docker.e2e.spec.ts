@@ -501,7 +501,6 @@ test('docker-compose-to-quadlets: builds every quadlet and applies all unit, ser
 }) => {
   const tool = texts('docker-compose-to-quadlets');
   await page.goto('/docker-compose-to-quadlets');
-  const output = area(page);
   const compose = "services:\n  web:\n    image: nginx:alpine\n    ports:\n      - '8080:80'";
   await replaceMonacoText(page, 0, compose);
 

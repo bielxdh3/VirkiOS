@@ -2956,6 +2956,7 @@ tools:
       placeholder-latitude: Latitude...
       placeholder-longitude: Longitude...
       label-geolocation-2-latitude-longitude: "Geolocalização 2 (latitude, longitude):"
+      message-invalid-coordinates: "Insira coordenadas válidas: a latitude deve estar entre -90 e 90 e a longitude entre -180 e 180."
       label-distance-km: "Distância (km):"
       label-distance-mile: "Distância (milhas):"
       label-distance-meter: "Distância (metros):"
@@ -3121,6 +3122,8 @@ tools:
   illuminance-converter:
     title: Conversor de iluminância
     description: Conversor de unidades de iluminância (Lux, Foot Candles, Nox, Phot, Flame)
+    texts:
+      message-invalid-number: Insira um número não negativo.
   image-converter:
     title: Conversor de formatos de imagem
     description: Converter imagens de um formato para outro
@@ -9823,6 +9826,8 @@ tools:
       text-value: Valor
       placeholder-enter-equation-in-terms-of-x-e-g-sin-x-cos-2-x: Insira a equação em termos de x (por exemplo, sen(x) + cos(2*x))
       label-equation-in-term-of-x: "Equação em função de x:"
+      message-invalid-equation: "Insira uma equação válida em função de x que produza valores reais."
+      message-invalid-domain: "Insira um domínio válido com o mínimo menor que o máximo."
       label-domain: "Domínio:"
       tag-reset-zoom: Redefinir zoom
   zellij-memo:
