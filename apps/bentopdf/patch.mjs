@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { patchLibreOfficeAssets } from './patch-libreoffice-assets.mjs';
 
 const [sourceRootArg = '/app', patchRootArg = path.dirname(fileURLToPath(import.meta.url))] = process.argv.slice(2);
 const sourceRoot = path.resolve(sourceRootArg);
@@ -185,5 +186,7 @@ for (const [phrase, replacement] of [
   replaceUiPhrase(ptUi, phrase, replacement, ptUiFile);
 }
 write(ptUiFile, `${JSON.stringify(ptUi, null, 2)}\n`);
+
+patchLibreOfficeAssets(path.join(sourceRoot, 'public/libreoffice-wasm'));
 
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with native Virki chrome and Sora.`);
