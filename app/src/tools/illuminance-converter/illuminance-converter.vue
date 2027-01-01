@@ -61,8 +61,8 @@ const units = reactive<
   },
 });
 
-function update(key: IlluminanceScale) {
-  const value = units[key].ref;
+function update(key: IlluminanceScale, value: number | null) {
+  units[key].ref = value;
   if (value === null || !Number.isFinite(value) || value < 0) {
     invalidInput.value = true;
     Object.values(units).forEach((unit) => {
@@ -81,7 +81,7 @@ function update(key: IlluminanceScale) {
     });
 }
 
-update('lux');
+update('lux', units.lux.ref);
 </script>
 
 <template>
@@ -95,9 +95,9 @@ update('lux');
       </n-input-group-label>
 
       <n-input-number
-        v-model:value="units[key].ref"
+        :value="units[key].ref"
         style="flex: 1"
-        @update:value="() => update(key as IlluminanceScale)"
+        @update:value="(value: number | null) => update(key as IlluminanceScale, value)"
       />
 
       <n-input-group-label style="width: 75px">

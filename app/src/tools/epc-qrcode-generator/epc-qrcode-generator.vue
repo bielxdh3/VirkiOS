@@ -163,6 +163,7 @@ const { copy } = useCopy({ source: epcPayload, text: t('tools.epc-qrcode-generat
         reference,
         remittance,
         version,
+        size,
       }"
       :rules="rules"
       label-width="150"
