@@ -1145,10 +1145,12 @@
                       "name":  "currency-converter",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "converts on a configured mirror, updates amount, target currencies, From currency, country and currency lookups with exact results",
+                                                  "uses dated jsDelivr releases by default and refetches when the date changes"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/data-simple.e2e.spec.ts"
                   },
                   {
                       "path":  "/current-loop-4-20ma-converter",
@@ -1967,10 +1969,11 @@
                       "name":  "explainshell",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "loads the default explainshell iframe with the encoded command, clears it on edit, and validates custom URL and blank command alerts"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/data-simple.e2e.spec.ts"
                   },
                   {
                       "path":  "/extract-substring",
@@ -2442,10 +2445,12 @@
                       "name":  "html-to-pdf",
                       "category":  "PDF",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "posts URL, HTML and batch URLs to the configured service with exact headers, options, filenames, downloads and errors",
+                                                  "applies and persists every custom PDF format, language, switch and margin option"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/data-simple.e2e.spec.ts"
                   },
                   {
                       "path":  "/html-to-xhtml",
@@ -2498,10 +2503,11 @@
                       "name":  "iana-whois-checker",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "opens the exact IANA whois popup for non-empty domains and ignores blank input"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/data-simple.e2e.spec.ts"
                   },
                   {
                       "path":  "/i-and-l-checker",
@@ -2616,10 +2622,11 @@
                       "name":  "ip-geo-location",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "renders every returned geolocation field, optional token query and OpenStreetMap link, omits missing fields and shows errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/data-simple.e2e.spec.ts"
                   },
                   {
                       "path":  "/ip-include-exclude",
@@ -3946,10 +3953,11 @@
                       "name":  "online-wiktionary",
                       "category":  "Data",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "searches every language in an iframe with the exact encoded URL and disabled states"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/data-simple.e2e.spec.ts"
                   },
                   {
                       "path":  "/option43-generator",
