@@ -12,7 +12,15 @@ const defaultToken = '*';
 
 // Keep any endpoint path and query parameters, while encoding the token as a query value.
 export function buildWebSocketUrl({ url, token }: { url?: string; token?: string }) {
-  const socketUrl = new URL(url || defaultUrl);
+  let socketUrl: URL;
+  try {
+    socketUrl = new URL(url || defaultUrl);
+  } catch {
+    throw new Error('Invalid URL');
+  }
+  if (socketUrl.protocol !== 'ws:' && socketUrl.protocol !== 'wss:') {
+    throw new Error("The URL's scheme must be either 'ws' or 'wss'");
+  }
   socketUrl.pathname = socketUrl.pathname.replace(/\/{2,}$/, '/');
   socketUrl.searchParams.set('token', token || defaultToken);
 
@@ -49,8 +57,10 @@ export function createWebSocketClient(
   socket.onclose = () => close?.();
   socket.onmessage = (event) => message?.(event.data);
   socket.onerror = (event) => {
-    error?.(event);
     // an errored socket never recovers, so close it rather than leaving it half open
+    // and do not report a follow-up close event for a connection that already failed
+    socket.onclose = null;
+    error?.(event);
     socket.close();
   };
 
