@@ -459,6 +459,26 @@ addStampsSource = replaceExactlyOnce(
         typeof extensionInstance.exportPdf === 'function'
       ) {`,
 );
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `import { trText } from '../i18n/i18n.js';`,
+  `import { trText } from '../i18n/i18n.js';
+import { showAlert } from '../ui.js';`,
+);
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `async function onPdfSelected(file: File) {
+  const result = await loadPdfWithPasswordPrompt(file);
+  if (!result) return;`,
+  `async function onPdfSelected(file: File) {
+  const result = await loadPdfWithPasswordPrompt(file).catch(() => {
+    showAlert('Invalid File', 'Please upload a valid PDF file.');
+    return null;
+  });
+  if (!result) return;`,
+);
 write(addStampsFile, addStampsSource);
 
 // Allow the annotation viewer's exact bootstrap script without enabling inline scripts globally.

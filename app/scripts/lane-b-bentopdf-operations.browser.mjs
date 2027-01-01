@@ -3677,6 +3677,24 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
   });
 });
 
+test('BentoPDF Add Stamps explains a non-PDF file before opening the viewer', { timeout: 120_000 }, async () => {
+  await withPage('/pdf/add-stamps', async (page) => {
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.locator('#pdfFile').setInputFiles({
+      name: 'lane-b-stamps-invalid.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('this is not a PDF'),
+    });
+    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await page.locator('#alert-title').innerText(), 'Invalid File');
+    assert.equal(await page.locator('#alert-message').innerText(), 'Please upload a valid PDF file.');
+    assert.equal(await page.locator('#viewer-card').isVisible(), false, 'invalid input should not open the stamp viewer');
+    assert.equal(await page.locator('#save-stamped-btn').isVisible(), false, 'invalid input should not offer a save button');
+    assert.equal(downloads, 0, 'invalid input should not download a PDF');
+  });
+});
+
 test('BentoPDF Sign PDF writes every signature mode, font and flatten setting', { timeout: 1_200_000 }, async () => {
   const source = await createPdf({ markers: ['SIGN SOURCE'], pageSizes: [[300, 400]] });
   const sourceDocument = await readPdfJs(source);

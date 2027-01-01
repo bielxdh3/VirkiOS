@@ -191,6 +191,11 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && addStamps.includes("-stamped.pdf"),
     'Add Stamps must export built-in PDF.js editor stamps through saveDocument after stripping annotation-extension placeholders',
   );
+  assert.ok(
+    addStamps.includes("import { showAlert } from '../ui.js';")
+      && addStamps.includes("loadPdfWithPasswordPrompt(file).catch(() => {\n    showAlert('Invalid File', 'Please upload a valid PDF file.');"),
+    'Add Stamps must explain a non-PDF file instead of leaving an unhandled rejection',
+  );
 
   const annotationViewer = readFileSync(path.join(sourceRoot, 'public/pdfjs-annotation-viewer/web/viewer.html'), 'utf8');
   const annotationViewerInlineScripts = [];
