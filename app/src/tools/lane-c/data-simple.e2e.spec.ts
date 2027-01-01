@@ -30,6 +30,10 @@ async function chooseNativeSelect(page: Page, select: Locator, option: string) {
   await select.click();
   const menu = page.locator('.n-base-select-menu:visible');
   await expect(menu).toHaveCount(1);
+  const filterInput = select.locator('input.n-base-selection-input');
+  if ((await filterInput.count()) > 0) {
+    await filterInput.fill(option);
+  }
   const entry = menu.locator('.n-base-select-option:visible').getByText(option, { exact: true });
   await expect(entry).toHaveCount(1);
   await entry.click();

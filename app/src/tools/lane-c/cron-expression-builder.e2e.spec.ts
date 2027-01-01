@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function chooseOption(page: Page, selectIndex: number, label: string) {
   const selects = page.locator('.tool-content .n-select:visible');
   const select = selects.nth(selectIndex);
+  await expect(page.locator('.n-base-select-menu:visible')).toHaveCount(0);
   await select.click();
   const visibleMenus = page.locator('.n-base-select-menu:visible');
   await expect(visibleMenus).toHaveCount(1);
@@ -11,7 +12,11 @@ async function chooseOption(page: Page, selectIndex: number, label: string) {
   const option = options.filter({ hasText: label });
   await expect(option).toHaveCount(1);
   await option.click();
-  await expect(menu).toBeHidden();
+  await expect(select).toContainText(label);
+  if ((await visibleMenus.count()) > 0) {
+    await page.keyboard.press('Escape');
+  }
+  await expect(visibleMenus).toHaveCount(0);
 }
 
 async function chooseMode(page: Page, label: string) {

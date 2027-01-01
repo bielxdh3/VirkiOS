@@ -47,6 +47,6 @@ onMounted(() => {
 
 <template>
   <div>
-    <iframe ref="iframeRef" :src="iframeSrc" style="width: 100%; height: 95vh" />
+    <iframe ref="iframeRef" :src="iframeSrc" style="width: 100%; height: calc(100dvh - 230px); min-height: 480px" />
   </div>
 </template>

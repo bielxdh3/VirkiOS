@@ -9,8 +9,15 @@ const join = (...lines: string[]) => lines.join('\n');
 const area = (page: Page, nth = 0) => page.getByTestId('area-content').nth(nth);
 
 async function shows(target: Locator, expected: string) {
+  const preserveIndentation = expected !== expected.trimStart();
   await expect
-    .poll(async () => (await target.innerText()).replace(/\r/g, '').trim(), { timeout: 15000 })
+    .poll(
+      async () => {
+        const text = (await target.innerText()).replace(/\r/g, '');
+        return preserveIndentation ? text.replace(/\s+$/, '') : text.trim();
+      },
+      { timeout: 15000 },
+    )
     .toBe(expected);
 }
 

@@ -261,7 +261,7 @@ $('#dropdown_oci').click(function() {
 
 $('#importBtn').on('click', function() {
     const errorBox = $('#importError');
-    const importModal = bootstrap.Modal.getInstance(document.getElementById('importExportModal'));
+    const importModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('importExportModal'));
     try {
         importConfig(JSON.parse($('#importExportArea').val()));
         errorBox.addClass('d-none').text('');

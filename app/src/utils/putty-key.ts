@@ -131,8 +131,8 @@ export function encodePuttyPrivateKey({ privateKey, comment = '' }: { privateKey
     }
     privateBlob = sshString(d);
   } else if (privateKey.type === 'ed25519') {
-    // sshpk writes Ed25519 private keys as alg, k (seed + public key), A.
-    const k = parts[1];
+    // sshpk writes Ed25519 private keys as alg, A (public key), k (64-byte seed + public key).
+    const k = parts[2];
     if (parts.length !== 3 || !k || k.length !== 64) {
       throw new Error('Unsupported Ed25519 private key');
     }

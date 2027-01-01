@@ -72,12 +72,14 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div mb-2>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-common-name-domain-name')"
+        :label-props="{ 'for': 'x509-certificate-generator-common-name' }"
         label-placement="top"
         :feedback="commonNameValidation.message"
         :validation-status="commonNameValidation.status"
       >
         <n-input
           v-model:value="commonName"
+          :input-props="{ id: 'x509-certificate-generator-common-name' }"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-common-domain-name')"
         />
       </n-form-item>
@@ -86,11 +88,18 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-duration-days')"
+        :label-props="{ 'for': 'x509-certificate-generator-duration-days' }"
         label-placement="left"
         label-width="100"
       >
-        <n-input-number
+        <n-input-number-i18n
           v-model:value="days"
+          :input-props="{
+            id: 'x509-certificate-generator-duration-days',
+            role: 'spinbutton',
+            'aria-valuemin': '1',
+            'aria-valuenow': String(days),
+          }"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-duration-days')"
           :min="1"
         />
@@ -100,11 +109,13 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-organization-name')"
+        :label-props="{ 'for': 'x509-certificate-generator-organization-name' }"
         label-placement="left"
         label-width="100"
       >
         <n-input
           v-model:value="organizationName"
+          :input-props="{ id: 'x509-certificate-generator-organization-name' }"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-organization-name')"
         />
       </n-form-item>
@@ -113,11 +124,13 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-organizational-unit')"
+        :label-props="{ 'for': 'x509-certificate-generator-organizational-unit' }"
         label-placement="left"
         label-width="100"
       >
         <n-input
           v-model:value="organizationalUnit"
+          :input-props="{ id: 'x509-certificate-generator-organizational-unit' }"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-organization-unit')"
         />
       </n-form-item>
@@ -126,31 +139,43 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-state')"
+        :label-props="{ 'for': 'x509-certificate-generator-state' }"
         label-placement="left"
         label-width="100"
       >
-        <n-input v-model:value="state" :placeholder="t('tools.x509-certificate-generator.texts.placeholder-state')" />
+        <n-input
+          v-model:value="state"
+          :input-props="{ id: 'x509-certificate-generator-state' }"
+          :placeholder="t('tools.x509-certificate-generator.texts.placeholder-state')"
+        />
       </n-form-item>
     </div>
 
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-city')"
+        :label-props="{ 'for': 'x509-certificate-generator-city' }"
         label-placement="left"
         label-width="100"
       >
-        <n-input v-model:value="city" :placeholder="t('tools.x509-certificate-generator.texts.placeholder-city')" />
+        <n-input
+          v-model:value="city"
+          :input-props="{ id: 'x509-certificate-generator-city' }"
+          :placeholder="t('tools.x509-certificate-generator.texts.placeholder-city')"
+        />
       </n-form-item>
     </div>
 
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-country')"
+        :label-props="{ 'for': 'x509-certificate-generator-country' }"
         label-placement="left"
         label-width="100"
       >
         <n-input
           v-model:value="country"
+          :input-props="{ id: 'x509-certificate-generator-country' }"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-country')"
         />
       </n-form-item>
@@ -159,11 +184,13 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-contact-email')"
+        :label-props="{ 'for': 'x509-certificate-generator-contact-email' }"
         label-placement="left"
         label-width="100"
       >
         <n-input
           v-model:value="contactEmail"
+          :input-props="{ id: 'x509-certificate-generator-contact-email' }"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-contact-email')"
         />
       </n-form-item>
@@ -172,10 +199,12 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-subject-alternative-names')"
+        :label-props="{ 'for': 'x509-certificate-generator-subject-alternative-names' }"
         label-placement="top"
       >
         <n-input
           v-model:value="subjectAlternativeNames"
+          :input-props="{ id: 'x509-certificate-generator-subject-alternative-names' }"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-dns-names-emails-ip-uri')"
           type="textarea"
         />
@@ -185,10 +214,12 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.label-private-key-passphrase')"
+        :label-props="{ 'for': 'x509-certificate-generator-private-key-passphrase' }"
         label-placement="top"
       >
         <n-input
           v-model:value="password"
+          :input-props="{ id: 'x509-certificate-generator-private-key-passphrase' }"
           type="password"
           show-password-on="mousedown"
           :placeholder="t('tools.x509-certificate-generator.texts.placeholder-passphrase')"
@@ -199,10 +230,23 @@ const [certs, refreshCerts] = computedRefreshableAsync(
     <div>
       <n-form-item
         :label="t('tools.x509-certificate-generator.texts.rsa-bits')"
+        :label-props="{ 'for': 'x509-certificate-generator-rsa-bits' }"
         v-bind="bitsValidationAttrs as any"
         label-placement="left"
       >
-        <n-input-number v-model:value="bits" min="256" max="16384" step="8" />
+        <n-input-number-i18n
+          v-model:value="bits"
+          :input-props="{
+            id: 'x509-certificate-generator-rsa-bits',
+            role: 'spinbutton',
+            'aria-valuemin': '256',
+            'aria-valuemax': '16384',
+            'aria-valuenow': String(bits),
+          }"
+          min="256"
+          max="16384"
+          step="8"
+        />
       </n-form-item>
     </div>
 

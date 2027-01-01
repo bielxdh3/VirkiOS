@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n';
 const { t } = useI18n();
 import { ref } from 'vue';
 import saml from '@boxyhq/saml20';
+import { sha1 } from '@noble/hashes/sha1';
+import { bytesToHex } from '@noble/hashes/utils';
 import { inflate } from 'pako';
 import { Base64 } from 'js-base64';
 
@@ -58,16 +60,63 @@ function extractNotBefore(xml: string) {
   return undefined;
 }
 
+function extractCertificates(xml: string) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const certificates: string[] = [];
+  for (const element of Array.from(doc.getElementsByTagName('*'))) {
+    if (element.localName === 'X509Certificate') {
+      const value = (element.textContent ?? '').replace(/\s+/g, '');
+      if (value) {
+        certificates.push(value);
+      }
+    }
+  }
+  return certificates;
+}
+
+function normalizeThumbprint(value: string) {
+  return value.replace(/[\s:]/g, '').toLowerCase();
+}
+
+function certificateThumbprint(base64Der: string) {
+  return bytesToHex(sha1(Base64.toUint8Array(base64Der)));
+}
+
+function certificateToPem(base64Der: string) {
+  const lines = base64Der.match(/.{1,64}/g) ?? [];
+  return `-----BEGIN CERTIFICATE-----\n${lines.join('\n')}\n-----END CERTIFICATE-----`;
+}
+
+function findCertificateByThumbprint(xml: string, expectedThumbprints: string[]) {
+  for (const certificate of extractCertificates(xml)) {
+    if (expectedThumbprints.includes(certificateThumbprint(certificate))) {
+      return certificateToPem(certificate);
+    }
+  }
+  return null;
+}
+
 async function validate(rawAssertion: string) {
   const options: any = {
     audience: audience.value || undefined,
     bypassExpiration: bypassExpiration.value || undefined,
   };
-  if (thumbprint.value) {
-    options.thumbprint = thumbprint.value;
-  }
+
   if (publicKey.value) {
     options.publicKey = publicKey.value;
+    if (thumbprint.value) {
+      options.thumbprint = thumbprint.value;
+    }
+  } else if (thumbprint.value) {
+    const expectedThumbprints = thumbprint.value
+      .split(',')
+      .map((value) => normalizeThumbprint(value))
+      .filter(Boolean);
+    const matchedCertificate = findCertificateByThumbprint(rawAssertion, expectedThumbprints);
+    if (!matchedCertificate) {
+      return { ok: false, profile: null, error: 'Thumbprint does not match the assertion certificate.' };
+    }
+    options.publicKey = matchedCertificate;
   }
 
   try {

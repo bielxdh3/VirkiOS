@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createHash, createHmac } from 'node:crypto';
+import forge from 'node-forge';
 import sshpk from 'sshpk';
 import { type Page, expect, test } from '@playwright/test';
 
@@ -231,7 +232,7 @@ test.describe('Tool - RSA key pair generator', () => {
     const encryptedPem = await readOutput(page, 'Private key');
     const pemFingerprint = await readOutput(page, 'Fingerprint');
     expect(() => sshpk.parsePrivateKey(encryptedPem, 'auto')).toThrow();
-    expect(() => sshpk.parsePrivateKey(encryptedPem, 'auto', { passphrase: 'wrong-passphrase' })).toThrow();
+    expect(forge.pki.decryptRsaPrivateKey(encryptedPem, 'wrong-passphrase')).toBeNull();
     const parsedPem = sshpk.parsePrivateKey(encryptedPem, 'auto', { passphrase: 'secret-passphrase' });
     expect(parsedPem.toPublic().fingerprint('sha256').toString()).toBe(pemFingerprint);
 

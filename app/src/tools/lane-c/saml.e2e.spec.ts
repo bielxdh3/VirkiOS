@@ -2,8 +2,10 @@ import { Buffer } from 'node:buffer';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import forge from 'node-forge';
-import saml from '@boxyhq/saml20';
+import samlDefault from '@boxyhq/saml20';
 import { type Page, expect, test } from '@playwright/test';
+
+const saml = (samlDefault as unknown as { default?: typeof samlDefault }).default ?? samlDefault;
 
 const { md, pki } = forge;
 

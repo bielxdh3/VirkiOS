@@ -75,8 +75,9 @@ function connect() {
         if (socket !== wsc) {
           return;
         }
-        connecting.value = false;
-        logs.value.push(`Error: ${formatWebSocketError(err)}`);
+        const errorMessage = formatWebSocketError(err);
+        closeSocket();
+        logs.value.push(`Error: ${errorMessage}`);
       },
     });
     wsc = socket;

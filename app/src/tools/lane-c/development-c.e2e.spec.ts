@@ -232,7 +232,7 @@ test('og-meta-generator: renders every metadata tag, twitter card and page schem
   for (const [label, value] of [
     [twitterText['summary'], 'summary'],
     [twitterText['summary-with-large-image'], 'summary_large_image'],
-    [twitterText['tag-application'], 'app'],
+    [meta['ies-lighting-guidelines'].texts['tag-application'], 'app'],
     [twitterText['player'], 'player'],
   ]) {
     await chooseNativeSelect(page, cardSelect, label);
