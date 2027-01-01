@@ -147,7 +147,8 @@ test.describe('Tool - SVG placeholder generator', () => {
     await expect(input).toBeVisible();
     await input.fill(value);
     await input.press('Enter');
-    await page.keyboard.press('Escape');
+    await page.locator('.tool-content .n-form-item-label').first().click();
+    await expect(page.locator('.n-color-picker-panel:visible')).toHaveCount(0);
   };
 
   test('renders the default placeholder as SVG, base64 image and download', async ({ page }) => {
