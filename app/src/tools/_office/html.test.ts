@@ -72,7 +72,7 @@ describe('convertOffice to HTML', () => {
         to: entry.middle,
         password: 's3cret',
       });
-      expect(jobs[0]!.job.data, entry.from).toEqual(entry.data);
+      expect(Array.from(jobs[0]!.job.data), entry.from).toEqual(Array.from(entry.data));
       expect(jobs[0]!.signal, entry.from).toBe(ctrl.signal);
       for (const marker of entry.htmlMarkers) {
         expect(html, entry.from).toContain(marker);
