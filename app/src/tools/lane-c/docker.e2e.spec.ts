@@ -698,27 +698,24 @@ test('k8s-rbac-generator: renders role and binding YAML and updates every rule, 
   const binding = () => activeOutput(bindingTab);
 
   await expect
-    .poll(async () =>
-      parsedText({
-        role: await role(),
-        binding: await binding(),
-      }),
-    )
+    .poll(async () => parsedText(await role()))
     .toBe(
       parsedText({
-        role: {
-          apiVersion: 'rbac.authorization.k8s.io/v1',
-          kind: 'Role',
-          metadata: { name: 'example-role', namespace: 'default' },
-          rules: [{ apiGroups: ['*'], resources: ['*'], verbs: ['get', 'list'] }],
-        },
-        binding: {
-          apiVersion: 'rbac.authorization.k8s.io/v1',
-          kind: 'RoleBinding',
-          metadata: { name: 'example-role-binding', namespace: 'default' },
-          subjects: [{ kind: 'User', name: 'alice' }],
-          roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'Role', name: 'example-role' },
-        },
+        apiVersion: 'rbac.authorization.k8s.io/v1',
+        kind: 'Role',
+        metadata: { name: 'example-role', namespace: 'default' },
+        rules: [{ apiGroups: ['*'], resources: ['*'], verbs: ['get', 'list'] }],
+      }),
+    );
+  await expect
+    .poll(async () => parsedText(await binding()))
+    .toBe(
+      parsedText({
+        apiVersion: 'rbac.authorization.k8s.io/v1',
+        kind: 'RoleBinding',
+        metadata: { name: 'example-role-binding', namespace: 'default' },
+        subjects: [{ kind: 'User', name: 'alice' }],
+        roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'Role', name: 'example-role' },
       }),
     );
 

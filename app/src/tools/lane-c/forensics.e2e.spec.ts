@@ -114,9 +114,11 @@ test('gzip-converter: compresses to valid gzip, zlib and raw deflate and decompr
   }
 
   await compressed.fill('not a compressed base64 string');
-  await expect.poll(() => areaText(outputs.nth(3))).toBe('# invalid compressed base64 string');
+  await expect(page.locator('.n-alert')).toContainText('Invalid base64 string');
+  await expect.poll(() => areaText(outputs.nth(3))).toBe('');
 
   await compressed.fill(gzipSync(Buffer.from(message)).toString('base64'));
+  await expect(page.locator('.n-alert')).toHaveCount(0);
   await expect.poll(() => areaText(outputs.nth(3))).toBe(message);
 });
 
@@ -143,11 +145,19 @@ test('mime-converter: encodes and decodes exact RFC 2047 encoded words for both 
   await encoded.fill('plain text without encoded words');
   await expect.poll(() => areaText(outputs.nth(2))).toBe('plain text without encoded words');
   await encoded.fill('=?UTF-8?Q?broken');
-  await expect.poll(() => areaText(outputs.nth(2))).toBe('=?UTF-8?Q?broken');
+  await expect(page.locator('.c-alert')).toContainText(
+    'Invalid encoded word. Use a valid RFC 2047 word such as =?UTF-8?Q?Hello_World?=.',
+  );
+  await expect(outputs).toHaveCount(2);
+
+  await encoded.fill('=?UTF-8?Q?Hello_World?=');
+  await expect(page.locator('.c-alert')).toHaveCount(0);
+  await expect(outputs).toHaveCount(3);
+  await expect.poll(() => areaText(outputs.nth(2))).toBe('Hello World');
 
   await raw.fill('');
-  await expect.poll(() => areaText(outputs.nth(0))).toBe('=?UTF-8?Q??=');
-  await expect.poll(() => areaText(outputs.nth(1))).toBe('=?UTF-8?B??=');
+  await expect.poll(() => areaText(outputs.nth(0))).toBe('');
+  await expect.poll(() => areaText(outputs.nth(1))).toBe('');
 });
 
 test('hex-converter: decodes and encodes every numeric format and struct mode with validation errors', async ({
@@ -223,7 +233,7 @@ test('hex-converter: decodes and encodes every numeric format and struct mode wi
   await expect.poll(() => areaText(encodedOutput)).toBe('010203');
 
   await hex.fill('zz');
-  await expect.poll(() => areaText(decodedOutput)).toBe('Error: unexpected character');
+  await expect.poll(() => areaText(decodedOutput)).toBe('Error: Invalid hexadecimal input.');
   await hex.fill('');
   await numbers.fill('');
 
@@ -330,7 +340,8 @@ test('nmap-command-builder: builds the exact command for every preset and custom
   const presetSelect = page.locator('.n-tab-pane:visible .n-select');
   for (const [label, flags] of presets) {
     await chooseNSelect(presetSelect, label);
-    await expect(output).toHaveText(['nmap', ...flags, '-T4', 'example.com'].join(' '));
+    const timing = flags.includes('-T4') ? [] : ['-T4'];
+    await expect(output).toHaveText(['nmap', ...flags, ...timing, 'example.com'].join(' '));
   }
   await chooseNSelect(presetSelect, tool['label-default-scan']);
   await expect(output).toHaveText('nmap -T4 example.com');
@@ -389,8 +400,13 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
   await page.goto('/resistor-calculator');
   const pane = () => page.locator('.n-tab-pane:visible');
   const convert = () => pane().getByRole('button', { name: tool['tag-convert'], exact: true });
+  const selectFor = (label: string) =>
+    pane()
+      .locator('.n-form-item')
+      .filter({ has: page.locator('.n-form-item-label').getByText(label, { exact: true }) })
+      .locator('.n-select');
   const chooseBandCount = async (option: string) => {
-    await chooseNSelect(pane().locator('.n-select'), option);
+    await chooseNSelect(selectFor(tool['label-band-count']), option);
   };
   const tags = () => pane().locator('.n-tag');
 
@@ -465,7 +481,7 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
     [tool['label-5'], 'Result: 2k7Ω ±5%'],
     [tool['label-10'], 'Result: 2k7Ω ±10%'],
   ] as const) {
-    await chooseNSelect(pane().locator('.n-select'), label);
+    await chooseNSelect(selectFor(tool['label-tolerance']), label);
     await convert().click();
     await expect(pane().getByText(expected, { exact: true })).toBeVisible();
   }

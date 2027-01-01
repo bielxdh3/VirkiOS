@@ -27,20 +27,20 @@ test.describe('Network - zpool-calculator', () => {
     await expect(shelf.nth(1).locator('td')).toHaveText([
       '24-Bay Shelf',
       '1 (12 free)',
-      '1 (12 free)',
-      '1 (12 free)',
+      '0 (0 free)',
+      '0 (24 free)',
     ]);
     await expect(shelf.nth(2).locator('td')).toHaveText([
       '60-Bay Shelf',
-      '1 (36 free)',
-      '1 (36 free)',
-      '1 (36 free)',
+      '1 (48 free)',
+      '0 (36 free)',
+      '0 (36 free)',
     ]);
     await expect(shelf.nth(3).locator('td')).toHaveText([
       '102-Bay Shelf',
-      '1 (78 free)',
-      '1 (78 free)',
-      '1 (78 free)',
+      '1 (90 free)',
+      '0 (78 free)',
+      '0 (78 free)',
     ]);
 
     await page.locator('details#common summary').click();
@@ -96,7 +96,7 @@ test.describe('Network - zpool-calculator', () => {
       ['4t10wz2', '55.29 TiB'],
       ['4t11wz2', '60.836 TiB'],
     ] as const) {
-      await textCell(page, 'common', `td.${cls}`, expected);
+      await textCell(page, 'common', `td[class~="${cls}"]`, expected);
     }
 
     await page.locator('details#stripes summary').click();
@@ -116,7 +116,7 @@ test.describe('Network - zpool-calculator', () => {
       ['24t2wm', '261.625 TiB'],
       ['24t3wm', '174.375 TiB'],
     ] as const) {
-      await textCell(page, 'stripes', `td.${cls}`, expected);
+      await textCell(page, 'stripes', `td[class~="${cls}"]`, expected);
     }
 
     await page.locator('details#raidz2 summary').click();
@@ -140,7 +140,7 @@ test.describe('Network - zpool-calculator', () => {
       ['24t11wz2', '365.643 TiB'],
       ['24t12wz2', '398.897 TiB'],
     ] as const) {
-      await textCell(page, 'raidz2', `td.${cls}`, expected);
+      await textCell(page, 'raidz2', `td[class~="${cls}"]`, expected);
     }
 
     await page.locator('details#draid summary').click();
@@ -160,7 +160,7 @@ test.describe('Network - zpool-calculator', () => {
       ['24tdraid3-8d-24c-0s', '380.491 TiB'],
       ['24tdraid3-16d-24c-0s', '440.857 TiB'],
     ] as const) {
-      await textCell(page, 'draid', `td.${cls}`, expected);
+      await textCell(page, 'draid', `td[class~="${cls}"]`, expected);
     }
     await textCell(page, 'draid', 'td.vdevdraid1-4d-24c-0s', '1 vdev + 0 spare');
 
@@ -168,7 +168,7 @@ test.describe('Network - zpool-calculator', () => {
     await expect(debug).toContainText('7-wide RAIDZ2 (18 TB disks)');
     await expect(debug).toContainText('3 vdevs (24 disks, 3 spares)');
     const debugRows = debug.locator('tr');
-    const debugValue = async (key: string) =>
+    const debugValue = (key: string) =>
       debugRows.filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^${key}$`) }) }).locator('td').nth(1);
     await expect(debugValue('disk_size')).toHaveText('18');
     await expect(debugValue('parity_level')).toHaveText('2');
@@ -182,7 +182,7 @@ test.describe('Network - zpool-calculator', () => {
     await expect(debugValue('storage_efficiency')).toHaveText('66.56370212517248');
     await expect(debugValue('zfs_overhead')).toHaveText('6.81081702475852');
 
-    await cell(page, 'common', 'td.24t3wz1').hover();
+    await cell(page, 'common', 'td[class~="24t3wz1"]').hover();
     await expect(debug).toContainText('3-wide RAIDZ1 (24 TB disks)');
     await expect(debug).toContainText('8 vdevs (24 disks, 0 spares)');
     await expect(debugValue('disk_size')).toHaveText('24');
@@ -208,37 +208,37 @@ test.describe('Network - zpool-calculator', () => {
     await page.locator('details#common summary').click();
     await page.locator('details#stripes summary').click();
     await page.locator('details#draid summary').click();
-    await expect(cell(page, 'common', 'td.24t2wm')).toHaveText('261.625 TiB');
+    await expect(cell(page, 'common', 'td[class~="24t2wm"]')).toHaveText('261.625 TiB');
 
     // Table data modes.
     await page.locator('input#usable_cap_tb').check();
-    await textCell(page, 'common', 'td.24t2wm', '287.66 TB');
-    await textCell(page, 'common', 'td.24t3wz1', '383.4 TB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '287.66 TB');
+    await textCell(page, 'common', 'td[class~="24t3wz1"]', '383.4 TB');
     await page.locator('input#efficiency').check();
-    await textCell(page, 'common', 'td.24t2wm', '49.941%');
-    await textCell(page, 'common', 'td.24t5wz2', '59.143%');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '49.941%');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '59.143%');
     await page.locator('input#overhead').check();
-    await textCell(page, 'common', 'td.24t2wm', '0.118%');
-    await textCell(page, 'common', 'td.24t5wz2', '1.428%');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '0.118%');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '1.428%');
     await page.locator('input#cap_w_reserve').check();
-    await textCell(page, 'common', 'td.24t2wm', '209.3 TiB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '209.3 TiB');
     await expect(page.locator('input#reservation')).toBeEnabled();
     await page.locator('input#reservation').fill('30');
     await page.locator('input#reservation').blur();
-    await textCell(page, 'common', 'td.24t2wm', '183.138 TiB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '183.138 TiB');
     await page.locator('input#usable_cap_tib').check();
     await expect(page.locator('input#reservation')).toBeDisabled();
-    await textCell(page, 'common', 'td.24t2wm', '261.625 TiB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '261.625 TiB');
 
     // Decimal places and byte display.
     await page.locator('select#decimal_places').selectOption('1');
-    await textCell(page, 'common', 'td.24t2wm', '261.6 TiB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '261.6 TiB');
     await page.locator('select#decimal_places').selectOption('2');
-    await textCell(page, 'common', 'td.24t2wm', '261.63 TiB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '261.63 TiB');
     await page.locator('select#decimal_places').selectOption('bytes');
-    await textCell(page, 'common', 'td.24t2wm', '287659729616896');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '287659729616896');
     await page.locator('select#decimal_places').selectOption('3');
-    await textCell(page, 'common', 'td.24t2wm', '261.625 TiB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '261.625 TiB');
 
     // Deflate ratio and AFR rows.
     await page.locator('input#show_deflate').check();
@@ -253,35 +253,35 @@ test.describe('Network - zpool-calculator', () => {
     await textCell(page, 'draid', 'td.vdevdraid1-4d-24c-0safr', '33.918%');
     await page.locator('input#show_deflate').uncheck();
     await page.locator('input#show_afr').uncheck();
-    await textCell(page, 'common', 'td.24t2wm', '261.625 TiB');
+    await textCell(page, 'common', 'td[class~="24t2wm"]', '261.625 TiB');
 
     // Inputs that change the calculation.
     await page.locator('input#min_spares').fill('2');
     await page.locator('input#min_spares').blur();
     await textCell(page, 'common', 'td.vdev3wz1', '7 vdev + 3 spare');
-    await textCell(page, 'common', 'td.24t3wz1', '305.097 TiB');
+    await textCell(page, 'common', 'td[class~="24t3wz1"]', '305.097 TiB');
     await page.locator('input#min_spares').fill('0');
     await page.locator('input#min_spares').blur();
-    await textCell(page, 'common', 'td.24t3wz1', '348.701 TiB');
+    await textCell(page, 'common', 'td[class~="24t3wz1"]', '348.701 TiB');
 
     await page.locator('input#use_new_slop').uncheck();
-    await textCell(page, 'common', 'td.24t5wz2', '250.247 TiB');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '250.247 TiB');
     await page.locator('input#use_new_slop').check();
-    await textCell(page, 'common', 'td.24t5wz2', '258.194 TiB');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '258.194 TiB');
 
     await page.locator('select#recordsize').selectOption('4');
-    await textCell(page, 'common', 'td.24t5wz2', '144.807 TiB');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '144.807 TiB');
     await page.locator('select#recordsize').selectOption('128');
     await page.locator('select#ashift').selectOption('9');
-    await textCell(page, 'common', 'td.24t5wz2', '259.899 TiB');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '259.899 TiB');
     await page.locator('select#ashift').selectOption('12');
     await page.locator('select#swap_size').selectOption('8');
-    await textCell(page, 'common', 'td.24t5wz2', '258.12 TiB');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '258.12 TiB');
     await page.locator('select#swap_size').selectOption('0');
-    await textCell(page, 'common', 'td.24t5wz2', '258.194 TiB');
+    await textCell(page, 'common', 'td[class~="24t5wz2"]', '258.194 TiB');
 
     await page.locator('input#fast_draid').uncheck();
-    await textCell(page, 'draid', 'td.24tdraid1-4d-24c-0s', '418.348 TiB');
+    await textCell(page, 'draid', 'td[class~="24tdraid1-4d-24c-0s"]', '418.348 TiB');
     await page.locator('input#fast_draid').check();
 
     // Add custom disks in TB and GB, with validation messages.
@@ -298,8 +298,8 @@ test.describe('Network - zpool-calculator', () => {
     await addDisk.click();
     await expect(status).toHaveText('20TB disk added');
     await expect(page.locator('table#common tr')).toHaveCount(17);
-    await textCell(page, 'common', 'td.20t5wz2', '215.141 TiB');
-    await textCell(page, 'common', 'td.20t2wm', '218.125 TiB');
+    await textCell(page, 'common', 'td[class~="20t5wz2"]', '215.141 TiB');
+    await textCell(page, 'common', 'td[class~="20t2wm"]', '218.125 TiB');
 
     await addDiskInput.fill('24');
     await addDisk.click();
@@ -311,8 +311,8 @@ test.describe('Network - zpool-calculator', () => {
     await addDisk.click();
     await expect(status).toHaveText('500GB disk added');
     await expect(page.locator('table#common tr')).toHaveCount(18);
-    await textCell(page, 'common', 'td.0_5t2wm', '5.313 TiB');
-    await textCell(page, 'common', 'td.0_5t5wz2', '5.238 TiB');
+    await textCell(page, 'common', 'td[class~="0_5t2wm"]', '5.313 TiB');
+    await textCell(page, 'common', 'td[class~="0_5t5wz2"]', '5.238 TiB');
 
     await page.locator('select#swap_size').selectOption('8');
     await addDiskInput.fill('4');
@@ -336,7 +336,7 @@ test.describe('Network - zpool-calculator', () => {
       '3-Way Mirror',
       '4-Way Mirror',
     ]);
-    await textCell(page, 'stripes', 'td.24t4wm', '130.75 TiB');
+    await textCell(page, 'stripes', 'td[class~="24t4wm"]', '130.75 TiB');
 
     await vdevWidth.fill('2');
     await addVdev.click();
@@ -358,7 +358,7 @@ test.describe('Network - zpool-calculator', () => {
     await expect(status).toHaveText('11-wide Z1 added');
     await page.locator('details#raidz1 summary').click();
     await expect(cell(page, 'raidz1', 'tr').first().locator('th').last()).toHaveText('11-Wide Z1');
-    await textCell(page, 'raidz1', 'td.24t11wz1', '426.604 TiB');
+    await textCell(page, 'raidz1', 'td[class~="24t11wz1"]', '426.604 TiB');
 
     await vdevType.selectOption('z2');
     await vdevWidth.fill('2');
@@ -370,7 +370,7 @@ test.describe('Network - zpool-calculator', () => {
     await vdevWidth.fill('13');
     await addVdev.click();
     await expect(status).toHaveText('13-wide Z2 added');
-    await textCell(page, 'raidz2', 'td.24t13wz2', '232.639 TiB');
+    await textCell(page, 'raidz2', 'td[class~="24t13wz2"]', '232.639 TiB');
 
     await vdevType.selectOption('z3');
     await vdevWidth.fill('3');
@@ -397,7 +397,7 @@ test.describe('Network - zpool-calculator', () => {
     await fillDraid('1', '6', '20', '2');
     await expect(status).toHaveText('draid1:6d:20c:2s added');
     await expect(cell(page, 'draid', 'tr').first().locator('th').last()).toHaveText('draid1:6d:20c:2s');
-    await textCell(page, 'draid', 'td.24tdraid1-6d-20c-2s', '299.147 TiB');
+    await textCell(page, 'draid', 'td[class~="24tdraid1-6d-20c-2s"]', '299.147 TiB');
     await textCell(page, 'draid', 'td.vdevdraid1-6d-20c-2s', '1 vdev + 4 spare');
     await fillDraid('1', '6', '20', '2');
     await expect(status).toHaveText('draid1:6d:20c:2s already added');

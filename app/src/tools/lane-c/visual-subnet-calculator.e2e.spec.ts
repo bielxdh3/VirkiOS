@@ -166,7 +166,7 @@ test.describe('Network - visual-subnet-calculator', () => {
     );
     await expect(frame.locator('#netsize')).toHaveClass(/error/);
     await expect(
-      frame.locator('.tooltip-inner').filter({ hasText: 'AWS Mode - Smallest size is /28' }).first(),
+      frame.locator('.tooltip-inner').filter({ hasText: 'AWS Mode - Network size must be between /0 and /28' }).first(),
     ).toBeVisible();
     await closeWarning(frame);
     await frame.locator('#netsize').fill('24');
@@ -224,7 +224,7 @@ test.describe('Network - visual-subnet-calculator', () => {
       frame.locator('.tooltip-inner').filter({ hasText: 'Must be a valid IPv4 Address' }).first(),
     ).toBeVisible();
     await expect(
-      frame.locator('.tooltip-inner').filter({ hasText: 'Smallest size is /32' }).first(),
+      frame.locator('.tooltip-inner').filter({ hasText: 'Network size must be between /0 and /32' }).first(),
     ).toBeVisible();
     await closeWarning(frame);
     await expect(rows.first().locator('.row_address')).toHaveText('10.0.0.0/30');

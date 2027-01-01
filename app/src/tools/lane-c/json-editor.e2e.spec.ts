@@ -74,7 +74,9 @@ async function replaceMonacoText(page: Page, value: string) {
   await editor.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Control+V');
-  await expect.poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n')).toBe(value);
+  await expect
+    .poll(async () => (await editor.locator('.view-line').allInnerTexts()).join('\n').replace(/\u00a0/g, ' '))
+    .toBe(value);
 }
 
 const formItem = (page: Page, label: string) =>
@@ -291,9 +293,9 @@ test('json-linter: validates custom schemas, keeps parse errors and persists sch
   await expect(select).toContainText(tool['label-custom']);
   await expect(schema).toBeVisible();
   await expect(schema).toHaveValue(schemaText);
-  await expect(page.locator('.n-input-number input')).toHaveValue('2');
 
   await replaceMonacoText(page, '{"a":1}');
+  await expect(page.locator('.n-input-number input')).toHaveValue('2');
   await expect(conversionAlert).toHaveCount(0);
   await expect(successAlert).toBeVisible();
   await expect(title).toHaveText(tool['title-formatted-version']);

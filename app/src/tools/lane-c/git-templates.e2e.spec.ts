@@ -61,7 +61,7 @@ test.describe('Development - gitattributes-generator', () => {
     await expect(generate).toBeEnabled();
     await generate.click();
 
-    const output = page.getByTestId('area-content');
+    const output = page.getByTestId('area-content').first();
     const header =
       /^# === \.gitattributes for Python \((https:\/\/raw\.githubusercontent\.com\/alexkaratarakis\/gitattributes\/(master|[0-9a-f]{40})\/Python\.gitattributes)\) ===$/;
     await expect
@@ -73,7 +73,7 @@ test.describe('Development - gitattributes-generator', () => {
     expect(text).toContain('*.pyc    binary export-ignore');
     const url = text.split('\n')[0].match(header)![1];
 
-    const visibleAreas = page.locator('.n-tabs [data-testid="area-content"]:visible');
+    const visibleAreas = page.locator('.n-tabs [data-test-id="area-content"]:visible');
 
     await page.getByRole('tab', { name: 'Curl', exact: true }).click();
     await shows(visibleAreas, `curl ${url} > .gitattributes`);

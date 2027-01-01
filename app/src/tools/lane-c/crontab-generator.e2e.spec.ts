@@ -114,9 +114,12 @@ test.describe('Network - crontab-generator', () => {
     await expectText(cronString(page), 'At 13:30, only on Monday');
 
     await cronInput(page).fill('40 * * * *');
-    await page.getByRole('radio', { name: tool['label-aws'], exact: true }).click();
+    await page
+      .locator('.n-radio')
+      .filter({ has: page.getByText(tool['label-aws'], { exact: true }) })
+      .click();
     await expect(cronInput(page)).toHaveValue('0 0 ? * 1 *');
-    await expectText(cronString(page), 'At 00:00, only on Monday');
+    await expectText(cronString(page), 'At 00:00, only on Sunday');
     {
       const lines = await getExecutionLines(page);
       for (const line of lines) {
@@ -128,7 +131,10 @@ test.describe('Network - crontab-generator', () => {
     await expect(page.getByText(tool['message-this-cron-is-invalid'], { exact: true })).toBeVisible();
     await expectText(cronString(page), '');
     await expectText(executionString(page), '');
-    await page.getByRole('radio', { name: tool['label-unix-standard'], exact: true }).click();
+    await page
+      .locator('.n-radio')
+      .filter({ has: page.getByText(tool['label-unix-standard'], { exact: true }) })
+      .click();
     await expect(page.getByText(tool['message-this-cron-is-invalid'], { exact: true })).toBeVisible();
     await cronInput(page).fill('40 * * * *');
     await expect(page.getByText(tool['message-this-cron-is-invalid'], { exact: true })).toHaveCount(0);

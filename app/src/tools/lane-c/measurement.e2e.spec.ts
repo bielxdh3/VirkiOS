@@ -14,7 +14,7 @@ async function setCoordinate(page: Page, groupLabel: string, index: number, valu
   const input = formItem(page, groupLabel).locator('.n-input-number input').nth(index);
   await input.fill(value);
   await input.blur();
-  await expect(input).toHaveValue(value);
+  await expect(input).toHaveValue(String(Number(value)));
 }
 
 async function expectDistance(page: Page, label: string, expected: string) {

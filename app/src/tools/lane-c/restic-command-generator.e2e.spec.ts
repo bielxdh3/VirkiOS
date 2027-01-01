@@ -368,6 +368,7 @@ test.describe('Network - restic-command-generator', () => {
   test('covers global options, extra arguments, the walkthrough and environment variants', async ({ page }) => {
     await page.goto('/restic-command-generator');
     await setCheckbox(page, tool['label-include-environment'], false);
+    await setCheckbox(page, tool['label-multiline'], false);
 
     await field(page, tool['label-cache-dir']).fill('/var/cache/restic');
     await field(page, tool['label-limit-download']).fill('2048');
@@ -416,6 +417,7 @@ test.describe('Network - restic-command-generator', () => {
 
     // S3 placeholders with account id, region, password placeholder and warnings.
     await setCheckbox(page, tool['label-include-environment'], true);
+    await setCheckbox(page, tool['label-multiline'], true);
     await pickLabeled(page, tool['label-password'], tool['password-placeholder']);
     await pickLabeled(page, tool['label-credentials'], tool['credentials-placeholder']);
     await field(page, tool['label-account-id']).fill('AKIA123');

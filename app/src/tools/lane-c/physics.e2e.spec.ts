@@ -70,7 +70,9 @@ test.describe('Physics - fitness-computer', () => {
   }
 
   async function chooseRadio(page: Page, label: string) {
-    await page.getByRole('radio', { name: label, exact: true }).click();
+    const radio = page.locator('.n-radio').filter({ has: page.getByText(label, { exact: true }) });
+    await expect(radio).toHaveCount(1);
+    await radio.click();
   }
 
   test('computes BMR and every TDEE activity level for both genders', async ({ page }) => {

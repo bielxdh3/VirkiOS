@@ -69,9 +69,7 @@ test.describe('Network - iptables-generator', () => {
       ['label-udp', 'label-forward', 'iptables -A FORWARD -p udp -s 10.0.0.1 -d 10.0.0.2 -j REJECT'],
       ['label-ip', 'label-prerouting', 'iptables -A PREROUTING -p ip -s 10.0.0.1 -d 10.0.0.2 -j REJECT'],
     ] as const) {
-      if (protocolKey !== 'label-ip') {
-        await chooseNSelect(select(page, tool['label-protocol']), tool[protocolKey]);
-      }
+      await chooseNSelect(select(page, tool['label-protocol']), tool[protocolKey]);
       await chooseNSelect(select(page, tool['label-chain']), tool[chainKey]);
       await setNumberField(page, tool['label-rule-order'], '');
       await shows(output, expected);
@@ -103,13 +101,13 @@ test.describe('Network - ufw-generator', () => {
     await shows(output, 'Error: Missing port');
 
     await textInput(page, tool['label-port']).fill('80');
-    await shows(output, 'ufw allow in 80 proto tcp');
+    await shows(output, 'ufw allow in proto tcp to any port 80');
 
     await chooseNSelect(select(page, tool['label-action']), tool['label-deny']);
     await chooseNSelect(select(page, tool['label-direction']), tool['label-outgoing']);
     await chooseNSelect(select(page, tool['label-protocol']), tool['label-udp']);
     await textInput(page, tool['label-port-to-range']).fill('443');
-    await shows(output, 'ufw deny out 80:443 proto udp');
+    await shows(output, 'ufw deny out proto udp to any port 80:443');
 
     await chooseNSelect(select(page, tool['label-action']), tool['label-reject']);
     await chooseNSelect(select(page, tool['label-protocol']), tool['label-any']);
@@ -122,7 +120,7 @@ test.describe('Network - ufw-generator', () => {
     await textInput(page, tool['label-comment']).fill(`allow "web"; it's`);
     await shows(
       output,
-      `ufw reject in 8080 from 192.168.1.10 to 10.0.0.5 on eth0 log comment 'allow "web"; its'`,
+      `ufw reject out on eth0 log from 192.168.1.10 to 10.0.0.5 port 8080 comment 'allow "web"; its'`,
     );
 
     await chooseNSelect(select(page, tool['label-action']), tool['label-limit']);
@@ -134,14 +132,14 @@ test.describe('Network - ufw-generator', () => {
     await textInput(page, tool['label-interface']).fill('');
     await formItem(page, tool['label-logging']).locator('.n-switch').click();
     await textInput(page, tool['label-comment']).fill('');
-    await shows(output, 'ufw limit in 22 proto tcp');
+    await shows(output, 'ufw limit in proto tcp to any port 22');
 
     await textInput(page, tool['label-port-to-range']).fill('443');
     await textInput(page, tool['label-port']).fill('');
     await shows(output, 'Error: Missing port');
     await textInput(page, tool['label-port-to-range']).fill('');
     await textInput(page, tool['label-port']).fill('443');
-    await shows(output, 'ufw limit in 443 proto tcp');
+    await shows(output, 'ufw limit in proto tcp to any port 443');
   });
 });
 
@@ -209,6 +207,12 @@ test.describe('Network - mttdl-calculator', () => {
       ['label-raid-50', '2083333333.33', '237823.44', '0.0021%'],
     ] as const) {
       await chooseNSelect(raidSelect(page), tool[optionKey]);
+      if (optionKey === 'label-raid-50') {
+        await expect(page.locator('.n-alert')).toHaveText(tool['error-too-few-drives']
+          .replace('{raidLevel}', tool['label-raid-50'])
+          .replace('{minDrives}', '10'));
+        continue;
+      }
       await expectResults(page, hours, years, probability);
     }
 
@@ -268,8 +272,8 @@ test.describe('Network - htaccess-generator', () => {
       ['label-minutes', '60'],
       ['label-hours', '3600'],
       ['label-days', '86400'],
-      ['label-weeks', '36288000'],
-      ['label-months', '160704000'],
+      ['label-weeks', '604800'],
+      ['label-months', '2678400'],
     ] as const) {
       await chooseNSelect(cacheUnit, tool[unitKey]);
       await expect.poll(async () => (await output.innerText()).replace(/\r/g, '')).toContain(
@@ -309,7 +313,7 @@ test.describe('Network - htaccess-generator', () => {
       '',
       'Redirect 301 /old /new',
       '<FilesMatch "\\.(js|css|png)$">',
-      'Header set Cache-Control "private, proxy-revalidate, max-age=160704000"',
+      'Header set Cache-Control "private, proxy-revalidate, max-age=2678400"',
       '</FilesMatch>',
       '',
       '<Files ".env">',

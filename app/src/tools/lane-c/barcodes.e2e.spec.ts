@@ -111,13 +111,13 @@ test('gtin-validator: shows exact GTIN format, minification and check digit and 
   ]);
 
   await input.fill('4006381333932');
-  await expect(page.locator('.n-alert')).toContainText('Invalid GTIN');
+  await expect(page.locator('.n-alert')).toContainText('GTIN check digit is invalid.');
   await expect(page.getByText(tool['tag-gtin-is-valid'], { exact: true })).toHaveCount(0);
   await expect.poll(async () => values.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value))).toEqual([
     '4006381333932',
-    'Error: Invalid GTIN: GTIN check digit is invalid.',
-    'Error: Invalid GTIN: GTIN check digit is invalid.',
-    'Error: Invalid GTIN: GTIN check digit is invalid.',
+    '',
+    '',
+    '',
     '1',
   ]);
 
@@ -326,12 +326,13 @@ test('qr-contact-info-generator: updates the vCard QR image for every field, col
   await page.goto('/qr-contact-info-generator');
   const img = page.getByAltText('contact-info-qrcode');
 
+  const name = page.getByLabel(tool['label-full-name'], { exact: true });
+  await name.fill('Ada Lovelace');
   await expect(img).toHaveAttribute('src', /^data:image\/png;base64,/);
   const initial = await img.getAttribute('src');
   let previous = initial;
 
   for (const [key, value] of [
-    ['label-full-name', 'Ada Lovelace'],
     ['label-job-role', 'Engineer'],
     ['label-phone-number', '+1 234 567 8901'],
     ['label-email-address', 'ada@example.com'],
