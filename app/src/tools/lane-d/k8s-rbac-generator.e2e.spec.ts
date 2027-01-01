@@ -1,10 +1,14 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { parse } from 'yaml';
 
-const formItem = (scope: Page | Locator, label: string) =>
-  scope
+const formItem = (scope: Page | Locator, label: string) => {
+  // `filter({ has })` treats the inner selector as relative to the candidate, so a nested
+  // locator's scope chain would never match inside the form item. Re-root it on the page.
+  const page = typeof (scope as Locator).page === 'function' ? (scope as Locator).page() : (scope as Page);
+  return scope
     .locator('.n-form-item')
-    .filter({ has: scope.locator('.n-form-item-label').getByText(label, { exact: true }) });
+    .filter({ has: page.locator('.n-form-item-label').getByText(label, { exact: true }) });
+};
 
 const card = (page: Page, title: string) =>
   page
