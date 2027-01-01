@@ -1326,11 +1326,51 @@ console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} wit
 
 write('src/js/utils/virki-input-check.ts', fs.readFileSync(path.join(patchRoot, 'virki-input-check.ts'), 'utf8'));
 
+function copyDirectory(source, target) {
+  fs.mkdirSync(target, { recursive: true });
+  for (const entry of fs.readdirSync(source, { withFileTypes: true })) {
+    const from = path.join(source, entry.name);
+    const to = path.join(target, entry.name);
+    if (entry.isDirectory()) copyDirectory(from, to);
+    else fs.copyFileSync(from, to);
+  }
+}
+
+const legacyOfficeAssets = path.join(patchRoot, 'assets', 'legacy');
+write('src/js/utils/virki-legacy-office.ts', fs.readFileSync(path.join(patchRoot, 'virki-legacy-office.ts'), 'utf8'));
+fs.mkdirSync(path.join(sourceRoot, 'public/libreoffice-wasm'), { recursive: true });
+fs.copyFileSync(
+  path.join(legacyOfficeAssets, 'libwpd.mjs'),
+  path.join(sourceRoot, 'public/libreoffice-wasm/libwpd.mjs'),
+);
+fs.copyFileSync(
+  path.join(legacyOfficeAssets, 'libwpd.wasm'),
+  path.join(sourceRoot, 'public/libreoffice-wasm/libwpd.wasm'),
+);
+const legacyLicenseRoot = path.join(sourceRoot, 'public/legacy-office-licenses');
+fs.mkdirSync(legacyLicenseRoot, { recursive: true });
+copyDirectory(path.join(legacyOfficeAssets, 'libwpd-licenses'), path.join(legacyLicenseRoot, 'libwpd'));
+fs.copyFileSync(
+  path.join(legacyOfficeAssets, 'libwpd-THIRD_PARTY_NOTICES.md'),
+  path.join(legacyLicenseRoot, 'libwpd', 'THIRD_PARTY_NOTICES.md'),
+);
+fs.copyFileSync(
+  path.join(legacyOfficeAssets, 'libwpd-renderer-LICENSE.txt'),
+  path.join(legacyLicenseRoot, 'libwpd', 'RENDERER_LICENSE.txt'),
+);
+copyDirectory(path.join(legacyOfficeAssets, 'ole2'), path.join(legacyLicenseRoot, 'ole2'));
+fs.copyFileSync(
+  path.join(legacyOfficeAssets, 'README.md'),
+  path.join(legacyLicenseRoot, 'README.md'),
+);
+
 for (const [file, anchor, check] of [
   [
     'src/js/utils/libreoffice-loader.ts',
     '      const uint8Array = new Uint8Array(arrayBuffer);',
-    '      assertDocumentBytes(file.name, uint8Array);',
+    `      assertDocumentBytes(file.name, uint8Array);
+      const legacyPdf = await convertLegacyOfficeToPdf(file.name, uint8Array);
+      if (legacyPdf) return legacyPdf;`,
   ],
   [
     'src/js/utils/csv-to-pdf.ts',
@@ -1353,7 +1393,10 @@ for (const [file, anchor, check] of [
       "import { XMLParser, XMLValidator } from 'fast-xml-parser';",
     );
   } else {
-    source = `import { assertDocumentBytes } from './virki-input-check.js';\n${source}`;
+    const legacyImport = file.endsWith('libreoffice-loader.ts')
+      ? "import { convertLegacyOfficeToPdf } from './virki-legacy-office.js';\n"
+      : '';
+    source = `import { assertDocumentBytes } from './virki-input-check.js';\n${legacyImport}${source}`;
   }
   write(file, source);
 }

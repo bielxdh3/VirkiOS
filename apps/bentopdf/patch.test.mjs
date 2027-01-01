@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { parse } from 'parse5';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -54,6 +54,30 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && libreOfficeLoader.includes('if (worker instanceof Worker) worker.terminate();')
       && libreOfficeLoader.includes('withTimeout(conversion, timeoutMs)'),
     'LibreOffice must terminate and recreate a worker that hangs during document loading, then retry once',
+  );
+  assert.ok(
+    libreOfficeLoader.includes("import { convertLegacyOfficeToPdf } from './virki-legacy-office.js';")
+      && libreOfficeLoader.includes('const legacyPdf = await convertLegacyOfficeToPdf(file.name, uint8Array);')
+      && libreOfficeLoader.includes('if (legacyPdf) return legacyPdf;'),
+    'WPD, WPS, PUB and VSD must use the bundled legacy converters before LibreOffice',
+  );
+  const legacyOffice = readFileSync(path.join(sourceRoot, 'src/js/utils/virki-legacy-office.ts'), 'utf8');
+  assert.ok(
+    legacyOffice.includes("const { parseOle2 } = await import('@christophervr/ole2/ole2-parser-read');")
+      && legacyOffice.includes("const { PubDocument } = await import('@christophervr/ole2/pub-document');")
+      && legacyOffice.includes("const { VsdDocument } = await import('@christophervr/ole2/vsd-document');")
+      && legacyOffice.includes('libreoffice-wasm/libwpd.wasm')
+      && legacyOffice.includes('libreoffice-wasm/libwpd.mjs')
+      && legacyOffice.includes("WINDOWS_1252_HIGH"),
+    'the legacy Office converter must route WPD to libwpd, WPS to the Works parser and PUB/VSD to ole2',
+  );
+  assert.ok(
+    existsSync(path.join(sourceRoot, 'public/libreoffice-wasm/libwpd.mjs'))
+      && existsSync(path.join(sourceRoot, 'public/libreoffice-wasm/libwpd.wasm'))
+      && existsSync(path.join(sourceRoot, 'public/legacy-office-licenses/libwpd/THIRD_PARTY_NOTICES.md'))
+      && existsSync(path.join(sourceRoot, 'public/legacy-office-licenses/libwpd/licenses/LICENSE.MPL-2.0.txt'))
+      && existsSync(path.join(sourceRoot, 'public/legacy-office-licenses/ole2/LICENSE.txt')),
+    'the libwpd WASM parser and its third-party licenses must be shipped with the build',
   );
 
   const pagesToPdf = readFileSync(path.join(sourceRoot, 'src/js/logic/pages-to-pdf-page.ts'), 'utf8');

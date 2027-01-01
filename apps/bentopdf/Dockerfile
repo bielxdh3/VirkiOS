@@ -47,7 +47,7 @@ RUN set -eu; cd /in; \
 # build: SPA do BentoPDF com base path /pdf/ (BASE_URL, lido pelo vite.config.ts do upstream)
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
-COPY patch.mjs patch.test.mjs check-locales.mjs virki-input-check.ts virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
+COPY patch.mjs patch.test.mjs check-locales.mjs virki-input-check.ts virki-legacy-office.ts virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
 COPY assets ./virki-patch/assets
 COPY --from=source /src/package*.json ./
 COPY --from=source /src/vendor ./vendor
@@ -55,6 +55,12 @@ ENV HUSKY=0 CI=true
 RUN npm config set fetch-retries 5 && npm ci
 COPY --from=source /src /app
 COPY --from=source /src/LICENSE ./public/LICENSE
+
+ARG OLE2_VERSION=1.5.0
+RUN npm pack --quiet --pack-destination /tmp "@christophervr/ole2@${OLE2_VERSION}" \
+    && mkdir -p node_modules/@christophervr/ole2 \
+    && tar xzf /tmp/christophervr-ole2-*.tgz --strip-components=1 -C node_modules/@christophervr/ole2 \
+    && rm /tmp/christophervr-ole2-*.tgz
 
 ARG BASE_URL=/pdf/
 # Origem (esquema+host+porta) pela qual o navegador acessa o portal. O BentoPDF grava as URLs dos
