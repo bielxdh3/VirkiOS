@@ -473,7 +473,7 @@ addStampsSource = replaceExactlyOnce(
   const result = await loadPdfWithPasswordPrompt(file);
   if (!result) return;`,
   `async function onPdfSelected(file: File) {
-  const result = await loadPdfWithPasswordPrompt(file).catch(() => {
+  const result = await loadPdfWithPasswordPrompt(file).catch((): null => {
     showAlert('Invalid File', 'Please upload a valid PDF file.');
     return null;
   });

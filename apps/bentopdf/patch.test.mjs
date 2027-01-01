@@ -193,7 +193,7 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   );
   assert.ok(
     addStamps.includes("import { showAlert } from '../ui.js';")
-      && addStamps.includes("loadPdfWithPasswordPrompt(file).catch(() => {\n    showAlert('Invalid File', 'Please upload a valid PDF file.');"),
+      && addStamps.includes("loadPdfWithPasswordPrompt(file).catch((): null => {\n    showAlert('Invalid File', 'Please upload a valid PDF file.');"),
     'Add Stamps must explain a non-PDF file instead of leaving an unhandled rejection',
   );
 
