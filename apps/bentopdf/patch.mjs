@@ -278,26 +278,30 @@ let addStampsSource = replaceExactlyOnce(
         }
 
         const eventBus = app?.eventBus;`,
-  `        const activateStampTool = (): boolean => {
+  `        const revealStampControl = (element: HTMLElement | null) => {
+          if (!element) return;
+          if (element.classList.contains('hidden')) {
+            element.classList.remove('hidden');
+          }
+          if (element.hasAttribute('hidden')) {
+            element.removeAttribute('hidden');
+          }
+          if (element.style.display === 'none') {
+            element.style.removeProperty('display');
+          }
+        };
+        const activateStampTool = (): boolean => {
           const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
           if (!stampBtn || stampBtn.disabled) return false;
-          stampBtn.classList.remove('hidden');
-          stampBtn.removeAttribute('hidden');
+          revealStampControl(stampBtn);
           if (stampBtn.getAttribute('aria-checked') !== 'true') {
             stampBtn.click();
           }
           return true;
         };
         const exposeStampTool = () => {
-          const stampBtn = doc.getElementById('editorStamp') as HTMLButtonElement | null;
-          const modeButtons = doc.getElementById('editorModeButtons');
-          modeButtons?.classList.remove('hidden');
-          modeButtons?.removeAttribute('hidden');
-          modeButtons?.style.removeProperty('display');
-          if (!stampBtn) return;
-          stampBtn.classList.remove('hidden');
-          stampBtn.removeAttribute('hidden');
-          stampBtn.style.removeProperty('display');
+          revealStampControl(doc.getElementById('editorModeButtons'));
+          revealStampControl(doc.getElementById('editorStamp') as HTMLButtonElement | null);
         };
 
         const eventBus = app?.eventBus;`,

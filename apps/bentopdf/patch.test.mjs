@@ -122,20 +122,24 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   assert.ok(
     addStamps.includes("doc.getElementById('editorStamp') as HTMLButtonElement | null;")
       && !addStamps.includes("'editorStampButton'")
-      && addStamps.includes("stampBtn.classList.remove('hidden');")
-      && addStamps.includes("stampBtn.removeAttribute('hidden');")
+      && addStamps.includes('const revealStampControl = (element: HTMLElement | null) => {')
+      && addStamps.includes("if (element.classList.contains('hidden'))")
+      && addStamps.includes("if (element.hasAttribute('hidden'))")
+      && addStamps.includes("if (element.style.display === 'none')")
+      && !addStamps.includes("stampBtn.classList.remove('hidden');")
+      && !addStamps.includes("stampBtn.removeAttribute('hidden');")
+      && !addStamps.includes("stampBtn.style.removeProperty('display');")
+      && !addStamps.includes("modeButtons?.classList.remove('hidden');")
+      && !addStamps.includes("modeButtons?.style.removeProperty('display');")
       && addStamps.includes('if (!stampBtn || stampBtn.disabled) return false;')
       && !addStamps.includes('stampBtn.disabled = false;')
-      && addStamps.includes("modeButtons?.classList.remove('hidden');")
-      && addStamps.includes("modeButtons?.style.removeProperty('display');")
-      && addStamps.includes("stampBtn.style.removeProperty('display');")
       && addStamps.includes('setTimeout(activateStampTool, 0);')
       && addStamps.includes("const stampToolbar = doc.getElementById('editorModeButtons');")
       && !addStamps.includes('?? doc.documentElement')
       && addStampsObserver > addStampsInitialized
       && addStamps.includes('stampObserver?.observe(stampToolbar, {')
       && addStamps.includes("attributeFilter: ['class', 'disabled', 'hidden', 'style'],"),
-    'Add Stamps must observe only its initialized toolbar while PDF.js updates the stamp control',
+    'Add Stamps must observe only its initialized toolbar and write DOM only when a control changes, so its observer cannot feed itself',
   );
   assert.ok(
     addStampsListener >= 0
