@@ -1765,25 +1765,27 @@
                                                   "anonymous visitor sees the exact Virki lock copy and POST /auth/login form returning to /ebook-converter with no tool rendered"
                                               ]
                   },
-                  {
+                                    {
                       "path":  "/ecdsa-key-pair-generator",
                       "name":  "ecdsa-key-pair-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "generates parseable signing keys for every curve and format with one private key output, refreshes keys and encrypts OpenSSH keys with a passphrase"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/key-pair-generators.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/ed25519-key-pair-generator",
                       "name":  "ed25519-key-pair-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "generates parseable keys in every format with matching fingerprints and valid PuTTY files, refreshes keys and encrypts OpenSSH keys with a passphrase"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/key-pair-generators.e2e.spec.ts"
                   },
                   {
                       "path":  "/email-extractor",
@@ -1876,15 +1878,16 @@
                                               ],
                       "spec":  "app/src/tools/lane-c/forensics-c.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/encryption",
                       "name":  "encryption",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "pins deterministic AES-ECB ciphertext, lists every algorithm, round trips each algorithm with plain text and hexadecimal keys, and reports invalid keys and ciphertext"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/encryption.e2e.spec.ts"
                   },
                   {
                       "path":  "/energy-computer",
@@ -2316,15 +2319,17 @@
                                                   "compresses UTF-8 text into valid gzip, zlib and raw deflate bytes and decompresses all three back exactly, with an invalid base64 error"
                                               ]
                   },
-                  {
+                                    {
                       "path":  "/hash-text",
                       "name":  "hash-text",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "matches exact hex digests for every algorithm on abc and re-encodes every digest as binary, Base64, Base64url and hexadecimal",
+                                                  "renders PHC-encoded Argon2d, Argon2i and Argon2id variants and a 32-byte PBKDF2 key"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/hash-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/hdd-calculator",
@@ -2549,15 +2554,16 @@
                       "spec":  "app/src/tools/lane-c/physics.e2e.spec.ts",
                       "expectedOutputCases":  ["initial values, each source unit converted to all five units, and empty or negative invalid-number errors with recovery"]
                   },
-                  {
+                                    {
                       "path":  "/image-comparer",
                       "name":  "image-comparer",
                       "category":  "Images",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "compares two image URLs, rejects missing URLs, replaces the viewer on a new comparison and preserves exact uploaded bytes across replacements"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/image-comparer.e2e.spec.ts"
                   },
                   {
                       "path":  "/insert-csv-columns",
@@ -2738,15 +2744,16 @@
                                                   "finds French and German with exact ISO 639 fields, applies the max-result limit, and reports no results"
                                               ]
                   },
-                  {
+                                    {
                       "path":  "/jasypt-string-encryption",
                       "name":  "jasypt-string-encryption",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "encrypts and decrypts raw and ENC-wrapped values with different passwords and unicode, and reports malformed ciphertext"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/jasypt-string-encryption.e2e.spec.ts"
                   },
                   {
                       "path":  "/javascript-obfuscator",
@@ -3152,25 +3159,27 @@
                       "spec":  "app/src/tools/lane-c/development-c.e2e.spec.ts",
                       "expectedOutputCases":  ["deobfuscates code, unpacks and downloads Browserify bundles, and reports parse errors"]
                   },
-                  {
+                                    {
                       "path":  "/jwt-generator",
                       "name":  "jwt-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "generates deterministic HMAC tokens for every algorithm and secret encoding, verifiable asymmetric keys and tokens for every algorithm, and reports invalid secrets, payload and existing tokens"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/jwt-generator.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/jwt-parser",
                       "name":  "jwt-parser",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "decodes the default token, shows custom claims, verifies tokens for every secret encoding, and reports invalid tokens, wrong secrets and malformed keys"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/jwt.e2e.spec.ts"
                   },
                   {
                       "path":  "/k6-script-generator",
@@ -3788,15 +3797,16 @@
                       "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/nginx-memo/nginx-memo.content.md"}}],
                       "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/niceware-bytes-to-passphrase",
                       "name":  "niceware-bytes-to-passphrase",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "converts hex bytes to Niceware words with whitespace handling and invalid hex errors, decodes passphrases and applies uppercase, grouping and row options"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/niceware.e2e.spec.ts"
                   },
                   {
                       "path":  "/nmap-command-builder",
@@ -3974,25 +3984,27 @@
                                               ],
                       "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/paseto-encryption",
                       "name":  "paseto-encryption",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "encrypts and decrypts both claim modes, rotates keys and reports invalid input"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/paseto.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/paseto-signing",
                       "name":  "paseto-signing",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "generates keys, signs and verifies both claim modes, rotates keys and reports invalid input"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/paseto.e2e.spec.ts"
                   },
                   {
                       "path":  "/passphrase-generator",
@@ -4024,15 +4036,16 @@
                       "spec":  "app/src/tools/lane-c/markdown-more.e2e.spec.ts",
                       "expectedOutputCases":  ["pastes tables, links, images, HTML links and raw GFM without changing untouched input"]
                   },
-                  {
+                                    {
                       "path":  "/paste-image",
                       "name":  "paste-image",
                       "category":  "Images",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "adds, converts, downloads and removes pasted images, shows quality only for lossy formats, falls back to PNG, warns on text paste and handles clipboard images and empty clipboard"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/paste-image.e2e.spec.ts"
                   },
                   {
                       "path":  "/percentage-calculator",
@@ -4043,25 +4056,27 @@
                       "spec":  "app/src/tools/lane-c/values.e2e.spec.ts",
                       "expectedOutputCases":  ["the three calculations"]
                   },
-                  {
+                                    {
                       "path":  "/pgp-encryption",
                       "name":  "pgp-encryption",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "encrypts and signs with passphrases, decrypts with optional sender key and verification key, and reports errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/pgp.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/pgp-key-pair-generator",
                       "name":  "pgp-keygen",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "generates every ECC format with user IDs, passphrases and refresh, shows generation errors and rejects RSA sizes OpenPGP cannot generate"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/pgp-keygen.e2e.spec.ts"
                   },
                   {
                       "path":  "/phone-parser-and-formatter",
@@ -4504,35 +4519,38 @@
                                               ],
                       "spec":  "app/src/tools/lane-c/text.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/rsa-ecdsa-signing",
                       "name":  "rsa-ecdsa-signing",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "signs and verifies RSA text with every hash in ASN.1 and SSH formats, signs ECDSA text, refuses SHA-1, and reports invalid keys, signatures and text"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/rsa-signing.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/rsa-encryption",
                       "name":  "rsa-encryption",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "decrypts a fixed ciphertext for every supported scheme, encrypts with every scheme and round trips, decrypts a passphrase-protected key and reports bad keys and ciphertexts"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/rsa.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/rsa-key-pair-generator",
                       "name":  "rsa-key-pair-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "generates parseable keys in every format with matching fingerprints, refreshes keys, updates comments, rejects invalid bit sizes and encrypts PEM and OpenSSH private keys"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/rsa-key-pair.e2e.spec.ts"
                   },
                   {
                       "path":  "/rsync-generator",
@@ -4595,15 +4613,16 @@
                       "spec":  "app/src/tools/lane-c/encoders.e2e.spec.ts",
                       "expectedOutputCases":  ["original address is shown; another address shows an error"]
                   },
-                  {
+                                    {
                       "path":  "/saml-parser",
                       "name":  "saml-parser",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "parses and validates raw XML, Base64 and DEFLATE assertions with a public key or thumbprint, checks audience, expiration bypass and key exclusivity, and reports malformed input"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/saml.e2e.spec.ts"
                   },
                   {
                       "path":  "/screen-memo",
@@ -4614,15 +4633,16 @@
                       "expectedOutputCases":  [{"input": {}, "options": {}, "expected": {"everyTextBlockOf": "app/src/tools/screen-memo/screen-memo.content.md"}}],
                       "spec":  "app/src/tools/lane-c/memos.e2e.spec.ts"
                   },
-                  {
+                                    {
                       "path":  "/security-checklist",
                       "name":  "security-checklist",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "shows the full offline catalog and lets checking, ignoring, filtering, details and reset change it"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/security-checklist.e2e.spec.ts"
                   },
                   {
                       "path":  "/sed-command-generator",
@@ -4663,15 +4683,16 @@
 
                                               ]
                   },
-                  {
+                                    {
                       "path":  "/shamirs-secret-sharing",
                       "name":  "shamirs-secret-sharing",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "splits and recombines text, hexadecimal and base64 secrets with a threshold subset and reports invalid secrets and shares"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/shamirs-secret-sharing.e2e.spec.ts"
                   },
                   {
                       "path":  "/sharepoint-decoder",
@@ -5668,15 +5689,16 @@
 
                                               ]
                   },
-                  {
+                                    {
                       "path":  "/websocket-tester",
                       "name":  "websocket-tester",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "connects to a real server, encodes the token, sends and receives messages, logs close, disables duplicate connects and reports invalid or unreachable URLs"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/websocket-tester.e2e.spec.ts"
                   },
                   {
                       "path":  "/week-number-converter",
@@ -5736,15 +5758,16 @@
                       "spec":  "app/src/tools/lane-c/decoders.e2e.spec.ts",
                       "expectedOutputCases":  ["IEEE vector and rejected inputs"]
                   },
-                  {
+                                    {
                       "path":  "/x509-certificate-generator",
                       "name":  "x509-certificate-generator",
                       "category":  "Crypto",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "generates a self-signed certificate with every subject, SAN, RSA and duration field, protects the private key with a passphrase and rejects an empty common name"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/x509.e2e.spec.ts"
                   },
                   {
                       "path":  "/xml-diff",
