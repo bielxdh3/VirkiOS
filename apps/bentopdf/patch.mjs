@@ -293,9 +293,11 @@ let addStampsSource = replaceExactlyOnce(
           const modeButtons = doc.getElementById('editorModeButtons');
           modeButtons?.classList.remove('hidden');
           modeButtons?.removeAttribute('hidden');
+          modeButtons?.style.removeProperty('display');
           if (!stampBtn) return;
           stampBtn.classList.remove('hidden');
           stampBtn.removeAttribute('hidden');
+          stampBtn.style.removeProperty('display');
         };
 
         const eventBus = app?.eventBus;`,
@@ -314,7 +316,7 @@ addStampsSource = replaceExactlyOnce(
         const stampObserver = stampToolbar ? new MutationObserver(exposeStampTool) : null;
         stampObserver?.observe(stampToolbar, {
           attributes: true,
-          attributeFilter: ['class', 'disabled', 'hidden'],
+          attributeFilter: ['class', 'disabled', 'hidden', 'style'],
           childList: true,
           subtree: true,
         });

@@ -367,6 +367,55 @@ async function inspectFrameForFailure(frame, inspect, timeoutMs = 5_000) {
   };
 }
 
+async function pauseRenderer(page, timeoutMs = 15_000) {
+  const wait = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+  let client;
+  try {
+    client = await Promise.race([
+      page.context().newCDPSession(page),
+      wait(timeoutMs).then(() => null),
+    ]);
+    if (!client) return { error: `CDP session creation exceeded ${timeoutMs}ms` };
+    const send = (method, params) => Promise.race([
+      client.send(method, params).then((value) => ({ value }), (error) => ({ error: String(error) })),
+      wait(timeoutMs).then(() => ({ error: `${method} exceeded ${timeoutMs}ms` })),
+    ]);
+    const enabled = await send('Debugger.enable');
+    if (enabled.error) return { enabled, error: enabled.error };
+    let resolvePaused;
+    const paused = new Promise((resolve) => {
+      resolvePaused = resolve;
+    });
+    client.on('Debugger.paused', (event) => {
+      resolvePaused({
+        reason: event.reason,
+        callFrames: event.callFrames.slice(0, 30).map((frame) => ({
+          functionName: frame.functionName,
+          url: frame.url,
+          line: frame.location.lineNumber + 1,
+          column: frame.location.columnNumber + 1,
+        })),
+      });
+    });
+    const pause = await send('Debugger.pause');
+    if (pause.error) return { enabled, pause, paused: null };
+    const state = await Promise.race([paused, wait(timeoutMs)]);
+    return {
+      enabled,
+      pause,
+      paused: state && {
+        reason: state.reason,
+        callFrames: state.callFrames.map((frame) => ({
+          ...frame,
+          url: frame.url.split('/').slice(-3).join('/'),
+        })),
+      },
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 async function upload(page, name, bytes, inputId = 'file-input') {
   await page.locator(`#${inputId}`).setInputFiles({
     name,
@@ -2246,17 +2295,44 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
   await withPage('/pdf/add-stamps', async (page) => {
     const viewerPageErrors = [];
     const viewerConsoleErrors = [];
+    const viewerConsole = [];
     const viewerFailedRequests = [];
+    const viewerResponses = [];
     const viewerDialogs = [];
     const viewerFrameEvents = [];
+    await page.addInitScript(() => {
+      window.addEventListener('error', (event) => {
+        console.error('[viewer-error]', event.message, event.filename, event.lineno, event.error?.stack || '');
+      });
+      window.addEventListener('unhandledrejection', (event) => {
+        console.error('[viewer-rejection]', event.reason?.stack || String(event.reason));
+      });
+    });
     page.on('pageerror', (error) => viewerPageErrors.push(error.message));
     page.on('console', (message) => {
+      const entry = {
+        type: message.type(),
+        text: message.text().slice(0, 240),
+        location: (() => {
+          const value = message.location();
+          return `${value.url}:${value.lineNumber}:${value.columnNumber}`;
+        })(),
+      };
       if (message.type() === 'error') viewerConsoleErrors.push(message.text());
+      if (viewerConsole.length < 120) viewerConsole.push(entry);
     });
     page.on('requestfailed', (request) => viewerFailedRequests.push({
       url: request.url(),
       error: request.failure()?.errorText,
     }));
+    page.on('response', (response) => {
+      if (!response.url().includes('/pdfjs-annotation-viewer/')) return;
+      if (viewerResponses.length < 40) viewerResponses.push({
+        url: response.url().split('/pdfjs-annotation-viewer/').at(-1),
+        status: response.status(),
+        contentType: response.headers()['content-type'] || '',
+      });
+    });
     page.on('dialog', async (dialog) => {
       viewerDialogs.push({ type: dialog.type(), message: dialog.message() });
       await dialog.dismiss().catch(() => {});
@@ -2344,7 +2420,10 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
           };
         })
         : { error: 'annotation viewer frame was not attached' };
-      throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; annotationFrame=${JSON.stringify(annotationFrameState)}; frameEvents=${JSON.stringify(viewerFrameEvents)}; dialogs=${JSON.stringify(viewerDialogs)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
+      const renderer = viewerState.inspection.error || annotationFrameState.inspection?.error
+        ? await pauseRenderer(page)
+        : null;
+      throw new Error(`Stamp viewer did not render a page: ${JSON.stringify(viewerState)}; annotationFrame=${JSON.stringify(annotationFrameState)}; renderer=${JSON.stringify(renderer)}; frameEvents=${JSON.stringify(viewerFrameEvents)}; dialogs=${JSON.stringify(viewerDialogs)}; pageErrors=${JSON.stringify(viewerPageErrors)}; consoleErrors=${JSON.stringify(viewerConsoleErrors)}; console=${JSON.stringify(viewerConsole)}; responses=${JSON.stringify(viewerResponses)}; failedRequests=${JSON.stringify(viewerFailedRequests)}; ${error instanceof Error ? error.message : String(error)}`);
     });
     const stampTool = frame.locator('#editorStampButton:visible:not([disabled]), #editorStamp:visible:not([disabled])').first();
     await stampTool.waitFor({ state: 'visible', timeout: 30_000 }).catch(async (error) => {
