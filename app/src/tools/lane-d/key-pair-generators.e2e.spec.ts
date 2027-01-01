@@ -190,7 +190,7 @@ test.describe('Tool - Ed25519 key pair generator', () => {
     const passphraseInput = formItem(page, 'Passphrase :').locator('input');
     await expect(passphraseInput).toHaveAttribute('type', 'password');
     await passphraseInput.fill('secret-passphrase');
-    
+
 
     await expect
       .poll(async () => {
