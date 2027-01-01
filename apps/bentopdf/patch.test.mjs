@@ -293,6 +293,13 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
     'Table of Contents must show the file-read error without enabling generation',
   );
 
+  const editPdfPage = readFileSync(path.join(sourceRoot, 'src/js/logic/edit-pdf-page.ts'), 'utf8');
+  assert.ok(
+    editPdfPage.includes("typeof data === 'string' ? data : data?.id || ''")
+      && editPdfPage.includes("if (!docId) return;\n        redactionTracker?.forget(docId);"),
+    'the PDF Editor must remove file entries when the document manager closes a document by id',
+  );
+
   const editPdfTextCss = readFileSync(path.join(sourceRoot, 'src/css/edit-pdf-text.css'), 'utf8');
   assert.match(
     editPdfTextCss,

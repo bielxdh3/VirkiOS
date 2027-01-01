@@ -456,6 +456,8 @@ async function withPage(route, action) {
     window.__laneBGeometry = {};
     window.__laneBExtract = [];
     window.__laneBCalls = [];
+    window.__laneBLastStep = null;
+    window.__laneBStepHistory = [];
     window.__laneBWorkers = [];
     window.__laneBDoc = null;
     window.__laneBPointerMoves = 0;
@@ -709,6 +711,17 @@ async function withPage(route, action) {
     try {
       result = await action(page);
     } catch (error) {
+      let lastStep = null;
+      try {
+        if (!page.isClosed()) {
+          lastStep = await Promise.race([
+            page.evaluate(() => window.__laneBLastStep ?? null).catch(() => null),
+            new Promise((resolve) => setTimeout(() => resolve(null), 1_500)),
+          ]);
+        }
+      } catch {
+        lastStep = null;
+      }
       let diagnostics = null;
       try {
         if (!page.isClosed()) {
@@ -884,13 +897,11 @@ async function withPage(route, action) {
                   for (const index of pages.slice(0, 2)) {
                     const result = await window.__laneBProbe('getPageTextRuns', [doc, pageObjects[index] ?? { index }]);
                     runs[index] = result.status === 'resolved' && Array.isArray(result.data?.runs)
-                      ? result.data.runs.map((run) => ({
-                        text: typeof run?.text === 'string' ? run.text.slice(0, 200) : run?.text ?? null,
-                        charIndex: run?.charIndex ?? null,
-                        charCount: run?.charCount ?? null,
-                        fontSize: run?.fontSize ?? null,
-                        rect: run?.rect ?? null,
-                      }))
+                      ? {
+                        status: 'resolved',
+                        count: result.data.runs.length,
+                        firstTexts: result.data.runs.slice(0, 4).map((run) => typeof run?.text === 'string' ? run.text.slice(0, 120) : run?.text ?? null),
+                      }
                       : { status: result.status, error: result.error ?? null };
                   }
                   const search = await window.__laneBProbe('searchBatch', [doc, pageObjects, 'SEARCH', 0]);
@@ -899,7 +910,7 @@ async function withPage(route, action) {
                       ? {
                         status: 'resolved',
                         length: typeof extract.data === 'string' ? extract.data.length : null,
-                        text: typeof extract.data === 'string' ? extract.data.slice(0, 600) : extract.data ?? null,
+                        text: typeof extract.data === 'string' ? extract.data.slice(0, 300) : extract.data ?? null,
                       }
                       : { status: extract.status, error: extract.error ?? null },
                     runs,
@@ -915,13 +926,45 @@ async function withPage(route, action) {
                 probes = { error: probeError instanceof Error ? probeError.message : String(probeError) };
               }
               return {
-                unhandledRejections: window.__laneBUnhandledRejections ?? [],
-                workerErrors: window.__laneBWorkerErrors ?? [],
-                workerRpc: window.__laneBWorkerRpc ?? [],
-                pointers: window.__laneBPointers ?? [],
-                geometry: window.__laneBGeometry ?? {},
-                extracted: window.__laneBExtract ?? [],
-                calls: window.__laneBCalls ?? [],
+                lastStep: window.__laneBLastStep ?? null,
+                stepHistory: (window.__laneBStepHistory ?? []).slice(-25),
+                unhandledRejections: (window.__laneBUnhandledRejections ?? []).slice(-5),
+                workerErrors: (window.__laneBWorkerErrors ?? []).slice(-5),
+                workerRpc: (window.__laneBWorkerRpc ?? []).slice(-20).map((entry) => ({
+                  method: entry.method,
+                  status: entry.status,
+                  query: entry.query,
+                  flags: entry.flags,
+                  pages: entry.pages,
+                  annotationType: entry.annotationType,
+                  resultPages: entry.resultPages,
+                  resultLength: entry.resultLength,
+                  error: entry.error,
+                })),
+                pointers: (window.__laneBPointers ?? []).slice(-20).map((entry) => ({
+                  type: entry.type,
+                  x: entry.x,
+                  y: entry.y,
+                  target: entry.target,
+                  path: entry.path,
+                  pageIndex: entry.pageIndex,
+                  elementAt: entry.elementAt,
+                  scroll: entry.scroll
+                    ? { windowY: entry.scroll.windowY, containers: (entry.scroll.containers ?? []).slice(0, 2) }
+                    : null,
+                })),
+                geometry: Object.fromEntries(
+                  Object.entries(window.__laneBGeometry ?? {}).map(([page, entry]) => [page, {
+                    runCount: entry.runCount,
+                    glyphCount: entry.glyphCount,
+                  }]),
+                ),
+                extracted: (window.__laneBExtract ?? []).slice(-2).map((entry) => ({
+                  status: entry.status,
+                  length: entry.length,
+                  text: typeof entry.text === 'string' ? entry.text.slice(0, 200) : entry.text,
+                })),
+                calls: (window.__laneBCalls ?? []).slice(-8),
                 probes,
                 searchInputValue: shadowInputs.find((input) => input.placeholder === 'Search')?.value ?? null,
                 shadowInputs,
@@ -939,7 +982,11 @@ async function withPage(route, action) {
       }
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(
-        `${message}\nFailure details: ${JSON.stringify({ consoleErrors, pageErrors, diagnostics })}`,
+        `${message}${lastStep ? `\nLast step: ${lastStep}` : ''}\nFailure details: ${JSON.stringify({
+          consoleErrors: consoleErrors.slice(-15),
+          pageErrors: pageErrors.slice(-10),
+          diagnostics,
+        })}`,
         { cause: error },
       );
     }
@@ -1109,11 +1156,76 @@ async function waitForStablePdfSurface(surface) {
   throw new Error('the PDF page surface did not settle before a pointer interaction');
 }
 
-async function dismissAnnotationSelection(page, surface, pageSize, toggleTool) {
+async function markStep(page, label) {
+  await page.evaluate((step) => {
+    window.__laneBLastStep = step;
+    if (!Array.isArray(window.__laneBStepHistory)) window.__laneBStepHistory = [];
+    window.__laneBStepHistory.push(step);
+    if (window.__laneBStepHistory.length > 25) window.__laneBStepHistory.shift();
+  }, label);
+}
+
+async function findEmptyPdfPoint(page, surface, pageSize) {
+  await surface.evaluate((node) => {
+    const root = node.ownerDocument.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    node.scrollIntoView({ block: 'center', inline: 'center' });
+    root.style.scrollBehavior = previousScrollBehavior;
+  });
+  await surface.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
+  const box = await waitForStablePdfSurface(surface);
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    const found = await surface.evaluate((node, { pageSize: size, box: rect }) => {
+      const deepestAt = (x, y) => {
+        let current = node.ownerDocument.elementFromPoint(x, y);
+        while (current?.shadowRoot) {
+          const inner = current.shadowRoot.elementFromPoint(x, y);
+          if (!inner || inner === current) break;
+          current = inner;
+        }
+        return current;
+      };
+      const candidates = [];
+      const xs = [size.width - 10, 10, size.width / 2, size.width * 0.25, size.width * 0.75];
+      for (let y = size.height - 10; y >= 10; y -= 20) {
+        for (const x of xs) candidates.push({ x, y });
+      }
+      for (let y = size.height - 10; y >= 10; y -= 25) {
+        for (let x = 10; x <= size.width - 10; x += 25) candidates.push({ x, y });
+      }
+      const seen = new Set();
+      for (const point of candidates) {
+        const key = `${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const clientX = rect.x + (point.x / size.width) * rect.width;
+        const clientY = rect.y + (1 - point.y / size.height) * rect.height;
+        if (clientX < 0 || clientY < 0 || clientX >= window.innerWidth || clientY >= window.innerHeight) continue;
+        if (deepestAt(clientX, clientY) === node) return point;
+      }
+      return null;
+    }, { pageSize, box });
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('could not find an uncovered page point to dismiss the annotation selection');
+}
+
+async function dismissAnnotationSelection(page, surface, pageSize, toggleTool, label = 'annotation') {
   const menu = page.locator('#embed-pdf-container [data-epdf-i="annotation"]:visible');
+  await markStep(page, `editor ${label}: wait selection menu visible`);
   await menu.waitFor({ state: 'visible', timeout: 30_000 });
+  await markStep(page, `editor ${label}: toggle tool off`);
   await toggleTool();
-  await clickPdf(page, surface, pageSize, { x: 370, y: 20 });
+  await markStep(page, `editor ${label}: find uncovered page point`);
+  const point = await findEmptyPdfPoint(page, surface, pageSize);
+  await markStep(page, `editor ${label}: click uncovered page point ${Math.round(point.x)},${Math.round(point.y)}`);
+  await clickPdf(page, surface, pageSize, point);
+  await markStep(page, `editor ${label}: wait selection menu hidden`);
   await menu.waitFor({ state: 'hidden', timeout: 30_000 });
 }
 
@@ -4139,19 +4251,23 @@ test('BentoPDF PDF Editor saves text markup and freehand ink annotations', { tim
 test('BentoPDF PDF Editor draws shapes, inserts text, stamps an image, and applies a redaction', { timeout: 600_000 }, async () => {
   const { bytes, pageSize } = await createEditorLinesPdf();
   await withPage('/pdf/edit-pdf', async (page) => {
+    await markStep(page, 'shapes: upload edited document');
     await upload(page, 'lane-b-editor-shapes.pdf', bytes);
     await waitForEditorReady(page);
+    await markStep(page, 'shapes: open Annotate mode');
     await page.getByRole('button', { name: 'Annotate', exact: true }).click();
     const surface = page.locator(
       '#embed-pdf-container [data-viewer-surface] [data-page-index="0"][data-document-id]',
     ).first();
     await surface.waitFor({ state: 'visible', timeout: 30_000 });
     const tool = async (id) => {
+      await markStep(page, `shapes: click tool ${id}`);
       const button = page.locator(`#embed-pdf-container [data-epdf-i="${id}"] button`);
       await button.waitFor({ state: 'visible', timeout: 30_000 });
       await button.click();
     };
 
+    await markStep(page, 'shapes: create free text annotation');
     await tool('add-text');
     await clickPdf(page, surface, pageSize, { x: 30, y: 100 });
     const editor = page.locator('#embed-pdf-container [contenteditable="true"]');
@@ -4159,9 +4275,11 @@ test('BentoPDF PDF Editor draws shapes, inserts text, stamps an image, and appli
     await editor.fill('LANE B EDITOR TEXT');
     await editor.evaluate((node) => node.blur());
     await tool('add-text');
+    await markStep(page, 'shapes: dismiss free text selection');
     await clickPdf(page, surface, pageSize, { x: 370, y: 20 });
     await expect(editor).toHaveCount(0, { timeout: 30_000 });
 
+    await markStep(page, 'shapes: insert image stamp');
     await tool('add-stamp');
     const chooserPromise = page.waitForEvent('filechooser', { timeout: 30_000 });
     await clickPdf(page, surface, pageSize, { x: 200, y: 60 });
@@ -4171,24 +4289,28 @@ test('BentoPDF PDF Editor draws shapes, inserts text, stamps an image, and appli
       mimeType: 'image/png',
       buffer: createQuadrantPng(16),
     });
-    await dismissAnnotationSelection(page, surface, pageSize, () => tool('add-stamp'));
+    await dismissAnnotationSelection(page, surface, pageSize, () => tool('add-stamp'), 'add-stamp');
 
     const drawShape = async (id, from, to) => {
+      await markStep(page, `shapes: draw ${id}`);
       await tool(id);
       await dragPdf(page, surface, pageSize, from, to, 8);
-      await dismissAnnotationSelection(page, surface, pageSize, () => tool(id));
+      await dismissAnnotationSelection(page, surface, pageSize, () => tool(id), id);
     };
+    await markStep(page, 'shapes: open Shapes tab');
     await page.getByRole('button', { name: 'Shapes', exact: true }).click();
     await drawShape('add-rectangle', { x: 220, y: 195 }, { x: 280, y: 150 });
     await drawShape('add-circle', { x: 300, y: 195 }, { x: 360, y: 150 });
     await drawShape('add-line', { x: 220, y: 120 }, { x: 280, y: 105 });
     await drawShape('add-arrow', { x: 300, y: 120 }, { x: 360, y: 105 });
 
+    await markStep(page, 'shapes: draw redaction');
     await page.getByRole('button', { name: 'Redact', exact: true }).click();
     await tool('redact');
     await dragPdf(page, surface, pageSize, { x: 15, y: 290 }, { x: 300, y: 245 }, 8);
     await page.waitForTimeout(500);
 
+    await markStep(page, 'shapes: confirm redaction download');
     const downloadPromise = page.waitForEvent('download', { timeout: 120_000 });
     await page.locator('#download-edited-pdf').click();
     const dialog = page.getByRole('dialog');
@@ -4197,6 +4319,7 @@ test('BentoPDF PDF Editor draws shapes, inserts text, stamps an image, and appli
     assert.match(await dialog.innerText(), /1 redaction mark/);
     await dialog.getByRole('button', { name: 'Apply and download', exact: true }).click();
     const download = await downloadPromise;
+    await markStep(page, 'shapes: verify downloaded PDF');
     assert.equal(await download.failure(), null, 'the redacted PDF download should complete');
     const downloadPath = await download.path();
     assert.ok(downloadPath, 'Playwright should expose the redacted PDF download');
@@ -4220,27 +4343,34 @@ test('BentoPDF PDF Editor draws shapes, inserts text, stamps an image, and appli
 test('BentoPDF PDF Editor search honors both flags and switches between open document tabs', { timeout: 600_000 }, async () => {
   const searchFixture = await createPdf({ markers: ['LANE B SEARCH ALPHA', 'LANE B SEARCH BETA'] });
   await withPage('/pdf/edit-pdf', async (page) => {
+    await markStep(page, 'search: upload search fixture');
     await upload(page, 'lane-b-editor-search.pdf', searchFixture);
     await waitForEditorReady(page);
+    await markStep(page, 'search: open search panel');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     const searchInput = page.locator('#embed-pdf-container input[placeholder="Search"]');
     await searchInput.waitFor({ state: 'visible', timeout: 30_000 });
+    await markStep(page, 'search: initial SEARCH results');
     await searchInput.fill('SEARCH');
     await page.getByText('2 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByText('Page 1', { exact: true }).first().waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByText('Page 2', { exact: true }).first().waitFor({ state: 'visible', timeout: 30_000 });
 
+    await markStep(page, 'search: case-sensitive lowercase gives zero');
     await page.getByLabel('Case sensitive').check();
     await searchInput.fill('');
     await searchInput.fill('search');
     await page.getByText('0 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    await markStep(page, 'search: case-insensitive uppercase gives two');
     await page.getByLabel('Case sensitive').uncheck();
     await searchInput.fill('SEARCH');
     await page.getByText('2 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
 
+    await markStep(page, 'search: whole-word partial gives zero');
     await page.getByLabel('Whole word').check();
     await searchInput.fill('SEARC');
     await page.getByText('0 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    await markStep(page, 'search: whole-word full gives two');
     await searchInput.fill('SEARCH');
     await page.getByText('2 results found', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
   });
@@ -4248,12 +4378,14 @@ test('BentoPDF PDF Editor search honors both flags and switches between open doc
   const first = await createPdf({ markers: ['LANE B TAB ONE'] });
   const second = await createPdf({ markers: ['LANE B TAB TWO'] });
   await withPage('/pdf/edit-pdf', async (page) => {
+    await markStep(page, 'tabs: upload two PDFs');
     await uploadMany(page, [
       { name: 'lane-b-tabs-one.pdf', bytes: first },
       { name: 'lane-b-tabs-two.pdf', bytes: second },
     ]);
     await waitForEditorReady(page);
     const tabs = page.locator('#embed-pdf-container [role="tab"]');
+    await markStep(page, 'tabs: expect two tabs');
     await expect(tabs).toHaveCount(2, { timeout: 60_000 });
     assert.equal(await tabs.count(), 2, 'both uploaded PDFs should open as document tabs');
     assert.match(await tabs.nth(0).innerText(), /0_lane-b-tabs-one\.pdf/);
@@ -4261,21 +4393,26 @@ test('BentoPDF PDF Editor search honors both flags and switches between open doc
     assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true', 'the first uploaded PDF should start active');
     assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'false', 'the second uploaded PDF should start inactive');
 
+    await markStep(page, 'tabs: select and export second tab');
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true', { timeout: 30_000 });
     const secondExport = await clickAndReadDownload(page, '#download-edited-pdf');
     await assertPageMarkers(secondExport, ['LANE B TAB TWO']);
     assert.ok(!(await pdfText(secondExport)).includes('TAB ONE'), 'exporting the second tab should not include the first tab content');
 
+    await markStep(page, 'tabs: close active second tab');
     const closeSecond = page
       .getByRole('tab', { name: /1_lane-b-tabs-two\.pdf/ })
       .getByRole('button', { name: 'Close 1_lane-b-tabs-two.pdf' });
     await closeSecond.click();
+    await markStep(page, 'tabs: expect one viewer tab after close');
     await expect(tabs).toHaveCount(1, { timeout: 30_000 });
+    await markStep(page, 'tabs: expect one file entry after close');
     await expect(page.locator('#file-display-area > div')).toHaveCount(1, { timeout: 30_000 });
     assert.equal(await tabs.count(), 1, 'closing one tab should leave the other PDF open');
     assert.match(await tabs.nth(0).innerText(), /0_lane-b-tabs-one\.pdf/);
     assert.equal(await tabs.nth(0).getAttribute('aria-selected'), 'true', 'the remaining PDF should become active');
+    await markStep(page, 'tabs: export remaining first tab');
     const firstExport = await clickAndReadDownload(page, '#download-edited-pdf');
     await assertPageMarkers(firstExport, ['LANE B TAB ONE']);
   });

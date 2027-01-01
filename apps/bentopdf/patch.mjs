@@ -1443,6 +1443,24 @@ cropPageSource = replaceExactlyOnce(
 );
 write(cropPageFile, cropPageSource);
 
+const editPdfPageFile = 'src/js/logic/edit-pdf-page.ts';
+// The document-manager capability emits the closed document id as a string.
+write(editPdfPageFile, replaceExactlyOnce(
+  editPdfPageFile,
+  read(editPdfPageFile),
+  `      docManagerPlugin.onDocumentClosed((data: { id?: string }) => {
+        const docId = data?.id || '';
+        redactionTracker?.forget(docId);
+        removeFileEntry(docId);
+      });`,
+  `      docManagerPlugin.onDocumentClosed((data: { id?: string } | string) => {
+        const docId = typeof data === 'string' ? data : data?.id || '';
+        if (!docId) return;
+        redactionTracker?.forget(docId);
+        removeFileEntry(docId);
+      });`,
+));
+
 console.log(`Patched BentoPDF ${process.env.BENTOPDF_SHA || 'pinned source'} with Virki chrome, PDF metadata handling, PDF/A color conversion, and BMP output.`);
 
 write('src/js/utils/virki-input-check.ts', fs.readFileSync(path.join(patchRoot, 'virki-input-check.ts'), 'utf8'));
