@@ -1107,10 +1107,51 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
       for (const item of cases) {
         await group.test(`${item.route} accepts ${item.fixture.name}`, { timeout: 360_000 }, async () => {
           await withToolPage(context, item.route, async (page) => {
-            await upload(page, item.input || '#file-input', item.fixture);
-            const download = await downloadFrom(page, item.button || '#process-btn');
-            assert.ok(download.filename.toLowerCase().endsWith('.pdf'));
-            await assertPdfText(download.bytes, item.marker);
+            const diagnostics = [];
+            const record = (entry) => {
+              if (diagnostics.length < 30) diagnostics.push(entry);
+            };
+            if (item.route === '/pdf/powerpoint-to-pdf') {
+              page.on('console', (message) => {
+                if (message.type() === 'error' || message.type() === 'warning') {
+                  record(`console ${message.type()}: ${message.text()}`);
+                }
+              });
+              page.on('pageerror', (error) => record(`pageerror: ${error.stack || error.message}`));
+              page.on('requestfailed', (request) => {
+                record(`requestfailed: ${request.url()} (${request.failure()?.errorText || 'unknown'})`);
+              });
+              page.on('response', (response) => {
+                if (response.status() >= 400) record(`response ${response.status()}: ${response.url()}`);
+              });
+              page.on('worker', (worker) => record(`worker: ${worker.url()}`));
+            }
+            try {
+              await upload(page, item.input || '#file-input', item.fixture);
+              const download = await downloadFrom(page, item.button || '#process-btn');
+              assert.ok(download.filename.toLowerCase().endsWith('.pdf'));
+              await assertPdfText(download.bytes, item.marker);
+            } catch (error) {
+              if (item.route !== '/pdf/powerpoint-to-pdf') throw error;
+              const state = await page.evaluate(() => {
+                const file = document.querySelector('#file-input')?.files?.[0];
+                return {
+                  path: location.pathname,
+                  file: file ? { name: file.name, type: file.type, size: file.size } : null,
+                  progress: [...document.querySelectorAll('progress, [role="progressbar"], #progress-modal, .progress-modal')]
+                    .map((element) => ({
+                      text: element.textContent?.trim().slice(0, 160) || '',
+                      value: element.getAttribute('aria-valuenow'),
+                    })),
+                  bodyTail: document.body?.innerText?.slice(-1200) || '',
+                };
+              }).catch((snapshotError) => ({ snapshotError: snapshotError.message }));
+              throw new Error(
+                `${error instanceof Error ? error.message : String(error)}; `
+                  + `browser diagnostics=${JSON.stringify(diagnostics)}; ui=${JSON.stringify(state)}`,
+                { cause: error },
+              );
+            }
           });
         });
       }

@@ -3679,6 +3679,23 @@ test('BentoPDF Add Stamps saves the selected image stamp with its source PDF', {
 
 test('BentoPDF Add Stamps explains a non-PDF file before opening the viewer', { timeout: 120_000 }, async () => {
   await withPage('/pdf/add-stamps', async (page) => {
+    const diagnostics = [];
+    const record = (entry) => {
+      if (diagnostics.length < 30) diagnostics.push(entry);
+    };
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') {
+        record(`console ${message.type()}: ${message.text()}`);
+      }
+    });
+    page.on('pageerror', (error) => record(`pageerror: ${error.stack || error.message}`));
+    page.on('requestfailed', (request) => {
+      record(`requestfailed: ${request.url()} (${request.failure()?.errorText || 'unknown'})`);
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 400) record(`response ${response.status()}: ${response.url()}`);
+    });
+    page.on('worker', (worker) => record(`worker: ${worker.url()}`));
     let downloads = 0;
     page.on('download', () => { downloads += 1; });
     await page.locator('#pdfFile').setInputFiles({
@@ -3686,7 +3703,31 @@ test('BentoPDF Add Stamps explains a non-PDF file before opening the viewer', { 
       mimeType: 'text/plain',
       buffer: Buffer.from('this is not a PDF'),
     });
-    await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    try {
+      await page.locator('#alert-modal:not(.hidden)').waitFor({ state: 'visible', timeout: 30_000 });
+    } catch (error) {
+      const state = await page.evaluate(() => {
+        const file = document.querySelector('#pdfFile')?.files?.[0];
+        const alert = document.querySelector('#alert-modal');
+        return {
+          path: location.pathname,
+          file: file ? { name: file.name, type: file.type, size: file.size } : null,
+          inputAccept: document.querySelector('#pdfFile')?.getAttribute('accept'),
+          alert: alert ? {
+            className: alert.className,
+            title: document.querySelector('#alert-title')?.textContent?.trim() || '',
+            message: document.querySelector('#alert-message')?.textContent?.trim() || '',
+          } : null,
+          viewerVisible: Boolean(document.querySelector('#viewer-card')?.getClientRects().length),
+          saveVisible: Boolean(document.querySelector('#save-stamped-btn')?.getClientRects().length),
+        };
+      }).catch((snapshotError) => ({ snapshotError: snapshotError.message }));
+      throw new Error(
+        `invalid-file alert wait failed: ${error instanceof Error ? error.message : String(error)}; `
+          + `browser diagnostics=${JSON.stringify(diagnostics)}; ui=${JSON.stringify(state)}`,
+        { cause: error },
+      );
+    }
     assert.equal(await page.locator('#alert-title').innerText(), 'Invalid File');
     assert.equal(await page.locator('#alert-message').innerText(), 'Please upload a valid PDF file.');
     assert.equal(await page.locator('#viewer-card').isVisible(), false, 'invalid input should not open the stamp viewer');
