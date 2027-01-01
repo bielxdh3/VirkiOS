@@ -5210,6 +5210,9 @@ tools:
       label-destination-port: "Destination Port:"
       label-chain: "Chain:"
       label-rule-order: "Insert position (empty = append):"
+      error-invalid-ip: Enter a valid IPv4 or IPv6 address or CIDR range.
+      error-invalid-port: Ports must be whole numbers from 1 to 65535.
+      error-invalid-rule-order: Insert position must be a positive whole number.
       title-generated-iptables-command: Generated iptables command
       tag-expression: Expression
       tag-meaning: Meaning

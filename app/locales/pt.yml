@@ -5234,6 +5234,9 @@ tools:
       label-destination-port: "Porto de destino:"
       label-chain: "Corrente:"
       label-rule-order: "Posição de inserção (vazio = adicionar ao final):"
+      error-invalid-ip: Informe um endereço IPv4 ou IPv6 ou intervalo CIDR válido.
+      error-invalid-port: As portas devem ser números inteiros de 1 a 65535.
+      error-invalid-rule-order: A posição de inserção deve ser um número inteiro positivo.
       title-generated-iptables-command: Comando iptables gerado
       tag-expression: Expressão
       tag-meaning: Significado
