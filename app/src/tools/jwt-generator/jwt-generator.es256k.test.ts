@@ -1,3 +1,4 @@
+import type { JsonWebKey } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   es256kPrivateJwkFromPem,
@@ -16,6 +17,7 @@ const { createPrivateKey, createPublicKey, generateKeyPairSync, verify } =
   nodeProcess.getBuiltinModule('node:crypto');
 
 const pemBody = (pem: string) => pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+const jwkInput = (jwk: object) => ({ key: jwk as unknown as JsonWebKey, format: 'jwk' as const });
 
 describe('JWT generator ES256K keys', () => {
   it('generates a secp256k1 key pair in JWK and PEM form that Node crypto reads', () => {
@@ -28,8 +30,8 @@ describe('JWT generator ES256K keys', () => {
     expect(publicPem).toContain('-----BEGIN PUBLIC KEY-----');
     expect(privatePem).toContain('-----BEGIN PRIVATE KEY-----');
 
-    const publicKey = createPublicKey({ key: publicJwk, format: 'jwk' });
-    const privateKey = createPrivateKey({ key: privateJwk, format: 'jwk' });
+    const publicKey = createPublicKey(jwkInput(publicJwk));
+    const privateKey = createPrivateKey(jwkInput(privateJwk));
     expect(pemBody(publicKey.export({ type: 'spki', format: 'pem' }) as string)).toBe(pemBody(publicPem));
     expect(pemBody(createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }) as string))
       .toBe(pemBody(publicPem));
@@ -63,7 +65,7 @@ describe('JWT generator ES256K keys', () => {
     const signature = Buffer.from(parts[2], 'base64url');
     expect(signature).toHaveLength(64);
     const signingInput = `${parts[0]}.${parts[1]}`;
-    const publicKey = createPublicKey({ key: publicJwk, format: 'jwk' });
+    const publicKey = createPublicKey(jwkInput(publicJwk));
     expect(
       verify('sha256', Buffer.from(signingInput), { key: publicKey, dsaEncoding: 'ieee-p1363' }, signature),
     ).toBe(true);
