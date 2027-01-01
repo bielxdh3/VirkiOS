@@ -120,6 +120,11 @@ function assertHtml(bytes: Buffer, markers: string[]) {
   expectMarkers(xmlText(visible), markers);
 }
 
+test('HTML output checks ignore script text before a spaced closing tag', () => {
+  const html = Buffer.from('<html><body>visible marker<script>hidden marker</script ></body></html>');
+  expect(() => assertHtml(html, ['visible marker', 'hidden marker'])).toThrow();
+});
+
 function csvRows(bytes: Buffer) {
   const text = bytes.toString('utf8').replace(/^\uFEFF/, '').trim();
   return text
