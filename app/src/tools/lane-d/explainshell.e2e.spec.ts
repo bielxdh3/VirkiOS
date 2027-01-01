@@ -29,6 +29,7 @@ test.describe('Tool - Explain Shell command', () => {
     const baseUrl = `http://127.0.0.1:${port}`;
 
     try {
+      await page.route('**/tools-filter.json', route => route.fulfill({ json: {} }));
       await page.goto('/explainshell');
       const explain = page.getByRole('button', { name: 'Explain', exact: true });
       const commandInput = page
