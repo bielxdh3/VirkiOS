@@ -368,7 +368,7 @@ test.describe('Tool - Stacktrace prettier', () => {
     await expect(stack(page).locator('.st-methodName')).toHaveText(['Object.run']);
     await expect(stack(page).locator('.st-fileName')).toHaveText([
       'https://example.test/app.js',
-      'https://example.test/index.js',
+      'at https://example.test/index.js',
     ]);
     await expect(stack(page).locator('.st-lineNumber')).toHaveText(['42', '8']);
     await expect(stack(page).locator('.st-column')).toHaveText(['13', '3']);
