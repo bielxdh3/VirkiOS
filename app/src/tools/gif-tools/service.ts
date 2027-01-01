@@ -45,7 +45,7 @@ function gifFilter(e: GifEdit): string {
 
 /** Arguments for ffmpeg: the filter, then a fresh palette so the colours stay good. */
 function gifArgs(input: string, output: string, e: GifEdit): string[] {
-  return ['-i', input, '-filter_complex', `[0:v]${gifFilter(e)},split[a][b];[a]palettegen[p];[b][p]paletteuse`, '-f', 'gif', output];
+  return ['-i', input, '-filter_complex', `[0:v]${gifFilter(e)},split[a][b];[a]palettegen[p];[b][p]paletteuse`, '-f', 'gif', '-fps_mode', 'vfr', '-r', '100', output];
 }
 
 function editGif(input: File, edit: GifEdit, run?: FFmpegOptions): Promise<File> {

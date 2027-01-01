@@ -14531,7 +14531,7 @@ tools:
       group: "Grupo {n}"
       none: "Nenhuma duplicada encontrada."
       skipped: "Não deu para abrir:"
-      checked: "{n} imagens conferidas."
+      checked: "{n} imagens conferidas. | {n} imagem conferida. | {n} imagens conferidas."
     options:
       threshold:
         label: "Quão parecidas (0 = idênticas)"

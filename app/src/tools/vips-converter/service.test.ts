@@ -43,12 +43,20 @@ describe('convertWithVips', () => {
     });
   }
 
-  it('writes the lossy formats and keeps the size', async () => {
-    const formats: VipsOutput[] = ['jpg', 'webp', 'gif'];
+  it('writes the remaining formats and parses their pixels', async () => {
+    const formats: VipsOutput[] = ['jpg', 'webp', 'avif', 'jxl', 'gif'];
     for (const format of formats) {
       const out = (await convertWithVips(await sample(), { outputFormat: format, engine })) as File;
+      expect(out.name).toBe(`sample.${format}`);
+      expect(out.type).toBe(OUTPUT_FORMATS[format].mime);
       const image = await read(out);
       expect([format, image.width, image.height]).toEqual([format, 2, 2]);
+      const bands = image.pixels.length / (image.width * image.height);
+      expect([3, 4]).toContain(bands);
+      const meanError = PIXELS.reduce((sum, value, i) => sum + Math.abs(image.pixels[Math.floor(i / 3) * bands + i % 3]! - value), 0) / PIXELS.length;
+      const alpha = bands === 4 ? [0, 1, 2, 3].map((pixel) => image.pixels[pixel * bands + 3]) : [];
+      expect(alpha).toEqual(bands === 4 ? [255, 255, 255, 255] : []);
+      expect(meanError).toBeLessThan(90);
     }
   });
 
@@ -58,5 +66,33 @@ describe('convertWithVips', () => {
 
   it('refuses a file that is not an image', async () => {
     await expect(convertWithVips(new File(['definitely not an image'], 'x.png'), { outputFormat: 'webp', engine })).rejects.toBeInstanceOf(UnreadableImageError);
+  });
+});
+
+describe('convertWithVips quality option', () => {
+  it.each([10, 90, 100])('passes quality %i to every lossy encoder and preserves its bytes', async (quality) => {
+    const writes: Array<{ suffix: string; options: Record<string, number> }> = [];
+    const output = new Uint8Array([0x4c, 0x41, quality]);
+    const source = {
+      getString: () => 'pngload_buffer',
+      autorot() { return this; },
+      hasAlpha: () => false,
+      writeToBuffer: (suffix: string, options: Record<string, number>) => {
+        writes.push({ suffix, options });
+        return output;
+      },
+      delete: () => {},
+    };
+    const fakeEngine = {
+      Image: { newFromBuffer: () => source },
+    } as unknown as VipsApi;
+    const start = async () => fakeEngine;
+    for (const format of ['jpg', 'webp', 'avif', 'jxl'] as const) {
+      const result = (await convertWithVips(await sample(), { outputFormat: format, quality, engine: start })) as File;
+      const last = writes.at(-1)!;
+      expect(last).toEqual({ suffix: OUTPUT_FORMATS[format].suffix, options: { Q: quality } });
+      expect(result.type).toBe(OUTPUT_FORMATS[format].mime);
+      expect(Array.from(new Uint8Array(await result.arrayBuffer()))).toEqual(Array.from(output));
+    }
   });
 });

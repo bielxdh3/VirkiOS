@@ -33,7 +33,7 @@ function gifToWebpArgs(input: string, output: string, o: ConvertOptions): string
 /** `pattern` is the numbered frame files, e.g. `f%05d.png`. */
 function webpToGifArgs(pattern: string, output: string, fps: number, o: ConvertOptions): string[] {
   const filter = [...(o.resizePercent >= 100 ? [] : [`scale=trunc(iw*${Math.round(o.resizePercent) / 100}):-1:flags=lanczos`]), 'split[a][b];[a]palettegen[p];[b][p]paletteuse'];
-  return ['-framerate', String(fps), '-i', pattern, '-filter_complex', `[0:v]${filter.join(',')}`, '-loop', '0', '-f', 'gif', output];
+  return ['-framerate', String(fps), '-i', pattern, '-filter_complex', `[0:v]${filter.join(',')}`, '-loop', '0', '-f', 'gif', '-fps_mode', 'vfr', '-r', '100', output];
 }
 
 /** Frames per second from the frame durations (microseconds): the average, between 1 and 50. */

@@ -226,7 +226,8 @@ function gaussianBlur(src: Pixels, sigma: number): Pixels {
   }
   const wu = wl + 2;
   const m = Math.round((12 * sigma * sigma - 3 * wl * wl - 12 * wl - 9) / (-4 * wl - 4));
-  const sizes = [0, 1, 2].map((i) => (i < m ? wl : wu));
+  // Three 1 px boxes blur nothing: a small sigma keeps one 3 px box.
+  const sizes = [0, 1, 2].map((i) => (i < (wl === 1 ? Math.min(m, 2) : m) ? wl : wu));
   const a = premultiply(src);
   const b = new Float32Array(a.length);
   for (const size of sizes) {
@@ -389,6 +390,10 @@ function roundedCoverage(width: number, height: number, radius: number, shape: '
     const cy = py < r ? r : py > height - r ? height - r : py;
     const dx = Math.abs(px - cx);
     const dy = Math.abs(py - cy);
+    // Away from the edges the pixel is inside, however small the radius.
+    if (dx === 0 && dy === 0) {
+      return 1;
+    }
     if (shape === 'squircle') {
       // Superellipse of exponent 4: flatter sides and a softer corner than a plain arc.
       return clamp((1 - ((dx / r) ** 4 + (dy / r) ** 4) ** 0.25) * r + 0.5, 0, 1);

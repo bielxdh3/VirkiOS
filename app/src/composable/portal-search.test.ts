@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { nextTick, ref } from 'vue';
 import enMessages from '../../locales/en.yml';
 import ptMessages from '../../locales/pt.yml';
@@ -32,15 +32,17 @@ function optionsFor(messages: Messages) {
   });
 }
 
-async function searcher(messages: Messages) {
+async function searcher(messages: Messages, readyQuery: string, readyPath: string) {
   const query = ref('');
   const { searchResult } = useFlexSearch({
     search: query,
     data: optionsFor(messages),
     options: { keys: [{ name: 'name', weight: 2 }, 'description', 'keywords', 'category'] },
   });
-  // Indexing is chunked through requestAnimationFrame; give it a few ticks (stubbed below).
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Indexing is chunked through requestAnimationFrame; wait for a known indexed record instead
+  // of assuming a fixed delay is enough on every runner.
+  query.value = readyQuery;
+  await vi.waitFor(() => expect(searchResult.value.map((option) => option.path)).toContain(readyPath));
   return async (text: string) => {
     query.value = text;
     await nextTick();
@@ -54,7 +56,7 @@ beforeAll(() => {
 
 describe('portal search (command palette / home console)', () => {
   it('finds tools by their English names, keywords and descriptions', async () => {
-    const search = await searcher(en);
+    const search = await searcher(en, 'json', '/json-prettify');
     expect(await search('json')).toContain('/json-prettify');
     expect(await search('base64')).toContain('/base64-string-converter');
     expect(await search('subnet')).toContain('/ipv4-subnet-calculator');
@@ -63,7 +65,7 @@ describe('portal search (command palette / home console)', () => {
   });
 
   it('finds tools by their Portuguese names and descriptions', async () => {
-    const search = await searcher(pt);
+    const search = await searcher(pt, 'embeleza', '/json-prettify');
     expect(await search('embeleza')).toContain('/json-prettify');
     expect(await search('sub-rede')).toContain('/ipv4-subnet-calculator');
     expect(await search('gerador')).toContain('/uuid-generator');
@@ -72,12 +74,12 @@ describe('portal search (command palette / home console)', () => {
   });
 
   it('is case-insensitive', async () => {
-    const search = await searcher(en);
+    const search = await searcher(en, 'json', '/json-prettify');
     expect(await search('JSON')).toEqual(await search('json'));
   });
 
   it('returns nothing for an empty or unmatched query', async () => {
-    const search = await searcher(en);
+    const search = await searcher(en, 'json', '/json-prettify');
     expect(await search('')).toEqual([]);
     expect(await search('zzzzqqqxxyy')).toEqual([]);
   });

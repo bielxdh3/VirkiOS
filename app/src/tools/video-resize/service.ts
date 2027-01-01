@@ -20,7 +20,7 @@ export function resizeVideo(input: File, options: ResizeOptions, run?: FFmpegOpt
 
     const maintainAspectRatio = options.mode === 'preset' || options.maintainAspectRatio;
     // -2 keeps the aspect ratio while staying divisible by 2 for libx264
-    const scaleFilter = maintainAspectRatio ? `scale=${options.width}:-2` : `scale=${options.width}:${options.height}`;
+    const scaleFilter = maintainAspectRatio ? `scale=${options.width}:-2` : `scale=${options.width}:${options.height},setsar=1`;
 
     await ffmpeg.exec(['-i', inputName, '-vf', scaleFilter, '-c:v', 'libx264', '-preset', 'medium', '-c:a', 'copy', outputName]);
 

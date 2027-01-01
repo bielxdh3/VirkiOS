@@ -6,13 +6,14 @@ import type { TaskOptions } from '../_omni-utils/audio';
 
 export const AUDIO_FORMATS = {
   // Lossy formats
-  mp3: { codec: 'libmp3lame', bitrate: '192k', mimeType: 'audio/mpeg' },
-  aac: { codec: 'aac', bitrate: '192k', mimeType: 'audio/aac' },
-  ogg: { codec: 'libvorbis', bitrate: '192k', mimeType: 'audio/ogg' },
+  mp3: { codec: 'libmp3lame', bitrate: '192k', quality: null, mimeType: 'audio/mpeg' },
+  aac: { codec: 'aac', bitrate: '192k', quality: null, mimeType: 'audio/aac' },
+  // Vorbis refuses a fixed high bitrate on low sample rates. Quality 6 keeps the output stable across input rates.
+  ogg: { codec: 'libvorbis', bitrate: null, quality: '6', mimeType: 'audio/ogg' },
 
   // Lossless formats
-  wav: { codec: 'pcm_s16le', bitrate: null, mimeType: 'audio/wav' },
-  flac: { codec: 'flac', bitrate: null, mimeType: 'audio/flac' },
+  wav: { codec: 'pcm_s16le', bitrate: null, quality: null, mimeType: 'audio/wav' },
+  flac: { codec: 'flac', bitrate: null, quality: null, mimeType: 'audio/flac' },
 } as const;
 
 export type AudioFormat = keyof typeof AUDIO_FORMATS;
@@ -32,11 +33,13 @@ export async function convertAudio(input: File, options: { outputFormat: AudioFo
 
     await ffmpeg.writeFile(inputFileName, await fetchFile(input));
 
-    const { codec, bitrate, mimeType } = AUDIO_FORMATS[options.outputFormat];
+    const { codec, bitrate, quality, mimeType } = AUDIO_FORMATS[options.outputFormat];
 
     const args = bitrate
       ? ['-i', inputFileName, '-c:a', codec, '-b:a', bitrate, outputFileName]
-      : ['-i', inputFileName, '-c:a', codec, outputFileName];
+      : quality
+        ? ['-i', inputFileName, '-c:a', codec, '-q:a', quality, outputFileName]
+        : ['-i', inputFileName, '-c:a', codec, outputFileName];
 
     await ffmpeg.exec(args);
 
