@@ -1363,20 +1363,22 @@
                       "name":  "dnsbl-checker",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "checks all 39 DNSBLs for a direct IPv4, formats listed, clean and failed rows, filters listed only and resolves domains or reports invalid names"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-custom.e2e.spec.ts"
                   },
                   {
                       "path":  "/dns-leak-test",
                       "name":  "dns-leak-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "shows every provider, retries one answer, summarises owners, marks a provider no answer after two attempts and reports network when all fail"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/dns-propagation-tester",
@@ -1481,20 +1483,22 @@
                       "name":  "dns-queries",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "queries every one of the 47 record type options with its wire qtype and exact answer, follows name and type URL parameters, copies results and prints HTTP errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/dns-queries.e2e.spec.ts"
                   },
                   {
                       "path":  "/dns-query",
                       "name":  "dns-query",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "queries all seven record types, groups records, renders WHOIS fields, copies records, validates the domain and reports empty or failed answers"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-custom.e2e.spec.ts"
                   },
                   {
                       "path":  "/dns-resolver",
@@ -1577,10 +1581,11 @@
                       "name":  "dns-tester",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "queries every provider and record type with exact replies, filters extra types, handles empty answers and explains invalid input and upstream failures"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/docker-compose-converter",
@@ -2263,20 +2268,22 @@
                       "name":  "globalping-mtr",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "runs route traces for the default and custom countries with ICMP options and renders every hop, plus rate limit, network and empty-result errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/globalping-ping",
                       "name":  "globalping-ping",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "runs ping probes for the default and custom country lists, options and target validation, and reports rate limit, network and empty-result errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/gpt-token-encoder",
@@ -2603,10 +2610,11 @@
                       "name":  "ipapi-is-lookup",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "prints nested and flat answers with every field and flag, queries the visitor when blank, rejects non-IP input and reports API and network errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/ip-cidr-to-range",
@@ -3682,10 +3690,11 @@
                       "name":  "mic-tester",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "reports microphone denial, measures loudness while playing, stops the track and audio context, cancels the pending animation frame and resets the bar"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-custom.e2e.spec.ts"
                   },
                   {
                       "path":  "/middle-endian-converter",
@@ -3751,20 +3760,22 @@
                       "name":  "multi-link-downloader",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "posts trimmed links, downloads sanitized, plain and encoded filenames with exact bytes, clears the form and reports limit and network errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-custom.e2e.spec.ts"
                   },
                   {
                       "path":  "/my-ip",
                       "name":  "my-ip",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "auto-runs and prints IPv4 and IPv6 owner data, marks missing families as not detected and reports network errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/nanoid-generator",
@@ -4129,10 +4140,11 @@
                       "name":  "ping",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "pings split, CIDR and hostname targets with the chosen count and timeout, renders every result row, refuses more than four targets and announces reachable runs"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-custom.e2e.spec.ts"
                   },
                   {
                       "path":  "/pomodoro-timer",
@@ -4289,10 +4301,11 @@
                       "name":  "rdap-whois",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "renders every domain registration field, entities and nameservers plus IP and AS lookups, rejects blank input and reports malformed or failed answers"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/regex-memo",
@@ -4574,10 +4587,11 @@
                       "name":  "rule-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "shows every test site with missing fields and the distinct address count and reports network errors when no site answers"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/rune-converter",
@@ -4859,10 +4873,11 @@
                       "name":  "speed-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "measures download, upload, delay and jitter for the default medium size and reports network and upstream errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                   {
                       "path":  "/spf-dns-generator",
@@ -5060,10 +5075,11 @@
                       "name":  "tcp-udp-port-tester",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "checks every allowed port with exact open, closed and timeout results, blocks disallowed ports and empty hosts and shows server errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-custom.e2e.spec.ts"
                   },
                   {
                       "path":  "/temperature-converter",
@@ -5580,10 +5596,11 @@
                       "name":  "url-redirection-checker",
                       "category":  "Network",
                       "template":  null,
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "sends every default and custom field, shows summary and chain rows, opens headers and body details and explains invalid URL and upstream errors"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-custom.e2e.spec.ts"
                   },
                   {
                       "path":  "/url-text-fragment-maker",
@@ -5692,10 +5709,11 @@
                       "name":  "webrtc-leak-test",
                       "category":  "Network",
                       "template":  "texto",
-                      "status":  "not-tested",
+                      "status":  "tested",
                       "expectedOutputCases":  [
-
-                                              ]
+                                                  "shows same, leak, unavailable and timeout STUN results with local addresses, NAT labels, several addresses and WebRTC blocked explanations"
+                                              ],
+                      "spec":  "app/src/tools/lane-c/network-text.e2e.spec.ts"
                   },
                                     {
                       "path":  "/websocket-tester",
