@@ -135,7 +135,7 @@ test.describe('Tool - Resistor calculator', () => {
     await input.fill('1000000');
     await input.press('Tab');
     await convert(page).click();
-    await expectResult(page, 'Standard Notation', 'Result: 1mΩ ±1%');
+    await expectResult(page, 'Standard Notation', 'Result: 1MΩ ±1%');
 
     await input.fill('3300');
     await input.press('Tab');

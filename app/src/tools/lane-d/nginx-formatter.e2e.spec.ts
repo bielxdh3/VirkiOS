@@ -75,6 +75,21 @@ test.describe('Tool - Nginx formatter', () => {
     );
   });
 
+  test('keeps hashes inside tokens instead of splitting directives into comments', async ({ page }) => {
+    await page.goto('/nginx-formatter');
+
+    await input(page).fill(
+      ['server {', 'return 301 https://example.com/page#section;', 'location /a#b {', 'return 200 ok;', '}', '}'].join(
+        '\n',
+      ),
+    );
+
+    await expect(page.getByText('Provided Nginx config is not valid.', { exact: true })).toHaveCount(0);
+    await expect.poll(() => readOutput(page)).toContain('https://example.com/page#section;');
+    expect(await readOutput(page)).not.toContain('page #section');
+    await expect.poll(() => readOutput(page)).toContain('location /a#b {');
+  });
+
   test('shows a clear error and hides output for invalid configs, then recovers', async ({ page }) => {
     await page.goto('/nginx-formatter');
     const error = page.getByText('Provided Nginx config is not valid.', { exact: true });

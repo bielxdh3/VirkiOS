@@ -9,6 +9,7 @@ describe('nginx-formatter.service', () => {
     expect(isValidNginxConfig("server {\nreturn 200 '{ok}';\n}")).toBe(true);
     expect(isValidNginxConfig('server {\n# } not a brace\n}')).toBe(true);
     expect(isValidNginxConfig('server {\nreturn 200 "\\"{";\n}')).toBe(true);
+    expect(isValidNginxConfig('server {\nlocation /a#b {\n}\n}')).toBe(true);
 
     expect(isValidNginxConfig('server {\nlisten 80;')).toBe(false);
     expect(isValidNginxConfig('server {\n}\n}')).toBe(false);
@@ -29,6 +30,16 @@ describe('nginx-formatter.service', () => {
     );
     expect(formatNginxConfig('server {\nlisten 80;')).toBe('');
     expect(formatNginxConfig('   \n')).toBe('');
+  });
+
+  it('keeps hashes inside tokens instead of treating them as comments', () => {
+    const withHashInUrl = formatNginxConfig('server {\nreturn 301 https://example.com/page#section;\n}');
+    expect(withHashInUrl).toContain('return 301 https://example.com/page#section;');
+    expect(withHashInUrl).not.toContain(' #section');
+
+    const withHashInLocation = formatNginxConfig('server {\nlocation /a#b {\nreturn 200 ok;\n}\n}');
+    expect(withHashInLocation).toContain('location /a#b {');
+    expect(withHashInLocation).toContain('return 200 ok;');
   });
 
   it('preserves full-line and inline comments instead of dropping or aligning them', () => {

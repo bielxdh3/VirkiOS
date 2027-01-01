@@ -87,6 +87,10 @@ function validateBands(bands: string[], count: number) {
   return bands.length === count && bands.every((b) => validColors.includes(b));
 }
 
+function valueToDisplayNotation(value: number) {
+  return valueToNotation(value).replace('m', 'M');
+}
+
 function sixBandsToNotation(bands: string[]) {
   const digits = bands.slice(0, 3).map((color) => bandDigitByColor[color]);
   const multiplier =
@@ -99,7 +103,7 @@ function sixBandsToNotation(bands: string[]) {
 
   const [first, second, third] = digits as [number, number, number];
   const value = (first * 100 + second * 10 + third) * Math.pow(10, multiplier);
-  return [valueToNotation(value), tolerance] as const;
+  return [valueToDisplayNotation(value), tolerance] as const;
 }
 
 const digitColors = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'gray', 'white'];
@@ -176,7 +180,7 @@ function convertBandsToNotation() {
       bandCount.value === 6
         ? sixBandsToNotation(bands)
         : bandsToNotation(normalizedBands, normalizedBands.length);
-    bandsResult.value = `${notation}Ω ±${tolerance}%`;
+    bandsResult.value = `${notation.replace('m', 'M')}Ω ±${tolerance}%`;
     bandPreview.value = bands;
   } catch (e: any) {
     bandsError.value = `Conversion failed. Check band order and values: ${e.toString()}`;
@@ -214,7 +218,7 @@ function convertNumberToNotation() {
   }
 
   try {
-    numberNotationResult.value = `${valueToNotation(numberInput.value)}Ω ±${tolerance.value}%`;
+    numberNotationResult.value = `${valueToDisplayNotation(numberInput.value)}Ω ±${tolerance.value}%`;
   } catch (e: any) {
     numberError.value = `Conversion failed: ${e.toString()}`;
   }

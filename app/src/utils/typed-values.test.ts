@@ -16,6 +16,16 @@ describe('typed table values', () => {
     expect(String(parseTypedValue('9007199254740993'))).toBe('9007199254740993');
   });
 
+  it('does not truncate cells with trailing or extra tokens', () => {
+    expect(parseTypedValue('1,')).toBe('1,');
+    expect(parseTypedValue('5,x:1')).toBe('5,x:1');
+    expect(parseTypedValue('1,v:2')).toBe('1,v:2');
+    expect(parseTypedValue('1,2')).toBe('1,2');
+    expect(parseTypedValue('[1, 2]')).toEqual([1, 2]);
+    expect(parseTypedValue('{"a": 1}')).toEqual({ a: 1 });
+    expect(parseTypedValue('"quoted"')).toBe('quoted');
+  });
+
   it('maps every cell of every row', () => {
     expect(parseTypedRows([{ name: 'Alice', age: '30', active: 'true' }])).toEqual([
       { name: 'Alice', age: 30, active: true },

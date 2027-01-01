@@ -34,13 +34,13 @@ function basicMTTDL(raidLevel: string, numDrives: number, mtbf: number, rebuildT
     case 'RAID 0':
       return mtbf / numDrives;
     case 'RAID 1':
-      return mtbf / (numDrives * (numDrives - 1));
+      return mtbf / (numDrives * λ * rebuildTime);
     case 'RAID 5':
       return mtbf / (numDrives * (numDrives - 1) * λ * rebuildTime);
     case 'RAID 6':
       return mtbf / (numDrives * (numDrives - 1) * (numDrives - 2) * λ * rebuildTime);
     case 'RAID 10':
-      return mtbf / (numDrives / 2);
+      return mtbf / (numDrives * λ * rebuildTime);
     default:
       return 0;
   }

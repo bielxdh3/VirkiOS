@@ -21,6 +21,9 @@ export function createNanoid({
   let alphabet = '';
 
   if (!withLowercase && !withUppercase && !withNumbers && !withSymbols) {
+    if (excludeLookalikes) {
+      return customAlphabet(nolookalikes, length);
+    }
     return () => nanoid(length);
   }
 

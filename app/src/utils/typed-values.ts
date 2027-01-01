@@ -6,8 +6,11 @@ export function parseTypedValue(value: string): unknown {
   }
 
   try {
-    const parsed = JSON.parseBigNum(`{"v":${value}}`) as { v: unknown };
-    return parsed.v;
+    const parsed = JSON.parseBigNum(`[${value}, "__virk_i_os_end__"]`) as unknown[];
+    if (Array.isArray(parsed) && parsed.length === 2 && parsed[1] === '__virk_i_os_end__') {
+      return parsed[0];
+    }
+    return value;
   } catch {
     return value;
   }

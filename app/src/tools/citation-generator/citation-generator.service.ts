@@ -14,6 +14,27 @@ function withTerminalPeriod(value: string): string {
   return value.endsWith('.') ? value : `${value}.`;
 }
 
+function authorInitials(first: string): string {
+  return first
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((name) => `${name.charAt(0).toUpperCase()}.`)
+    .join(' ');
+}
+
+function joinApaAuthors(authors: string[]): string {
+  if (authors.length === 0) {
+    return '';
+  }
+  if (authors.length === 1) {
+    return authors[0];
+  }
+  if (authors.length === 2) {
+    return `${authors[0]}, & ${authors[1]}`;
+  }
+  return `${authors.slice(0, -1).join(', ')}, & ${authors[authors.length - 1]}`;
+}
+
 export function formatApaCitation(entry: CitationInput): string {
   const authors = (entry.authors ?? [])
     .map((author) => {
@@ -22,13 +43,13 @@ export function formatApaCitation(entry: CitationInput): string {
         return '';
       }
       const first = author.first?.trim() ?? '';
-      return first ? `${last}, ${first[0]}.` : withTerminalPeriod(last);
+      return first ? `${last}, ${authorInitials(first)}` : withTerminalPeriod(last);
     })
     .filter(Boolean);
   const url = entry.url?.trim();
   const title = withTerminalPeriod(entry.title?.trim() ?? '');
   const publisher = withTerminalPeriod(entry.publisher?.trim() ?? '');
-  const citation = `${authors.join(', ')} (${entry.year?.trim() ?? ''}). ${title} ${publisher}`;
+  const citation = `${joinApaAuthors(authors)} (${entry.year?.trim() ?? ''}). ${title} ${publisher}`;
   return url ? `${citation} ${url}` : citation;
 }
 

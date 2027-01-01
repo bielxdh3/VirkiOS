@@ -11,6 +11,10 @@ const formatOptions = {
 const fullCommentTokenPrefix = '#__ITTOOLS_NGINX_FULL_COMMENT_';
 const attachedCommentTokenPrefix = '#__ITTOOLS_NGINX_ATTACHED_COMMENT_';
 
+function startsComment(previous: string | undefined): boolean {
+  return previous === undefined || /\s/.test(previous) || previous === ';' || previous === '{' || previous === '}';
+}
+
 function splitComment(line: string): { code: string; comment?: string } {
   let quote: "'" | '"' | null = null;
   let escaped = false;
@@ -34,7 +38,7 @@ function splitComment(line: string): { code: string; comment?: string } {
       continue;
     }
 
-    if (character === '#') {
+    if (character === '#' && startsComment(line[index - 1])) {
       return {
         code: line.slice(0, index).trimEnd(),
         comment: line.slice(index).trimEnd(),
@@ -69,7 +73,7 @@ export function isValidNginxConfig(value: string): boolean {
       continue;
     }
 
-    if (character === '#') {
+    if (character === '#' && startsComment(value[index - 1])) {
       while (index < value.length && value[index] !== '\n' && value[index] !== '\r') {
         index++;
       }
