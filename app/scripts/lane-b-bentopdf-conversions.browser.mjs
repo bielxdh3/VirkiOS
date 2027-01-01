@@ -1096,6 +1096,7 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
         { route: '/pdf/odt-to-pdf', fixture: fixtures.odt, marker: dataSentinel },
         { route: '/pdf/word-to-pdf', fixture: fixtures.docx, marker: dataSentinel },
         { route: '/pdf/word-to-pdf', fixture: fixtures.odt, marker: dataSentinel },
+        { route: '/pdf/word-to-pdf', fixture: fixtures.rtf, marker: dataSentinel },
         { route: '/pdf/excel-to-pdf', fixture: fixtures.xlsx, marker: dataSentinel },
         { route: '/pdf/excel-to-pdf', fixture: fixtures.ods, marker: dataSentinel },
         { route: '/pdf/ods-to-pdf', fixture: fixtures.ods, marker: dataSentinel },
@@ -1113,6 +1114,20 @@ test('BentoPDF browser conversions produce parseable downloads', { timeout: 3_60
           });
         });
       }
+      await group.test('/pdf/word-to-pdf packs multiple Word formats into parsed PDF entries in a ZIP', { timeout: 600_000 }, async () => {
+        await withToolPage(context, '/pdf/word-to-pdf', async (page) => {
+          const docx = file('word-batch.docx', fixtures.docx.mimeType, fixtures.docx.buffer);
+          const rtf = file('word-batch-rtf.rtf', fixtures.rtf.mimeType, fixtures.rtf.buffer);
+          await upload(page, '#file-input', [docx, rtf]);
+          const download = await downloadFrom(page, '#process-btn');
+          assert.equal(download.filename, 'word-converted.zip');
+          const entries = await zipFiles(download.bytes);
+          assert.deepEqual(entries.map(([name]) => name).sort(), ['word-batch-rtf.pdf', 'word-batch.pdf']);
+          for (const [name, entry] of entries) {
+            await assertPdfText(await entry.async('nodebuffer'), dataSentinel);
+          }
+        });
+      });
       await group.test('/pdf/json-to-pdf accepts CPDFJSON exported by the matching PDF tool', { timeout: 360_000 }, async () => {
         await withToolPage(context, '/pdf/json-to-pdf', async (page) => {
           await upload(page, '#jsonFiles', cpdfJson);
