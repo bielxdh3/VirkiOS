@@ -198,8 +198,9 @@ test.describe('Tool - SAML parser', () => {
     await expect(parsedCard(page).locator('.c-alert')).toContainText('Assertion is expired');
     await expect(field(page, 'Signature Validation Status:')).toHaveValue(/Assertion is expired/);
 
-    await page.getByRole('switch').click();
-    await expect(page.getByText('Bypass Expiration', { exact: true })).toBeVisible();
+    const bypassExpiration = page.locator('.n-switch');
+    await bypassExpiration.click();
+    await expect(bypassExpiration).toHaveClass(/n-switch--active/);
     await detect(page, fixture.expiredXml);
     await expectValid(page, fixture.expiredNotBefore, fixture.expiredNotOnOrAfter, fixture.expiredAssertionId, fixture.expiredXml);
   });

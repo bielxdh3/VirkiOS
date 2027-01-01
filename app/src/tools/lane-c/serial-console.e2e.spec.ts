@@ -128,6 +128,8 @@ async function outputLines(page: Page) {
 
 test.describe('serial-console', () => {
   const t = texts('serial-console');
+  // vue-i18n unescapes the doubled backslashes from the locale file; the menu shows LF (\n), CR (\r), CRLF (\r\n).
+  const lineEndingLabel = (key: 'label-lf-n' | 'label-cr-r' | 'label-crlf-r-n') => t[key].replace(/\\\\/g, '\\');
 
   test('connects to a port, reads and sends with every baud rate and line ending, and disconnects on unmount', async ({ page }) => {
     await installSerialFake(page);
@@ -144,7 +146,7 @@ test.describe('serial-console', () => {
     const endingSelect = selects.nth(1);
     const portSelect = selects.nth(2);
     await expect(baudSelect).toContainText(t['label-9600']);
-    await expect(endingSelect).toContainText(t['label-lf-n']);
+    await expect(endingSelect).toContainText(lineEndingLabel('label-lf-n'));
     await expect(portSelect).toContainText(t['placeholder-select-port']);
 
     const connect = page.getByRole('button', { name: t['tag-connect'], exact: true });
@@ -192,14 +194,14 @@ test.describe('serial-console', () => {
     await expect.poll(async () => (await snapshot(page)).sent.p1).toBe('status\n');
     await expect.poll(() => outputLines(page)).toEqual(['[Connected]', 'banner line\n', 'temp=21\n', '> status']);
 
-    await chooseSelect(page, endingSelect, t['label-cr-r']);
+    await chooseSelect(page, endingSelect, lineEndingLabel('label-cr-r'));
     await command.fill('one');
     await command.press('Enter');
     await expect.poll(async () => (await snapshot(page)).sent.p1).toBe('status\none\r');
     await expect(command).toHaveValue('');
     await expect.poll(() => outputLines(page)).toEqual(['[Connected]', 'banner line\n', 'temp=21\n', '> status', '> one']);
 
-    await chooseSelect(page, endingSelect, t['label-crlf-r-n']);
+    await chooseSelect(page, endingSelect, lineEndingLabel('label-crlf-r-n'));
     await command.fill('two');
     await send.click();
     await expect.poll(async () => (await snapshot(page)).sent.p1).toBe('status\none\rtwo\r\n');
@@ -318,7 +320,7 @@ test.describe('serial-console', () => {
       '[Connected]',
       '> after reconnect',
       '[Disconnecting...]',
-      '[Teardown error] Error: close failed',
+      '[Teardown error] Error: close failed for p2',
     ]);
     await expect(connect).toBeEnabled();
     await expect(disconnect).toBeDisabled();

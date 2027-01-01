@@ -527,7 +527,7 @@ test('libreoffice-converter covers every document input and output, same-format,
     'htm-source.htm': 'done',
   });
   await assertRowDownload(page, 'text-base.txt', 'text-base.pdf', 'pdf', ['Virki office text probe 42'], testInfo);
-  await assertRowDownload(page, 'generated-text.doc', 'generated-text.pdf', 'pdf', ['Document conversion probe 42'], testInfo);
+  await assertRowDownload(page, 'generated-text.doc', 'generated-text.pdf', 'pdf', ['Virki office text probe 42'], testInfo);
   await assertRowDownload(page, 'word-source.docx', 'word-source.pdf', 'pdf', ['Document conversion probe 42'], testInfo);
   await assertRowDownload(page, 'odt-source.odt', 'odt-source.pdf', 'pdf', ['Virki office probe ODT 42'], testInfo);
   await assertRowDownload(page, 'rich-source.rtf', 'rich-source.pdf', 'pdf', ['Virki office RTF probe 42'], testInfo);

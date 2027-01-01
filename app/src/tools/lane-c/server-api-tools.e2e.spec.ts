@@ -58,7 +58,9 @@ function field(scope: Page | Locator, page: Page, label: string) {
 }
 
 function labeledInput(scope: Page | Locator, page: Page, label: string) {
-  return field(scope, page, label).locator('input');
+  // A completed result card inside the same pane repeats labels such as Port/URL as read-only copy fields;
+  // the form field always comes first in the pane.
+  return field(scope, page, label).locator('input').first();
 }
 
 function resultCard(page: Page, title: string) {
