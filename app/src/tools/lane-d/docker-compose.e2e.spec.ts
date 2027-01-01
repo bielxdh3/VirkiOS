@@ -22,7 +22,7 @@ async function replaceMonacoText(page: Page, value: string, index = 0) {
       await editor.click();
       await page.keyboard.press('Control+A');
       await page.keyboard.press('Control+C');
-      return await page.evaluate(() => navigator.clipboard.readText());
+      return (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n?/g, '\n');
     })
     .toBe(value);
 }
