@@ -46,6 +46,41 @@ class EngineFailedError extends OfficeError {
   name = 'EngineFailedError';
 }
 
+/** The first bytes of every file of this kind; a file that does not have them cannot be opened by LibreOffice. */
+function hasInputContent(format: Exclude<OfficeFormat, 'pdf'>, bytes: Uint8Array): boolean {
+  const startsWith = (signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
+  const zip = startsWith([0x50, 0x4b, 0x03, 0x04]);
+  // Legacy Office files are OLE containers; an encrypted OOXML file is also stored in one.
+  const ole = startsWith([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  switch (format) {
+    case 'docx':
+    case 'xlsx':
+    case 'pptx':
+      return zip || ole;
+    case 'doc':
+    case 'xls':
+    case 'ppt':
+      return ole;
+    case 'odt':
+    case 'ods':
+    case 'odp':
+      return zip;
+    case 'rtf': {
+      const head = new TextDecoder().decode(bytes.subarray(0, 256)).replace(/^\uFEFF/, '').trimStart();
+      return /^\{\\rtf/i.test(head);
+    }
+    case 'html': {
+      const head = new TextDecoder().decode(bytes.subarray(0, 65536)).replace(/^\uFEFF/, '');
+      return /<[a-z!/][^>]*>/i.test(head);
+    }
+    case 'txt':
+    case 'csv':
+      return true;
+    default:
+      return false;
+  }
+}
+
 async function convertOffice(
   file: File,
   to: OfficeFormat,
@@ -64,6 +99,9 @@ async function convertOffice(
     throw new UnsupportedPairError(`${from} to ${to}`);
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!hasInputContent(from, bytes)) {
+    throw new ConvertFailedError(`${file.name} is not a readable ${from} file`);
+  }
   // LibreOffice's CSV import never returns in the browser: hand it a workbook with the same cells instead.
   const job: OfficeJob = from === 'csv'
     ? { data: csvToXlsx(decodeCsv(bytes)), name: outputName(file.name, 'xlsx'), from: 'xlsx', to, password: opts.password }

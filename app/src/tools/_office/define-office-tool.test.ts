@@ -6,12 +6,14 @@ import type { OfficeEngine } from './service';
 const bytes = new Uint8Array([1, 2, 3]);
 const ok: OfficeEngine = async () => bytes;
 const failing = (error: Error): OfficeEngine => async () => { throw error; };
-const doc = (name = 'a.docx') => new File(['x'], name);
+// A real (if tiny) OOXML zip signature so preflight accepts the file before the fake engine runs.
+const DOCX = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+const doc = (name = 'a.docx') => new File([DOCX], name);
 
 describe('runOfficeItem', () => {
   it('returns the converted file with its sizes', async () => {
     const r = await runOfficeItem({ id: '1', file: doc('Plan.docx') }, 'pdf', ok);
-    expect(r).toMatchObject({ id: '1', status: 'ok', name: 'Plan.pdf', bytesBefore: 1, bytesAfter: 3 });
+    expect(r).toMatchObject({ id: '1', status: 'ok', name: 'Plan.pdf', bytesBefore: DOCX.length, bytesAfter: 3 });
     expect(r.blob).toBeInstanceOf(File);
   });
 
