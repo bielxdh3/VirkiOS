@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import { parse, parseAllDocuments } from 'yaml';
 
@@ -683,8 +684,12 @@ test('k8s-rbac-generator: renders role and binding YAML and updates every rule, 
 }) => {
   const tool = texts('k8s-rbac-generator');
   await page.goto('/k8s-rbac-generator');
-  const roleTab = page.locator('.n-tabs-tab').getByText(tool['tab-role-yaml'], { exact: true });
-  const bindingTab = page.locator('.n-tabs-tab').getByText(tool['tab-rolebinding-yaml'], { exact: true });
+  const tab = (label: string) =>
+    page.locator('.n-tabs-tab').filter({
+      has: page.locator('.n-tabs-tab__label').getByText(label, { exact: true }),
+    });
+  const roleTab = tab(tool['tab-role-yaml']);
+  const bindingTab = tab(tool['tab-rolebinding-yaml']);
   const activeOutput = async (tab: Locator) => {
     if (!((await tab.getAttribute('class')) ?? '').includes('n-tabs-tab--active')) {
       await tab.click();
@@ -692,7 +697,7 @@ test('k8s-rbac-generator: renders role and binding YAML and updates every rule, 
     await expect(tab).toHaveClass(/n-tabs-tab--active/);
     const output = page.locator('.n-tab-pane:visible [data-test-id="area-content"]');
     await expect(output).toHaveCount(1);
-    return parse((await output.innerText()).replace(/\r/g, ''));
+    return parse((await output.innerText()).replace(/\u00a0/g, ' ').replace(/\r/g, '').trim());
   };
   const role = () => activeOutput(roleTab);
   const binding = () => activeOutput(bindingTab);
@@ -831,4 +836,129 @@ test('traefik-compose-maker: generates exact compose entries for every toggle an
 
   await input(tool['label-proxied-service-name']).fill('');
   await expect(page.getByTestId('area-content')).toHaveCount(0);
+});
+
+test('docker-image-downloader: downloads a real archive for every platform and option and reports service errors', async ({
+  page,
+}) => {
+  const tool = texts('docker-image-downloader');
+  const requests: Array<{ pathname: string; params: Record<string, string>; authorization: string }> = [];
+  const archiveText = 'REAL DOCKER IMAGE ARCHIVE PAYLOAD';
+  let fail = false;
+  const cors = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  };
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, cors);
+      res.end();
+      return;
+    }
+    requests.push({
+      pathname: url.pathname,
+      params: Object.fromEntries(url.searchParams.entries()),
+      authorization: String(req.headers.authorization ?? ''),
+    });
+    if (url.pathname !== '/download') {
+      res.writeHead(404, cors);
+      res.end('not found');
+      return;
+    }
+    if (fail) {
+      res.writeHead(500, { ...cors, 'Content-Type': 'text/plain' });
+      res.end('registry mirror failed');
+      return;
+    }
+    res.writeHead(200, {
+      ...cors,
+      'Content-Type': 'application/x-tar',
+      'Content-Disposition': 'attachment; filename="nginx_latest.tar"',
+      'Access-Control-Expose-Headers': 'Content-Disposition',
+    });
+    res.end(archiveText);
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') {
+    throw new Error('The test server did not bind to a TCP port');
+  }
+  const serverUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    await page.route('**/tools-filter.json', (route) => route.fulfill({ json: {} }));
+    await page.goto('/docker-image-downloader');
+    const button = page.getByRole('button', { name: tool['tag-download-image'], exact: true });
+    const errorAlert = page.locator('.n-alert').filter({ hasText: tool['title-error'] });
+    const field = (label: string) => formItem(page, label).locator('input');
+
+    await button.click();
+    await expect(errorAlert).toContainText(tool['message-image-name-required']);
+
+    await page.locator('details summary').click();
+    await field(tool['label-docker-image-download-service-url']).fill(serverUrl);
+    await field(tool['label-docker-image']).fill('nginx:latest');
+
+    await field(tool['label-docker-image-download-service-url']).fill('localhost:3000');
+    await button.click();
+    await expect(errorAlert).toContainText(tool['message-invalid-server-url']);
+    await field(tool['label-docker-image-download-service-url']).fill(serverUrl);
+
+    const platformSelect = formItem(page, tool['label-platform']).locator('.n-select');
+    const platforms = [
+      [tool['label-linux-amd64'], 'linux/amd64'],
+      [tool['label-linux-arm64'], 'linux/arm64'],
+      [tool['label-linux-arm-v7'], 'linux/arm/v7'],
+      [tool['label-linux-arm-v6'], 'linux/arm/v6'],
+      [tool['label-linux-ppc64le'], 'linux/ppc64le'],
+      [tool['label-linux-s390x'], 'linux/s390x'],
+      [tool['label-windows-amd64'], 'windows/amd64'],
+    ] as const;
+
+    for (const [label, value] of platforms) {
+      await chooseNSelect(platformSelect, label);
+      const download = await downloadText(button);
+      expect(download.filename).toBe('nginx_latest.tar');
+      expect(download.content).toBe(archiveText);
+      const request = requests[requests.length - 1]!;
+      expect(request.pathname).toBe('/download');
+      expect(request.params.image).toBe('nginx:latest');
+      expect(request.params.platform).toBe(value);
+    }
+
+    await field(tool['label-registry-url']).fill('registry.example.com');
+    await field(tool['label-username']).fill('alice');
+    await field(tool['label-password']).fill('s3cret');
+    await field(tool['label-basic-authentication']).fill('admin:pass');
+    const authenticatedDownload = await downloadText(button);
+    expect(authenticatedDownload.filename).toBe('nginx_latest.tar');
+    expect(authenticatedDownload.content).toBe(archiveText);
+    const authenticatedRequest = requests[requests.length - 1]!;
+    expect(authenticatedRequest.params).toEqual({
+      image: 'nginx:latest',
+      platform: 'windows/amd64',
+      registry: 'registry.example.com',
+      username: 'alice',
+      password: 's3cret',
+    });
+    expect(authenticatedRequest.authorization).toBe(`Basic ${Buffer.from('admin:pass').toString('base64')}`);
+
+    fail = true;
+    await button.click();
+    await expect(errorAlert).toContainText('registry mirror failed');
+
+    await field(tool['label-docker-image-download-service-url']).fill('http://127.0.0.1:1');
+    await button.click();
+    await expect(errorAlert).toBeVisible();
+    await expect(errorAlert).not.toContainText('registry mirror failed');
+    await expect(errorAlert).not.toContainText(tool['message-image-name-required']);
+    await expect(errorAlert).not.toContainText(tool['message-invalid-server-url']);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });

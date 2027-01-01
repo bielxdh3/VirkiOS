@@ -110,6 +110,7 @@ test.describe('Network - ufw-generator', () => {
     await shows(output, 'ufw deny out proto udp to any port 80:443');
 
     await chooseNSelect(select(page, tool['label-action']), tool['label-reject']);
+    await chooseNSelect(select(page, tool['label-direction']), tool['label-incoming']);
     await chooseNSelect(select(page, tool['label-protocol']), tool['label-any']);
     await textInput(page, tool['label-port']).fill('8080');
     await textInput(page, tool['label-port-to-range']).fill('');
@@ -298,9 +299,9 @@ test.describe('Network - htaccess-generator', () => {
     const ipRules = page.locator('.n-dynamic-input').nth(2);
     await addRow(ipRules);
     await chooseNSelect(ipRules.locator('.n-select').nth(0), tool['label-block']);
-    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).fill('192.168.1.5');
+    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).last().fill('192.168.1.5');
     await addRow(ipRules);
-    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).fill('10.0.0.0/8');
+    await ipRules.getByPlaceholder(tool['placeholder-ip-address'], { exact: true }).last().fill('10.0.0.0/8');
 
     await input(page, tool['label-default-directory-page']).fill('index.html');
     await switchControl(page, tool['label-prevent-directory-listing']).click();
@@ -340,6 +341,9 @@ test.describe('Network - htaccess-generator', () => {
       '</Files>',
     ].join('\n');
     await shows(output, expected);
+    await expect
+      .poll(async () => (await output.innerText()).replace(/\r/g, ''))
+      .toContain('RewriteCond %{HTTP_REFERER} !^https?://(www\\.)?example.com/.*$ [NC]');
 
     await switchControl(page, tool['label-block-bots']).click();
     await expect.poll(async () => (await output.innerText()).replace(/\r/g, '')).toContain('//Block bad bots');

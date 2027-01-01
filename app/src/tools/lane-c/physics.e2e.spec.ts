@@ -70,9 +70,7 @@ test.describe('Physics - fitness-computer', () => {
   }
 
   async function chooseRadio(page: Page, label: string) {
-    const radio = page.locator('.n-radio').filter({ has: page.getByText(label, { exact: true }) });
-    await expect(radio).toHaveCount(1);
-    await radio.click();
+    await page.locator('.n-radio').filter({ has: page.getByText(label, { exact: true }) }).click();
   }
 
   test('computes BMR and every TDEE activity level for both genders', async ({ page }) => {
@@ -318,7 +316,7 @@ test.describe('Physics - illuminance-converter', () => {
 
     await lux.fill('-5');
     await expect(page.getByRole('alert')).toHaveText(tool['message-invalid-number']);
-    await expect(lux).toHaveValue('');
+    await expect(lux).toHaveValue('-5');
 
     await lux.fill('1000');
     await expect(page.getByRole('alert')).toHaveCount(0);

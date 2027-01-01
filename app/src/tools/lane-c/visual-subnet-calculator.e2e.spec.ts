@@ -5,6 +5,7 @@ async function openCalculator(page: Page) {
   const frame = page.frameLocator('iframe');
   await expect(frame.locator('#calcbody tr')).toHaveCount(1);
   await expect(frame.locator('#calcbody tr .row_address')).toHaveText('10.0.0.0/16');
+  await page.locator('iframe').scrollIntoViewIfNeeded();
   return frame;
 }
 

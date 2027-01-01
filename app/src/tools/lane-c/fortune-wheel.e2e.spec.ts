@@ -50,10 +50,10 @@ test.describe('Gaming - fortune-wheel', () => {
     await expect.poll(() => optionTexts(page)).toEqual(['Alpha', 'Beta', 'Gamma']);
     await expect(page.locator('svg.wheel path')).toHaveCount(3);
     await expect
-      .poll(() =>
-        page
-          .locator('.segment-text')
-          .evaluateAll((elements) => elements.map((element) => (element.textContent ?? '').trim())),
+      .poll(async () =>
+        (await page.locator('.segment-text').evaluateAll((elements) =>
+          elements.map((element) => (element.textContent ?? '').trim()),
+        )),
       )
       .toEqual(['Alpha', 'Beta', 'Gamma']);
 
