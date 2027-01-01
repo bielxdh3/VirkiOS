@@ -8,6 +8,11 @@ import { extractText, getDocumentProxy } from 'unpdf';
 import * as XLSX from 'xlsx';
 import { parse } from 'yaml';
 
+// Each test starts the LibreOffice WASM engine (hundreds of megabytes and pthread workers). Running several of
+// these tests at once on the CI runner starves the engine and leaves conversions stuck in "running", so they take
+// turns in one worker.
+test.describe.configure({ mode: 'serial' });
+
 const en = parse(readFileSync('locales/en.yml', 'utf8')) as Record<string, any>;
 const fixtureDir = fileURLToPath(new URL('../../../smoke/lane-c/fixtures/office/', import.meta.url));
 const fixture = (name: string) => readFileSync(join(fixtureDir, name));
