@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { officeToHtml } from './to-html';
 
 const { readFileSync } = (globalThis.process as NodeJS.Process).getBuiltinModule('node:fs') as typeof import('node:fs');
-const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`../../../smoke/lane-c/fixtures/office/${name}`, import.meta.url)));
+const fixture = (name: string) => new Uint8Array(readFileSync(`${import.meta.dirname}/../../../smoke/lane-c/fixtures/office/${name}`));
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
 describe('officeToHtml', () => {

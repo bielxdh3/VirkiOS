@@ -4,7 +4,7 @@ import { ConvertFailedError, LockedError, SameFormatError, convertOffice } from 
 import type { OfficeEngine, OfficeJob } from './service';
 
 const { readFileSync } = (globalThis.process as NodeJS.Process).getBuiltinModule('node:fs') as typeof import('node:fs');
-const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`../../../smoke/lane-c/fixtures/office/${name}`, import.meta.url)));
+const fixture = (name: string) => new Uint8Array(readFileSync(`${import.meta.dirname}/../../../smoke/lane-c/fixtures/office/${name}`));
 const textBytes = (text: string) => new TextEncoder().encode(text);
 const zipBytes = () => new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
 const oleBytes = () => new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
