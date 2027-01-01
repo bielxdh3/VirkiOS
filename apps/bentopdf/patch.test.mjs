@@ -215,6 +215,11 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && !scriptSrcTemplate.includes("'unsafe-inline'"),
     'BentoPDF CSP must allow only the exact annotation viewer bootstrap hash, not all inline scripts',
   );
+  assert.ok(
+    securityHeadersGenerator.includes('VITE_EMBEDPDF_FONTS_URL')
+      && securityHeadersGenerator.includes('embedPdfFontOrigin'),
+    'BentoPDF CSP must allow the configured editor font fallback origin',
+  );
 
   const viewerCss = readFileSync(path.join(sourceRoot, 'public/pdfjs-viewer/viewer.css'), 'utf8');
   assert.match(

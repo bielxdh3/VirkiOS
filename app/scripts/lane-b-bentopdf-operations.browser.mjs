@@ -1122,13 +1122,20 @@ async function dragPdf(page, surface, pageSize, from, to, steps = 8) {
       scrollBefore: scrolls(),
       windowYBefore: Math.round(window.scrollY),
     };
+    const root = node.ownerDocument.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
     node.scrollIntoView({ block: 'center', inline: 'center' });
+    root.style.scrollBehavior = previousScrollBehavior;
     entry.afterScrollCall = boxOf();
     entry.scrollAfterScrollCall = scrolls();
     if (!Array.isArray(window.__laneBCalls)) window.__laneBCalls = [];
     window.__laneBCalls.push(entry);
     return window.__laneBCalls.length - 1;
   }, { from, to });
+  await surface.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
   const box = await surface.boundingBox();
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const start = pdfPointToClient(box, pageSize, from);
@@ -1201,13 +1208,20 @@ async function clickPdf(page, surface, pageSize, point) {
       scrollBefore: scrolls(),
       windowYBefore: Math.round(window.scrollY),
     };
+    const root = node.ownerDocument.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
     node.scrollIntoView({ block: 'center', inline: 'center' });
+    root.style.scrollBehavior = previousScrollBehavior;
     entry.afterScrollCall = boxOf();
     entry.scrollAfterScrollCall = scrolls();
     if (!Array.isArray(window.__laneBCalls)) window.__laneBCalls = [];
     window.__laneBCalls.push(entry);
     return window.__laneBCalls.length - 1;
   }, { point });
+  await surface.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  }));
   const box = await surface.boundingBox();
   assert.ok(box && box.width > 0 && box.height > 0, 'the editor page surface should have a visible bounding box');
   const target = pdfPointToClient(box, pageSize, point);

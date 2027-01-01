@@ -42,7 +42,18 @@ RUN set -eu; cd /in; \
       wget -q -O "/out/ocr/lang-data/$l.traineddata.gz" \
         "https://cdn.jsdelivr.net/npm/@tesseract.js-data/$l/4.0.0_best_int/$l.traineddata.gz"; \
     done; \
-    wget -q -O "/out/ocr/fonts/$(basename "$FONT")" "$FONT"
+    wget -q -O "/out/ocr/fonts/$(basename "$FONT")" "$FONT"; \
+    for font in \
+      "fonts-latin@1.0.0/fonts/NotoSans-Regular.ttf" \
+      "fonts-jp@1.0.0/fonts/NotoSansJP-Regular.otf" \
+      "fonts-kr@1.0.0/fonts/NotoSansKR-Regular.otf" \
+      "fonts-sc@1.0.0/fonts/NotoSansHans-Regular.otf" \
+      "fonts-tc@1.0.0/fonts/NotoSansHant-Regular.otf" \
+      "fonts-arabic@1.0.0/fonts/NotoNaskhArabic-Regular.ttf" \
+      "fonts-hebrew@1.0.0/fonts/NotoSansHebrew-Regular.ttf"; do \
+      mkdir -p "/out/fonts/$(dirname "$font")"; \
+      wget -q -O "/out/fonts/$font" "https://cdn.jsdelivr.net/npm/@embedpdf/$font"; \
+    done
 
 # build: SPA do BentoPDF com base path /pdf/ (BASE_URL, lido pelo vite.config.ts do upstream)
 FROM ${NODE_IMAGE} AS build
@@ -76,6 +87,7 @@ ENV BASE_URL=${BASE_URL} \
     VITE_TESSERACT_CORE_URL=${WASM_ORIGIN}/pdf/wasm/ocr/core \
     VITE_TESSERACT_LANG_URL=${WASM_ORIGIN}/pdf/wasm/ocr/lang-data \
     VITE_OCR_FONT_BASE_URL=${WASM_ORIGIN}/pdf/wasm/ocr/fonts \
+    VITE_EMBEDPDF_FONTS_URL=${WASM_ORIGIN}/pdf/wasm/fonts/ \
     DISABLE_GITHUB_STARS=true \
     COMPRESSION_MODE=o \
     NODE_OPTIONS=--max-old-space-size=3072

@@ -1537,3 +1537,30 @@ let emailSource = replaceExactlyOnce(
   }`,
 );
 write(emailFile, emailSource);
+
+// PDF Editor font fallback loads fonts with synchronous XHR from the worker. When the
+// font CDN is overridden (VirkiOS serves the fonts from the same origin) the generated
+// CSP must allow that origin or PDFium gets no font data and text geometry/search fail.
+const securityHeadersFile = 'scripts/generate-security-headers.mjs';
+let securityHeadersSource = replaceExactlyOnce(
+  securityHeadersFile,
+  read(securityHeadersFile),
+  `  const ocrFontOrigin =
+    originOf(env.VITE_OCR_FONT_BASE_URL) || DEFAULT_OCR_FONT_CDN_ORIGIN;`,
+  `  const ocrFontOrigin =
+    originOf(env.VITE_OCR_FONT_BASE_URL) || DEFAULT_OCR_FONT_CDN_ORIGIN;
+  const embedPdfFontOrigin =
+    originOf(env.VITE_EMBEDPDF_FONTS_URL) || originOf('https://cdn.jsdelivr.net/npm/@embedpdf');`,
+);
+securityHeadersSource = replaceExactlyOnce(
+  securityHeadersFile,
+  securityHeadersSource,
+  `    corsProxyOrigin,
+    ocrFontOrigin,
+  ]);`,
+  `    corsProxyOrigin,
+    ocrFontOrigin,
+    embedPdfFontOrigin,
+  ]);`,
+);
+write(securityHeadersFile, securityHeadersSource);
