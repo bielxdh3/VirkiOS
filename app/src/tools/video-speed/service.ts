@@ -49,6 +49,8 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
       'aac',
       '-fps_mode',
       'passthrough',
+      '-enc_time_base',
+      '1/1000',
       '-bsf:v',
       `setts=duration=if(N\\,PTS-PREV_INPTS\\,DURATION/${speed})`,
       outputName,

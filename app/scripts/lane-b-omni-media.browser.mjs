@@ -1135,7 +1135,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
         assert.ok(Math.abs(decoded.duration - 0.5) < 0.15,
           'the 2 second frame sequence should become about half a second at 4x');
         assert.ok(decoded.colorCount >= 17,
-          'speed conversion should keep nearly all 20 known source frames instead of dropping them to a fixed 30 fps');
+          'speed conversion should keep nearly all 20 known source frames; got ' + decoded.colorCount + ' distinct frames');
       });
     });
 
