@@ -19,15 +19,21 @@ export async function extractAudioFromVideo(input: File, options: { outputFormat
         await ffmpeg.exec(['-i', inputName, '-vn', '-c:a', 'copy', '-f', 'adts', outputName]);
       }
       catch (error) {
-        if (!(error instanceof MediaFailedError)) throw error;
+        if (!(error instanceof MediaFailedError)) {
+          throw error;
+        }
         outputName = tempFile('.aac');
         await ffmpeg.exec(['-i', inputName, '-vn', '-c:a', 'aac', '-b:a', '192k', '-f', 'adts', outputName]);
       }
     }
     else {
       const args: string[] = ['-i', inputName, '-vn'];
-      if (outputFormat === 'mp3') args.push('-ar', '44100', '-ac', '2', '-b:a', '192k', '-f', 'mp3', outputName);
-      else args.push('-acodec', 'pcm_s16le', '-ar', '44100', '-ac', '2', '-f', 'wav', outputName);
+      if (outputFormat === 'mp3') {
+        args.push('-ar', '44100', '-ac', '2', '-b:a', '192k', '-f', 'mp3', outputName);
+      }
+      else {
+        args.push('-acodec', 'pcm_s16le', '-ar', '44100', '-ac', '2', '-f', 'wav', outputName);
+      }
       await ffmpeg.exec(args);
     }
 

@@ -38,7 +38,9 @@ export function videoToGif(input: File, options: { quality: Quality; start: numb
       await makePalette(palettePeriod, paletteName);
     }
     catch (error) {
-      if (inputExtension !== 'webm' || end === undefined) throw error;
+      if (inputExtension !== 'webm' || end === undefined) {
+        throw error;
+      }
       // MediaRecorder WebM may lack duration metadata, so retry without the seek only if its ranged palette fails.
       paletteName = tempFile('.png');
       await makePalette([], paletteName);

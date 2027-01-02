@@ -42,7 +42,9 @@ async function runMedia(id: string, make: () => Promise<File>): Promise<VkItemRe
     return { id, status: 'ok', blob: file, name: file.name, bytesAfter: file.size };
   }
   catch (error) {
-    if (error instanceof MediaOptionError) return failure(id, error.code);
+    if (error instanceof MediaOptionError) {
+      return failure(id, error.code);
+    }
     return { id, status: 'error', error: mediaError(error) };
   }
 }
