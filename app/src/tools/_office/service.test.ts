@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { ConvertFailedError, LockedError, SameFormatError, UnknownFormatError, UnsupportedPairError, convertOffice } from './service';
 import type { OfficeEngine, OfficeJob } from './service';
@@ -11,6 +10,7 @@ const textBytes = (text: string) => new TextEncoder().encode(text);
 const file = (name: string, content: Uint8Array | string = zipBytes()) => new File([content as BlobPart], name);
 const corrupt = () => textBytes('this is not a zip archive or an office file');
 const pdfBytes = textBytes('%PDF-1.7 fake');
+const { readFileSync } = (globalThis.process as NodeJS.Process).getBuiltinModule('node:fs') as typeof import('node:fs');
 const fixture = (name: string) => new Uint8Array(readFileSync(`${import.meta.dirname}/../../../smoke/lane-c/fixtures/office/${name}`));
 
 describe('convertOffice', () => {

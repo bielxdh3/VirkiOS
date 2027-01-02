@@ -31,7 +31,13 @@ interface CfbReader {
   find(container: CfbContainer, path: string): CfbEntry | null;
 }
 
-const CFB = (XLSX as unknown as { CFB: CfbReader }).CFB;
+interface XlsxModule {
+  CFB?: CfbReader;
+  default?: { CFB?: CfbReader };
+}
+
+const xlsxModule = XLSX as unknown as XlsxModule;
+const CFB = xlsxModule.CFB ?? xlsxModule.default?.CFB;
 const STANDARD_KEY_BITS: Record<number, number> = { 0x660e: 128, 0x660f: 192, 0x6610: 256 };
 const AGILE_BLOCK_KEYS = {
   key: new Uint8Array([0x14, 0x6e, 0x0b, 0xe7, 0xab, 0xac, 0xd0, 0xd6]),
@@ -99,6 +105,9 @@ function sliceChecked(data: Uint8Array, start: number, length: number): Uint8Arr
 
 function readCfbStreams(data: Uint8Array): { info: Uint8Array; encryptedPackage: Uint8Array } {
   try {
+    if (!CFB) {
+      throw new OoxmlDecryptError('unsupported-encryption', 'This runtime does not provide an Office container reader.');
+    }
     const container = CFB.read(data);
     const info = CFB.find(container, '/EncryptionInfo')?.content;
     const encryptedPackage = CFB.find(container, '/EncryptedPackage')?.content;
