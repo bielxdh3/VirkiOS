@@ -344,7 +344,9 @@ function agileHashName(name: string): string {
     || normalized === 'sha256'
     || normalized === 'sha384'
     || normalized === 'sha512'
-  ) return normalized;
+  ) {
+    return normalized;
+  }
   throw new OoxmlDecryptError('unsupported-encryption', `The Agile hash ${name} is not supported.`);
 }
 
