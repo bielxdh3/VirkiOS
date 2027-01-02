@@ -594,7 +594,7 @@ test('libreoffice-converter covers every document input and output, same-format,
   await expectError(page, toolId, 'damaged-source.docx', 'convert-failed');
 
   await removeRows(page, ['damaged-source.docx']);
-  await chooseOutput(page, toolId, 'html');
+  await chooseOutput(page, toolId, 'pdf');
   const protectedFiles = ['protected-probe.docx', 'protected-values.xlsx', 'protected-probe.pptx'];
   await addFiles(page, protectedFiles.map((name) => officeFile(name, fixture(name))));
   await triggerRun(page);
@@ -605,13 +605,15 @@ test('libreoffice-converter covers every document input and output, same-format,
   }
 
   const protectedSheet = rowByName(page, 'protected-values.xlsx');
-  await protectedSheet.locator('input[type="password"]').fill('incorrect-password');
-  await protectedSheet.locator('[data-test="unlock"]').click();
-  await expect(protectedSheet.locator('.vk-file-whybox')).toContainText(en.vkParts.locked.wrongWhat);
   await protectedSheet.locator('input[type="password"]').fill('s3cret');
   await protectedSheet.locator('[data-test="unlock"]').click();
   await waitStatuses(page, { 'protected-values.xlsx': 'done' });
-  await assertRowDownload(page, 'protected-values.xlsx', 'protected-values.html', 'html', ['hello', '42', '3.14159', '007'], testInfo);
+  await assertRowDownload(page, 'protected-values.xlsx', 'protected-values.pdf', 'pdf', ['hello', '42', '3.14159', '007'], testInfo);
+
+  const protectedWord = rowByName(page, 'protected-probe.docx');
+  await protectedWord.locator('input[type="password"]').fill('incorrect-password');
+  await protectedWord.locator('[data-test="unlock"]').click();
+  await expect(protectedWord.locator('.vk-file-whybox')).toContainText(en.vkParts.locked.wrongWhat);
 });
 
 test('libreoffice-converter covers every spreadsheet input and output', async ({ page }, testInfo) => {
