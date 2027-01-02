@@ -119,7 +119,8 @@ function readCfbStreams(data: Uint8Array): { info: Uint8Array; encryptedPackage:
     if (error instanceof OoxmlDecryptError) {
       throw error;
     }
-    throw new OoxmlDecryptError('corrupt', 'The encrypted Office container is unreadable.');
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new OoxmlDecryptError('corrupt', `The encrypted Office container is unreadable: ${detail}`);
   }
 }
 
