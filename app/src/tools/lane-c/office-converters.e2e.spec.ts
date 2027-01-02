@@ -592,6 +592,34 @@ test('libreoffice-converter covers every document input and output, same-format,
   await triggerRun(page);
   await waitStatuses(page, { 'damaged-source.docx': 'error' });
   await expectError(page, toolId, 'damaged-source.docx', 'convert-failed');
+
+  await removeRows(page, ['damaged-source.docx']);
+  await chooseOutput(page, toolId, 'html');
+  const protectedFiles = [
+    { name: 'protected-probe.docx', markers: ['Document conversion probe 42'] },
+    { name: 'protected-probe.xlsx', markers: ['Name', 'Alpha', '42'] },
+    { name: 'protected-probe.pptx', markers: ['Presentation conversion probe 42'] },
+  ];
+  await addFiles(page, protectedFiles.map(({ name }) => officeFile(name, fixture(name))));
+  await triggerRun(page);
+  await waitStatuses(page, Object.fromEntries(protectedFiles.map(({ name }) => [name, 'locked'])));
+
+  for (const { name } of protectedFiles) {
+    await expect(rowByName(page, name).locator('input[type="password"]')).toBeVisible();
+  }
+
+  const protectedWord = rowByName(page, 'protected-probe.docx');
+  await protectedWord.locator('input[type="password"]').fill('incorrect-password');
+  await protectedWord.locator('[data-test="unlock"]').click();
+  await expect(protectedWord.locator('.vk-file-whybox')).toContainText(en.vkParts.locked.wrongWhat);
+
+  for (const { name, markers } of protectedFiles) {
+    const row = rowByName(page, name);
+    await row.locator('input[type="password"]').fill('lane-c-test-password');
+    await row.locator('[data-test="unlock"]').click();
+    await waitStatuses(page, { [name]: 'done' });
+    await assertRowDownload(page, name, name.replace(/\.[^.]+$/, '.html'), 'html', markers, testInfo);
+  }
 });
 
 test('libreoffice-converter covers every spreadsheet input and output', async ({ page }, testInfo) => {
