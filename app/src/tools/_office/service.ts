@@ -1,6 +1,6 @@
-// The pure part of the office converters: checks the pair of formats, asks the engine, names the result.
-// The engine itself (LibreOffice in a Worker) is handed in, so everything here runs in node tests.
+// The office conversion flow: checks formats, decrypts protected OOXML locally, and delegates conversion.
 import { csvToXlsx, decodeCsv } from './csv-sheet';
+import { OoxmlDecryptError, decryptOoxml } from './decrypt-ooxml';
 import { MIME_OF, checkPair, familyOf, inputFormatOf, outputName } from './formats';
 import type { OfficeFamily, OfficeFormat } from './formats';
 
@@ -125,21 +125,23 @@ async function convertOffice(
   if (encryptedOoxml && !opts.password) {
     throw new LockedError('This Office document needs a password');
   }
-  const runEngine: OfficeEngine = async (job, signal) => {
+  let sourceBytes = bytes;
+  if (encryptedOoxml) {
     try {
-      return await engine(job, signal);
+      sourceBytes = await decryptOoxml(bytes, opts.password!);
     }
     catch (error) {
-      if (encryptedOoxml && opts.password && error instanceof ConvertFailedError) {
+      if (error instanceof OoxmlDecryptError && error.reason === 'invalid-password') {
         throw new LockedError('The password is incorrect');
       }
-      throw error;
+      throw new ConvertFailedError(error instanceof Error ? error.message : String(error));
     }
-  };
+  }
+  const enginePassword = encryptedOoxml ? undefined : opts.password;
   // LibreOffice's CSV import never returns in the browser: hand it a workbook with the same cells instead.
   const working = from === 'csv'
     ? { data: csvToXlsx(decodeCsv(bytes)), name: outputName(file.name, 'xlsx'), from: 'xlsx' as const }
-    : { data: bytes, name: file.name, from };
+    : { data: sourceBytes, name: file.name, from };
   if (to === 'html') {
     const middle = HTML_MIDDLE_OF[familyOf(from)!];
     let middleBytes: Uint8Array;
@@ -147,7 +149,7 @@ async function convertOffice(
       middleBytes = working.data;
     }
     else {
-      middleBytes = await runEngine({ ...working, to: middle, password: opts.password }, opts.signal);
+      middleBytes = await engine({ ...working, to: middle, password: enginePassword }, opts.signal);
       if (middleBytes.byteLength === 0) {
         throw new ConvertFailedError('LibreOffice returned an empty file');
       }
@@ -163,8 +165,8 @@ async function convertOffice(
     }
     return new File([html as BlobPart], outputName(file.name, to), { type: MIME_OF[to] });
   }
-  const job: OfficeJob = { ...working, to, password: opts.password };
-  const out = await runEngine(job, opts.signal);
+  const job: OfficeJob = { ...working, to, password: enginePassword };
+  const out = await engine(job, opts.signal);
   if (out.byteLength === 0) {
     throw new ConvertFailedError('LibreOffice returned an empty file');
   }

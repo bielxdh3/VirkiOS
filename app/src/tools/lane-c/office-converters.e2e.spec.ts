@@ -614,6 +614,16 @@ test('libreoffice-converter covers every document input and output, same-format,
   await protectedWord.locator('input[type="password"]').fill('incorrect-password');
   await protectedWord.locator('[data-test="unlock"]').click();
   await expect(protectedWord.locator('.vk-file-whybox')).toContainText(en.vkParts.locked.wrongWhat);
+  await protectedWord.locator('input[type="password"]').fill('lane-c-test-password');
+  await protectedWord.locator('[data-test="unlock"]').click();
+  await waitStatuses(page, { 'protected-probe.docx': 'done' });
+  await assertRowDownload(page, 'protected-probe.docx', 'protected-probe.pdf', 'pdf', ['Document conversion probe 42'], testInfo);
+
+  const protectedPresentation = rowByName(page, 'protected-probe.pptx');
+  await protectedPresentation.locator('input[type="password"]').fill('lane-c-test-password');
+  await protectedPresentation.locator('[data-test="unlock"]').click();
+  await waitStatuses(page, { 'protected-probe.pptx': 'done' });
+  await assertRowDownload(page, 'protected-probe.pptx', 'protected-probe.pdf', 'pdf', ['Presentation conversion probe 42'], testInfo);
 });
 
 test('libreoffice-converter covers every spreadsheet input and output', async ({ page }, testInfo) => {

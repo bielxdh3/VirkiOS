@@ -82,22 +82,18 @@ describe('convertOffice to HTML', () => {
     }
   });
 
-  it('passes an OLE-wrapped OOXML document and its password through LibreOffice before building HTML', async () => {
-    const source = oleBytes();
-    const jobs: { job: OfficeJob; signal?: AbortSignal }[] = [];
-    const engine: OfficeEngine = async (job, signal) => {
-      jobs.push({ job, signal });
-      return fixture('probe.docx');
-    };
+  it('decrypts a protected XLSX before building HTML from the plaintext OOXML', async () => {
+    const source = fixture('protected-values.xlsx');
+    const engine = vi.fn<OfficeEngine>(async () => new Uint8Array());
     const ctrl = new AbortController();
-    const { out, text } = await htmlFrom('locked.docx', source, engine, { password: 's3cret', signal: ctrl.signal });
+    const { out, text } = await htmlFrom('locked.xlsx', source, engine, { password: 's3cret', signal: ctrl.signal });
 
     expect(out.name).toBe('locked.html');
-    expect(text).toContain('Document conversion probe 42');
-    expect(jobs).toHaveLength(1);
-    expect(jobs[0]!.job).toMatchObject({ name: 'locked.docx', from: 'docx', to: 'docx', password: 's3cret' });
-    expect(Array.from(jobs[0]!.job.data)).toEqual(Array.from(source));
-    expect(jobs[0]!.signal).toBe(ctrl.signal);
+    expect(text).toContain('hello');
+    expect(text).toContain('42');
+    expect(text).toContain('3.14159');
+    expect(text).toContain('007');
+    expect(engine).not.toHaveBeenCalled();
   });
 
   it('turns a CSV directly into an HTML table with its real cells', async () => {
