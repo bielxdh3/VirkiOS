@@ -62,7 +62,6 @@ function isEncryptedOoxml(format: Exclude<OfficeFormat, 'pdf'>, bytes: Uint8Arra
 
 /** The first bytes of every file of this kind; a file that does not have them cannot be opened by LibreOffice. */
 function hasInputContent(format: Exclude<OfficeFormat, 'pdf'>, bytes: Uint8Array): boolean {
-  const startsWith = (signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
   const zip = hasZipHeader(bytes);
   // Legacy Office files are OLE containers; an encrypted OOXML file is also stored in one.
   const ole = hasOleHeader(bytes);
