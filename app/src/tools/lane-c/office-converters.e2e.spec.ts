@@ -31,6 +31,107 @@ const htmlProbe = Buffer.from('<!doctype html><html><head><meta charset="utf-8">
 const htmProbe = Buffer.from('<!doctype html><html><head><meta charset="utf-8"><title>Probe</title></head><body><h1>Virki office HTM probe 43.</h1></body></html>');
 const csvProbe = Buffer.from('Name,Value\nAlpha,42\nBeta,7\n');
 
+type CfbEntry = { content?: Uint8Array | number[] };
+type CfbContainer = object;
+interface CfbApi {
+  parse?: (data: Uint8Array, options?: { type: 'buffer' }) => CfbContainer;
+  read?: (data: Uint8Array, options?: { type: 'buffer' }) => CfbContainer;
+  find(container: CfbContainer, path: string): CfbEntry | null;
+  write?: (container: CfbContainer, options?: { type: 'buffer' }) => Uint8Array | number[] | string;
+}
+
+const xlsxModule = XLSX as unknown as { CFB?: CfbApi; default?: { CFB?: CfbApi } };
+const cfb = xlsxModule.CFB ?? xlsxModule.default?.CFB;
+
+function parseCfb(data: Uint8Array): CfbContainer {
+  const read = cfb?.parse ?? cfb?.read;
+  if (!cfb || !read) {
+    throw new Error('The CFB container reader is unavailable in the browser test runtime.');
+  }
+  return read.call(cfb, data, { type: 'buffer' });
+}
+
+function cfbStream(data: Uint8Array, path: string): Buffer {
+  const entry = cfb?.find(parseCfb(data), path);
+  if (!entry?.content) {
+    throw new Error(`The Office fixture is missing its ${path} stream.`);
+  }
+  return Buffer.from(entry.content);
+}
+
+function rewriteCfbStream(data: Uint8Array, path: string, update: (content: Buffer) => Buffer): Buffer {
+  const container = parseCfb(data);
+  const entry = cfb?.find(container, path);
+  if (!entry?.content || !cfb?.write) {
+    throw new Error(`The Office fixture cannot rewrite its ${path} stream.`);
+  }
+  entry.content = update(Buffer.from(entry.content));
+  return Buffer.from(cfb.write(container, { type: 'buffer' }));
+}
+
+function oversizedEncryptedPackage(sourceName: string): Buffer {
+  return rewriteCfbStream(fixture(sourceName), '/EncryptedPackage', (content) => {
+    if (content.length < 8) {
+      throw new Error('The Office fixture has no encrypted package size header.');
+    }
+    content.writeBigUInt64LE(BigInt(16 * 1024 * 1024), 0);
+    return content;
+  });
+}
+
+function standardEncryptionInfo(headerSize: number): Buffer {
+  const info = Buffer.alloc(32);
+  info.writeUInt16LE(4, 0);
+  info.writeUInt16LE(2, 2);
+  info.writeUInt32LE(0x24, 4);
+  info.writeUInt32LE(headerSize, 8);
+  info.writeUInt32LE(0x24, 12);
+  info.writeUInt32LE(0x660e, 20);
+  info.writeUInt32LE(0x8004, 24);
+  info.writeUInt32LE(128, 28);
+  return info;
+}
+
+function malformedStandardInfo(sourceName: string, headerSize: number): Buffer {
+  return rewriteCfbStream(fixture(sourceName), '/EncryptionInfo', () => standardEncryptionInfo(headerSize));
+}
+
+function isAgileFixture(name: string): boolean {
+  const info = cfbStream(fixture(name), '/EncryptionInfo');
+  return info.readUInt16LE(0) === 4 && info.readUInt16LE(2) === 4;
+}
+
+type ImportKeySpan = { start: number; end: number };
+
+async function startImportKeyProbe(page: Page) {
+  await page.evaluate(() => {
+    const target = window as Window & { __officeImportKeySpans?: ImportKeySpan[] };
+    const subtle = window.crypto.subtle;
+    const original = subtle.importKey.bind(subtle);
+    const spans: ImportKeySpan[] = [];
+    const tracked = async (...args: any[]) => {
+      const span = { start: performance.now(), end: Number.NaN };
+      spans.push(span);
+      const key = await (original as (...values: any[]) => Promise<CryptoKey>)(...args);
+      span.end = performance.now();
+      return key;
+    };
+    Object.defineProperty(subtle, 'importKey', { configurable: true, value: tracked });
+    target.__officeImportKeySpans = spans;
+  });
+}
+
+async function agileKeyDerivationGaps(page: Page): Promise<number[]> {
+  return page.evaluate(() => {
+    const target = window as Window & { __officeImportKeySpans?: ImportKeySpan[] };
+    const spans = target.__officeImportKeySpans ?? [];
+    return [
+      (spans[2]?.start ?? Number.NaN) - (spans[1]?.end ?? Number.NaN),
+      (spans[4]?.start ?? Number.NaN) - (spans[3]?.end ?? Number.NaN),
+    ];
+  });
+}
+
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -654,6 +755,64 @@ test('libreoffice-converter covers every document input and output, same-format,
   await protectedPresentation.locator('[data-test="unlock"]').click();
   await waitStatuses(page, { 'protected-probe.pptx': 'done' });
   await assertRowDownload(page, 'protected-probe.pptx', 'protected-probe.pdf', 'pdf', ['Presentation conversion probe 42'], testInfo);
+});
+
+test('libreoffice-converter rejects oversized encrypted packages and truncated Standard metadata', async ({ page }) => {
+  test.setTimeout(240_000);
+  const toolId: OfficeTool = 'libreoffice-converter';
+  const malformedFiles = [
+    { name: 'oversized-package.docx', buffer: oversizedEncryptedPackage('protected-probe.docx'), password: 'lane-c-test-password', error: 'declares more plaintext than its ciphertext can contain' },
+    { name: 'oversized-package.xlsx', buffer: oversizedEncryptedPackage('protected-values.xlsx'), password: 's3cret', error: 'declares more plaintext than its ciphertext can contain' },
+    { name: 'short-standard-header.docx', buffer: malformedStandardInfo('protected-probe.docx', 0), password: 'test-password', error: 'The Standard encryption header is too small.' },
+    { name: 'truncated-standard-verifier.docx', buffer: malformedStandardInfo('protected-probe.docx', 20), password: 'test-password', error: 'The Office encryption metadata is truncated.' },
+  ];
+
+  await page.goto('/libreoffice-converter');
+  await chooseOutput(page, toolId, 'pdf');
+  await addFiles(page, malformedFiles.map(({ name, buffer }) => officeFile(name, buffer)));
+  await triggerRun(page);
+  await waitStatuses(page, Object.fromEntries(malformedFiles.map(({ name }) => [name, 'locked'])));
+
+  for (const file of malformedFiles) {
+    const row = rowByName(page, file.name);
+    await row.locator('input[type="password"]').fill(file.password);
+    await row.locator('[data-test="unlock"]').click();
+    await waitStatuses(page, { [file.name]: 'error' });
+    await expect(row.locator('.vk-file-whybox')).toContainText(file.error);
+  }
+});
+
+test('libreoffice-converter reuses Agile password derivation and preserves real output', async ({ page }, testInfo) => {
+  test.setTimeout(480_000);
+  const protectedFixtures = [
+    { name: 'protected-probe.docx', password: 'lane-c-test-password', output: 'protected-probe.pdf', markers: ['Document conversion probe 42'] },
+    { name: 'protected-values.xlsx', password: 's3cret', output: 'protected-values.pdf', markers: ['hello', '42', '3.14159', '007'] },
+    { name: 'protected-probe.pptx', password: 'lane-c-test-password', output: 'protected-probe.pdf', markers: ['Presentation conversion probe 42'] },
+  ];
+  const agileFixture = protectedFixtures.find(({ name }) => isAgileFixture(name));
+  if (!agileFixture) {
+    throw new Error('The protected Office fixtures do not include an Agile encrypted document.');
+  }
+
+  const toolId: OfficeTool = 'libreoffice-converter';
+  await page.goto('/libreoffice-converter');
+  await chooseOutput(page, toolId, 'pdf');
+  await addFiles(page, [officeFile(agileFixture.name, fixture(agileFixture.name))]);
+  await triggerRun(page);
+  await waitStatuses(page, { [agileFixture.name]: 'locked' });
+
+  await startImportKeyProbe(page);
+  const row = rowByName(page, agileFixture.name);
+  await row.locator('input[type="password"]').fill(agileFixture.password);
+  await row.locator('[data-test="unlock"]').click();
+  await waitStatuses(page, { [agileFixture.name]: 'done' });
+
+  const gaps = await agileKeyDerivationGaps(page);
+  expect(gaps.every(Number.isFinite)).toBe(true);
+  for (const gap of gaps) {
+    expect(gap, 'Agile verifier keys should reuse the shared spin-count derivation').toBeLessThan(100);
+  }
+  await assertRowDownload(page, agileFixture.name, agileFixture.output, 'pdf', agileFixture.markers, testInfo);
 });
 
 test('libreoffice-converter covers every spreadsheet input and output', async ({ page }, testInfo) => {
