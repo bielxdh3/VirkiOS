@@ -283,7 +283,20 @@ async function waitForSuccessfulConversion(page: Page, name: string) {
   const row = rowByName(page, name);
   const status = await row.getAttribute('data-status');
   if (status !== 'done') {
-    const details = (await row.locator('.vk-file-whybox').textContent())?.trim() || 'No error details were shown.';
+    let details = (await row.locator('.vk-file-whybox').textContent())?.trim() || 'No error details were shown.';
+    const copyDetails = row.locator('[data-test="copy-details"]');
+    if (await copyDetails.count()) {
+      try {
+        await page.context().grantPermissions(
+          ['clipboard-read', 'clipboard-write'],
+          { origin: new URL(page.url()).origin },
+        );
+        await copyDetails.click();
+        details = await page.evaluate(() => navigator.clipboard.readText()) || details;
+      } catch (error) {
+        details += ` Clipboard read failed: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
     throw new Error(`Expected ${name} to convert, got ${status}: ${details}`);
   }
 }
