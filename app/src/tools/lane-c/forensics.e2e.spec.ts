@@ -472,8 +472,13 @@ test('resistor-calculator: converts all band counts, notation, number, tolerance
 
   await bandsInput.fill('grey, red, black, black, brown, black');
   await convert().click();
-  await expect(page.getByText('820Î© Â±1%', { exact: true })).toBeVisible();
+  await expect(page.getByText('820Ω ±1%', { exact: true })).toBeVisible();
   await expect(tags()).toHaveText(['grey', 'red', 'black', 'black', 'brown', 'black']);
+
+  await bandsInput.fill('red, violet, black, brown, grey, black');
+  await convert().click();
+  await expect(page.getByText('2k7Ω ±0.05%', { exact: true })).toBeVisible();
+  await expect(tags()).toHaveText(['red', 'violet', 'black', 'brown', 'grey', 'black']);
 
   await bandsInput.fill('red, violet, brown');
   await convert().click();

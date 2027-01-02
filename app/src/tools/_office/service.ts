@@ -46,10 +46,14 @@ class EngineFailedError extends OfficeError {
   name = 'EngineFailedError';
 }
 
+function hasZipHeader(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
+
 /** The first bytes of every file of this kind; a file that does not have them cannot be opened by LibreOffice. */
 function hasInputContent(format: Exclude<OfficeFormat, 'pdf'>, bytes: Uint8Array): boolean {
   const startsWith = (signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
-  const zip = startsWith([0x50, 0x4b, 0x03, 0x04]);
+  const zip = hasZipHeader(bytes);
   // Legacy Office files are OLE containers; an encrypted OOXML file is also stored in one.
   const ole = startsWith([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
   switch (format) {
@@ -115,7 +119,7 @@ async function convertOffice(
   if (to === 'html') {
     const middle = HTML_MIDDLE_OF[familyOf(from)!];
     let middleBytes: Uint8Array;
-    if (working.from === middle) {
+    if (working.from === middle && hasZipHeader(working.data)) {
       middleBytes = working.data;
     }
     else {

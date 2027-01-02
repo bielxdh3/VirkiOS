@@ -295,6 +295,10 @@ test.describe('translator', () => {
         await translate.click();
         await expect(page.getByTestId('area-content')).toHaveCount(0);
         await expect.poll(() => modelsIn(requested, modelId).length).toBe(MODEL_FILES.length);
+        if (pair.source === 'en' && pair.target === 'ja') {
+          expect(modelsIn(requested, 'Xenova/opus-mt-en-ja')).toHaveLength(0);
+          expect(modelsIn(requested, 'Xenova/opus-mt-en-jap')).toHaveLength(MODEL_FILES.length);
+        }
         const requestedFiles = (modelsIn(requested, modelId))
           .map((url) => url.split('/resolve/main/')[1])
           .sort();

@@ -46,7 +46,6 @@ describe('convertOffice to HTML', () => {
   it('converts every other input format to its OOXML middle format before building HTML', async () => {
     const cases = [
       { from: 'doc', name: 'legacy.doc', data: oleBytes(), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Virki office probe', 'Document conversion probe 42'] },
-      { from: 'docx', name: 'locked.docx', data: oleBytes(), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Virki office probe', 'Document conversion probe 42'] },
       { from: 'odt', name: 'writer.odt', data: zipBytes(), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
       { from: 'rtf', name: 'rich.rtf', data: textBytes(String.raw`{\rtf1\ansi hello}`), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
       { from: 'txt', name: 'notes.txt', data: textBytes('plain text'), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
@@ -81,6 +80,24 @@ describe('convertOffice to HTML', () => {
         expect(text, entry.from).toContain(marker);
       }
     }
+  });
+
+  it('passes an OLE-wrapped OOXML document and its password through LibreOffice before building HTML', async () => {
+    const source = oleBytes();
+    const jobs: { job: OfficeJob; signal?: AbortSignal }[] = [];
+    const engine: OfficeEngine = async (job, signal) => {
+      jobs.push({ job, signal });
+      return fixture('probe.docx');
+    };
+    const ctrl = new AbortController();
+    const { out, text } = await htmlFrom('locked.docx', source, engine, { password: 's3cret', signal: ctrl.signal });
+
+    expect(out.name).toBe('locked.html');
+    expect(text).toContain('Document conversion probe 42');
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]!.job).toMatchObject({ name: 'locked.docx', from: 'docx', to: 'docx', password: 's3cret' });
+    expect(Array.from(jobs[0]!.job.data)).toEqual(Array.from(source));
+    expect(jobs[0]!.signal).toBe(ctrl.signal);
   });
 
   it('turns a CSV directly into an HTML table with its real cells', async () => {

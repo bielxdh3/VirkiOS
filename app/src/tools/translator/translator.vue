@@ -163,7 +163,8 @@ async function translateText() {
   translatedText.value = '';
   error.value = '';
 
-  const modelId = `Xenova/opus-mt-${sourceLang.value}-${targetLang.value}`;
+  const modelTargetLang = targetLang.value === 'ja' ? 'jap' : targetLang.value;
+  const modelId = `Xenova/opus-mt-${sourceLang.value}-${modelTargetLang}`;
 
   // Load model if not already loaded
   if (!translators.has(modelId)) {

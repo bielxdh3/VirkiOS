@@ -88,10 +88,11 @@ function validateBands(bands: string[], count: number) {
 }
 
 function sixBandsToNotation(bands: string[]) {
-  const digits = bands.slice(0, 3).map((color) => bandDigitByColor[color]);
+  const canonicalBands = bands.map((color) => color === 'grey' ? 'gray' : color);
+  const digits = canonicalBands.slice(0, 3).map((color) => bandDigitByColor[color]);
   const multiplier =
-    bandDigitByColor[bands[3]] ?? (bands[3] === 'gold' ? -1 : bands[3] === 'silver' ? -2 : undefined);
-  const tolerance = bandToleranceByColor[bands[4]];
+    bandDigitByColor[canonicalBands[3]] ?? (canonicalBands[3] === 'gold' ? -1 : canonicalBands[3] === 'silver' ? -2 : undefined);
+  const tolerance = bandToleranceByColor[canonicalBands[4]];
 
   if (digits.some((digit) => digit === undefined) || multiplier === undefined || tolerance === undefined) {
     throw new Error('Invalid 6-band color order');
