@@ -46,8 +46,8 @@ const LANG_LABELS: Record<string, string> = Object.fromEntries(
   [...Object.keys(LABEL_KEYS), 'xh'].map((code) => [code, LABEL_KEYS[code] ? texts[LABEL_KEYS[code]!] : code]),
 );
 
-// The language pairs the tool offers, in menu order. English reaches Japanese via its real
-// ISO code `ja`; the bogus `jap` pair is gone.
+// The language pairs the tool offers, in menu order. Japanese is `ja` in the UI,
+// but Marian's model repository uses `jap` in the model ID.
 const LANG_PAIRS: Record<string, string[]> = {
   af: ['en'],
   ar: ['en'],
@@ -82,6 +82,11 @@ const LANG_PAIRS: Record<string, string[]> = {
 const ALL_PAIRS = Object.entries(LANG_PAIRS).flatMap(([source, targets]) =>
   targets.map((target) => ({ source, target })),
 );
+
+const MODEL_CODE_BY_LANGUAGE: Record<string, string> = { ja: 'jap' };
+const modelIdForPair = (source: string, target: string) =>
+  `Xenova/opus-mt-${source}-${MODEL_CODE_BY_LANGUAGE[target] ?? target}`;
+const SUPPORTED_MODEL_IDS = new Set(ALL_PAIRS.map(({ source, target }) => modelIdForPair(source, target)));
 
 const MODEL_FILES = [
   'tokenizer.json',
@@ -155,6 +160,10 @@ async function installModelFixture(page: Page, options: ModelFixtureOptions = {}
       return;
     }
     const pair = `${match[1]}-${match[2]}`;
+    if (!SUPPORTED_MODEL_IDS.has(`Xenova/opus-mt-${pair}`)) {
+      await route.fulfill({ status: 404, headers: CORS, body: 'unsupported model' });
+      return;
+    }
     const file = match[3];
     if (requested.length === 1 && options.delayFirst) {
       await new Promise((resolve) => setTimeout(resolve, options.delayFirst));
@@ -280,7 +289,7 @@ test.describe('translator', () => {
         }
         await chooseOption(page, texts['label-to'], LANG_LABELS[pair.target]);
         target = pair.target;
-        const modelId = `Xenova/opus-mt-${pair.source}-${pair.target}`;
+        const modelId = modelIdForPair(pair.source, pair.target);
         const previous = modelsIn(requested, modelId);
         expect(previous).toHaveLength(0);
         await translate.click();

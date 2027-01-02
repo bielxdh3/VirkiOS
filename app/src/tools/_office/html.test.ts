@@ -46,6 +46,7 @@ describe('convertOffice to HTML', () => {
   it('converts every other input format to its OOXML middle format before building HTML', async () => {
     const cases = [
       { from: 'doc', name: 'legacy.doc', data: oleBytes(), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Virki office probe', 'Document conversion probe 42'] },
+      { from: 'docx', name: 'locked.docx', data: oleBytes(), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Virki office probe', 'Document conversion probe 42'] },
       { from: 'odt', name: 'writer.odt', data: zipBytes(), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
       { from: 'rtf', name: 'rich.rtf', data: textBytes(String.raw`{\rtf1\ansi hello}`), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
       { from: 'txt', name: 'notes.txt', data: textBytes('plain text'), middle: 'docx', middleBytes: fixture('probe.docx'), htmlMarkers: [], textMarkers: ['Document conversion probe 42'] },
