@@ -27,7 +27,8 @@ interface CfbEntry {
 type CfbContainer = object;
 
 interface CfbReader {
-  read(data: Uint8Array): CfbContainer;
+  parse?: (data: Uint8Array) => CfbContainer;
+  read?: (data: Uint8Array) => CfbContainer;
   find(container: CfbContainer, path: string): CfbEntry | null;
 }
 
@@ -108,7 +109,11 @@ function readCfbStreams(data: Uint8Array): { info: Uint8Array; encryptedPackage:
     if (!CFB) {
       throw new OoxmlDecryptError('unsupported-encryption', 'This runtime does not provide an Office container reader.');
     }
-    const container = CFB.read(data);
+    const parse = CFB.parse ?? CFB.read;
+    if (!parse) {
+      throw new OoxmlDecryptError('unsupported-encryption', 'This runtime does not provide an Office container parser.');
+    }
+    const container = parse.call(CFB, data);
     const info = CFB.find(container, '/EncryptionInfo')?.content;
     const encryptedPackage = CFB.find(container, '/EncryptedPackage')?.content;
     if (!info || !encryptedPackage) {
