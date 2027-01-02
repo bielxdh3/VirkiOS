@@ -32,6 +32,7 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
     const extension = getFileExtension(file.name);
     const fileName = tempFile(extension ? `.${extension}` : '');
     const outputName = tempFile('.mp4');
+    const outputFrameRate = `'if(gt(source_fps,0),source_fps*${speed},30)'`;
 
     await ffmpeg.writeFile(fileName, await fetchFile(file));
 
@@ -39,7 +40,7 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
       '-i',
       fileName,
       '-vf',
-      `setpts=${1 / speed}*(PTS-STARTPTS)`,
+      `setpts=${1 / speed}*(PTS-STARTPTS),fps=${outputFrameRate}`,
       '-filter:a',
       computeAudioFilter(speed),
       '-c:v',

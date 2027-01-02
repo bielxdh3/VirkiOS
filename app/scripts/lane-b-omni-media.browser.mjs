@@ -1113,8 +1113,8 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           const output = await downloadResult(page, 300_000);
           const decoded = await mediaVideo(page, output.bytes, 'video/mp4', 0.2);
           const expectedDuration = 1.6 / speed;
-          // This 10 fps WebM has no finite duration; its final 100 ms packet is not scaled with the PTS.
-          const frameTolerance = 0.1 * Math.abs(1 - 1 / speed) + 0.05;
+          // MediaRecorder writes no finite WebM duration; compare the MP4 with the known requested fixture time.
+          const frameTolerance = 0.1 / speed + 0.05;
           assert.ok(Math.abs(decoded.duration - expectedDuration) < frameTolerance,
             speed + 'x should produce about ' + expectedDuration.toFixed(3) + ' seconds, got ' + decoded.duration.toFixed(3));
           assert.deepEqual([decoded.width, decoded.height], [64, 32]);

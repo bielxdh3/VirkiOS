@@ -14,7 +14,7 @@ describe('video-speed', () => {
   it('runs the original arguments for the defaults', async () => {
     const r = await runTool('video-speed', { file: media('clip.webm', 'video/webm') }).result;
     expect(fake.exec).toEqual([
-      ['-i', 't1.webm', '-vf', 'setpts=0.5*(PTS-STARTPTS)', '-filter:a', 'atempo=2', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-fps_mode', 'passthrough', 't2.mp4'],
+      ['-i', 't1.webm', '-vf', "setpts=0.5*(PTS-STARTPTS),fps='if(gt(source_fps,0),source_fps*2,30)'", '-filter:a', 'atempo=2', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', '-fps_mode', 'passthrough', 't2.mp4'],
     ]);
     expect(r).toMatchObject({ status: 'ok', name: 'clip-2x.mp4' });
     expect(r.blob!.type).toBe('video/mp4');
@@ -29,6 +29,9 @@ describe('video-speed', () => {
   it('keeps the speed inside the original limits', async () => {
     await runTool('video-speed', { file: media('a.mp4') }, { speed: null }).result;
     await runTool('video-speed', { file: media('a.mp4') }, { speed: 0 }).result;
-    expect(fake.exec.map((a) => a[3])).toEqual(['setpts=0.5*(PTS-STARTPTS)', 'setpts=4*(PTS-STARTPTS)']);
+    expect(fake.exec.map((a) => a[3])).toEqual([
+      "setpts=0.5*(PTS-STARTPTS),fps='if(gt(source_fps,0),source_fps*2,30)'",
+      "setpts=4*(PTS-STARTPTS),fps='if(gt(source_fps,0),source_fps*0.25,30)'",
+    ]);
   });
 });
