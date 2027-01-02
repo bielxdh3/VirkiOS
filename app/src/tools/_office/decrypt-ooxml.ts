@@ -331,10 +331,12 @@ function parseAgileInfo(info: Uint8Array): AgileInfo {
 
 function agileHashName(name: string): string {
   const normalized = name.toLowerCase().replace(/-/g, '');
-  if (normalized === 'sha1') return 'SHA-1';
-  if (normalized === 'sha256') return 'SHA-256';
-  if (normalized === 'sha384') return 'SHA-384';
-  if (normalized === 'sha512') return 'SHA-512';
+  if (
+    normalized === 'sha1'
+    || normalized === 'sha256'
+    || normalized === 'sha384'
+    || normalized === 'sha512'
+  ) return normalized;
   throw new OoxmlDecryptError('unsupported-encryption', `The Agile hash ${name} is not supported.`);
 }
 
@@ -348,16 +350,16 @@ function assertAgileCipher(info: AgileCipherInfo): void {
   agileHashName(info.hashAlgorithm);
 }
 
-async function agileDigest(hashAlgorithm: string, ...parts: Uint8Array[]): Promise<Uint8Array> {
-  const subtle = globalThis.crypto?.subtle;
-  if (!subtle) throw new OoxmlDecryptError('unsupported-encryption', 'This browser does not provide WebCrypto for Office decryption.');
-  return new Uint8Array(await subtle.digest(agileHashName(hashAlgorithm), concatBytes(...parts) as BufferSource));
+function agileDigest(hashAlgorithm: string, ...parts: Uint8Array[]): Uint8Array {
+  // Agile repeats this hash up to a million times. Use the project's browser crypto polyfill
+  // here so each iteration does not create and await a separate WebCrypto promise.
+  return digest(agileHashName(hashAlgorithm), ...parts);
 }
 
-async function deriveAgileKey(password: string, info: AgileCipherInfo, spinCount: number, blockKey: Uint8Array): Promise<Uint8Array> {
-  let value = await agileDigest(info.hashAlgorithm, info.salt, utf16le(password));
-  for (let i = 0; i < spinCount; i++) value = await agileDigest(info.hashAlgorithm, u32le(i), value);
-  const finalHash = await agileDigest(info.hashAlgorithm, value, blockKey);
+function deriveAgileKey(password: string, info: AgileCipherInfo, spinCount: number, blockKey: Uint8Array): Uint8Array {
+  let value = agileDigest(info.hashAlgorithm, info.salt, utf16le(password));
+  for (let i = 0; i < spinCount; i++) value = agileDigest(info.hashAlgorithm, u32le(i), value);
+  const finalHash = agileDigest(info.hashAlgorithm, value, blockKey);
   const keySize = info.keyBits / 8;
   if (finalHash.length >= keySize) return finalHash.subarray(0, keySize);
   const padded = new Uint8Array(keySize).fill(0x36);
@@ -365,8 +367,8 @@ async function deriveAgileKey(password: string, info: AgileCipherInfo, spinCount
   return padded;
 }
 
-async function deriveAgileIv(info: AgileCipherInfo, salt: Uint8Array, blockKey: Uint8Array | null): Promise<Uint8Array> {
-  const value = blockKey ? await agileDigest(info.hashAlgorithm, salt, blockKey) : salt;
+function deriveAgileIv(info: AgileCipherInfo, salt: Uint8Array, blockKey: Uint8Array | null): Uint8Array {
+  const value = blockKey ? agileDigest(info.hashAlgorithm, salt, blockKey) : salt;
   if (value.length >= info.blockSize) return value.subarray(0, info.blockSize);
   const padded = new Uint8Array(info.blockSize).fill(0x36);
   padded.set(value);
@@ -408,21 +410,21 @@ async function decryptAgile(infoBytes: Uint8Array, packageBytes: Uint8Array, pas
   const info = parseAgileInfo(infoBytes);
   assertAgileCipher(info.keyData);
   assertAgileCipher(info.passwordKey);
-  const keyInput = await deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.verifierInput);
-  const inputIv = await deriveAgileIv(info.passwordKey, info.passwordKey.salt, null);
+  const keyInput = deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.verifierInput);
+  const inputIv = deriveAgileIv(info.passwordKey, info.passwordKey.salt, null);
   const verifierInput = await agileCbcDecryptNoPad(keyInput, inputIv, info.passwordKey.encryptedVerifierInput);
-  const keyValue = await deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.verifierValue);
-  const valueIv = await deriveAgileIv(info.passwordKey, info.passwordKey.salt, null);
+  const keyValue = deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.verifierValue);
+  const valueIv = deriveAgileIv(info.passwordKey, info.passwordKey.salt, null);
   const verifierValue = await agileCbcDecryptNoPad(keyValue, valueIv, info.passwordKey.encryptedVerifierHash);
-  const expectedHash = await agileDigest(info.passwordKey.hashAlgorithm, verifierInput);
+  const expectedHash = agileDigest(info.passwordKey.hashAlgorithm, verifierInput);
   if (!equalBytes(expectedHash.subarray(0, info.passwordKey.hashSize), verifierValue.subarray(0, info.passwordKey.hashSize))) {
     throw new OoxmlDecryptError('invalid-password', 'The supplied password is incorrect.');
   }
 
-  const packageKey = await deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.key);
+  const packageKey = deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.key);
   const intermediateKey = await agileCbcDecryptNoPad(
     packageKey,
-    await deriveAgileIv(info.passwordKey, info.passwordKey.salt, null),
+    deriveAgileIv(info.passwordKey, info.passwordKey.salt, null),
     info.passwordKey.encryptedKey,
   );
   return decryptAgilePackage(packageBytes, info.keyData, intermediateKey.subarray(0, info.keyData.keyBits / 8));
@@ -447,7 +449,7 @@ async function decryptAgilePackage(packageBytes: Uint8Array, info: AgileCipherIn
     const padded = segment.length % info.blockSize === 0
       ? segment
       : concatBytes(segment, new Uint8Array(info.blockSize - (segment.length % info.blockSize)));
-    const iv = await deriveAgileIv(info, info.salt, u32le(index));
+    const iv = deriveAgileIv(info, info.salt, u32le(index));
     const plaintext = await agileCbcDecryptNoPad(packageKey, iv, padded);
     const take = Math.min(plaintext.length, plaintextSize - written);
     if (take > 0) {
