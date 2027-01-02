@@ -313,10 +313,10 @@ tools:
     description: Converta arquivos de quadrinhos (CBZ/CBR) para PDF.
   pdfwpd-to-pdf:
     title: WPD para PDF
-    description: Converta documentos WordPerfect (WPD) para PDF.
+    description: "Converta documentos WordPerfect (WPD) para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfwps-to-pdf:
     title: WPS para PDF
-    description: Converta documentos WPS Office para PDF.
+    description: "Converta documentos WPS Office para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfxml-to-pdf:
     title: XML para PDF
     description: Converta documentos XML para PDF.
@@ -334,10 +334,10 @@ tools:
     description: Converta apresentações OpenDocument (ODP) para PDF.
   pdfpub-to-pdf:
     title: PUB para PDF
-    description: Converta documentos Microsoft Publisher (PUB) para PDF.
+    description: "Converta documentos Microsoft Publisher (PUB) para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfvsd-to-pdf:
     title: VSD para PDF
-    description: Converta documentos Microsoft Visio (VSD, VSDX) para PDF.
+    description: "Converta documentos Microsoft Visio (VSD, VSDX) para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfpsd-to-pdf:
     title: PSD para PDF
     description: Converta arquivos Adobe Photoshop (PSD) para PDF. Compatível com vários arquivos.
@@ -4894,6 +4894,7 @@ tools:
     description: Converta arquivo CSV para JSON, YAML, CSV, SQL INSERT, XML,
       Markdown ou XLSX
     texts:
+      error-no-rows: O CSV não tem linhas de dados abaixo do cabeçalho.
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: INSERÇÃO SQL
@@ -11946,6 +11947,10 @@ tools:
       useAnd:
         label: "Usar \"and\" entre as partes"
         hint: "Só muda o resultado em inglês."
+    errors:
+      not-a-number:
+        what: "Uma das linhas não é um número."
+        todo: "Digite um número por linha, só com algarismos e ponto para os decimais."
   sum-numbers:
     title: "Somar números"
     description: "Soma os números de um texto ou de uma lista, com o total ou a soma passo a passo."
@@ -13045,6 +13050,9 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+      speed-limit:
+        what: "Este GIF precisaria de intervalos menores que 20 ms nessa velocidade."
+        todo: "Escolha uma velocidade menor. O arquivo não foi criado porque navegadores podem exibir esses quadros mais devagar."
   images-to-gif:
     title: "Imagens para GIF"
     description: "Junta várias imagens em um GIF animado, na ordem da lista."
@@ -15873,7 +15881,7 @@ tools:
     options:
       outputFormat:
         label: "Formato de saída"
-        hint: "AAC copia o som sem converter. Se der erro, escolha MP3."
+        hint: "Faixas AAC são copiadas sem conversão; outros codecs de áudio são convertidos para AAC."
         values:
           aac: "AAC"
           mp3: "MP3"

@@ -101,6 +101,6 @@ describe('rotate-text tool', () => {
   });
 
   it('run follows the options (case 3)', async () => {
-    expect(await run('abc', { step: 0 })).toEqual({ id: 'texto', status: 'ok', text: 'cab' });
+    expect(await run('abc', { step: 0 })).toEqual({ id: 'texto', status: 'ok', text: 'abc' });
   });
 });

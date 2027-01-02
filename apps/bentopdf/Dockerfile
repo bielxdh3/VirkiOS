@@ -19,6 +19,7 @@ RUN git init -q . \
 FROM ${NODE_IMAGE} AS wasm-assets
 ARG OCR_LANGS="eng por"
 COPY --from=source /src/src/js/const/cdn-version.ts /src/package-lock.json /src/src/js/config/font-mappings.ts /in/
+COPY patch-pymupdf.mjs /in/
 WORKDIR /work
 RUN set -eu; cd /in; \
     PYMUPDF=$(grep "pymupdf:" cdn-version.ts | grep -o "'[^']*'" | tr -d "'"); \
@@ -32,6 +33,7 @@ RUN set -eu; cd /in; \
         "tesseract.js@$TESS" "tesseract.js-core@$TESSCORE" --quiet; \
     mkdir -p /out/pymupdf /out/gs /out/cpdf /out/ocr/core /out/ocr/lang-data /out/ocr/fonts; \
     tar xzf bentopdf-pymupdf-wasm-*.tgz -C /out/pymupdf --strip-components=1; \
+    node /in/patch-pymupdf.mjs /out/pymupdf/dist/index.js; \
     tar xzf bentopdf-gs-wasm-*.tgz -C /out/gs --strip-components=1; \
     tar xzf coherentpdf-*.tgz -C /out/cpdf --strip-components=1; \
     tar xzf tesseract.js-core-*.tgz -C /out/ocr/core --strip-components=1; \
@@ -40,12 +42,23 @@ RUN set -eu; cd /in; \
       wget -q -O "/out/ocr/lang-data/$l.traineddata.gz" \
         "https://cdn.jsdelivr.net/npm/@tesseract.js-data/$l/4.0.0_best_int/$l.traineddata.gz"; \
     done; \
-    wget -q -O "/out/ocr/fonts/$(basename "$FONT")" "$FONT"
+    wget -q -O "/out/ocr/fonts/$(basename "$FONT")" "$FONT"; \
+    for font in \
+      "fonts-latin@1.0.0/fonts/NotoSans-Regular.ttf" \
+      "fonts-jp@1.0.0/fonts/NotoSansJP-Regular.otf" \
+      "fonts-kr@1.0.0/fonts/NotoSansKR-Regular.otf" \
+      "fonts-sc@1.0.0/fonts/NotoSansHans-Regular.otf" \
+      "fonts-tc@1.0.0/fonts/NotoSansHant-Regular.otf" \
+      "fonts-arabic@1.0.0/fonts/NotoNaskhArabic-Regular.ttf" \
+      "fonts-hebrew@1.0.0/fonts/NotoSansHebrew-Regular.ttf"; do \
+      mkdir -p "/out/fonts/$(dirname "$font")"; \
+      wget -q -O "/out/fonts/$font" "https://cdn.jsdelivr.net/npm/@embedpdf/$font"; \
+    done
 
 # build: SPA do BentoPDF com base path /pdf/ (BASE_URL, lido pelo vite.config.ts do upstream)
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
-COPY patch.mjs check-locales.mjs virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
+COPY patch.mjs patch.test.mjs check-locales.mjs virki-input-check.ts virki-legacy-office.ts virki-navbar.html virki-footer.html virki-chrome.css virki-chrome.js ./virki-patch/
 COPY assets ./virki-patch/assets
 COPY --from=source /src/package*.json ./
 COPY --from=source /src/vendor ./vendor
@@ -53,6 +66,12 @@ ENV HUSKY=0 CI=true
 RUN npm config set fetch-retries 5 && npm ci
 COPY --from=source /src /app
 COPY --from=source /src/LICENSE ./public/LICENSE
+
+ARG OLE2_VERSION=1.5.0
+RUN npm pack --quiet --pack-destination /tmp "@christophervr/ole2@${OLE2_VERSION}" \
+    && mkdir -p node_modules/@christophervr/ole2 \
+    && tar xzf /tmp/christophervr-ole2-*.tgz --strip-components=1 -C node_modules/@christophervr/ole2 \
+    && rm /tmp/christophervr-ole2-*.tgz
 
 ARG BASE_URL=/pdf/
 # Origem (esquema+host+porta) pela qual o navegador acessa o portal. O BentoPDF grava as URLs dos
@@ -68,15 +87,16 @@ ENV BASE_URL=${BASE_URL} \
     VITE_TESSERACT_CORE_URL=${WASM_ORIGIN}/pdf/wasm/ocr/core \
     VITE_TESSERACT_LANG_URL=${WASM_ORIGIN}/pdf/wasm/ocr/lang-data \
     VITE_OCR_FONT_BASE_URL=${WASM_ORIGIN}/pdf/wasm/ocr/fonts \
+    VITE_EMBEDPDF_FONTS_URL=${WASM_ORIGIN}/pdf/wasm/fonts \
     DISABLE_GITHUB_STARS=true \
     COMPRESSION_MODE=o \
     NODE_OPTIONS=--max-old-space-size=3072
-RUN node ./virki-patch/patch.mjs /app ./virki-patch \
+RUN BENTO_PDF_SOURCE_ROOT=/app node --test ./virki-patch/patch.test.mjs \
     && node ./virki-patch/check-locales.mjs /app
 RUN export VITE_TESSERACT_AVAILABLE_LANGUAGES="$(echo $OCR_LANGS | tr ' ' ',')" && npm run build
 
 # production
-FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:41186d0f4620ce732fbd36d2119ddc33df5b8e608cebbda849bf46ffbbfa2eaa
+FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:cc3bcf44f7965b903393e26c316d84b253471d26e62a85cb9c99d27e6f5a547c
 LABEL org.opencontainers.image.source="https://github.com/alam00000/bentopdf"
 ARG BASE_URL=/pdf/
 ENV DISABLE_IPV6=false PORT=8080

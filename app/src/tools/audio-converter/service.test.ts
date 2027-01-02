@@ -38,10 +38,10 @@ describe('audio-converter', () => {
   });
 
   it.each([
-    ['ogg', 'libvorbis', ['-b:a', '192k']],
+    ['ogg', 'libvorbis', ['-q:a', '6']],
     ['aac', 'aac', ['-b:a', '192k']],
     ['wav', 'pcm_s16le', []],
-  ])('converts to %s with the original codec', async (format, codec, bitrate) => {
+  ])('uses the right codec settings for %s', async (format, codec, bitrate) => {
     await runTool('audio-converter', { file: file('a.flac', 'audio/flac') }, { outputFormat: format });
     expect(engine.commands()).toEqual([['-i', '#1.flac', '-c:a', codec, ...bitrate, `#2.${format}`]]);
   });

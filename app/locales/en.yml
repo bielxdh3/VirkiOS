@@ -332,10 +332,10 @@ tools:
     description: "Convert comic book archives (CBZ/CBR) to PDF."
   pdfwpd-to-pdf:
     title: "WPD to PDF"
-    description: "Convert WordPerfect documents (WPD) to PDF."
+    description: "Convert WordPerfect documents (WPD) to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfwps-to-pdf:
     title: "WPS to PDF"
-    description: "Convert WPS Office documents to PDF."
+    description: "Convert WPS Office documents to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfxml-to-pdf:
     title: "XML to PDF"
     description: "Convert XML documents to PDF."
@@ -353,10 +353,10 @@ tools:
     description: "Convert OpenDocument Presentation (ODP) to PDF."
   pdfpub-to-pdf:
     title: "PUB to PDF"
-    description: "Convert Microsoft Publisher (PUB) to PDF."
+    description: "Convert Microsoft Publisher (PUB) to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfvsd-to-pdf:
     title: "VSD to PDF"
-    description: "Convert Microsoft Visio (VSD, VSDX) to PDF."
+    description: "Convert Microsoft Visio (VSD, VSDX) to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfpsd-to-pdf:
     title: "PSD to PDF"
     description: "Convert Adobe Photoshop (PSD) files to PDF. Multiple files supported."
@@ -4880,6 +4880,7 @@ tools:
     title: Csv to Data
     description: Convert CSV file to JSON, YAML, CSV, SQL INSERT, XML, Markdown or XLSX
     texts:
+      error-no-rows: The CSV has no data rows below the header.
       label-json: JSON
       label-yaml: YAML
       label-sql-insert: SQL INSERT
@@ -11793,6 +11794,10 @@ tools:
       useAnd:
         label: "Use \"and\" between the parts"
         hint: "Only changes the result in English."
+    errors:
+      not-a-number:
+        what: "One of the lines is not a number."
+        todo: "Type one number per line, using digits and a dot for decimals."
   sum-numbers:
     title: "Sum numbers"
     description: "Adds up the numbers in a text or list, as a total or as a running sum."
@@ -12892,6 +12897,9 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+      speed-limit:
+        what: "This GIF would need frame delays below 20 ms at that speed."
+        todo: "Choose a slower speed. No file was created because browsers can play those frames more slowly."
   images-to-gif:
     title: "Images to GIF"
     description: "Joins several pictures into an animated GIF, in the order of the list."
@@ -15720,7 +15728,7 @@ tools:
     options:
       outputFormat:
         label: "Output format"
-        hint: "AAC copies the sound without converting. If it fails, choose MP3."
+        hint: "AAC tracks are copied without converting; other audio codecs are converted to AAC."
         values:
           aac: "AAC"
           mp3: "MP3"

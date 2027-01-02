@@ -33,8 +33,13 @@ INSERT INTO users (id, name, age) VALUES (2, 'Bob', 30);`);
   it('should export XML format correctly', () => {
     const result = objectArrayToData(sampleData, 'xml', { tableName });
     expect(result).toBe(
-      '<root><id>1</id><name>Alice</name><age>25</age></root><root><id>2</id><name>Bob</name><age>30</age></root>',
+      '<root><row><id>1</id><name>Alice</name><age>25</age></row><row><id>2</id><name>Bob</name><age>30</age></row></root>',
     );
+  });
+
+  it('keeps both columns when invalid XML name characters sanitize to the same name', () => {
+    const result = objectArrayToData([{ 'Price ($)': 12, 'Price (€)': 34 }], 'xml');
+    expect(result).toBe('<root><row><Price____>12</Price____><Price_____2>34</Price_____2></row></root>');
   });
 
   it('should export CSV format correctly', () => {

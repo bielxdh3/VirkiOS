@@ -52,19 +52,14 @@ export function csvToTsv(
   if (!input) {
     return '';
   }
-  const lines = input.split('\n');
+  // Comment lines are removed, not left behind as blank lines.
+  const lines = input.split('\n').filter((line) => !(commentCharacter && line.startsWith(commentCharacter)));
   // is header is set to false, remove the first line
   if (!header) {
     lines.shift();
   }
 
-  const tsvLines = lines.map((line) => {
-    //  if comment character is set, remove the lines that start with it
-    if (commentCharacter && line.startsWith(commentCharacter)) {
-      return '';
-    }
-    return splitLine(line, delimiter, quoteCharacter).join('\t');
-  });
+  const tsvLines = lines.map((line) => splitLine(line, delimiter, quoteCharacter).join('\t'));
   // if empty lines is set to true, remove the empty lines
 
   return !emptyLines

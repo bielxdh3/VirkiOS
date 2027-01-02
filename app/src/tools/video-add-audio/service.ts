@@ -45,7 +45,7 @@ function buildAudioModeFilter(options: AddAudioOptions): string {
   const chain = buildAudioFilterChain(options);
   return options.mode === 'replace'
     ? `[1:a]${chain}[aout]`
-    : `[1:a]${chain}[a1];[0:a][a1]amix=inputs=2:duration=longest[aout]`;
+    : `[1:a]${chain}[a1];[0:a][a1]amix=inputs=2:duration=longest:normalize=0[aout]`;
 }
 
 export function addAudioToVideo(video: File, audio: File, options: AddAudioOptions, run?: FFmpegOptions): Promise<File> {

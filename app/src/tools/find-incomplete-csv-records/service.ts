@@ -65,20 +65,23 @@ export function findIncompleteCsvRecords(
     throw new Error('Message number must be greater than 0');
   }
 
-  const rows = splitCsv(
-    input,
-    true,
-    options.commentCharacter,
-    options.emptyLines,
-    options.csvSeparator,
-    options.quoteCharacter
+  // Virki: each row keeps its line number in the input, so removed lines do not shift the report.
+  const records = input.split('\n').flatMap((text, lineIndex) =>
+    splitCsv(
+      text,
+      true,
+      options.commentCharacter,
+      options.emptyLines,
+      options.csvSeparator,
+      options.quoteCharacter
+    ).map((row) => ({ row, lineIndex }))
   );
-  const maxLength = Math.max(...rows.map((row) => row.length));
-  const messages = rows
-    .map((row, index) =>
+  const maxLength = Math.max(...records.map(({ row }) => row.length));
+  const messages = records
+    .map(({ row, lineIndex }) =>
       generateMessage(
         row,
-        index,
+        lineIndex,
         maxLength,
         options.emptyLines,
         options.emptyValues

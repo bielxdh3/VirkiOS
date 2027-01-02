@@ -30,12 +30,21 @@ function mediaFile(data: unknown, name: string, type: string): File {
 
 const failure = (id: string, code: string): VkItemResult => ({ id, status: 'error', error: { code } });
 
+export class MediaOptionError extends Error {
+  constructor(readonly code: string, message = code) {
+    super(message);
+  }
+}
+
 async function runMedia(id: string, make: () => Promise<File>): Promise<VkItemResult> {
   try {
     const file = await make();
     return { id, status: 'ok', blob: file, name: file.name, bytesAfter: file.size };
   }
   catch (error) {
+    if (error instanceof MediaOptionError) {
+      return failure(id, error.code);
+    }
     return { id, status: 'error', error: mediaError(error) };
   }
 }

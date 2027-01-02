@@ -8,7 +8,7 @@ export const AUDIO_FORMATS = {
   // Lossy formats
   mp3: { codec: 'libmp3lame', bitrate: '192k', mimeType: 'audio/mpeg' },
   aac: { codec: 'aac', bitrate: '192k', mimeType: 'audio/aac' },
-  ogg: { codec: 'libvorbis', bitrate: '192k', mimeType: 'audio/ogg' },
+  ogg: { codec: 'libvorbis', quality: '6', mimeType: 'audio/ogg' },
 
   // Lossless formats
   wav: { codec: 'pcm_s16le', bitrate: null, mimeType: 'audio/wav' },
@@ -32,11 +32,13 @@ export async function convertAudio(input: File, options: { outputFormat: AudioFo
 
     await ffmpeg.writeFile(inputFileName, await fetchFile(input));
 
-    const { codec, bitrate, mimeType } = AUDIO_FORMATS[options.outputFormat];
-
-    const args = bitrate
-      ? ['-i', inputFileName, '-c:a', codec, '-b:a', bitrate, outputFileName]
-      : ['-i', inputFileName, '-c:a', codec, outputFileName];
+    const encoder = AUDIO_FORMATS[options.outputFormat];
+    const { mimeType } = encoder;
+    const args = 'quality' in encoder
+      ? ['-i', inputFileName, '-c:a', encoder.codec, '-q:a', encoder.quality, outputFileName]
+      : encoder.bitrate
+        ? ['-i', inputFileName, '-c:a', encoder.codec, '-b:a', encoder.bitrate, outputFileName]
+        : ['-i', inputFileName, '-c:a', encoder.codec, outputFileName];
 
     await ffmpeg.exec(args);
 

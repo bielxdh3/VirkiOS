@@ -9,8 +9,20 @@ on:
       - 'app/package.json'
       - 'app/pnpm-lock.yaml'
       - 'app/scripts/capture-subapp-screenshots.mjs'
+      - 'app/scripts/lane-b-cyberchef.browser.mjs'
+      - 'app/scripts/lane-b-omni-editor.browser.mjs'
+      - 'app/scripts/lane-b-omni-media.browser.mjs'
+      - 'app/scripts/lane-b-omni-migrated-text.browser.mjs'
+      - 'app/scripts/lane-b-whisper.browser.mjs'
+      - 'app/scripts/lane-b-pdf-migrated-aliases.browser.mjs'
+      - 'app/scripts/lane-b-bentopdf-conversions.browser.mjs'
+      - 'app/scripts/lane-b-bentopdf-operations.browser.mjs'
+      - 'app/scripts/lane-b-bentopdf-invalid.browser.mjs'
+      - 'app/scripts/lane-b-bentopdf-pages.browser.mjs'
+      - 'app/scripts/fixtures/lane-b-whisper.wav'
       - 'app/nginx.conf'
       - 'docker-compose.yml'
+      - '.github/compose-subapps-ci.yml'
       - 'scripts/smoke-subapps.sh'
       - '.github/workflows/subapps.yml'
   workflow_dispatch:
@@ -23,20 +35,48 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
-    name: Build and smoke-test the sub-apps
+  browser:
+    name: Lane B browser suite (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - shard: subapps
+            browser_tests: >-
+              scripts/lane-b-cyberchef.browser.mjs
+              scripts/lane-b-omni-editor.browser.mjs
+              scripts/lane-b-omni-media.browser.mjs
+              scripts/lane-b-omni-migrated-text.browser.mjs
+              scripts/lane-b-whisper.browser.mjs
+              scripts/lane-b-pdf-migrated-aliases.browser.mjs
+          - shard: bentopdf
+            browser_tests: >-
+              scripts/lane-b-bentopdf-conversions.browser.mjs
+              scripts/lane-b-bentopdf-operations.browser.mjs
+              scripts/lane-b-bentopdf-invalid.browser.mjs
+              scripts/lane-b-bentopdf-pages.browser.mjs
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/compose-subapps-ci.yml
+      COMPOSE_BAKE: "true"
+      SUBAPPS_CACHE_SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
 
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: crazy-max/ghaction-github-runtime@v4
+
       - name: Build and start the stack
-        run: docker compose up -d --build --wait --wait-timeout 300
+        run: docker compose --parallel 2 up -d --build --wait --wait-timeout 300
 
       - name: Wait for the portal
         run: for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:8473/ && exit 0; sleep 2; done; exit 1
 
       - name: Smoke test
+        if: matrix.shard == 'subapps'
         run: sh scripts/smoke-subapps.sh http://127.0.0.1:8473
 
       - uses: pnpm/action-setup@v4
@@ -50,22 +90,55 @@ jobs:
           cache-dependency-path: app/pnpm-lock.yaml
 
       - name: Test sub-app chrome markup
+        if: matrix.shard == 'subapps'
         run: node --test apps/subapp-chrome.test.mjs
 
       - name: Install screenshot dependencies
         run: pnpm install --frozen-lockfile
         working-directory: app
 
+      - name: Cache Playwright Chromium
+        uses: actions/cache/restore@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml') }}
+
+      - name: Install Chromium system dependencies
+        run: pnpm exec playwright install-deps chromium
+        working-directory: app
+
       - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        id: playwright-install
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
+        working-directory: app
+
+      - name: Save Playwright Chromium cache
+        if: always() && steps.playwright-cache.outputs.cache-hit != 'true' && steps.playwright-install.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml') }}
+
+      - name: Install image tools for lane B PDF and HEIC fixtures
+        run: |
+          if ! command -v convert || ! command -v pdftoppm || ! command -v heif-enc || ! dpkg-query -W -f='${Status}' libheif-plugin-x265 2>/dev/null | grep -q 'install ok installed'; then
+            sudo apt-get update
+            sudo apt-get install -y imagemagick poppler-utils libheif-examples libheif-plugin-x265
+          fi
+
+      - name: Verify lane B sub-app outputs in Chromium
+        run: node --test --test-concurrency=1 --test-force-exit ${{ matrix.browser_tests }}
         working-directory: app
 
       - name: Capture desktop and mobile screenshots
+        if: always() && matrix.shard == 'subapps'
         run: node scripts/capture-subapp-screenshots.mjs
         working-directory: app
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.shard == 'subapps'
         with:
           name: subapp-chrome-${{ github.sha }}
           path: app/artifacts/subapp-chrome/*.png
@@ -79,3 +152,19 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down
+
+  smoke:
+    name: Build and smoke-test the sub-apps
+    needs: browser
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every browser shard
+        env:
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          if [ "$BROWSER_RESULT" != "success" ]; then
+            echo "Browser shard result: $BROWSER_RESULT"
+            exit 1
+          fi

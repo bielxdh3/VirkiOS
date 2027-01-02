@@ -138,7 +138,7 @@ export function useFlexSearch<Data extends Record<string, any>>({
   const indexVersion = ref(0);
 
   // Initialize on creation
-  initializeIndices()
+  const ready = initializeIndices()
     .then(() => {
       indexVersion.value++;
     })
@@ -294,5 +294,5 @@ export function useFlexSearch<Data extends Record<string, any>>({
     return searchAllIndices(query, searchLimit);
   });
 
-  return { searchResult };
+  return { searchResult, ready };
 }

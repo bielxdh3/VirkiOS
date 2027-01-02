@@ -32,14 +32,13 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
     const extension = getFileExtension(file.name);
     const fileName = tempFile(extension ? `.${extension}` : '');
     const outputName = tempFile('.mp4');
-
     await ffmpeg.writeFile(fileName, await fetchFile(file));
 
     await ffmpeg.exec([
       '-i',
       fileName,
       '-vf',
-      `setpts=${1 / speed}*PTS`,
+      `setpts=${1 / speed}*(PTS-STARTPTS)`,
       '-filter:a',
       computeAudioFilter(speed),
       '-c:v',
@@ -48,6 +47,12 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
       'ultrafast',
       '-c:a',
       'aac',
+      '-fps_mode',
+      'passthrough',
+      '-enc_time_base',
+      '1/1000',
+      '-bsf:v',
+      `setts=duration=if(N\\,PTS-PREV_INPTS\\,DURATION/${speed})`,
       outputName,
     ]);
 

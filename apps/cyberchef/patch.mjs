@@ -44,8 +44,14 @@ operationSource = replaceExactlyOnce(
 operationSource = replaceExactlyOnce(
   operationFile,
   operationSource,
+  'let html = "<li class=\'operation\'";',
+  'let html = `<li class=\'operation\' data-vk-operation="${Utils.escapeHtml(this.vkName)}"`;',
+);
+operationSource = replaceExactlyOnce(
+  operationFile,
+  operationSource,
   'html += ">" + this.name;',
-  'html += ` data-vk-operation="${Utils.escapeHtml(this.vkName)}"><span class="vk-op-label">${this.name}</span>`;',
+  'html += "><span class=\'vk-op-label\'>" + this.name + "</span>";',
 );
 operationSource = replaceExactlyOnce(
   operationFile,

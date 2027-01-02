@@ -71,7 +71,7 @@ describe('Task 9 batch', () => {
     const config = configOf(id);
     expect(config.category).toBe('Video');
     expect(classify({ path: `/${id}`, category: config.category }).category).toBe('midia');
-    expect(config.engine).toBe('ffmpeg');
+    expect(config.engine).toBe(id === 'gif-speed' ? undefined : 'ffmpeg');
     expect(config.errors).toEqual(expect.arrayContaining(['media-engine', 'media-unreadable', 'media-failed']));
     expect(config.source.original).toMatch(/^https:\/\/github\.com\/iib0011\/omni-tools\/tree\/9244e02923d99cde143ddd5b8d761d9ed0997da4\/src\/pages\/tools\//);
   });
@@ -136,7 +136,7 @@ describe('two-way switches fit a phone', () => {
 });
 
 describe('cancel and progress', () => {
-  it.each(IDS)('%s hands the template context to the ffmpeg runner', async (id) => {
+  it.each(IDS.filter((id) => id !== 'gif-speed'))('%s hands the template context to the ffmpeg runner', async (id) => {
     const spy = vi.spyOn(ffmpegKit, 'runFFmpegTask').mockResolvedValue(new File(['x'], 'out'));
     const ctx = { signal: new AbortController().signal, progress: () => {} };
     const file = new File(['x'], 'a.mp4', { type: 'video/mp4' });

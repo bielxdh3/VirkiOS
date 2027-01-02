@@ -1,7 +1,7 @@
 // Copied from OmniTools (https://github.com/iib0011/omni-tools), src/pages/tools/converters/video-to-gif/service.ts.
 // Copyright (c) 2024 Ibrahima Gaye Coulibaly. MIT License.
 import { fetchFile, runFFmpegTask } from '@/virki/kit/ffmpeg';
-import { baseName, mediaFile } from '../_omni-utils/video-run';
+import { baseName, getFileExtension, mediaFile } from '../_omni-utils/video-run';
 import type { FFmpegOptions } from '../_omni-utils/video-run';
 
 export type Quality = 'low' | 'mid' | 'high' | 'ultra';
@@ -15,18 +15,36 @@ export const GIF_PRESETS: Record<Quality, { fps: string; scale: string }> = {
 
 export function videoToGif(input: File, options: { quality: Quality; start: number; end?: number }, run?: FFmpegOptions): Promise<File> {
   return runFFmpegTask(async ({ ffmpeg, tempFile }) => {
-    const fileName = tempFile('.mp4');
+    const inputExtension = getFileExtension(input.name);
+    const fileName = tempFile(inputExtension ? `.${inputExtension}` : '.mp4');
     const outputName = tempFile('.gif');
-    const paletteName = tempFile('.png');
+    let paletteName = tempFile('.png');
 
     const { start, end, quality } = options;
     const { fps, scale } = GIF_PRESETS[quality];
 
     const period = ['-ss', start.toString(), ...(end === undefined ? [] : ['-to', end.toString()])];
+    const palettePeriod = [
+      ...(start > 0 ? ['-ss', start.toString()] : []),
+      ...(end === undefined ? [] : ['-t', (end - start).toString()]),
+    ];
 
     await ffmpeg.writeFile(fileName, await fetchFile(input));
 
-    await ffmpeg.exec(['-i', fileName, ...period, '-vf', `fps=${fps},scale=${scale},palettegen`, paletteName]);
+    const makePalette = (range: string[], output: string) => ffmpeg.exec([
+      ...range, '-i', fileName, '-vf', `fps=${fps},scale=${scale},palettegen`, '-frames:v', '1', output,
+    ]);
+    try {
+      await makePalette(palettePeriod, paletteName);
+    }
+    catch (error) {
+      if (inputExtension !== 'webm' || end === undefined) {
+        throw error;
+      }
+      // MediaRecorder WebM may lack duration metadata, so retry without the seek only if its ranged palette fails.
+      paletteName = tempFile('.png');
+      await makePalette([], paletteName);
+    }
 
     await ffmpeg.exec(['-i', fileName, '-i', paletteName, ...period, '-filter_complex', `fps=${fps},scale=${scale}[x];[x][1:v]paletteuse`, outputName]);
 

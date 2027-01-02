@@ -97,7 +97,7 @@ describe('split-text tool', () => {
     expect(options.map((o) => [o.key, o.kind, o.default])).toEqual([
       ['splitSeparatorType', 'select', 'symbol'],
       ['symbolValue', 'text', ' '],
-      ['regexValue', 'text', '/\\s+/'],
+      ['regexValue', 'text', '\\s+'],
       ['lengthValue', 'number', 16],
       ['chunksValue', 'number', 4],
       ['outputSeparator', 'text', '\\n'],

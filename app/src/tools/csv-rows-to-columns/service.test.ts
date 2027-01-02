@@ -74,6 +74,12 @@ describe('csvRowsToColumns', () => {
     const result = csvRowsToColumns(input, false, '', '#');
     expect(result).toBe('a,1\nb,2');
   });
+
+  it('keeps inch marks in separate unquoted cells while still parsing a quoted comma', () => {
+    const input = 'kind,first,second\npipe,1/2" pipe,3/4" elbow\nquote,"left, right"';
+    const result = csvRowsToColumns(input, false, '', '#');
+    expect(result).toBe('kind,pipe,quote\nfirst,"1/2"" pipe","left, right"\nsecond,"3/4"" elbow",');
+  });
 });
 
 describe('csv-rows-to-columns tool', () => {

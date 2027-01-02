@@ -18,6 +18,28 @@ function escapeMarkdown(value: any) {
     .replace(/\r\n|\r|\n/g, '<br>');
 }
 
+// A header such as "first name" or "2nd" is not a valid XML element name as it stands.
+function toXmlNames(value: any): any {
+  if (Array.isArray(value)) {
+    return value.map(toXmlNames);
+  }
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+  const usedNames = new Set<string>();
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+    const name = key.replace(/[^\p{L}\p{N}_.-]/gu, '_').replace(/^(?![\p{L}_])/u, '_');
+    let uniqueName = name;
+    let suffix = 2;
+    while (usedNames.has(uniqueName)) {
+      uniqueName = `${name}_${suffix}`;
+      suffix += 1;
+    }
+    usedNames.add(uniqueName);
+    return [uniqueName, toXmlNames(item)];
+  }));
+}
+
 export function objectArrayToData(
   data: any[],
   format: ExportFormat,
@@ -63,7 +85,8 @@ export function objectArrayToData(
         .map((row) => `| ${Object.values(row).map(escapeMarkdown).join(' | ')} |`)
         .join('\n')}`;
     case 'xml':
-      return convert.js2xml({ root: dataPrepared }, { compact: true });
+      // One root around the rows: an XML document cannot have more than one.
+      return convert.js2xml({ root: { row: dataPrepared.map(toXmlNames) } }, { compact: true });
     default:
       return '';
   }
