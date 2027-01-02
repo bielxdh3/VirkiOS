@@ -3,7 +3,10 @@ function el(idString) {
 }
 
 function msToString(ms) {
-  return new Date(ms).toISOString().slice(14, 19);
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
 let titleInterval = null;
@@ -92,7 +95,7 @@ function onTimerFinished(state, alarmPlayer) {
 }
 
 function setupNextTimerMode(state) {
-  if (state.progress.length === state.shortBreakCount * 2 + 2) {
+  if (state.progress.length === state.shortBreakCount * 2 + 3) {
     startOver(state);
   } else {
     const timerMode = state.progress[state.progress.length - 1];

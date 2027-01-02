@@ -35,6 +35,7 @@ const outputStructure = computed(() => withDefaultOnError(() => convertTreeToStr
 
 const MONACO_EDITOR_OPTIONS = {
   automaticLayout: true,
+  autoIndent: 'none',
   formatOnType: true,
   formatOnPaste: true,
 };

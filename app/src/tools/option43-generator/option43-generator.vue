@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { getOption43Infos } from './option43-generator.service';
+import { getOption43Infos, hasValidIPs } from './option43-generator.service';
 import { useITStorage } from '@/composable/queryParams';
 
 const { t } = useI18n();
@@ -20,7 +20,7 @@ const wifiVendorOptions = [
   { value: 'aruba_01', label: t('tools.option43-generator.texts.label-aruba') },
   { value: 'ruckus_01', label: t('tools.option43-generator.texts.label-ruckus-smartzone') },
   { value: 'ruckus_02', label: t('tools.option43-generator.texts.label-ruckus-zonedirector') },
-  { value: 'ruckus_01', label: t('tools.option43-generator.texts.label-ruckus-smartcellgateway') },
+  { value: 'ruckus_03', label: t('tools.option43-generator.texts.label-ruckus-smartcellgateway') },
   { value: 'ubiquiti_01', label: t('tools.option43-generator.texts.label-ubiquiti') },
   { value: 'fortinet_01', label: t('tools.option43-generator.texts.label-fortinet-old') },
   { value: 'fortinet_02', label: t('tools.option43-generator.texts.label-fortinet-new-capwap') },
@@ -33,6 +33,12 @@ const wifiVendor = useITStorage('option43-generator:wifi', 'cisco_01');
 const ipAdresses = ref('192.168.0.15'); // NOSONAR
 
 const option43Infos = computed(() => getOption43Infos(ipAdresses.value, wifiVendor.value, dhcpVendor.value));
+const ipValidationRules = [
+  {
+    message: t('tools.option43-generator.texts.message-enter-at-least-one-valid-ipv4-address'),
+    validator: hasValidIPs,
+  },
+];
 </script>
 
 <template>
@@ -70,6 +76,7 @@ const option43Infos = computed(() => getOption43Infos(ipAdresses.value, wifiVend
         label-align="right"
         multiline
         mb-2
+        :validation-rules="ipValidationRules"
         :placeholder="t('tools.option43-generator.texts.placeholder-enter-your-ip-addresses-one-per-line')"
       />
     </c-card>

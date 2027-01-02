@@ -17,7 +17,7 @@ test.describe('Tool - Iban validator and parser', () => {
   });
 
   test('Has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('IBAN validator and parser - IT Tools');
+    await expect(page).toHaveTitle('IBAN validator and parser - Virki OS');
   });
 
   test('iban info are extracted from a valid iban', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('Tool - Iban validator and parser', () => {
       ['Country code', 'N/A'],
       ['BBAN', 'N/A'],
       ['IBAN friendly format', 'FR76 3000 6060 0112 3456 7890 189'],
-      ['Country', 'undefined / undefined'],
+      ['Country', 'N/A'],
       ['Bank Identifier', 'N/A'],
       ['Branch Identifier', 'N/A'],
       ['Account Number', 'N/A'],

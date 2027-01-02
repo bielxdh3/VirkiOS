@@ -1191,7 +1191,6 @@ tools:
     texts:
       label-uppercase: Hoofdletters
       label-lowercase: Kleine letters
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC-adressen gekopieerd naar het klembord
       label-mac-address-prefix: "MAC-adresprefix:"
       placeholder-set-a-prefix-e-g-64-16-7f: Stel een voorvoegsel in, bijvoorbeeld 64:16:7F

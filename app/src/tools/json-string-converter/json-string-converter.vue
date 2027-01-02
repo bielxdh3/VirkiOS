@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { parseJsonString } from './json-string-converter.service';
 import type { UseValidationRule } from '@/composable/validation';
+import { isNotThrowing } from '@/utils/boolean';
 import { withDefaultOnError } from '@/utils/defaults';
 
 const { t } = useI18n();
@@ -12,7 +14,8 @@ const selectedMode = ref('stringify');
 
 // Create functions for both stringification and parsing
 const stringifyTransformer = (value: string) => withDefaultOnError(() => JSON.stringify(value), '');
-const parseTransformer = (value: string) => withDefaultOnError(() => JSON.parse(value).toString(), '');
+const parseTransformer = (value: string) =>
+  withDefaultOnError(() => parseJsonString(value), '');
 
 // Dynamically select the transformer based on the selected mode
 const transformer = computed(() => {
@@ -25,7 +28,7 @@ const transformer = computed(() => {
 
 const rules: UseValidationRule<string>[] = [
   {
-    validator: (v: string) => v === '' || (selectedMode.value === 'stringify' ? JSON.stringify(v) : JSON.parse(v)),
+    validator: (v: string) => v === '' || selectedMode.value === 'stringify' || isNotThrowing(() => JSON.parse(v)),
     message: t(
       'tools.json-string-converter.texts.message-provided-text-is-not-valid-make-sure-your-json-is-in-double-quotes',
     ),

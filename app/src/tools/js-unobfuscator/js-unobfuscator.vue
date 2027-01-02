@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import Sandybox from 'sandybox';
 import { webcrack } from 'webcrack';
+import { formatBundle } from './format-bundle';
 
 const { t } = useI18n();
 
@@ -24,7 +25,8 @@ const result = computedAsync(async () => {
       );
     }
 
-    return await webcrack(inputValue, { sandbox: evalCode });
+    const cracked = await webcrack(inputValue, { sandbox: evalCode });
+    return { code: cracked.code, bundle: formatBundle(cracked.bundle) };
   } catch (e: any) {
     return {
       code: `/*\n${e.toString()}\n*/`,
@@ -51,6 +53,6 @@ const result = computedAsync(async () => {
     <textarea-copyable :value="result?.code" language="javascript" download-file-name="output.js" />
   </n-form-item>
   <n-form-item :label="t('tools.js-unobfuscator.texts.label-bundle')">
-    <textarea-copyable :value="result?.bundle as string" language="javascript" download-file-name="output.bundle.js" />
+    <textarea-copyable :value="result?.bundle" language="javascript" download-file-name="output.bundle.js" />
   </n-form-item>
 </template>

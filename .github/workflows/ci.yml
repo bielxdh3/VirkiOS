@@ -23,10 +23,10 @@ defaults:
     working-directory: app
 
 jobs:
-  check:
-    name: Typecheck, lint, test and build
+  core:
+    name: Core typecheck, lint, test and build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     # Throwaway PostgreSQL for the sign-in flow test (mock issuer + real database). CI-only password, not a secret.
     services:
       postgres:
@@ -105,9 +105,24 @@ jobs:
       - name: Unit tests
         run: pnpm exec vitest run
 
+      - name: Restore exact-commit Vite build cache
+        id: build_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/dist
+          key: virkios-dist-${{ runner.os }}-${{ github.sha }}
+
       - name: Build
         id: build
+        if: steps.build_cache.outputs.cache-hit != 'true'
         run: pnpm build
+
+      - name: Save exact-commit Vite build cache
+        if: steps.build_cache.outputs.cache-hit != 'true' && steps.build.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: app/dist
+          key: virkios-dist-${{ runner.os }}-${{ github.sha }}
 
       - name: Capture legacy tool screenshots before and after
         if: >-
@@ -230,8 +245,96 @@ jobs:
       - name: Verify download manifest files
         run: pnpm test:download-manifest
 
-      - name: Install Chromium, Chrome and Edge for browser acceptance
-        run: pnpm exec playwright install --with-deps chromium chrome msedge
+  browser_cache:
+    name: Prepare and cache Playwright browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore or seed the Playwright browser cache
+        id: playwright_cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/pnpm-lock.yaml') }}
+
+      - name: Install browser system dependencies
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Ensure Chromium, Chrome and Edge are installed
+        id: install_browsers
+        run: pnpm exec playwright install chromium chrome msedge
+
+  browser_acceptance:
+    name: Browser acceptance checks
+    needs: [core, browser_cache]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: true
+      HOSTNAME: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore the Playwright browser cache
+        id: playwright_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/pnpm-lock.yaml') }}
+
+      - name: Install browser system dependencies
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Ensure Chromium, Chrome and Edge are installed
+        id: install_browsers
+        run: pnpm exec playwright install chromium chrome msedge
+
+      - name: Restore the exact-commit Vite build cache
+        id: build_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/dist
+          key: virkios-dist-${{ runner.os }}-${{ github.sha }}
+
+      - name: Build on a cache miss
+        id: build
+        if: steps.build_cache.outputs.cache-hit != 'true'
+        run: pnpm build
 
       - name: Verify standalone conversions opened from file URLs
         timeout-minutes: 12
@@ -256,11 +359,11 @@ jobs:
           retention-days: 14
 
       - name: Capture the home tools and footer at desktop and mobile widths
-        if: always() && steps.build.outcome == 'success'
+        if: always() && (steps.build_cache.outputs.cache-hit == 'true' || steps.build.outcome == 'success')
         run: pnpm exec playwright test src/virki/office-fallback-layout.e2e.spec.ts --project=chromium --reporter=line
 
       - name: Upload responsive screenshots
-        if: always() && steps.build.outcome == 'success'
+        if: always() && (steps.build_cache.outputs.cache-hit == 'true' || steps.build.outcome == 'success')
         uses: actions/upload-artifact@v4
         with:
           name: virki-home-footer-screenshots-${{ github.sha }}
@@ -271,14 +374,132 @@ jobs:
           retention-days: 14
 
       - name: Verify generated PDF to EPUB contents in the browser
-        if: steps.build.outcome == 'success'
+        id: pdf_to_epub_browser
+        if: >-
+          always() &&
+          (steps.build_cache.outputs.cache-hit == 'true' || steps.build.outcome == 'success') &&
+          steps.install_browsers.outcome == 'success'
         run: pnpm exec playwright test src/tools/pdf-to-epub/pdf-to-epub.e2e.spec.ts --project=chromium --reporter=line
 
       - name: Upload PDF to EPUB content screenshots
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.pdf_to_epub_browser.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: virki-pdf-to-epub-content-${{ github.sha }}
           path: app/test-results/**/pdf-to-epub-content-*.png
           if-no-files-found: error
           retention-days: 14
+
+  lane_c:
+    name: Lane C browser shard ${{ matrix.shard }}/4
+    needs: [core, browser_cache]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: true
+      HOSTNAME: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Restore the Playwright browser cache
+        id: playwright_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/pnpm-lock.yaml') }}
+
+      - name: Install browser system dependencies
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Ensure Chromium is installed
+        id: install_browsers
+        run: pnpm exec playwright install chromium
+
+      - name: Restore the exact-commit Vite build cache
+        id: build_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/dist
+          key: virkios-dist-${{ runner.os }}-${{ github.sha }}
+
+      - name: Build on a cache miss
+        if: steps.build_cache.outputs.cache-hit != 'true'
+        run: pnpm build
+
+      - name: Restore the LibreOffice engine cache
+        id: libreoffice_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: app/dist/pdf/libreoffice-wasm
+          key: libreoffice-wasm-${{ runner.os }}-f1d685b-patch1
+
+      - name: Provision the LibreOffice engine
+        run: |
+          set -euo pipefail
+          target=dist/pdf/libreoffice-wasm
+          base=https://raw.githubusercontent.com/alam00000/bentopdf/f1d685bcf607c904f0c6fb385e8048974a2bc8b0/public/libreoffice-wasm
+          mkdir -p "$target"
+          for file in browser.worker.global.js soffice.data.gz soffice.js soffice.wasm.gz soffice.worker.js; do
+            if [[ ! -s "$target/$file" ]]; then
+              curl -fL --retry 3 --retry-delay 5 --output "$target/$file" "$base/$file"
+            fi
+          done
+          node ../apps/bentopdf/patch-libreoffice-assets.mjs "$target"
+
+      - name: Save the LibreOffice engine cache
+        if: steps.libreoffice_cache.outputs.cache-hit != 'true' && matrix.shard == 1
+        uses: actions/cache/save@v4
+        with:
+          path: app/dist/pdf/libreoffice-wasm
+          key: libreoffice-wasm-${{ runner.os }}-f1d685b-patch1
+
+      - name: Verify lane C tool outputs in the browser
+        timeout-minutes: 30
+        run: >-
+          pnpm exec playwright test src/tools/lane-c
+          src/tools/amortization-calculator/ src/tools/analog-scaling-calculator/ src/tools/cli-command-editor/ src/tools/color-converter/ src/tools/csv-to-json/ src/tools/current-loop-4-20ma-converter/ src/tools/date-time-converter/ src/tools/fortune-wheel/ src/tools/hash-text/ src/tools/http-status-codes/ src/tools/iban-validator-and-parser/ src/tools/integer-base-converter/ src/tools/ipv4-range-expander/ src/tools/json-diff/ src/tools/json-to-csv/ src/tools/json-to-env/ src/tools/json-to-toml/ src/tools/json-to-ts/ src/tools/json-to-yaml-converter/ src/tools/list-converter/ src/tools/mac-address-generator/ src/tools/markdown-diff/ src/tools/markdown-format-converter/ src/tools/markdown-preview/ src/tools/mermaid-exporter/ src/tools/otp-code-generator-and-validator/ src/tools/password-strength-analyser/ src/tools/paste-image/ src/tools/percentage-calculator/ src/tools/phone-parser-and-formatter/ src/tools/raid-calculator/ src/tools/token-generator/ src/tools/ulid-generator/ src/tools/uuid-converter/ src/tools/uuid-generator/ src/tools/voltage-0-10v-converter/ src/tools/whitespace-cleaner/
+          --project=chromium --reporter=line --shard=${{ matrix.shard }}/4
+
+  check:
+    name: Typecheck, lint, test and build
+    if: always()
+    needs: [core, browser_cache, browser_acceptance, lane_c]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Require every CI job and lane C shard to pass
+        env:
+          CORE_RESULT: ${{ needs.core.result }}
+          BROWSER_CACHE_RESULT: ${{ needs.browser_cache.result }}
+          BROWSER_ACCEPTANCE_RESULT: ${{ needs.browser_acceptance.result }}
+          LANE_C_RESULT: ${{ needs.lane_c.result }}
+        run: |
+          set -euo pipefail
+          printf 'core=%s\nbrowser_cache=%s\nbrowser_acceptance=%s\nlane_c=%s\n' "$CORE_RESULT" "$BROWSER_CACHE_RESULT" "$BROWSER_ACCEPTANCE_RESULT" "$LANE_C_RESULT"
+          if [[ "$CORE_RESULT" != 'success' || "$BROWSER_CACHE_RESULT" != 'success' || "$BROWSER_ACCEPTANCE_RESULT" != 'success' || "$LANE_C_RESULT" != 'success' ]]; then
+            echo 'One or more required CI jobs failed or did not run.' >&2
+            exit 1
+          fi

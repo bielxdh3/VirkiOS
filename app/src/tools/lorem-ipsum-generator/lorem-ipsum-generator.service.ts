@@ -18,7 +18,7 @@ function generateSentence(language: string, length: number) {
     });
   }
   if (language === 'Chinese') {
-    return chinesegen({ count: length }).text;
+    return chinesegen({ count: Math.max(length, 2) }).text;
   }
 
   if (language === 'Emoticon') {

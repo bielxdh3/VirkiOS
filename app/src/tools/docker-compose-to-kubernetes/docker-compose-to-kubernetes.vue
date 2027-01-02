@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { convert as docker2kube } from 'docker2kube';
 import TextareaCopyable from '@/components/TextareaCopyable.vue';
+import { assertValidDockerCompose } from '@/utils/docker-compose';
 
 const { t } = useI18n();
 
@@ -19,6 +20,10 @@ services:
 
 const conversionResult = computed(() => {
   try {
+    assertValidDockerCompose(
+      dockerCompose.value,
+      t('tools.docker-compose-to-kubernetes.texts.message-invalid-docker-compose'),
+    );
     return { kubeYaml: docker2kube(dockerCompose.value.trim()), errors: [] };
   } catch (e: any) {
     return { kubeYaml: '#see error messages', errors: e.toString().split('\n') };

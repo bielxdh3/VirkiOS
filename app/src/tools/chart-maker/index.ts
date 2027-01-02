@@ -29,8 +29,7 @@ async function drawChart(config: ReturnType<typeof buildChartConfig>, width: num
       {
         id: 'valueLabels',
         afterDatasetsDraw: (c) => {
-          const options = (c.options.plugins as Record<string, { show?: boolean } | undefined>).valueLabels;
-          if (!options?.show) {
+          if (!config.options.plugins.valueLabels.show) {
             return;
           }
           const { ctx } = c;

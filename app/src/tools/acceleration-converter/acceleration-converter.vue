@@ -14,7 +14,7 @@ const supportedUnits = {
 
 <template>
   <UnitsConverter
-    default-unit="g"
+    default-unit="g-force"
     converter-type="acceleration"
     :supported-units="supportedUnits"
     label-width="190px"

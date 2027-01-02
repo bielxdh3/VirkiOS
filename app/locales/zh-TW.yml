@@ -4877,7 +4877,6 @@ tools:
     texts:
       label-uppercase: 大寫
       label-lowercase: 小寫
-      label-: 。
       text-mac-addresses-copied-to-the-clipboard: MAC 位址已複製到剪貼簿
       label-mac-address-prefix: MAC 位址字首：
       placeholder-set-a-prefix-e-g-64-16-7f: 設定字首，例如 64:16:7F

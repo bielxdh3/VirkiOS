@@ -3,7 +3,13 @@ import { useI18n } from 'vue-i18n';
 import hexArray from 'hex-array';
 import { packArray, packString, unpackArray, unpackString } from 'byte-data';
 import JSON5 from 'json5';
-import { type Conversion, cleanHex, decodeNumber, decodeStruct, encodeStruct } from './hex-converter.service';
+import {
+  decodeNumber,
+  decodeStruct,
+  encodeStruct,
+  parseHexString,
+  parseNumberList,
+} from './hex-converter.service';
 import { useValidation } from '@/composable/validation';
 
 const { t } = useI18n();
@@ -14,7 +20,7 @@ const bits = ref(32);
 const floatingPoint = ref(false);
 const signed = ref(false);
 const bigEndian = ref(false);
-const decodeAs = ref<'dec' | 'bin' | 'hexa' | 'char' | 'utf8'>('dec');
+const decodeAs = ref<'dec' | 'bin' | 'hex' | 'char' | 'utf8'>('dec');
 
 const uppercase = ref(false);
 const grouping = ref(1);
@@ -22,9 +28,13 @@ const rowlength = ref(0);
 
 const hexInput = ref('');
 const decodedOutput = computed(() => {
+  if (!hexInput.value.trim()) {
+    return '';
+  }
   try {
-    const buffer = hexArray.fromString(cleanHex(hexInput.value));
-    if (decodeAs.value === 'utf8') {
+    const buffer = parseHexString(hexInput.value);
+    const format = decodeAs.value;
+    if (format === 'utf8') {
       return unpackString(buffer);
     } else {
       return unpackArray(
@@ -39,7 +49,7 @@ const decodedOutput = computed(() => {
         buffer.length,
         true,
       )
-        .map((n) => decodeNumber(n, bits.value, decodeAs.value as Conversion))
+        .map((n) => decodeNumber(n, bits.value, format))
         .join(' ');
     }
   } catch (e: any) {
@@ -48,8 +58,11 @@ const decodedOutput = computed(() => {
 });
 const numberInput = ref('');
 const encodedOutput = computed(() => {
+  if (!numberInput.value.trim()) {
+    return '';
+  }
   try {
-    const values = numberInput.value.split(/\s+/).map(Number);
+    const values = parseNumberList(numberInput.value);
     return hexArray.toString(
       new Uint8Array(
         packArray(values, {
@@ -98,11 +111,14 @@ const structDefinitionValidation = useValidation({
 });
 const hexStructInput = ref('');
 const decodedStructOutput = computed(() => {
+  if (!hexStructInput.value.trim() || !structDefinition.value.trim()) {
+    return '';
+  }
   try {
     return JSON.stringify(
       decodeStruct({
         struct: JSON5.parse(structDefinition.value),
-        hexArray: hexArray.fromString(cleanHex(hexStructInput.value)),
+        hexArray: parseHexString(hexStructInput.value),
       }),
       null,
       2,
@@ -114,6 +130,9 @@ const decodedStructOutput = computed(() => {
 
 const jsonStructInput = ref('');
 const encodedStructOutput = computed(() => {
+  if (!jsonStructInput.value.trim() || !structDefinition.value.trim()) {
+    return '';
+  }
   try {
     return hexArray.toString(
       encodeStruct({

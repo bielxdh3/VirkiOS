@@ -69,7 +69,7 @@ const convertedSections = computed(() =>
   }, []),
 );
 
-const { attrs: validationAttrs } = useValidation({
+const validation = useValidation({
   source: rawIpAddress,
   rules: [
     {
@@ -86,6 +86,7 @@ const { attrs: validationAttrs } = useValidation({
       v-model:value="rawIpAddress"
       :label="t('tools.ipv4-address-converter.texts.label-the-ipv4-address')"
       :placeholder="t('tools.ipv4-address-converter.texts.placeholder-the-ipv4-address')"
+      :validation="validation"
     />
 
     <n-divider />
@@ -98,7 +99,7 @@ const { attrs: validationAttrs } = useValidation({
       label-width="100px"
       label-align="right"
       mb-2
-      :value="validationAttrs.validationStatus === 'error' ? '' : (value ?? '')"
+      :value="validation.attrs.validationStatus === 'error' ? '' : (value ?? '')"
       :placeholder="t('tools.ipv4-address-converter.texts.placeholder-set-a-correct-ipv4-address')"
     />
   </div>

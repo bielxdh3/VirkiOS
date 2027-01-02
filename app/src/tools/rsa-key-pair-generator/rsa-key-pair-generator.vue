@@ -41,18 +41,25 @@ const { attrs: bitsValidationAttrs } = useValidation({
   ],
 });
 
+const areBitsValid = computed(() => bits.value >= 256 && bits.value <= 16384 && bits.value % 8 === 0);
+
 const [certs, refreshCerts] = computedRefreshableAsync(
-  () =>
-    withDefaultOnErrorAsync(
+  () => {
+    if (!areBitsValid.value) {
+      return Promise.resolve(emptyCerts);
+    }
+
+    return withDefaultOnErrorAsync(
       () =>
         generateKeyPair({
           bits: bits.value,
           password: debouncedPassword.value,
-          format: format.value as sshpk.PrivateKeyFormatType,
+          format: format.value as sshpk.PrivateKeyFormatType | 'putty',
           comment: debouncedComment.value,
         }),
       emptyCerts,
-    ),
+    );
+  },
   emptyCerts,
 );
 </script>

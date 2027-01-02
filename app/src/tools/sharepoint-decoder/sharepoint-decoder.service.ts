@@ -6,5 +6,10 @@ export function decodeSharePointsURL(sharePointsUrl: string) {
   }
 
   const url = new URL(sharePointsUrl);
-  return `${url.protocol}//${url.hostname}${url.searchParams.get('id')}`;
+  // A sharing link names the document in `id`; without it there is nothing to decode.
+  const id = url.searchParams.get('id');
+  if (!id) {
+    throw new Error(t('tools.sharepoint-decoder.text.invalid-sharepoint-url-provided'));
+  }
+  return `${url.protocol}//${url.hostname}${id}`;
 }

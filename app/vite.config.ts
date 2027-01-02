@@ -123,11 +123,17 @@ export default defineConfig({
       ],
       vueTemplate: true,
     }),
-    // Dev server: the isolation-free routes (src/virki/isolation.ts) get no COOP/COEP, like in nginx.conf.
+    // Dev and preview servers: the isolation-free routes (src/virki/isolation.ts) get no COOP/COEP, like in nginx.conf.
     {
       name: 'virki-isolation-free-routes',
       configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (n: string, v: unknown) => unknown }, next: () => void) => void) => void } }) {
         // No return value: vite would run a returned function as a post middleware.
+        server.middlewares.use((req, res, next) => {
+          stripIsolationHeaders(res, (req.url ?? '').split('?')[0]);
+          next();
+        });
+      },
+      configurePreviewServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (n: string, v: unknown) => unknown }, next: () => void) => void) => void } }) {
         server.middlewares.use((req, res, next) => {
           stripIsolationHeaders(res, (req.url ?? '').split('?')[0]);
           next();

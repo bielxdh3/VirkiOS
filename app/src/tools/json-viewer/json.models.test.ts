@@ -128,6 +128,12 @@ describe('json models', () => {
       });
     });
 
+    it('unescapes double-escaped unicode in strings and keys when unescapeUnicode is true', () => {
+      const rawJson = '{"\\\\u00e9": "\\\\u00e9"}';
+      expect(formatJson({ rawJson, unescapeUnicode: true, indentSize: 2 })).toBe('{\n  "é": "é"\n}');
+      expect(formatJson({ rawJson, unescapeUnicode: false, indentSize: 2 })).toBe('{\n  "\\\\u00e9": "\\\\u00e9"\n}');
+    });
+
     it('handles empty string input', () => {
       expect(() => formatJson({ rawJson: '' })).toThrow();
     });

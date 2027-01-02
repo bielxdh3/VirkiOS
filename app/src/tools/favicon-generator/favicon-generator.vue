@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { UploadFileInfo } from 'naive-ui';
 import JSZip from 'jszip';
+import type { UploadCustomRequestOptions } from 'naive-ui';
 import { Transform, decodeImage, encodeIcoImages } from 'image-in-browser';
 
 const { t } = useI18n();
@@ -31,18 +31,50 @@ async function generateIcon(file: File) {
   });
 }
 
+const error = ref('');
 const previews = ref<Array<{ size: number; dataUrl: string }>>([]);
 const headTags = ref('');
 const zipBlob = ref<Blob | null>(null);
 const canDownload = ref(false);
+let activeUpload = 0;
 
-function handleUpload({ file }: { file: UploadFileInfo }) {
+function handleUpload({ file, onFinish, onError }: UploadCustomRequestOptions) {
+  const uploadId = ++activeUpload;
+  const isCurrent = () => uploadId === activeUpload;
+  error.value = '';
+  previews.value = [];
+  headTags.value = '';
+  zipBlob.value = null;
+  canDownload.value = false;
+  const invalidPng = t('tools.favicon-generator.texts.invalid-png-file');
+  const fail = () => {
+    if (!isCurrent()) {
+      return;
+    }
+    error.value = invalidPng;
+    onError();
+  };
   const reader = new FileReader();
+  reader.onerror = fail;
   reader.onload = () => {
+    if (!isCurrent()) {
+      return;
+    }
     const img = new Image();
-    img.onload = () => {
-      generateAssets(img, file.file!);
+    img.onload = async () => {
+      if (!isCurrent()) {
+        return;
+      }
+      try {
+        await generateAssets(img, file.file!);
+        if (isCurrent()) {
+          onFinish();
+        }
+      } catch {
+        fail();
+      }
     };
+    img.onerror = fail;
     img.src = reader.result as string;
   };
   reader.readAsDataURL(file.file!);
@@ -99,10 +131,8 @@ async function generateAssets(img: HTMLImageElement, file: File) {
   zip.file('head-tags.html', tags.join('\n'));
   headTags.value = tags.join('\n');
 
-  zip.generateAsync({ type: 'blob' }).then((blob) => {
-    zipBlob.value = blob;
-    canDownload.value = true;
-  });
+  zipBlob.value = await zip.generateAsync({ type: 'blob' });
+  canDownload.value = true;
 }
 
 function downloadURL(data: string, fileName: string) {
@@ -134,6 +164,10 @@ function downloadZip() {
         </NButton>
       </NUpload>
     </n-space>
+
+    <c-alert v-if="error" type="error" mt-2>
+      {{ error }}
+    </c-alert>
 
     <n-card v-if="previews.length" :title="t('tools.favicon-generator.texts.title-️-previews')" mt-2>
       <div style="display: flex; gap: 16px; flex-wrap: wrap">

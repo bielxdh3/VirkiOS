@@ -6,7 +6,7 @@ test.describe('Tool - 0-10 V converter', () => {
   });
 
   test('Has correct title', async ({ page }) => {
-    await expect(page).toHaveTitle('0-10 V converter - IT Tools');
+    await expect(page).toHaveTitle('0-10 V converter - Virki OS');
   });
 
   test('Converts a voltage into an engineering value', async ({ page }) => {

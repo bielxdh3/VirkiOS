@@ -33,7 +33,7 @@ describe('hash text', () => {
       ['SHA384', '5485cc9b3365b4305dfb4e8337e0a598a574f8242bf17289e0dd6c20a3cd44a089de16ab4ab308f63e44b1170eb5f515'],
       [
         'SHA3',
-        'eda765576c84c600ed7f5d97510e92703b61f5215def2a161037fd9dd1f5b6ed4f86ce46073c0e3f34b52de0289e9c618798fff9dd4b1bfe035bdb8645fc6e37',
+        '38e05c33d7b067127f217d8c856e554fcff09c9320b8a5979ce2ff5d95dd27ba35d1fba50c562dfd1d6cc48bc9c5baa4390894418cc942d968f97bcb659419ed',
       ],
       ['RIPEMD160', '527a6a4b9a6da75607546842e0e00105350b1aaf'],
     ])('hashes "Hello, World!" with %s', (algo, expected) => {
@@ -52,7 +52,7 @@ describe('hash text', () => {
       ['SHA384', '38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b'],
       [
         'SHA3',
-        '0eab42de4c3ceb9235fc91acffe746b29c29a8c366b7c60e4e67c466f36a4304c00fa9caf9d87976ba469bcbe06713b435f091ef2769fb160cdab33d3670680e',
+        'a69f73cca23a9ac5c8b567dc185a756e97c982164fe25859e0d1dcc1475c80a615b2123af1f5f94c11e3e9402c3ac558f500199d95b6d3e301758586281dcd26',
       ],
       ['RIPEMD160', '9c1185a5c5e9fc54612808977ee8f548b2258d31'],
     ])('hashes the empty string with %s', (algo, expected) => {

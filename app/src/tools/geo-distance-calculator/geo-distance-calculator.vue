@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import haversine from 'haversine';
 import SpanCopyable from '@/components/SpanCopyable.vue';
+import { calculateGeoDistances } from './geo-distance-calculator.service';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
 
 const { t } = useI18n();
@@ -15,12 +15,32 @@ const longitude2 = useQueryParamOrStorage({ name: 'lng2', storageName: 'geo-dist
 const start = computed(() => ({ latitude: latitude1.value, longitude: longitude1.value }));
 const end = computed(() => ({ latitude: latitude2.value, longitude: longitude2.value }));
 
+function isValidCoordinate(value: unknown, limit: number) {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= limit;
+}
+
+const coordinatesValid = computed(
+  () =>
+    isValidCoordinate(latitude1.value, 90)
+    && isValidCoordinate(longitude1.value, 180)
+    && isValidCoordinate(latitude2.value, 90)
+    && isValidCoordinate(longitude2.value, 180),
+);
+
+function formatCoordinate(value: number | null | undefined) {
+  return typeof value === 'number' && Number.isFinite(value) ? value.toString() : 'Unknown';
+}
+
 const { coords: userCoords } = useGeolocation();
 
-const distanceKM = computed(() => haversine(start.value, end.value, { unit: 'km' }));
-const distanceMeter = computed(() => haversine(start.value, end.value, { unit: 'meter' }));
-const distanceMile = computed(() => haversine(start.value, end.value, { unit: 'mile' }));
-const distanceNMI = computed(() => haversine(start.value, end.value, { unit: 'nmi' }));
+const distances = computed(() => calculateGeoDistances(start.value, end.value));
+const distanceValue = (key: 'km' | 'mile' | 'meter' | 'nmi') =>
+  computed(() => (distances.value ? distances.value[key].toString() : ''));
+
+const distanceKM = distanceValue('km');
+const distanceMile = distanceValue('mile');
+const distanceMeter = distanceValue('meter');
+const distanceNMI = distanceValue('nmi');
 </script>
 
 <template>
@@ -61,57 +81,64 @@ const distanceNMI = computed(() => haversine(start.value, end.value, { unit: 'nm
 
       <n-divider />
 
+      <n-alert v-if="!coordinatesValid" type="error" role="alert" mb-3>
+        {{ t('tools.geo-distance-calculator.texts.message-invalid-coordinates') }}
+      </n-alert>
       <n-form-item
+        v-if="coordinatesValid"
         :label="t('tools.geo-distance-calculator.texts.label-distance-km')"
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceKM.toString()" />
+        <SpanCopyable :value="distanceKM" />
       </n-form-item>
       <n-form-item
+        v-if="coordinatesValid"
         :label="t('tools.geo-distance-calculator.texts.label-distance-mile')"
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceMile.toString()" />
+        <SpanCopyable :value="distanceMile" />
       </n-form-item>
       <n-form-item
+        v-if="coordinatesValid"
         :label="t('tools.geo-distance-calculator.texts.label-distance-meter')"
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceMeter.toString()" />
+        <SpanCopyable :value="distanceMeter" />
       </n-form-item>
       <n-form-item
+        v-if="coordinatesValid"
         :label="t('tools.geo-distance-calculator.texts.label-distance-nmi')"
         label-width="120px"
         label-placement="left"
       >
-        <SpanCopyable :value="distanceNMI.toString()" />
+        <SpanCopyable :value="distanceNMI" />
       </n-form-item>
     </c-card>
 
     <c-card :title="t('tools.geo-distance-calculator.texts.title-your-position')">
       <n-space justify="center">
         <n-form-item :label="t('tools.geo-distance-calculator.texts.label-latitude')" label-placement="left">
-          <SpanCopyable :value="userCoords?.latitude?.toString() || 'Unknown'" />
+          <SpanCopyable :value="formatCoordinate(userCoords?.latitude)" />
         </n-form-item>
         <n-form-item :label="t('tools.geo-distance-calculator.texts.label-longitude')" label-placement="left">
-          <SpanCopyable :value="userCoords?.longitude?.toString() || 'Unknown'" />
+          <SpanCopyable :value="formatCoordinate(userCoords?.longitude)" />
         </n-form-item>
       </n-space>
       <n-space justify="center">
         <n-form-item :label="t('tools.geo-distance-calculator.texts.label-altitude')" label-placement="left">
-          <SpanCopyable :value="userCoords?.altitude?.toString() || 'Unknown'" />
+          <SpanCopyable :value="formatCoordinate(userCoords?.altitude)" />
         </n-form-item>
         <n-form-item :label="t('tools.geo-distance-calculator.texts.label-heading')" label-placement="left">
-          <SpanCopyable :value="userCoords?.heading?.toString() || 'Unknown'" />
+          <SpanCopyable :value="formatCoordinate(userCoords?.heading)" />
         </n-form-item>
         <n-form-item :label="t('tools.geo-distance-calculator.texts.label-speed')" label-placement="left">
-          <SpanCopyable :value="userCoords?.speed?.toString() || 'Unknown'" />
+          <SpanCopyable :value="formatCoordinate(userCoords?.speed)" />
         </n-form-item>
         <n-form-item :label="t('tools.geo-distance-calculator.texts.label-accuracy')" label-placement="left">
-          <SpanCopyable :value="userCoords?.accuracy?.toString() || 'Unknown'" />
+          <SpanCopyable :value="formatCoordinate(userCoords?.accuracy)" />
         </n-form-item>
       </n-space>
     </c-card>

@@ -43,11 +43,11 @@ const resultsDisplay = computed(() => {
   }
 
   const output: { system: string; decimal: string; dms: string }[] = [];
-  for (const [system, { lat: x, lng: y }] of Object.entries(resultsData.value[0])) {
+  for (const [system, { lat, lng }] of Object.entries(resultsData.value[0])) {
     output.push({
       system,
-      decimal: `${x.toFixed(6)}, ${y.toFixed(6)}`,
-      dms: `${toDMSString(x)}, ${toDMSString(y)}`,
+      decimal: `${lng.toFixed(6)}, ${lat.toFixed(6)}`,
+      dms: `${toDMSString(lng)}, ${toDMSString(lat)}`,
     });
   }
   return output;
@@ -113,10 +113,12 @@ function downloadCsv() {
 }
 
 function toDMSString(deg: number) {
-  const d = Math.floor(deg);
-  const m = Math.floor((deg - d) * 60);
-  const s = (((deg - d) * 60 - m) * 60).toFixed(2);
-  return `${d}°${m}′${s}″`;
+  const sign = deg < 0 ? '-' : '';
+  const abs = Math.abs(deg);
+  const d = Math.floor(abs);
+  const m = Math.floor((abs - d) * 60);
+  const s = (((abs - d) * 60 - m) * 60).toFixed(2);
+  return `${sign}${d}°${m}′${s}″`;
 }
 
 // -----------------------------

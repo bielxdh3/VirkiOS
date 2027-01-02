@@ -58,7 +58,7 @@ async function convertJsonToGo(
       'field-tags': options.tags ?? false,
       'just-types': options.plainTypesOnly ?? false,
       'just-types-and-package': options.plainTypesWithPackageOnly ?? false,
-      'omit-empty': options.optionalProperties ?? false,
+      'omit-empty': options.omitEmpty ?? false,
     },
   } as any);
 
@@ -102,9 +102,9 @@ const rules: UseValidationRule<string>[] = [
       mb-5
     />
     <n-space justify="center">
-      <c-input v-model:value="rootName" :label="t('tools.json-to-go.texts.label-root-name')" />
-      <c-input v-model:value="packageName" :label="t('tools.json-to-go.texts.label-package-name')" />
-      <c-input
+      <c-input-text v-model:value="rootName" :label="t('tools.json-to-go.texts.label-root-name')" />
+      <c-input-text v-model:value="packageName" :label="t('tools.json-to-go.texts.label-package-name')" />
+      <c-input-text
         v-model:value="tags"
         :label="t('tools.json-to-go.texts.label-list-of-tags-which-should-be-generated-for-fields')"
       />

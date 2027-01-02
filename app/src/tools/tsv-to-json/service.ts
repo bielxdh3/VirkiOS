@@ -39,6 +39,10 @@ const parseValue = (value: string, dynamicTypes: boolean): any => {
     return value;
   }
 
+  // Virki: Number('') is 0, so an empty cell has to stay empty.
+  if (value === '') {
+    return value;
+  }
   if (value.toLowerCase() === 'true') {
     return true;
   }

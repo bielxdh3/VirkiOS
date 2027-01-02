@@ -2,8 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConvertFailedError, LockedError, SameFormatError, UnknownFormatError, UnsupportedPairError, convertOffice } from './service';
 import type { OfficeEngine, OfficeJob } from './service';
 
-const file = (name: string, text = 'hello') => new File([text], name);
-const pdfBytes = new TextEncoder().encode('%PDF-1.7 fake');
+const ZIP = [0x50, 0x4b, 0x03, 0x04, 0x14, 0x00];
+const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+const zipBytes = (extra: number[] = []) => new Uint8Array([...ZIP, ...extra]);
+const oleBytes = (extra: number[] = []) => new Uint8Array([...OLE, ...extra]);
+const textBytes = (text: string) => new TextEncoder().encode(text);
+const file = (name: string, content: Uint8Array | string = zipBytes()) => new File([content as BlobPart], name);
+const corrupt = () => textBytes('this is not a zip archive or an office file');
+const pdfBytes = textBytes('%PDF-1.7 fake');
+const { readFileSync } = (globalThis.process as NodeJS.Process).getBuiltinModule('node:fs') as typeof import('node:fs');
+const fixture = (name: string) => new Uint8Array(readFileSync(`${import.meta.dirname}/../../../smoke/lane-c/fixtures/office/${name}`));
 
 describe('convertOffice', () => {
   it('hands the engine the bytes, the name and both formats, and names and types the result', async () => {
@@ -12,13 +20,14 @@ describe('convertOffice', () => {
       jobs.push(job);
       return pdfBytes;
     };
-    const out = await convertOffice(file('Letter.DOCX', 'abc'), 'pdf', engine);
+    const source = zipBytes([0x61, 0x62, 0x63]);
+    const out = await convertOffice(file('Letter.DOCX', source), 'pdf', engine);
     expect(out.name).toBe('Letter.pdf');
     expect(out.type).toBe('application/pdf');
     expect(new Uint8Array(await out.arrayBuffer())).toEqual(pdfBytes);
     expect(jobs).toHaveLength(1);
     expect(jobs[0]).toMatchObject({ name: 'Letter.DOCX', from: 'docx', to: 'pdf', password: undefined });
-    expect([...jobs[0].data]).toEqual([...new TextEncoder().encode('abc')]);
+    expect([...jobs[0].data]).toEqual([...source]);
   });
 
   it('passes the password and the abort signal through', async () => {
@@ -39,6 +48,50 @@ describe('convertOffice', () => {
     const engine = vi.fn<OfficeEngine>(async () => pdfBytes);
     await expect(convertOffice(file('a.docx'), 'docx', engine)).rejects.toBeInstanceOf(SameFormatError);
     await expect(convertOffice(file('a.xlsx'), 'docx', engine)).rejects.toBeInstanceOf(UnsupportedPairError);
+    expect(engine).not.toHaveBeenCalled();
+  });
+
+  it('refuses damaged files whose content is not what their extension says, without calling the engine', async () => {
+    const engine = vi.fn<OfficeEngine>(async () => pdfBytes);
+    for (const [name, to] of [
+      ['damaged.rtf', 'pdf'],
+      ['damaged.odp', 'pdf'],
+      ['damaged.odt', 'pdf'],
+      ['damaged.xls', 'pdf'],
+      ['damaged.doc', 'pdf'],
+      ['damaged.docx', 'pdf'],
+      ['damaged.pptx', 'odp'],
+      ['damaged.html', 'pdf'],
+    ] as const) {
+      await expect(convertOffice(file(name, corrupt()), to, engine), name).rejects.toBeInstanceOf(ConvertFailedError);
+    }
+    expect(engine).not.toHaveBeenCalled();
+  });
+
+  it('accepts the real signatures of every container, including an encrypted OOXML OLE package', async () => {
+    const jobs: OfficeJob[] = [];
+    const engine: OfficeEngine = async (job) => {
+      jobs.push(job);
+      return pdfBytes;
+    };
+    await convertOffice(file('rich.rtf', textBytes(String.raw`{\rtf1\ansi hello}`)), 'pdf', engine);
+    await convertOffice(file('page.html', textBytes('<!doctype html><html><body>hello</body></html>')), 'pdf', engine);
+    await convertOffice(file('legacy.doc', oleBytes()), 'pdf', engine);
+    await convertOffice(file('legacy.xls', oleBytes()), 'pdf', engine);
+    await convertOffice(file('legacy.ppt', oleBytes()), 'pdf', engine);
+    await expect(convertOffice(file('locked.docx', oleBytes()), 'pdf', engine)).rejects.toBeInstanceOf(LockedError);
+    await convertOffice(file('locked.xlsx', fixture('protected-values.xlsx')), 'pdf', engine, { password: 's3cret' });
+    await convertOffice(file('sheet.ods'), 'csv', engine);
+    expect(jobs).toHaveLength(7);
+    expect(jobs[5]).toMatchObject({ name: 'locked.xlsx', from: 'xlsx', to: 'pdf', password: undefined });
+    expect(Array.from(jobs[5]!.data.subarray(0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
+  });
+
+  it('keeps a wrong password locked without sending encrypted bytes to the engine', async () => {
+    const engine = vi.fn<OfficeEngine>(async () => pdfBytes);
+    await expect(
+      convertOffice(file('locked.xlsx', fixture('protected-values.xlsx')), 'pdf', engine, { password: 'incorrect-password' }),
+    ).rejects.toBeInstanceOf(LockedError);
     expect(engine).not.toHaveBeenCalled();
   });
 

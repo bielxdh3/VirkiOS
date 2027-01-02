@@ -136,4 +136,11 @@ describe('rsa-ecdsa-signing signing', () => {
     expect(message).toContain('ECDSA');
     expect(message).toContain('SHA-256');
   });
+
+  it.each(['sha384', 'md5'])('keeps the RSA ASN.1 signature when SSH cannot encode %s', async (hash) => {
+    const { asn1, alerts } = await signWith(rsa.privateKey, hash);
+
+    expect(verifiesWith(hash, rsa.publicKey, asn1)).toBe(true);
+    expect(alerts.join(' ')).toContain(`SSH signature format does not support hash algorithm ${hash}`);
+  });
 });

@@ -8,6 +8,14 @@ import { Base64 } from 'js-base64';
 import { type JwtPayload, jwtDecode } from 'jwt-decode';
 import { getJwtAlgorithm } from '../jwt-parser/jwt-parser.service';
 import { jwsAlgorithms } from './jwt-generator.constants';
+import {
+  es256kPrivateJwkFromPem,
+  es256kPrivatePemFromJwk,
+  es256kPublicJwkFromPem,
+  es256kPublicPemFromJwk,
+  generateEs256kKeyPair,
+  signEs256kToken,
+} from './jwt-generator.es256k';
 
 import { useValidation } from '@/composable/validation';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
@@ -55,11 +63,13 @@ watch(
   publicKeyPEM,
   async (newValue) => {
     try {
-      publicKeyJWK.value = JSON.stringify(
-        await jose.exportJWK(await jose.importSPKI(newValue, alg.value, { extractable: true })),
-        null,
-        2,
-      );
+      publicKeyJWK.value = alg.value === 'ES256K'
+        ? JSON.stringify(es256kPublicJwkFromPem(newValue), null, 2)
+        : JSON.stringify(
+            await jose.exportJWK(await jose.importSPKI(newValue, alg.value, { extractable: true })),
+            null,
+            2,
+          );
     } catch {}
   },
   { immediate: true },
@@ -68,11 +78,13 @@ watch(
   privateKeyPEM,
   async (newValue) => {
     try {
-      privateKeyJWK.value = JSON.stringify(
-        await jose.exportJWK(await jose.importPKCS8(newValue, alg.value, { extractable: true })),
-        null,
-        2,
-      );
+      privateKeyJWK.value = alg.value === 'ES256K'
+        ? JSON.stringify(es256kPrivateJwkFromPem(newValue), null, 2)
+        : JSON.stringify(
+            await jose.exportJWK(await jose.importPKCS8(newValue, alg.value, { extractable: true })),
+            null,
+            2,
+          );
     } catch {}
   },
   { immediate: true },
@@ -81,9 +93,11 @@ watch(
   publicKeyJWK,
   async (newValue) => {
     try {
-      publicKeyPEM.value = await jose.exportSPKI(
-        (await jose.importJWK({ ...JSON.parse(newValue), ext: true }, alg.value)) as KeyLike,
-      );
+      publicKeyPEM.value = alg.value === 'ES256K'
+        ? es256kPublicPemFromJwk(JSON.parse(newValue))
+        : await jose.exportSPKI(
+            (await jose.importJWK({ ...JSON.parse(newValue), ext: true }, alg.value)) as KeyLike,
+          );
     } catch {}
   },
   { immediate: true },
@@ -92,9 +106,11 @@ watch(
   privateKeyJWK,
   async (newValue) => {
     try {
-      privateKeyPEM.value = await jose.exportPKCS8(
-        (await jose.importJWK({ ...JSON.parse(newValue), ext: true }, alg.value)) as KeyLike,
-      );
+      privateKeyPEM.value = alg.value === 'ES256K'
+        ? es256kPrivatePemFromJwk(JSON.parse(newValue))
+        : await jose.exportPKCS8(
+            (await jose.importJWK({ ...JSON.parse(newValue), ext: true }, alg.value)) as KeyLike,
+          );
     } catch {}
   },
   { immediate: true },
@@ -107,6 +123,12 @@ watchEffect(async () => {
     publicKeyJWK.value = '';
     privateKeyPEM.value = '';
     publicKeyPEM.value = '';
+  } else if (alg.value === 'ES256K') {
+    const keys = generateEs256kKeyPair();
+    privateKeyJWK.value = JSON.stringify(keys.privateJwk, null, 2);
+    publicKeyJWK.value = JSON.stringify(keys.publicJwk, null, 2);
+    privateKeyPEM.value = keys.privatePem;
+    publicKeyPEM.value = keys.publicPem;
   } else {
     const { publicKey, privateKey } = await jose.generateKeyPair(alg.value, { extractable: true });
     privateKeyJWK.value = JSON.stringify(await jose.exportJWK(privateKey), null, 2);
@@ -125,6 +147,14 @@ const encodedJWT = computedAsync(async () => {
   const algValue = alg.value;
   const payloadValue = payload.value;
   try {
+    if (!isSecretValue && algValue === 'ES256K') {
+      const payload = JSON5.parse(payloadValue);
+      return {
+        token: signEs256kToken(JSON.parse(privateKeyValue), payload),
+        error: '',
+      };
+    }
+
     let privateKeyOrSecret;
     if (isSecretValue) {
       try {

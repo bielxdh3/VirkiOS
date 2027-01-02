@@ -23,18 +23,33 @@ const cronstrueConfig = reactive({
 
 // getTimezoneOffset(tz.name, now) / 60
 const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const allTimezones = Object.values(ctz.getAllTimezones()).map((tz) => {
+const currentTimezone = useQueryParamOrStorage({
+  name: 'tz',
+  storageName: 'crongen:tz',
+  defaultValue: browserTimezone,
+});
+type Timezone = {
+  name: string;
+  utcOffset: number;
+  dstOffset: number;
+  utcOffsetStr: string;
+  dstOffsetStr: string;
+};
+function timezoneOption(tz: Timezone) {
   const timezoneUTCDSTOffset =
     tz.utcOffset === tz.dstOffset ? tz.utcOffsetStr : `${tz.utcOffsetStr}/${tz.dstOffsetStr}`;
   return {
     value: tz.name,
     label: `${tz.name === browserTimezone ? 'Browser TZ - ' : ''}${tz.name} (${timezoneUTCDSTOffset})`,
   };
-});
-const currentTimezone = useQueryParamOrStorage({
-  name: 'tz',
-  storageName: 'crongen:tz',
-  defaultValue: browserTimezone,
+}
+const allTimezones = computed(() => {
+  const options = Object.values(ctz.getAllTimezones()).map(timezoneOption);
+  const current = ctz.getTimezone(currentTimezone.value);
+  if (current && !options.some((option) => option.value === current.name)) {
+    options.unshift(timezoneOption(current));
+  }
+  return options;
 });
 watchEffect(() => {
   cronstrueConfig.tzOffset = -getTimezoneOffset(currentTimezone.value, new Date()) / 60;
@@ -174,10 +189,16 @@ const getHelpers = computed(() => {
   return standardHelpers;
 });
 
+const cronDescriptionOptions = computed(() => ({
+  ...cronstrueConfig,
+  // AWS numbers days of the week from 1 (Sunday) to 7 (Saturday), not from 0 like Unix cron.
+  dayOfWeekStartIndexZero: cronType.value === 'aws' ? false : cronstrueConfig.dayOfWeekStartIndexZero,
+}));
+
 const cronString = computed(() => {
   if (isCronValid(cron.value)) {
     try {
-      return cronstrue.toString(cron.value, cronstrueConfig);
+      return cronstrue.toString(cron.value, cronDescriptionOptions.value);
     } catch (e: any) {
       return e.toString();
     }

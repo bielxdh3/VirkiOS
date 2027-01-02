@@ -2,7 +2,7 @@
 // Origin: src/pages/tools/csv/transpose-csv/service.ts and types.ts
 
 import { transpose, normalizeAndFill } from '../_omni-utils/array';
-import { splitCsv } from '../_omni-utils/csv';
+import { escapeCsvField, splitCsv } from '../_omni-utils/csv';
 
 export type InitialValuesType = {
   separator: string;
@@ -34,6 +34,6 @@ export function transposeCSV(
     : normalizeAndFill(rows, '');
 
   return transpose(normalizeAndFillRows)
-    .map((row) => row.join(options.separator))
+    .map((row) => row.map((cell) => escapeCsvField(cell, options.separator, options.quoteChar)).join(options.separator))
     .join('\n');
 }

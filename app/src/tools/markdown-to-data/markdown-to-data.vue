@@ -5,6 +5,7 @@ import { JsonLayout, MarkdownTable2Json } from 'mdt2json';
 
 import { objectArrayToData } from '@/utils/objectarray.export';
 import type { ExportFormat } from '@/utils/objectarray.export';
+import { parseTypedRows } from '@/utils/typed-values';
 import { useQueryParamOrStorage } from '@/composable/queryParams';
 
 const { t } = useI18n();
@@ -41,8 +42,8 @@ async function convertContent() {
       throw new Error(t('tools.html-to-data.texts.error-multiple-json-blocks'));
     }
     const output_first_codeblock = output_markdown?.match(/```json\n(.*?)\n```/s)?.[1] || '[]';
-    const data = JSON.parse(output_first_codeblock);
-
+    const parsedData = JSON.parse(output_first_codeblock);
+    const data = typedValues.value ? parseTypedRows(parsedData) : parsedData;
     const outFormat = selectedFormat.value;
     if (outFormat === 'xlsx') {
       convertedData.value = '';

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { isIP } from 'is-ip';
 
 const { t } = useI18n();
 const actionOptions = [
@@ -42,7 +43,51 @@ watch(protocol, (newProtocol) => {
   }
 });
 
+function isValidAddress(value: string) {
+  const address = value.trim();
+  if (!address) {
+    return true;
+  }
+  const parts = address.split('/');
+  if (parts.length > 2) {
+    return false;
+  }
+  const [host, prefix] = parts;
+  if (!host || !isIP(host)) {
+    return false;
+  }
+  if (prefix === undefined) {
+    return true;
+  }
+  if (!/^\d+$/.test(prefix)) {
+    return false;
+  }
+  const maxPrefix = host.includes(':') ? 128 : 32;
+  return Number(prefix) <= maxPrefix;
+}
+
+function isValidPort(port: number | null) {
+  return port === null || (Number.isInteger(port) && port >= 1 && port <= 65535);
+}
+
+const validationError = computed(() => {
+  if (!isValidAddress(sourceIP.value) || !isValidAddress(destinationIP.value)) {
+    return t('tools.iptables-generator.texts.error-invalid-ip');
+  }
+  if (!isValidPort(sourcePort.value) || !isValidPort(destinationPort.value)) {
+    return t('tools.iptables-generator.texts.error-invalid-port');
+  }
+  if (ruleOrder.value !== null && (!Number.isInteger(ruleOrder.value) || ruleOrder.value < 1)) {
+    return t('tools.iptables-generator.texts.error-invalid-rule-order');
+  }
+  return '';
+});
+
 const command = computed(() => {
+  if (validationError.value) {
+    return `Error: ${validationError.value}`;
+  }
+
   // -A appends and takes no rule number, inserting at a given position requires -I
   const insertAt = ruleOrder.value && ruleOrder.value > 0 ? ruleOrder.value : null;
   let cmd = insertAt === null ? `iptables -A ${chain.value}` : `iptables -I ${chain.value} ${insertAt}`;

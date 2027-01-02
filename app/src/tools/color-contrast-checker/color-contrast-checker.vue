@@ -41,7 +41,7 @@ const result = computed(() => {
       level: levels.find((l) => wcagLevel < l.score),
       largeLevel: largeLevels.find((l) => wcagLevel < l.score),
       smallLevel: smallLevels.find((l) => wcagLevel < l.score),
-      apcaContrastValue: apcaContrastValue(bgHex, fgHex),
+      apcaContrastValue: apcaContrastValue(fgHex, bgHex),
       error: '',
     };
   } catch (e: any) {

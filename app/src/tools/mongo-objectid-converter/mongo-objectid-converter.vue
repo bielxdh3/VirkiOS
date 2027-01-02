@@ -15,8 +15,9 @@ const currentTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const objectIdInput = ref(objectIdFromDate(new Date()));
 const dateOutput = computed(() => withDefaultOnError(() => dateFromObjectId(objectIdInput.value), 'Invalid ObjectId'));
 
-const dateInput = ref(Date.now());
-const dateValue = computed(() => new Date(dateInput.value));
+// The date picker hands over null when it is cleared, which `new Date` would read as 1970.
+const dateInput = ref<number | null>(Date.now());
+const dateValue = computed(() => new Date(dateInput.value ?? Number.NaN));
 const tableName = ref('tbl');
 const objectIdOutput = computed(() => withDefaultOnError(() => objectIdFromDate(dateValue.value), 'Invalid Date'));
 const objectIdSyntaxOutput = computed(() =>
@@ -25,7 +26,7 @@ const objectIdSyntaxOutput = computed(() =>
 const objectIdQueryOutput = computed(() =>
   withDefaultOnError(() => generateMongoFilter({ date: dateValue.value, tableName: tableName.value }), 'Invalid Date'),
 );
-const objectIdUTCDate = computed(() => dateValue.value.toISOString());
+const objectIdUTCDate = computed(() => withDefaultOnError(() => dateValue.value.toISOString(), 'Invalid Date'));
 </script>
 
 <template>

@@ -13,10 +13,9 @@ const conversionResult = computed(() => {
     return { commands: '', errors: [] };
   }
   try {
+    const parsed = parse(inspects);
     return {
-      commands: parse(inspects)
-        .map((c) => c.command)
-        .join('\n'),
+      commands: (Array.isArray(parsed) ? parsed : [parsed]).map((c) => c.command).join('\n'),
       errors: [],
     };
   } catch (e: any) {

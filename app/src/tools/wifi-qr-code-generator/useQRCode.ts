@@ -155,6 +155,10 @@ export function useWifiQRCode({
         });
         text.value = qrText;
       }
+      else {
+        qrcode.value = '';
+        text.value = '';
+      }
     },
     { immediate: true },
   );

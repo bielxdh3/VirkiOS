@@ -86,14 +86,20 @@ function formatRemotePath(user: string, host: string, path: string) {
 }
 
 const generatedCommand = computed(() => {
-  const sourcePath = formatRemotePath(form.sourceUser, form.sourceHost, form.source);
-  const destinationPath = formatRemotePath(form.destinationUser, form.destinationHost, form.destination);
+  const sourcePath =
+    form.sourceType === 'remote'
+      ? formatRemotePath(form.sourceUser, form.sourceHost, form.source)
+      : form.source;
+  const destinationPath =
+    form.destinationType === 'remote'
+      ? formatRemotePath(form.destinationUser, form.destinationHost, form.destination)
+      : form.destination;
 
   if (!sourcePath || !destinationPath) {
     return '';
   }
 
-  return `rsync ${form.options.join(' ')} ${sourcePath} ${destinationPath}`;
+  return `rsync${form.options.length ? ` ${form.options.join(' ')}` : ''} ${sourcePath} ${destinationPath}`;
 });
 </script>
 

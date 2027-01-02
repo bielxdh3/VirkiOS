@@ -157,8 +157,15 @@ function renderSettings(
   }
 }
 
+export function hasValidIPs(ip_addr: string) {
+  return splitIPs(ip_addr).length > 0;
+}
+
 export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vendor: string) {
   const ip_addr_array = splitIPs(ip_addr);
+  if (ip_addr_array.length === 0) {
+    return '';
+  }
   const ip_addr_hexDigit = IPToHexDigit(ip_addr_array.join(',')); // Ruckus, comma separation
   const ip_addr_hexNumber = IPToHexNumber(ip_addr_array.join('.')); // valid for Cisco, no separation
   const ip_addr_hexNumber_first = IPToHexNumber(ip_addr_array[0]);
@@ -190,6 +197,7 @@ export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vend
         diff_number,
       );
     case 'ruckus_01':
+    case 'ruckus_03':
       option43_type = 'hex';
       option43_subtype = '06';
       option43_value = IPCharCounter(ip_addr_array.join(','), 'hex') + ip_addr_hexDigit;
@@ -290,7 +298,7 @@ export function getOption43Infos(ip_addr: string, wifi_vendor: string, dhcp_vend
     case 'cambium_01':
       option43_type = 'ascii';
       // option43_subtype = "01";
-      option43_value = `"https://${ip_addr[0]}"`;
+      option43_value = `"https://${ip_addr_array[0]}"`;
       // option60_type = "ascii";
       // option60_value = "Ruckus CPE";
       // vendor_link = "https://docs.commscope.com/bundle/zd-10.2-userguide/page/GUID-D5CF7FE0-D73F-4B4B-95C8-08CAB5B235D5.html";

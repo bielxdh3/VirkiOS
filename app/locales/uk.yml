@@ -1229,7 +1229,6 @@ tools:
     texts:
       label-uppercase: Великі літери
       label-lowercase: Нижній регістр
-      label-: .
       text-mac-addresses-copied-to-the-clipboard: MAC-адреси скопійовано в буфер обміну
       label-mac-address-prefix: "Префікс MAC-адреси:"
       placeholder-set-a-prefix-e-g-64-16-7f: Встановіть префікс, наприклад, 64:16:7F

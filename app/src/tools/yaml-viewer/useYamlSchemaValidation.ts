@@ -36,22 +36,30 @@ export function useYamlSchemaValidation({
   watch(
     [schemaUrl, schemaData].filter(isRef),
     async () => {
-      if (get(schemaUrl) === 'custom') {
+      const url = get(schemaUrl);
+      if (url === 'custom') {
         try {
           schema.value = JSON.parse(get(schemaData)) as Schema;
+          errors.value = [];
         } catch (e: any) {
+          schema.value = null;
           errors.value = [`Schema parsing error:${e.toString()}`];
         }
         return;
       }
-      if (get(schemaUrl)) {
+      if (url) {
         try {
-          const response = await fetch(get(schemaUrl));
+          const response = await fetch(url);
           const schemaJson = await response.json();
           schema.value = schemaJson;
+          errors.value = [];
         } catch (e: any) {
+          schema.value = null;
           errors.value = [`Schema fetching error:${e.toString()}`];
         }
+      } else {
+        schema.value = null;
+        errors.value = [];
       }
     },
     { immediate: true },
@@ -63,7 +71,6 @@ export function useYamlSchemaValidation({
       const schemaValue = get(schema);
       const yamlValue = get(yaml);
       if (!schemaValue) {
-        errors.value = [];
         return;
       }
       if (!yamlValue) {

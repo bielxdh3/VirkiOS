@@ -12,7 +12,7 @@ const history = useStorage<string[]>('timealarm:hst', []);
 
 function getTimeHref(at: string) {
   const parsedUrl = new URL(window.location.href);
-  parsedUrl.searchParams.set('at', at);
+  parsedUrl.searchParams.set('alarmAt', at);
   return parsedUrl.toString();
 }
 

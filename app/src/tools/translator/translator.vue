@@ -106,7 +106,7 @@ const langPairs = {
     'hu',
     'id',
     'it',
-    'jap',
+    'ja',
     'nl',
     'ro',
     'ru',
@@ -125,7 +125,6 @@ const langPairs = {
   id: ['en'],
   it: ['en', 'es', 'fr'],
   ja: ['en'],
-  jap: ['en'],
   ko: ['en'],
   nl: ['en', 'fr'],
   no: ['de'],
@@ -164,7 +163,8 @@ async function translateText() {
   translatedText.value = '';
   error.value = '';
 
-  const modelId = `Xenova/opus-mt-${sourceLang.value}-${targetLang.value}`;
+  const modelTargetLang = targetLang.value === 'ja' ? 'jap' : targetLang.value;
+  const modelId = `Xenova/opus-mt-${sourceLang.value}-${modelTargetLang}`;
 
   // Load model if not already loaded
   if (!translators.has(modelId)) {

@@ -10,3 +10,4 @@ tools:
     input:
       label: Votre contribution
       placeholder: Votre UUID avec/sans trait d'union
+      invalid: Ce n'est pas un UUID valide.

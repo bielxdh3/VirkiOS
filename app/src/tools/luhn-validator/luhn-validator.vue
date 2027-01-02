@@ -10,11 +10,15 @@ const rawValue = useQueryParam({ tool: 'luhn-validator', name: 'luhn', defaultVa
 const cleanedValue = computed(() => rawValue.value.replace(/[^\d]/g, ''));
 const isValid = computed(() => {
   try {
-    return Luhn.isValid(cleanedValue.value);
+    // An empty string passes the checksum, so require at least one digit.
+    return cleanedValue.value !== '' && Luhn.isValid(cleanedValue.value);
   } catch (_) {
     return false;
   }
 });
+// Without digits there is no key to suggest, and the library throws on an empty string.
+const suggestion = computed(() => (cleanedValue.value ? Luhn.generate(cleanedValue.value) : ''));
+
 const luhnInfos = computed<CKeyValueListItems>(() => {
   return [
     {
@@ -23,11 +27,11 @@ const luhnInfos = computed<CKeyValueListItems>(() => {
     },
     {
       label: t('tools.luhn-validator.texts.label-luhn-key'),
-      value: (isValid.value ? cleanedValue.value.slice(-1) : Luhn.generate(cleanedValue.value).slice(-1)) || '',
+      value: (isValid.value ? cleanedValue.value.slice(-1) : suggestion.value.slice(-1)) || '',
     },
     {
       label: t('tools.luhn-validator.texts.label-value-with-luhn-key'),
-      value: (isValid.value ? cleanedValue.value : Luhn.generate(cleanedValue.value)) || '',
+      value: (isValid.value ? cleanedValue.value : suggestion.value) || '',
     },
   ];
 });
@@ -44,7 +48,7 @@ const luhnInfos = computed<CKeyValueListItems>(() => {
       }}<input-copyable
         :label="t('tools.luhn-validator.texts.label-probably-correct')"
         label-position="left"
-        :value="Luhn.generate(cleanedValue)"
+        :value="suggestion"
         disabled="true"
       />
     </n-alert>

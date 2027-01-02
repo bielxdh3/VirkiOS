@@ -16,9 +16,9 @@ const yamlInput = ref(`services:
 `);
 const envOutput = computed(() => {
   try {
-    return extractEnvFromCompose(yamlInput.value);
+    return { ...extractEnvFromCompose(yamlInput.value), error: '' };
   } catch (e: any) {
-    return e.toString();
+    return { dotenv: '', updatedCompose: '', error: e.toString() };
   }
 });
 </script>
@@ -33,6 +33,10 @@ const envOutput = computed(() => {
       rows="10"
       mb-2
     />
+
+    <c-alert v-if="envOutput.error" type="error" mb-2>
+      {{ envOutput.error }}
+    </c-alert>
 
     <n-card :title="t('tools.docker-compose-to-env-file.texts.title-extract-env')">
       <textarea-copyable v-model:value="envOutput.dotenv" rows="3" download-file-name=".env" multiline />

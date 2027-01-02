@@ -53,7 +53,7 @@ RUN node --test ./virki-patch/patch.test.mjs \
     && npm run build
 
 # production
-FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:41186d0f4620ce732fbd36d2119ddc33df5b8e608cebbda849bf46ffbbfa2eaa
+FROM quay.io/nginx/nginx-unprivileged:alpine-slim@sha256:cc3bcf44f7965b903393e26c316d84b253471d26e62a85cb9c99d27e6f5a547c
 LABEL org.opencontainers.image.source="https://github.com/iib0011/omni-tools"
 USER root
 RUN apk upgrade --no-cache

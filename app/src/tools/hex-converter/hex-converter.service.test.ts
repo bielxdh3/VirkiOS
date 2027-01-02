@@ -5,7 +5,9 @@ import {
   decodeStruct,
   encodeStruct,
   getCoderFromTypeName,
+  parseHexString,
   parseNumber,
+  parseNumberList,
 } from './hex-converter.service';
 
 describe('cleanHex', () => {
@@ -13,6 +15,31 @@ describe('cleanHex', () => {
     expect(cleanHex('0x1234')).toBe('1234');
     expect(cleanHex('\\x1234')).toBe('1234');
     expect(cleanHex('1234')).toBe('1234');
+  });
+});
+
+describe('parseHexString', () => {
+  it('parses prefixed, spaced and odd-length hex input', () => {
+    expect([...parseHexString('0x0a 0b \\x0c')]).toEqual([10, 11, 12]);
+    expect([...parseHexString('abc')]).toEqual([10, 188]);
+    expect([...parseHexString('   ')]).toEqual([]);
+  });
+
+  it('reports a clear error for non-hex characters', () => {
+    expect(() => parseHexString('zz')).toThrowError('Invalid hexadecimal input.');
+  });
+});
+
+describe('parseNumberList', () => {
+  it('returns no values for blank input and ignores surrounding whitespace', () => {
+    expect(parseNumberList('')).toEqual([]);
+    expect(parseNumberList('   \t ')).toEqual([]);
+    expect(parseNumberList(' 1  2\t3 ')).toEqual([1, 2, 3]);
+  });
+
+  it('reports the invalid token and its index', () => {
+    expect(() => parseNumberList('1 nope 3')).toThrowError("Invalid number 'nope' at index 1");
+    expect(() => parseNumberList('Infinity')).toThrowError("Invalid number 'Infinity' at index 0");
   });
 });
 
@@ -81,6 +108,11 @@ describe('getCoderFromTypeName', () => {
     expect(result.type.bits).toBe(8);
     expect(result.size).toBe(4);
     expect(result.formatter(65, 8)).toBe('A');
+  });
+
+  it('should reject unsupported type names', () => {
+    expect(() => getCoderFromTypeName('nope')).toThrowError('Unsupported type: nope');
+    expect(() => getCoderFromTypeName('')).toThrowError('Unsupported type: ');
   });
 });
 

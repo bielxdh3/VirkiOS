@@ -45,9 +45,18 @@ const SI_PREFIX_NAMES = [
   'quecto',
 ] as const;
 
-const SI_PREFIX_NAMES_REGEX = new RegExp(`^(${SI_PREFIX_NAMES.join('|')})`);
+const SI_PREFIX_NAMES_REGEX = new RegExp(`^((square|cubic) )?(${SI_PREFIX_NAMES.join('|')})`);
 
-const units = reactive<Record<string, { local_title: string; eng_title: string; unit: string; ref: number }>>(
+// Units the `convert` library cannot parse, rounds (MTON, US dry bbl) or gets wrong (dm² as 0.1 m²),
+// written as an exact multiple of a unit it gets right.
+const LIBRARY_UNITS: Record<string, [string, number]> = {
+  'metric tf': ['tf', 1],
+  'dm²': ['cm²', 100],
+  MTON: ['ft³', 40],
+  'US dry bbl': ['in³', 7056],
+};
+
+const units = reactive<Record<string, { local_title: string; eng_title: string; unit: string; ref: number | null }>>(
   Object.entries(supportedUnits.value)
     .map(([key, { label, value }]) => ({
       eng_title: value,
@@ -65,6 +74,7 @@ const units = reactive<Record<string, { local_title: string; eng_title: string; 
 );
 
 const excludeSIPrefixes = ref(true);
+const invalidInput = ref(false);
 const filteredUnits = computed(() => {
   if (!excludeSIPrefixes.value) {
     return Object.entries(units);
@@ -77,16 +87,27 @@ function update(key: string) {
   if (!units[key]) {
     return;
   }
-  const { ref: value } = units[key];
+  const value = units[key].ref;
+  if (value === null || !Number.isFinite(value)) {
+    invalidInput.value = true;
+    Object.values(units).forEach((unit) => {
+      unit.ref = null;
+    });
+    return;
+  }
+
+  invalidInput.value = false;
 
   if (converterType.value === 'convert') {
-    const converter = convert(value, key as Unit);
+    const [fromUnit, fromFactor] = LIBRARY_UNITS[key] ?? [key, 1];
+    const converter = convert(value * fromFactor, fromUnit as Unit);
 
     Object.entries(units)
       .filter(([unitKey]) => unitKey !== key)
       .forEach(([, { unit }]) => {
         try {
-          units[unit].ref = converter.to(unit as Unit);
+          const [toUnit, toFactor] = LIBRARY_UNITS[unit] ?? [unit, 1];
+          units[unit].ref = converter.to(toUnit as Unit) / toFactor;
         } catch (e: any) {
           units[unit].ref = 0;
         }
@@ -126,6 +147,9 @@ update(defaultUnit.value);
         {{ $t('tools.UnitsConverter.text.si-converter') }}
       </c-link>
     </n-space>
+    <n-alert v-if="invalidInput" type="error" role="alert" mb-3>
+      {{ $t('tools.UnitsConverter.texts.message-invalid-number') }}
+    </n-alert>
     <n-input-group v-for="[key, { local_title, unit }] in filteredUnits" :key="key" mb-3 w-full>
       <n-input-group-label :style="{ minWidth: labelWidth }">
         {{ local_title }}

@@ -26,7 +26,11 @@ const encodedOutput = computed(() => {
 const encodedInput = ref('');
 const decodedOutput = computed(() => {
   try {
-    return GPTTokens.decode(model.value as TiktokenModel, encodedInput.value.split(/\s+/).map(Number));
+    const input = encodedInput.value.trim();
+    if (!input) {
+      return '';
+    }
+    return GPTTokens.decode(model.value as TiktokenModel, input.split(/\s+/).map(Number));
   } catch (e: any) {
     return e.toString();
   }

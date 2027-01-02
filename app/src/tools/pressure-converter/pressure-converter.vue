@@ -5,7 +5,7 @@ import UnitsConverter from '@/components/UnitsConverter.vue';
 
 const supportedUnits = {
   Pa: { value: 'pascal', label: t('tools.pressure-converter.texts.label-pascal') },
-  PPa: { value: 'pettapascal', label: t('tools.pressure-converter.texts.label-pettapascal') },
+  PPa: { value: 'petapascal', label: t('tools.pressure-converter.texts.label-pettapascal') },
   TPa: { value: 'terapascal', label: t('tools.pressure-converter.texts.label-terapascal') },
   GPa: { value: 'gigapascal', label: t('tools.pressure-converter.texts.label-gigapascal') },
   MPa: { value: 'megapascal', label: t('tools.pressure-converter.texts.label-megapascal') },

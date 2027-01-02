@@ -33,7 +33,7 @@ const cleaningRegexValidation = useValidation({
   source: cleaningRegex,
   rules: [
     {
-      message: t('tools.case-converter.texts.message-invalid-cleaning-regex-0'),
+      message: t('tools.case-converter.texts.message-invalid-cleaning-regex-0', ['{0}']),
       validator: (value) => new RegExp(value),
       getErrorMessage: (value) => {
         const _ = new RegExp(value);
@@ -153,6 +153,7 @@ const inputLabelAlignmentConfig = {
 
     <c-input-text
       v-model:value="cleaningRegex"
+      :validation="cleaningRegexValidation"
       :label="t('tools.case-converter.texts.label-cleaning-regex')"
       :placeholder="t('tools.case-converter.texts.placeholder-your-cleaning-regex')"
       raw-text

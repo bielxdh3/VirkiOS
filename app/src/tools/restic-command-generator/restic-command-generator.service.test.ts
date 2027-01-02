@@ -9,6 +9,7 @@ import {
   buildTagFilters,
   defaultResticCommandConfig,
   quoteShellArg,
+  supportsSnapshotSelection,
 } from './restic-command-generator.service';
 
 function makeConfig(overrides: Partial<ResticCommandConfig> = {}): ResticCommandConfig {
@@ -100,6 +101,21 @@ describe('restic-command-generator.service', () => {
       expect(buildRepositoryUri(makeConfig({ backend: 'raw', rawRepository: 'swift:container:/repo' }))).toBe(
         'swift:container:/repo',
       );
+    });
+  });
+
+  describe('supportsSnapshotSelection', () => {
+    it('only shows snapshot selection for commands that place a snapshot in the argument list', () => {
+      expect(supportsSnapshotSelection('restore')).toBe(true);
+      expect(supportsSnapshotSelection('dump')).toBe(true);
+      expect(supportsSnapshotSelection('ls')).toBe(true);
+      expect(supportsSnapshotSelection('find')).toBe(true);
+      expect(supportsSnapshotSelection('diff')).toBe(true);
+      expect(supportsSnapshotSelection('stats')).toBe(true);
+      expect(supportsSnapshotSelection('mount')).toBe(false);
+      expect(supportsSnapshotSelection('snapshots')).toBe(false);
+      expect(supportsSnapshotSelection('check')).toBe(false);
+      expect(supportsSnapshotSelection('unlock')).toBe(false);
     });
   });
 

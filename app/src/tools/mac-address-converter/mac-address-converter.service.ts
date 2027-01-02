@@ -36,7 +36,7 @@ export function convertMacToEUI64CISCO(mac: string, ipv6: boolean) {
   return convertMac(convertMacToEUI64(mac, ipv6).toLocaleLowerCase(), 4, '.');
 }
 export function convertMacToLinkLocalIPv6(mac: string) {
-  return `:fe80::${convertMac(convertMacToEUI64(mac, true).toLocaleLowerCase(), 4, ':').replace(/^0/g, '')}`;
+  return `fe80::${convertMac(convertMacToEUI64(mac, true).toLocaleLowerCase(), 4, ':').replace(/^0/g, '')}`;
 }
 
 export function convertMacToNumber(mac: string) {

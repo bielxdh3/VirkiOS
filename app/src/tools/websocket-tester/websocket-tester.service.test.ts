@@ -45,6 +45,19 @@ describe('websocket-tester', () => {
       );
     });
 
+    it('rejects malformed urls with a clear message', () => {
+      expect(() => buildWebSocketUrl({ url: 'not a url' })).toThrow('Invalid URL');
+    });
+
+    it('rejects non-websocket schemes with a clear message', () => {
+      expect(() => buildWebSocketUrl({ url: 'http://example.com' })).toThrow(
+        "The URL's scheme must be either 'ws' or 'wss'",
+      );
+      expect(() => buildWebSocketUrl({ url: 'https://example.com' })).toThrow(
+        "The URL's scheme must be either 'ws' or 'wss'",
+      );
+    });
+
     it('keeps a supplied path and query while safely encoding the token', () => {
       expect(buildWebSocketUrl({ url: 'wss://example.com/feed?room=updates', token: 'a b&c' })).toBe(
         'wss://example.com/feed?room=updates&token=a+b%26c',
@@ -103,14 +116,18 @@ describe('websocket-tester', () => {
       expect(message).toHaveBeenCalledWith('hello');
     });
 
-    it('closes the socket after an error', () => {
+    it('closes the socket after an error without reporting a follow-up close', () => {
       const error = vi.fn<(error: unknown) => void>();
-      const socket = createClient({ error });
+      const close = vi.fn<() => void>();
+      const socket = createClient({ error, close });
       const event = { type: 'error' };
 
       socket.onerror?.(event);
+      socket.onclose?.();
 
       expect(error).toHaveBeenCalledWith(event);
+      expect(socket.onclose).toBeNull();
+      expect(close).not.toHaveBeenCalled();
       expect(socket.close).toHaveBeenCalledTimes(1);
     });
 
