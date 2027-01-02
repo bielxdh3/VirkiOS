@@ -772,14 +772,27 @@ test('libreoffice-converter rejects oversized encrypted packages and truncated S
   await addFiles(page, malformedFiles.map(({ name, buffer }) => officeFile(name, buffer)));
   await triggerRun(page);
   await waitStatuses(page, Object.fromEntries(malformedFiles.map(({ name }) => [name, 'locked'])));
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
 
+  const failures: string[] = [];
   for (const file of malformedFiles) {
     const row = rowByName(page, file.name);
     await row.locator('input[type="password"]').fill(file.password);
     await row.locator('[data-test="unlock"]').click();
     await waitStatuses(page, { [file.name]: 'error' });
-    await expect(row.locator('.vk-file-whybox')).toContainText(file.error);
+    await expectError(page, toolId, file.name, 'convert-failed');
+    const copyDetails = row.locator('[data-test="copy-details"]');
+    if (!(await copyDetails.count())) {
+      failures.push(`${file.name}: technical details were not available`);
+      continue;
+    }
+    await copyDetails.click();
+    const details = await page.evaluate(() => navigator.clipboard.readText());
+    if (!details.includes(file.error)) {
+      failures.push(`${file.name}: did not report the expected specific error`);
+    }
   }
+  expect(failures).toEqual([]);
 });
 
 test('libreoffice-converter reuses Agile password derivation and preserves real output', async ({ page }, testInfo) => {
