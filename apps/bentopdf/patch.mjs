@@ -268,6 +268,44 @@ write(ocrPdfFile, replaceExactlyOnce(
       if (!result) return;`,
 ));
 
+const addStampsPageFile = 'src/pages/add-stamps.html';
+let addStampsPage = read(addStampsPageFile);
+addStampsPage = replaceExactlyOnce(
+  addStampsPageFile,
+  addStampsPage,
+  'class="hidden btn-gradient w-full mt-6 flex items-center justify-center gap-2"',
+  'class="hidden btn-gradient w-full mt-6 items-center justify-center gap-2"',
+);
+addStampsPage = replaceExactlyOnce(
+  addStampsPageFile,
+  addStampsPage,
+  '    {{> footer }}',
+  `    <div
+      id="alert-modal"
+      data-vk-add-stamps-alert="true"
+      class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="alert-title"
+      aria-describedby="alert-message"
+    >
+      <div class="bg-gray-800 max-w-sm w-full p-6 rounded-lg border border-gray-700 shadow-xl text-center">
+        <h3 id="alert-title" class="text-xl font-bold text-white mb-2">Alert</h3>
+        <p id="alert-message" class="text-gray-300 mb-6 whitespace-pre-line">This is an alert message.</p>
+        <button
+          id="alert-ok"
+          type="button"
+          class="btn bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg hover:bg-indigo-700"
+        >
+          OK
+        </button>
+      </div>
+    </div>
+
+    {{> footer }}`,
+);
+write(addStampsPageFile, addStampsPage);
+
 // Keep the stamp control visible through PDF.js toolbar updates, then select it when ready.
 const addStampsFile = 'src/js/logic/add-stamps.ts';
 let addStampsSource = replaceExactlyOnce(
@@ -478,7 +516,6 @@ addStampsSource = replaceExactlyOnce(
     showInvalidPdfAlert();
     return;
   }
-  document.getElementById('save-stamped-btn')?.classList.remove('hidden');
   const result = await loadPdfWithPasswordPrompt(file).catch((): null => {
     showInvalidPdfAlert();
     return null;
@@ -490,11 +527,22 @@ addStampsSource = replaceExactlyOnce(
   addStampsSource,
   `async function onPdfSelected(file: File) {`,
   `function showInvalidPdfAlert() {
-  document.getElementById('save-stamped-btn')?.classList.add('hidden');
+  const saveButton = document.getElementById('save-stamped-btn');
+  saveButton?.classList.add('hidden');
+  saveButton?.classList.remove('flex');
   showAlert('Invalid File', 'Please upload a valid PDF file.');
 }
 
 async function onPdfSelected(file: File) {`,
+);
+addStampsSource = replaceExactlyOnce(
+  addStampsFile,
+  addStampsSource,
+  `  if (saveStampedBtn) saveStampedBtn.classList.remove('hidden');`,
+  `  if (saveStampedBtn) {
+    saveStampedBtn.classList.remove('hidden');
+    saveStampedBtn.classList.add('flex');
+  }`,
 );
 addStampsSource += `
 
@@ -504,10 +552,7 @@ document.addEventListener('change', (event: Event) => {
   const file = input.files?.[0];
   if (!file) return;
   const isPdf = file.type === 'application/pdf' || /\\.pdf$/i.test(file.name);
-  if (isPdf) {
-    document.getElementById('save-stamped-btn')?.classList.remove('hidden');
-    return;
-  }
+  if (isPdf) return;
   event.stopImmediatePropagation();
   showInvalidPdfAlert();
 }, true);

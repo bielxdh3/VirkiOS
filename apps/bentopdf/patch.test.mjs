@@ -197,8 +197,40 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && addStamps.includes("document.addEventListener('change', (event: Event) =>")
       && addStamps.includes("input.id !== 'pdfFile'")
       && addStamps.includes('event.stopImmediatePropagation();')
+      && addStamps.includes("saveStampedBtn.classList.add('flex');")
       && addStamps.includes("showAlert('Invalid File', 'Please upload a valid PDF file.');"),
     'Add Stamps must report non-PDF input before the upstream picker handler drops it',
+  );
+  const addStampsPage = readFileSync(path.join(sourceRoot, 'src/pages/add-stamps.html'), 'utf8');
+  const saveStampedButton = addStampsPage.match(/<button\s+id="save-stamped-btn"[^>]*>/)?.[0] ?? '';
+  const alertModalIndex = addStampsPage.indexOf('id="alert-modal"');
+  const addStampsModuleIndex = addStampsPage.indexOf('src="/src/js/logic/add-stamps.ts"');
+  assert.ok(
+    alertModalIndex >= 0
+      && addStampsPage.includes('data-vk-add-stamps-alert="true"')
+      && addStampsPage.includes('role="alertdialog"')
+      && addStampsModuleIndex > alertModalIndex,
+    'Add Stamps must include its accessible alert modal before its tool module initializes',
+  );
+  assert.ok(
+    /class="[^"]*\bhidden\b/.test(saveStampedButton)
+      && !/class="[^"]*\bflex\b/.test(saveStampedButton),
+    'Add Stamps save must stay hidden until a valid PDF is ready',
+  );
+  const virkiChrome = readFileSync(path.join(sourceRoot, 'public/virki-chrome.js'), 'utf8');
+  assert.ok(
+    virkiChrome.includes("document.addEventListener('change', (event) =>")
+      && virkiChrome.includes("route.endsWith('/add-stamps')")
+      && virkiChrome.includes("input.id !== 'pdfFile'")
+      && virkiChrome.includes('event.stopImmediatePropagation();')
+      && virkiChrome.includes("'Please upload a valid PDF file.'"),
+    'the early shared script must report invalid Add Stamps files before the async tool module loads',
+  );
+  const addStampsCss = readFileSync(path.join(sourceRoot, 'src/css/styles.css'), 'utf8');
+  assert.ok(
+    addStampsCss.includes('#alert-modal[data-vk-add-stamps-alert].hidden {')
+      && addStampsCss.includes('display: none !important;'),
+    'the Add Stamps alert must remain hidden until it is opened, even with its flex layout class',
   );
 
   const annotationViewer = readFileSync(path.join(sourceRoot, 'public/pdfjs-annotation-viewer/web/viewer.html'), 'utf8');

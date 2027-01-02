@@ -129,6 +129,10 @@ textarea {
   font-size: 11px;
 }
 
+#alert-modal[data-vk-add-stamps-alert].hidden {
+  display: none !important;
+}
+
 .vk-subapp-footer a:hover {
   color: #4fa8ff;
   text-decoration: underline;

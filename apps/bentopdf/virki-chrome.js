@@ -17,6 +17,37 @@
   };
 
   const locale = getLocale();
+  document.addEventListener('change', (event) => {
+    const route = window.location.pathname.replace(/\/+$/, '');
+    if (!route.endsWith('/add-stamps')) return;
+
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.id !== 'pdfFile') return;
+    const file = input.files?.[0];
+    if (!file || file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return;
+
+    const alertModal = document.getElementById('alert-modal');
+    const alertTitle = document.getElementById('alert-title');
+    const alertMessage = document.getElementById('alert-message');
+    if (!alertModal || !alertTitle || !alertMessage) return;
+
+    event.stopImmediatePropagation();
+    const saveButton = document.getElementById('save-stamped-btn');
+    saveButton?.classList.add('hidden');
+    saveButton?.classList.remove('flex');
+    alertTitle.textContent = locale === 'pt' ? 'Arquivo inválido' : 'Invalid File';
+    alertMessage.textContent = locale === 'pt'
+      ? 'Envie um arquivo PDF válido.'
+      : 'Please upload a valid PDF file.';
+    alertModal.classList.remove('hidden');
+
+    const alertOk = document.getElementById('alert-ok');
+    if (alertOk && alertOk.dataset.vkInvalidFileHandler !== 'true') {
+      alertOk.dataset.vkInvalidFileHandler = 'true';
+      alertOk.addEventListener('click', () => alertModal.classList.add('hidden'));
+    }
+  }, true);
+
   const localizedText = (element, language) => element.getAttribute(`data-vk-${language}`);
   const getPreservedPath = (element) => {
     if (element.matches('#vk-subapp-header .vk-subapp-back')) return '/';
