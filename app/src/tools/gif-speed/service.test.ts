@@ -28,6 +28,14 @@ describe('gif-speed', () => {
     expect(input).toEqual(onePixelGif(52, 48));
   });
 
+  it('treats zero and one-centisecond delays as the browser 100 ms default before scaling', () => {
+    expect(scaleGifFrameDelays(onePixelGif(0, 1), 4)).toEqual(onePixelGif(3, 3));
+  });
+
+  it('refuses a speed whose requested frame delay is below 20 ms', () => {
+    expect(() => scaleGifFrameDelays(onePixelGif(2), 2)).toThrow(/20 ms/i);
+  });
+
   it('rejects a malformed GIF and a non-positive speed', () => {
     expect(() => scaleGifFrameDelays(new Uint8Array([1, 2, 3]), 1)).toThrow(/GIF/i);
     expect(() => scaleGifFrameDelays(onePixelGif(10), 0)).toThrow(/speed/i);

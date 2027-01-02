@@ -11,11 +11,13 @@ const fake = {
   written: new Map<string, unknown>(),
   deleted: [] as string[],
   opts: undefined as unknown,
+  failNextExec: false,
   reset() {
     fake.exec = [];
     fake.written = new Map();
     fake.deleted = [];
     fake.opts = undefined;
+    fake.failNextExec = false;
   },
 };
 
@@ -31,6 +33,10 @@ function fakeRunFFmpegTask<T>(task: (context: FFmpegTaskContext) => Promise<T>, 
     },
     exec: async (args: string[]) => {
       fake.exec.push(args);
+      if (fake.failNextExec) {
+        fake.failNextExec = false;
+        throw new Error('ffmpeg exit code 1');
+      }
       return 0;
     },
     readFile: async () => new Uint8Array([1, 2, 3]),

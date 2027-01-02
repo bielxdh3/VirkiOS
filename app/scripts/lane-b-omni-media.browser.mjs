@@ -511,25 +511,27 @@ for (const [route, name, mimeType] of [
   });
 }
 
-function waveFixture(frequency, seconds = 1, sampleRate = 16_000) {
+function waveFixture(frequency, seconds = 1, sampleRate = 16_000, channels = 1) {
   const sampleCount = Math.round(seconds * sampleRate);
-  const dataBytes = sampleCount * 2;
+  const dataBytes = sampleCount * 2 * channels;
   const bytes = Buffer.alloc(44 + dataBytes);
   bytes.write('RIFF', 0);
   bytes.writeUInt32LE(36 + dataBytes, 4);
   bytes.write('WAVEfmt ', 8);
   bytes.writeUInt32LE(16, 16);
   bytes.writeUInt16LE(1, 20);
-  bytes.writeUInt16LE(1, 22);
+  bytes.writeUInt16LE(channels, 22);
   bytes.writeUInt32LE(sampleRate, 24);
-  bytes.writeUInt32LE(sampleRate * 2, 28);
-  bytes.writeUInt16LE(2, 32);
+  bytes.writeUInt32LE(sampleRate * channels * 2, 28);
+  bytes.writeUInt16LE(channels * 2, 32);
   bytes.writeUInt16LE(16, 34);
   bytes.write('data', 36);
   bytes.writeUInt32LE(dataBytes, 40);
   for (let sample = 0; sample < sampleCount; sample += 1) {
     const value = Math.round(Math.sin(2 * Math.PI * frequency * sample / sampleRate) * 8_000);
-    bytes.writeInt16LE(value, 44 + sample * 2);
+    for (let channel = 0; channel < channels; channel += 1) {
+      bytes.writeInt16LE(value, 44 + (sample * channels + channel) * 2);
+    }
   }
   return bytes;
 }
@@ -560,8 +562,8 @@ async function withMediaPage(context, route, work) {
   }
 }
 
-async function videoFixture(page, { withAudio = false, variant = 'red-blue', durationMs = 1_500 } = {}) {
-  const base64 = await page.evaluate(async ({ withAudio, variant, durationMs }) => {
+async function videoFixture(page, { withAudio = false, variant = 'red-blue', durationMs = 1_500, frameRate = 10 } = {}) {
+  const base64 = await page.evaluate(async ({ withAudio, variant, durationMs, frameRate }) => {
     const canvas = document.createElement('canvas');
     canvas.width = 64;
     canvas.height = 32;
@@ -570,7 +572,18 @@ async function videoFixture(page, { withAudio = false, variant = 'red-blue', dur
     const colors = variant === 'green-yellow'
       ? ['#00ff00', '#ffff00', '#00ffff', '#ffffff']
       : ['#ff0000', '#00ff00', '#0000ff', '#ffff00'];
+    const sequenceColors = [
+      '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ff8000', '#8000ff',
+      '#00ff80', '#ff0080', '#80ff00', '#0080ff', '#800000', '#008000', '#000080', '#808000',
+      '#800080', '#008080', '#808080', '#c0c0c0',
+    ];
+    let sequenceIndex = 0;
     const paint = () => {
+      if (variant === 'frame-sequence') {
+        drawing.fillStyle = sequenceColors[sequenceIndex++ % sequenceColors.length];
+        drawing.fillRect(0, 0, 64, 32);
+        return;
+      }
       drawing.fillStyle = colors[0];
       drawing.fillRect(0, 0, 32, 16);
       drawing.fillStyle = colors[1];
@@ -581,7 +594,7 @@ async function videoFixture(page, { withAudio = false, variant = 'red-blue', dur
       drawing.fillRect(32, 16, 32, 16);
     };
     paint();
-    const stream = canvas.captureStream(10);
+    const stream = canvas.captureStream(frameRate);
     let audioContext;
     if (withAudio) {
       audioContext = new AudioContext();
@@ -604,7 +617,7 @@ async function videoFixture(page, { withAudio = false, variant = 'red-blue', dur
     };
     const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
     recorder.start(100);
-    const timer = setInterval(paint, 100);
+    const timer = setInterval(paint, 1000 / frameRate);
     await new Promise((resolve) => setTimeout(resolve, durationMs));
     clearInterval(timer);
     recorder.stop();
@@ -613,7 +626,7 @@ async function videoFixture(page, { withAudio = false, variant = 'red-blue', dur
     if (audioContext) await audioContext.close();
     const blob = new Blob(chunks, { type: mimeType });
     return btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())));
-  }, { withAudio, variant, durationMs });
+  }, { withAudio, variant, durationMs, frameRate });
   return Buffer.from(base64, 'base64');
 }
 
@@ -724,11 +737,70 @@ async function mediaVideo(page, bytes, mimeType = 'video/mp4', seconds = 0.2, po
   }, { base64: bytes.toString('base64'), mimeType, seconds, points });
 }
 
+async function mediaVideoColorCount(page, bytes, mimeType = 'video/mp4') {
+  return page.evaluate(async ({ base64, mimeType }) => {
+    const binary = atob(base64);
+    const input = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) input[index] = binary.charCodeAt(index);
+    const url = URL.createObjectURL(new Blob([input], { type: mimeType }));
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    video.src = url;
+    try {
+      await new Promise((resolve, reject) => {
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error('Chromium could not read the video output.'));
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas is unavailable while counting decoded frames.');
+      const colors = new Set();
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Chromium did not finish the video frame sequence.')), 15_000);
+        const finish = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+        video.addEventListener('ended', finish, { once: true });
+        video.addEventListener('error', () => {
+          clearTimeout(timeout);
+          reject(new Error('Chromium could not decode the video frame sequence.'));
+        }, { once: true });
+        const sample = () => video.requestVideoFrameCallback(() => {
+          context.drawImage(video, 0, 0);
+          const [red, green, blue] = context.getImageData(32, 16, 1, 1).data;
+          colors.add(`${red >> 4},${green >> 4},${blue >> 4}`);
+          if (!video.ended) sample();
+        });
+        video.addEventListener('playing', sample, { once: true });
+        video.play().catch(reject);
+      });
+      return { duration: video.duration, colorCount: colors.size };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }, { base64: bytes.toString('base64'), mimeType });
+}
+
 function gifInfo(bytes) {
   const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   const gif = parseGIF(data);
   const frames = decompressFrames(gif, true);
   return { width: gif.lsd.width, height: gif.lsd.height, frames };
+}
+
+function vorbisInfo(bytes) {
+  const header = Buffer.from([1, ...Buffer.from('vorbis')]);
+  const offset = bytes.indexOf(header);
+  assert.ok(offset >= 0, 'the downloaded OGG should contain a Vorbis identification header');
+  return {
+    channels: bytes[offset + 11],
+    sampleRate: bytes.readUInt32LE(offset + 12),
+    nominalBitrate: bytes.readInt32LE(offset + 20),
+  };
 }
 
 function gifHasColor(frame, expected, tolerance = 48) {
@@ -750,6 +822,7 @@ function assertNearRgb(actual, expected, label, tolerance = 36) {
 
 test('OmniTools audio, GIF and video routes parse the content produced from known media', { timeout: 2_700_000 }, async (suite) => {
   let sampleGif;
+  let fastSampleGif;
   await withMediaContext(async (context) => {
     await suite.test('audio converter outputs every offered format with the known tone', { timeout: 600_000 }, async () => {
       const input = waveFixture(440, 1);
@@ -776,6 +849,21 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           }
         });
       }
+      await withMediaPage(context, '/omni/converters/audio-converter', async (page) => {
+        await page.locator('[data-test="file-input"]').setInputFiles({
+          name: 'lane-b-stereo-44100.wav',
+          mimeType: 'audio/wav',
+          buffer: waveFixture(440, 1, 44_100, 2),
+        });
+        await selectOption(page, 'Output format', 'ogg', 'OGG');
+        const output = await downloadResult(page, 90_000);
+        const vorbis = vorbisInfo(output.bytes);
+        assert.deepEqual([vorbis.channels, vorbis.sampleRate], [2, 44_100]);
+        assert.notEqual(vorbis.nominalBitrate, 64_000,
+          'stereo 44.1 kHz OGG should not be forced to the low-rate mono recording bitrate');
+        const decoded = await mediaAudio(page, output.bytes, [0.2]);
+        assert.ok(Math.abs(decoded.frequencies[0] - 440) < 35, 'the stereo OGG should keep the known 440 Hz tone');
+      });
     });
 
     await suite.test('audio speed exercises each output format and slow, default and fast settings', { timeout: 600_000 }, async () => {
@@ -923,6 +1011,14 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
         assert.ok(gifHasColor(info.frames[0], [255, 0, 0]));
         assert.ok(info.frames.slice(1).every((frame) => gifHasColor(frame, [0, 0, 255])));
         sampleGif = output.bytes;
+
+        await setSegment(page, 'Set the timing as', 'Per second');
+        await setNumber(page, 'Value', 25);
+        output = await downloadResult(page, 300_000);
+        info = gifInfo(output.bytes);
+        assert.ok(info.frames.slice(0, 2).every((frame) => Math.abs(frame.delay - 40) <= 20),
+          '25 pictures per second should write 40 ms source frame delays');
+        fastSampleGif = output.bytes;
       });
     });
 
@@ -948,6 +1044,22 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
             'the second picture and its duration sentinel should stay blue');
         });
       }
+      assert.ok(fastSampleGif, 'the input should include a 25 picture-per-second GIF');
+      await withMediaPage(context, '/omni/gif/change-speed', async (page) => {
+        await page.locator('[data-test="file-input"]').setInputFiles({
+          name: 'lane-b-fast-two-colors.gif',
+          mimeType: 'image/gif',
+          buffer: fastSampleGif,
+        });
+        await setNumber(page, 'Speed', 4);
+        await page.locator('[data-test="run"]:not([disabled])').click();
+        const explanation = page.locator('.vk-file-whybox').first();
+        await explanation.waitFor({ state: 'visible', timeout: 30_000 });
+        assert.match(await explanation.innerText(), /20\s*ms/i,
+          'the tool should explain that this speed cannot be represented by a 20 ms minimum frame delay');
+        assert.equal(await page.locator('[data-test="download-one"]').count(), 0,
+          'the tool should not download an output that plays slower than the selected speed');
+      });
     });
 
     await suite.test('video to GIF exercises every quality and the chosen time range', { timeout: 900_000 }, async () => {
@@ -1010,6 +1122,21 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
           assertNearRgb(decoded.pixels[3], [255, 255, 0], 'speed output keeps the bottom-right yellow marker', 55);
         });
       }
+      await withMediaPage(context, '/omni/video/change-speed', async (page) => {
+        const input = await videoFixture(page, { variant: 'frame-sequence', durationMs: 2_000, frameRate: 10 });
+        await page.locator('[data-test="file-input"]').setInputFiles({
+          name: 'lane-b-frame-sequence.webm',
+          mimeType: 'video/webm',
+          buffer: input,
+        });
+        await setNumber(page, 'Speed', 4);
+        const output = await downloadResult(page, 300_000);
+        const decoded = await mediaVideoColorCount(page, output.bytes);
+        assert.ok(Math.abs(decoded.duration - 0.5) < 0.15,
+          'the 2 second frame sequence should become about half a second at 4x');
+        assert.ok(decoded.colorCount >= 17,
+          'speed conversion should keep nearly all 20 known source frames instead of dropping them to a fixed 30 fps');
+      });
     });
 
     await suite.test('video compression honors all widths and the CRF range in parsed MP4 outputs', { timeout: 900_000 }, async () => {

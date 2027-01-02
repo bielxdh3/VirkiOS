@@ -13,10 +13,13 @@ const engine = {
   written: new Map<string, unknown>(),
   /** When set, every command fails and logs this line. */
   failLog: '',
+  /** When set, only the next command fails and logs this line. */
+  failNextLog: '',
   reset() {
     this.execs = [];
     this.written = new Map();
     this.failLog = '';
+    this.failNextLog = '';
   },
   /** The commands run, with the random temp names replaced by #1, #2... in order of appearance. */
   commands(): string[][] {
@@ -41,8 +44,10 @@ class FakeFFmpeg {
 
   exec = async (args: string[]) => {
     engine.execs.push(args);
-    if (engine.failLog) {
-      this.listeners.log.forEach((l) => l({ message: engine.failLog }));
+    const failLog = engine.failNextLog || engine.failLog;
+    engine.failNextLog = '';
+    if (failLog) {
+      this.listeners.log.forEach((l) => l({ message: failLog }));
       return 1;
     }
     this.listeners.progress.forEach((l) => l({ progress: 0.5 }));
