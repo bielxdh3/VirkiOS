@@ -229,8 +229,9 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
   const addStampsCss = readFileSync(path.join(sourceRoot, 'src/css/styles.css'), 'utf8');
   assert.ok(
     addStampsCss.includes('#alert-modal[data-vk-add-stamps-alert].hidden {')
+      && addStampsCss.includes('#save-stamped-btn.hidden {')
       && addStampsCss.includes('display: none !important;'),
-    'the Add Stamps alert must remain hidden until it is opened, even with its flex layout class',
+    'Add Stamps alert and save controls must obey their hidden state despite conflicting display utilities',
   );
 
   const annotationViewer = readFileSync(path.join(sourceRoot, 'public/pdfjs-annotation-viewer/web/viewer.html'), 'utf8');
