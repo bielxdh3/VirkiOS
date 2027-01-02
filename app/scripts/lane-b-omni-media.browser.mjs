@@ -1124,6 +1124,7 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
       }
       await withMediaPage(context, '/omni/video/change-speed', async (page) => {
         const input = await videoFixture(page, { variant: 'frame-sequence', durationMs: 2_000, frameRate: 10 });
+        const source = await mediaVideoColorCount(page, input);
         await page.locator('[data-test="file-input"]').setInputFiles({
           name: 'lane-b-frame-sequence.webm',
           mimeType: 'video/webm',
@@ -1135,7 +1136,8 @@ test('OmniTools audio, GIF and video routes parse the content produced from know
         assert.ok(Math.abs(decoded.duration - 0.5) < 0.15,
           'the 2 second frame sequence should become about half a second at 4x');
         assert.ok(decoded.colorCount >= 17,
-          'speed conversion should keep nearly all 20 known source frames; got ' + decoded.colorCount + ' distinct frames');
+          'speed conversion should keep nearly all 20 known source frames; got ' + decoded.colorCount +
+          ' distinct output frames from ' + source.colorCount + ' distinct input frames');
       });
     });
 
