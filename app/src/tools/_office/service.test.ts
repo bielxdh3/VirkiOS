@@ -73,7 +73,8 @@ describe('convertOffice', () => {
     await convertOffice(file('legacy.doc', oleBytes()), 'pdf', engine);
     await convertOffice(file('legacy.xls', oleBytes()), 'pdf', engine);
     await convertOffice(file('legacy.ppt', oleBytes()), 'pdf', engine);
-    await convertOffice(file('locked.docx', oleBytes()), 'pdf', engine);
+    await expect(convertOffice(file('locked.docx', oleBytes()), 'pdf', engine)).rejects.toBeInstanceOf(LockedError);
+    await convertOffice(file('locked.docx', oleBytes()), 'pdf', engine, { password: 's3cret' });
     await convertOffice(file('sheet.ods'), 'csv', engine);
     expect(engine).toHaveBeenCalledTimes(7);
   });

@@ -50,12 +50,22 @@ function hasZipHeader(bytes: Uint8Array): boolean {
   return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 }
 
+const OLE_HEADER = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+
+function hasOleHeader(bytes: Uint8Array): boolean {
+  return OLE_HEADER.every((byte, index) => bytes[index] === byte);
+}
+
+function isEncryptedOoxml(format: Exclude<OfficeFormat, 'pdf'>, bytes: Uint8Array): boolean {
+  return (format === 'docx' || format === 'xlsx' || format === 'pptx') && hasOleHeader(bytes);
+}
+
 /** The first bytes of every file of this kind; a file that does not have them cannot be opened by LibreOffice. */
 function hasInputContent(format: Exclude<OfficeFormat, 'pdf'>, bytes: Uint8Array): boolean {
   const startsWith = (signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
   const zip = hasZipHeader(bytes);
   // Legacy Office files are OLE containers; an encrypted OOXML file is also stored in one.
-  const ole = startsWith([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  const ole = hasOleHeader(bytes);
   switch (format) {
     case 'docx':
     case 'xlsx':
@@ -112,6 +122,21 @@ async function convertOffice(
   if (!hasInputContent(from, bytes)) {
     throw new ConvertFailedError(`${file.name} is not a readable ${from} file`);
   }
+  const encryptedOoxml = isEncryptedOoxml(from, bytes);
+  if (encryptedOoxml && !opts.password) {
+    throw new LockedError('This Office document needs a password');
+  }
+  const runEngine: OfficeEngine = async (job, signal) => {
+    try {
+      return await engine(job, signal);
+    }
+    catch (error) {
+      if (encryptedOoxml && opts.password && error instanceof ConvertFailedError) {
+        throw new LockedError('The password is incorrect');
+      }
+      throw error;
+    }
+  };
   // LibreOffice's CSV import never returns in the browser: hand it a workbook with the same cells instead.
   const working = from === 'csv'
     ? { data: csvToXlsx(decodeCsv(bytes)), name: outputName(file.name, 'xlsx'), from: 'xlsx' as const }
@@ -123,7 +148,7 @@ async function convertOffice(
       middleBytes = working.data;
     }
     else {
-      middleBytes = await engine({ ...working, to: middle, password: opts.password }, opts.signal);
+      middleBytes = await runEngine({ ...working, to: middle, password: opts.password }, opts.signal);
       if (middleBytes.byteLength === 0) {
         throw new ConvertFailedError('LibreOffice returned an empty file');
       }
@@ -140,7 +165,7 @@ async function convertOffice(
     return new File([html as BlobPart], outputName(file.name, to), { type: MIME_OF[to] });
   }
   const job: OfficeJob = { ...working, to, password: opts.password };
-  const out = await engine(job, opts.signal);
+  const out = await runEngine(job, opts.signal);
   if (out.byteLength === 0) {
     throw new ConvertFailedError('LibreOffice returned an empty file');
   }
