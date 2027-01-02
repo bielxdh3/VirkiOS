@@ -188,6 +188,9 @@ function parseStandardInfo(info: Uint8Array): StandardInfo {
   if (flags !== 0x24) {
     throw new OoxmlDecryptError('unsupported-encryption', 'This Office Standard encryption variant is not supported.');
   }
+  if (headerSize < 20) {
+    throw new OoxmlDecryptError('corrupt', 'The Standard encryption header is too small.');
+  }
 
   const headerStart = 12;
   sliceChecked(info, headerStart, headerSize);
@@ -204,6 +207,7 @@ function parseStandardInfo(info: Uint8Array): StandardInfo {
   }
 
   const verifierStart = headerStart + headerSize;
+  sliceChecked(info, verifierStart, 4);
   const saltSize = view.getUint32(verifierStart, true);
   if (saltSize !== 16) {
     throw new OoxmlDecryptError('unsupported-encryption', 'This Office Standard salt size is not supported.');
@@ -211,6 +215,7 @@ function parseStandardInfo(info: Uint8Array): StandardInfo {
   const salt = sliceChecked(info, verifierStart + 4, saltSize);
   const encryptedVerifier = sliceChecked(info, verifierStart + 4 + saltSize, 16);
   const verifierHashSizeOffset = verifierStart + 4 + saltSize + 16;
+  sliceChecked(info, verifierHashSizeOffset, 4);
   const verifierHashSize = view.getUint32(verifierHashSizeOffset, true);
   const encryptedVerifierHash = info.subarray(verifierHashSizeOffset + 4);
   if (verifierHashSize < 20 || encryptedVerifierHash.length < verifierHashSize || encryptedVerifierHash.length % 16 !== 0) {
@@ -255,6 +260,9 @@ function decryptStandard(infoBytes: Uint8Array, packageBytes: Uint8Array, passwo
   }
   const plaintextSize = Number(plaintextSizeBig);
   const ciphertext = packageBytes.subarray(8);
+  if (plaintextSizeBig > BigInt(ciphertext.length)) {
+    throw new OoxmlDecryptError('corrupt', 'The encrypted Office package declares more plaintext than its ciphertext can contain.');
+  }
   const output = new Uint8Array(plaintextSize);
   let written = 0;
   for (let offset = 0; offset < ciphertext.length; offset += AGILE_SEGMENT_BYTES) {
@@ -381,12 +389,16 @@ function agileDigest(hashAlgorithm: string, ...parts: Uint8Array[]): Uint8Array 
   return digest(agileHashName(hashAlgorithm), ...parts);
 }
 
-function deriveAgileKey(password: string, info: AgileCipherInfo, spinCount: number, blockKey: Uint8Array): Uint8Array {
+function deriveAgilePasswordHash(password: string, info: AgileCipherInfo, spinCount: number): Uint8Array {
   let value = agileDigest(info.hashAlgorithm, info.salt, utf16le(password));
   for (let i = 0; i < spinCount; i++) {
     value = agileDigest(info.hashAlgorithm, u32le(i), value);
   }
-  const finalHash = agileDigest(info.hashAlgorithm, value, blockKey);
+  return value;
+}
+
+function deriveAgileKey(info: AgileCipherInfo, passwordHash: Uint8Array, blockKey: Uint8Array): Uint8Array {
+  const finalHash = agileDigest(info.hashAlgorithm, passwordHash, blockKey);
   const keySize = info.keyBits / 8;
   if (finalHash.length >= keySize) {
     return finalHash.subarray(0, keySize);
@@ -447,10 +459,11 @@ async function decryptAgile(infoBytes: Uint8Array, packageBytes: Uint8Array, pas
   const info = parseAgileInfo(infoBytes);
   assertAgileCipher(info.keyData);
   assertAgileCipher(info.passwordKey);
-  const keyInput = deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.verifierInput);
+  const passwordHash = deriveAgilePasswordHash(password, info.passwordKey, info.passwordKey.spinCount);
+  const keyInput = deriveAgileKey(info.passwordKey, passwordHash, AGILE_BLOCK_KEYS.verifierInput);
   const inputIv = deriveAgileIv(info.passwordKey, info.passwordKey.salt, null);
   const verifierInput = await agileCbcDecryptNoPad(keyInput, inputIv, info.passwordKey.encryptedVerifierInput);
-  const keyValue = deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.verifierValue);
+  const keyValue = deriveAgileKey(info.passwordKey, passwordHash, AGILE_BLOCK_KEYS.verifierValue);
   const valueIv = deriveAgileIv(info.passwordKey, info.passwordKey.salt, null);
   const verifierValue = await agileCbcDecryptNoPad(keyValue, valueIv, info.passwordKey.encryptedVerifierHash);
   const expectedHash = agileDigest(info.passwordKey.hashAlgorithm, verifierInput);
@@ -458,7 +471,7 @@ async function decryptAgile(infoBytes: Uint8Array, packageBytes: Uint8Array, pas
     throw new OoxmlDecryptError('invalid-password', 'The supplied password is incorrect.');
   }
 
-  const packageKey = deriveAgileKey(password, info.passwordKey, info.passwordKey.spinCount, AGILE_BLOCK_KEYS.key);
+  const packageKey = deriveAgileKey(info.passwordKey, passwordHash, AGILE_BLOCK_KEYS.key);
   const intermediateKey = await agileCbcDecryptNoPad(
     packageKey,
     deriveAgileIv(info.passwordKey, info.passwordKey.salt, null),
@@ -478,6 +491,9 @@ async function decryptAgilePackage(packageBytes: Uint8Array, info: AgileCipherIn
   }
   const plaintextSize = Number(plaintextSizeBig);
   const ciphertext = packageBytes.subarray(8);
+  if (plaintextSizeBig > BigInt(ciphertext.length)) {
+    throw new OoxmlDecryptError('corrupt', 'The encrypted Office package declares more plaintext than its ciphertext can contain.');
+  }
   const output = new Uint8Array(plaintextSize);
   let written = 0;
   let index = 0;

@@ -787,6 +787,7 @@ test('libreoffice-converter rejects oversized encrypted packages and truncated S
       continue;
     }
     await copyDetails.click();
+    await expect(copyDetails).toContainText(en.vkParts.why.copied);
     const details = await page.evaluate(() => navigator.clipboard.readText());
     if (!details.includes(file.error)) {
       failures.push(`${file.name}: did not report the expected specific error`);
