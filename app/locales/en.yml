@@ -332,10 +332,10 @@ tools:
     description: "Convert comic book archives (CBZ/CBR) to PDF."
   pdfwpd-to-pdf:
     title: "WPD to PDF"
-    description: "Convert WordPerfect documents (WPD) to PDF."
+    description: "Convert WordPerfect documents (WPD) to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfwps-to-pdf:
     title: "WPS to PDF"
-    description: "Convert WPS Office documents to PDF."
+    description: "Convert WPS Office documents to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfxml-to-pdf:
     title: "XML to PDF"
     description: "Convert XML documents to PDF."
@@ -353,10 +353,10 @@ tools:
     description: "Convert OpenDocument Presentation (ODP) to PDF."
   pdfpub-to-pdf:
     title: "PUB to PDF"
-    description: "Convert Microsoft Publisher (PUB) to PDF."
+    description: "Convert Microsoft Publisher (PUB) to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfvsd-to-pdf:
     title: "VSD to PDF"
-    description: "Convert Microsoft Visio (VSD, VSDX) to PDF."
+    description: "Convert Microsoft Visio (VSD, VSDX) to PDF. Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'."
   pdfpsd-to-pdf:
     title: "PSD to PDF"
     description: "Convert Adobe Photoshop (PSD) files to PDF. Multiple files supported."

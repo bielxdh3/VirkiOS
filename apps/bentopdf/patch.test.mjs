@@ -71,6 +71,24 @@ test('BentoPDF patch applies cleanly to the upstream source', () => {
       && legacyOffice.includes("WINDOWS_1252_HIGH"),
     'the legacy Office converter must route WPD to libwpd, WPS to the Works parser and PUB/VSD to ole2',
   );
+  const legacyOfficeWarning = {
+    en: "Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'.",
+    pt: "Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'.",
+  };
+  for (const tool of ['wpd-to-pdf', 'wps-to-pdf', 'pub-to-pdf', 'vsd-to-pdf']) {
+    const page = readFileSync(path.join(sourceRoot, `src/pages/${tool}.html`), 'utf8');
+    const warningIndex = page.indexOf('id="virki-legacy-office-warning"');
+    const dropZoneIndex = page.indexOf('id="drop-zone"');
+    const convertButtonIndex = page.indexOf('id="process-btn"');
+    assert.ok(
+      warningIndex >= 0
+        && warningIndex < dropZoneIndex
+        && dropZoneIndex < convertButtonIndex
+        && page.includes(`data-vk-en="${legacyOfficeWarning.en}"`)
+        && page.includes(`data-vk-pt="${legacyOfficeWarning.pt}"`),
+      `${tool} must show the localized text-only conversion warning before file selection and conversion`,
+    );
+  }
   assert.ok(
     existsSync(path.join(sourceRoot, 'public/libreoffice-wasm/libwpd.mjs'))
       && existsSync(path.join(sourceRoot, 'public/libreoffice-wasm/libwpd.wasm'))

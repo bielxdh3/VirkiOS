@@ -313,10 +313,10 @@ tools:
     description: Converta arquivos de quadrinhos (CBZ/CBR) para PDF.
   pdfwpd-to-pdf:
     title: WPD para PDF
-    description: Converta documentos WordPerfect (WPD) para PDF.
+    description: "Converta documentos WordPerfect (WPD) para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfwps-to-pdf:
     title: WPS para PDF
-    description: Converta documentos WPS Office para PDF.
+    description: "Converta documentos WPS Office para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfxml-to-pdf:
     title: XML para PDF
     description: Converta documentos XML para PDF.
@@ -334,10 +334,10 @@ tools:
     description: Converta apresentações OpenDocument (ODP) para PDF.
   pdfpub-to-pdf:
     title: PUB para PDF
-    description: Converta documentos Microsoft Publisher (PUB) para PDF.
+    description: "Converta documentos Microsoft Publisher (PUB) para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfvsd-to-pdf:
     title: VSD para PDF
-    description: Converta documentos Microsoft Visio (VSD, VSDX) para PDF.
+    description: "Converta documentos Microsoft Visio (VSD, VSDX) para PDF. Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'."
   pdfpsd-to-pdf:
     title: PSD para PDF
     description: Converta arquivos Adobe Photoshop (PSD) para PDF. Compatível com vários arquivos.

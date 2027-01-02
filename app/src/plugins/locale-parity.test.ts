@@ -140,6 +140,17 @@ describe('locale parity (en <-> pt)', () => {
     expect([...ptKeys].filter((k) => !enKeys.has(k))).toEqual([]);
   });
 
+  it('warns users that legacy Office conversions keep text only', () => {
+    const warning = {
+      en: "Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'.",
+      pt: "Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'.",
+    };
+    for (const tool of ['pdfwpd-to-pdf', 'pdfwps-to-pdf', 'pdfpub-to-pdf', 'pdfvsd-to-pdf']) {
+      expect(getPath(enMessages, ['tools', tool, 'description'])).toContain(warning.en);
+      expect(getPath(ptMessages, ['tools', tool, 'description'])).toContain(warning.pt);
+    }
+  });
+
   it('has Portuguese names, descriptions, and categories for root and external catalog entries', () => {
     const incomplete: string[] = [];
     const untranslated: string[] = [];

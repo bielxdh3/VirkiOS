@@ -79,6 +79,27 @@ const seoHeading = '<h1 class="sr-only">PDF Multi Tool Free Online - Edit & Orga
 const localizedHeading = '<h1 class="sr-only" data-vk-en="PDF Multi Tool" data-vk-pt="Organizador de PDF">PDF Multi Tool</h1>';
 write(multiToolPageFile, replaceExactlyOnce(multiToolPageFile, multiToolPage, seoHeading, localizedHeading));
 
+const legacyOfficeWarning = {
+  en: "Only text is kept. Drawings, images, and layout are lost. Some characters may appear as '?'.",
+  pt: "Somente o texto é mantido. Desenhos, imagens e o layout são perdidos. Alguns caracteres podem aparecer como '?'.",
+};
+for (const tool of ['wpd-to-pdf', 'wps-to-pdf', 'pub-to-pdf', 'vsd-to-pdf']) {
+  const file = `src/pages/${tool}.html`;
+  const page = read(file);
+  const dropZone = '        <div\n          id="drop-zone"';
+  const warning = `        <p
+          id="virki-legacy-office-warning"
+          class="text-amber-300 text-sm mb-4"
+          role="note"
+          data-vk-en="${legacyOfficeWarning.en}"
+          data-vk-pt="${legacyOfficeWarning.pt}"
+        >
+          ${legacyOfficeWarning.en}
+        </p>
+`;
+  write(file, replaceExactlyOnce(file, page, dropZone, `${warning}${dropZone}`));
+}
+
 const i18nFile = 'src/js/i18n/i18n.ts';
 const i18n = read(i18nFile);
 const languageAnchor = "export const getLanguageFromUrl = (): SupportedLanguage => {\n  const basePath = import.meta.env.BASE_URL.replace(/\\/$/, '');";
