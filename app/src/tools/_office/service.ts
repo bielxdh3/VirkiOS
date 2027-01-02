@@ -128,7 +128,7 @@ async function convertOffice(
   let sourceBytes = bytes;
   if (encryptedOoxml) {
     try {
-      sourceBytes = await decryptOoxml(bytes, opts.password!);
+      sourceBytes = new Uint8Array(await decryptOoxml(bytes, opts.password!));
     }
     catch (error) {
       if (error instanceof OoxmlDecryptError && error.reason === 'invalid-password') {
