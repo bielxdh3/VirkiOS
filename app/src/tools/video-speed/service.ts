@@ -50,7 +50,7 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
       '-fps_mode',
       'passthrough',
       '-bsf:v',
-      `setts=duration=DURATION/${speed}`,
+      `setts=duration=if(N\\,PTS-PREV_INPTS\\,DURATION/${speed})`,
       outputName,
     ]);
 
