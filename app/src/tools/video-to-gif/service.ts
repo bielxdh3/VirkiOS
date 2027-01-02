@@ -18,18 +18,31 @@ export function videoToGif(input: File, options: { quality: Quality; start: numb
     const inputExtension = getFileExtension(input.name);
     const fileName = tempFile(inputExtension ? `.${inputExtension}` : '.mp4');
     const outputName = tempFile('.gif');
-    const paletteName = tempFile('.png');
+    let paletteName = tempFile('.png');
 
     const { start, end, quality } = options;
     const { fps, scale } = GIF_PRESETS[quality];
 
     const period = ['-ss', start.toString(), ...(end === undefined ? [] : ['-to', end.toString()])];
+    const palettePeriod = [
+      ...(start > 0 ? ['-ss', start.toString()] : []),
+      ...(end === undefined ? [] : ['-t', (end - start).toString()]),
+    ];
 
     await ffmpeg.writeFile(fileName, await fetchFile(input));
 
-    // Build the palette from the complete stream. Browser-recorded WebM files often have no container
-    // duration, so seeking the palette pass can end before palettegen emits its single image.
-    await ffmpeg.exec(['-i', fileName, '-vf', `fps=${fps},scale=${scale},palettegen`, '-frames:v', '1', paletteName]);
+    const makePalette = (range: string[], output: string) => ffmpeg.exec([
+      ...range, '-i', fileName, '-vf', `fps=${fps},scale=${scale},palettegen`, '-frames:v', '1', output,
+    ]);
+    try {
+      await makePalette(palettePeriod, paletteName);
+    }
+    catch (error) {
+      if (inputExtension !== 'webm' || end === undefined) throw error;
+      // MediaRecorder WebM may lack duration metadata, so retry without the seek only if its ranged palette fails.
+      paletteName = tempFile('.png');
+      await makePalette([], paletteName);
+    }
 
     await ffmpeg.exec(['-i', fileName, '-i', paletteName, ...period, '-filter_complex', `fps=${fps},scale=${scale}[x];[x][1:v]paletteuse`, outputName]);
 

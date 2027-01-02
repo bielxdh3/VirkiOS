@@ -1,5 +1,5 @@
 import { MediaUnreadableError } from '@/virki/kit/ffmpeg';
-import { mediaFile } from '../_omni-utils/video-run';
+import { MediaOptionError, mediaFile } from '../_omni-utils/video-run';
 
 function malformedGif(): never {
   throw new MediaUnreadableError('The GIF data is malformed.');
@@ -65,11 +65,13 @@ export function scaleGifFrameDelays(input: Uint8Array, speed: number): Uint8Arra
         offset += 1;
         const delayOffset = offset + 1;
         const delay = (data[delayOffset] ?? 0) | ((data[delayOffset + 1] ?? 0) << 8);
-        if (delay > 0) {
-          const scaledDelay = Math.min(0xffff, Math.max(1, Math.round(delay / speed)));
-          data[delayOffset] = scaledDelay & 0xff;
-          data[delayOffset + 1] = scaledDelay >> 8;
+        const sourceDelay = delay <= 1 ? 10 : delay;
+        const scaledDelay = Math.min(0xffff, Math.round(sourceDelay / speed));
+        if (scaledDelay < 2) {
+          throw new MediaOptionError('speed-limit', 'The requested GIF frame delay is below 20 ms.');
         }
+        data[delayOffset] = scaledDelay & 0xff;
+        data[delayOffset + 1] = scaledDelay >> 8;
         offset += 4;
         if (data[offset] !== 0) {
           malformedGif();

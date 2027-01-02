@@ -12,7 +12,7 @@ import wasmURL from '@ffmpeg/core/wasm?url';
 import classicCoreURL from '../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.js?url';
 import classicWasmURL from '../../../node_modules/@ffmpeg/core/dist/umd/ffmpeg-core.wasm?url';
 
-export { runFFmpegTask, fetchFile, mediaError, MediaUnreadableError };
+export { runFFmpegTask, fetchFile, mediaError, MediaFailedError, MediaUnreadableError };
 export type { FFmpegTaskContext, MediaErrorCode };
 
 interface FFmpegTaskContext {

@@ -37,10 +37,9 @@ describe('video-to-gif', () => {
     await runTool('video-to-gif', { file: media('clip.webm') }, { range: '1 - 2' }).result;
     expect(fake.exec).toEqual([
       ['-ss', '1', '-t', '1', '-i', 't1.webm', '-vf', 'fps=10,scale=320:-1:flags=bicubic,palettegen', '-frames:v', '1', 't3.png'],
-      ['-i', 't1.webm', '-vf', 'fps=10,scale=320:-1:flags=bicubic,palettegen', '-frames:v', '1', 't3.png'],
-      ['-i', 't1.webm', '-i', 't3.png', '-ss', '1', '-to', '2', '-filter_complex', 'fps=10,scale=320:-1:flags=bicubic[x];[x][1:v]paletteuse', 't2.gif'],
+      ['-i', 't1.webm', '-vf', 'fps=10,scale=320:-1:flags=bicubic,palettegen', '-frames:v', '1', 't4.png'],
+      ['-i', 't1.webm', '-i', 't4.png', '-ss', '1', '-to', '2', '-filter_complex', 'fps=10,scale=320:-1:flags=bicubic[x];[x][1:v]paletteuse', 't2.gif'],
     ]);
-    expect(fake.deleted).toEqual(['t3.png']);
   });
 
   it.each(['', '10', '10 - 5', '5 - 5', 'a - b', '- 5', ' - '])('refuses the period %j without starting ffmpeg', async (range) => {

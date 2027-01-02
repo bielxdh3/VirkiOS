@@ -23,7 +23,7 @@ describe('extract-audio', () => {
     const { result, progress } = await runTool('extract-audio', { file: webmVideo() });
     expect(engine.commands()).toEqual([
       ['-i', '#1.webm', '-vn', '-c:a', 'copy', '-f', 'adts', '#2.aac'],
-      ['-i', '#1.webm', '-vn', '-c:a', 'aac', '-b:a', '192k', '-f', 'adts', '#2.aac'],
+      ['-i', '#1.webm', '-vn', '-c:a', 'aac', '-b:a', '192k', '-f', 'adts', '#3.aac'],
     ]);
     expect(result).toMatchObject({ status: 'ok', name: 'test_audio.aac' });
     expect(result.blob?.type).toBe('audio/aac');

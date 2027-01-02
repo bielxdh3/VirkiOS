@@ -39,7 +39,7 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
       '-i',
       fileName,
       '-vf',
-      `setpts=${1 / speed}*(PTS-STARTPTS),fps=30`,
+      `setpts=${1 / speed}*(PTS-STARTPTS)`,
       '-filter:a',
       computeAudioFilter(speed),
       '-c:v',
@@ -49,7 +49,7 @@ export function changeVideoSpeed(file: File, { speed }: { speed: number }, run?:
       '-c:a',
       'aac',
       '-fps_mode',
-      'cfr',
+      'passthrough',
       outputName,
     ]);
 

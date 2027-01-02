@@ -13050,6 +13050,9 @@ tools:
       media-failed:
         what: "@:vkParts.media.failed.what"
         todo: "@:vkParts.media.failed.todo"
+      speed-limit:
+        what: "Este GIF precisaria de intervalos menores que 20 ms nessa velocidade."
+        todo: "Escolha uma velocidade menor. O arquivo não foi criado porque navegadores podem exibir esses quadros mais devagar."
   images-to-gif:
     title: "Imagens para GIF"
     description: "Junta várias imagens em um GIF animado, na ordem da lista."
@@ -15878,7 +15881,7 @@ tools:
     options:
       outputFormat:
         label: "Formato de saída"
-        hint: "AAC copia o som sem converter. Se der erro, escolha MP3."
+        hint: "Faixas AAC são copiadas sem conversão; outros codecs de áudio são convertidos para AAC."
         values:
           aac: "AAC"
           mp3: "MP3"
