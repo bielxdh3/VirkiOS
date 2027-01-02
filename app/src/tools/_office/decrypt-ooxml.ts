@@ -107,7 +107,9 @@ function readCfbStreams(data: Uint8Array): { info: Uint8Array; encryptedPackage:
     }
     return { info: bytes(info), encryptedPackage: bytes(encryptedPackage) };
   } catch (error) {
-    if (error instanceof OoxmlDecryptError) throw error;
+    if (error instanceof OoxmlDecryptError) {
+      throw error;
+    }
     throw new OoxmlDecryptError('corrupt', 'The encrypted Office container is unreadable.');
   }
 }
@@ -121,13 +123,17 @@ function u32le(value: number): Uint8Array {
 function utf16le(value: string): Uint8Array {
   const output = new Uint8Array(value.length * 2);
   const view = new DataView(output.buffer);
-  for (let i = 0; i < value.length; i++) view.setUint16(i * 2, value.charCodeAt(i), true);
+  for (let i = 0; i < value.length; i++) {
+    view.setUint16(i * 2, value.charCodeAt(i), true);
+  }
   return output;
 }
 
 function digest(algorithm: string, ...parts: Uint8Array[]): Uint8Array {
   const hash = createHash(algorithm.toLowerCase());
-  for (const part of parts) hash.update(part);
+  for (const part of parts) {
+    hash.update(part);
+  }
   return new Uint8Array(hash.digest());
 }
 
@@ -141,20 +147,14 @@ function aesEcbDecrypt(key: Uint8Array, input: Uint8Array): Uint8Array {
   return concatBytes(new Uint8Array(decipher.update(input)), new Uint8Array(decipher.final()));
 }
 
-function aesCbcDecrypt(key: Uint8Array, iv: Uint8Array, input: Uint8Array): Uint8Array {
-  if (input.length % 16 !== 0) {
-    throw new OoxmlDecryptError('corrupt', 'The encrypted Office data is not block aligned.');
-  }
-  const algorithm = `aes-${key.length * 8}-cbc`;
-  const decipher = createDecipheriv(algorithm, key, iv);
-  decipher.setAutoPadding(false);
-  return concatBytes(new Uint8Array(decipher.update(input)), new Uint8Array(decipher.final()));
-}
-
 function equalBytes(left: Uint8Array, right: Uint8Array): boolean {
-  if (left.length !== right.length) return false;
+  if (left.length !== right.length) {
+    return false;
+  }
   let difference = 0;
-  for (let i = 0; i < left.length; i++) difference |= left[i]! ^ right[i]!;
+  for (let i = 0; i < left.length; i++) {
+    difference |= left[i]! ^ right[i]!;
+  }
   return difference === 0;
 }
 
@@ -206,7 +206,9 @@ function parseStandardInfo(info: Uint8Array): StandardInfo {
 
 function deriveStandardKey(password: string, info: StandardInfo): Uint8Array {
   let value = digest('sha1', info.salt, utf16le(password));
-  for (let i = 0; i < 50_000; i++) value = digest('sha1', u32le(i), value);
+  for (let i = 0; i < 50_000; i++) {
+    value = digest('sha1', u32le(i), value);
+  }
   const finalHash = digest('sha1', value, new Uint8Array(4));
   const outer = new Uint8Array(64).fill(0x36);
   const inner = new Uint8Array(64).fill(0x5c);
@@ -246,7 +248,9 @@ function decryptStandard(infoBytes: Uint8Array, packageBytes: Uint8Array, passwo
     const padded = chunk.length % 16 === 0 ? chunk : concatBytes(chunk, new Uint8Array(16 - (chunk.length % 16)));
     const plaintext = aesEcbDecrypt(key, padded);
     const take = Math.min(plaintext.length, plaintextSize - written);
-    if (take <= 0) break;
+    if (take <= 0) {
+      break;
+    }
     output.set(plaintext.subarray(0, take), written);
     written += take;
   }
@@ -260,7 +264,9 @@ function base64Bytes(value: string): Uint8Array {
   try {
     const binary = atob(value);
     const output = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) output[i] = binary.charCodeAt(i);
+    for (let i = 0; i < binary.length; i++) {
+      output[i] = binary.charCodeAt(i);
+    }
     return output;
   } catch {
     throw new OoxmlDecryptError('corrupt', 'The Agile encryption metadata contains invalid base64.');
@@ -292,7 +298,9 @@ function parseAgileInfo(info: Uint8Array): AgileInfo {
     };
     const text = (name: string) => {
       const value = element.getAttribute(name);
-      if (!value) throw new OoxmlDecryptError('corrupt', `The Agile encryption descriptor is missing ${name}.`);
+      if (!value) {
+        throw new OoxmlDecryptError('corrupt', `The Agile encryption descriptor is missing ${name}.`);
+      }
       return value;
     };
     return {
@@ -358,10 +366,14 @@ function agileDigest(hashAlgorithm: string, ...parts: Uint8Array[]): Uint8Array 
 
 function deriveAgileKey(password: string, info: AgileCipherInfo, spinCount: number, blockKey: Uint8Array): Uint8Array {
   let value = agileDigest(info.hashAlgorithm, info.salt, utf16le(password));
-  for (let i = 0; i < spinCount; i++) value = agileDigest(info.hashAlgorithm, u32le(i), value);
+  for (let i = 0; i < spinCount; i++) {
+    value = agileDigest(info.hashAlgorithm, u32le(i), value);
+  }
   const finalHash = agileDigest(info.hashAlgorithm, value, blockKey);
   const keySize = info.keyBits / 8;
-  if (finalHash.length >= keySize) return finalHash.subarray(0, keySize);
+  if (finalHash.length >= keySize) {
+    return finalHash.subarray(0, keySize);
+  }
   const padded = new Uint8Array(keySize).fill(0x36);
   padded.set(finalHash);
   return padded;
@@ -369,7 +381,9 @@ function deriveAgileKey(password: string, info: AgileCipherInfo, spinCount: numb
 
 function deriveAgileIv(info: AgileCipherInfo, salt: Uint8Array, blockKey: Uint8Array | null): Uint8Array {
   const value = blockKey ? agileDigest(info.hashAlgorithm, salt, blockKey) : salt;
-  if (value.length >= info.blockSize) return value.subarray(0, info.blockSize);
+  if (value.length >= info.blockSize) {
+    return value.subarray(0, info.blockSize);
+  }
   const padded = new Uint8Array(info.blockSize).fill(0x36);
   padded.set(value);
   return padded;
@@ -377,14 +391,20 @@ function deriveAgileIv(info: AgileCipherInfo, salt: Uint8Array, blockKey: Uint8A
 
 function xorBytes(left: Uint8Array, right: Uint8Array): Uint8Array {
   const output = new Uint8Array(left.length);
-  for (let i = 0; i < left.length; i++) output[i] = left[i]! ^ right[i]!;
+  for (let i = 0; i < left.length; i++) {
+    output[i] = left[i]! ^ right[i]!;
+  }
   return output;
 }
 
 async function agileCbcDecryptNoPad(key: Uint8Array, iv: Uint8Array, ciphertext: Uint8Array): Promise<Uint8Array> {
   const subtle = globalThis.crypto?.subtle;
-  if (!subtle) throw new OoxmlDecryptError('unsupported-encryption', 'This browser does not provide WebCrypto for Office decryption.');
-  if (ciphertext.length === 0) return new Uint8Array(0);
+  if (!subtle) {
+    throw new OoxmlDecryptError('unsupported-encryption', 'This browser does not provide WebCrypto for Office decryption.');
+  }
+  if (ciphertext.length === 0) {
+    return new Uint8Array(0);
+  }
   if (ciphertext.length % iv.length !== 0) {
     throw new OoxmlDecryptError('corrupt', 'The Agile encrypted data is not block aligned.');
   }
@@ -457,7 +477,9 @@ async function decryptAgilePackage(packageBytes: Uint8Array, info: AgileCipherIn
       written += take;
     }
     index++;
-    if (written >= plaintextSize) break;
+    if (written >= plaintextSize) {
+      break;
+    }
   }
   if (written !== plaintextSize) {
     throw new OoxmlDecryptError('corrupt', 'The decrypted Office package is shorter than its declared size.');
@@ -467,7 +489,9 @@ async function decryptAgilePackage(packageBytes: Uint8Array, info: AgileCipherIn
 
 async function decryptOoxml(data: Uint8Array, password: string): Promise<Uint8Array> {
   const { info, encryptedPackage } = readCfbStreams(data);
-  if (info.length < 4) throw new OoxmlDecryptError('corrupt', 'The Office encryption version is missing.');
+  if (info.length < 4) {
+    throw new OoxmlDecryptError('corrupt', 'The Office encryption version is missing.');
+  }
   const encryptionView = viewOf(info);
   const majorVersion = encryptionView.getUint16(0, true);
   const minorVersion = encryptionView.getUint16(2, true);

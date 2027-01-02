@@ -271,6 +271,23 @@ async function waitStatuses(page: Page, expected: Record<string, string>) {
   ).toEqual(expected);
 }
 
+async function waitForSuccessfulConversion(page: Page, name: string) {
+  await page.waitForFunction((fileName) => {
+    const row = Array.from(document.querySelectorAll<HTMLElement>('.vk-file')).find(
+      (candidate) => candidate.querySelector('.vk-file-label')?.textContent?.trim() === fileName,
+    );
+    const status = row?.getAttribute('data-status');
+    return status === 'done' || status === 'error' || status === 'locked';
+  }, name, { timeout: ACT });
+
+  const row = rowByName(page, name);
+  const status = await row.getAttribute('data-status');
+  if (status !== 'done') {
+    const details = (await row.locator('.vk-file-whybox').textContent())?.trim() || 'No error details were shown.';
+    throw new Error(`Expected ${name} to convert, got ${status}: ${details}`);
+  }
+}
+
 async function expectError(page: Page, toolId: OfficeTool, name: string, code: string) {
   const target = rowByName(page, name);
   await expect(target).toHaveAttribute('data-status', 'error');
@@ -607,7 +624,7 @@ test('libreoffice-converter covers every document input and output, same-format,
   const protectedSheet = rowByName(page, 'protected-values.xlsx');
   await protectedSheet.locator('input[type="password"]').fill('s3cret');
   await protectedSheet.locator('[data-test="unlock"]').click();
-  await waitStatuses(page, { 'protected-values.xlsx': 'done' });
+  await waitForSuccessfulConversion(page, 'protected-values.xlsx');
   await assertRowDownload(page, 'protected-values.xlsx', 'protected-values.pdf', 'pdf', ['hello', '42', '3.14159', '007'], testInfo);
 
   const protectedWord = rowByName(page, 'protected-probe.docx');
